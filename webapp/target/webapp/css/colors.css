@@ -1,0 +1,8 @@
+/* CSS HEX */
+:root { /* root para que esas variables sean globales para toda la página */
+--alice-blue: #ebf2faff;
+--rich-cerulean: #427aa1ff;
+--deep-crimson: #931f1dff;
+--faded-copper: #937b63ff;
+--prussian-blue: #0b132bff;
+}

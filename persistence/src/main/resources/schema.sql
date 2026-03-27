@@ -60,3 +60,69 @@ CREATE TABLE rents (
     renter_id UUID NOT NULL
 );
 
+-- =========================================
+-- FOREIGN KEYS
+-- =========================================
+
+-- users -> images
+ALTER TABLE users
+    ADD CONSTRAINT fk_users_profile_picture
+    FOREIGN KEY (profile_picture_id)
+    REFERENCES images(id)
+    ON DELETE SET NULL;
+
+-- products -> users
+ALTER TABLE products
+    ADD CONSTRAINT fk_products_provider
+    FOREIGN KEY (provider_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE;
+
+-- blocks -> products
+ALTER TABLE blocks
+    ADD CONSTRAINT fk_blocks_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- prices -> products
+ALTER TABLE prices
+    ADD CONSTRAINT fk_prices_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- product_images -> products
+ALTER TABLE product_images
+    ADD CONSTRAINT fk_product_images_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- product_images -> images
+ALTER TABLE product_images
+    ADD CONSTRAINT fk_product_images_image
+    FOREIGN KEY (image_id)
+    REFERENCES images(id)
+    ON DELETE CASCADE;
+
+-- rents -> products
+ALTER TABLE rents
+    ADD CONSTRAINT fk_rents_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- rents -> blocks
+ALTER TABLE rents
+    ADD CONSTRAINT fk_rents_block
+    FOREIGN KEY (block_id)
+    REFERENCES blocks(id)
+    ON DELETE CASCADE;
+
+-- rents -> users
+ALTER TABLE rents
+    ADD CONSTRAINT fk_rents_renter
+    FOREIGN KEY (renter_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE;

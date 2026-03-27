@@ -1,0 +1,433 @@
+/* ---------------- BUTTONS ---------------- */
+
+/* Base */
+.btn {
+  --btn-bg: var(--alice-blue);
+  --btn-fg: var(--prussian-blue);
+  --btn-border: var(--prussian-blue);
+
+  --btn-bg-hover: var(--alice-blue);
+  --btn-fg-hover: var(--prussian-blue);
+  --btn-border-hover: var(--prussian-blue);
+
+  --btn-bg-active: var(--alice-blue);
+  --btn-fg-active: var(--prussian-blue);
+  --btn-border-active: var(--prussian-blue);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+
+  min-height: 2.625rem;
+  padding: 0.625rem 1rem;
+
+  border-radius: 0.7rem;
+  border: 1px solid var(--btn-border);
+
+  background-color: var(--btn-bg);
+  color: var(--btn-fg);
+
+  font-family: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+
+  cursor: pointer;
+  user-select: none;
+
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 120ms ease;
+}
+
+.btn:hover {
+  background-color: var(--btn-bg-hover);
+  color: var(--btn-fg-hover);
+  border-color: var(--btn-border-hover);
+}
+
+.btn:active {
+  background-color: var(--btn-bg-active);
+  color: var(--btn-fg-active);
+  border-color: var(--btn-border-active);
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--prussian-blue);
+  outline-offset: 2px;
+}
+
+.btn:disabled,
+.btn.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Sizes */
+.btn-sm {
+  min-height: 2.2rem;
+  padding: 0.48rem 0.78rem;
+  font-size: 0.86rem;
+  border-radius: 0.6rem;
+}
+
+.btn-md {
+  min-height: 2.625rem;
+  padding: 0.625rem 1rem;
+  font-size: 0.95rem;
+  border-radius: 0.7rem;
+}
+
+.btn-lg {
+  min-height: 3rem;
+  padding: 0.78rem 1.24rem;
+  font-size: 1.02rem;
+  border-radius: 0.82rem;
+}
+
+/* rich-cerulean */
+.btn-rich-cerulean-solid {
+  background-color: var(--rich-cerulean);
+  color: var(--alice-blue);
+  border-color: var(--rich-cerulean);
+
+  --btn-bg-hover: color-mix(in srgb, var(--rich-cerulean) 84%, var(--prussian-blue));
+  --btn-fg-hover: var(--alice-blue);
+  --btn-border-hover: color-mix(in srgb, var(--rich-cerulean) 84%, var(--prussian-blue));
+
+  --btn-bg-active: color-mix(in srgb, var(--rich-cerulean) 70%, var(--prussian-blue));
+  --btn-fg-active: var(--alice-blue);
+  --btn-border-active: color-mix(in srgb, var(--rich-cerulean) 70%, var(--prussian-blue));
+}
+
+.btn-rich-cerulean-outline {
+  background-color: var(--alice-blue);
+  color: var(--rich-cerulean);
+  border-color: var(--rich-cerulean);
+
+  --btn-bg-hover: color-mix(in srgb, var(--rich-cerulean) 14%, var(--alice-blue));
+  --btn-fg-hover: var(--rich-cerulean);
+  --btn-border-hover: var(--rich-cerulean);
+
+  --btn-bg-active: color-mix(in srgb, var(--rich-cerulean) 22%, var(--alice-blue));
+  --btn-fg-active: var(--rich-cerulean);
+  --btn-border-active: var(--rich-cerulean);
+}
+
+/* faded-copper */
+.btn-faded-copper-solid {
+  background-color: var(--faded-copper);
+  color: var(--alice-blue);
+  border-color: var(--faded-copper);
+
+  --btn-bg-hover: color-mix(in srgb, var(--faded-copper) 84%, var(--prussian-blue));
+  --btn-fg-hover: var(--alice-blue);
+  --btn-border-hover: color-mix(in srgb, var(--faded-copper) 84%, var(--prussian-blue));
+
+  --btn-bg-active: color-mix(in srgb, var(--faded-copper) 70%, var(--prussian-blue));
+  --btn-fg-active: var(--alice-blue);
+  --btn-border-active: color-mix(in srgb, var(--faded-copper) 70%, var(--prussian-blue));
+}
+
+.btn-faded-copper-outline {
+  background-color: var(--alice-blue);
+  color: var(--faded-copper);
+  border-color: var(--faded-copper);
+
+  --btn-bg-hover: color-mix(in srgb, var(--faded-copper) 14%, var(--alice-blue));
+  --btn-fg-hover: var(--faded-copper);
+  --btn-border-hover: var(--faded-copper);
+
+  --btn-bg-active: color-mix(in srgb, var(--faded-copper) 22%, var(--alice-blue));
+  --btn-fg-active: var(--faded-copper);
+  --btn-border-active: var(--faded-copper);
+}
+
+/* deep-crimson */
+.btn-deep-crimson-solid {
+  background-color: var(--deep-crimson);
+  color: var(--alice-blue);
+  border-color: var(--deep-crimson);
+
+  --btn-bg-hover: color-mix(in srgb, var(--deep-crimson) 84%, var(--prussian-blue));
+  --btn-fg-hover: var(--alice-blue);
+  --btn-border-hover: color-mix(in srgb, var(--deep-crimson) 84%, var(--prussian-blue));
+
+  --btn-bg-active: color-mix(in srgb, var(--deep-crimson) 70%, var(--prussian-blue));
+  --btn-fg-active: var(--alice-blue);
+  --btn-border-active: color-mix(in srgb, var(--deep-crimson) 70%, var(--prussian-blue));
+}
+
+.btn-deep-crimson-outline {
+  background-color: var(--alice-blue);
+  color: var(--deep-crimson);
+  border-color: var(--deep-crimson);
+
+  --btn-bg-hover: color-mix(in srgb, var(--deep-crimson) 14%, var(--alice-blue));
+  --btn-fg-hover: var(--deep-crimson);
+  --btn-border-hover: var(--deep-crimson);
+
+  --btn-bg-active: color-mix(in srgb, var(--deep-crimson) 22%, var(--alice-blue));
+  --btn-fg-active: var(--deep-crimson);
+  --btn-border-active: var(--deep-crimson);
+}
+
+/* prussian-blue */
+.btn-prussian-blue-solid {
+  background-color: var(--prussian-blue);
+  color: var(--alice-blue);
+  border-color: var(--prussian-blue);
+
+  --btn-bg-hover: color-mix(in srgb, var(--prussian-blue) 88%, var(--rich-cerulean));
+  --btn-fg-hover: var(--alice-blue);
+  --btn-border-hover: color-mix(in srgb, var(--prussian-blue) 88%, var(--rich-cerulean));
+
+  --btn-bg-active: color-mix(in srgb, var(--prussian-blue) 74%, var(--rich-cerulean));
+  --btn-fg-active: var(--alice-blue);
+  --btn-border-active: color-mix(in srgb, var(--prussian-blue) 74%, var(--rich-cerulean));
+}
+
+.btn-prussian-blue-outline {
+  background-color: var(--alice-blue);
+  color: var(--prussian-blue);
+  border-color: var(--prussian-blue);
+
+  --btn-bg-hover: color-mix(in srgb, var(--prussian-blue) 10%, var(--alice-blue));
+  --btn-fg-hover: var(--prussian-blue);
+  --btn-border-hover: var(--prussian-blue);
+
+  --btn-bg-active: color-mix(in srgb, var(--prussian-blue) 18%, var(--alice-blue));
+  --btn-fg-active: var(--prussian-blue);
+  --btn-border-active: var(--prussian-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}
+
+/* ---------------- TYPOGRAPHY ---------------- */
+
+.text {
+  font-family: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: 0.01em;
+  margin: 0;
+}
+
+.text-h1 {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+
+.text-h2 {
+  font-size: 2rem;
+  font-weight: 750;
+  line-height: 1.2;
+  margin-bottom: 0.9rem;
+}
+
+.text-h3 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
+}
+
+.text-h4 {
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.3;
+  margin-bottom: 0.6rem;
+}
+
+.text-body {
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.7;
+  margin-bottom: 0.85rem;
+}
+
+.text-inline {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--rich-cerulean);
+  border-radius: 999px;
+}
+
+.text-color-prussian-blue {
+  color: var(--prussian-blue);
+}
+
+.text-color-rich-cerulean {
+  color: var(--rich-cerulean);
+}
+
+.text-color-faded-copper {
+  color: var(--faded-copper);
+}
+
+.text-color-alice-blue {
+  color: var(--alice-blue);
+}
+
+.text-color-deep-crimson {
+  color: var(--deep-crimson);
+}
+
+/* ---------------- PRODUCT CARD ---------------- */
+
+.product-card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--alice-blue);
+  border: 1px solid color-mix(in srgb, var(--prussian-blue) 16%, transparent);
+  border-radius: 0.95rem;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--prussian-blue) 10%, transparent);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.product-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--rich-cerulean) 45%, transparent);
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--prussian-blue) 16%, transparent);
+}
+
+.product-card-image-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in srgb, var(--prussian-blue) 12%, transparent);
+}
+
+.product-card-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.product-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.product-card-title {
+  margin-bottom: 0.2rem;
+}
+
+.product-card-description {
+  margin-bottom: 0.1rem;
+}
+
+.product-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.product-card-meta-item {
+  font-size: 0.88rem;
+  margin-bottom: 0;
+}
+
+.product-card-price {
+  font-weight: 800;
+  margin-top: 0.2rem;
+  margin-bottom: 0;
+}
+
+.product-card-footer {
+  margin-top: auto;
+}
+
+.product-card-cta {
+  width: 100%;
+}
+
+.product-card-sm {
+  width: 220px;
+}
+
+.product-card-sm .product-card-image-wrap {
+  height: 132px;
+}
+
+.product-card-sm .product-card-body {
+  padding: 0.75rem;
+}
+
+.product-card-sm .product-card-price {
+  font-size: 1rem;
+}
+
+.product-card-sm .product-card-footer {
+  padding: 0 0.75rem 0.75rem 0.75rem;
+}
+
+.product-card-md {
+  width: 276px;
+}
+
+.product-card-md .product-card-image-wrap {
+  height: 164px;
+}
+
+.product-card-md .product-card-body {
+  padding: 0.9rem;
+}
+
+.product-card-md .product-card-price {
+  font-size: 1.08rem;
+}
+
+.product-card-md .product-card-footer {
+  padding: 0 0.9rem 0.9rem 0.9rem;
+}
+
+.product-card-lg {
+  width: 332px;
+}
+
+.product-card-lg .product-card-image-wrap {
+  height: 204px;
+}
+
+.product-card-lg .product-card-body {
+  padding: 1.05rem;
+}
+
+.product-card-lg .product-card-price {
+  font-size: 1.2rem;
+}
+
+.product-card-lg .product-card-footer {
+  padding: 0 1.05rem 1.05rem 1.05rem;
+}
+
+
+

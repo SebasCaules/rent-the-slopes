@@ -39,3 +39,29 @@ public class User {
                 '}';
     }
 }
+
+//public class User {
+//
+//    private final UUID id;
+//    private final String name;
+//    private final String surname;
+//    private final String email;
+//    private final String password;
+//    private final UUID profilePictureId;
+//
+//    public User(UUID id, String name, String surname, String email, String password, UUID profilePictureId) {
+//        this.id = id;
+//        this.name = name;
+//        this.surname = surname;
+//        this.email = email;
+//        this.password = password;
+//        this.profilePictureId = profilePictureId;
+//    }
+//
+//    public UUID getId() { return id; }
+//    public String getName() { return name; }
+//    public String getSurname() { return surname; }
+//    public String getEmail() { return email; }
+//    public String getPassword() { return password; }
+//    public UUID getProfilePictureId() { return profilePictureId; }
+//}

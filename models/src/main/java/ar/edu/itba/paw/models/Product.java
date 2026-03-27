@@ -1,5 +1,10 @@
 package ar.edu.itba.paw.models;
 
+import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.Size;
+
 import java.util.UUID;
 
 public class Product {
@@ -9,15 +14,15 @@ public class Product {
     private final String title;
     private final String description;
     private final String location;
-    private final String condition;
-    private final String size;
+    private final Condition condition;
+    private final Size size;
     private final String brand;
-    private final String gender;
-    private final String category;
+    private final Gender gender;
+    private final Category category;
 
     public Product(UUID id, UUID providerId, String title, String description,
-                   String location, String condition, String size,
-                   String brand, String gender, String category) {
+                   String location, Condition condition, Size size,
+                   String brand, Gender gender, Category category) {
         this.id = id;
         this.providerId = providerId;
         this.title = title;
@@ -35,9 +40,9 @@ public class Product {
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public String getLocation() { return location; }
-    public String getCondition() { return condition; }
-    public String getSize() { return size; }
+    public Condition getCondition() { return condition; }
+    public Size getSize() { return size; }
     public String getBrand() { return brand; }
-    public String getGender() { return gender; }
-    public String getCategory() { return category; }
+    public Gender getGender() { return gender; }
+    public Category getCategory() { return category; }
 }

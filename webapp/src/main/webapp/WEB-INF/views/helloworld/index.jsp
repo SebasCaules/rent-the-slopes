@@ -16,6 +16,7 @@
         
 
     </head>
+    <!--
     <body>
         
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
@@ -26,5 +27,52 @@
             Botón
         </button>
     </body>
+
+    -->
+
+    <body class="p-4">
+    <div class="d-flex gap-3 flex-wrap align-items-center">
+         <h1 class="mb-4">Button component preview</h1>
+
+        <div class="mb-5">
+            <h2 class="h4 mb-3">Primary</h2>
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+                <paw:button text="small primary" variant="primary" size="sm" />
+                <paw:button text="medium primary" variant="primary" size="md" />
+                <paw:button text="large primary" variant="primary" size="lg" />
+
+                <paw:button text="small primary disabled" variant="primary" size="sm" disabled="${true}" />
+                <paw:button text="medium primary disabled" variant="primary" size="md" disabled="${true}" />
+                <paw:button text="large primary disabled" variant="primary" size="lg" disabled="${true}" />
+            </div>
+        </div>
+
+        <div class="mb-5">
+            <h2 class="h4 mb-3">Secondary</h2>
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+                <paw:button text="small secondary" variant="secondary" size="sm" />
+                <paw:button text="medium secondary" variant="secondary" size="md" />
+                <paw:button text="large secondary" variant="secondary" size="lg" />
+
+                <paw:button text="small secondary disabled" variant="secondary" size="sm" disabled="${true}" />
+                <paw:button text="medium secondary disabled" variant="secondary" size="md" disabled="${true}" />
+                <paw:button text="large secondary disabled" variant="secondary" size="lg" disabled="${true}" />
+            </div>
+        </div>
+
+        <div class="mb-5">
+            <h2 class="h4 mb-3">Outline</h2>
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+                <paw:button text="small outline" variant="outline" size="sm" />
+                <paw:button text="medium outline" variant="outline" size="md" />
+                <paw:button text="large outline" variant="outline" size="lg" />
+
+                <paw:button text="small outline disabled" variant="outline" size="sm" disabled="${true}" />
+                <paw:button text="medium outline disabled" variant="outline" size="md" disabled="${true}" />
+                <paw:button text="large outline disabled" variant="outline" size="lg" disabled="${true}" />
+            </div>
+        </div>
+    </div>
+</body>
 </html>
 

@@ -1,25 +1,51 @@
-<%@ tag language="java" pageEncoding="UTF-8" %>
-
-<%@ attribute name="text" required="true" %>
-<%@ attribute name="color" required="false" %>
-<%@ attribute name="mode" required="false" %>
-<%@ attribute name="size" required="false" %>
-<%@ attribute name="disabled" required="false" type="java.lang.Boolean" %>
-<%@ attribute name="cssClass" required="false" %>
-
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 
-<c:set var="btnColor" value="${not empty color ? color : 'rich-cerulean'}" />
-<c:set var="btnMode" value="${not empty mode ? mode : 'solid'}" />
-<c:set var="btnSize" value="${not empty size ? size : 'md'}" />
-<c:set var="btnDisabled" value="${disabled ne null ? disabled : false}" />
-<c:set var="btnCssClass" value="${not empty cssClass ? cssClass : ''}" />
+<%@ attribute name="text" required="true" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="variant" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="size" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="type" required="false" type="java.lang.String" rtexprvalue="true" %>
 
-<c:set var="classes" value="btn btn-${btnSize} btn-${btnColor}-${btnMode} ${btnCssClass}" />
+<c:set var="buttonVariantClass" value="btn-primary-custom" />
+<c:choose>
+    <c:when test="${variant eq 'secondary'}">
+        <c:set var="buttonVariantClass" value="btn-secondary-custom" />
+    </c:when>
+    <c:when test="${variant eq 'outline'}">
+        <c:set var="buttonVariantClass" value="btn-outline-custom" />
+    </c:when>
+</c:choose>
 
-<button
-    type="button"
-    class="${classes}"
-    <c:if test="${btnDisabled}">disabled="disabled"</c:if>>
+<c:set var="buttonSizeClass" value="btn-md-custom" />
+<c:choose>
+    <c:when test="${size eq 'sm'}">
+        <c:set var="buttonSizeClass" value="btn-sm-custom" />
+    </c:when>
+    <c:when test="${size eq 'lg'}">
+        <c:set var="buttonSizeClass" value="btn-lg-custom" />
+    </c:when>
+</c:choose>
+
+<c:set var="buttonType" value="button" />
+<c:choose>
+    <c:when test="${type eq 'submit'}">
+        <c:set var="buttonType" value="submit" />
+    </c:when>
+    <c:when test="${type eq 'reset'}">
+        <c:set var="buttonType" value="reset" />
+    </c:when>
+    <c:when test="${type eq 'button'}">
+        <c:set var="buttonType" value="button" />
+    </c:when>
+</c:choose>
+
+<c:set var="buttonClasses" value="btn btn-custom ${buttonVariantClass} ${buttonSizeClass}" />
+<c:if test="${not empty cssClass}">
+    <c:set var="buttonClasses" value="${buttonClasses} ${cssClass}" />
+</c:if>
+
+<button type="${buttonType}" class="${buttonClasses}"<c:if test="${disabled eq true}"> disabled="disabled"</c:if>>
     <c:out value="${text}" />
 </button>

@@ -1,219 +1,206 @@
 /* ---------------- BUTTONS ---------------- */
 
-/* Base */
-.btn {
-  --btn-bg: var(--alice-blue);
-  --btn-fg: var(--prussian-blue);
-  --btn-border: var(--prussian-blue);
+:root {
+  --btn-cyan-50: #ecfeff;
+  --btn-cyan-100: #cffafe;
+  --btn-cyan-200: #a5f3fc;
+  --btn-cyan-300: #67e8f9;
+  --btn-cyan-500: #06b6d4;
+  --btn-cyan-600: #0891b2;
+  --btn-cyan-900: #164e63;
+  --btn-blue-600: #2563eb;
+  --btn-blue-700: #1d4ed8;
+}
 
-  --btn-bg-hover: var(--alice-blue);
-  --btn-fg-hover: var(--prussian-blue);
-  --btn-border-hover: var(--prussian-blue);
-
-  --btn-bg-active: var(--alice-blue);
-  --btn-fg-active: var(--prussian-blue);
-  --btn-border-active: var(--prussian-blue);
-
+.btn.btn-custom {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-
-  min-height: 2.625rem;
-  padding: 0.625rem 1rem;
-
-  border-radius: 0.7rem;
-  border: 1px solid var(--btn-border);
-
-  background-color: var(--btn-bg);
-  color: var(--btn-fg);
-
-  font-family: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  border: 1px solid transparent;
+  border-radius: 9999px;
   font-weight: 600;
-  font-size: 0.95rem;
-  letter-spacing: 0.01em;
   line-height: 1.2;
-  text-decoration: none;
   white-space: nowrap;
-
+  text-decoration: none;
   cursor: pointer;
-  user-select: none;
-
   transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease,
-    transform 120ms ease;
+    background-color 0.2s ease,
+    background-image 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+  box-shadow: none;
 }
 
-.btn:hover {
-  background-color: var(--btn-bg-hover);
-  color: var(--btn-fg-hover);
-  border-color: var(--btn-border-hover);
+.btn.btn-custom:hover {
+  text-decoration: none;
+  box-shadow: none;
 }
 
-.btn:active {
-  background-color: var(--btn-bg-active);
-  color: var(--btn-fg-active);
-  border-color: var(--btn-border-active);
-  transform: translateY(1px);
+.btn.btn-custom:focus,
+.btn.btn-custom:focus-visible,
+.btn.btn-custom:active,
+.btn.btn-custom.active,
+.btn.btn-custom.show,
+.show > .btn.btn-custom,
+.btn-check:focus + .btn.btn-custom,
+.btn-check:checked + .btn.btn-custom {
+  box-shadow: none;
 }
 
-.btn:focus-visible {
-  outline: 2px solid var(--prussian-blue);
-  outline-offset: 2px;
-}
-
-.btn:disabled,
-.btn.disabled {
-  opacity: 0.55;
+.btn.btn-custom:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
 }
 
-/* Sizes */
-.btn-sm {
-  min-height: 2.2rem;
-  padding: 0.48rem 0.78rem;
-  font-size: 0.86rem;
-  border-radius: 0.6rem;
+.btn.btn-custom.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
-.btn-md {
-  min-height: 2.625rem;
-  padding: 0.625rem 1rem;
-  font-size: 0.95rem;
-  border-radius: 0.7rem;
+.btn.btn-custom.btn-primary-custom {
+  color: #ffffff;
+  border-color: transparent;
+  background-image: linear-gradient(90deg, var(--btn-cyan-500) 0%, var(--btn-blue-600) 100%);
+  background-color: transparent;
+  box-shadow: none;
 }
 
-.btn-lg {
-  min-height: 3rem;
-  padding: 0.78rem 1.24rem;
-  font-size: 1.02rem;
-  border-radius: 0.82rem;
+.btn.btn-custom.btn-primary-custom:hover,
+.btn.btn-custom.btn-primary-custom:focus,
+.btn.btn-custom.btn-primary-custom:focus-visible,
+.btn.btn-custom.btn-primary-custom:active,
+.btn.btn-custom.btn-primary-custom.active,
+.btn.btn-custom.btn-primary-custom.show,
+.show > .btn.btn-custom.btn-primary-custom,
+.btn-check:focus + .btn.btn-custom.btn-primary-custom,
+.btn-check:checked + .btn.btn-custom.btn-primary-custom {
+  color: #ffffff;
+  border-color: transparent;
+  background-image: linear-gradient(90deg, var(--btn-cyan-600) 0%, var(--btn-blue-700) 100%);
+  background-color: transparent;
+  box-shadow: none;
 }
 
-/* rich-cerulean */
-.btn-rich-cerulean-solid {
-  background-color: var(--rich-cerulean);
-  color: var(--alice-blue);
-  border-color: var(--rich-cerulean);
-
-  --btn-bg-hover: color-mix(in srgb, var(--rich-cerulean) 84%, var(--prussian-blue));
-  --btn-fg-hover: var(--alice-blue);
-  --btn-border-hover: color-mix(in srgb, var(--rich-cerulean) 84%, var(--prussian-blue));
-
-  --btn-bg-active: color-mix(in srgb, var(--rich-cerulean) 70%, var(--prussian-blue));
-  --btn-fg-active: var(--alice-blue);
-  --btn-border-active: color-mix(in srgb, var(--rich-cerulean) 70%, var(--prussian-blue));
+.btn.btn-custom.btn-primary-custom:active,
+.btn.btn-custom.btn-primary-custom.active,
+.btn.btn-custom.btn-primary-custom.show,
+.show > .btn.btn-custom.btn-primary-custom,
+.btn-check:checked + .btn.btn-custom.btn-primary-custom {
+  transform: scale(0.98);
 }
 
-.btn-rich-cerulean-outline {
-  background-color: var(--alice-blue);
-  color: var(--rich-cerulean);
-  border-color: var(--rich-cerulean);
-
-  --btn-bg-hover: color-mix(in srgb, var(--rich-cerulean) 14%, var(--alice-blue));
-  --btn-fg-hover: var(--rich-cerulean);
-  --btn-border-hover: var(--rich-cerulean);
-
-  --btn-bg-active: color-mix(in srgb, var(--rich-cerulean) 22%, var(--alice-blue));
-  --btn-fg-active: var(--rich-cerulean);
-  --btn-border-active: var(--rich-cerulean);
+.btn.btn-custom.btn-primary-custom:disabled,
+.btn.btn-custom.btn-primary-custom.disabled {
+  color: #ffffff;
+  border-color: transparent;
+  background-image: linear-gradient(90deg, var(--btn-cyan-500) 0%, var(--btn-blue-600) 100%);
+  background-color: transparent;
+  box-shadow: none;
 }
 
-/* faded-copper */
-.btn-faded-copper-solid {
-  background-color: var(--faded-copper);
-  color: var(--alice-blue);
-  border-color: var(--faded-copper);
-
-  --btn-bg-hover: color-mix(in srgb, var(--faded-copper) 84%, var(--prussian-blue));
-  --btn-fg-hover: var(--alice-blue);
-  --btn-border-hover: color-mix(in srgb, var(--faded-copper) 84%, var(--prussian-blue));
-
-  --btn-bg-active: color-mix(in srgb, var(--faded-copper) 70%, var(--prussian-blue));
-  --btn-fg-active: var(--alice-blue);
-  --btn-border-active: color-mix(in srgb, var(--faded-copper) 70%, var(--prussian-blue));
+.btn.btn-custom.btn-secondary-custom {
+  color: var(--btn-cyan-900);
+  background-color: var(--btn-cyan-50);
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
 }
 
-.btn-faded-copper-outline {
-  background-color: var(--alice-blue);
-  color: var(--faded-copper);
-  border-color: var(--faded-copper);
-
-  --btn-bg-hover: color-mix(in srgb, var(--faded-copper) 14%, var(--alice-blue));
-  --btn-fg-hover: var(--faded-copper);
-  --btn-border-hover: var(--faded-copper);
-
-  --btn-bg-active: color-mix(in srgb, var(--faded-copper) 22%, var(--alice-blue));
-  --btn-fg-active: var(--faded-copper);
-  --btn-border-active: var(--faded-copper);
+.btn.btn-custom.btn-secondary-custom:hover,
+.btn.btn-custom.btn-secondary-custom:focus,
+.btn.btn-custom.btn-secondary-custom:focus-visible,
+.btn.btn-custom.btn-secondary-custom:active,
+.btn.btn-custom.btn-secondary-custom.active,
+.btn.btn-custom.btn-secondary-custom.show,
+.show > .btn.btn-custom.btn-secondary-custom,
+.btn-check:focus + .btn.btn-custom.btn-secondary-custom,
+.btn-check:checked + .btn.btn-custom.btn-secondary-custom {
+  color: var(--btn-cyan-900);
+  background-color: var(--btn-cyan-100);
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
 }
 
-/* deep-crimson */
-.btn-deep-crimson-solid {
-  background-color: var(--deep-crimson);
-  color: var(--alice-blue);
-  border-color: var(--deep-crimson);
-
-  --btn-bg-hover: color-mix(in srgb, var(--deep-crimson) 84%, var(--prussian-blue));
-  --btn-fg-hover: var(--alice-blue);
-  --btn-border-hover: color-mix(in srgb, var(--deep-crimson) 84%, var(--prussian-blue));
-
-  --btn-bg-active: color-mix(in srgb, var(--deep-crimson) 70%, var(--prussian-blue));
-  --btn-fg-active: var(--alice-blue);
-  --btn-border-active: color-mix(in srgb, var(--deep-crimson) 70%, var(--prussian-blue));
+.btn.btn-custom.btn-secondary-custom:active,
+.btn.btn-custom.btn-secondary-custom.active,
+.btn.btn-custom.btn-secondary-custom.show,
+.show > .btn.btn-custom.btn-secondary-custom,
+.btn-check:checked + .btn.btn-custom.btn-secondary-custom {
+  transform: scale(0.98);
 }
 
-.btn-deep-crimson-outline {
-  background-color: var(--alice-blue);
-  color: var(--deep-crimson);
-  border-color: var(--deep-crimson);
-
-  --btn-bg-hover: color-mix(in srgb, var(--deep-crimson) 14%, var(--alice-blue));
-  --btn-fg-hover: var(--deep-crimson);
-  --btn-border-hover: var(--deep-crimson);
-
-  --btn-bg-active: color-mix(in srgb, var(--deep-crimson) 22%, var(--alice-blue));
-  --btn-fg-active: var(--deep-crimson);
-  --btn-border-active: var(--deep-crimson);
+.btn.btn-custom.btn-secondary-custom:disabled,
+.btn.btn-custom.btn-secondary-custom.disabled {
+  color: var(--btn-cyan-900);
+  background-color: var(--btn-cyan-50);
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
 }
 
-/* prussian-blue */
-.btn-prussian-blue-solid {
-  background-color: var(--prussian-blue);
-  color: var(--alice-blue);
-  border-color: var(--prussian-blue);
-
-  --btn-bg-hover: color-mix(in srgb, var(--prussian-blue) 88%, var(--rich-cerulean));
-  --btn-fg-hover: var(--alice-blue);
-  --btn-border-hover: color-mix(in srgb, var(--prussian-blue) 88%, var(--rich-cerulean));
-
-  --btn-bg-active: color-mix(in srgb, var(--prussian-blue) 74%, var(--rich-cerulean));
-  --btn-fg-active: var(--alice-blue);
-  --btn-border-active: color-mix(in srgb, var(--prussian-blue) 74%, var(--rich-cerulean));
+.btn.btn-custom.btn-outline-custom {
+  color: var(--btn-cyan-900);
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 2px solid var(--btn-cyan-200);
+  background-image: none;
+  box-shadow: none;
 }
 
-.btn-prussian-blue-outline {
-  background-color: var(--alice-blue);
-  color: var(--prussian-blue);
-  border-color: var(--prussian-blue);
-
-  --btn-bg-hover: color-mix(in srgb, var(--prussian-blue) 10%, var(--alice-blue));
-  --btn-fg-hover: var(--prussian-blue);
-  --btn-border-hover: var(--prussian-blue);
-
-  --btn-bg-active: color-mix(in srgb, var(--prussian-blue) 18%, var(--alice-blue));
-  --btn-fg-active: var(--prussian-blue);
-  --btn-border-active: var(--prussian-blue);
+.btn.btn-custom.btn-outline-custom:hover,
+.btn.btn-custom.btn-outline-custom:focus,
+.btn.btn-custom.btn-outline-custom:focus-visible,
+.btn.btn-custom.btn-outline-custom:active,
+.btn.btn-custom.btn-outline-custom.active,
+.btn.btn-custom.btn-outline-custom.show,
+.show > .btn.btn-custom.btn-outline-custom,
+.btn-check:focus + .btn.btn-custom.btn-outline-custom,
+.btn-check:checked + .btn.btn-custom.btn-outline-custom {
+  color: var(--btn-cyan-900);
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-300);
+  background-image: none;
+  box-shadow: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn {
-    transition: none;
-  }
+.btn.btn-custom.btn-outline-custom:active,
+.btn.btn-custom.btn-outline-custom.active,
+.btn.btn-custom.btn-outline-custom.show,
+.show > .btn.btn-custom.btn-outline-custom,
+.btn-check:checked + .btn.btn-custom.btn-outline-custom {
+  transform: scale(0.98);
 }
+
+.btn.btn-custom.btn-outline-custom:disabled,
+.btn.btn-custom.btn-outline-custom.disabled {
+  color: var(--btn-cyan-900);
+  background-color: rgba(255, 255, 255, 0.96);
+  border-color: var(--btn-cyan-200);
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn-sm-custom {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.btn-md-custom {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+}
+
+.btn-lg-custom {
+  padding: 1rem 2rem;
+  font-size: 1.125rem;
+}
+
+
 
 /* ---------------- TYPOGRAPHY ---------------- */
 

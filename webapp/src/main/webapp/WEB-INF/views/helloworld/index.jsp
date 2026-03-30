@@ -70,30 +70,82 @@
         </div>
     </div>
 
-<paw:filter-panel title="Filtros" sticky="${true}">
-    <paw:filter-section title="Categoría" sectionId="category">
-        <paw:filter-checkbox text="Esquís" name="category" value="skis" />
-        <paw:filter-checkbox text="Snowboard" name="category" value="snowboard" />
-        <paw:filter-checkbox text="Botas" name="category" value="boots" />
-        <paw:filter-checkbox text="Chaquetas" name="category" value="jackets" />
-    </paw:filter-section>
 
-    <paw:filter-section title="Talla" sectionId="size">
-        <paw:filter-checkbox text="S" name="size" value="s" />
-        <paw:filter-checkbox text="M" name="size" value="m" />
-    </paw:filter-section>
+<div class="container py-4">
+    <div class="row g-4 align-items-start">
+        
+        <!-- Sidebar filtros -->
+        <div class="col-12 col-lg-3">
+            <paw:filter-panel title="Filtros" sticky="${true}">
+                <paw:filter-section title="Categoría" sectionId="category">
+                    <paw:filter-checkbox text="Esquís" name="category" value="skis" />
+                    <paw:filter-checkbox text="Snowboard" name="category" value="snowboard" />
+                    <paw:filter-checkbox text="Botas" name="category" value="boots" />
+                    <paw:filter-checkbox text="Chaquetas" name="category" value="jackets" />
+                </paw:filter-section>
 
-    <paw:filter-section title="Marca" sectionId="brand">
-        <paw:filter-checkbox text="Rossignol" name="brand" value="rossignol" />
-        <paw:filter-checkbox text="Burton" name="brand" value="burton" />
-    </paw:filter-section>
-</paw:filter-panel>
+                <paw:filter-section title="Talla" sectionId="size">
+                    <paw:filter-checkbox text="S" name="size" value="s" />
+                    <paw:filter-checkbox text="M" name="size" value="m" />
+                </paw:filter-section>
+
+                <paw:filter-section title="Marca" sectionId="brand">
+                    <paw:filter-checkbox text="Rossignol" name="brand" value="rossignol" />
+                    <paw:filter-checkbox text="Burton" name="brand" value="burton" />
+                </paw:filter-section>
+            </paw:filter-panel>
+        </div>
+
+        <!-- Grid productos -->
+        <div class="col-12 col-lg-9">
+            <div class="row g-4">
+                <div class="col-12 col-md-6 col-xl-4">
+                    <paw:product-card
+                        id="1"
+                        title="Rossignol Hero Elite ST Ti"
+                        price="45"
+                        location="Sierra Nevada"
+                        condition="excellent"
+                        category="Esquís"
+                        brand="Rossignol"
+                        size="170cm"
+                        gender="Unisex" />
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-4">
+                    <paw:product-card
+                        id="2"
+                        title="Burton Custom X Snowboard"
+                        price="40"
+                        location="Baqueira Beret"
+                        condition="good"
+                        category="Snowboard"
+                        brand="Burton"
+                        size="158cm"
+                        gender="Hombre" />
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-4">
+                    <paw:product-card
+                        id="3"
+                        title="Salomon S/Pro 120 Boots"
+                        price="30"
+                        location="Formigal"
+                        condition="excellent"
+                        category="Botas"
+                        brand="Salomon"
+                        size="27.5"
+                        gender="Hombre" />
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
 
 
 <paw:price amount="45" />
 <paw:price amount="30" currencySymbol="€" period="/día" />
 <paw:price amount="12000" currencySymbol="$" period="/día" />
-
-
 </html>
 

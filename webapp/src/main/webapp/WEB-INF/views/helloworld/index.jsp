@@ -21,13 +21,9 @@
     <body class="p-4">
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     
-        <span class="badge badge-pill badge-primary">Primary</span>
-        <span class="badge bg-primary rounded-pill">Primary</span>
+        
 
-        <paw:product-badge text="170cm" />
-        <paw:product-badge text="Unisex" />
-
-            <paw:product-attributes-grid
+        <paw:product-attributes-grid
             brand="Rossignol"
             size="170cm"
             category="Esquís"
@@ -149,9 +145,37 @@
     </div>
 </div>
 
+<div class="mb-3">
+  <label for="title" class="form-label">Título del producto</label>
+  <input
+    type="text"
+    class="form-control"
+    id="title"
+    name="title"
+    placeholder="Ej: Rossignol Hero Elite ST Ti"
+  >
+</div>
 
-<paw:price amount="45" />
-<paw:price amount="30" currencySymbol="€" period="/día" />
-<paw:price amount="12000" currencySymbol="$" period="/día" />
+<div class="mb-3">
+  <label for="description" class="form-label">Descripción</label>
+  <textarea
+    class="form-control"
+    id="description"
+    name="description"
+    rows="4"
+    placeholder="Describe las características..."
+  ></textarea>
+</div>
+
+<div class="mb-3">
+  <label for="category" class="form-label">Categoría</label>
+  <select class="form-select" id="category" name="category">
+    <option selected disabled>Seleccionar...</option>
+    <option value="skis">Esquís</option>
+    <option value="snowboard">Snowboard</option>
+    <option value="boots">Botas</option>
+  </select>
+</div>
+
 </html>
 

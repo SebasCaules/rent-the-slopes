@@ -21,8 +21,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User createUser(final String email, final String password, final String username, final String name, final UUID ProfilePictureId) {
-        return userDao.createUser(email, password, username, name, ProfilePictureId);
+    public User createUser(final String name, final String surname, final String username, final String email, final String password, final UUID ProfilePictureId) {
+        return userDao.createUser(name, surname, username, email, password, ProfilePictureId);
     }
 
     @Override

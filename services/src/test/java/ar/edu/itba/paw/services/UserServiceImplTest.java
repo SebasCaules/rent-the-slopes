@@ -8,6 +8,8 @@ import org.mockito.Mockito;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import java.util.Optional;
+import java.util.UUID;
+
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -23,7 +25,7 @@ public class UserServiceImplTest {
     @Test
     public void testFindByIdWhenUserExists() {
         // 1. Arrange
-        final User user = new User(1L, "test", "test", "test");
+        final User user = new User(1L, "test", "test", "test", "test", "test", UUID.randomUUID());
         Mockito.when(userDao.findById(1L)).thenReturn(Optional.of(user));
 
         // 2. Exercise
@@ -49,11 +51,11 @@ public class UserServiceImplTest {
     @Test
     public void testCreateUserWhenUserDoesNotExist() {
         // 1. Arrange
-        final User user = new User(1L, "test", "test", "test");
-        Mockito.when(userDao.createUser(Mockito.anyString(), Mockito.anyString(), Mockito.anyString())).thenReturn(user);
+        final User user = new User(1L, "test", "test", "test", "test", "test", UUID.randomUUID());
+        Mockito.when(userDao.createUser(Mockito.anyString(), Mockito.anyString(), Mockito.anyString(), Mockito.anyString(), Mockito.anyString(), Mockito.any(UUID.class))).thenReturn(user);
 
         // 2. Exercise
-        final User result = userService.createUser("test", "test", "test");
+        final User result = userService.createUser( "test", "test", "test", "test", "test", UUID.randomUUID());
 
         // 3. Assert
         Assertions.assertNotNull(result);

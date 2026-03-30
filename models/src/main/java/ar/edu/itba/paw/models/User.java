@@ -47,14 +47,16 @@ public class User {
     private final long id;
     private final String name;
     private final String surname;
+    private final String username;
     private final String email;
     private final String password;
     private final UUID profilePictureId;
 
-    public User(long id, String name, String surname, String email, String password, UUID profilePictureId) {
+    public User(long id, String name, String surname, String username, String email, String password, UUID profilePictureId) {
         this.id = id;
         this.name = name;
         this.surname = surname;
+        this.username = username;
         this.email = email;
         this.password = password;
         this.profilePictureId = profilePictureId;
@@ -63,6 +65,7 @@ public class User {
     public long getId() { return id; }
     public String getName() { return name; }
     public String getSurname() { return surname; }
+    public String getUsername() { return username; }
     public String getEmail() { return email; }
     public String getPassword() { return password; }
     public UUID getProfilePictureId() { return profilePictureId; }

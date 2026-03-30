@@ -14,6 +14,8 @@ import javax.sql.DataSource;//
 import org.junit.jupiter.api.extension.ExtendWith;//
 import org.junit.jupiter.api.BeforeEach;//
 
+import java.util.UUID;
+
 @Rollback
 @Transactional
 @ExtendWith(SpringExtension.class)
@@ -36,12 +38,16 @@ public class UserJdbcDaoTest {
     @Test
     public void testCreateUserWhenUserDoesNotExist() {
         // 1. Arrange
+        final String name = "[NAME]";
+        final String surname = "[SURNAME]";
         final String username = "[USERNAME]";
         final String email = "[EMAIL]";
         final String password = "[PASSWORD]";
+        final UUID profilePictureId = UUID.randomUUID(); //check
+
 
         // 2. Exercise
-        final User result = userDao.createUser(email, password, username);
+        final User result = userDao.createUser(name, surname, username, email, password, profilePictureId);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -54,12 +60,15 @@ public class UserJdbcDaoTest {
     @Test
     public void testCreateUserWhenUserDoesNotExist2() {
         // 1. Arrange
+        final String name = "[NAME2]";
+        final String surname = "[SURNAME2]";
         final String username = "[USERNAME]";
         final String email = "[EMAIL2]";
         final String password = "[PASSWORD]";
+        final UUID profilePictureId = UUID.randomUUID();
 
         // 2. Exercise
-        final User result = userDao.createUser(email, password, username);
+        final User result = userDao.createUser(name, surname, username, email, password, profilePictureId);
 
         // 3. Assert
         Assertions.assertNotNull(result);

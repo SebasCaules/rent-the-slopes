@@ -14,14 +14,14 @@ import java.util.UUID;
 
 import ar.edu.itba.paw.models.User;
 
-@Repository 
+@Repository
 public class UserJdbcDao implements UserDao {
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
     private static final RowMapper<User> USER_ROW_MAPPER = (ResultSet rs, int rowNum) ->
-            new User(rs.getLong("id"), rs.getString("email"), rs.getString("password"), rs.getString("username"), rs.getString("name"), (UUID) rs.getObject("profilePictureId"));
+            new User(rs.getLong("id"), rs.getString("name"), rs.getString("surname"), rs.getString("username"), rs.getString("email"), rs.getString("password"), (UUID) rs.getObject("profilePictureId"));
 
     @Autowired
     public UserJdbcDao(final DataSource dataSource) {
@@ -30,26 +30,27 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public User createUser(final String email, final String password, final String username, final String name, final UUID profilePictureId) {
+    public User createUser(String name, String surname, String username, String email, String password, UUID profilePictureId) {
         final Map<String, Object> values = new HashMap<>();
+        values.put("name", name);
+        values.put("surname", surname);
+        values.put("username", username);
         values.put("email", email);
         values.put("password", password);
-        values.put("username", username);
-        values.put("name", name);
         values.put("profilePictureId", profilePictureId);
         final Number id = jdbcInsert.executeAndReturnKey(values);
         // Hace por atrás INSERT INTO users (email, password, username,name,profilePictureId) VALUES (?, ?, ?) y devuelve el id generado
-        return new User(id.longValue(), email, password, username, name, profilePictureId);
+        return new User(id.longValue(), name, surname, username, email, password, profilePictureId);
     }
 
     @Override
     public Optional<User> findByEmail(final String email){
-        return jdbcTemplate.query("SELECT id, email, password, username FROM users WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
+        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profilePictureId FROM users WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
     }
 
     @Override
     public Optional<User> findById(final Long id){
-        return jdbcTemplate.query("SELECT id, email, password, username FROM users WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
+        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profilePictureId FROM users WHERE email = ?", USER_ROW_MAPPER, id).stream().findAny();
     }
 }
 

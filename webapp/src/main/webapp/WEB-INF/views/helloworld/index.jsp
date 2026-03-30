@@ -90,6 +90,10 @@
 </paw:filter-panel>
 
 
+<paw:price amount="45" />
+<paw:price amount="30" currencySymbol="€" period="/día" />
+<paw:price amount="12000" currencySymbol="$" period="/día" />
+
 
 </html>
 

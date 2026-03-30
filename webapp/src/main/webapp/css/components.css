@@ -385,6 +385,11 @@
   line-height: 1;
 }
 
+.product-attribute__icon .bi {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
 .product-attribute__text {
   min-width: 0;
   display: flex;

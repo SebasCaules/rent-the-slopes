@@ -5,6 +5,7 @@
 <%@ attribute name="label" required="true" type="java.lang.String" %>
 <%@ attribute name="value" required="true" type="java.lang.String" %>
 <%@ attribute name="icon" required="false" type="java.lang.String" %>
+<%@ attribute name="iconClass" required="false" type="java.lang.String" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 
 <c:set var="resolvedIcon" value="${empty icon ? '+' : icon}" />
@@ -16,7 +17,14 @@
 
 <div class="${itemClass}">
 	<span class="product-attribute__icon" aria-hidden="true">
-		<c:out value="${resolvedIcon}" />
+		<c:choose>
+			<c:when test="${not empty iconClass}">
+				<i class="bi ${iconClass}"></i>
+			</c:when>
+			<c:otherwise>
+				<c:out value="${resolvedIcon}" />
+			</c:otherwise>
+		</c:choose>
 	</span>
 
 	<span class="product-attribute__text">

@@ -16,15 +16,15 @@
 
 <div class="${gridClass}">
     <div class="col-6">
-        <paw:product-attribute label="Marca" value="${brand}" icon="B" />
+        <paw:product-attribute label="Marca" value="${brand}" iconClass="bi-tag" />
     </div>
     <div class="col-6">
-        <paw:product-attribute label="Talla" value="${size}" icon="S" />
+        <paw:product-attribute label="Talla" value="${size}" iconClass="bi-rulers" />
     </div>
     <div class="col-6">
-        <paw:product-attribute label="Categoria" value="${category}" icon="C" />
+        <paw:product-attribute label="Categoria" value="${category}" iconClass="bi-box-seam" />
     </div>
     <div class="col-6">
-        <paw:product-attribute label="Genero" value="${gender}" icon="G" />
+        <paw:product-attribute label="Genero" value="${gender}" iconClass="bi-people" />
     </div>
 </div>

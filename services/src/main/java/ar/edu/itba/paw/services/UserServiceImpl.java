@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
 import java.util.Optional;
+import java.util.UUID;
+
 import ar.edu.itba.paw.models.User;
 import org.springframework.stereotype.Service;
 import ar.edu.itba.paw.persistence.UserDao;
@@ -19,8 +21,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User createUser(final String email, final String password, final String username) {
-        return userDao.createUser(email, password, username);
+    public User createUser(final String email, final String password, final String username, final String name, final UUID ProfilePictureId) {
+        return userDao.createUser(email, password, username, name, ProfilePictureId);
     }
 
     @Override

@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import ar.edu.itba.paw.models.User;
 
@@ -20,7 +21,7 @@ public class UserJdbcDao implements UserDao {
     private final SimpleJdbcInsert jdbcInsert;
 
     private static final RowMapper<User> USER_ROW_MAPPER = (ResultSet rs, int rowNum) ->
-            new User(rs.getLong("id"), rs.getString("email"), rs.getString("password"), rs.getString("username"));
+            new User(rs.getLong("id"), rs.getString("email"), rs.getString("password"), rs.getString("username"), rs.getString("name"), (UUID) rs.getObject("profilePictureId"));
 
     @Autowired
     public UserJdbcDao(final DataSource dataSource) {
@@ -29,14 +30,16 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public User createUser(final String email, final String password, final String username) {
+    public User createUser(final String email, final String password, final String username, final String name, final UUID profilePictureId) {
         final Map<String, Object> values = new HashMap<>();
         values.put("email", email);
         values.put("password", password);
         values.put("username", username);
+        values.put("name", name);
+        values.put("profilePictureId", profilePictureId);
         final Number id = jdbcInsert.executeAndReturnKey(values);
-        // Hace por atrás INSERT INTO users (email, password, username) VALUES (?, ?, ?) y devuelve el id generado
-        return new User(id.longValue(), email, password, username);
+        // Hace por atrás INSERT INTO users (email, password, username,name,profilePictureId) VALUES (?, ?, ?) y devuelve el id generado
+        return new User(id.longValue(), email, password, username, name, profilePictureId);
     }
 
     @Override

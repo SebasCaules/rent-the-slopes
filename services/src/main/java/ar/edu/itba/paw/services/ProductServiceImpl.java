@@ -25,6 +25,7 @@ public class ProductServiceImpl implements ProductService {
         this.productDao = productDao;
     }
 
+    @Override
     public Product createProduct(final String email, final String name, final String surname, final String username, final String title, final String description, final String location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category) {
 
         //.orElseGet() -> If the value is present (userService.findByEmail(email).isPresent() == true), returns the value (userService.findByEmail(email)), otherwise returns the result produced by the supplying function.

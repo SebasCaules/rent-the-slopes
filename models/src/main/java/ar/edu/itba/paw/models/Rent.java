@@ -7,9 +7,9 @@ public class Rent {
     private final UUID id;
     private final UUID productId;
     private final UUID blockId;
-    private final UUID renterId;
+    private final long renterId;
 
-    public Rent(UUID id, UUID productId, UUID blockId, UUID renterId) {
+    public Rent(UUID id, UUID productId, UUID blockId, long renterId) {
         this.id = id;
         this.productId = productId;
         this.blockId = blockId;
@@ -19,5 +19,5 @@ public class Rent {
     public UUID getId() { return id; }
     public UUID getProductId() { return productId; }
     public UUID getBlockId() { return blockId; }
-    public UUID getRenterId() { return renterId; }
+    public long getRenterId() { return renterId; }
 }

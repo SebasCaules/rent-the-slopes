@@ -6,6 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface RentDao {
-    Rent createRent(final UUID productId, final UUID blockId, final UUID renterId);
+    Rent createRent(final UUID productId, final UUID blockId, final long renterId);
     Optional<Rent> findById(final UUID id);
 }

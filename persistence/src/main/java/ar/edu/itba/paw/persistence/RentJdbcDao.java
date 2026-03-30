@@ -25,7 +25,7 @@ public class RentJdbcDao implements RentDao {
                     rs.getObject("id", UUID.class),
                     rs.getObject("product_id", UUID.class),
                     rs.getObject("block_id", UUID.class),
-                    rs.getObject("renter_id", UUID.class)
+                    rs.getLong("renter_id")
             );
 
     @Autowired
@@ -37,7 +37,7 @@ public class RentJdbcDao implements RentDao {
     }
 
     @Override
-    public Rent createRent(final UUID productId, final UUID blockId, final UUID renterId) {
+    public Rent createRent(final UUID productId, final UUID blockId, final long renterId) {
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("block_id", blockId);

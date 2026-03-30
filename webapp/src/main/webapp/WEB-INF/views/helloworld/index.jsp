@@ -31,6 +31,8 @@
     -->
 
     <body class="p-4">
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    
     <div class="d-flex gap-3 flex-wrap align-items-center">
          <h1 class="mb-4">Button component preview</h1>
 
@@ -74,28 +76,13 @@
         </div>
     </div>
 
-<div class="form-check">
-  <input class="form-check-input" type="checkbox" value="" id="check1">
-  <label class="form-check-label" for="check1">
-    Esquís
-  </label>
-</div>
 
-<paw:filter-checkbox
-    text="Esquís"
-    name="category"
-    value="skis" />
+<paw:filter-section title="Categoría" sectionId="category">
+    <paw:filter-checkbox text="Esquís" name="category" value="skis" />
+    <paw:filter-checkbox text="Snowboard" name="category" value="snowboard" />
+    <paw:filter-checkbox text="Botas" name="category" value="boots" />
+    <paw:filter-checkbox text="Chaquetas" name="category" value="jackets" />
+</paw:filter-section>
 
-<paw:filter-checkbox
-    text="Snowboard"
-    name="category"
-    value="snowboard" />
-
-<paw:filter-checkbox
-    text="Botas"
-    name="category"
-    value="boots"
-    checked="${true}" />
-</body>
 </html>
 

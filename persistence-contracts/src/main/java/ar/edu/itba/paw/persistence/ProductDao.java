@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public interface ProductDao {
 
-    Product createProduct(final UUID providerId, final String title, final String description,
+    Product createProduct(final long providerId, final String title, final String description,
                           final String location, final Condition condition, final Size size,
                           final String brand, final Gender gender, final Category category);
 

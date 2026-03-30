@@ -10,7 +10,7 @@ import java.util.UUID;
 public class Product {
 
     private final UUID id;
-    private final UUID providerId;
+    private final long providerId;
     private final String title;
     private final String description;
     private final String location;
@@ -20,7 +20,7 @@ public class Product {
     private final Gender gender;
     private final Category category;
 
-    public Product(UUID id, UUID providerId, String title, String description,
+    public Product(UUID id, long providerId, String title, String description,
                    String location, Condition condition, Size size,
                    String brand, Gender gender, Category category) {
         this.id = id;
@@ -36,7 +36,7 @@ public class Product {
     }
 
     public UUID getId() { return id; }
-    public UUID getProviderId() { return providerId; }
+    public long getProviderId() { return providerId; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public String getLocation() { return location; }

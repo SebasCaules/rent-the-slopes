@@ -1,44 +1,66 @@
-<%@ tag language="java" pageEncoding="UTF-8" %>
-
-<%@ attribute name="imageUrl" required="true" %>
-<%@ attribute name="imageAlt" required="true" %>
-<%@ attribute name="title" required="true" %>
-<%@ attribute name="description" required="true" %>
-<%@ attribute name="productSize" required="true" %>
-<%@ attribute name="brand" required="true" %>
-<%@ attribute name="pricePerDay" required="true" %>
-<%@ attribute name="cardSize" required="false" %>
-<%@ attribute name="cssClass" required="false" %>
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
+<%@ attribute name="id" required="true" type="java.lang.String" %>
+<%@ attribute name="title" required="true" type="java.lang.String" %>
+<%@ attribute name="price" required="true" type="java.lang.Object" %>
+<%@ attribute name="location" required="true" type="java.lang.String" %>
+<%@ attribute name="condition" required="true" type="java.lang.String" %>
+<%@ attribute name="category" required="true" type="java.lang.String" %>
+<%@ attribute name="brand" required="true" type="java.lang.String" %>
+<%@ attribute name="size" required="true" type="java.lang.String" %>
+<%@ attribute name="gender" required="true" type="java.lang.String" %>
+<%@ attribute name="href" required="false" type="java.lang.String" %>
+<%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 
-<c:set var="size" value="${not empty cardSize ? cardSize : 'md'}" />
-<c:set var="extra" value="${not empty cssClass ? cssClass : ''}" />
-<c:set var="classes" value="product-card product-card-${size} ${extra}" />
+<c:set var="resolvedHref" value="${empty href ? '/product/'.concat(id) : href}" />
+<c:set var="conditionKey" value="${fn:toLowerCase(condition)}" />
 
-<article class="${classes}">
-    <div class="product-card-image-wrap">
-        <img class="product-card-image"
-             src="${fn:escapeXml(imageUrl)}"
-             alt="${fn:escapeXml(imageAlt)}" />
+<c:set var="cardClass" value="product-card" />
+<c:if test="${not empty cssClass}">
+    <c:set var="cardClass" value="${cardClass} ${cssClass}" />
+</c:if>
+
+<a class="${cardClass}" href="${resolvedHref}">
+    <div class="product-card__image-wrapper">
+        <img
+            class="product-card__image"
+            src="/images/product-placeholder.jpg"
+            alt="Imagen del producto: ${fn:escapeXml(title)}" />
+        <span class="product-card__condition product-card__condition--${fn:replace(conditionKey, ' ', '-')}">
+            <c:out value="${condition}" />
+        </span>
     </div>
 
-    <div class="product-card-body">
-        <paw:h3 text="${title}" color="prussian-blue" cssClass="product-card-title" />
-        <paw:p text="${description}" color="faded-copper" cssClass="product-card-description" />
+    <div class="product-card__body">
+        <h3 class="product-card__title">
+            <c:out value="${title}" />
+        </h3>
 
-        <div class="product-card-meta">
-            <paw:p text="Talle: ${productSize}" color="prussian-blue" cssClass="product-card-meta-item" />
-            <paw:p text="Marca: ${brand}" color="prussian-blue" cssClass="product-card-meta-item" />
+        <p class="product-card__subtitle">
+            <c:out value="${category}" /> <span aria-hidden="true">&bull;</span> <c:out value="${brand}" />
+        </p>
+
+        <div class="product-card__badges">
+            <paw:product-badge text="${size}" />
+            <paw:product-badge text="${gender}" />
         </div>
 
-        <paw:p text="${pricePerDay} / dia" color="rich-cerulean" cssClass="product-card-price" />
-    </div>
+        <div class="product-card__footer">
+            <span class="product-card__location">
+                <span class="product-card__location-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+                        <path d="M12 21C15.9 16.2 18 13.2 18 10.5C18 7.46243 15.5376 5 12.5 5C9.46243 5 7 7.46243 7 10.5C7 13.2 9.1 16.2 13 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
+                    </svg>
+                </span>
+                <c:out value="${location}" />
+            </span>
 
-    <div class="product-card-footer">
-        <paw:button text="Reservar" color="rich-cerulean" mode="solid" size="${size}" cssClass="product-card-cta" />
+            <paw:price amount="${price}" />
+        </div>
     </div>
-</article>
+</a>

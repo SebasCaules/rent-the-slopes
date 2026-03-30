@@ -25,10 +25,10 @@ public class PriceJdbcDao implements PriceDao {
     private static final RowMapper<Price> PRICE_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Price(
                     rs.getObject("id", UUID.class),
-                    rs.getObject("price_from", LocalDate.class),
-                    rs.getObject("price_to", LocalDate.class),
                     rs.getObject("product_id", UUID.class),
-                    rs.getBigDecimal("amount")
+                    rs.getBigDecimal("amount"),
+                    rs.getObject("price_from", LocalDate.class),
+                    rs.getObject("price_to", LocalDate.class)
             );
 
     @Autowired
@@ -40,20 +40,29 @@ public class PriceJdbcDao implements PriceDao {
     }
 
     @Override
-    public Price createPrice(final LocalDate priceFrom, final LocalDate priceTo, final UUID productId, final BigDecimal amount) {
+    public Price createPrice(final UUID productId, final BigDecimal amount, final LocalDate priceFrom, final LocalDate priceTo) {
         final Map<String, Object> values = new HashMap<>();
-        values.put("price_from", priceFrom);
-        values.put("price_to", priceTo);
         values.put("product_id", productId);
         values.put("amount", amount);
+        values.put("price_from", priceFrom);
+        values.put("price_to", priceTo);
         final Number key = jdbcInsert.executeAndReturnKey(values);
         final UUID id = UUID.fromString(key.toString());
-        return new Price(id, priceFrom, priceTo, productId, amount);
+        return new Price(id, productId, amount, priceFrom, priceTo);
     }
 
     @Override
     public Optional<Price> findById(final UUID id) {
         return jdbcTemplate.query("SELECT * FROM prices WHERE id = ?", PRICE_ROW_MAPPER, id)
                 .stream().findAny();
+    }
+
+    @Override
+    public Optional<Price> getPriceAt(UUID productId, LocalDate date) {
+        return jdbcTemplate.query(
+                "SELECT * FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ?",
+                PRICE_ROW_MAPPER,
+                productId, date, date
+        ).stream().findAny();
     }
 }

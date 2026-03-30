@@ -12,7 +12,7 @@ public class Price {
     private final UUID productId;
     private final BigDecimal amount;
 
-    public Price(UUID id, LocalDate priceFrom, LocalDate priceTo, UUID productId, BigDecimal amount) {
+    public Price(UUID id, UUID productId, BigDecimal amount, LocalDate priceFrom, LocalDate priceTo) {
         this.id = id;
         this.priceFrom = priceFrom;
         this.priceTo = priceTo;

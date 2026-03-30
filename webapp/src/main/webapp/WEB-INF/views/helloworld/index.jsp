@@ -27,6 +27,12 @@
         <paw:product-badge text="170cm" />
         <paw:product-badge text="Unisex" />
 
+            <paw:product-attributes-grid
+            brand="Rossignol"
+            size="170cm"
+            category="Esquís"
+            gender="Unisex" />
+
     <div class="d-flex gap-3 flex-wrap align-items-center">
          <h1 class="mb-4">Button component preview</h1>
 

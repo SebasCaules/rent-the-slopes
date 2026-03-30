@@ -260,6 +260,61 @@
 }
 
 
+/* ---------------- FILTER PANEL ---------------- */
+
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--rich-cerulean) 22%, white);
+  border-radius: 1.1rem;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--prussian-blue) 8%, transparent);
+}
+
+.filter-panel {
+  margin: 0;
+}
+
+.filter-panel .card-body,
+.filter-panel__inner {
+  padding: 1.2rem 1.1rem;
+}
+
+.filter-panel--sticky {
+  position: sticky;
+  top: 6rem;
+}
+
+.filter-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--prussian-blue) 12%, transparent);
+}
+
+.filter-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  color: var(--rich-cerulean);
+}
+
+.filter-panel__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--prussian-blue);
+}
+
+.filter-panel__body {
+  display: flex;
+  flex-direction: column;
+}
+
+
 
 /* ---------------- TYPOGRAPHY ---------------- */
 

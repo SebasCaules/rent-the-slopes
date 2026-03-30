@@ -17,19 +17,6 @@
         
 
     </head>
-    <!--
-    <body>
-        
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    
-        
-        <h2><c:out value="${message}" /></h2>
-        <button type="button" class="btn btn-primary">
-            Botón
-        </button>
-    </body>
-
-    -->
 
     <body class="p-4">
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
@@ -77,13 +64,24 @@
         </div>
     </div>
 
+<paw:filter-panel title="Filtros" sticky="${true}">
+    <paw:filter-section title="Categoría" sectionId="category">
+        <paw:filter-checkbox text="Esquís" name="category" value="skis" />
+        <paw:filter-checkbox text="Snowboard" name="category" value="snowboard" />
+        <paw:filter-checkbox text="Botas" name="category" value="boots" />
+        <paw:filter-checkbox text="Chaquetas" name="category" value="jackets" />
+    </paw:filter-section>
 
-<paw:filter-section title="Categoría" sectionId="category">
-    <paw:filter-checkbox text="Esquís" name="category" value="skis" />
-    <paw:filter-checkbox text="Snowboard" name="category" value="snowboard" />
-    <paw:filter-checkbox text="Botas" name="category" value="boots" />
-    <paw:filter-checkbox text="Chaquetas" name="category" value="jackets" />
-</paw:filter-section>
+    <paw:filter-section title="Talla" sectionId="size">
+        <paw:filter-checkbox text="S" name="size" value="s" />
+        <paw:filter-checkbox text="M" name="size" value="m" />
+    </paw:filter-section>
+
+    <paw:filter-section title="Marca" sectionId="brand">
+        <paw:filter-checkbox text="Rossignol" name="brand" value="rossignol" />
+        <paw:filter-checkbox text="Burton" name="brand" value="burton" />
+    </paw:filter-section>
+</paw:filter-panel>
 
 </html>
 

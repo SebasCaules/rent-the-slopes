@@ -80,6 +80,22 @@
     Esquís
   </label>
 </div>
+
+<paw:filter-checkbox
+    text="Esquís"
+    name="category"
+    value="skis" />
+
+<paw:filter-checkbox
+    text="Snowboard"
+    name="category"
+    value="snowboard" />
+
+<paw:filter-checkbox
+    text="Botas"
+    name="category"
+    value="boots"
+    checked="${true}" />
 </body>
 </html>
 

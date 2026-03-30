@@ -21,6 +21,12 @@
     <body class="p-4">
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     
+        <span class="badge badge-pill badge-primary">Primary</span>
+        <span class="badge bg-primary rounded-pill">Primary</span>
+
+        <paw:product-badge text="170cm" />
+        <paw:product-badge text="Unisex" />
+
     <div class="d-flex gap-3 flex-wrap align-items-center">
          <h1 class="mb-4">Button component preview</h1>
 
@@ -82,6 +88,8 @@
         <paw:filter-checkbox text="Burton" name="brand" value="burton" />
     </paw:filter-section>
 </paw:filter-panel>
+
+
 
 </html>
 

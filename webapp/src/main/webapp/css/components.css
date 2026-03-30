@@ -315,6 +315,25 @@
 }
 
 
+/* ---------------- PRODUCT BADGE ---------------- */
+
+.badge.product-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--alice-blue) 78%, white);
+  color: var(--prussian-blue);
+  border: 1px solid color-mix(in srgb, var(--prussian-blue) 12%, transparent);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+}
+
+
 
 /* ---------------- TYPOGRAPHY ---------------- */
 

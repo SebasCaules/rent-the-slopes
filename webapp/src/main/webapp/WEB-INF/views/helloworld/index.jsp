@@ -18,176 +18,255 @@
 
     </head>
 
-    <body class="p-4">
+    <body class="page-bg">
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     
-        
+        <div class="page-shell">
 
-        <paw:product-attributes-grid
-            brand="Rossignol"
-            size="170cm"
-            category="Esquís"
-            gender="Unisex" />
-
-    <div class="d-flex gap-3 flex-wrap align-items-center">
-         <h1 class="mb-4">Button component preview</h1>
-
-        <div class="mb-5">
-            <h2 class="h4 mb-3">Primary</h2>
-            <div class="d-flex flex-wrap gap-3 align-items-center">
-                <paw:button text="small primary" variant="primary" size="sm" />
-                <paw:button text="medium primary" variant="primary" size="md" />
-                <paw:button text="large primary" variant="primary" size="lg" />
-
-                <paw:button text="small primary disabled" variant="primary" size="sm" disabled="${true}" />
-                <paw:button text="medium primary disabled" variant="primary" size="md" disabled="${true}" />
-                <paw:button text="large primary disabled" variant="primary" size="lg" disabled="${true}" />
+            <!-- ========== SECTION 1: HERO ========== -->
+            <div class="mb-5 p-5 rounded-4 demo-hero">
+                <paw:p text="Rent The Slopes" color="cyan-50" variant="meta" cssClass="mb-2" />
+                <paw:h1 text="Alquila Equipamiento Premium" variant="hero" cssClass="mb-2" />
+                <paw:p text="Los mejores esquís y tablas para tu próxima aventura" variant="subtitle" color="cyan-50" cssClass="mt-2" />
             </div>
-        </div>
 
-        <div class="mb-5">
-            <h2 class="h4 mb-3">Secondary</h2>
-            <div class="d-flex flex-wrap gap-3 align-items-center">
-                <paw:button text="small secondary" variant="secondary" size="sm" />
-                <paw:button text="medium secondary" variant="secondary" size="md" />
-                <paw:button text="large secondary" variant="secondary" size="lg" />
+            <!-- ========== SECTION 2: TYPOGRAPHY SHOWCASE ========== -->
+            <div class="bg-white p-5 rounded-3 mb-5 demo-card">
+                <paw:h2 text="Sistema de Tipografía" />
+                <paw:p text="Ejemplos de todos los estilos disponibles según el design system" cssClass="mb-4" />
 
-                <paw:button text="small secondary disabled" variant="secondary" size="sm" disabled="${true}" />
-                <paw:button text="medium secondary disabled" variant="secondary" size="md" disabled="${true}" />
-                <paw:button text="large secondary disabled" variant="secondary" size="lg" disabled="${true}" />
-            </div>
-        </div>
-
-        <div class="mb-5">
-            <h2 class="h4 mb-3">Outline</h2>
-            <div class="d-flex flex-wrap gap-3 align-items-center">
-                <paw:button text="small outline" variant="outline" size="sm" />
-                <paw:button text="medium outline" variant="outline" size="md" />
-                <paw:button text="large outline" variant="outline" size="lg" />
-
-                <paw:button text="small outline disabled" variant="outline" size="sm" disabled="${true}" />
-                <paw:button text="medium outline disabled" variant="outline" size="md" disabled="${true}" />
-                <paw:button text="large outline disabled" variant="outline" size="lg" disabled="${true}" />
-            </div>
-        </div>
-    </div>
-
-
-<div class="container py-4">
-    <div class="row g-4 align-items-start">
-        
-        <!-- Sidebar filtros -->
-        <div class="col-12 col-lg-3">
-            <paw:filter-panel title="Filtros" sticky="${true}">
-                <paw:filter-section title="Categoría" sectionId="category">
-                    <paw:filter-checkbox text="Esquís" name="category" value="skis" />
-                    <paw:filter-checkbox text="Snowboard" name="category" value="snowboard" />
-                    <paw:filter-checkbox text="Botas" name="category" value="boots" />
-                    <paw:filter-checkbox text="Chaquetas" name="category" value="jackets" />
-                </paw:filter-section>
-
-                <paw:filter-section title="Talla" sectionId="size">
-                    <paw:filter-checkbox text="S" name="size" value="s" />
-                    <paw:filter-checkbox text="M" name="size" value="m" />
-                </paw:filter-section>
-
-                <paw:filter-section title="Marca" sectionId="brand">
-                    <paw:filter-checkbox text="Rossignol" name="brand" value="rossignol" />
-                    <paw:filter-checkbox text="Burton" name="brand" value="burton" />
-                </paw:filter-section>
-            </paw:filter-panel>
-        </div>
-
-        <!-- Grid productos -->
-        <div class="col-12 col-lg-9">
-            <div class="row g-4">
-                <div class="col-12 col-md-6 col-xl-4">
-                    <paw:product-card
-                        id="1"
-                        title="Rossignol Hero Elite ST Ti"
-                        price="45"
-                        location="Sierra Nevada"
-                        condition="excellent"
-                        category="Esquís"
-                        brand="Rossignol"
-                        size="170cm"
-                        gender="Unisex" />
+                <!-- Headings Examples -->
+                <div class="mb-4 pb-4 demo-divider">
+                    <paw:h4 text="Headings (H1, H2, H3, H4)" />
+                    <paw:h1 text="Heading H1 - Títulos Principales" cssClass="mt-3" />
+                    <paw:h2 text="Heading H2 - Títulos de Sección" cssClass="mt-3" />
+                    <paw:h3 text="Heading H3 - Títulos de Tarjeta" cssClass="mt-3" />
+                    <paw:p text="Font-weight: 500 (medium) en todos los headings | Sin bold" variant="meta" cssClass="mt-2" />
                 </div>
 
-                <div class="col-12 col-md-6 col-xl-4">
-                    <paw:product-card
-                        id="2"
-                        title="Burton Custom X Snowboard"
-                        price="40"
-                        location="Baqueira Beret"
-                        condition="good"
-                        category="Snowboard"
-                        brand="Burton"
-                        size="158cm"
-                        gender="Hombre" />
+                <!-- Paragraphs & Variants -->
+                <div class="mb-4 pb-4 demo-divider">
+                    <paw:h4 text="Párrafos - Variantes" />
+                    <paw:p text="Este es un párrafo de cuerpo normal (variant=body) con font-weight 400" cssClass="mt-3" />
+                    <paw:p text="Este es un subtítulo más grande (variant=subtitle) con font-weight 400" variant="subtitle" cssClass="mt-2" />
+                    <paw:p text="Este es metadata (variant=meta) • Actualizado hace 2 horas • 5 unidades disponibles" variant="meta" cssClass="mt-2" />
                 </div>
 
-                <div class="col-12 col-md-6 col-xl-4">
-                    <paw:product-card
-                        id="3"
-                        title="Salomon S/Pro 120 Boots"
-                        price="30"
-                        location="Formigal"
-                        condition="excellent"
-                        category="Botas"
-                        brand="Salomon"
-                        size="27.5"
-                        gender="Hombre" />
+                <!-- H3 Truncate Example -->
+                <div class="mb-4 pb-4 demo-divider">
+                    <paw:h4 text="H3 con Truncate (para Product Cards)" />
+                    <div class="border border-warning p-3 rounded mt-3 demo-truncate-sample">
+                        <paw:h3 text="Este es un título muy largo que se trunca a una línea con puntos suspensivos cuando el espacio es limitado" truncate="true" />
+                    </div>
+                    <paw:p text="Atributo truncate=true genera clase .text-h3--truncate" variant="meta" cssClass="mt-2" />
+                </div>
+
+                <!-- Colors Examples -->
+                <div>
+                    <paw:h4 text="Colores & Badges Inline" />
+                    <div class="mt-3">
+                        <div class="row">
+                            <div class="col-12 col-md-6">
+                                <h5 class="demo-label">Slate (Neutrals)</h5>
+                                <paw:p text="Slate-900 (Headings - Oscuro)" color="slate-900" cssClass="mb-2" />
+                                <paw:p text="Slate-600 (Body text - Gris)" color="slate-600" cssClass="mb-2" />
+                                <paw:p text="Slate-500 (Metadata - Más gris)" color="slate-500" />
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <h5 class="demo-label">Cyan (Brand Primary)</h5>
+                                <paw:p text="Cyan-600 (Precios, Links Activos)" color="cyan-600" cssClass="mb-2" />
+                                <div class="p-2 rounded d-inline-block demo-chip-dark">
+                                    <paw:p text="Cyan-50 (Light - Sobre fondo oscuro)" color="cyan-50" cssClass="mb-0" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <h5 class="demo-label demo-label--tight">Badges Inline</h5>
+                            <span class="text-inline">Nuevo</span>
+                            <span class="text-inline">Premium</span>
+                            <span class="text-inline">Disponible</span>
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            <!-- ========== SECTION 3: PRODUCT ATTRIBUTES ========== -->
+            <div class="bg-white p-5 rounded-3 mb-5 demo-card">
+                <paw:h2 text="Atributos de Producto" />
+                <paw:product-attributes-grid
+                    brand="Rossignol"
+                    size="170cm"
+                    category="Esquís"
+                    gender="Unisex" />
+            </div>
+
+            <!-- ========== SECTION 4: BUTTON COMPONENTS ========== -->
+            <div class="bg-white p-5 rounded-3 mb-5 demo-card">
+                <paw:h2 text="Componentes de Botones" />
+
+                <div class="mb-4 mt-4">
+                    <paw:h4 text="Variante Primary" />
+                    <div class="d-flex flex-wrap gap-3 align-items-center mt-3">
+                        <paw:button text="Small" variant="primary" size="sm" />
+                        <paw:button text="Medium" variant="primary" size="md" />
+                        <paw:button text="Large" variant="primary" size="lg" />
+                        <paw:button text="Disabled" variant="primary" size="md" disabled="${true}" />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <paw:h4 text="Variante Secondary" />
+                    <div class="d-flex flex-wrap gap-3 align-items-center mt-3">
+                        <paw:button text="Small" variant="secondary" size="sm" />
+                        <paw:button text="Medium" variant="secondary" size="md" />
+                        <paw:button text="Large" variant="secondary" size="lg" />
+                        <paw:button text="Disabled" variant="secondary" size="md" disabled="${true}" />
+                    </div>
+                </div>
+
+                <div>
+                    <paw:h4 text="Variante Outline" />
+                    <div class="d-flex flex-wrap gap-3 align-items-center mt-3">
+                        <paw:button text="Small" variant="outline" size="sm" />
+                        <paw:button text="Medium" variant="outline" size="md" />
+                        <paw:button text="Large" variant="outline" size="lg" />
+                        <paw:button text="Disabled" variant="outline" size="md" disabled="${true}" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== SECTION 5: PRODUCT CATALOG & FILTERS ========== -->
+            <div class="bg-white p-5 rounded-3 mb-5 demo-card">
+                <paw:h2 text="Catálogo de Productos" />
+
+                <div class="row g-4 align-items-start mt-2">
+
+                    <!-- Filter Panel -->
+                    <div class="col-12 col-lg-3">
+                        <paw:filter-panel title="Filtros" sticky="${true}">
+                            <paw:filter-section title="Categoría" sectionId="category">
+                                <paw:filter-checkbox text="Esquís" name="category" value="skis" />
+                                <paw:filter-checkbox text="Snowboard" name="category" value="snowboard" />
+                                <paw:filter-checkbox text="Botas" name="category" value="boots" />
+                                <paw:filter-checkbox text="Chaquetas" name="category" value="jackets" />
+                            </paw:filter-section>
+
+                            <paw:filter-section title="Talla" sectionId="size">
+                                <paw:filter-checkbox text="S" name="size" value="s" />
+                                <paw:filter-checkbox text="M" name="size" value="m" />
+                            </paw:filter-section>
+
+                            <paw:filter-section title="Marca" sectionId="brand">
+                                <paw:filter-checkbox text="Rossignol" name="brand" value="rossignol" />
+                                <paw:filter-checkbox text="Burton" name="brand" value="burton" />
+                            </paw:filter-section>
+                        </paw:filter-panel>
+                    </div>
+
+                    <!-- Products Grid -->
+                    <div class="col-12 col-lg-9">
+                        <div class="row g-4">
+                            <div class="col-12 col-md-6 col-xl-4">
+                                <paw:product-card
+                                    id="1"
+                                    title="Rossignol Hero Elite ST Ti"
+                                    price="45"
+                                    location="Sierra Nevada"
+                                    condition="excellent"
+                                    category="Esquís"
+                                    brand="Rossignol"
+                                    size="170cm"
+                                    gender="Unisex" />
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-4">
+                                <paw:product-card
+                                    id="2"
+                                    title="Burton Custom X Snowboard"
+                                    price="40"
+                                    location="Baqueira Beret"
+                                    condition="good"
+                                    category="Snowboard"
+                                    brand="Burton"
+                                    size="158cm"
+                                    gender="Hombre" />
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-4">
+                                <paw:product-card
+                                    id="3"
+                                    title="Salomon S/Pro 120 Boots"
+                                    price="30"
+                                    location="Formigal"
+                                    condition="excellent"
+                                    category="Botas"
+                                    brand="Salomon"
+                                    size="27.5"
+                                    gender="Hombre" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== SECTION 6: FORM COMPONENTS ========== -->
+            <div class="bg-white p-5 rounded-3 demo-card">
+                <paw:h2 text="Componentes de Formulario" />
+
+                <div class="row g-4 mt-2">
+                    <div class="col-12 col-md-6">
+                        <paw:h4 text="Información Básica" />
+
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Título del producto</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="title"
+                                name="title"
+                                placeholder="Ej: Rossignol Hero Elite ST Ti"
+                            >
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Descripción</label>
+                            <textarea
+                                class="form-control"
+                                id="description"
+                                name="description"
+                                rows="4"
+                                placeholder="Describe las características..."
+                            ></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Categoría</label>
+                            <select class="form-select" id="category" name="category">
+                                <option selected disabled>Seleccionar...</option>
+                                <option value="skis">Esquís</option>
+                                <option value="snowboard">Snowboard</option>
+                                <option value="boots">Botas</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <paw:h4 text="Disponibilidad" />
+                        <paw:calendar
+                            id="availabilityRange"
+                            label="Fechas disponibles"
+                            startName="availableFrom"
+                            endName="availableTo"
+                            placeholder="Seleccionar inicio y fin" />
+                    </div>
+                </div>
+            </div>
+
         </div>
-
-    </div>
-</div>
-
-<div class="mb-4" style="max-width: 26rem;">
-    <paw:calendar
-            id="availabilityRange"
-            label="Fechas disponibles"
-            startName="availableFrom"
-            endName="availableTo"
-            placeholder="Seleccionar inicio y fin" />
-</div>
-
-<div class="mb-3">
-  <label for="title" class="form-label">Título del producto</label>
-  <input
-    type="text"
-    class="form-control"
-    id="title"
-    name="title"
-    placeholder="Ej: Rossignol Hero Elite ST Ti"
-  >
-</div>
-
-<div class="mb-3">
-  <label for="description" class="form-label">Descripción</label>
-  <textarea
-    class="form-control"
-    id="description"
-    name="description"
-    rows="4"
-    placeholder="Describe las características..."
-  ></textarea>
-</div>
-
-<div class="mb-3">
-  <label for="category" class="form-label">Categoría</label>
-  <select class="form-select" id="category" name="category">
-    <option selected disabled>Seleccionar...</option>
-    <option value="skis">Esquís</option>
-    <option value="snowboard">Snowboard</option>
-    <option value="boots">Botas</option>
-  </select>
-</div>
 
 
 </body>
 
 </html>
+
 

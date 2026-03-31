@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Size;
+import com.fasterxml.uuid.Generators;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -42,15 +43,18 @@ public class ProductJdbcDao implements ProductDao {
     public ProductJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("products")
-                .usingGeneratedKeyColumns("id");
+                .withTableName("products");
     }
 
     @Override
     public Product createProduct(final long providerId, final String title, final String description,
                                  final String location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category) {
+
+        final UUID id = Generators.timeBasedEpochGenerator().generate();
+
         final Map<String, Object> values = new HashMap<>();
+        values.put("id", id);
         values.put("provider_id", providerId);
         values.put("title", title);
         values.put("description", description);
@@ -61,8 +65,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("gender", gender.name().toLowerCase());
         values.put("category", category.name().toLowerCase());
 
-        final Number key = jdbcInsert.executeAndReturnKey(values);
-        final UUID id = UUID.fromString(key.toString());
+        jdbcInsert.execute(values);
 
         return new Product(id, providerId, title, description, location, condition, size, brand, gender, category);
     }

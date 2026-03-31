@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Image;
+import com.fasterxml.uuid.Generators;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -30,16 +31,19 @@ public class ImageJdbcDao implements ImageDao {
     public ImageJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("images")
-                .usingGeneratedKeyColumns("id");
+                .withTableName("images");
     }
 
     @Override
     public Image createImage(final byte[] bytes) {
+        final UUID id = Generators.timeBasedEpochGenerator().generate();
+
         final Map<String, Object> values = new HashMap<>();
+        values.put("id", id);
         values.put("bytes", bytes);
-        final Number key = jdbcInsert.executeAndReturnKey(values);
-        final UUID id = UUID.fromString(key.toString());
+
+        jdbcInsert.execute(values);
+
         return new Image(id, bytes);
     }
 

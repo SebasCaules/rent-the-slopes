@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Price;
+import com.fasterxml.uuid.Generators;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -35,19 +36,22 @@ public class PriceJdbcDao implements PriceDao {
     public PriceJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("prices")
-                .usingGeneratedKeyColumns("id");
+                .withTableName("prices");
     }
 
     @Override
     public Price createPrice(final UUID productId, final BigDecimal amount, final LocalDate priceFrom, final LocalDate priceTo) {
+        final UUID id = Generators.timeBasedEpochGenerator().generate();
+
         final Map<String, Object> values = new HashMap<>();
+        values.put("id", id);
         values.put("product_id", productId);
         values.put("amount", amount);
         values.put("price_from", priceFrom);
         values.put("price_to", priceTo);
-        final Number key = jdbcInsert.executeAndReturnKey(values);
-        final UUID id = UUID.fromString(key.toString());
+
+        jdbcInsert.execute(values);
+
         return new Price(id, productId, amount, priceFrom, priceTo);
     }
 

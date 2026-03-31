@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import com.fasterxml.uuid.Generators;
 
 @Repository
 public class BlockJdbcDao implements BlockDao {
@@ -33,18 +34,21 @@ public class BlockJdbcDao implements BlockDao {
     public BlockJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("blocks")
-                .usingGeneratedKeyColumns("id");
+                .withTableName("blocks");
     }
 
     @Override
     public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final UUID productId) {
+        final UUID id = Generators.timeBasedEpochGenerator().generate();
+
         final Map<String, Object> values = new HashMap<>();
+        values.put("id", id);
         values.put("block_from", blockFrom);
         values.put("block_to", blockTo);
         values.put("product_id", productId);
-        final Number key = jdbcInsert.executeAndReturnKey(values);
-        final UUID id = UUID.fromString(key.toString());
+
+        jdbcInsert.execute(values);
+
         return new Block(id, blockFrom, blockTo, productId);
     }
 

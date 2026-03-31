@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Rent;
+import com.fasterxml.uuid.Generators;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -32,18 +33,22 @@ public class RentJdbcDao implements RentDao {
     public RentJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("rents")
-                .usingGeneratedKeyColumns("id");
+                .withTableName("rents");
     }
 
     @Override
     public Rent createRent(final UUID productId, final UUID blockId, final long renterId) {
+
+        final UUID id = Generators.timeBasedEpochGenerator().generate();
+
         final Map<String, Object> values = new HashMap<>();
+        values.put("id", id);
         values.put("product_id", productId);
         values.put("block_id", blockId);
         values.put("renter_id", renterId);
-        final Number key = jdbcInsert.executeAndReturnKey(values);
-        final UUID id = UUID.fromString(key.toString());
+
+        jdbcInsert.execute(values);
+
         return new Rent(id, productId, blockId, renterId);
     }
 

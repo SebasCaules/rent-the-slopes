@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- =========================================
 
 CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    id UUID PRIMARY KEY uuidv7(),
     name TEXT NOT NULL,
     surname TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
@@ -20,12 +20,12 @@ CREATE TABLE users (
 );
 
 CREATE TABLE images (
-    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    id UUID PRIMARY KEY uuidv7(),
     bytes BYTEA NOT NULL
 );
 
 CREATE TABLE products (
-    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    id UUID PRIMARY KEY uuidv7(),
     provider_id UUID NOT NULL,
     title TEXT NOT NULL,
     description TEXT,
@@ -38,7 +38,7 @@ CREATE TABLE products (
 );
 
 CREATE TABLE blocks (
-    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    id UUID PRIMARY KEY uuidv7(),
     block_from DATE NOT NULL,
     block_to DATE NOT NULL,
     product_id UUID NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE blocks (
 );
 
 CREATE TABLE prices (
-    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    id UUID PRIMARY KEY uuidv7(),
     price_from DATE NOT NULL,
     price_to DATE NOT NULL,
     product_id UUID NOT NULL,
@@ -62,7 +62,7 @@ CREATE TABLE product_images (
 );
 
 CREATE TABLE rents (
-    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    id UUID PRIMARY KEY uuidv7(),
     product_id UUID NOT NULL,
     block_id UUID NOT NULL,
     renter_id UUID NOT NULL

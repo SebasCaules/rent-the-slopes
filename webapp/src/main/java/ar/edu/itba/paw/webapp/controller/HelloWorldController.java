@@ -25,21 +25,21 @@ public class HelloWorldController {
         this.userService = userService; 
     }
 
-    @RequestMapping(value="/", method=RequestMethod.GET) // Mapeo: Ese método hay que invocarlo cuando se haga un GET a la url /
-    public ModelAndView helloWorld() {
-        ModelAndView modelAndView = new ModelAndView("helloworld/index"); // A esa vista le doy acceso de lectura al modelo de datos
-        modelAndView.addObject("message", "Hello World from Controller");
-        return modelAndView;
-    }
-
-    // con llaves definimos el placeholder y despues 
-    @RequestMapping(value="/profile/{id:[0-9]+}", method=RequestMethod.GET) 
-    public ModelAndView helloWorld2(@PathVariable("id") long id) { // En vez de un RequestParam, es un PathVariable. El id viene en la url, no como un query param. Ejemplo: /profile/123
-        ModelAndView modelAndView = new ModelAndView("helloworld/index");
-        final Optional<User> user = userService.findById(id);
-        modelAndView.addObject("message", "This is the profile of user with id: " + user.get().getUsername());
-        return modelAndView;
-    }
+//    @RequestMapping(value="/", method=RequestMethod.GET) // Mapeo: Ese método hay que invocarlo cuando se haga un GET a la url /
+//    public ModelAndView helloWorld() {
+//        ModelAndView modelAndView = new ModelAndView("helloworld/index"); // A esa vista le doy acceso de lectura al modelo de datos
+//        modelAndView.addObject("message", "Hello World from Controller");
+//        return modelAndView;
+//    }
+//
+//    // con llaves definimos el placeholder y despues
+//    @RequestMapping(value="/profile/{id:[0-9]+}", method=RequestMethod.GET)
+//    public ModelAndView helloWorld2(@PathVariable("id") long id) { // En vez de un RequestParam, es un PathVariable. El id viene en la url, no como un query param. Ejemplo: /profile/123
+//        ModelAndView modelAndView = new ModelAndView("helloworld/index");
+//        final Optional<User> user = userService.findById(id);
+//        modelAndView.addObject("message", "This is the profile of user with id: " + user.get().getUsername());
+//        return modelAndView;
+//    }
 
     
 //    @RequestMapping(value="/", method=RequestMethod.POST)

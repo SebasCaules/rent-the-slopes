@@ -44,7 +44,7 @@ import java.util.UUID;
 
 public class User {
 
-    private final long id;
+    private final UUID id;
     private final String name;
     private final String surname;
     private final String username;
@@ -52,7 +52,7 @@ public class User {
     private final String password;
     private final UUID profilePictureId;
 
-    public User(long id, String name, String surname, String username, String email, String password, UUID profilePictureId) {
+    public User(UUID id, String name, String surname, String username, String email, String password, UUID profilePictureId) {
         this.id = id;
         this.name = name;
         this.surname = surname;
@@ -62,7 +62,7 @@ public class User {
         this.profilePictureId = profilePictureId;
     }
 
-    public long getId() { return id; }
+    public UUID getId() { return id; }
     public String getName() { return name; }
     public String getSurname() { return surname; }
     public String getUsername() { return username; }

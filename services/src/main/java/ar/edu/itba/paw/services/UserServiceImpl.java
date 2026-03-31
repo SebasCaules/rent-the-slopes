@@ -31,7 +31,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Optional<User> findById(final Long id) {
+    public Optional<User> findById(final UUID id) {
         return userDao.findById(id);
     }
 }

@@ -1,17 +1,6 @@
-CREATE TABLE IF NOT EXISTS users (
-    id SERIAL PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL,
-    username VARCHAR(255) NOT NULL
-);
-
-/*
--- =========================================
--- TABLES
--- =========================================
 
 CREATE TABLE users (
-    id UUID PRIMARY KEY uuidv7(),
+    id UUID PRIMARY KEY,
     name TEXT NOT NULL,
     surname TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
@@ -20,12 +9,12 @@ CREATE TABLE users (
 );
 
 CREATE TABLE images (
-    id UUID PRIMARY KEY uuidv7(),
+    id UUID PRIMARY KEY,
     bytes BYTEA NOT NULL
 );
 
 CREATE TABLE products (
-    id UUID PRIMARY KEY uuidv7(),
+    id UUID PRIMARY KEY,
     provider_id UUID NOT NULL,
     title TEXT NOT NULL,
     description TEXT,
@@ -38,7 +27,7 @@ CREATE TABLE products (
 );
 
 CREATE TABLE blocks (
-    id UUID PRIMARY KEY uuidv7(),
+    id UUID PRIMARY KEY,
     block_from DATE NOT NULL,
     block_to DATE NOT NULL,
     product_id UUID NOT NULL,
@@ -46,7 +35,7 @@ CREATE TABLE blocks (
 );
 
 CREATE TABLE prices (
-    id UUID PRIMARY KEY uuidv7(),
+    id UUID PRIMARY KEY,
     price_from DATE NOT NULL,
     price_to DATE NOT NULL,
     product_id UUID NOT NULL,
@@ -62,7 +51,7 @@ CREATE TABLE product_images (
 );
 
 CREATE TABLE rents (
-    id UUID PRIMARY KEY uuidv7(),
+    id UUID PRIMARY KEY,
     product_id UUID NOT NULL,
     block_id UUID NOT NULL,
     renter_id UUID NOT NULL
@@ -134,5 +123,3 @@ ALTER TABLE rents
     FOREIGN KEY (renter_id)
     REFERENCES users(id)
     ON DELETE CASCADE;
-
-*/

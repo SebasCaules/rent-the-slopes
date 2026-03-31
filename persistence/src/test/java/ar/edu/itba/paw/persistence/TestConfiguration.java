@@ -45,7 +45,7 @@ public class TestConfiguration {
 
     private DatabasePopulator databasePopulator() {
         final ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
-        populator.addScript(new ClassPathResource("/schema.sql")); // Le digo que ejecute el script de schema.sql para crear la tabla users
+        populator.addScript(new ClassPathResource("hsqldb.sql"));
         return populator;
     }
 }

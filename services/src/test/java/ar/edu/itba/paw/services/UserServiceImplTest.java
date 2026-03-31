@@ -25,24 +25,25 @@ public class UserServiceImplTest {
     @Test
     public void testFindByIdWhenUserExists() {
         // 1. Arrange
-        final User user = new User(1L, "test", "test", "test", "test", "test", UUID.randomUUID());
-        Mockito.when(userDao.findById(1L)).thenReturn(Optional.of(user));
+        final UUID id = UUID.randomUUID();
+        final User user = new User(id, "test", "test", "test", "test", "test", UUID.randomUUID());
+        Mockito.when(userDao.findById(id)).thenReturn(Optional.of(user));
 
         // 2. Exercise
-        final Optional<User> result = userService.findById(1L);
+        final Optional<User> result = userService.findById(id);
 
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(1L, result.get().getId());
+        Assertions.assertEquals(id, result.get().getId());
     }
 
     @Test
     public void testFindByIdWhenUserDoesNotExist() {
         // 1. Arrange
-        Mockito.when(userDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+        Mockito.when(userDao.findById(Mockito.any(UUID.class))).thenReturn(Optional.empty());
 
         // 2. Exercise
-        final Optional<User> result = userService.findById(1L);
+        final Optional<User> result = userService.findById(UUID.randomUUID());
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
@@ -51,7 +52,8 @@ public class UserServiceImplTest {
     @Test
     public void testCreateUserWhenUserDoesNotExist() {
         // 1. Arrange
-        final User user = new User(1L, "test", "test", "test", "test", "test", UUID.randomUUID());
+        final UUID id = UUID.randomUUID();
+        final User user = new User(id, "test", "test", "test", "test", "test", UUID.randomUUID());
         Mockito.when(userDao.createUser(Mockito.anyString(), Mockito.anyString(), Mockito.anyString(), Mockito.anyString(), Mockito.anyString(), Mockito.any(UUID.class))).thenReturn(user);
 
         // 2. Exercise
@@ -59,7 +61,7 @@ public class UserServiceImplTest {
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(1L, result.getId());
+        Assertions.assertEquals(id, result.getId());
 
     }
 }

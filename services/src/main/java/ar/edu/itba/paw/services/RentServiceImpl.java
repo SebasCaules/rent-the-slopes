@@ -9,7 +9,7 @@ import java.util.UUID;
 public class RentServiceImpl implements RentService{
     private RentDao rentDao;
 
-    public Rent createRent(final UUID productId, final UUID blockId, final long renterId) {
+    public Rent createRent(final UUID productId, final UUID blockId, final UUID renterId) {
         return rentDao.createRent(productId, blockId, renterId);
     }
 

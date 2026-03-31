@@ -28,7 +28,7 @@ public class ProductJdbcDao implements ProductDao {
     private static final RowMapper<Product> PRODUCT_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Product(
                     rs.getObject("id", UUID.class),
-                    rs.getLong("provider_id"),
+                    rs.getObject("provider_id", UUID.class),
                     rs.getString("title"),
                     rs.getString("description"),
                     rs.getString("location"),
@@ -47,7 +47,7 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     @Override
-    public Product createProduct(final long providerId, final String title, final String description,
+    public Product createProduct(final UUID providerId, final String title, final String description,
                                  final String location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category) {
 

@@ -145,6 +145,15 @@
     </div>
 </div>
 
+<div class="mb-4" style="max-width: 26rem;">
+    <paw:calendar
+            id="availabilityRange"
+            label="Fechas disponibles"
+            startName="availableFrom"
+            endName="availableTo"
+            placeholder="Seleccionar inicio y fin" />
+</div>
+
 <div class="mb-3">
   <label for="title" class="form-label">Título del producto</label>
   <input
@@ -176,6 +185,9 @@
     <option value="boots">Botas</option>
   </select>
 </div>
+
+
+</body>
 
 </html>
 

@@ -23,6 +23,7 @@ public class BlockServiceImpl implements BlockService{
         return blockDao.createBlock(blockFrom, blockTo, productId);
     }
 
+    @Override
     public Optional<Block> findById(final UUID id) {
         return blockDao.findById(id);
     }

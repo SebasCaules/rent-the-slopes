@@ -54,7 +54,7 @@ public class WebConfig implements WebMvcConfigurer{
     private DatabasePopulator databasePopulator() {
         final ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
         populator.addScript(new ClassPathResource("/schema.sql")); // Le digo que ejecute el script de schema.sql para crear la tabla users
-        populator.setContinueOnError(true);
+        populator.setContinueOnError(true); //"si un statement del script falla, loguealo como warning pero seguí ejecutando el resto" CHECK
         return populator;
     }
     

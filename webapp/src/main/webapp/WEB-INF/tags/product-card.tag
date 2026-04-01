@@ -13,6 +13,7 @@
 <%@ attribute name="brand" required="true" type="java.lang.String" %>
 <%@ attribute name="size" required="true" type="java.lang.String" %>
 <%@ attribute name="gender" required="true" type="java.lang.String" %>
+<%@ attribute name="imageId" required="false" type="java.lang.String" %>
 <%@ attribute name="href" required="false" type="java.lang.String" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 
@@ -25,10 +26,11 @@
 </c:if>
 
 <a class="${cardClass}" href="${resolvedHref}">
+    <c:set var="imageSrc" value="${not empty imageId ? '/images/'.concat(imageId) : '/images/product-placeholder.jpg'}" />
     <div class="product-card__image-wrapper">
         <img
             class="product-card__image"
-            src="/images/product-placeholder.jpg"
+            src="${imageSrc}"
             alt="Imagen del producto: ${fn:escapeXml(title)}" />
         <span class="product-card__condition product-card__condition--${fn:replace(conditionKey, ' ', '-')}">
             <c:out value="${condition}" />

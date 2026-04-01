@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -13,17 +14,24 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
+
 import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Repository
 public class ProductJdbcDao implements ProductDao {
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
+    private final ImageJdbcDao imageDao;
 
     private static final RowMapper<Product> PRODUCT_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Product(
@@ -36,20 +44,22 @@ public class ProductJdbcDao implements ProductDao {
                     Size.valueOf(rs.getString("size").toUpperCase()),
                     rs.getString("brand"),
                     Gender.valueOf(rs.getString("gender").toUpperCase()),
-                    Category.valueOf(rs.getString("category").toUpperCase())
+                    Category.valueOf(rs.getString("category").toUpperCase()),
+                    Collections.emptyList()
             );
 
     @Autowired
-    public ProductJdbcDao(final DataSource dataSource) {
+    public ProductJdbcDao(final DataSource dataSource, final ImageJdbcDao imageDao) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
                 .withTableName("products");
+        this.imageDao = imageDao;
     }
 
     @Override
     public Product createProduct(final UUID providerId, final String title, final String description,
                                  final String location, final Condition condition, final Size size,
-                                 final String brand, final Gender gender, final Category category) {
+                                 final String brand, final Gender gender, final Category category, final List<byte[]> images) {
 
         final UUID id = Generators.timeBasedEpochGenerator().generate();
 
@@ -67,14 +77,52 @@ public class ProductJdbcDao implements ProductDao {
 
         jdbcInsert.execute(values);
 
-        return new Product(id, providerId, title, description, location, condition, size, brand, gender, category);
+        final List<Image> imageList = new ArrayList<>();
+        if (images != null) {
+                for(byte[] imageData : images) {
+                        final Image image = imageDao.createImage(imageData);
+                        jdbcTemplate.update("INSERT INTO product_images (product_id, image_id) VALUES (?, ?)", id, image.getId());
+                        imageList.add(image);
+                }
+                       
+                
+        }
+
+        return new Product(id, providerId, title, description, location, condition, size, brand, gender, category, imageList);
     }
 
     @Override
     public Optional<Product> findById(final UUID id) {
-        return jdbcTemplate.query("SELECT * FROM products WHERE id = ?", PRODUCT_ROW_MAPPER, id)
+        final Optional<Product> productOpt = jdbcTemplate.query("SELECT * FROM products WHERE id = ?", PRODUCT_ROW_MAPPER, id)
                 .stream().findAny();
-    }
+        
+        if (!productOpt.isPresent()) {
+                return Optional.empty();
+        }
+
+        final Product product = productOpt.get();
+
+        final List<UUID> imageIds = jdbcTemplate.queryForList("SELECT image_id FROM product_images WHERE product_id = ?", UUID.class, id);
+
+        final List<Image> images = imageIds.stream()
+                .map(imageId -> imageDao.findById(imageId).orElse(null))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        return Optional.of(new Product(
+        product.getId(),
+        product.getProviderId(),
+        product.getTitle(),
+        product.getDescription(),
+        product.getLocation(),
+        product.getCondition(),
+        product.getSize(),
+        product.getBrand(),
+        product.getGender(),
+        product.getCategory(),
+        images // La lista de imágenes que cargaste
+        ));    
+}
 
     @Override
     public Optional<Product> updateProduct(final UUID id, final String title, final String description,

@@ -1,5 +1,5 @@
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users(
     id UUID PRIMARY KEY,
     name TEXT NOT NULL,
     surname TEXT NOT NULL,
@@ -8,12 +8,12 @@ CREATE TABLE users (
     profile_picture_id UUID
 );
 
-CREATE TABLE images (
+CREATE TABLE IF NOT EXISTS images (
     id UUID PRIMARY KEY,
     bytes BYTEA NOT NULL
 );
 
-CREATE TABLE products (
+CREATE TABLE IF NOT EXISTS products (
     id UUID PRIMARY KEY,
     provider_id UUID NOT NULL,
     title TEXT NOT NULL,
@@ -26,7 +26,7 @@ CREATE TABLE products (
     category TEXT NOT NULL CHECK (category IN ('jacket', 'pants', 'gloves', 'helmet', 'goggles', 'boots'))
 );
 
-CREATE TABLE blocks (
+CREATE TABLE IF NOT EXISTS blocks (
     id UUID PRIMARY KEY,
     block_from DATE NOT NULL,
     block_to DATE NOT NULL,
@@ -34,7 +34,7 @@ CREATE TABLE blocks (
     CONSTRAINT chk_blocks_dates CHECK (block_from <= block_to)
 );
 
-CREATE TABLE prices (
+CREATE TABLE IF NOT EXISTS prices (
     id UUID PRIMARY KEY,
     price_from DATE NOT NULL,
     price_to DATE NOT NULL,
@@ -44,13 +44,13 @@ CREATE TABLE prices (
     CONSTRAINT chk_price_positive CHECK (amount >= 0)
 );
 
-CREATE TABLE product_images (
+CREATE TABLE IF NOT EXISTS product_images (
     product_id UUID NOT NULL,
     image_id UUID NOT NULL,
     PRIMARY KEY (product_id, image_id)
 );
 
-CREATE TABLE rents (
+CREATE TABLE IF NOT EXISTS rents (
     id UUID PRIMARY KEY,
     product_id UUID NOT NULL,
     block_id UUID NOT NULL,

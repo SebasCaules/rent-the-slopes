@@ -34,22 +34,22 @@ public class BlockJdbcDao implements BlockDao {
     public BlockJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("blocks");
+                .withTableName("blocks")
+                .usingGeneratedKeyColumns("id");
     }
 
     @Override
     public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final UUID productId) {
-        final UUID id = Generators.timeBasedEpochGenerator().generate();
 
         final Map<String, Object> values = new HashMap<>();
-        values.put("id", id);
         values.put("block_from", blockFrom);
         values.put("block_to", blockTo);
         values.put("product_id", productId);
 
-        jdbcInsert.execute(values);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
+        // Hace por atrás INSERT INTO users (email, password, username) VALUES (?, ?, ?) y devuelve el id generado
 
-        return new Block(id, blockFrom, blockTo, productId);
+        return new Block(id.longValue(), blockFrom, blockTo, productId);
     }
 
     @Override

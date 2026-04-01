@@ -31,20 +31,19 @@ public class ImageJdbcDao implements ImageDao {
     public ImageJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("images");
+                .withTableName("images")
+                .usingGeneratedKeyColumns("id");
     }
 
     @Override
     public Image createImage(final byte[] bytes) {
-        final UUID id = Generators.timeBasedEpochGenerator().generate();
 
         final Map<String, Object> values = new HashMap<>();
-        values.put("id", id);
         values.put("bytes", bytes);
 
-        jdbcInsert.execute(values);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Image(id, bytes);
+        return new Image(id.longValue(), bytes);
     }
 
     @Override

@@ -52,7 +52,8 @@ public class ProductJdbcDao implements ProductDao {
     public ProductJdbcDao(final DataSource dataSource, final ImageJdbcDao imageDao) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("products");
+                .withTableName("products")
+                .usingGeneratedKeyColumns("id");
         this.imageDao = imageDao;
     }
 
@@ -61,10 +62,7 @@ public class ProductJdbcDao implements ProductDao {
                                  final String location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category, final List<byte[]> images) {
 
-        final UUID id = Generators.timeBasedEpochGenerator().generate();
-
         final Map<String, Object> values = new HashMap<>();
-        values.put("id", id);
         values.put("provider_id", providerId);
         values.put("title", title);
         values.put("description", description);
@@ -75,7 +73,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("gender", gender.name().toLowerCase());
         values.put("category", category.name().toLowerCase());
 
-        jdbcInsert.execute(values);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
         final List<Image> imageList = new ArrayList<>();
         if (images != null) {
@@ -88,7 +86,7 @@ public class ProductJdbcDao implements ProductDao {
                 
         }
 
-        return new Product(id, providerId, title, description, location, condition, size, brand, gender, category, imageList);
+        return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, imageList);
     }
 
     @Override

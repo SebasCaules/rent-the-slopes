@@ -27,15 +27,13 @@ public class UserJdbcDao implements UserDao {
     @Autowired
     public UserJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
-        this.jdbcInsert = new SimpleJdbcInsert(dataSource).withTableName("users");
+        this.jdbcInsert = new SimpleJdbcInsert(dataSource).withTableName("users").usingGeneratedKeyColumns("id");
     }
 
     @Override
     public User createUser(String name, String surname, String username, String email, String password, UUID profilePictureId) {
-        final UUID id = Generators.timeBasedEpochGenerator().generate();
 
         final Map<String, Object> values = new HashMap<>();
-        values.put("id", id);
         values.put("name", name);
         values.put("surname", surname);
         values.put("username", username);
@@ -43,9 +41,9 @@ public class UserJdbcDao implements UserDao {
         values.put("password", password);
         values.put("profilePictureId", profilePictureId);
 
-        jdbcInsert.execute(values);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new User(id, name, surname, username, email, password, profilePictureId);
+        return new User(id.longValue(), name, surname, username, email, password, profilePictureId);
     }
 
     @Override

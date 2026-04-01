@@ -33,23 +33,21 @@ public class RentJdbcDao implements RentDao {
     public RentJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
-                .withTableName("rents");
+                .withTableName("rents")
+                .usingGeneratedKeyColumns("id");
     }
 
     @Override
     public Rent createRent(final UUID productId, final UUID blockId, final UUID renterId) {
 
-        final UUID id = Generators.timeBasedEpochGenerator().generate();
-
         final Map<String, Object> values = new HashMap<>();
-        values.put("id", id);
         values.put("product_id", productId);
         values.put("block_id", blockId);
         values.put("renter_id", renterId);
 
-        jdbcInsert.execute(values);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Rent(id, productId, blockId, renterId);
+        return new Rent(id.longValue(), productId, blockId, renterId);
     }
 
     @Override

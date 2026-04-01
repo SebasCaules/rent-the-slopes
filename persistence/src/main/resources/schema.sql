@@ -3,18 +3,23 @@ CREATE TABLE IF NOT EXISTS images (
     bytes BYTEA NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS users (
-    id UUID PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS users(
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     surname TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
-    profile_picture_id UUID REFERENCES images(id) ON DELETE SET NULL
+    profile_picture_id UUID
+);
+
+CREATE TABLE IF NOT EXISTS images (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    bytes BYTEA NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS products (
-    id UUID PRIMARY KEY,
-    provider_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider_id UUID NOT NULL,
     title TEXT NOT NULL,
     description TEXT,
     location TEXT NOT NULL,
@@ -26,7 +31,7 @@ CREATE TABLE IF NOT EXISTS products (
 );
 
 CREATE TABLE IF NOT EXISTS blocks (
-    id UUID PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     block_from DATE NOT NULL,
     block_to DATE NOT NULL,
     product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -34,7 +39,7 @@ CREATE TABLE IF NOT EXISTS blocks (
 );
 
 CREATE TABLE IF NOT EXISTS prices (
-    id UUID PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     price_from DATE NOT NULL,
     price_to DATE NOT NULL,
     product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -50,8 +55,75 @@ CREATE TABLE IF NOT EXISTS product_images (
 );
 
 CREATE TABLE IF NOT EXISTS rents (
-    id UUID PRIMARY KEY,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    block_id UUID NOT NULL REFERENCES blocks(id) ON DELETE CASCADE,
-    renter_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id UUID NOT NULL,
+    block_id UUID NOT NULL,
+    renter_id UUID NOT NULL
 );
+
+-- =========================================
+-- FOREIGN KEYS
+-- =========================================
+
+-- users -> images
+ALTER TABLE users
+    ADD CONSTRAINT fk_users_profile_picture
+    FOREIGN KEY (profile_picture_id)
+    REFERENCES images(id)
+    ON DELETE SET NULL;
+
+-- products -> users
+ALTER TABLE products
+    ADD CONSTRAINT fk_products_provider
+    FOREIGN KEY (provider_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE;
+
+-- blocks -> products
+ALTER TABLE blocks
+    ADD CONSTRAINT fk_blocks_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- prices -> products
+ALTER TABLE prices
+    ADD CONSTRAINT fk_prices_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- product_images -> products
+ALTER TABLE product_images
+    ADD CONSTRAINT fk_product_images_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- product_images -> images
+ALTER TABLE product_images
+    ADD CONSTRAINT fk_product_images_image
+    FOREIGN KEY (image_id)
+    REFERENCES images(id)
+    ON DELETE CASCADE;
+
+-- rents -> products
+ALTER TABLE rents
+    ADD CONSTRAINT fk_rents_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(id)
+    ON DELETE CASCADE;
+
+-- rents -> blocks
+ALTER TABLE rents
+    ADD CONSTRAINT fk_rents_block
+    FOREIGN KEY (block_id)
+    REFERENCES blocks(id)
+    ON DELETE CASCADE;
+
+-- rents -> users
+ALTER TABLE rents
+    ADD CONSTRAINT fk_rents_renter
+    FOREIGN KEY (renter_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE;

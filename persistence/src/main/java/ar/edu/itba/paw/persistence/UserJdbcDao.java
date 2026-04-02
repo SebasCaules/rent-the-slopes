@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.persistence;
 
-import com.fasterxml.uuid.Generators;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import org.springframework.jdbc.core.JdbcTemplate;

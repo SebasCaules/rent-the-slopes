@@ -14,7 +14,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import com.fasterxml.uuid.Generators;
 
 @Repository
 public class BlockJdbcDao implements BlockDao {

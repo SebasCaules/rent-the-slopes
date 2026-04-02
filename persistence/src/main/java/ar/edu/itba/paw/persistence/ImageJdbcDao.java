@@ -18,6 +18,7 @@ import java.util.UUID;
 @Repository
 public class ImageJdbcDao implements ImageDao {
 
+    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
@@ -41,9 +42,14 @@ public class ImageJdbcDao implements ImageDao {
         final Map<String, Object> values = new HashMap<>();
         values.put("bytes", bytes);
 
-        final Number id = jdbcInsert.executeAndReturnKey(values);
+        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
+        final var keys =  kh.getKeys();
+        if (keys == null) {
+            throw new IllegalStateException("Failed to retrieve generated key for Rent");
+        }
+        final var id = (UUID) keys.get(ID_COLUMN);
 
-        return new Image(id.longValue(), bytes);
+        return new Image(id, bytes);
     }
 
     @Override

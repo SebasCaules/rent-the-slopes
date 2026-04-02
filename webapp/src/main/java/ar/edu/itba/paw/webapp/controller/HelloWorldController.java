@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,12 +43,12 @@ public class HelloWorldController {
 //    }
 //
 //
-//    @RequestMapping(value="/", method=RequestMethod.POST)
-//    public ModelAndView createUser(@RequestParam("email") String email, @RequestParam("password") String password, @RequestParam("username") String username) { // Recibe el email como un request param
-//        // Viene en cualquier lado del request: como query param, en un post, o en una cookie
-//        ModelAndView modelAndView = new ModelAndView("helloworld/index"); // A esa vista le doy acceso de lectura al modelo de datos
-//        User user = userService.createUser(email, password, username);
-//        modelAndView.addObject("message", "Hello World" + user.getUsername());
-//        return modelAndView;
-//    }
+    @RequestMapping(value="/", method=RequestMethod.POST)
+    public ModelAndView createUser(@RequestParam("name") String name,@RequestParam("surname") String surname,@RequestParam("username") String username,@RequestParam("email") String email, @RequestParam("password") String password, @RequestParam("profilePictureId") UUID picture) { // Recibe el email como un request param
+        // Viene en cualquier lado del request: como query param, en un post, o en una cookie
+        ModelAndView modelAndView = new ModelAndView("helloworld/index"); // A esa vista le doy acceso de lectura al modelo de datos
+        User user = userService.createUser(name, surname, username, email, password, picture);
+        modelAndView.addObject("message", "Hello World" + user.getUsername());
+        return modelAndView;
+    }
 }

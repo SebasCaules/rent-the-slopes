@@ -45,7 +45,8 @@ public class TestConfiguration {
 
     private DatabasePopulator databasePopulator() {
         final ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
-        populator.addScript(new ClassPathResource("hsqldb.sql"));
+//        populator.addScript(new ClassPathResource("/types.sql"));
+        populator.addScript(new ClassPathResource("/schema.sql"));
         return populator;
     }
 }

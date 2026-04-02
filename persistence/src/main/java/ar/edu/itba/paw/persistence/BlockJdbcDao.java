@@ -19,6 +19,7 @@ import com.fasterxml.uuid.Generators;
 @Repository
 public class BlockJdbcDao implements BlockDao {
 
+    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
@@ -46,10 +47,15 @@ public class BlockJdbcDao implements BlockDao {
         values.put("block_to", blockTo);
         values.put("product_id", productId);
 
-        final Number id = jdbcInsert.executeAndReturnKey(values);
+        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
+        final var keys =  kh.getKeys();
+        if (keys == null) {
+            throw new IllegalStateException("Failed to retrieve generated key for Rent");
+        }
+        final var id = (UUID) keys.get(ID_COLUMN);
         // Hace por atrás INSERT INTO users (email, password, username) VALUES (?, ?, ?) y devuelve el id generado
 
-        return new Block(id.longValue(), blockFrom, blockTo, productId);
+        return new Block(id, blockFrom, blockTo, productId);
     }
 
     @Override

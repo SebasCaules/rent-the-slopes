@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 @Repository
 public class ProductJdbcDao implements ProductDao {
 
+    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
     private final ImageJdbcDao imageDao;
@@ -73,7 +74,12 @@ public class ProductJdbcDao implements ProductDao {
         values.put("gender", gender.name().toLowerCase());
         values.put("category", category.name().toLowerCase());
 
-        final Number id = jdbcInsert.executeAndReturnKey(values);
+        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
+        final var keys =  kh.getKeys();
+        if (keys == null) {
+            throw new IllegalStateException("Failed to retrieve generated key for Rent");
+        }
+        final var id = (UUID) keys.get(ID_COLUMN);
 
         final List<Image> imageList = new ArrayList<>();
         if (images != null) {
@@ -86,7 +92,7 @@ public class ProductJdbcDao implements ProductDao {
                 
         }
 
-        return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, imageList);
+        return new Product(id, providerId, title, description, location, condition, size, brand, gender, category, imageList);
     }
 
     @Override

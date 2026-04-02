@@ -20,6 +20,7 @@ import java.util.UUID;
 @Repository
 public class PriceJdbcDao implements PriceDao {
 
+    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
@@ -49,9 +50,14 @@ public class PriceJdbcDao implements PriceDao {
         values.put("price_from", priceFrom);
         values.put("price_to", priceTo);
 
-        final Number id = jdbcInsert.executeAndReturnKey(values);
+        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
+        final var keys =  kh.getKeys();
+        if (keys == null) {
+            throw new IllegalStateException("Failed to retrieve generated key for Rent");
+        }
+        final var id = (UUID) keys.get(ID_COLUMN);
 
-        return new Price(id.longValue(), productId, amount, priceFrom, priceTo);
+        return new Price(id, productId, amount, priceFrom, priceTo);
     }
 
     @Override

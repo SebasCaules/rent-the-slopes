@@ -18,6 +18,7 @@ import java.util.UUID;
 @Repository
 public class RentJdbcDao implements RentDao {
 
+    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
@@ -34,7 +35,7 @@ public class RentJdbcDao implements RentDao {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
                 .withTableName("rents")
-                .usingGeneratedKeyColumns("id");
+                .usingGeneratedKeyColumns(ID_COLUMN);
     }
 
     @Override
@@ -45,9 +46,14 @@ public class RentJdbcDao implements RentDao {
         values.put("block_id", blockId);
         values.put("renter_id", renterId);
 
-        final Number id = jdbcInsert.executeAndReturnKey(values);
+        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
+        final var keys =  kh.getKeys();
+        if (keys == null) {
+            throw new IllegalStateException("Failed to retrieve generated key for Rent");
+        }
+        final var id = (UUID) keys.get(ID_COLUMN);
 
-        return new Rent(id.longValue(), productId, blockId, renterId);
+        return new Rent(id, productId, blockId, renterId);
     }
 
     @Override

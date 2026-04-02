@@ -18,6 +18,7 @@ import ar.edu.itba.paw.models.User;
 @Repository
 public class UserJdbcDao implements UserDao {
 
+    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
@@ -41,9 +42,14 @@ public class UserJdbcDao implements UserDao {
         values.put("password", password);
         values.put("profilePictureId", profilePictureId);
 
-        final Number id = jdbcInsert.executeAndReturnKey(values);
+        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
+        final var keys =  kh.getKeys();
+        if (keys == null) {
+            throw new IllegalStateException("Failed to retrieve generated key for Rent");
+        }
+        final var id = (UUID) keys.get(ID_COLUMN);
 
-        return new User(id.longValue(), name, surname, username, email, password, profilePictureId);
+        return new User(id, name, surname, username, email, password, profilePictureId);
     }
 
     @Override

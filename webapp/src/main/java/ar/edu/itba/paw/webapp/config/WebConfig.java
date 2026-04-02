@@ -3,6 +3,8 @@
 package ar.edu.itba.paw.webapp.config; 
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.PropertySource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -15,19 +17,22 @@ import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.DatabasePopulator;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.core.io.ClassPathResource;
-import javax.xml.crypto.Data;
-
 
 import org.springframework.context.annotation.Bean;
 
-@EnableWebMvc 
-@ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"}) 
+@EnableWebMvc
+@ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})
 @Configuration
+@PropertySource("classpath:application.properties")
 public class WebConfig implements WebMvcConfigurer{
 
-    @Bean 
-    public ViewResolver viewResolver() { 
-        InternalResourceViewResolver viewResolver = new InternalResourceViewResolver(); 
+    @Value("${db.url}") private String dbUrl;
+    @Value("${db.username}") private String dbUsername;
+    @Value("${db.password}") private String dbPassword;
+
+    @Bean
+    public ViewResolver viewResolver() {
+        InternalResourceViewResolver viewResolver = new InternalResourceViewResolver();
         viewResolver.setPrefix("/WEB-INF/views/"); // Prefijo de la ruta de las vistas
         viewResolver.setSuffix(".jsp"); // Sufijo de la ruta de las vistas
         return viewResolver;
@@ -37,9 +42,9 @@ public class WebConfig implements WebMvcConfigurer{
     public DataSource dataSource() {
         final SimpleDriverDataSource dataSource = new SimpleDriverDataSource();
         dataSource.setDriverClass(org.postgresql.Driver.class);
-        dataSource.setUrl("jdbc:postgresql://localhost/paw");
-        dataSource.setUsername("pawdbuser");
-        dataSource.setPassword("pawdbsecret");
+        dataSource.setUrl(dbUrl);
+        dataSource.setUsername(dbUsername);
+        dataSource.setPassword(dbPassword);
         return dataSource;
     }
 

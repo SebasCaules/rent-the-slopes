@@ -40,6 +40,9 @@ Thumbs.db
 *.exe
 *.war
 
+# Secrets / environment config
+webapp/src/main/resources/application.properties
+
 # Large media files
 *.mp4
 *.tiff

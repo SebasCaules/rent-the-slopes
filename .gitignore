@@ -42,6 +42,7 @@ Thumbs.db
 
 # Secrets / environment config
 webapp/src/main/resources/application.properties
+deploy.sh
 
 # Large media files
 *.mp4

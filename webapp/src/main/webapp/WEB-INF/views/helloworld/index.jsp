@@ -209,7 +209,22 @@
                 </div>
             </div>
 
-            <!-- ========== SECTION 6: FORM COMPONENTS ========== -->
+            <!-- ========== SECTION 6: MODAL RESERVAR ========== -->
+            <div class="bg-white p-5 rounded-3 mb-5 demo-card">
+                <paw:h2 text="Modal de Reserva" />
+                <paw:p text="Al presionar el botón se abre el modal con los datos del usuario." cssClass="mb-4" />
+
+                <button type="button"
+                        class="btn btn-custom btn-primary-custom btn-md-custom"
+                        data-bs-toggle="modal"
+                        data-bs-target="#rentFormModal">
+                    Reservar
+                </button>
+            </div>
+
+            <paw:rent-form-modal id="rentFormModal" />
+
+            <!-- ========== SECTION 8: FORM COMPONENTS ========== -->
             <div class="bg-white p-5 rounded-3 demo-card">
                 <paw:h2 text="Componentes de Formulario" />
 

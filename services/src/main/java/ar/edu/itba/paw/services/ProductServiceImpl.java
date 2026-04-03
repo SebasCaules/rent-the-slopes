@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class ProductServiceImpl implements ProductService {
@@ -37,13 +36,13 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Optional<Product> findById(final UUID id) {
+    public Optional<Product> findById(final Long id) {
         return productDao.findById(id);
     }
 
 
     @Override
-    public Optional<Product> updateProduct(final UUID id, final String title, final String description,
+    public Optional<Product> updateProduct(final Long id, final String title, final String description,
                                            final String location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         return productDao.updateProduct(id,title, description, location, condition, size, brand, gender, category);

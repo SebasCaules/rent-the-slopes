@@ -5,20 +5,20 @@ import java.util.UUID;
 
 public class Block {
 
-    private final UUID id;
+    private final Long id;
     private final LocalDate blockFrom;
     private final LocalDate blockTo;
-    private final UUID productId;
+    private final Long productId;
 
-    public Block(UUID id, LocalDate blockFrom, LocalDate blockTo, UUID productId) {
+    public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Long productId) {
         this.id = id;
         this.blockFrom = blockFrom;
         this.blockTo = blockTo;
         this.productId = productId;
     }
 
-    public UUID getId() { return id; }
+    public Long getId() { return id; }
     public LocalDate getBlockFrom() { return blockFrom; }
     public LocalDate getBlockTo() { return blockTo; }
-    public UUID getProductId() { return productId; }
+    public Long getProductId() { return productId; }
 }

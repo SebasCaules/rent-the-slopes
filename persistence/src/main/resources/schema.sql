@@ -9,12 +9,12 @@ CREATE TABLE IF NOT EXISTS users (
     surname TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
-    profile_picture_id UUID REFERENCES images(id) ON DELETE SET NULL
+    profile_picture_id INTEGER REFERENCES images(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS products (
     id SERIAL PRIMARY KEY,
-    provider_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     description TEXT,
     location TEXT NOT NULL,
@@ -29,8 +29,7 @@ CREATE TABLE IF NOT EXISTS blocks (
     id SERIAL PRIMARY KEY,
     block_from DATE NOT NULL,
     block_to DATE NOT NULL,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     CONSTRAINT chk_blocks_dates CHECK (block_from <= block_to)
 );
 
@@ -38,24 +37,21 @@ CREATE TABLE IF NOT EXISTS prices (
     id SERIAL PRIMARY KEY,
     price_from DATE NOT NULL,
     price_to DATE NOT NULL,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     amount NUMERIC(12,2) NOT NULL,
     CONSTRAINT chk_prices_dates CHECK (price_from <= price_to),
     CONSTRAINT chk_price_positive CHECK (amount >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS product_images (
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    image_id UUID NOT NULL REFERENCES images(id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    image_id UUID NOT NULL REFERENCES images(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    image_id INTEGER NOT NULL REFERENCES images(id) ON DELETE CASCADE,
     PRIMARY KEY (product_id, image_id)
 );
 
 CREATE TABLE IF NOT EXISTS rents (
     id SERIAL PRIMARY KEY,
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    block_id UUID NOT NULL REFERENCES blocks(id) ON DELETE CASCADE,
-    renter_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    block_id INTEGER NOT NULL REFERENCES blocks(id) ON DELETE CASCADE,
+    renter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE
 );

@@ -12,21 +12,19 @@ import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class RentJdbcDao implements RentDao {
 
-    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
     private static final RowMapper<Rent> RENT_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Rent(
-                    rs.getObject("id", UUID.class),
-                    rs.getObject("product_id", UUID.class),
-                    rs.getObject("block_id", UUID.class),
-                    rs.getObject("renter_id", UUID.class)
+                    rs.getLong("id"),
+                    rs.getLong("product_id"),
+                    rs.getLong("block_id"),
+                    rs.getLong("renter_id")
             );
 
     @Autowired
@@ -34,29 +32,24 @@ public class RentJdbcDao implements RentDao {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
                 .withTableName("rents")
-                .usingGeneratedKeyColumns(ID_COLUMN);
+                .usingGeneratedKeyColumns("id");
     }
 
     @Override
-    public Rent createRent(final UUID productId, final UUID blockId, final UUID renterId) {
+    public Rent createRent(final Long productId, final Long blockId, final Long renterId) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("block_id", blockId);
         values.put("renter_id", renterId);
 
-        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
-        final var keys =  kh.getKeys();
-        if (keys == null) {
-            throw new IllegalStateException("Failed to retrieve generated key for Rent");
-        }
-        final var id = (UUID) keys.get(ID_COLUMN);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Rent(id, productId, blockId, renterId);
+        return new Rent(id.longValue(), productId, blockId, renterId);
     }
 
     @Override
-    public Optional<Rent> findById(final UUID id) {
+    public Optional<Rent> findById(final Long id) {
         return jdbcTemplate.query("SELECT * FROM rents WHERE id = ?", RENT_ROW_MAPPER, id)
                 .stream().findAny();
     }

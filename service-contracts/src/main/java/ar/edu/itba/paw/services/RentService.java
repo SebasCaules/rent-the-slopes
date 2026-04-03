@@ -3,12 +3,11 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Rent;
 
 import java.util.Optional;
-import java.util.UUID;
 
 public interface RentService {
-    public Rent createRent(final UUID productId, final UUID blockId, final UUID renterId);
+    public Rent createRent(final Long productId, final Long blockId, final Long renterId);
 
-    Optional<Rent> findById(final UUID id);
+    Optional<Rent> findById(final Long id);
 
 
 }

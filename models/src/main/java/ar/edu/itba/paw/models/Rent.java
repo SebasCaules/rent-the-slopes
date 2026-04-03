@@ -1,23 +1,21 @@
 package ar.edu.itba.paw.models;
 
-import java.util.UUID;
-
 public class Rent {
 
-    private final UUID id;
-    private final UUID productId;
-    private final UUID blockId;
-    private final UUID renterId;
+    private final Long id;
+    private final Long productId;
+    private final Long blockId;
+    private final Long renterId;
 
-    public Rent(UUID id, UUID productId, UUID blockId, UUID renterId) {
+    public Rent(Long id, Long productId, Long blockId, Long renterId) {
         this.id = id;
         this.productId = productId;
         this.blockId = blockId;
         this.renterId = renterId;
     }
 
-    public UUID getId() { return id; }
-    public UUID getProductId() { return productId; }
-    public UUID getBlockId() { return blockId; }
-    public UUID getRenterId() { return renterId; }
+    public Long getId() { return id; }
+    public Long getProductId() { return productId; }
+    public Long getBlockId() { return blockId; }
+    public Long getRenterId() { return renterId; }
 }

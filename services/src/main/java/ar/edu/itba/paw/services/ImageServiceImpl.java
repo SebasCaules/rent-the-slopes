@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class ImageServiceImpl implements ImageService {
@@ -24,7 +23,7 @@ public class ImageServiceImpl implements ImageService {
     }
 
     @Override
-    public Optional<Image> findById(final UUID id) {
+    public Optional<Image> findById(final Long id) {
         return imageDao.findById(id);
     }
 }

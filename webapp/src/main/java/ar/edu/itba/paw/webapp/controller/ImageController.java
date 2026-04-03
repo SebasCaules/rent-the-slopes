@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 
 import java.util.Optional;
-import java.util.UUID;
 
 @Controller
 public class ImageController {
@@ -26,7 +25,7 @@ public class ImageController {
     }
 
     @RequestMapping(value = "/images/{id}", method = RequestMethod.GET)
-    public ResponseEntity<byte[]> getImage(@PathVariable("id") final UUID id) {
+    public ResponseEntity<byte[]> getImage(@PathVariable("id") final long id) {
 
         final Optional<Image> maybeImage = imageService.findById(id);
 

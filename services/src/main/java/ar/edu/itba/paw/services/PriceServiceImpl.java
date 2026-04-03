@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class PriceServiceImpl implements PriceService {
@@ -23,19 +22,19 @@ public class PriceServiceImpl implements PriceService {
     }
 
     @Override
-    public Price createPrice(final UUID productId, final BigDecimal amount, final LocalDate from, final LocalDate to){
+    public Price createPrice(final Long productId, final BigDecimal amount, final LocalDate from, final LocalDate to){
         return priceDao.createPrice(productId, amount, from, to);
     }
     @Override
-    public Optional<Price> getCurrentPrice(final UUID productId){
+    public Optional<Price> getCurrentPrice(final Long productId){
         return priceDao.getPriceAt(productId, LocalDate.now());
     }
     @Override
-    public List<Price> getPriceHistory(final UUID productId){
+    public List<Price> getPriceHistory(final Long productId){
         return priceDao.findById(productId).stream().toList();
     }
     @Override
-    public Optional<Price> getPriceAt(final UUID productId, final LocalDate date){
+    public Optional<Price> getPriceAt(final Long productId, final LocalDate date){
         return priceDao.getPriceAt(productId, date);
     }
 

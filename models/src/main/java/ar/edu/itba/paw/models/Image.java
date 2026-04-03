@@ -4,14 +4,14 @@ import java.util.UUID;
 
 public class Image {
 
-    private final UUID id;
+    private final Long id;
     private final byte[] bytes;
 
-    public Image(UUID id, byte[] bytes) {
+    public Image(Long id, byte[] bytes) {
         this.id = id;
         this.bytes = bytes;
     }
 
-    public UUID getId() { return id; }
+    public Long getId() { return id; }
     public byte[] getBytes() { return bytes; }
 }

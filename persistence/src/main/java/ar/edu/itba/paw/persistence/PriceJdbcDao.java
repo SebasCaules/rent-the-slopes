@@ -14,19 +14,17 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class PriceJdbcDao implements PriceDao {
 
-    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
     private static final RowMapper<Price> PRICE_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Price(
-                    rs.getObject("id", UUID.class),
-                    rs.getObject("product_id", UUID.class),
+                    rs.getLong("id"),
+                    rs.getLong("product_id"),
                     rs.getBigDecimal("amount"),
                     rs.getObject("price_from", LocalDate.class),
                     rs.getObject("price_to", LocalDate.class)
@@ -41,7 +39,7 @@ public class PriceJdbcDao implements PriceDao {
     }
 
     @Override
-    public Price createPrice(final UUID productId, final BigDecimal amount, final LocalDate priceFrom, final LocalDate priceTo) {
+    public Price createPrice(final Long productId, final BigDecimal amount, final LocalDate priceFrom, final LocalDate priceTo) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
@@ -49,24 +47,19 @@ public class PriceJdbcDao implements PriceDao {
         values.put("price_from", priceFrom);
         values.put("price_to", priceTo);
 
-        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
-        final var keys =  kh.getKeys();
-        if (keys == null) {
-            throw new IllegalStateException("Failed to retrieve generated key for Rent");
-        }
-        final var id = (UUID) keys.get(ID_COLUMN);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Price(id, productId, amount, priceFrom, priceTo);
+        return new Price(id.longValue(), productId, amount, priceFrom, priceTo);
     }
 
     @Override
-    public Optional<Price> findById(final UUID id) {
+    public Optional<Price> findById(final Long id) {
         return jdbcTemplate.query("SELECT * FROM prices WHERE id = ?", PRICE_ROW_MAPPER, id)
                 .stream().findAny();
     }
 
     @Override
-    public Optional<Price> getPriceAt(UUID productId, LocalDate date) {
+    public Optional<Price> getPriceAt(Long productId, LocalDate date) {
         return jdbcTemplate.query(
                 "SELECT * FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ?",
                 PRICE_ROW_MAPPER,

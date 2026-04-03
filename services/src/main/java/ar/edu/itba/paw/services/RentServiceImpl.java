@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class RentServiceImpl implements RentService{
@@ -17,12 +16,12 @@ public class RentServiceImpl implements RentService{
     public RentServiceImpl(final RentDao rentDao) { this.rentDao = rentDao; }
 
     @Override
-    public Rent createRent(final UUID productId, final UUID blockId, final UUID renterId) {
+    public Rent createRent(final Long productId, final Long blockId, final Long renterId) {
         return rentDao.createRent(productId, blockId, renterId);
     }
 
     @Override
-    public Optional<Rent> findById(final UUID id) {
+    public Optional<Rent> findById(final Long id) {
         return rentDao.findById(id);
     }
 }

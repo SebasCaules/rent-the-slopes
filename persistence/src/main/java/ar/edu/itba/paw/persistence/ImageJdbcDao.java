@@ -12,18 +12,16 @@ import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class ImageJdbcDao implements ImageDao {
 
-    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
     private static final RowMapper<Image> IMAGE_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Image(
-                    rs.getObject("id", UUID.class),
+                    rs.getLong("id"),
                     rs.getBytes("bytes")
             );
 
@@ -41,18 +39,13 @@ public class ImageJdbcDao implements ImageDao {
         final Map<String, Object> values = new HashMap<>();
         values.put("bytes", bytes);
 
-        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
-        final var keys =  kh.getKeys();
-        if (keys == null) {
-            throw new IllegalStateException("Failed to retrieve generated key for Rent");
-        }
-        final var id = (UUID) keys.get(ID_COLUMN);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Image(id, bytes);
+        return new Image(id.longValue(), bytes);
     }
 
     @Override
-    public Optional<Image> findById(final UUID id) {
+    public Optional<Image> findById(final Long id) {
         return jdbcTemplate.query("SELECT * FROM images WHERE id = ?", IMAGE_ROW_MAPPER, id)
                 .stream().findAny();
     }

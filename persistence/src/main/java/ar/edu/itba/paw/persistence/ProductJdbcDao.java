@@ -22,21 +22,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Repository
 public class ProductJdbcDao implements ProductDao {
 
-    private final static String ID_COLUMN = "id";
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
     private final ImageJdbcDao imageDao;
 
     private static final RowMapper<Product> PRODUCT_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Product(
-                    rs.getObject("id", UUID.class),
-                    rs.getObject("provider_id", UUID.class),
+                    rs.getLong("id"),
+                    rs.getLong("provider_id"),
                     rs.getString("title"),
                     rs.getString("description"),
                     rs.getString("location"),
@@ -58,7 +56,7 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     @Override
-    public Product createProduct(final UUID providerId, final String title, final String description,
+    public Product createProduct(final Long providerId, final String title, final String description,
                                  final String location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category, final List<byte[]> images) {
 
@@ -73,12 +71,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("gender", gender.name().toLowerCase());
         values.put("category", category.name().toLowerCase());
 
-        final var kh = jdbcInsert.executeAndReturnKeyHolder(values);
-        final var keys =  kh.getKeys();
-        if (keys == null) {
-            throw new IllegalStateException("Failed to retrieve generated key for Rent");
-        }
-        final var id = (UUID) keys.get(ID_COLUMN);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
 
         final List<Image> imageList = new ArrayList<>();
         if (images != null) {
@@ -91,11 +84,11 @@ public class ProductJdbcDao implements ProductDao {
                 
         }
 
-        return new Product(id, providerId, title, description, location, condition, size, brand, gender, category, imageList);
+        return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, imageList);
     }
 
     @Override
-    public Optional<Product> findById(final UUID id) {
+    public Optional<Product> findById(final Long id) {
         final Optional<Product> productOpt = jdbcTemplate.query("SELECT * FROM products WHERE id = ?", PRODUCT_ROW_MAPPER, id)
                 .stream().findAny();
         
@@ -105,7 +98,7 @@ public class ProductJdbcDao implements ProductDao {
 
         final Product product = productOpt.get();
 
-        final List<UUID> imageIds = jdbcTemplate.queryForList("SELECT image_id FROM product_images WHERE product_id = ?", UUID.class, id);
+        final List<Long> imageIds = jdbcTemplate.queryForList("SELECT image_id FROM product_images WHERE product_id = ?", Long.class, id);
 
         final List<Image> images = imageIds.stream()
                 .map(imageId -> imageDao.findById(imageId).orElse(null))
@@ -128,7 +121,7 @@ public class ProductJdbcDao implements ProductDao {
 }
 
     @Override
-    public Optional<Product> updateProduct(final UUID id, final String title, final String description,
+    public Optional<Product> updateProduct(final Long id, final String title, final String description,
                                            final String location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",

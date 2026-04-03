@@ -261,7 +261,22 @@
                     </div>
                 </div>
             </div>
+            <!-- ========== SECTION 7: IMAGE CAROUSEL ========== -->
+            <div class="bg-white p-5 rounded-3 mb-5 demo-card">
+                <paw:h2 text="Carrusel de Imágenes" />
+                <paw:p text="Probando con imágenes de placeholder" variant="meta" cssClass="mb-4" />
 
+                <%-- Lista de imágenes hardcodeada para probar visualmente --%>
+                <%
+                    java.util.List<ar.edu.itba.paw.models.Image> testImages = new java.util.ArrayList<>();
+                    testImages.add(new ar.edu.itba.paw.models.Image(1L, new byte[0], 1));
+                    testImages.add(new ar.edu.itba.paw.models.Image(2L, new byte[0], 2));
+                    testImages.add(new ar.edu.itba.paw.models.Image(3L, new byte[0], 3));
+                    request.setAttribute("testImages", testImages);
+                %>
+
+                <paw:image-carousel images="${testImages}" />
+            </div>
         </div>
 
 

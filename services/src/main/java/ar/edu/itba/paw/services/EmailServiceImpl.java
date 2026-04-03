@@ -12,8 +12,6 @@ import javax.mail.internet.MimeMessage;
 @Service
 public class EmailServiceImpl implements EmailService {
 
-    private static final String RECIPIENT = "scaules@itba.edu.ar";
-
     private static final String TEMPLATE = """
         <!DOCTYPE html>
         <html lang="es">
@@ -76,7 +74,7 @@ public class EmailServiceImpl implements EmailService {
                           </td>
                         </tr>
                         <tr>
-                          <td style="background:#ebf2fa;padding:18px 24px;">
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
                             <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">
                               Email de contacto
                             </p>
@@ -84,6 +82,16 @@ public class EmailServiceImpl implements EmailService {
                                style="font-size:1rem;font-weight:700;color:#0891b2;text-decoration:none;">
                               {EMAIL}
                             </a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">
+                              Período de alquiler
+                            </p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">
+                              {DATE_FROM} &rarr; {DATE_TO}
+                            </p>
                           </td>
                         </tr>
                       </table>
@@ -141,17 +149,19 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public void sendRentNotification(final String nombre, final String apellido, final String email) {
+    public void sendRentNotification(final String nombre, final String apellido, final String email, final String recipientEmail, final String dateFrom, final String dateTo) {
         final String body = TEMPLATE
-                .replace("{NOMBRE}",   escapeHtml(nombre))
-                .replace("{APELLIDO}", escapeHtml(apellido))
-                .replace("{EMAIL}",    escapeHtml(email))
-                .replace("{BASE_URL}", escapeHtml(baseUrl));
+                .replace("{NOMBRE}",    escapeHtml(nombre))
+                .replace("{APELLIDO}",  escapeHtml(apellido))
+                .replace("{EMAIL}",     escapeHtml(email))
+                .replace("{DATE_FROM}", escapeHtml(dateFrom))
+                .replace("{DATE_TO}",   escapeHtml(dateTo))
+                .replace("{BASE_URL}",  escapeHtml(baseUrl));
 
         final MimeMessage message = mailSender.createMimeMessage();
         try {
             final MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setTo(RECIPIENT);
+            helper.setTo(recipientEmail);
             helper.setSubject("Nueva reserva - " + nombre + " " + apellido);
             helper.setText(body, true);
         } catch (MessagingException e) {

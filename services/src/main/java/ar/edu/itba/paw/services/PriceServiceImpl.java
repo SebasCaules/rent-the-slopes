@@ -1,9 +1,8 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
-import ar.edu.itba.paw.persistence.UserDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -22,8 +21,8 @@ public class PriceServiceImpl implements PriceService {
     }
 
     @Override
-    public Price createPrice(final Long productId, final BigDecimal amount, final LocalDate from, final LocalDate to){
-        return priceDao.createPrice(productId, amount, from, to);
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate from, final LocalDate to){
+        return priceDao.createPrice(productId, amount, currency, from, to);
     }
     @Override
     public Optional<Price> getCurrentPrice(final Long productId){

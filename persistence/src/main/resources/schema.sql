@@ -39,8 +39,10 @@ CREATE TABLE IF NOT EXISTS prices (
     price_to DATE NOT NULL,
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     amount NUMERIC(12,2) NOT NULL,
+    currency VARCHAR(3) NOT NULL,
     CONSTRAINT chk_prices_dates CHECK (price_from <= price_to),
-    CONSTRAINT chk_price_positive CHECK (amount >= 0)
+    CONSTRAINT chk_price_positive CHECK (amount >= 0),
+    CONSTRAINT chk_currency CHECK (currency IN ('USD', 'ARS', 'EUR'))
 );
 
 CREATE TABLE IF NOT EXISTS product_images (

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.enums.Currency;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,7 +10,7 @@ import java.util.Optional;
 
 public interface PriceService {
     // crear un precio para un producto en un rango de fechas
-    public Price createPrice(final Long productId, final BigDecimal amount, final LocalDate from, final LocalDate to);
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate from, final LocalDate to);
     // obtener el precio actual de un producto (where from <= hoy <= to)
     public Optional<Price> getCurrentPrice(final Long productId);
     // obtener el historial de precios de un producto

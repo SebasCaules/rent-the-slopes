@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -28,18 +29,20 @@ public class PriceServiceImplTest {
     public void testCreatePrice() {
         // 1. Arrange
         final BigDecimal amount = BigDecimal.valueOf(100);
+        final Currency currency = Currency.USD;
         final LocalDate from = LocalDate.now();
         final LocalDate to = LocalDate.now().plusMonths(1);
-        final Price price = new Price(1L, 1L, amount, from, to);
+        final Price price = new Price(1L, 1L, amount, currency, from, to);
         Mockito.when(priceDao.createPrice(
                 Mockito.anyLong(),
                 Mockito.any(BigDecimal.class),
+            Mockito.any(Currency.class),
                 Mockito.any(LocalDate.class),
                 Mockito.any(LocalDate.class)
         )).thenReturn(price);
 
         // 2. Exercise
-        final Price result = priceService.createPrice(1L, amount, from, to);
+        final Price result = priceService.createPrice(1L, amount, currency, from, to);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -50,7 +53,7 @@ public class PriceServiceImplTest {
     public void testGetPriceAtWhenExists() {
         // 1. Arrange
         final LocalDate date = LocalDate.now();
-        final Price price = new Price(1L, 1L, BigDecimal.valueOf(100),
+        final Price price = new Price(1L, 1L, BigDecimal.valueOf(100), Currency.USD,
                 date.minusDays(5), date.plusDays(5));
         Mockito.when(priceDao.getPriceAt(1L, date)).thenReturn(Optional.of(price));
 
@@ -80,7 +83,7 @@ public class PriceServiceImplTest {
     @Test
     public void testGetCurrentPriceWhenExists() {
         // 1. Arrange
-        final Price price = new Price(1L, 1L, BigDecimal.valueOf(100),
+        final Price price = new Price(1L, 1L, BigDecimal.valueOf(100), Currency.USD,
                 LocalDate.now().minusDays(5), LocalDate.now().plusDays(5));
         Mockito.when(priceDao.getPriceAt(
                 Mockito.anyLong(),
@@ -98,7 +101,7 @@ public class PriceServiceImplTest {
     @Test
     public void testGetPriceHistoryWhenExists() {
         // 1. Arrange
-        final Price price = new Price(1L, 1L, BigDecimal.valueOf(100),
+        final Price price = new Price(1L, 1L, BigDecimal.valueOf(100), Currency.USD,
                 LocalDate.now().minusDays(5), LocalDate.now().plusDays(5));
         Mockito.when(priceDao.findById(1L)).thenReturn(Optional.of(price));
 

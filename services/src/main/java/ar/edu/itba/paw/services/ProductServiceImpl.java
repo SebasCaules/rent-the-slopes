@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +27,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Product createProduct(final String email, final String name, final String surname, final String username, final String title, final String description, final String location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category, final List<byte[]> imagesList) {
+    public Product createProduct(final String email, final String name, final String surname, final String username, final String title, final String description, final Location location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category, final List<byte[]> imagesList) {
 
         //.orElseGet() -> If the value is present (userService.findByEmail(email).isPresent() == true), returns the value (userService.findByEmail(email)), otherwise returns the result produced by the supplying function.
         User user = userService.findByEmail(email)
@@ -43,7 +44,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
-                                           final String location, final Condition condition, final Size size,
+                                           final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         return productDao.updateProduct(id,title, description, location, condition, size, brand, gender, category);
     }

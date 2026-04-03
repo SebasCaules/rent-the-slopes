@@ -1,13 +1,14 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.enums.Currency;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 
 public interface PriceDao {
-    Price createPrice(final Long productId, final BigDecimal amount, final LocalDate priceFrom, final LocalDate priceTo);
+    Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate priceFrom, final LocalDate priceTo);
     Optional<Price> findById(final Long id);
     Optional<Price> getPriceAt(Long productId, LocalDate date);
 }

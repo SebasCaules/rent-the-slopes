@@ -965,7 +965,7 @@ textarea.form-control {
   background-color: color-mix(in srgb, white 86%, var(--alice-blue));
 }
 
-.product-card__condition--excellent {
+.product-card__condition--like-new {
   color: #116149;
   border-color: color-mix(in srgb, #116149 20%, transparent);
   background-color: color-mix(in srgb, #116149 12%, white);
@@ -983,10 +983,16 @@ textarea.form-control {
   background-color: color-mix(in srgb, var(--rich-cerulean) 10%, white);
 }
 
-.product-card__condition--used {
-  color: color-mix(in srgb, var(--prussian-blue) 78%, white);
-  border-color: color-mix(in srgb, var(--prussian-blue) 20%, transparent);
-  background-color: color-mix(in srgb, var(--prussian-blue) 8%, white);
+.product-card__condition--fair {
+  color: #8c5b28;
+  border-color: color-mix(in srgb, #8c5b28 20%, transparent);
+  background-color: color-mix(in srgb, #8c5b28 10%, white);
+}
+
+.product-card__condition--poor {
+  color: #7f1d1d;
+  border-color: color-mix(in srgb, #7f1d1d 20%, transparent);
+  background-color: color-mix(in srgb, #7f1d1d 10%, white);
 }
 
 .product-card__body {

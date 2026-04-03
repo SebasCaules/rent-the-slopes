@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.enums.Currency;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -26,6 +27,7 @@ public class PriceJdbcDao implements PriceDao {
                     rs.getLong("id"),
                     rs.getLong("product_id"),
                     rs.getBigDecimal("amount"),
+                Currency.valueOf(rs.getString("currency")),
                     rs.getObject("price_from", LocalDate.class),
                     rs.getObject("price_to", LocalDate.class)
             );
@@ -39,17 +41,18 @@ public class PriceJdbcDao implements PriceDao {
     }
 
     @Override
-    public Price createPrice(final Long productId, final BigDecimal amount, final LocalDate priceFrom, final LocalDate priceTo) {
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate priceFrom, final LocalDate priceTo) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("amount", amount);
+        values.put("currency", currency.name());
         values.put("price_from", priceFrom);
         values.put("price_to", priceTo);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Price(id.longValue(), productId, amount, priceFrom, priceTo);
+        return new Price(id.longValue(), productId, amount, currency, priceFrom, priceTo);
     }
 
     @Override

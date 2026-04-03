@@ -6,6 +6,9 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.persistence.ProductDao;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -20,9 +23,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Repository
 public class ProductJdbcDao implements ProductDao {
@@ -37,8 +38,8 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getLong("provider_id"),
                     rs.getString("title"),
                     rs.getString("description"),
-                    rs.getString("location"),
-                    Condition.valueOf(rs.getString("condition").toUpperCase()),
+                    Location.valueOf(rs.getString("location").toUpperCase()),
+                    Condition.valueOf(rs.getString("condition")),
                     Size.valueOf(rs.getString("size").toUpperCase()),
                     rs.getString("brand"),
                     Gender.valueOf(rs.getString("gender").toUpperCase()),
@@ -57,7 +58,7 @@ public class ProductJdbcDao implements ProductDao {
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
-                                 final String location, final Condition condition, final Size size,
+                                 final Location location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category, final List<byte[]> images) {
 
         final Map<String, Object> values = new HashMap<>();
@@ -65,7 +66,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("title", title);
         values.put("description", description);
         values.put("location", location);
-        values.put("condition", condition.name().toLowerCase());
+        values.put("condition", condition.name());
         values.put("size", size.name());
         values.put("brand", brand);
         values.put("gender", gender.name().toLowerCase());
@@ -75,10 +76,12 @@ public class ProductJdbcDao implements ProductDao {
 
         final List<Image> imageList = new ArrayList<>();
         if (images != null) {
+                int position = 1;
                 for(byte[] imageData : images) {
                         final Image image = imageDao.createImage(imageData);
-                        jdbcTemplate.update("INSERT INTO product_images (product_id, image_id) VALUES (?, ?)", id, image.getId());
-                        imageList.add(image);
+                        jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)", id, image.getId(), position);
+                        imageList.add(new Image(image.getId(), image.getBytes(), position));
+                        position++;
                 }
                        
                 
@@ -98,34 +101,37 @@ public class ProductJdbcDao implements ProductDao {
 
         final Product product = productOpt.get();
 
-        final List<Long> imageIds = jdbcTemplate.queryForList("SELECT image_id FROM product_images WHERE product_id = ?", Long.class, id);
-
-        final List<Image> images = imageIds.stream()
-                .map(imageId -> imageDao.findById(imageId).orElse(null))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+        final List<Image> images = jdbcTemplate.query(
+                "SELECT i.id, i.bytes, pi.position FROM product_images pi JOIN images i ON i.id = pi.image_id WHERE pi.product_id = ? ORDER BY pi.position",
+                (rs, rowNum) -> new Image(
+                        rs.getLong("id"),
+                        rs.getBytes("bytes"),
+                        rs.getInt("position")
+                ),
+                id
+        );
 
         return Optional.of(new Product(
-        product.getId(),
-        product.getProviderId(),
-        product.getTitle(),
-        product.getDescription(),
-        product.getLocation(),
-        product.getCondition(),
-        product.getSize(),
-        product.getBrand(),
-        product.getGender(),
-        product.getCategory(),
-        images // La lista de imágenes que cargaste
+                product.getId(),
+                product.getProviderId(),
+                product.getTitle(),
+                product.getDescription(),
+                product.getLocation(),
+                product.getCondition(),
+                product.getSize(),
+                product.getBrand(),
+                product.getGender(),
+                product.getCategory(),
+                images // La lista de imágenes que cargaste
         ));    
 }
 
     @Override
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
-                                           final String location, final Condition condition, final Size size,
+                                           final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
-                title, description, location, condition.name().toLowerCase(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
+                                                                title, description, location, condition.name(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
         return findById(id);
     }
 }

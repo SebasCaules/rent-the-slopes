@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS products (
     provider_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     description TEXT,
-    location TEXT NOT NULL,
-    condition TEXT CHECK (condition IN ('new', 'used')),
+    location TEXT NOT NULL CHECK (location IN ('Bariloche','San Martín', 'Mendoza', 'Ushuaia')),
+    condition TEXT CHECK (condition IN ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR')),
     size TEXT NOT NULL CHECK (size IN ('XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL')),
     brand TEXT,
     gender TEXT NOT NULL CHECK (gender IN ('men', 'women', 'unisex')),
@@ -39,14 +39,18 @@ CREATE TABLE IF NOT EXISTS prices (
     price_to DATE NOT NULL,
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     amount NUMERIC(12,2) NOT NULL,
+    currency VARCHAR(3) NOT NULL,
     CONSTRAINT chk_prices_dates CHECK (price_from <= price_to),
-    CONSTRAINT chk_price_positive CHECK (amount >= 0)
+    CONSTRAINT chk_price_positive CHECK (amount >= 0),
+    CONSTRAINT chk_currency CHECK (currency IN ('USD', 'ARS', 'EUR'))
 );
 
 CREATE TABLE IF NOT EXISTS product_images (
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     image_id INTEGER NOT NULL REFERENCES images(id) ON DELETE CASCADE,
-    PRIMARY KEY (product_id, image_id)
+    position INTEGER NOT NULL CHECK (position > 0),
+    PRIMARY KEY (product_id, image_id),
+    CONSTRAINT uq_product_image_position UNIQUE (product_id, position) /* para el carrusel hacemos ORDER BY position*/
 );
 
 CREATE TABLE IF NOT EXISTS rents (

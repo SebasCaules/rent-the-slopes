@@ -48,7 +48,9 @@ CREATE TABLE IF NOT EXISTS prices (
 CREATE TABLE IF NOT EXISTS product_images (
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     image_id INTEGER NOT NULL REFERENCES images(id) ON DELETE CASCADE,
-    PRIMARY KEY (product_id, image_id)
+    position INTEGER NOT NULL CHECK (position > 0),
+    PRIMARY KEY (product_id, image_id),
+    CONSTRAINT uq_product_image_position UNIQUE (product_id, position) /* para el carrusel hacemos ORDER BY position*/
 );
 
 CREATE TABLE IF NOT EXISTS rents (

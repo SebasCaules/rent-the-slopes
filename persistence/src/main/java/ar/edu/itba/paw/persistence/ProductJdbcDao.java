@@ -23,9 +23,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Repository
 public class ProductJdbcDao implements ProductDao {
@@ -78,10 +76,12 @@ public class ProductJdbcDao implements ProductDao {
 
         final List<Image> imageList = new ArrayList<>();
         if (images != null) {
+                int position = 1;
                 for(byte[] imageData : images) {
                         final Image image = imageDao.createImage(imageData);
-                        jdbcTemplate.update("INSERT INTO product_images (product_id, image_id) VALUES (?, ?)", id, image.getId());
-                        imageList.add(image);
+                        jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)", id, image.getId(), position);
+                        imageList.add(new Image(image.getId(), image.getBytes(), position));
+                        position++;
                 }
                        
                 
@@ -101,25 +101,28 @@ public class ProductJdbcDao implements ProductDao {
 
         final Product product = productOpt.get();
 
-        final List<Long> imageIds = jdbcTemplate.queryForList("SELECT image_id FROM product_images WHERE product_id = ?", Long.class, id);
-
-        final List<Image> images = imageIds.stream()
-                .map(imageId -> imageDao.findById(imageId).orElse(null))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+        final List<Image> images = jdbcTemplate.query(
+                "SELECT i.id, i.bytes, pi.position FROM product_images pi JOIN images i ON i.id = pi.image_id WHERE pi.product_id = ? ORDER BY pi.position",
+                (rs, rowNum) -> new Image(
+                        rs.getLong("id"),
+                        rs.getBytes("bytes"),
+                        rs.getInt("position")
+                ),
+                id
+        );
 
         return Optional.of(new Product(
-        product.getId(),
-        product.getProviderId(),
-        product.getTitle(),
-        product.getDescription(),
-        product.getLocation(),
-        product.getCondition(),
-        product.getSize(),
-        product.getBrand(),
-        product.getGender(),
-        product.getCategory(),
-        images // La lista de imágenes que cargaste
+                product.getId(),
+                product.getProviderId(),
+                product.getTitle(),
+                product.getDescription(),
+                product.getLocation(),
+                product.getCondition(),
+                product.getSize(),
+                product.getBrand(),
+                product.getGender(),
+                product.getCategory(),
+                images // La lista de imágenes que cargaste
         ));    
 }
 

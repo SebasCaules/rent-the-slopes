@@ -25,7 +25,7 @@ public class ImageController {
     }
 
     @RequestMapping(value = "/images/{id}", method = RequestMethod.GET)
-    public ResponseEntity<byte[]> getImage(@PathVariable("id") final long id) {
+    public ResponseEntity<byte[]> getImage(@PathVariable("id") final Long id) {
 
         final Optional<Image> maybeImage = imageService.findById(id);
 

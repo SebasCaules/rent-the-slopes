@@ -41,7 +41,7 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getString("title"),
                     rs.getString("description"),
                     Location.valueOf(rs.getString("location").toUpperCase()),
-                    Condition.valueOf(rs.getString("condition").toUpperCase()),
+                    Condition.valueOf(rs.getString("condition")),
                     Size.valueOf(rs.getString("size").toUpperCase()),
                     rs.getString("brand"),
                     Gender.valueOf(rs.getString("gender").toUpperCase()),
@@ -68,7 +68,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("title", title);
         values.put("description", description);
         values.put("location", location);
-        values.put("condition", condition.name().toLowerCase());
+        values.put("condition", condition.name());
         values.put("size", size.name());
         values.put("brand", brand);
         values.put("gender", gender.name().toLowerCase());
@@ -128,7 +128,7 @@ public class ProductJdbcDao implements ProductDao {
                                            final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
-                title, description, location, condition.name().toLowerCase(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
+                                                                title, description, location, condition.name(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
         return findById(id);
     }
 }

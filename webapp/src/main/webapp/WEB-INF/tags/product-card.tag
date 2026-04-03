@@ -19,6 +19,26 @@
 
 <c:set var="resolvedHref" value="${empty href ? '/product/'.concat(id) : href}" />
 <c:set var="conditionKey" value="${fn:toLowerCase(condition)}" />
+<c:set var="conditionCode" value="${fn:toUpperCase(fn:replace(condition, ' ', '_'))}" />
+<c:set var="conditionLabel" value="${condition}" />
+
+<c:choose>
+    <c:when test="${conditionCode == 'NEW'}">
+        <c:set var="conditionLabel" value="Nuevo" />
+    </c:when>
+    <c:when test="${conditionCode == 'LIKE_NEW'}">
+        <c:set var="conditionLabel" value="Como nuevo" />
+    </c:when>
+    <c:when test="${conditionCode == 'GOOD'}">
+        <c:set var="conditionLabel" value="Buen estado" />
+    </c:when>
+    <c:when test="${conditionCode == 'FAIR'}">
+        <c:set var="conditionLabel" value="Usado" />
+    </c:when>
+    <c:when test="${conditionCode == 'POOR'}">
+        <c:set var="conditionLabel" value="Muy usado" />
+    </c:when>
+</c:choose>
 
 <c:set var="cardClass" value="product-card" />
 <c:if test="${not empty cssClass}">
@@ -32,8 +52,8 @@
             class="product-card__image"
             src="${imageSrc}"
             alt="Imagen del producto: ${fn:escapeXml(title)}" />
-        <span class="product-card__condition product-card__condition--${fn:replace(conditionKey, ' ', '-')}">
-            <c:out value="${condition}" />
+        <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(conditionKey, '_', '-'), ' ', '-')}">
+            <c:out value="${conditionLabel}" />
         </span>
     </div>
 

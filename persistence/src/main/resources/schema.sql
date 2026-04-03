@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS products (
     provider_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     description TEXT,
-    location TEXT NOT NULL,
+    location TEXT NOT NULL CHECK (location IN ('Bariloche','San Martín', 'Mendoza', 'Ushuaia')),
     condition TEXT CHECK (condition IN ('new', 'used')),
     size TEXT NOT NULL CHECK (size IN ('XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL')),
     brand TEXT,

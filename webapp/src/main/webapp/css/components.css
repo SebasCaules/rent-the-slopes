@@ -308,10 +308,11 @@
 /* ---------------- FORM FIELDS ---------------- */
 
 .form-label {
-  margin-bottom: 0.45rem;
-  font-size: 0.9rem;
-  font-weight: 650;
-  color: var(--prussian-blue);
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--slate-600);
+  margin-bottom: 0.4rem;
 }
 
 .form-control,
@@ -1407,4 +1408,33 @@ textarea.form-control {
     font-weight: 600;
     color: white;
     cursor: pointer;
+}
+
+/* ---------------- PRODUCT DETAIL ---------------- */
+
+.product-detail__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--cyan-600);
+    text-decoration: underline;
+    margin-bottom: 1.5rem;
+}
+
+.product-detail__back:hover {
+    color: var(--slate-900);
+}
+
+.product-detail__location {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    color: var(--slate-500);
+}
+
+.product-detail__divider {
+    border-color: var(--slate-200);
 }

@@ -2,6 +2,7 @@
 <%@ attribute name="productTitle" required="true" type="java.lang.String" %>
 <%@ attribute name="productId" required="true" type="java.lang.Long" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <div class="modal-overlay" id="reservationModal">
@@ -22,8 +23,7 @@
                 </a>
             </p>
 
-            <c:url value="/rents" var="rentPostPath" />
-            <form:form modelAttribute="rentForm" action="${rentPostPath}" method="post">
+            <form:form modelAttribute="rentForm" action="/products/${productId}/rent" method="post">
 
                 <%-- Campo oculto con el id del producto --%>
                 <form:hidden path="productId" value="${productId}" />
@@ -47,6 +47,16 @@
                     <form:input path="email" placeholder="tu@email.com"
                                 cssClass="modal-box__input" />
                     <form:errors path="email" cssClass="error" element="p" />
+                </div>
+
+                <div class="modal-box__field">
+                    <paw:calendar
+                        id="rentDateRange"
+                        label="Fechas de alquiler *"
+                        startName="startDate"
+                        endName="endDate"
+                        placeholder="Seleccioná las fechas"
+                        cssClass="modal-box__field" />
                 </div>
 
                 <div class="modal-box__footer">

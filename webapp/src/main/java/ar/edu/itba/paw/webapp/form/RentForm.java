@@ -6,11 +6,9 @@ import javax.validation.constraints.Size;
 
 public class RentForm {
 
-    @NotEmpty
     @Size(min = 1, max = 100)
     private String name;
 
-    @NotEmpty
     @Size(min = 1, max = 100)
     private String surname;
 
@@ -20,6 +18,9 @@ public class RentForm {
 
     private Long productId;
 
+    private String startDate;
+    private String endDate;
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getSurname() { return surname; }
@@ -28,4 +29,8 @@ public class RentForm {
     public void setEmail(String email) { this.email = email; }
     public Long getProductId() { return productId; }
     public void setProductId(Long productId) { this.productId = productId; }
+    public String getStartDate() { return startDate; }
+    public void setStartDate(String startDate) { this.startDate = startDate; }
+    public String getEndDate() { return endDate; }
+    public void setEndDate(String endDate) { this.endDate = endDate; }
 }

@@ -12,6 +12,8 @@
 <%-- Importamos nuestros tags custom (los .tag que están en WEB-INF/tags) --%>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -123,6 +125,15 @@
 
 <%-- Modal de reserva --%>
 <paw:modal productTitle="${product.title}" productId="${product.id}" />
+
+<%-- Si hay errores de validación, reabre el modal automáticamente --%>
+<spring:hasBindErrors name="rentForm">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            openModal();
+        });
+    </script>
+</spring:hasBindErrors>
 
 </body>
 </html>

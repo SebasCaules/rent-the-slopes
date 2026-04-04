@@ -20,7 +20,7 @@ public class UserJdbcDao implements UserDao {
     private final SimpleJdbcInsert jdbcInsert;
 
     private static final RowMapper<User> USER_ROW_MAPPER = (ResultSet rs, int rowNum) ->
-            new User(rs.getLong("id"), rs.getString("name"), rs.getString("surname"), rs.getString("username"), rs.getString("email"), rs.getString("password"), rs.getLong("profilePictureId"));
+            new User(rs.getLong("id"), rs.getString("name"), rs.getString("surname"), rs.getString("username"), rs.getString("email"), rs.getString("password"), rs.getLong("profile_picture_id"));
 
     @Autowired
     public UserJdbcDao(final DataSource dataSource) {
@@ -37,7 +37,7 @@ public class UserJdbcDao implements UserDao {
         values.put("username", username);
         values.put("email", email);
         values.put("password", password);
-        values.put("profilePictureId", profilePictureId);
+        values.put("profile_picture_id", profilePictureId);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
@@ -46,12 +46,12 @@ public class UserJdbcDao implements UserDao {
 
     @Override
     public Optional<User> findByEmail(final String email){
-        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profilePictureId FROM users WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
+        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profile_picture_id FROM users WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
     }
 
     @Override
     public Optional<User> findById(final Long id){
-        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profilePictureId FROM users WHERE email = ?", USER_ROW_MAPPER, id).stream().findAny();
+        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profile_picture_id FROM users WHERE email = ?", USER_ROW_MAPPER, id).stream().findAny();
     }
 }
 

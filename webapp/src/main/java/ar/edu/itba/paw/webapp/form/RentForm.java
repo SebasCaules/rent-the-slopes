@@ -18,7 +18,10 @@ public class RentForm {
 
     private Long productId;
 
+    @NotEmpty
     private String startDate;
+
+    @NotEmpty
     private String endDate;
 
     public String getName() { return name; }

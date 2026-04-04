@@ -4,6 +4,8 @@ package ar.edu.itba.paw.webapp.config;
 
 import org.springframework.context.MessageSource;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 @PropertySource("classpath:application.properties")
 public class WebConfig implements WebMvcConfigurer{
 
+    private static final Log log = LogFactory.getLog(WebConfig.class);
     @Value("${db.url}") private String dbUrl;
     @Value("${db.username}") private String dbUsername;
     @Value("${db.password}") private String dbPassword;
@@ -87,7 +90,9 @@ public class WebConfig implements WebMvcConfigurer{
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/css/**")
-                .addResourceLocations("/css/"); 
+                .addResourceLocations("/css/");
+        registry.addResourceHandler("/assets/**")
+                .addResourceLocations("/assets/");
     }
 
 }

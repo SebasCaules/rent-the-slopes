@@ -8,6 +8,7 @@
 <%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="type" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="onclick" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="href" required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <c:set var="buttonVariantClass" value="btn-primary-custom" />
 <c:choose>
@@ -52,3 +53,18 @@
         <c:if test="${not empty onclick}"> onclick="${onclick}"</c:if>>
     <c:out value="${text}" />
 </button>
+<c:choose>
+    <c:when test="${not empty href}">
+        <a href="${href}"
+           class="${buttonClasses}"
+           <c:if test="${disabled eq true}">aria-disabled="true"</c:if>>
+            <c:out value="${text}" />
+        </a>
+    </c:when>
+
+    <c:otherwise>
+        <button type="${buttonType}" class="${buttonClasses}"<c:if test="${disabled eq true}"> disabled="disabled"</c:if>>
+            <c:out value="${text}" />
+        </button>
+    </c:otherwise>
+</c:choose>

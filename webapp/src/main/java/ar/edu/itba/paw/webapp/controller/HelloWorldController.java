@@ -26,7 +26,7 @@ public class HelloWorldController {
         this.userService = userService;
     }
 
-    @RequestMapping(value="/", method=RequestMethod.GET) // Mapeo: Ese método hay que invocarlo cuando se haga un GET a la url /
+    @RequestMapping(value="/components", method=RequestMethod.GET) // Mapeo: Ese método hay que invocarlo cuando se haga un GET a la url /
     public ModelAndView helloWorld() {
         ModelAndView modelAndView = new ModelAndView("helloworld/index"); // A esa vista le doy acceso de lectura al modelo de datos
         modelAndView.addObject("message", "Hello World from Controller");

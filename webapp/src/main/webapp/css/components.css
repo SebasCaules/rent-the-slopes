@@ -827,8 +827,57 @@ textarea.form-control {
   color: var(--prussian-blue);
 }
 
+/* ---------------- NAVBAR --------------------*/
 
+.navbar-container {
+  padding-left: 7rem;
+  padding-right: 7rem;
+}
 
+.navbar .navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  gap: 8px;
+}
+
+.navbar .navbar-brand .navbar-logo {
+  height: 40px;
+  width: auto;
+  max-height: 40px;
+  max-width: 160px;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.navbar .navbar-brand .navbar-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar .navbar-brand .navbar-title {
+  font-size: 1.2rem;
+  font-weight: 300;
+  letter-spacing: 0.1rem;
+  color: var(--slate-900);
+  line-height: 1;
+}
+
+.navbar .navbar-brand .navbar-subtitle {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--cyan-600);
+  text-transform: uppercase;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+.navbar .nav-link.active {
+  color: var(--cyan-600);
+  font-weight: 600;
+}
 /* ---------------- TYPOGRAPHY ---------------- */
 
 .text {

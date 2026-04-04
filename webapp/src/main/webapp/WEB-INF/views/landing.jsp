@@ -4,22 +4,22 @@
 
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
-<c:set var="ctx" value="${pageContext.request.contextPath}" />
 <c:url var="catalogUrl" value="/catalog" />
+<c:url var="colorsCssUrl" value="/css/colors.css" />
+<c:url var="componentsCssUrl" value="/css/components.css" />
+<c:url var="heroImgUrl" value="/assets/images/hero-1.jpeg" />
+
 
 <!DOCTYPE html>
 <html>
     <head>
         <meta charset="UTF-8">
-
         <meta name="viewport" content="width=device-width, initial-scale=1">
+
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
-
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/colors.css" />
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/components.css" />
+        <link rel="stylesheet" href="${colorsCssUrl}" />
+        <link rel="stylesheet" href="${componentsCssUrl}" />
     </head>
 
     <body class="page-bg">
@@ -27,7 +27,7 @@
 
         <paw:navbar></paw:navbar>
         <section class="hero position-relative">
-            <img src="${ctx}/assets/images/hero-1.jpeg" alt="Ski background" class="hero_image">
+            <img src="${heroImgUrl}" alt="Ski background" class="hero_image">
             <div class="hero_overlay"></div>
             <div class="hero_content text-center text-white">
                 <paw:h1 text="Alquila Equipamiento Premium" variant="hero" cssClass="mb-2" />

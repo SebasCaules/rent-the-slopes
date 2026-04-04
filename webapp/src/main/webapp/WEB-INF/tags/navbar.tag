@@ -16,10 +16,20 @@
     <c:set var="catalogClass" value="nav-link active" />
 </c:if>
 
+<c:set var="publishClass" value="nav-link" />
+<c:if test="${uri eq '/publish' or uri eq ctx.concat('/publish') or uri.contains('/publish/')}">
+    <c:set var="publishClass" value="nav-link active" />
+</c:if>
+
+<c:url var="homeUrl" value="/" />
+<c:url var="catalogUrl" value="/catalog" />
+<c:url var="logoUrl" value="/assets/images/logo.png" />
+<c:url var="publishUrl" value="/publish"/>
+
 <nav class="navbar navbar-expand-lg bg-white sticky-top">
     <div class="container-fluid navbar-container">
-        <a class="navbar-brand" href="${ctx}/">
-            <img src="${ctx}/assets/images/logo.png"
+        <a class="navbar-brand" href="${homeUrl}">
+            <img src="${logoUrl}"
                  class="navbar-logo"
                  alt="Logo">
             <div class="navbar-text">
@@ -40,10 +50,13 @@
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="${homeClass}" href="${ctx}/">Inicio</a>
+                    <a class="${homeClass}" href="${homeUrl}">Inicio</a>
                 </li>
                 <li class="nav-item">
-                    <a class="${catalogClass}" href="${ctx}/catalog">Catálogo</a>
+                    <a class="${catalogClass}" href="${catalogUrl}">Catálogo</a>
+                </li>
+                <li class="nav-item">
+                    <a class="${publishClass}" href="${publishUrl}">Publicar</a>
                 </li>
             </ul>
         </div>

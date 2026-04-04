@@ -104,14 +104,19 @@
                 w-100 es una clase de Bootstrap que hace que ocupe todo el ancho.
             --%>
             <paw:button text="Reservar ahora"
-                        variant="primary"
-                        size="lg"
-                        cssClass="w-100 mb-2" />
+                         variant="primary"
+                         size="lg"
+                         cssClass="w-100 mb-2"
+                         onclick="openModal()" />
 
             <%-- Texto aclaratorio debajo del botón --%>
             <paw:p text="Disponibilidad sujeta a confirmación del propietario"
                    variant="meta"
                    cssClass="text-center" />
+
+        </div>
+        <%-- Modal de reserva --%>
+            <paw:modal productTitle="${product.title}" productId="${product.id}" />
 
         </div>
     </div>

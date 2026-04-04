@@ -2,6 +2,7 @@
 
 :root {
   --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
   --slate-500: #64748b;
   --slate-600: #475569;
@@ -842,7 +843,7 @@ textarea.form-control {
 
 /* Variante gris suave */
 .section-secondary--soft {
-  background-color: var(--slate-100, #f1f5f9);
+  background-color: var(--slate-100);
 }
 
 /* Variante sin fondo */

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -24,7 +25,8 @@ public class RentJdbcDao implements RentDao {
                     rs.getLong("id"),
                     rs.getLong("product_id"),
                     rs.getLong("block_id"),
-                    rs.getLong("renter_id")
+                rs.getLong("renter_id"),
+                RentStatus.valueOf(rs.getString("status"))
             );
 
     @Autowired
@@ -42,10 +44,11 @@ public class RentJdbcDao implements RentDao {
         values.put("product_id", productId);
         values.put("block_id", blockId);
         values.put("renter_id", renterId);
+        values.put("status", RentStatus.PENDING.name());
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Rent(id.longValue(), productId, blockId, renterId);
+        return new Rent(id.longValue(), productId, blockId, renterId, RentStatus.PENDING);
     }
 
     @Override

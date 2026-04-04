@@ -32,7 +32,7 @@
 <body class="page-bg">
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
-<%-- <paw:navbar /> --%>
+<paw:navbar />
 
 <div class="page-shell">
 
@@ -117,12 +117,12 @@
                    cssClass="text-center" />
 
         </div>
-        <%-- Modal de reserva --%>
-            <paw:modal productTitle="${product.title}" productId="${product.id}" />
-
         </div>
     </div>
 </div>
+
+<%-- Modal de reserva --%>
+<paw:modal productTitle="${product.title}" productId="${product.id}" />
 
 </body>
 </html>

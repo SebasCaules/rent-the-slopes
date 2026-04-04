@@ -5,6 +5,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:url var="catalogUrl" value="/catalog" />
 
 <!DOCTYPE html>
 <html>
@@ -29,15 +30,17 @@
             <img src="${ctx}/assets/images/hero-1.jpeg" alt="Ski background" class="hero_image">
             <div class="hero_overlay"></div>
             <div class="hero_content text-center text-white">
-                <h1 class="display-4 fw-semibold mb-3">
-                    Alquila equipamiento premium
-                </h1>
-
-                <p class="lead mb-5 fw-semibold">
-                    Conecta con otros esquiadores y encuentra el equipo perfecto
-                    para tu próxima aventura
-                </p>
+                <paw:h1 text="Alquila Equipamiento Premium" variant="hero" cssClass="mb-2" />
+                <paw:p text="Conecta con otros esquiadores y encuentra el equipo perfecto para tu próxima aventura" variant="subtitle" color="cyan-100" cssClass="fw-bold mt-2 mb-5" />
                 <paw:search-bar></paw:search-bar>
+            </div>
+        </section>
+        <section class="section-secondary section-secondary--soft">
+            <div class="container text-center">
+                <paw:h2 text="Ubicaciones destacadas" cssClass="mt-3" />
+                <paw:p text="Descubre algunas de las ubicaciones más populares de nuestra comunidad" cssClass="mb-4" />
+
+                <paw:button text="Ver todo el catálogo" variant="primary" size="lg" href="${catalogUrl}"></paw:button>
             </div>
         </section>
     </body>

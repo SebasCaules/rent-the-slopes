@@ -826,7 +826,29 @@ textarea.form-control {
   line-height: 1.25;
   color: var(--prussian-blue);
 }
+/* ---------------- SECONDARY SECTION ------------------ */
 
+.section-secondary {
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+
+  background-color: var(--slate-50);
+}
+
+/* Variante blanca */
+.section-secondary--white {
+  background-color: #ffffff;
+}
+
+/* Variante gris suave */
+.section-secondary--soft {
+  background-color: var(--slate-100, #f1f5f9);
+}
+
+/* Variante sin fondo */
+.section-secondary--transparent {
+  background-color: transparent;
+}
 /* ---------------- NAVBAR --------------------*/
 
 .navbar-container {
@@ -944,7 +966,6 @@ textarea.form-control {
   z-index: 0;
 }
 
-/* capa oscura sobre la imagen */
 .hero_overlay {
   position: absolute;
   inset: 0;

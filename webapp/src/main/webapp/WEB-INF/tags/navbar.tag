@@ -16,7 +16,7 @@
     <c:set var="catalogClass" value="nav-link active" />
 </c:if>
 
-<nav class="navbar navbar-expand-lg bg-white">
+<nav class="navbar navbar-expand-lg bg-white sticky-top">
     <div class="container-fluid navbar-container">
         <a class="navbar-brand" href="${ctx}/">
             <img src="${ctx}/assets/images/logo.png"

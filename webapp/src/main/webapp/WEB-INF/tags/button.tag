@@ -48,11 +48,6 @@
     <c:set var="buttonClasses" value="${buttonClasses} ${cssClass}" />
 </c:if>
 
-<button type="${buttonType}" class="${buttonClasses}"
-        <c:if test="${disabled eq true}"> disabled="disabled"</c:if>
-        <c:if test="${not empty onclick}"> onclick="${onclick}"</c:if>>
-    <c:out value="${text}" />
-</button>
 <c:choose>
     <c:when test="${not empty href}">
         <a href="${href}"
@@ -63,7 +58,9 @@
     </c:when>
 
     <c:otherwise>
-        <button type="${buttonType}" class="${buttonClasses}"<c:if test="${disabled eq true}"> disabled="disabled"</c:if>>
+        <button type="${buttonType}" class="${buttonClasses}"
+                <c:if test="${disabled eq true}"> disabled="disabled"</c:if>
+                <c:if test="${not empty onclick}"> onclick="${onclick}"</c:if>>
             <c:out value="${text}" />
         </button>
     </c:otherwise>

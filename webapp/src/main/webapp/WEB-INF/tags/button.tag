@@ -7,6 +7,7 @@
 <%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="type" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="onclick" required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <c:set var="buttonVariantClass" value="btn-primary-custom" />
 <c:choose>
@@ -46,6 +47,8 @@
     <c:set var="buttonClasses" value="${buttonClasses} ${cssClass}" />
 </c:if>
 
-<button type="${buttonType}" class="${buttonClasses}"<c:if test="${disabled eq true}"> disabled="disabled"</c:if>>
+<button type="${buttonType}" class="${buttonClasses}"
+        <c:if test="${disabled eq true}"> disabled="disabled"</c:if>
+        <c:if test="${not empty onclick}"> onclick="${onclick}"</c:if>>
     <c:out value="${text}" />
 </button>

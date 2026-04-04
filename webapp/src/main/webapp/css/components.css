@@ -1120,3 +1120,124 @@ textarea.form-control {
   object-fit: cover;
   display: block;
 }
+
+/* ---------------- MODAL ---------------- */
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-overlay--visible {
+    display: flex;
+}
+
+.modal-box {
+    background: white;
+    border-radius: 1rem;
+    width: 100%;
+    max-width: 420px;
+    padding: 1.5rem;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+
+.modal-box__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.modal-box__title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--slate-900);
+}
+
+.modal-box__close {
+    background: none;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    color: var(--slate-500);
+}
+
+.modal-box__divider {
+    border-color: var(--slate-200);
+    margin-bottom: 1rem;
+}
+
+.modal-box__subtitle {
+    font-size: 0.875rem;
+    color: var(--slate-600);
+    margin-bottom: 1.25rem;
+}
+
+.modal-box__product-link {
+    color: var(--cyan-600);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.modal-box__field {
+    margin-bottom: 1rem;
+}
+
+.modal-box__label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--slate-600);
+    margin-bottom: 0.4rem;
+}
+
+.modal-box__input {
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--slate-200);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--slate-900);
+    outline: none;
+    transition: border-color 150ms ease;
+}
+
+.modal-box__input:focus {
+    border-color: var(--cyan-600);
+}
+
+.modal-box__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--slate-200);
+}
+
+.modal-box__btn-cancel {
+    background: none;
+    border: 1px solid var(--slate-200);
+    border-radius: 999px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--slate-600);
+    cursor: pointer;
+}
+
+.modal-box__btn-confirm {
+    background: var(--cyan-600);
+    border: none;
+    border-radius: 999px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+}

@@ -7,7 +7,7 @@
 <c:url var="catalogUrl" value="/catalog" />
 <c:url var="heroImgUrl" value="/assets/images/hero-1.jpeg" />
 <c:url var="barilocheUrl" value="${catalogUrl}/bariloche" />
-<c:url var="lasLenasUrl" value="${catalogUrl}/las-lenas" />
+<c:url var="lasLenasUrl" value="${catalogUrl}/mendoza" />
 <c:url var="sanMartinUrl" value="${catalogUrl}/san-martin" />
 <c:url var="ushuaiaUrl" value="${catalogUrl}/ushuaia" />
 <c:url var="barilocheImg" value="/assets/images/locations/bariloche.jpg" />
@@ -20,6 +20,7 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <title>Rent The Slopes</title>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     </head>
 
@@ -53,7 +54,7 @@
                             href="${sanMartinUrl}" />
 
                     <paw:location-card
-                            name="Las Leñas"
+                            name="Mendoza"
                             imageUrl="${lasLenasImg}"
                             href="${lasLenasUrl}" />
 

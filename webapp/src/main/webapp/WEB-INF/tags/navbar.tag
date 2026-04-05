@@ -52,9 +52,9 @@
                 <li class="nav-item">
                     <a class="${homeClass}" href="${homeUrl}">Inicio</a>
                 </li>
-                <li class="nav-item">
-                    <a class="${catalogClass}" href="${catalogUrl}">Catálogo</a>
-                </li>
+<%--                <li class="nav-item">--%>
+<%--                    <a class="${catalogClass}" href="${catalogUrl}">Catálogo</a>--%>
+<%--                </li>--%>
                 <li class="nav-item">
                     <a class="${publishClass}" href="${publishUrl}">Publicar</a>
                 </li>

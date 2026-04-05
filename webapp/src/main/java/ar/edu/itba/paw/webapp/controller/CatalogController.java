@@ -42,7 +42,7 @@ public class CatalogController {
             pricesByProductId.put(product.getId(), price);
         }
 
-        ModelAndView mav = new ModelAndView("catalog");
+        ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("location", location);
         mav.addObject("products", products);
         mav.addObject("pricesByProductId", pricesByProductId);

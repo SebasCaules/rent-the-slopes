@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -25,5 +26,10 @@ public class BlockServiceImpl implements BlockService{
     @Override
     public Optional<Block> findById(final Long id) {
         return blockDao.findById(id);
+    }
+
+    @Override
+    public List<Block> getBlocksByProductId(final Long productId) {
+        return blockDao.getBlocksByProductId(productId);
     }
 }

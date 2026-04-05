@@ -10,12 +10,14 @@
 <%@ attribute name="startValue" required="false" type="java.lang.String" %>
 <%@ attribute name="endValue" required="false" type="java.lang.String" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
+<%@ attribute name="blockedRanges" required="false" type="java.lang.String" %>
 
 <div
     class="calendar-picker ${cssClass}"
     data-calendar-picker
     data-min="${min}"
-    data-max="${max}">
+    data-max="${max}"
+    data-blocked-ranges='${empty blockedRanges ? "[]" : blockedRanges}'>
     <label for="${id}" class="form-label">${empty label ? 'Rango de fechas' : label}</label>
 
     <div class="calendar-picker__control">
@@ -188,6 +190,16 @@
     this.minDate = parseIsoDate(root.getAttribute("data-min"));
     this.maxDate = parseIsoDate(root.getAttribute("data-max"));
 
+    var rawBlocked = root.getAttribute("data-blocked-ranges");
+    try {
+      var parsed = JSON.parse(rawBlocked || "[]");
+      this.blockedRanges = parsed.map(function (r) {
+        return { from: parseIsoDate(r.from), to: parseIsoDate(r.to) };
+      }).filter(function (r) { return r.from && r.to; });
+    } catch (e) {
+      this.blockedRanges = [];
+    }
+
     this.startDate = parseIsoDate(this.startField.value);
     this.endDate = parseIsoDate(this.endField.value);
     this.hoverDate = null;
@@ -328,6 +340,27 @@
     this.render();
   };
 
+  CalendarPicker.prototype.isBlocked = function (date) {
+    var t = date.getTime();
+    for (var i = 0; i < this.blockedRanges.length; i++) {
+      var r = this.blockedRanges[i];
+      if (t >= r.from.getTime() && t <= r.to.getTime()) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  CalendarPicker.prototype.rangeContainsBlocked = function (start, end) {
+    for (var i = 0; i < this.blockedRanges.length; i++) {
+      var r = this.blockedRanges[i];
+      if (r.from.getTime() <= end.getTime() && r.to.getTime() >= start.getTime()) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   CalendarPicker.prototype.isDisabled = function (date) {
     var today = normalizeDate(new Date());
 
@@ -339,7 +372,11 @@
       return true;
     }
 
-    return !!(this.maxDate && date.getTime() > this.maxDate.getTime());
+    if (this.maxDate && date.getTime() > this.maxDate.getTime()) {
+      return true;
+    }
+
+    return this.isBlocked(date);
   };
 
   CalendarPicker.prototype.selectDate = function (date) {
@@ -361,6 +398,12 @@
         this.startDate = date;
         this.hoverDate = null;
         this.announce("Fecha de inicio actualizada");
+        this.openPopover();
+      } else if (this.rangeContainsBlocked(this.startDate, date)) {
+        // Range spans a blocked period, restart selection from this date
+        this.startDate = date;
+        this.hoverDate = null;
+        this.announce("Rango no disponible. Seleccioná una nueva fecha de inicio");
         this.openPopover();
       } else {
         // Clicked date is after start date, set as end date

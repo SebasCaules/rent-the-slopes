@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" %>
 <%@ attribute name="productTitle" required="true" type="java.lang.String" %>
 <%@ attribute name="productId" required="true" type="java.lang.Long" %>
+<%@ attribute name="blockedDates" required="false" type="java.lang.String" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
@@ -56,6 +57,7 @@
                         startName="startDate"
                         endName="endDate"
                         placeholder="Seleccioná las fechas"
+                        blockedRanges="${blockedDates}"
                         cssClass="modal-box__field" />
                 </div>
 

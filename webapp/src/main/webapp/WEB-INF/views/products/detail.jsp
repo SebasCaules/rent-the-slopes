@@ -124,7 +124,7 @@
 </div>
 
 <%-- Modal de reserva --%>
-<paw:modal productTitle="${product.title}" productId="${product.id}" />
+<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}" />
 
 <%-- Si hay errores de validación, reabre el modal automáticamente --%>
 <spring:hasBindErrors name="rentForm">

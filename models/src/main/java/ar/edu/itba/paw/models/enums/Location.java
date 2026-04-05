@@ -1,7 +1,20 @@
 package ar.edu.itba.paw.models.enums;
 
 public enum Location {
-    BARILOCHE, SAN_MARTIN, MENDOZA, USHUAIA;
+    BARILOCHE("bariloche"),
+    SAN_MARTIN("san-martin"),
+    MENDOZA("mendoza"),
+    USHUAIA("ushuaia");
+
+    private final String slug;
+
+    Location(String slug) {
+        this.slug = slug;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
 
     public String getDisplayName() {
         switch (this) {

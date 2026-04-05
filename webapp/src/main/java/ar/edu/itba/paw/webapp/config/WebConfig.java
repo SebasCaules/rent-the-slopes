@@ -2,11 +2,14 @@
 
 package ar.edu.itba.paw.webapp.config; 
 
+import org.springframework.context.MessageSource;
+import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -21,6 +24,8 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.core.io.ClassPathResource;
 
 import org.springframework.context.annotation.Bean;
+
+import java.nio.charset.StandardCharsets;
 
 @EnableWebMvc
 @ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})
@@ -57,6 +62,23 @@ public class WebConfig implements WebMvcConfigurer{
         initializer.setDataSource(dataSource);
         initializer.setDatabasePopulator(databasePopulator());
         return initializer;
+    }
+
+    //Sin este bean, cuando Spring ve @Value("${db.url}") no sabe que tiene que ir a buscar ese valor en el application.properties. Con este bean, Spring sabe que tiene que reemplazar ${db.url} con el valor real del archivo de propiedades.
+    //Es static porque Spring necesita que esté disponible muy temprano en el proceso de inicialización, antes de crear los otros beans — si no fuera estático, podría no estar listo a tiempo cuando intenta inyectar los @Value.
+    @Bean
+    public static PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer() {
+        return new PropertySourcesPlaceholderConfigurer();
+    }
+
+    @Bean
+    public MessageSource messageSource() {
+        final ReloadableResourceBundleMessageSource messageSource = new
+                ReloadableResourceBundleMessageSource();
+        messageSource.setBasename("classpath:i18n/messages");
+        messageSource.setDefaultEncoding(StandardCharsets.UTF_8.displayName());
+        messageSource.setCacheSeconds(5);
+        return messageSource;
     }
 
     private DatabasePopulator databasePopulator() {

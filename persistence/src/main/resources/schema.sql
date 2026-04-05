@@ -7,8 +7,9 @@ CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     surname TEXT NOT NULL,
+    username TEXT UNIQUE,
     email TEXT NOT NULL UNIQUE,
-    password TEXT NOT NULL,
+    password TEXT,
     profile_picture_id INTEGER REFERENCES images(id) ON DELETE SET NULL
 );
 

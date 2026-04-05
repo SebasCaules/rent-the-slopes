@@ -11,6 +11,7 @@ import javax.sql.DataSource;
 import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -53,5 +54,10 @@ public class BlockJdbcDao implements BlockDao {
     public Optional<Block> findById(final Long id) {
         return jdbcTemplate.query("SELECT * FROM blocks WHERE id = ?", BLOCK_ROW_MAPPER, id)
                 .stream().findAny();
+    }
+
+    @Override
+    public List<Block> getBlocksByProductId(final Long productId) {
+        return jdbcTemplate.query("SELECT * FROM blocks WHERE product_id = ?", BLOCK_ROW_MAPPER, productId);
     }
 }

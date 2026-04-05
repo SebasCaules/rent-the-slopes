@@ -1,0 +1,279 @@
+package ar.edu.itba.paw.webapp.controller;
+
+import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.services.PriceService;
+import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.webapp.form.PublishProductForm;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.ModelAndView;
+
+import javax.validation.Valid;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Controller
+@Validated
+public class PublishProductController {
+
+    private static final int MAX_IMAGES = 3;
+    private static final long MAX_IMAGE_SIZE_BYTES = 10L * 1024L * 1024L;
+
+    private final ProductService productService;
+    private final PriceService priceService;
+    private final UserService userService;
+
+    @Autowired
+    public PublishProductController(final ProductService productService,
+                                    final PriceService priceService,
+                                    final UserService userService) {
+        this.productService = productService;
+        this.priceService = priceService;
+        this.userService = userService;
+    }
+
+    @ModelAttribute("publishForm")
+    public PublishProductForm publishForm() {
+        return new PublishProductForm();
+    }
+
+    @ModelAttribute("categories")
+    public Map<String, String> categories() {
+        return toOptions(Category.values());
+    }
+
+    @ModelAttribute("conditions")
+    public Map<String, String> conditions() {
+        return toOptions(Condition.values());
+    }
+
+    @ModelAttribute("genders")
+    public Map<String, String> genders() {
+        return toOptions(Gender.values());
+    }
+
+    @ModelAttribute("sizes")
+    public Map<String, String> sizes() {
+        return toOptions(new Size[]{Size.XXS, Size.XS, Size.S, Size.M, Size.L, Size.XL, Size.XXL});
+    }
+
+    @ModelAttribute("locations")
+    public Map<String, String> locations() {
+        return toOptions(Location.values());
+    }
+
+    @ModelAttribute("currencies")
+    public Map<String, String> currencies() {
+        return toOptions(Currency.values());
+    }
+
+    @RequestMapping(value = "/publish", method = RequestMethod.GET)
+    public ModelAndView publishProduct() {
+        return new ModelAndView("publish/index");
+    }
+
+    @RequestMapping(value = "/publish", method = RequestMethod.POST)
+    public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
+                                      final BindingResult errors) {
+        final Currency parsedCurrency = parseEnum(
+                form.getCurrency(),
+                Currency.class,
+                "currency",
+                "validation.publishProductForm.currency.invalid",
+                errors
+        );
+        final Location selectedLocation = parseEnum(
+                form.getLocation(),
+                Location.class,
+                "location",
+                "validation.publishProductForm.location.invalid",
+                errors
+        );
+        final String parsedLocation = selectedLocation != null ? formatEnumLabel(selectedLocation) : null;
+        final Category parsedCategory = parseEnum(
+                form.getCategory(),
+                Category.class,
+                "category",
+                "validation.publishProductForm.category.invalid",
+                errors
+        );
+        final Size parsedSize = parseEnum(
+                form.getSize(),
+                Size.class,
+                "size",
+                "validation.publishProductForm.size.invalid",
+                errors
+        );
+        final Gender parsedGender = parseEnum(
+                form.getGender(),
+                Gender.class,
+                "gender",
+                "validation.publishProductForm.gender.invalid",
+                errors
+        );
+        final Condition parsedCondition = parseEnum(
+                form.getCondition(),
+                Condition.class,
+                "condition",
+                "validation.publishProductForm.condition.invalid",
+                errors
+        );
+
+        final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
+
+        if (errors.hasErrors()) {
+            return new ModelAndView("publish/index");
+        }
+
+        try {
+            final User publisher = resolvePublisher(
+                    form.getPublisherName().trim(),
+                    form.getPublisherSurname().trim(),
+                    form.getPublisherEmail().trim()
+            );
+
+            final Product product = productService.createProduct(
+                    publisher.getId(),
+                    form.getTitle().trim(),
+                    form.getDescription().trim(),
+                    parsedLocation,
+                    parsedCondition,
+                    parsedSize,
+                    form.getBrand().trim(),
+                    parsedGender,
+                    parsedCategory,
+                    imageBytes
+            );
+
+            priceService.createPrice(
+                    product.getId(),
+                    form.getPrice(),
+                    parsedCurrency,
+                    LocalDate.now(),
+                    LocalDate.of(9999, 12, 31)
+            );
+
+            final ModelAndView modelAndView = new ModelAndView("publish/index");
+            modelAndView.addObject("publishForm", new PublishProductForm());
+            modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
+            modelAndView.addObject("successRedirectUrl", "/");
+            return modelAndView;
+        } catch (final DataAccessException | IllegalArgumentException ex) {
+            final ModelAndView modelAndView = new ModelAndView("publish/index");
+            modelAndView.addObject("formError", "No se pudo publicar el producto. Verificá que la base esté actualizada y que los datos sean válidos.");
+            return modelAndView;
+        }
+    }
+
+    private Map<String, String> toOptions(final Enum<?>[] values) {
+        final Map<String, String> options = new LinkedHashMap<>();
+        Arrays.stream(values).forEach(value -> options.put(value.name(), formatEnumLabel(value)));
+        return options;
+    }
+
+    private String formatEnumLabel(final Enum<?> value) {
+        if (value instanceof Location) {
+            return switch ((Location) value) {
+                case BARILOCHE -> "Bariloche";
+                case SAN_MARTIN -> "San Martín";
+                case MENDOZA -> "Mendoza";
+                case USHUAIA -> "Ushuaia";
+            };
+        }
+
+        final String normalized = value.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        return Arrays.stream(normalized.split(" "))
+                .filter(part -> !part.isEmpty())
+                .map(part -> Character.toUpperCase(part.charAt(0)) + part.substring(1))
+                .collect(Collectors.joining(" "));
+    }
+
+    private <E extends Enum<E>> E parseEnum(final String value,
+                                            final Class<E> enumClass,
+                                            final String field,
+                                            final String errorCode,
+                                            final BindingResult errors) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+
+        try {
+            return Enum.valueOf(enumClass, value.trim().toUpperCase(Locale.ROOT));
+        } catch (final IllegalArgumentException ex) {
+            errors.rejectValue(field, errorCode);
+            return null;
+        }
+    }
+
+    private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {
+        if (files == null) {
+            return List.of();
+        }
+
+        final List<MultipartFile> nonEmptyFiles = files.stream()
+                .filter(file -> file != null && !file.isEmpty())
+                .collect(Collectors.toList());
+
+        if (nonEmptyFiles.size() > MAX_IMAGES) {
+            errors.rejectValue("productImages", "validation.publishProductForm.productImages.max");
+            return List.of();
+        }
+
+        final List<byte[]> result = new ArrayList<>();
+        for (final MultipartFile file : nonEmptyFiles) {
+            final String contentType = file.getContentType();
+            if (!"image/png".equalsIgnoreCase(contentType)
+                    && !"image/jpeg".equalsIgnoreCase(contentType)
+                    && !"image/jpg".equalsIgnoreCase(contentType)) {
+                errors.rejectValue("productImages", "validation.publishProductForm.productImages.type");
+                return List.of();
+            }
+            if (file.getSize() > MAX_IMAGE_SIZE_BYTES) {
+                errors.rejectValue("productImages", "validation.publishProductForm.productImages.size");
+                return List.of();
+            }
+
+            try {
+                result.add(file.getBytes());
+            } catch (final IOException ex) {
+                errors.rejectValue("productImages", "validation.publishProductForm.productImages.processing");
+                return List.of();
+            }
+        }
+
+        return result;
+    }
+
+    private User resolvePublisher(final String name, final String surname, final String email) {
+        final Optional<User> existing = userService.findByEmail(email);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
+        final String username = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+        return userService.createUser(name, surname, username, email, null, null);
+    }
+}

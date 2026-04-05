@@ -6,7 +6,6 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.persistence.ProductDao;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +37,7 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getLong("provider_id"),
                     rs.getString("title"),
                     rs.getString("description"),
-                    Location.valueOf(rs.getString("location").toUpperCase()),
+                    rs.getString("location"),
                     Condition.valueOf(rs.getString("condition")),
                     Size.valueOf(rs.getString("size").toUpperCase()),
                     rs.getString("brand"),
@@ -58,7 +57,7 @@ public class ProductJdbcDao implements ProductDao {
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
-                                 final Location location, final Condition condition, final Size size,
+                                 final String location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category, final List<byte[]> images) {
 
         final Map<String, Object> values = new HashMap<>();
@@ -128,7 +127,7 @@ public class ProductJdbcDao implements ProductDao {
 
     @Override
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
-                                           final Location location, final Condition condition, final Size size,
+                                           final String location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
                                                                 title, description, location, condition.name(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);

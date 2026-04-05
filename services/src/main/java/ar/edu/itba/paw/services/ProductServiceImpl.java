@@ -1,14 +1,11 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.persistence.ProductDao;
-import ar.edu.itba.paw.persistence.UserDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,23 +14,16 @@ import java.util.Optional;
 
 @Service
 public class ProductServiceImpl implements ProductService {
-    private ProductDao productDao;
-    private UserService userService;
+    private final ProductDao productDao;
 
     @Autowired
-    public ProductServiceImpl(final UserService userService, final ProductDao productDao) {
-        this.userService = userService;
+    public ProductServiceImpl(final ProductDao productDao) {
         this.productDao = productDao;
     }
 
     @Override
-    public Product createProduct(final String email, final String name, final String surname, final String username, final String title, final String description, final Location location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category, final List<byte[]> imagesList) {
-
-        //.orElseGet() -> If the value is present (userService.findByEmail(email).isPresent() == true), returns the value (userService.findByEmail(email)), otherwise returns the result produced by the supplying function.
-        User user = userService.findByEmail(email)
-                .orElseGet(() -> userService.createUser(name, surname, username, email, null, null));
-
-        return productDao.createProduct(user.getId(), title, description, location, condition, size, brand, gender, category, imagesList);
+    public Product createProduct(final Long providerId, final String title, final String description, final String location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category, final List<byte[]> imagesList) {
+        return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, imagesList);
     }
 
     @Override
@@ -44,7 +34,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
-                                           final Location location, final Condition condition, final Size size,
+                                           final String location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         return productDao.updateProduct(id,title, description, location, condition, size, brand, gender, category);
     }

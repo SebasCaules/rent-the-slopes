@@ -1,0 +1,107 @@
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<%@ attribute name="id" required="true" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="modelAttribute" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="path" required="true" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="label" required="true" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="placeholder" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="type" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="rows" required="false" type="java.lang.Integer" rtexprvalue="true" %>
+<%@ attribute name="textarea" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="required" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="inputCssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="step" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="min" required="false" type="java.lang.String" rtexprvalue="true" %>
+
+<c:set var="fieldType" value="${not empty type ? type : 'text'}" />
+<c:set var="safeId" value="${fn:escapeXml(id)}" />
+<c:set var="safePlaceholder" value="${fn:escapeXml(placeholder)}" />
+<c:set var="wrapperClass" value="publish-field" />
+<c:if test="${not empty cssClass}">
+    <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
+</c:if>
+
+<c:set var="controlClass" value="form-control publish-field__control" />
+<c:if test="${not empty inputCssClass}">
+    <c:set var="controlClass" value="${controlClass} ${inputCssClass}" />
+</c:if>
+<c:set var="errorControlClass" value="${controlClass} publish-field__control--error" />
+
+<c:choose>
+    <c:when test="${not empty modelAttribute}">
+        <spring:nestedPath path="${modelAttribute}">
+            <div class="${wrapperClass}">
+                <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
+                    <c:out value="${label}" />
+                </form:label>
+
+                <c:choose>
+                    <c:when test="${textarea eq true}">
+                        <form:textarea
+                            path="${path}"
+                            id="${safeId}"
+                            cssClass="${controlClass}"
+                            cssErrorClass="${errorControlClass}"
+                            rows="${rows != null ? rows : 5}"
+                            placeholder="${safePlaceholder}"
+                            disabled="${disabled eq true}" />
+                    </c:when>
+                    <c:otherwise>
+                        <form:input
+                            path="${path}"
+                            id="${safeId}"
+                            type="${fieldType}"
+                            cssClass="${controlClass}"
+                            cssErrorClass="${errorControlClass}"
+                            placeholder="${safePlaceholder}"
+                            disabled="${disabled eq true}"
+                            step="${step}"
+                            min="${min}" />
+                    </c:otherwise>
+                </c:choose>
+
+                <form:errors path="${path}" cssClass="publish-field__error" element="p" />
+            </div>
+        </spring:nestedPath>
+    </c:when>
+    <c:otherwise>
+        <div class="${wrapperClass}">
+            <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
+                <c:out value="${label}" />
+            </form:label>
+
+            <c:choose>
+                <c:when test="${textarea eq true}">
+                    <form:textarea
+                        path="${path}"
+                        id="${safeId}"
+                        cssClass="${controlClass}"
+                        cssErrorClass="${errorControlClass}"
+                        rows="${rows != null ? rows : 5}"
+                        placeholder="${safePlaceholder}"
+                        disabled="${disabled eq true}" />
+                </c:when>
+                <c:otherwise>
+                    <form:input
+                        path="${path}"
+                        id="${safeId}"
+                        type="${fieldType}"
+                        cssClass="${controlClass}"
+                        cssErrorClass="${errorControlClass}"
+                        placeholder="${safePlaceholder}"
+                        disabled="${disabled eq true}"
+                        step="${step}"
+                        min="${min}" />
+                </c:otherwise>
+            </c:choose>
+
+            <form:errors path="${path}" cssClass="publish-field__error" element="p" />
+        </div>
+    </c:otherwise>
+</c:choose>

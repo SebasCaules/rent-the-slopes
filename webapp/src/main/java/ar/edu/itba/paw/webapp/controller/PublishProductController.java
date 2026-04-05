@@ -105,14 +105,6 @@ public class PublishProductController {
                 "validation.publishProductForm.currency.invalid",
                 errors
         );
-        final Location selectedLocation = parseEnum(
-                form.getLocation(),
-                Location.class,
-                "location",
-                "validation.publishProductForm.location.invalid",
-                errors
-        );
-        final String parsedLocation = selectedLocation != null ? formatEnumLabel(selectedLocation) : null;
         final Category parsedCategory = parseEnum(
                 form.getCategory(),
                 Category.class,
@@ -159,7 +151,7 @@ public class PublishProductController {
                     publisher.getId(),
                     form.getTitle().trim(),
                     form.getDescription().trim(),
-                    parsedLocation,
+                    form.getLocation(),
                     parsedCondition,
                     parsedSize,
                     form.getBrand().trim(),
@@ -196,12 +188,7 @@ public class PublishProductController {
 
     private String formatEnumLabel(final Enum<?> value) {
         if (value instanceof Location) {
-            return switch ((Location) value) {
-                case BARILOCHE -> "Bariloche";
-                case SAN_MARTIN -> "San Martín";
-                case MENDOZA -> "Mendoza";
-                case USHUAIA -> "Ushuaia";
-            };
+            return ((Location) value).getDisplayName();
         }
 
         final String normalized = value.name().toLowerCase(Locale.ROOT).replace('_', ' ');

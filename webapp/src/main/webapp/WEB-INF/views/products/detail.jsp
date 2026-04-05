@@ -73,7 +73,7 @@
             <%-- Ubicación con ícono de pin --%>
             <div class="product-detail__location mb-3">
                 <i class="bi bi-geo-alt-fill"></i>
-                <span>${product.location}</span>
+                <span>${product.location.displayName}</span>
             </div>
 
             <%--

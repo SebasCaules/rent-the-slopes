@@ -26,14 +26,14 @@
         </h3>
 
         <p class="location-card__subtitle">
-            <c:choose>
-                <c:when test="${not empty productCount}">
-                    <c:out value="${productCount}" /> productos disponibles
-                </c:when>
-                <c:otherwise>
-                    Productos disponibles
-                </c:otherwise>
-            </c:choose>
+<%--            <c:choose>--%>
+<%--                <c:when test="${not empty productCount}">--%>
+<%--                    <c:out value="${productCount}" /> productos disponibles--%>
+<%--                </c:when>--%>
+<%--                <c:otherwise>--%>
+<%--                    Productos disponibles--%>
+<%--                </c:otherwise>--%>
+<%--            </c:choose>--%>
         </p>
 
         <div class="location-card__footer">

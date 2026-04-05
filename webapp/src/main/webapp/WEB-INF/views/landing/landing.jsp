@@ -40,7 +40,7 @@
         <section class="section-secondary section-secondary--soft">
             <div class="container text-center">
                 <paw:h2 text="Ubicaciones destacadas" cssClass="mt-3" />
-                <paw:p text="Descubrí algunas de las ubicaciones más populares de nuestra comunidad" cssClass="mb-4" />
+                <paw:p text="Descubrí las ubicaciones más populares de nuestra comunidad" cssClass="mb-4" />
                 <div class="location-card-grid">
 
                     <paw:location-card

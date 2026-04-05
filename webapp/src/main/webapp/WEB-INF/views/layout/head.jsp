@@ -1,0 +1,14 @@
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+
+<c:url var="colorsCssUrl" value="/css/colors.css" />
+<c:url var="componentsCssUrl" value="/css/components.css" />
+<c:url var="faviconUrl" value="/assets/favicon.ico" />
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" ...>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="${colorsCssUrl}" />
+<link rel="stylesheet" href="${componentsCssUrl}" />
+<link rel="icon" href="${faviconUrl}">

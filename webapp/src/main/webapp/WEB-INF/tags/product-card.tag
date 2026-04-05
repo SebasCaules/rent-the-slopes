@@ -7,7 +7,7 @@
 <%@ attribute name="id" required="true" type="java.lang.String" %>
 <%@ attribute name="title" required="true" type="java.lang.String" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
-<%@ attribute name="location" required="true" type="java.lang.Object" %>
+<%@ attribute name="location" required="true" type="java.lang.String" %>
 <%@ attribute name="condition" required="true" type="java.lang.String" %>
 <%@ attribute name="category" required="true" type="java.lang.String" %>
 <%@ attribute name="brand" required="true" type="java.lang.String" %>
@@ -45,17 +45,6 @@
     <c:set var="cardClass" value="${cardClass} ${cssClass}" />
 </c:if>
 
-<%
-    final Object locationValue = pageContext.findAttribute("location");
-    final String locationText;
-    if (locationValue instanceof ar.edu.itba.paw.models.enums.Location) {
-        locationText = ((ar.edu.itba.paw.models.enums.Location) locationValue).getDisplayName();
-    } else {
-        locationText = locationValue != null ? locationValue.toString() : "";
-    }
-    pageContext.setAttribute("locationText", locationText);
-%>
-
 <a class="${cardClass}" href="${resolvedHref}">
     <c:set var="imageSrc" value="${not empty imageId ? '/images/'.concat(imageId) : '/images/product-placeholder.jpg'}" />
     <div class="product-card__image-wrapper">
@@ -90,7 +79,7 @@
                         <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
                     </svg>
                 </span>
-                <c:out value="${locationText}" />
+                <c:out value="${location}" />
             </span>
 
             <paw:price amount="${price}" />

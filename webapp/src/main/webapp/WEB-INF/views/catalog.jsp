@@ -38,5 +38,40 @@
             </c:otherwise>
         </c:choose>
     </div>
+
+    <c:choose>
+        <c:when test="${empty products}">
+            <div class="bg-white rounded-3 p-4">
+                <paw:p text="No hay productos disponibles" cssClass="mb-0" />
+            </div>
+        </c:when>
+        <c:otherwise>
+            <div class="row g-4">
+                <c:forEach var="product" items="${products}">
+                    <c:set var="price" value="${pricesByProductId[product.id]}" />
+                    <c:set var="imageId" value="" />
+                    <c:if test="${not empty product.images}">
+                        <c:set var="imageId" value="${product.images[0].id}" />
+                    </c:if>
+
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <paw:product-card
+                                id="${product.id}"
+                                title="${product.title}"
+                                price="${price.amount}"
+                                location="${product.location.displayName}"
+                                condition="${product.condition}"
+                                category="${product.category}"
+                                brand="${product.brand}"
+                                size="${product.size}"
+                                gender="${product.gender}"
+                                imageId="${imageId}"
+                                href="/products/${product.id}" />
+                    </div>
+                </c:forEach>
+            </div>
+        </c:otherwise>
+    </c:choose>
+    </div>
 </body>
 </html>

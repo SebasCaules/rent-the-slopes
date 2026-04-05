@@ -7,6 +7,7 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.models.enums.Location;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Locale;
 
 @Repository
 public class ProductJdbcDao implements ProductDao {
@@ -37,7 +39,7 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getLong("provider_id"),
                     rs.getString("title"),
                     rs.getString("description"),
-                    rs.getString("location"),
+                    Location.valueOf(rs.getString("location").toUpperCase(Locale.ROOT)),
                     Condition.valueOf(rs.getString("condition")),
                     Size.valueOf(rs.getString("size").toUpperCase()),
                     rs.getString("brand"),
@@ -57,14 +59,14 @@ public class ProductJdbcDao implements ProductDao {
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
-                                 final String location, final Condition condition, final Size size,
+                                 final Location location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category, final List<byte[]> images) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("provider_id", providerId);
         values.put("title", title);
         values.put("description", description);
-        values.put("location", location);
+        values.put("location", location.name());
         values.put("condition", condition.name());
         values.put("size", size.name());
         values.put("brand", brand);
@@ -123,14 +125,19 @@ public class ProductJdbcDao implements ProductDao {
                 product.getCategory(),
                 images // La lista de imágenes que cargaste
         ));    
-}
+    }
+
+    @Override
+    public List<Product> findByLocation(final Location location) {
+        return jdbcTemplate.query("SELECT * FROM products WHERE location = ?", PRODUCT_ROW_MAPPER, location.name());
+    }
 
     @Override
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
-                                           final String location, final Condition condition, final Size size,
+                                                                                   final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
-                                                                title, description, location, condition.name(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
+                                                                                                                                title, description, location.name(), condition.name(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
         return findById(id);
     }
 }

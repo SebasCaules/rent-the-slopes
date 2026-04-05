@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.models.enums.Location;
 
 import java.util.List;
 
@@ -13,7 +14,7 @@ public class Product {
     private final Long providerId;
     private final String title;
     private final String description;
-    private final String location;
+    private final Location location;
     private final Condition condition;
     private final Size size;
     private final String brand;
@@ -22,7 +23,7 @@ public class Product {
     private final List<Image> images;
 
     public Product(Long id, Long providerId, String title, String description,
-                   String location, Condition condition, Size size,
+                   Location location, Condition condition, Size size,
                    String brand, Gender gender, Category category, List<Image> images) {
         this.id = id;
         this.providerId = providerId;
@@ -41,7 +42,7 @@ public class Product {
     public Long getProviderId() { return providerId; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
-    public String getLocation() { return location; }
+    public Location getLocation() { return location; }
     public Condition getCondition() { return condition; }
     public Size getSize() { return size; }
     public String getBrand() { return brand; }

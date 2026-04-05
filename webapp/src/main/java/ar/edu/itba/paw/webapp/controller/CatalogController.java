@@ -13,10 +13,10 @@ public class CatalogController {
 
     @RequestMapping(value = "/catalog/{locationSlug}", method = RequestMethod.GET)
     public ModelAndView catalogByLocation(@PathVariable("locationSlug") final String locationSlug) {
-         Location location = Location.fromSlug(locationSlug);
+        final Location location = Location.fromSlug(locationSlug);
 
         ModelAndView mav = new ModelAndView("catalog");
-        mav.addObject("location", location.getDisplayName());
+        mav.addObject("location", location);
         return mav;
     }
 }

@@ -7,9 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     surname TEXT NOT NULL,
-    username TEXT UNIQUE,
     email TEXT NOT NULL UNIQUE,
-    password TEXT,
+    password TEXT NOT NULL,
     profile_picture_id INTEGER REFERENCES images(id) ON DELETE SET NULL
 );
 
@@ -18,7 +17,7 @@ CREATE TABLE IF NOT EXISTS products (
     provider_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     description TEXT,
-    location TEXT NOT NULL CHECK (location IN ('Bariloche','San Martín', 'Mendoza', 'Ushuaia')),
+    location TEXT NOT NULL CHECK (location IN ('BARILOCHE','SAN_MARTIN', 'MENDOZA', 'USHUAIA')),
     condition TEXT CHECK (condition IN ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR')),
     size TEXT NOT NULL CHECK (size IN ('XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL')),
     brand TEXT,

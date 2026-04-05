@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
+import ar.edu.itba.paw.models.enums.Location;
+
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.DecimalMin;
@@ -41,8 +43,8 @@ public class PublishProductForm {
     @NotBlank
     private String currency = "";
 
-    @NotBlank
-    private String location = "";
+    @NotNull(message = "{validation.publishProductForm.location.invalid}")
+    private Location location;
 
     @NotBlank
     private String category = "";
@@ -118,11 +120,11 @@ public class PublishProductForm {
         this.currency = currency;
     }
 
-    public String getLocation() {
+    public Location getLocation() {
         return location;
     }
 
-    public void setLocation(final String location) {
+    public void setLocation(final Location location) {
         this.location = location;
     }
 

@@ -39,26 +39,26 @@ public class PublishProductForm {
     private BigDecimal price;
 
     @NotBlank
-    private String currency;
+    private String currency = "";
 
     @NotBlank
-    private String location;
+    private String location = "";
 
     @NotBlank
-    private String category;
+    private String category = "";
 
     @NotBlank
     @Size(max = 80)
     private String brand;
 
     @NotBlank
-    private String size;
+    private String size = "";
 
     @NotBlank
-    private String gender;
+    private String gender = "";
 
     @NotBlank
-    private String condition;
+    private String condition = "";
 
     private List<MultipartFile> productImages = new ArrayList<>();
 

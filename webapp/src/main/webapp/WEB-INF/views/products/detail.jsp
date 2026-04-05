@@ -126,9 +126,15 @@
 <%-- Modal de reserva --%>
 <paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}" />
 
-<%-- Si hay errores de validación, reabre el modal automáticamente --%>
+<%--
+    PREGUNTAR
+    Si hay errores de validación:
+    - history.replaceState corrige la URL de /products/{id}/rent a /products/{id} antes de que el usuario la vea.
+    - openModal() reabre el modal con los campos pre-cargados y los mensajes de error visibles.
+--%>
 <spring:hasBindErrors name="rentForm">
     <script>
+        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${product.id}');
         document.addEventListener('DOMContentLoaded', function() {
             openModal();
         });

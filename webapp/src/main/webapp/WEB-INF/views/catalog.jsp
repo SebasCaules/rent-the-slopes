@@ -27,6 +27,16 @@
 <div class="page-shell">
     <div class="mb-4">
         <paw:h1 text="Equipo disponible en ${location.displayName}" cssClass="mb-2" />
+
+        <c:set var="productCount" value="${fn:length(products)}" />
+        <c:choose>
+            <c:when test="${productCount == 1}">
+                <paw:p text="1 producto" />
+            </c:when>
+            <c:otherwise>
+                <paw:p text="${productCount} productos" />
+            </c:otherwise>
+        </c:choose>
     </div>
 </body>
 </html>

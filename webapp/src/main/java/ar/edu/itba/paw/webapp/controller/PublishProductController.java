@@ -260,7 +260,6 @@ public class PublishProductController {
             return existing.get();
         }
 
-        final String username = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
-        return userService.createUser(name, surname, username, email, null, null);
+        return userService.createUser(name, surname, email, null, null);
     }
 }

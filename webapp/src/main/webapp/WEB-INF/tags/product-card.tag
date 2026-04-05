@@ -46,7 +46,7 @@
 </c:if>
 
 <a class="${cardClass}" href="${resolvedHref}">
-    <c:set var="imageSrc" value="${not empty imageId ? '/images/'.concat(imageId) : '/images/product-placeholder.jpg'}" />
+    <c:set var="imageSrc" value="${not empty imageId ? '/images/'.concat(imageId) : '/assets/images/product-placeholder.jpg'}" />
     <div class="product-card__image-wrapper">
         <img
             class="product-card__image"

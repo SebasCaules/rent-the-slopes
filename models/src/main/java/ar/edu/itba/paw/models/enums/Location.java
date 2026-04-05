@@ -16,6 +16,15 @@ public enum Location {
         return slug;
     }
 
+    public static Location fromSlug(String slug) {
+        for (Location location : values()) {
+            if (location.slug.equalsIgnoreCase(slug)) {
+                return location;
+            }
+        }
+        throw new IllegalArgumentException("Invalid location slug: " + slug);
+    }
+
     public String getDisplayName() {
         switch (this) {
             case BARILOCHE: return "Bariloche";

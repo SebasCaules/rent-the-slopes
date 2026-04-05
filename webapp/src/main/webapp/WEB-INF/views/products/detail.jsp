@@ -17,18 +17,9 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <%-- El título de la pestaña del browser muestra el nombre del producto --%>
+    <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+<%-- El título de la pestaña del browser muestra el nombre del producto --%>
     <title>${product.title} - SkiRent</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
-    <%-- contextPath es la URL base de la app, evita problemas si la app no está en / --%>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/colors.css" />
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/components.css" />
 </head>
 
 <body class="page-bg">

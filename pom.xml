@@ -37,11 +37,6 @@
         <artifactId>validation-api</artifactId>
         <version>${javax.validation-api.version}</version>
       </dependency>
-      <dependency>
-        <groupId>org.hibernate</groupId>
-        <artifactId>hibernate-validator</artifactId>
-        <version>${org.hibernate.validator}</version>
-      </dependency>
 
       <dependency>
         <groupId>org.springframework</groupId>
@@ -81,19 +76,19 @@
       <dependency>
         <groupId>org.springframework</groupId>
         <artifactId>spring-context</artifactId>
-        <version> ${spring.version}</version>
+        <version>${spring.version}</version>
       </dependency>
 
-       <dependency>
+      <dependency>
         <groupId>org.springframework</groupId>
         <artifactId>spring-jdbc</artifactId>
-        <version> ${spring.version}</version>
+        <version>${spring.version}</version>
       </dependency>
 
-       <dependency>
+      <dependency>
         <groupId>org.postgresql</groupId>
         <artifactId>postgresql</artifactId>
-        <version> ${org.postgresql.version}</version>
+        <version>${org.postgresql.version}</version>
       </dependency>
 
       <dependency>
@@ -115,12 +110,6 @@
         <artifactId>spring-test</artifactId>
         <version>${spring.version}</version>
         <scope>test</scope>
-      </dependency>
-
-      <dependency>
-        <groupId>javax.validation</groupId>
-        <artifactId>validation-api</artifactId>
-        <version>${javax.validation-api.version}</version>
       </dependency>
 
       <dependency>

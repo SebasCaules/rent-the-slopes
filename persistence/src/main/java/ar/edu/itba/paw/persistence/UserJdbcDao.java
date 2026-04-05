@@ -24,7 +24,6 @@ public class UserJdbcDao implements UserDao {
                     rs.getLong("id"),
                     rs.getString("name"),
                     rs.getString("surname"),
-                    rs.getString("username"),
                     rs.getString("email"),
                     rs.getString("password"),
                     (Long) rs.getObject("profile_picture_id")
@@ -37,29 +36,28 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public User createUser(String name, String surname, String username, String email, String password, Long profilePictureId) {
+    public User createUser(String name, String surname, String email, String password, Long profilePictureId) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("name", name);
         values.put("surname", surname);
-        values.put("username", username);
         values.put("email", email);
         values.put("password", password);
         values.put("profile_picture_id", profilePictureId);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new User(id.longValue(), name, surname, username, email, password, profilePictureId);
+        return new User(id.longValue(), name, surname, email, password, profilePictureId);
     }
 
     @Override
     public Optional<User> findByEmail(final String email){
-        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profilePictureId FROM users WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
+        return jdbcTemplate.query("SELECT id, name, surname, email, password, profile_picture_id FROM users WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
     }
 
     @Override
     public Optional<User> findById(final Long id){
-        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profile_picture_id FROM users WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
+        return jdbcTemplate.query("SELECT id, name, surname, email, password, profile_picture_id FROM users WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
     }
 }
 

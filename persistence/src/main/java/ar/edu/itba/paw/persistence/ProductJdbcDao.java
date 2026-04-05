@@ -138,7 +138,8 @@ public class ProductJdbcDao implements ProductDao {
                         "LEFT JOIN images i ON i.id = pi.image_id " +
                         "WHERE p.location = ?",
                 (rs, rowNum) -> {
-                    final Long imageId = (Long) rs.getObject("image_id");
+                    final Object imageIdObj = rs.getObject("image_id");
+                    final Long imageId = imageIdObj == null ? null : ((Number) imageIdObj).longValue();
                     final List<Image> images = imageId == null
                             ? Collections.emptyList()
                             : Collections.singletonList(new Image(imageId, rs.getBytes("image_bytes"), rs.getInt("image_position")));

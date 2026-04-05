@@ -85,7 +85,7 @@ public class ProductController {
         }
 
         final User renter = userService.findByEmail(rentForm.getEmail())
-                .orElseGet(() -> userService.createUser(rentForm.getName(), rentForm.getSurname(), null, rentForm.getEmail(), null, null));
+                .orElseGet(() -> userService.createUser(rentForm.getName(), rentForm.getSurname(), rentForm.getEmail(), null, null));
 
         final LocalDate startDate = LocalDate.parse(rentForm.getStartDate());
         final LocalDate endDate = LocalDate.parse(rentForm.getEndDate());

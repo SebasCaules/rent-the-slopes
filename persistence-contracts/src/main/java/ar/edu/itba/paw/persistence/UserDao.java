@@ -6,7 +6,7 @@ import ar.edu.itba.paw.models.User;
 
 public interface UserDao {
 
-    public User createUser(String name, String surname, String username, String email, String password, Long profilePictureId);
+    public User createUser(String name, String surname, String email, String password, Long profilePictureId);
 
     Optional<User> findByEmail(final String email);
 

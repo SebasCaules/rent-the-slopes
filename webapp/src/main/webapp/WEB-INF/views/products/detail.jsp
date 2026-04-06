@@ -27,8 +27,9 @@
 
 <paw:navbar />
 
-<div class="page-shell">
+<section class="section-secondary">
 
+    <div class="container">
     <%-- Link para volver al catálogo --%>
     <a href="#" onclick="history.back(); return false;" class="product-detail__back">
         <i class="bi bi-arrow-left"></i> Volver al catálogo
@@ -57,7 +58,7 @@
                 align-items-start los alinea arriba.
             --%>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                <paw:h1 text="${product.title}" />
+                <paw:h1 text="${product.title}" cssClass="publish-hero__title"/>
                 <paw:product-badge text="${product.condition}" />
             </div>
 
@@ -119,9 +120,9 @@
                    cssClass="text-center" />
 
         </div>
-        </div>
     </div>
-</div>
+    </div>
+</section>
 
 <%-- Modal de reserva --%>
 <paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}" />

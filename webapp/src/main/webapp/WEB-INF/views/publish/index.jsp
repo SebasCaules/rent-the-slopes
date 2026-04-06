@@ -14,14 +14,17 @@
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
         <paw:navbar></paw:navbar>
 
+        <div class="container">
+
         <c:url var="publishPath" value="/publish" />
         <c:set var="redirectTarget" value="${pageContext.request.contextPath}${successRedirectUrl}" />
 
-        <main class="publish-layout">
-            <section class="publish-hero">
+
+            <section class="section-secondary text-center">
                 <paw:h1 text="Publicar equipamiento" cssClass="publish-hero__title" />
-                <paw:p text="Completa la información de tu producto para publicarlo" variant="subtitle" color="slate-600" cssClass="publish-hero__subtitle" />
+                <paw:p text="Completa la información de tu producto para publicarlo"  color="slate-600" cssClass="mb-4" />
             </section>
+        <main class="publish-layout">
 
             <form:form modelAttribute="publishForm" action="${publishPath}" method="post" enctype="multipart/form-data" cssClass="publish-form">
                 <c:if test="${not empty formError}">
@@ -45,19 +48,19 @@
                 <paw:form-section title="Información básica">
                     <div class="publish-grid publish-grid--single">
                         <div class="publish-grid publish-grid--two">
-                            <paw:text-input path="publisherName" id="publisherName" label="Nombre de quien publica" placeholder="Ej: Martina" />
-                            <paw:text-input path="publisherSurname" id="publisherSurname" label="Apellido de quien publica" placeholder="Ej: Pérez" />
+                            <paw:text-input path="publisherName" id="publisherName" label="Nombre" placeholder="Tu nombre" />
+                            <paw:text-input path="publisherSurname" id="publisherSurname" label="Apellido" placeholder="Tu apellido" />
                         </div>
 
-                        <paw:text-input path="publisherEmail" id="publisherEmail" label="Email de quien publica" type="email" placeholder="tu-email@ejemplo.com" />
+                        <paw:text-input path="publisherEmail" id="publisherEmail" label="Email" type="email" placeholder="tu@email.com" />
 
-                        <paw:text-input path="title" id="title" label="Título del producto" placeholder="Ej: Campera Rossignol Hero" />
+                        <paw:text-input path="title" id="title" label="Título del producto" placeholder="Ej.: Campera Rossignol Hero" />
 
                         <paw:text-input path="description" id="description" label="Descripción" textarea="${true}" rows="${5}" placeholder="Describe las características y el estado de tu equipamiento..." />
                     </div>
 
                     <div class="publish-grid publish-grid--two">
-                        <paw:text-input path="price" id="price" label="Precio por día" type="number" step="0.01" min="0.01" placeholder="45" />
+                        <paw:text-input path="price" id="price" label="Precio por día" type="number" step="0.01" min="0.01" placeholder="Ej.: 45" />
                         <paw:dropdown path="currency" id="currency" label="Moneda" options="${currencies}" placeholder="Seleccionar..." />
                         <paw:dropdown path="location" id="location" label="Ubicación" options="${locations}" placeholder="Seleccionar..." />
                     </div>
@@ -66,7 +69,7 @@
                 <paw:form-section title="Detalles del producto">
                     <div class="publish-grid publish-grid--two">
                         <paw:dropdown path="category" id="category" label="Categoría" options="${categories}" placeholder="Seleccionar..." />
-                        <paw:text-input path="brand" id="brand" label="Marca" placeholder="Ej: Rossignol" />
+                        <paw:text-input path="brand" id="brand" label="Marca" placeholder="Ej.: Rossignol" />
                         <paw:dropdown path="size" id="size" label="Talla" options="${sizes}" placeholder="Seleccionar..." />
                         <paw:dropdown path="gender" id="gender" label="Género" options="${genders}" placeholder="Seleccionar..." />
                         <paw:dropdown path="condition" id="condition" label="Condición" options="${conditions}" placeholder="Seleccionar..." cssClass="publish-grid__item publish-grid__item--narrow" />
@@ -165,5 +168,6 @@
                 }, 1800);
             }());
         </script>
+        </div>
     </body>
 </html>

@@ -69,12 +69,13 @@ body {
 /* ---------------- TYPOGRAPHY EXTENSIONS ---------------- */
 
 .text-h1--hero {
-  font-size: clamp(2.2rem, 5vw, 3.5rem);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  margin-bottom: 0.55rem;
+  font-size: clamp(1.95rem, 3.2vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
   color: #ffffff;
 }
+
 
 .text-subtitle {
   font-size: 1.125rem;
@@ -933,11 +934,6 @@ textarea.form-control {
   background-color: #ffffff;
 }
 
-/* Variante gris suave */
-.section-secondary--soft {
-  background-color: var(--slate-100);
-}
-
 /* Variante sin fondo */
 .section-secondary--transparent {
   background-color: transparent;
@@ -1165,8 +1161,13 @@ textarea.form-control {
 .hero {
   /* esto es para cuando haya searchbar */
   /*min-height: 520px;*/
-  min-height: 300px;
+  min-height: 400px;
   overflow:hidden;
+
+
+  display: flex;
+  align-items: center;   /* centra verticalmente */
+  justify-content: center;
 }
 
 .hero_image {
@@ -1709,7 +1710,7 @@ textarea.form-control {
 .publish-layout {
   width: min(100%, 56rem);
   margin: 0 auto;
-  padding: 1.9rem 1.1rem 3.25rem;
+  padding: 0 1.1rem 4rem 1.1rem;
 }
 
 .publish-hero {

@@ -25,7 +25,7 @@
             <c:out value="${name}" />
         </h3>
 
-        <p class="location-card__subtitle">
+<%--        <p class="location-card__subtitle">--%>
 <%--            <c:choose>--%>
 <%--                <c:when test="${not empty productCount}">--%>
 <%--                    <c:out value="${productCount}" /> productos disponibles--%>
@@ -34,7 +34,7 @@
 <%--                    Productos disponibles--%>
 <%--                </c:otherwise>--%>
 <%--            </c:choose>--%>
-        </p>
+<%--        </p>--%>
 
         <div class="location-card__footer">
 <%--            <a href="${href}" class="location-card__cta">--%>

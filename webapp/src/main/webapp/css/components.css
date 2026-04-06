@@ -290,6 +290,86 @@
   box-shadow: none;
 }
 
+.btn.btn-custom.btn-danger-custom {
+  color: #ffffff;
+  background-color: #dc2626;
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn.btn-custom.btn-danger-custom:hover,
+.btn.btn-custom.btn-danger-custom:focus,
+.btn.btn-custom.btn-danger-custom:focus-visible,
+.btn.btn-custom.btn-danger-custom:active,
+.btn.btn-custom.btn-danger-custom.active,
+.btn.btn-custom.btn-danger-custom.show,
+.show > .btn.btn-custom.btn-danger-custom,
+.btn-check:focus + .btn.btn-custom.btn-danger-custom,
+.btn-check:checked + .btn.btn-custom.btn-danger-custom {
+  color: #ffffff;
+  background-color: #b91c1c;
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn.btn-custom.btn-danger-custom:active,
+.btn.btn-custom.btn-danger-custom.active,
+.btn.btn-custom.btn-danger-custom.show,
+.btn-check:checked + .btn.btn-custom.btn-danger-custom {
+  transform: scale(0.98);
+}
+
+.btn.btn-custom.btn-danger-custom:disabled,
+.btn.btn-custom.btn-danger-custom.disabled {
+  color: #ffffff;
+  background-color: #dc2626;
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn.btn-custom.btn-danger-soft-custom {
+  color: #b91c1c;
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn.btn-custom.btn-danger-soft-custom:hover,
+.btn.btn-custom.btn-danger-soft-custom:focus,
+.btn.btn-custom.btn-danger-soft-custom:focus-visible,
+.btn.btn-custom.btn-danger-soft-custom:active,
+.btn.btn-custom.btn-danger-soft-custom.active,
+.btn.btn-custom.btn-danger-soft-custom.show,
+.show > .btn.btn-custom.btn-danger-soft-custom,
+.btn-check:focus + .btn.btn-custom.btn-danger-soft-custom,
+.btn-check:checked + .btn.btn-custom.btn-danger-soft-custom {
+  color: #991b1b;
+  background-color: #fecaca;
+  border-color: #f87171;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn.btn-custom.btn-danger-soft-custom:active,
+.btn.btn-custom.btn-danger-soft-custom.active,
+.btn.btn-custom.btn-danger-soft-custom.show,
+.btn-check:checked + .btn.btn-custom.btn-danger-soft-custom {
+  transform: scale(0.98);
+}
+
+.btn.btn-custom.btn-danger-soft-custom:disabled,
+.btn.btn-custom.btn-danger-soft-custom.disabled {
+  color: #b91c1c;
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  background-image: none;
+  box-shadow: none;
+}
+
 .btn-sm-custom {
   padding: 0.5rem 1rem;
   font-size: 0.875rem;

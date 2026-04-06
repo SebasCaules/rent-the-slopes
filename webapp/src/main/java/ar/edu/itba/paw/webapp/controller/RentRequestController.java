@@ -138,13 +138,18 @@ public class RentRequestController {
         mav.addObject("renterName",    renterName);
         mav.addObject("renterSurname", renterSurname);
         mav.addObject("renterEmail",   renterEmail);
-        mav.addObject("productTitle",  productTitle);
         mav.addObject("productId",     productId);
         mav.addObject("dateFrom",      dateFrom);
         mav.addObject("dateTo",        dateTo);
         mav.addObject("pricePerDay",   pricePerDay);
         mav.addObject("totalDays",     days);
         mav.addObject("totalPrice",    totalPrice);
+
+        try {
+            productService.findById(Long.parseLong(productId))
+                    .ifPresent(p -> mav.addObject("product", p));
+        } catch (NumberFormatException ignored) {}
+
         return mav;
     }
 

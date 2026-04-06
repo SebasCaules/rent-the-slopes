@@ -22,28 +22,29 @@
      aria-labelledby="${labelId}"
      aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
-            <div class="modal-header border-0 px-4 pt-4 pb-2">
-                <div>
-                    <p class="text-uppercase fw-semibold mb-1"
-                       style="font-size:.68rem;letter-spacing:.1em;color:#64748b;">
-                        Rent The Slopes
-                    </p>
-                    <h5 class="modal-title fw-bold mb-0" id="${labelId}"
-                        style="font-size:1.2rem;color:#0b132b;">
-                        ${fn:escapeXml(title)}
-                    </h5>
+            <button type="button" class="btn-close position-absolute"
+                    style="top:1rem;right:1rem;z-index:1;"
+                    data-bs-dismiss="modal" aria-label="Cerrar"></button>
+
+            <div class="px-4 pt-4 pb-0 text-center">
+                <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                     id="${safeId}-icon-bg"
+                     style="width:72px;height:72px;border-radius:50%;">
+                    <i id="${safeId}-icon" style="font-size:2rem;"></i>
                 </div>
-                <button type="button" class="btn-close ms-auto"
-                        data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <h5 class="fw-bold mb-0" id="${labelId}"
+                    style="font-size:1.2rem;color:#0b132b;">
+                    ${fn:escapeXml(title)}
+                </h5>
             </div>
 
-            <div class="modal-body px-4 pt-2 pb-3">
+            <div class="px-4 pt-3 pb-2 text-center">
                 <p id="${bodyId}" style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;"></p>
             </div>
 
-            <div class="modal-footer border-0 px-4 pb-4 pt-2 gap-2">
+            <div class="d-flex justify-content-center gap-2 px-4 pb-4 pt-2">
                 <button type="button"
                         class="btn btn-custom btn-secondary-custom btn-md-custom"
                         data-bs-dismiss="modal">

@@ -30,7 +30,7 @@
 <div class="page-shell">
 
     <%-- Link para volver al catálogo --%>
-    <a href="/products" class="product-detail__back">
+    <a href="#" onclick="history.back(); return false;" class="product-detail__back">
         <i class="bi bi-arrow-left"></i> Volver al catálogo
     </a>
 

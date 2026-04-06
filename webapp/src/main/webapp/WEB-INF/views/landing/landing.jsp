@@ -11,7 +11,7 @@
 <c:url var="sanMartinUrl" value="catalog/san-martin" />
 <c:url var="ushuaiaUrl" value="catalog/ushuaia" />
 <c:url var="barilocheImg" value="/assets/images/locations/bariloche.jpg" />
-<c:url var="lasLenasImg" value="/assets/images/locations/las-lenas.jpg" />
+<c:url var="lasLenasImg" value="/assets/images/locations/mendoza.png" />
 <c:url var="sanMartinImg" value="/assets/images/locations/san-martin.jpg" />
 <c:url var="ushuaiaImg" value="/assets/images/locations/ushuaia.jpg" />
 

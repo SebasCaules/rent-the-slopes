@@ -52,7 +52,7 @@
             </c:otherwise>
         </c:choose>
 
-        <a href="${pageContext.request.contextPath}/components"
+        <a href="${pageContext.request.contextPath}/"
            class="btn btn-custom btn-primary-custom btn-md-custom">
             Volver al inicio
         </a>

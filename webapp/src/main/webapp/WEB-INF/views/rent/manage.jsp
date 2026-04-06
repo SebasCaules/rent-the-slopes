@@ -138,21 +138,53 @@
                     </div>
                 </div>
 
-                <p class="text-center mb-3" style="font-size:.875rem;color:#475569;">
-                    Al confirmar tu decisión, el arrendatario recibirá una notificación por email.
-                </p>
-                <div class="d-flex justify-content-center gap-3 flex-wrap mb-2">
-                    <paw:button id="btn-rechazar"
-                                text="Rechazar"
-                                variant="danger-soft"
-                                cssClass="px-4"/>
-                    <paw:button id="btn-aceptar"
-                                text="Aceptar reserva"
-                                cssClass="px-4"/>
-                </div>
-                <p class="text-center mb-0" style="font-size:.75rem;color:#94a3b8;">
-                    Esta acción no puede deshacerse.
-                </p>
+                <c:choose>
+                    <c:when test="${rentStatus == 'APPROVED'}">
+                        <div class="d-flex justify-content-center">
+                            <div class="d-flex align-items-center gap-3 rounded-3 p-3" style="background:#ecfeff;border:1px solid #a5f3fc;max-width:340px;">
+                                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                                     style="width:40px;height:40px;border-radius:50%;background:#cffafe;">
+                                    <i class="bi bi-check-circle-fill" style="color:#0891b2;font-size:1.2rem;"></i>
+                                </div>
+                                <div>
+                                    <p class="fw-semibold mb-0" style="color:#0e7490;font-size:.95rem;">Aceptaste esta reserva</p>
+                                    <p class="mb-0" style="color:#0891b2;font-size:.8rem;">Se le envió una confirmación al arrendatario por email.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </c:when>
+                    <c:when test="${rentStatus == 'REJECTED'}">
+                        <div class="d-flex justify-content-center">
+                            <div class="d-flex align-items-center gap-3 rounded-3 p-3" style="background:#fee2e2;border:1px solid #fca5a5;max-width:340px;">
+                                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                                     style="width:40px;height:40px;border-radius:50%;background:#fecaca;">
+                                    <i class="bi bi-x-circle-fill" style="color:#b91c1c;font-size:1.2rem;"></i>
+                                </div>
+                                <div>
+                                    <p class="fw-semibold mb-0" style="color:#b91c1c;font-size:.95rem;">Rechazaste esta reserva</p>
+                                    <p class="mb-0" style="color:#dc2626;font-size:.8rem;">Se le envió un aviso al arrendatario por email.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <p class="text-center mb-3" style="font-size:.875rem;color:#475569;">
+                            Al confirmar tu decisión, el arrendatario recibirá una notificación por email.
+                        </p>
+                        <div class="d-flex justify-content-center gap-3 flex-wrap mb-2">
+                            <paw:button id="btn-rechazar"
+                                        text="Rechazar"
+                                        variant="danger-soft"
+                                        cssClass="px-4"/>
+                            <paw:button id="btn-aceptar"
+                                        text="Aceptar reserva"
+                                        cssClass="px-4"/>
+                        </div>
+                        <p class="text-center mb-0" style="font-size:.75rem;color:#94a3b8;">
+                            Esta acción no puede deshacerse.
+                        </p>
+                    </c:otherwise>
+                </c:choose>
 
             </div>
         </div>

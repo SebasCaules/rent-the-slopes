@@ -126,6 +126,58 @@
 <%-- Modal de reserva --%>
 <paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}" />
 
+<%-- Modal de resultado del envío --%>
+<div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+
+            <button type="button" class="btn-close position-absolute"
+                    style="top:1rem;right:1rem;z-index:1;"
+                    data-bs-dismiss="modal" aria-label="Cerrar"></button>
+
+            <c:choose>
+                <c:when test="${rentSent eq 'true'}">
+                    <div class="px-4 pt-4 pb-0 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width:72px;height:72px;border-radius:50%;background:#ecfeff;">
+                            <i class="bi bi-send-check-fill" style="font-size:2rem;color:#0891b2;"></i>
+                        </div>
+                        <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">¡Solicitud enviada!</h5>
+                    </div>
+                    <div class="px-4 pt-3 pb-2 text-center">
+                        <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
+                            Tu solicitud fue enviada con éxito. El propietario recibirá una notificación y se pondrá en contacto a la brevedad.
+                        </p>
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <div class="px-4 pt-4 pb-0 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                             style="width:72px;height:72px;border-radius:50%;background:#fee2e2;">
+                            <i class="bi bi-x-circle-fill" style="font-size:2rem;color:#dc2626;"></i>
+                        </div>
+                        <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">Algo salió mal</h5>
+                    </div>
+                    <div class="px-4 pt-3 pb-2 text-center">
+                        <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
+                            No pudimos enviar la notificación al propietario. Tu reserva fue registrada, pero revisá tu conexión e intentá de nuevo si no recibís respuesta.
+                        </p>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+
+            <div class="d-flex justify-content-center px-4 pb-4 pt-2">
+                <button type="button"
+                        class="btn btn-custom btn-primary-custom btn-md-custom px-4"
+                        data-bs-dismiss="modal">
+                    Entendido
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 <%--
     PREGUNTAR
     Si hay errores de validación:
@@ -140,6 +192,15 @@
         });
     </script>
 </spring:hasBindErrors>
+
+<c:if test="${not empty rentSent}">
+    <script>
+        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${product.id}');
+        document.addEventListener('DOMContentLoaded', function() {
+            new bootstrap.Modal(document.getElementById('rentSentModal')).show();
+        });
+    </script>
+</c:if>
 
 </body>
 </html>

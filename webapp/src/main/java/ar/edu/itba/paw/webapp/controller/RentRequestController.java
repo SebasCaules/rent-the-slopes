@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.EmailService;
@@ -120,7 +121,8 @@ public class RentRequestController {
             @RequestParam final String pricePerDay,
             @RequestParam final String totalDays) {
 
-        if (rentService.findById(rentId).isEmpty()) {
+        final Rent rent = rentService.findById(rentId).orElse(null);
+        if (rent == null) {
             return new ModelAndView("redirect:/rent/sent?error=true");
         }
 
@@ -135,6 +137,7 @@ public class RentRequestController {
 
         final ModelAndView mav = new ModelAndView("rent/manage");
         mav.addObject("rentId",        rentId);
+        mav.addObject("rentStatus",    rent.getStatus());
         mav.addObject("renterName",    renterName);
         mav.addObject("renterSurname", renterSurname);
         mav.addObject("renterEmail",   renterEmail);

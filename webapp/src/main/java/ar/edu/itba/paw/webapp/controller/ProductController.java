@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import javax.validation.Valid;
 
@@ -60,7 +61,9 @@ public class ProductController {
     }
 
     @RequestMapping(value = "/products/{id}", method = RequestMethod.GET)
-    public ModelAndView productDetail(@PathVariable("id") final Long id, @ModelAttribute("rentForm") final RentForm rentForm) {
+    public ModelAndView productDetail(@PathVariable("id") final Long id,
+                                      @ModelAttribute("rentForm") final RentForm rentForm,
+                                      @RequestParam(required = false) final String rentSent) {
         final Product product = productService.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
         final Price price = priceService.getCurrentPrice(id)
@@ -72,6 +75,7 @@ public class ProductController {
         mav.addObject("product", product);
         mav.addObject("price", price);
         mav.addObject("blockedDatesJson", buildBlockedDatesJson(id));
+        mav.addObject("rentSent", rentSent);
         return mav;
     }
 
@@ -107,7 +111,8 @@ public class ProductController {
         final Block block = blockService.createBlock(startDate, endDate, id);
         final Rent rent = rentService.createRent(id, block.getId(), renter.getId());
 
-        userService.findById(product.getProviderId()).ifPresent(seller -> {
+        boolean emailOk = true;
+        try {
             final long totalDays = Math.max(1, ChronoUnit.DAYS.between(startDate, endDate));
             final Price currentPrice = priceService.getCurrentPrice(id).orElse(null);
             final String pricePerDay  = currentPrice != null ? currentPrice.getAmount().toPlainString() : "0";
@@ -125,14 +130,18 @@ public class ProductController {
                     + "&dateTo="        + URLEncoder.encode(rentForm.getEndDate(),   StandardCharsets.UTF_8)
                     + "&pricePerDay="   + URLEncoder.encode(pricePerDay,             StandardCharsets.UTF_8)
                     + "&totalDays="     + totalDays;
-            emailService.sendRentRequest(
-                    rentForm.getName(), rentForm.getSurname(), rentForm.getEmail(),
-                    seller.getEmail(), product.getTitle(),
-                    rentForm.getStartDate(), rentForm.getEndDate(), totalDays,
-                    pricePerDay, totalPrice, manageUrl);
-        });
+            userService.findById(product.getProviderId()).ifPresent(seller ->
+                emailService.sendRentRequest(
+                        rentForm.getName(), rentForm.getSurname(), rentForm.getEmail(),
+                        seller.getEmail(), product.getTitle(),
+                        rentForm.getStartDate(), rentForm.getEndDate(), totalDays,
+                        pricePerDay, totalPrice, manageUrl)
+            );
+        } catch (Exception ignored) {
+            emailOk = false;
+        }
 
-        return new ModelAndView("redirect:/products/" + id);
+        return new ModelAndView("redirect:/products/" + id + "?rentSent=" + (emailOk ? "true" : "error"));
     }
 
     // Convierte los bloques ocupados del producto a JSON: [{"from":"2026-01-01","to":"2026-01-05"}, ...]

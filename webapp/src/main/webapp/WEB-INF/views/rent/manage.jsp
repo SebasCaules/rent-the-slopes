@@ -37,6 +37,7 @@
                         gender="${fn:escapeXml(product.gender)}"
                         images="${product.images}"
                         cssClass="h-100 product-card--arrows-visible"
+                        noLightbox="${true}"
                         href="${pageContext.request.contextPath}/products/${fn:escapeXml(productId)}"/>
             </c:if>
         </div>

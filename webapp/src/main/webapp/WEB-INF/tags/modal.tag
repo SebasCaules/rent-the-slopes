@@ -28,29 +28,38 @@
 
                 <%-- Campo oculto con el id del producto --%>
                 <form:hidden path="productId" value="${productId}" />
-                <%-- Fechas sincronizadas desde el calendario externo al submit --%>
-                <input type="hidden" name="startDate" id="rent-form-start-date">
-                <input type="hidden" name="endDate"   id="rent-form-end-date">
+
+                <paw:text-input id="modal-name"
+                               path="name"
+                               label="Nombre *"
+                               placeholder="Tu nombre"
+                               cssClass="modal-box__field"
+                               inputCssClass="modal-box__input" />
+
+                <paw:text-input id="modal-surname"
+                               path="surname"
+                               label="Apellido *"
+                               placeholder="Tu apellido"
+                               cssClass="modal-box__field"
+                               inputCssClass="modal-box__input" />
+
+                <paw:text-input id="modal-email"
+                               path="email"
+                               label="Email *"
+                               placeholder="tu@email.com"
+                               type="email"
+                               cssClass="modal-box__field"
+                               inputCssClass="modal-box__input" />
 
                 <div class="modal-box__field">
-                    <form:label path="name" cssClass="modal-box__label">Nombre *</form:label>
-                    <form:input path="name" placeholder="Tu nombre"
-                                cssClass="modal-box__input" />
-                    <form:errors path="name" cssClass="error" element="p" />
-                </div>
-
-                <div class="modal-box__field">
-                    <form:label path="surname" cssClass="modal-box__label">Apellido *</form:label>
-                    <form:input path="surname" placeholder="Tu apellido"
-                                cssClass="modal-box__input" />
-                    <form:errors path="surname" cssClass="error" element="p" />
-                </div>
-
-                <div class="modal-box__field">
-                    <form:label path="email" cssClass="modal-box__label">Email *</form:label>
-                    <form:input path="email" placeholder="tu@email.com"
-                                cssClass="modal-box__input" />
-                    <form:errors path="email" cssClass="error" element="p" />
+                    <paw:calendar id="modalDateRange"
+                                  startName="startDate"
+                                  endName="endDate"
+                                  blockedRanges="${blockedDates}"
+                                  label="Fechas de alquiler *"
+                                  placeholder="Seleccioná las fechas"
+                                  cssClass="calendar-picker--modal" />
+                    <p id="modal-dates-error" class="error" style="display:none;margin-top:-4px;">Seleccioná las fechas de alquiler</p>
                 </div>
 
                 <div class="modal-box__footer">
@@ -71,6 +80,18 @@
 
 <script>
     function openModal() {
+        var pageCalPicker = document.querySelector('[data-calendar-picker]:not(#reservationModal [data-calendar-picker])');
+        var modalCalPicker = document.querySelector('#reservationModal [data-calendar-picker]');
+        if (pageCalPicker && modalCalPicker && modalCalPicker._calendarInstance) {
+            var ps = pageCalPicker.querySelector('.calendar-picker__start-value');
+            var pe = pageCalPicker.querySelector('.calendar-picker__end-value');
+            modalCalPicker._calendarInstance.setDates(
+                ps ? ps.value : '',
+                pe ? pe.value : ''
+            );
+        }
+        var errEl = document.getElementById('modal-dates-error');
+        if (errEl) errEl.style.display = 'none';
         document.getElementById('reservationModal').classList.add('modal-overlay--visible');
     }
     function closeModal() {
@@ -82,11 +103,18 @@
         var submitBtn = document.getElementById('rent-confirm-btn');
         if (!form || !submitBtn) return;
 
-        form.addEventListener('submit', function () {
-            var calStart = document.querySelector('.calendar-picker__start-value');
-            var calEnd   = document.querySelector('.calendar-picker__end-value');
-            document.getElementById('rent-form-start-date').value = calStart ? calStart.value : '';
-            document.getElementById('rent-form-end-date').value   = calEnd   ? calEnd.value   : '';
+        form.addEventListener('submit', function (e) {
+            var modalCal = document.querySelector('#reservationModal [data-calendar-picker]');
+            var startVal = modalCal ? modalCal.querySelector('.calendar-picker__start-value').value : '';
+            var endVal   = modalCal ? modalCal.querySelector('.calendar-picker__end-value').value   : '';
+            if (!startVal || !endVal) {
+                e.preventDefault();
+                var errEl = document.getElementById('modal-dates-error');
+                if (errEl) errEl.style.display = '';
+                return;
+            }
+            var errEl = document.getElementById('modal-dates-error');
+            if (errEl) errEl.style.display = 'none';
             submitBtn.disabled = true;
             submitBtn.innerHTML =
                 '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +

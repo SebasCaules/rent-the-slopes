@@ -17,6 +17,7 @@
 <%@ attribute name="images" required="false" type="java.util.List" %>
 <%@ attribute name="href" required="false" type="java.lang.String" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
+<%@ attribute name="noLightbox" required="false" type="java.lang.Boolean" %>
 
 <c:set var="resolvedHref" value="${empty href ? '/product/'.concat(id) : href}" />
 <c:set var="conditionKey" value="${fn:toLowerCase(condition)}" />
@@ -41,7 +42,7 @@
     <%-- Con lista de imágenes: usa image-carousel; el wrapper es un div para no anidar interactivos en <a> --%>
     <c:when test="${not empty images}">
         <div class="${cardClass}">
-            <paw:image-carousel images="${images}" />
+            <paw:image-carousel images="${images}" noLightbox="${noLightbox}" href="${resolvedHref}" />
             <a href="${resolvedHref}" class="product-card__body product-card__body--link">
                 <h3 class="product-card__title"><c:out value="${title}" /></h3>
                 <p class="product-card__subtitle">

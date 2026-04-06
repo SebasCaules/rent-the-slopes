@@ -1,65 +1,77 @@
-<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" %>
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 
-<%@ attribute name="id" required="true" type="java.lang.String" %>
-<%@ attribute name="label" required="false" type="java.lang.String" %>
-<%@ attribute name="startName" required="false" type="java.lang.String" %>
-<%@ attribute name="endName" required="false" type="java.lang.String" %>
-<%@ attribute name="placeholder" required="false" type="java.lang.String" %>
-<%@ attribute name="min" required="false" type="java.lang.String" %>
-<%@ attribute name="max" required="false" type="java.lang.String" %>
-<%@ attribute name="startValue" required="false" type="java.lang.String" %>
-<%@ attribute name="endValue" required="false" type="java.lang.String" %>
-<%@ attribute name="cssClass" required="false" type="java.lang.String" %>
-<%@ attribute name="blockedRanges" required="false" type="java.lang.String" %>
+<%@ attribute name="id"           required="true"  type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="label"        required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="startName"    required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="endName"      required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="placeholder"  required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="min"          required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="max"          required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="startValue"   required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="endValue"     required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="cssClass"     required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="blockedRanges" required="false" type="java.lang.String" rtexprvalue="true" %>
+
+<c:set var="safeId"               value="${fn:escapeXml(id)}" />
+<c:set var="resolvedLabel"        value="${not empty label        ? label        : 'Rango de fechas'}" />
+<c:set var="resolvedPlaceholder"  value="${not empty placeholder  ? placeholder  : 'Seleccionar fechas'}" />
+<c:set var="resolvedStartName"    value="${not empty startName    ? startName    : 'startDate'}" />
+<c:set var="resolvedEndName"      value="${not empty endName      ? endName      : 'endDate'}" />
+<c:set var="resolvedBlockedRanges" value="${not empty blockedRanges ? blockedRanges : '[]'}" />
+<c:set var="wrapperClass"         value="calendar-picker" />
+<c:if test="${not empty cssClass}">
+    <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
+</c:if>
 
 <div
-    class="calendar-picker ${cssClass}"
+    class="${wrapperClass}"
     data-calendar-picker
-    data-min="${min}"
-    data-max="${max}"
-    data-blocked-ranges='${empty blockedRanges ? "[]" : blockedRanges}'>
-    <label for="${id}" class="form-label">${empty label ? 'Rango de fechas' : label}</label>
+    data-min="${fn:escapeXml(min)}"
+    data-max="${fn:escapeXml(max)}"
+    data-blocked-ranges='${resolvedBlockedRanges}'>
+
+    <label for="${safeId}" class="form-label">
+        <c:out value="${resolvedLabel}" />
+    </label>
 
     <div class="calendar-picker__control">
         <input
-            id="${id}"
+            id="${safeId}"
             type="text"
             class="form-control calendar-picker__input"
-            placeholder="${empty placeholder ? 'Seleccionar fechas' : placeholder}"
+            placeholder="${fn:escapeXml(resolvedPlaceholder)}"
             readonly="readonly"
             aria-haspopup="dialog"
             aria-expanded="false"
-            aria-controls="${id}-popover" />
-
+            aria-controls="${safeId}-popover" />
         <span class="calendar-picker__control-icon" aria-hidden="true">
             <i class="bi bi-calendar3"></i>
         </span>
     </div>
 
-    <input
-        type="hidden"
-        class="calendar-picker__start-value"
-        name="${empty startName ? 'startDate' : startName}"
-        value="${startValue}" />
-    <input
-        type="hidden"
-        class="calendar-picker__end-value"
-        name="${empty endName ? 'endDate' : endName}"
-        value="${endValue}" />
+    <input type="hidden" class="calendar-picker__start-value"
+           name="${fn:escapeXml(resolvedStartName)}"
+           value="${fn:escapeXml(startValue)}" />
+    <input type="hidden" class="calendar-picker__end-value"
+           name="${fn:escapeXml(resolvedEndName)}"
+           value="${fn:escapeXml(endValue)}" />
 
     <div
-        id="${id}-popover"
+        id="${safeId}-popover"
         class="calendar-picker__popover surface-card"
         role="dialog"
         aria-label="Seleccionar rango de fechas"
         aria-hidden="true">
+
         <div class="calendar-picker__header">
             <div class="calendar-picker__year-row">
-                <button type="button" class="calendar-picker__nav" data-calendar-nav="prev-year" aria-label="Anio anterior">
+                <button type="button" class="calendar-picker__nav" data-calendar-nav="prev-year" aria-label="Año anterior">
                     <i class="bi bi-chevron-left"></i>
                 </button>
                 <div class="calendar-picker__year" data-calendar-year></div>
-                <button type="button" class="calendar-picker__nav" data-calendar-nav="next-year" aria-label="Anio siguiente">
+                <button type="button" class="calendar-picker__nav" data-calendar-nav="next-year" aria-label="Año siguiente">
                     <i class="bi bi-chevron-right"></i>
                 </button>
             </div>
@@ -72,15 +84,13 @@
                         <i class="bi bi-chevron-left"></i>
                     </button>
                     <div class="calendar-picker__month" data-calendar-month></div>
+                    <button type="button" class="calendar-picker__nav calendar-picker__nav--single-next" data-calendar-nav="next" aria-label="Mes siguiente">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
                 </div>
                 <div class="calendar-picker__weekdays" aria-hidden="true">
-                    <span>Lun</span>
-                    <span>Mar</span>
-                    <span>Mie</span>
-                    <span>Jue</span>
-                    <span>Vie</span>
-                    <span>Sab</span>
-                    <span>Dom</span>
+                    <span>Lun</span><span>Mar</span><span>Mie</span>
+                    <span>Jue</span><span>Vie</span><span>Sab</span><span>Dom</span>
                 </div>
                 <div class="calendar-picker__grid" role="grid" data-calendar-grid></div>
             </div>
@@ -93,13 +103,8 @@
                     </button>
                 </div>
                 <div class="calendar-picker__weekdays" aria-hidden="true">
-                    <span>Lun</span>
-                    <span>Mar</span>
-                    <span>Mie</span>
-                    <span>Jue</span>
-                    <span>Vie</span>
-                    <span>Sab</span>
-                    <span>Dom</span>
+                    <span>Lun</span><span>Mar</span><span>Mie</span>
+                    <span>Jue</span><span>Vie</span><span>Sab</span><span>Dom</span>
                 </div>
                 <div class="calendar-picker__grid" role="grid" data-calendar-grid></div>
             </div>
@@ -109,7 +114,7 @@
             <button type="button" class="calendar-picker__clear" data-calendar-clear>Limpiar</button>
         </div>
 
-        <p id="${id}-status" class="calendar-picker__status visually-hidden" aria-live="polite"></p>
+        <p id="${safeId}-status" class="calendar-picker__status visually-hidden" aria-live="polite"></p>
     </div>
 </div>
 
@@ -545,15 +550,42 @@
     }
   };
 
+  CalendarPicker.prototype.setDates = function (startIso, endIso) {
+    this.startDate = parseIsoDate(startIso);
+    this.endDate   = parseIsoDate(endIso);
+    if (this.startDate && this.endDate && this.endDate.getTime() < this.startDate.getTime()) {
+      this.endDate = null;
+    }
+    this.viewDate = normalizeDate(this.startDate || new Date());
+    this.viewDate.setDate(1);
+    this.hoverDate = null;
+    this.updateFieldValues();
+    this.render();
+  };
+
+  var _openPopoverOrig = CalendarPicker.prototype.openPopover;
+  CalendarPicker.prototype.openPopover = function () {
+    _openPopoverOrig.call(this);
+    // Scroll the popover into view only on the page (not inside a fixed modal)
+    if (!this.root.closest('#reservationModal')) {
+      var popover = this.popover;
+      setTimeout(function () {
+        popover.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 0);
+    }
+  };
+
   function initializeCalendarPickers() {
     var pickers = document.querySelectorAll("[data-calendar-picker]");
     pickers.forEach(function (picker) {
       if (!picker.dataset.calendarReady) {
-        new CalendarPicker(picker);
+        picker._calendarInstance = new CalendarPicker(picker);
         picker.dataset.calendarReady = "true";
       }
     });
   }
+
+  window.initializeCalendarPickers = initializeCalendarPickers;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initializeCalendarPickers);

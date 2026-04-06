@@ -1333,7 +1333,8 @@ textarea.form-control {
   transition: opacity 180ms ease, background 150ms ease;
 }
 
-.product-card__image-wrapper:hover .product-card__arrow {
+.product-card__image-wrapper:hover .product-card__arrow,
+.product-card--arrows-visible .product-card__arrow {
   opacity: 1;
 }
 

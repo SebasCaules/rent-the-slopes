@@ -36,7 +36,7 @@
                         size="${fn:escapeXml(product.size)}"
                         gender="${fn:escapeXml(product.gender)}"
                         images="${product.images}"
-                        cssClass="h-100"
+                        cssClass="h-100 product-card--arrows-visible"
                         href="${pageContext.request.contextPath}/products/${fn:escapeXml(productId)}"/>
             </c:if>
         </div>

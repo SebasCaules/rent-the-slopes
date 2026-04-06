@@ -1,5 +1,6 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
@@ -16,7 +17,6 @@
 
         <div class="container">
 
-        <c:url var="publishPath" value="/publish" />
         <c:set var="redirectTarget" value="${pageContext.request.contextPath}${successRedirectUrl}" />
 
 
@@ -26,23 +26,32 @@
             </section>
         <main class="publish-layout">
 
-            <form:form modelAttribute="publishForm" action="${publishPath}" method="post" enctype="multipart/form-data" cssClass="publish-form">
+            <form:form modelAttribute="publishForm" action="${pageContext.request.contextPath}/publish" method="post" enctype="multipart/form-data" cssClass="publish-form">
                 <c:if test="${not empty formError}">
                     <div class="publish-feedback">
                         <c:out value="${formError}" />
                     </div>
                 </c:if>
 
-                <paw:form-section title="Imágenes" description="Añade hasta 3 fotos de tu equipamiento">
-                    <div class="publish-upload-shell">
+                <paw:form-section title="Imágenes" description="Añade hasta 7 fotos de tu equipamiento">
+                    <spring:bind path="publishForm.productImages">
+                        <c:if test="${status.error}">
+                            <p class="publish-field__error publish-field__error--upload">
+                                <c:out value="${status.errorMessage}" />
+                            </p>
+                        </c:if>
+                        <c:set var="uploadShellHasError" value="${status.error}" />
+                    </spring:bind>
+                    <div class="publish-upload-shell${uploadShellHasError ? ' publish-upload-shell--error' : ''}">
                         <paw:image-upload
                             id="product-images"
                             path="productImages"
                             title="Arrastra imágenes aquí o"
                             ctaText="navega"
                             description="PNG, JPG hasta 10MB"
-                            hintText="Podés subir un máximo de 3 imágenes." />
+                            hintText="Podés subir un máximo de 7 imágenes." />
                     </div>
+                    <div id="image-preview-grid" class="image-preview-grid" style="display:none"></div>
                 </paw:form-section>
 
                 <paw:form-section title="Información básica">
@@ -77,7 +86,7 @@
                 </paw:form-section>
 
                 <div class="publish-actions">
-                    <paw:button text="Cancelar" variant="outline" size="lg" cssClass="publish-actions__button publish-actions__button--secondary" />
+                    <paw:button text="Cancelar" variant="outline" size="lg" cssClass="publish-actions__button publish-actions__button--secondary" onclick="history.back(); return false;" />
                     <paw:button text="Publicar producto" variant="primary" size="lg" cssClass="publish-actions__button publish-actions__button--primary" type="submit" />
                 </div>
             </form:form>
@@ -105,68 +114,191 @@
         <script>
             (function () {
                 const input = document.getElementById('product-images');
-                if (!input) {
-                    return;
-                }
+            if (!input) return;
 
-                const root = input.closest('[data-upload-root="true"]');
-                if (!root) {
-                    return;
-                }
+            const root = input.closest('[data-upload-root="true"]');
+            const summary = root ? root.querySelector('[data-upload-summary="true"]') : null;
+            const hint    = root ? root.querySelector('[data-upload-hint="true"]')    : null;
+            const previewGrid = document.getElementById('image-preview-grid');
+            const MAX = 7;
 
-                const summary = root.querySelector('[data-upload-summary="true"]');
-                const hint = root.querySelector('[data-upload-hint="true"]');
-                const maxImages = 3;
+            let orderedFiles = [];
+            let dragSrc = null;
 
-                const updateSummary = () => {
-                    const files = Array.from(input.files || []);
-                    if (!summary) {
-                        return;
-                    }
+            function fileKey(f) {
+                return f.name + '|' + f.size + '|' + f.lastModified;
+            }
 
-                    if (files.length === 0) {
-                        summary.textContent = 'No seleccionaste imágenes todavía.';
-                        if (hint) {
-                            hint.textContent = 'Podés subir un máximo de 3 imágenes.';
-                        }
-                        return;
-                    }
+            function syncInput() {
+                const dt = new DataTransfer();
+                orderedFiles.forEach(function (f) { dt.items.add(f); });
+                input.files = dt.files;
+            }
 
-                    const names = files.map((file) => file.name).join(', ');
-                    summary.textContent = files.length === 1
-                        ? '1 imagen seleccionada.'
-                        : files.length + ' imágenes seleccionadas.';
-
+            function updateSummary() {
+                if (!summary) return;
+                const n = orderedFiles.length;
+                if (n === 0) {
+                    summary.textContent = 'No seleccionaste imágenes todavía.';
+                    if (hint) hint.textContent = 'Podés subir un máximo de 7 imágenes.';
+                } else {
+                    summary.textContent = n === 1 ? '1 imagen seleccionada.' : n + ' imágenes seleccionadas.';
                     if (hint) {
-                        hint.textContent = names;
+                        const rem = MAX - n;
+                        hint.textContent = rem > 0
+                            ? 'Podés añadir ' + rem + ' imagen' + (rem > 1 ? 'es' : '') + ' más.'
+                            : 'Ya alcanzaste el máximo de ' + MAX + ' imágenes.';
                     }
+                }
+            }
 
-                    if (files.length > maxImages) {
-                        summary.textContent += ' Superaste el máximo permitido.';
-                    }
-                };
-
-                input.addEventListener('change', updateSummary);
+            function removeAt(index) {
+                orderedFiles.splice(index, 1);
+                syncInput();
+                renderPreview();
                 updateSummary();
-            }());
+            }
 
-            (function () {
-                const modalElement = document.getElementById('publishSuccessModal');
-                if (!modalElement || typeof bootstrap === 'undefined') {
-                    return;
+            function moveTo(fromIndex, toIndex) {
+                if (fromIndex === toIndex) return;
+                const moved = orderedFiles.splice(fromIndex, 1)[0];
+                orderedFiles.splice(toIndex, 0, moved);
+                syncInput();
+                renderPreview();
+                updateSummary();
+            }
+
+            function buildCard(file, index) {
+                const card = document.createElement('div');
+                card.className = 'image-preview-card';
+                card.draggable = true;
+                card.dataset.index = String(index);
+
+                const thumbWrap = document.createElement('div');
+                thumbWrap.className = 'image-preview-card__thumb-wrap';
+
+                const img = document.createElement('img');
+                img.className = 'image-preview-card__thumb';
+                img.alt = file.name;
+                const objUrl = URL.createObjectURL(file);
+                img.src = objUrl;
+                img.addEventListener('load', function () { URL.revokeObjectURL(objUrl); }, { once: true });
+                thumbWrap.appendChild(img);
+
+                if (index === 0) {
+                    const badge = document.createElement('span');
+                    badge.className = 'image-preview-card__badge';
+                    badge.textContent = 'Portada';
+                    thumbWrap.appendChild(badge);
                 }
 
-                const successModal = new bootstrap.Modal(modalElement, {
-                    backdrop: 'static',
-                    keyboard: false
+                card.appendChild(thumbWrap);
+
+                const footer = document.createElement('div');
+                footer.className = 'image-preview-card__footer';
+
+                const handle = document.createElement('span');
+                handle.className = 'image-preview-card__handle';
+                handle.setAttribute('aria-label', 'Arrastrar para reordenar');
+                handle.innerHTML = '<i class="bi bi-grip-vertical" aria-hidden="true"></i>';
+                footer.appendChild(handle);
+
+                const name = document.createElement('span');
+                name.className = 'image-preview-card__name';
+                name.title = file.name;
+                name.textContent = file.name;
+                footer.appendChild(name);
+
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'image-preview-card__delete';
+                del.setAttribute('aria-label', 'Eliminar imagen');
+                del.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+                del.addEventListener('click', function () { removeAt(index); });
+                footer.appendChild(del);
+
+                card.appendChild(footer);
+
+                card.addEventListener('dragstart', function (e) {
+                    dragSrc = index;
+                    e.dataTransfer.effectAllowed = 'move';
+                    card.classList.add('image-preview-card--dragging');
+                });
+                card.addEventListener('dragend', function () {
+                    dragSrc = null;
+                    document.querySelectorAll('.image-preview-card').forEach(function (c) {
+                        c.classList.remove('image-preview-card--dragging', 'image-preview-card--dragover');
+                    });
+                });
+                card.addEventListener('dragover', function (e) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragSrc !== null && dragSrc !== index) {
+                        document.querySelectorAll('.image-preview-card').forEach(function (c) {
+                            c.classList.remove('image-preview-card--dragover');
+                        });
+                        card.classList.add('image-preview-card--dragover');
+                    }
+                });
+                card.addEventListener('dragleave', function () {
+                    card.classList.remove('image-preview-card--dragover');
+                });
+                card.addEventListener('drop', function (e) {
+                    e.preventDefault();
+                    if (dragSrc !== null) moveTo(dragSrc, index);
                 });
 
-                successModal.show();
+                return card;
+            }
 
-                window.setTimeout(function () {
-                    window.location.href = '<c:out value="${redirectTarget}" />';
-                }, 1800);
-            }());
+            function renderPreview() {
+                if (!previewGrid) return;
+                if (orderedFiles.length === 0) {
+                    previewGrid.style.display = 'none';
+                    previewGrid.innerHTML = '';
+                    return;
+                }
+                previewGrid.style.display = 'grid';
+                previewGrid.innerHTML = '';
+                orderedFiles.forEach(function (file, i) {
+                    previewGrid.appendChild(buildCard(file, i));
+                });
+            }
+
+            input.addEventListener('change', function () {
+                const incoming = Array.from(input.files || []);
+                const existingKeys = new Set(orderedFiles.map(fileKey));
+                incoming.forEach(function (f) {
+                    if (orderedFiles.length < MAX && !existingKeys.has(fileKey(f))) {
+                        orderedFiles.push(f);
+                        existingKeys.add(fileKey(f));
+                    }
+                });
+                syncInput();
+                renderPreview();
+                updateSummary();
+            });
+
+            updateSummary();
+        }());
+
+        (function () {
+            const modalElement = document.getElementById('publishSuccessModal');
+            if (!modalElement || typeof bootstrap === 'undefined') {
+                return;
+            }
+
+            const successModal = new bootstrap.Modal(modalElement, {
+                backdrop: 'static',
+                keyboard: false
+            });
+
+            successModal.show();
+
+            window.setTimeout(function () {
+                window.location.href = '<c:out value="${redirectTarget}" />';
+            }, 1800);
+        }());
         </script>
         </div>
     </body>

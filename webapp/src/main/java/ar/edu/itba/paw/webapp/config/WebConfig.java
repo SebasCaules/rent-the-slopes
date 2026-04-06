@@ -57,7 +57,7 @@ public class WebConfig implements WebMvcConfigurer{
         final CommonsMultipartResolver resolver = new CommonsMultipartResolver();
         resolver.setDefaultEncoding("UTF-8");
         resolver.setMaxUploadSizePerFile(10L * 1024L * 1024L);
-        resolver.setMaxUploadSize(30L * 1024L * 1024L);
+        resolver.setMaxUploadSize(70L * 1024L * 1024L);
         return resolver;
     }
 

@@ -61,7 +61,6 @@
                 </span>
             </label>
 
-            <form:errors path="${path}" cssClass="publish-field__error publish-field__error--upload" element="p" />
         </spring:nestedPath>
     </c:when>
     <c:otherwise>
@@ -105,6 +104,5 @@
             </span>
         </label>
 
-        <form:errors path="${path}" cssClass="publish-field__error publish-field__error--upload" element="p" />
     </c:otherwise>
 </c:choose>

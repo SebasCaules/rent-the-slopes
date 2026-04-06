@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 @Validated
 public class PublishProductController {
 
-    private static final int MAX_IMAGES = 3;
+    private static final int MAX_IMAGES = 7;
     private static final long MAX_IMAGE_SIZE_BYTES = 10L * 1024L * 1024L;
 
     private final ProductService productService;
@@ -217,6 +217,8 @@ public class PublishProductController {
 
     private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {
         if (files == null) {
+            errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
+                    "Tenés que subir al menos una imagen.");
             return List.of();
         }
 
@@ -224,8 +226,15 @@ public class PublishProductController {
                 .filter(file -> file != null && !file.isEmpty())
                 .collect(Collectors.toList());
 
+        if (nonEmptyFiles.isEmpty()) {
+            errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
+                    "Tenés que subir al menos una imagen.");
+            return List.of();
+        }
+
         if (nonEmptyFiles.size() > MAX_IMAGES) {
-            errors.rejectValue("productImages", "validation.publishProductForm.productImages.max");
+            errors.rejectValue("productImages", "validation.publishProductForm.productImages.max",
+                    "Podés subir un máximo de 7 imágenes.");
             return List.of();
         }
 
@@ -235,18 +244,21 @@ public class PublishProductController {
             if (!"image/png".equalsIgnoreCase(contentType)
                     && !"image/jpeg".equalsIgnoreCase(contentType)
                     && !"image/jpg".equalsIgnoreCase(contentType)) {
-                errors.rejectValue("productImages", "validation.publishProductForm.productImages.type");
+                errors.rejectValue("productImages", "validation.publishProductForm.productImages.type",
+                        "Solo se aceptan imágenes en formato PNG o JPG.");
                 return List.of();
             }
             if (file.getSize() > MAX_IMAGE_SIZE_BYTES) {
-                errors.rejectValue("productImages", "validation.publishProductForm.productImages.size");
+                errors.rejectValue("productImages", "validation.publishProductForm.productImages.size",
+                        "Cada imagen no puede superar los 10 MB.");
                 return List.of();
             }
 
             try {
                 result.add(file.getBytes());
             } catch (final IOException ex) {
-                errors.rejectValue("productImages", "validation.publishProductForm.productImages.processing");
+                errors.rejectValue("productImages", "validation.publishProductForm.productImages.processing",
+                        "Ocurrió un error al procesar las imágenes, intentá de nuevo.");
                 return List.of();
             }
         }

@@ -35,7 +35,7 @@
                         brand="${fn:escapeXml(product.brand)}"
                         size="${fn:escapeXml(product.size)}"
                         gender="${fn:escapeXml(product.gender)}"
-                        imageId="${not empty product.images ? product.images[0].id : ''}"
+                        images="${product.images}"
                         cssClass="h-100"
                         href="${pageContext.request.contextPath}/products/${fn:escapeXml(productId)}"/>
             </c:if>

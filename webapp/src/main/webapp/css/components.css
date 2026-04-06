@@ -1296,11 +1296,53 @@ textarea.form-control {
 }
 
 .product-card__image {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 280ms ease;
 }
+
+.product-card__image--active {
+  opacity: 1;
+}
+
+.product-card__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(3px);
+  color: #0b132b;
+  font-size: 0.72rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 180ms ease, background 150ms ease;
+}
+
+.product-card__image-wrapper:hover .product-card__arrow {
+  opacity: 1;
+}
+
+.product-card__arrow:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.product-card__arrow--prev { left: 0.5rem; }
+.product-card__arrow--next { right: 0.5rem; }
 
 .product-card__condition {
   position: absolute;

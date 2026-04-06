@@ -14,6 +14,7 @@
 <%@ attribute name="size" required="true" type="java.lang.String" %>
 <%@ attribute name="gender" required="true" type="java.lang.String" %>
 <%@ attribute name="imageId" required="false" type="java.lang.String" %>
+<%@ attribute name="images" required="false" type="java.util.List" %>
 <%@ attribute name="href" required="false" type="java.lang.String" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 
@@ -45,13 +46,50 @@
     <c:set var="cardClass" value="${cardClass} ${cssClass}" />
 </c:if>
 
+<c:set var="hasMultiple" value="${not empty images and fn:length(images) gt 1}" />
+
 <a class="${cardClass}" href="${resolvedHref}">
-    <c:set var="imageSrc" value="${not empty imageId ? '/images/'.concat(imageId) : '/assets/images/product-placeholder.jpg'}" />
-    <div class="product-card__image-wrapper">
-        <img
-            class="product-card__image"
-            src="${imageSrc}"
-            alt="Imagen del producto: ${fn:escapeXml(title)}" />
+    <div class="product-card__image-wrapper" data-pc-id="${id}">
+
+        <c:choose>
+            <c:when test="${not empty images}">
+                <c:forEach var="img" items="${images}" varStatus="loop">
+                    <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
+                         src="${pageContext.request.contextPath}/images/${img.id}"
+                         alt="Imagen del producto: ${fn:escapeXml(title)}" />
+                </c:forEach>
+            </c:when>
+            <c:otherwise>
+                <c:choose>
+                    <c:when test="${not empty imageId}">
+                        <img class="product-card__image product-card__image--active"
+                             src="${pageContext.request.contextPath}/images/${imageId}"
+                             alt="Imagen del producto: ${fn:escapeXml(title)}" />
+                    </c:when>
+                    <c:otherwise>
+                        <img class="product-card__image product-card__image--active"
+                             src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg"
+                             alt="Imagen del producto: ${fn:escapeXml(title)}" />
+                    </c:otherwise>
+                </c:choose>
+            </c:otherwise>
+        </c:choose>
+
+        <c:if test="${hasMultiple}">
+            <button class="product-card__arrow product-card__arrow--prev"
+                    type="button"
+                    onclick="pcNav(event,'${id}',-1)"
+                    aria-label="Foto anterior">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <button class="product-card__arrow product-card__arrow--next"
+                    type="button"
+                    onclick="pcNav(event,'${id}',1)"
+                    aria-label="Foto siguiente">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </c:if>
+
         <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(conditionKey, '_', '-'), ' ', '-')}">
             <c:out value="${conditionLabel}" />
         </span>
@@ -86,3 +124,23 @@
         </div>
     </div>
 </a>
+
+<script>
+(function () {
+    if (window.__pcNavInit) return;
+    window.__pcNavInit = true;
+    window.pcNav = function (e, cardId, dir) {
+        e.preventDefault();
+        e.stopPropagation();
+        var wrapper = document.querySelector('[data-pc-id="' + cardId + '"]');
+        if (!wrapper) return;
+        var imgs = wrapper.querySelectorAll('.product-card__image');
+        if (imgs.length < 2) return;
+        var active = wrapper.querySelector('.product-card__image--active');
+        var idx = Array.prototype.indexOf.call(imgs, active);
+        var next = (idx + dir + imgs.length) % imgs.length;
+        active.classList.remove('product-card__image--active');
+        imgs[next].classList.add('product-card__image--active');
+    };
+}());
+</script>

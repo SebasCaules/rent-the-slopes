@@ -12,7 +12,7 @@
     <div class="image-carousel__main">
         <c:if test="${not empty images}">
             <c:if test="${images.size() > 1}">
-                <button class="image-carousel__arrow image-carousel__arrow--prev" onclick="carouselPrev()" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
+                <button class="image-carousel__arrow image-carousel__arrow--prev" onclick="event.stopPropagation();carouselPrev()" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
             </c:if>
             <img id="carousel-main-img"
                  src="/images/${images[0].id}"
@@ -20,7 +20,7 @@
                  class="image-carousel__main-img--clickable"
                  onclick="openLightbox(this.src)" />
             <c:if test="${images.size() > 1}">
-                <button class="image-carousel__arrow image-carousel__arrow--next" onclick="carouselNext()" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
+                <button class="image-carousel__arrow image-carousel__arrow--next" onclick="event.stopPropagation();carouselNext()" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
             </c:if>
         </c:if>
     </div>

@@ -1426,6 +1426,16 @@ textarea.form-control {
   padding: 0.95rem 1rem 0.9rem 1rem;
 }
 
+.product-card__body--link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.product-card__body--link:hover {
+  text-decoration: none;
+  color: inherit;
+}
+
 .product-card__title {
   margin: 0;
   font-size: 1rem;

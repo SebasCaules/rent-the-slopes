@@ -107,6 +107,15 @@
                 Botón de reserva.
                 w-100 es una clase de Bootstrap que hace que ocupe todo el ancho.
             --%>
+            <paw:calendar
+                id="rentDateRange"
+                label="Fechas de alquiler"
+                startName="startDate"
+                endName="endDate"
+                placeholder="Seleccioná las fechas"
+                blockedRanges="${blockedDatesJson}"
+                cssClass="mb-3" />
+
             <paw:button text="Reservar ahora"
                          variant="primary"
                          size="lg"

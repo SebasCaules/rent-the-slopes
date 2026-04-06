@@ -51,7 +51,7 @@ public class UserJdbcDao implements UserDao {
 
     @Override
     public Optional<User> findById(final Long id){
-        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profile_picture_id FROM users WHERE email = ?", USER_ROW_MAPPER, id).stream().findAny();
+        return jdbcTemplate.query("SELECT id, name, surname, username, email, password, profile_picture_id FROM users WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
     }
 }
 

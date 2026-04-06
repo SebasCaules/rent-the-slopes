@@ -38,7 +38,6 @@ public class WebConfig implements WebMvcConfigurer{
 
     private static final Log log = LogFactory.getLog(WebConfig.class);
     @Value("${db.url}") private String dbUrl;
-    @Value("${db.url}")       private String dbUrl;
     @Value("${db.username}") private String dbUsername;
     @Value("${db.password}") private String dbPassword;
 

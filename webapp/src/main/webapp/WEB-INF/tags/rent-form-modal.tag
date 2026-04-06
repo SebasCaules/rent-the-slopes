@@ -230,13 +230,9 @@
                                 new bootstrap.Modal(confirmModal).show();
                             });
                         }
-                    } else {
-                        console.error("Error al enviar la reserva. Status:", response.status);
                     }
                 })
-                .catch(function (err) {
-                    console.error("Error de red al enviar la reserva:", err);
-                })
+                .catch(function () {})
                 .finally(function () {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = originalHTML;

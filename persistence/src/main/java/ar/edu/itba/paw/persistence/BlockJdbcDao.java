@@ -58,6 +58,10 @@ public class BlockJdbcDao implements BlockDao {
 
     @Override
     public List<Block> getBlocksByProductId(final Long productId) {
-        return jdbcTemplate.query("SELECT * FROM blocks WHERE product_id = ?", BLOCK_ROW_MAPPER, productId);
+        return jdbcTemplate.query(
+                "SELECT b.* FROM blocks b " +
+                "JOIN rents r ON r.block_id = b.id " +
+                "WHERE b.product_id = ? AND r.status IN ('PENDING', 'APPROVED')",
+                BLOCK_ROW_MAPPER, productId);
     }
 }

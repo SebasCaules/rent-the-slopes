@@ -93,9 +93,28 @@ public class EmailServiceImpl implements EmailService {
                         </tr>
                       </table>
 
-                      <p style="margin:0 0 28px;font-size:0.9rem;font-weight:400;line-height:1.6;color:#64748b;">
-                        Podés aceptar o rechazar la solicitud desde el panel de gestión.
-                      </p>
+                      <!-- Next steps -->
+                      <p style="margin:0 0 12px;font-size:0.875rem;font-weight:700;color:#0b132b;">¿Qué hacer ahora?</p>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                        <tr>
+                          <td style="padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                            <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#0891b2;color:#fff;font-size:0.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:10px;">1</span>
+                            <span style="font-size:0.875rem;color:#475569;">Revisá los datos del interesado y las fechas solicitadas.</span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                            <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#0891b2;color:#fff;font-size:0.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:10px;">2</span>
+                            <span style="font-size:0.875rem;color:#475569;">Hacé click en <strong>Gestionar solicitud</strong> para aceptar o rechazar la reserva.</span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:8px 0;">
+                            <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#0891b2;color:#fff;font-size:0.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:10px;">3</span>
+                            <span style="font-size:0.875rem;color:#475569;">Si aceptás, el arrendatario recibirá una notificación y se pondrá en contacto con vos para coordinar la entrega.</span>
+                          </td>
+                        </tr>
+                      </table>
 
                       <!-- CTA Button -->
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
@@ -169,7 +188,7 @@ public class EmailServiceImpl implements EmailService {
                     <td style="background:#ffffff;padding:36px 40px;">
 
                       <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Hola {NOMBRE}, el vendedor {DECISION_MSG} tu solicitud de reserva.
+                        {DECISION_INTRO}
                       </p>
 
                       <!-- Detail card -->
@@ -195,6 +214,8 @@ public class EmailServiceImpl implements EmailService {
                         </tr>
                       </table>
 
+                      {NEXT_STEPS_BLOCK}
+
                     </td>
                   </tr>
 
@@ -218,103 +239,6 @@ public class EmailServiceImpl implements EmailService {
         </html>
         """;
 
-    private static final String RENT_DECISION_SELLER_TEMPLATE = """
-        <!DOCTYPE html>
-        <html lang="es">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width,initial-scale=1.0">
-          <title>Confirmación de tu decisión</title>
-          <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-        </head>
-        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Manrope','Avenir Next','Segoe UI',sans-serif;">
-
-          <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
-            Confirmación: {DECISION_TEXT} la solicitud de {NOMBRE} {APELLIDO} — Rent The Slopes
-          </div>
-
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-            <tr>
-              <td align="center" style="padding:40px 16px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
-
-                  <!-- Header -->
-                  <tr>
-                    <td style="background:linear-gradient(120deg,#164e63 0%,#0e7490 45%,#2563eb 100%);border-radius:16px 16px 0 0;padding:36px 40px;">
-                      <p style="margin:0;font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#a5f3fc;">
-                        Rent The Slopes
-                      </p>
-                      <h1 style="margin:10px 0 0;font-size:1.75rem;font-weight:800;color:#ffffff;line-height:1.2;letter-spacing:-0.01em;">
-                        {DECISION_LABEL} la<br>solicitud
-                      </h1>
-                    </td>
-                  </tr>
-
-                  <!-- Body -->
-                  <tr>
-                    <td style="background:#ffffff;padding:36px 40px;">
-
-                      <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Confirmamos que {DECISION_MSG} la solicitud de reserva. Le notificamos al interesado.
-                      </p>
-
-                      <!-- Renter card -->
-                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                             style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
-                        <tr>
-                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
-                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Interesado</p>
-                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{NOMBRE} {APELLIDO}</p>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
-                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Email</p>
-                            <a href="mailto:{EMAIL}" style="font-size:1rem;font-weight:700;color:#0891b2;text-decoration:none;">{EMAIL}</a>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
-                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Producto</p>
-                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{PRODUCT_TITLE}</p>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
-                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Período</p>
-                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{DATE_FROM} &rarr; {DATE_TO} ({TOTAL_DAYS} días)</p>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="background:#ebf2fa;padding:18px 24px;">
-                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Precio total</p>
-                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">${TOTAL_PRICE} <span style="font-weight:400;color:#64748b;font-size:0.85rem;">(${PRICE_PER_DAY}/día)</span></p>
-                          </td>
-                        </tr>
-                      </table>
-
-                    </td>
-                  </tr>
-
-                  <!-- Footer -->
-                  <tr>
-                    <td style="background:#0b132b;border-radius:0 0 16px 16px;padding:24px 40px;">
-                      <p style="margin:0 0 6px;font-size:0.875rem;font-weight:700;color:#ecfeff;letter-spacing:0.01em;">Rent The Slopes</p>
-                      <p style="margin:0;font-size:0.75rem;font-weight:400;color:#64748b;line-height:1.6;">
-                        Este mensaje fue generado automáticamente como confirmación de tu acción.<br>
-                        Si tenés dudas, contactá a soporte.
-                      </p>
-                    </td>
-                  </tr>
-
-                </table>
-              </td>
-            </tr>
-          </table>
-
-        </body>
-        </html>
-        """;
 
     private final JavaMailSender mailSender;
 
@@ -349,6 +273,40 @@ public class EmailServiceImpl implements EmailService {
                                          final String productTitle,
                                          final String dateFrom, final String dateTo, final long totalDays,
                                          final String pricePerDay, final String totalPrice) {
+        final String decisionIntro = accepted
+                ? "¡Buenas noticias, " + escapeHtml(renterName) + "! El arrendador aceptó tu solicitud de reserva para <strong>" + escapeHtml(productTitle) + "</strong>."
+                : "Hola " + escapeHtml(renterName) + ", lamentablemente el arrendador rechazó tu solicitud de reserva para <strong>" + escapeHtml(productTitle) + "</strong>.";
+
+        final String nextStepsBlock = accepted
+                ? """
+                  <p style="margin:0 0 12px;font-size:0.875rem;font-weight:700;color:#0b132b;">Próximos pasos</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:8px;">
+                    <tr><td style="padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                      <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#0891b2;color:#fff;font-size:0.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:10px;">1</span>
+                      <span style="font-size:0.875rem;color:#475569;">El arrendador se pondrá en contacto con vos para coordinar la entrega del equipamiento.</span>
+                    </td></tr>
+                    <tr><td style="padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                      <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#0891b2;color:#fff;font-size:0.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:10px;">2</span>
+                      <span style="font-size:0.875rem;color:#475569;">Acordá el lugar y horario de entrega del equipamiento.</span>
+                    </td></tr>
+                    <tr><td style="padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                      <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#0891b2;color:#fff;font-size:0.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:10px;">3</span>
+                      <span style="font-size:0.875rem;color:#475569;">Prepará el pago acordado y asegurate de estar disponible a partir del <strong>""" + escapeHtml(dateFrom) + """
+                      </strong> para recibir el equipo.</span>
+                    </td></tr>
+                    <tr><td style="padding:8px 0;">
+                      <span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:#0891b2;color:#fff;font-size:0.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:10px;">4</span>
+                      <span style="font-size:0.875rem;color:#475569;">Devolvé el equipamiento en buen estado antes del <strong>""" + escapeHtml(dateTo) + """
+                      </strong>.</span>
+                    </td></tr>
+                  </table>
+                  """
+                : """
+                  <p style="margin:0;font-size:0.875rem;color:#475569;line-height:1.6;">
+                    No te preocupes, podés seguir explorando otros productos disponibles en Rent The Slopes y enviar una nueva solicitud.
+                  </p>
+                  """;
+
         final String body = RENT_DECISION_RENTER_TEMPLATE
                 .replace("{NOMBRE}",          escapeHtml(renterName))
                 .replace("{PRODUCT_TITLE}",   escapeHtml(productTitle))
@@ -357,42 +315,15 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_DAYS}",       String.valueOf(totalDays))
                 .replace("{PRICE_PER_DAY}",    escapeHtml(pricePerDay))
                 .replace("{TOTAL_PRICE}",      escapeHtml(totalPrice))
-                .replace("{DECISION_TEXT}",  accepted ? "aceptada" : "rechazada")
-                .replace("{DECISION_LABEL}", accepted ? "Aceptada" : "Rechazada")
-                .replace("{DECISION_MSG}",   accepted ? "aceptó" : "rechazó");
+                .replace("{DECISION_TEXT}",    accepted ? "aceptada" : "rechazada")
+                .replace("{DECISION_LABEL}",   accepted ? "Aceptada" : "Rechazada")
+                .replace("{DECISION_INTRO}",   decisionIntro)
+                .replace("{NEXT_STEPS_BLOCK}", nextStepsBlock);
 
         final String subject = accepted
                 ? "Tu solicitud fue aceptada - " + productTitle
                 : "Tu solicitud fue rechazada - " + productTitle;
         send(renterEmail, subject, body);
-    }
-
-    @Override
-    public void sendRentDecisionConfirmationToSeller(final boolean accepted,
-                                                     final String sellerEmail,
-                                                     final String renterName, final String renterSurname,
-                                                     final String renterEmail,
-                                                     final String productTitle,
-                                                     final String dateFrom, final String dateTo, final long totalDays,
-                                                     final String pricePerDay, final String totalPrice) {
-        final String body = RENT_DECISION_SELLER_TEMPLATE
-                .replace("{NOMBRE}",          escapeHtml(renterName))
-                .replace("{APELLIDO}",         escapeHtml(renterSurname))
-                .replace("{EMAIL}",            escapeHtml(renterEmail))
-                .replace("{PRODUCT_TITLE}",    escapeHtml(productTitle))
-                .replace("{DATE_FROM}",        escapeHtml(dateFrom))
-                .replace("{DATE_TO}",          escapeHtml(dateTo))
-                .replace("{TOTAL_DAYS}",       String.valueOf(totalDays))
-                .replace("{PRICE_PER_DAY}",    escapeHtml(pricePerDay))
-                .replace("{TOTAL_PRICE}",      escapeHtml(totalPrice))
-                .replace("{DECISION_TEXT}",  accepted ? "Aceptaste" : "Rechazaste")
-                .replace("{DECISION_LABEL}", accepted ? "Aceptaste" : "Rechazaste")
-                .replace("{DECISION_MSG}",   accepted ? "aceptaste" : "rechazaste");
-
-        final String subject = accepted
-                ? "Aceptaste la reserva de " + renterName + " " + renterSurname
-                : "Rechazaste la reserva de " + renterName + " " + renterSurname;
-        send(sellerEmail, subject, body);
     }
 
     private void send(final String to, final String subject, final String htmlBody) {

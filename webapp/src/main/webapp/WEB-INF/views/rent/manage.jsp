@@ -149,7 +149,7 @@
                                 </div>
                                 <div>
                                     <p class="fw-semibold mb-0" style="color:#0e7490;font-size:.95rem;">Aceptaste esta reserva</p>
-                                    <p class="mb-0" style="color:#0891b2;font-size:.8rem;">Se le envió una confirmación al arrendatario por email.</p>
+                                    <p class="mb-0" style="color:#0891b2;font-size:.8rem;">El arrendatario fue notificado por email.</p>
                                 </div>
                             </div>
                         </div>
@@ -216,9 +216,11 @@
 (function () {
     "use strict";
 
+    var confirmModalEl = document.getElementById("rent-response-confirm-modal");
+    if (!confirmModalEl) return;
+
     var form             = document.getElementById("respond-form");
     var acceptedInput    = document.getElementById("respond-accepted");
-    var confirmModalEl   = document.getElementById("rent-response-confirm-modal");
     var confirmModalBody = document.getElementById("rent-response-confirm-modal-body");
     var confirmSubmitBtn = document.getElementById("rent-response-confirm-modal-confirm-btn");
     var modalIconBg      = document.getElementById("rent-response-confirm-modal-icon-bg");
@@ -237,29 +239,35 @@
         bsModal.show();
     }
 
-    document.getElementById("btn-aceptar").addEventListener("click", function () {
-        setConfirmAction({
-            accepted: "true",
-            message: "¿Confirmás que querés aceptar la reserva? Se le enviará un mail de confirmación al arrendatario.",
-            cta: "Aceptar reserva",
-            confirmClass: "btn-primary-custom",
-            iconClass: "bi bi-check-circle-fill",
-            iconBg: "#dcfce7",
-            iconColor: "#16a34a"
+    var btnAceptar = document.getElementById("btn-aceptar");
+    if (btnAceptar) {
+        btnAceptar.addEventListener("click", function () {
+            setConfirmAction({
+                accepted: "true",
+                message: "¿Confirmás que querés aceptar la reserva?",
+                cta: "Aceptar reserva",
+                confirmClass: "btn-primary-custom",
+                iconClass: "bi bi-check-circle-fill",
+                iconBg: "#dcfce7",
+                iconColor: "#16a34a"
+            });
         });
-    });
+    }
 
-    document.getElementById("btn-rechazar").addEventListener("click", function () {
-        setConfirmAction({
-            accepted: "false",
-            message: "¿Confirmás que querés rechazar la solicitud? Se le enviará un aviso al arrendatario.",
-            cta: "Rechazar solicitud",
-            confirmClass: "btn-danger-soft-custom",
-            iconClass: "bi bi-x-circle-fill",
-            iconBg: "#fee2e2",
-            iconColor: "#dc2626"
+    var btnRechazar = document.getElementById("btn-rechazar");
+    if (btnRechazar) {
+        btnRechazar.addEventListener("click", function () {
+            setConfirmAction({
+                accepted: "false",
+                message: "¿Confirmás que querés rechazar la solicitud?",
+                cta: "Rechazar solicitud",
+                confirmClass: "btn-danger-soft-custom",
+                iconClass: "bi bi-x-circle-fill",
+                iconBg: "#fee2e2",
+                iconColor: "#dc2626"
+            });
         });
-    });
+    }
 
     confirmSubmitBtn.addEventListener("click", function () {
         confirmSubmitBtn.disabled = true;
@@ -276,6 +284,78 @@
     });
 }());
 </script>
+
+<c:if test="${not empty action}">
+    <div class="modal fade" id="actionResultModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+
+                <button type="button" class="btn-close position-absolute"
+                        style="top:1rem;right:1rem;z-index:1;"
+                        data-bs-dismiss="modal" aria-label="Cerrar"></button>
+
+                <c:choose>
+                    <c:when test="${action eq 'accepted'}">
+                        <div class="px-4 pt-4 pb-0 text-center">
+                            <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                                 style="width:72px;height:72px;border-radius:50%;background:#ecfeff;">
+                                <i class="bi bi-check-circle-fill" style="font-size:2rem;color:#0891b2;"></i>
+                            </div>
+                            <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">¡Reserva aceptada!</h5>
+                        </div>
+                        <div class="px-4 pt-3 pb-2">
+                            <p style="color:#475569;font-size:.9rem;margin:0 0 12px;line-height:1.6;">
+                                <strong><c:out value="${renterName}" /> <c:out value="${renterSurname}" /></strong>
+                                recibió una notificación por email. A continuación, los próximos pasos:
+                            </p>
+                            <ol style="color:#475569;font-size:.875rem;line-height:1.8;padding-left:1.2rem;margin:0;">
+                                <li>El arrendatario se pondrá en contacto con vos para coordinar la entrega.</li>
+                                <li>Acordá el lugar y horario de entrega del equipamiento.</li>
+                                <li>Asegurate de tener el equipo listo a partir del <strong><c:out value="${dateFrom}" /></strong>.</li>
+                                <li>Confirmá la devolución antes del <strong><c:out value="${dateTo}" /></strong>.</li>
+                            </ol>
+                        </div>
+                        <div class="d-flex justify-content-center px-4 pb-4 pt-3">
+                            <button type="button"
+                                    class="btn btn-custom btn-primary-custom btn-md-custom"
+                                    data-bs-dismiss="modal">Entendido</button>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="px-4 pt-4 pb-0 text-center">
+                            <div class="d-inline-flex align-items-center justify-content-center mb-3"
+                                 style="width:72px;height:72px;border-radius:50%;background:#fee2e2;">
+                                <i class="bi bi-x-circle-fill" style="font-size:2rem;color:#b91c1c;"></i>
+                            </div>
+                            <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">Solicitud rechazada</h5>
+                        </div>
+                        <div class="px-4 pt-3 pb-2 text-center">
+                            <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
+                                Se registró el rechazo de la solicitud de
+                                <strong><c:out value="${renterName}" /> <c:out value="${renterSurname}" /></strong>.
+                            </p>
+                        </div>
+                        <div class="d-flex justify-content-center px-4 pb-4 pt-2">
+                            <button type="button"
+                                    class="btn btn-custom btn-secondary-custom btn-md-custom"
+                                    data-bs-dismiss="modal">Cerrar</button>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var url = new URL(window.location.href);
+            url.searchParams.delete('action');
+            history.replaceState(null, '', url.toString());
+            new bootstrap.Modal(document.getElementById('actionResultModal')).show();
+        });
+    </script>
+</c:if>
 
 </body>
 </html>

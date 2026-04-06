@@ -10,27 +10,43 @@
 
     <%-- Imagen principal grande --%>
     <div class="image-carousel__main">
-        <%-- solo muestra la imagen si la lista images no está vacía --%>
         <c:if test="${not empty images}">
-            <%-- carousel-main-img → para que el JavaScript lo pueda encontrar después --%>
-            <%-- images[0] es la primera imagen de la lista, .id le pide el ID, entonces si el id es 5 queda src="/images/5", que es la URL de tu ImageController --%>
-            <%-- Imagen principal es un texto alternativo para accesibilidad --%>
             <img id="carousel-main-img"
                  src="/images/${images[0].id}"
-                 alt="Imagen principal" />
+                 alt="Imagen principal"
+                 class="image-carousel__main-img--clickable"
+                 onclick="openLightbox(this.src)" />
         </c:if>
     </div>
 
     <%-- Thumbnails --%>
-    <%-- Llama al tag de thumbnails pasándole la misma lista. Los thumbnails al clickearse llaman a showImage() --%>
     <t:image-gallery images="${images}" />
 
 </div>
 
+<%-- Lightbox overlay --%>
+<div id="carousel-lightbox" class="lightbox-overlay" onclick="closeLightbox()">
+    <button class="lightbox__close" onclick="closeLightbox()" aria-label="Cerrar">&times;</button>
+    <img id="carousel-lightbox-img" class="lightbox__img" src="" alt="Imagen ampliada" onclick="event.stopPropagation()" />
+</div>
+
 <script>
-    <%-- function showImage(imageId) -> Función JavaScript que se ejecuta cuando clickeás un thumbnail. --%>
     function showImage(imageId) {
-        <%-- Cambia la imagen principal por la que se clickeó. Busca el elemento con id "carousel-main-img" y le cambia el src a "/images/" + imageId --%>
         document.getElementById('carousel-main-img').src = '/images/' + imageId;
     }
+
+    function openLightbox(src) {
+        document.getElementById('carousel-lightbox-img').src = src;
+        document.getElementById('carousel-lightbox').classList.add('lightbox-overlay--visible');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        document.getElementById('carousel-lightbox').classList.remove('lightbox-overlay--visible');
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeLightbox();
+    });
 </script>

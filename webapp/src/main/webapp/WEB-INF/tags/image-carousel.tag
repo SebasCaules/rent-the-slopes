@@ -11,11 +11,17 @@
     <%-- Imagen principal grande --%>
     <div class="image-carousel__main">
         <c:if test="${not empty images}">
+            <c:if test="${images.size() > 1}">
+                <button class="image-carousel__arrow image-carousel__arrow--prev" onclick="carouselPrev()" aria-label="Anterior">&#8249;</button>
+            </c:if>
             <img id="carousel-main-img"
                  src="/images/${images[0].id}"
                  alt="Imagen principal"
                  class="image-carousel__main-img--clickable"
                  onclick="openLightbox(this.src)" />
+            <c:if test="${images.size() > 1}">
+                <button class="image-carousel__arrow image-carousel__arrow--next" onclick="carouselNext()" aria-label="Siguiente">&#8250;</button>
+            </c:if>
         </c:if>
     </div>
 
@@ -31,8 +37,22 @@
 </div>
 
 <script>
+    var carouselImages = [<c:forEach var="image" items="${images}" varStatus="s">${image.id}<c:if test="${!s.last}">,</c:if></c:forEach>];
+    var carouselIndex = 0;
+
     function showImage(imageId) {
+        carouselIndex = carouselImages.indexOf(imageId);
         document.getElementById('carousel-main-img').src = '/images/' + imageId;
+    }
+
+    function carouselPrev() {
+        carouselIndex = (carouselIndex - 1 + carouselImages.length) % carouselImages.length;
+        document.getElementById('carousel-main-img').src = '/images/' + carouselImages[carouselIndex];
+    }
+
+    function carouselNext() {
+        carouselIndex = (carouselIndex + 1) % carouselImages.length;
+        document.getElementById('carousel-main-img').src = '/images/' + carouselImages[carouselIndex];
     }
 
     function openLightbox(src) {

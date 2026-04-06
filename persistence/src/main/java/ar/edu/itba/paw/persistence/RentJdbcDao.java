@@ -56,4 +56,9 @@ public class RentJdbcDao implements RentDao {
         return jdbcTemplate.query("SELECT * FROM rents WHERE id = ?", RENT_ROW_MAPPER, id)
                 .stream().findAny();
     }
+
+    @Override
+    public void updateStatus(final Long rentId, final RentStatus status) {
+        jdbcTemplate.update("UPDATE rents SET status = ? WHERE id = ?", status.name(), rentId);
+    }
 }

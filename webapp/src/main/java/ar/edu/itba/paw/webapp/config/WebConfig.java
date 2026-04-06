@@ -25,6 +25,10 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.core.io.ClassPathResource;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import java.util.Properties;
+
 import java.nio.charset.StandardCharsets;
 
 @EnableWebMvc
@@ -36,6 +40,9 @@ public class WebConfig implements WebMvcConfigurer{
     @Value("${db.url}") private String dbUrl;
     @Value("${db.username}") private String dbUsername;
     @Value("${db.password}") private String dbPassword;
+
+    @Value("${mail.username}") private String mailUsername;
+    @Value("${mail.password}") private String mailPassword;
 
     @Bean
     public ViewResolver viewResolver() {
@@ -108,6 +115,22 @@ public class WebConfig implements WebMvcConfigurer{
         return populator;
     }
     
+    @Bean
+    public JavaMailSender mailSender() {
+        final JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+        mailSender.setHost("smtp.gmail.com");
+        mailSender.setPort(587);
+        mailSender.setUsername(mailUsername);
+        mailSender.setPassword(mailPassword);
+
+        final Properties props = mailSender.getJavaMailProperties();
+        props.put("mail.transport.protocol", "smtp");
+        props.put("mail.smtp.auth",             "true");
+        props.put("mail.smtp.starttls.enable",  "true");
+
+        return mailSender;
+    }
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/css/**")

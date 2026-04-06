@@ -28,6 +28,9 @@
 
                 <%-- Campo oculto con el id del producto --%>
                 <form:hidden path="productId" value="${productId}" />
+                <%-- Fechas sincronizadas desde el calendario externo al submit --%>
+                <input type="hidden" name="startDate" id="rent-form-start-date">
+                <input type="hidden" name="endDate"   id="rent-form-end-date">
 
                 <div class="modal-box__field">
                     <form:label path="name" cssClass="modal-box__label">Nombre *</form:label>
@@ -50,21 +53,13 @@
                     <form:errors path="email" cssClass="error" element="p" />
                 </div>
 
-                <div class="modal-box__field">
-                    <paw:calendar
-                        id="rentDateRange"
-                        label="Fechas de alquiler *"
-                        startName="startDate"
-                        endName="endDate"
-                        placeholder="Seleccioná las fechas"
-                        blockedRanges="${blockedDates}"
-                        cssClass="modal-box__field" />
-                </div>
-
                 <div class="modal-box__footer">
-                    <button type="button" class="modal-box__btn-cancel"
+                    <button type="button"
+                            class="btn btn-custom btn-secondary-custom btn-md-custom"
                             onclick="closeModal()">Cancelar</button>
-                    <button type="submit" class="modal-box__btn-confirm">
+                    <button type="submit"
+                            id="rent-confirm-btn"
+                            class="btn btn-custom btn-primary-custom btn-md-custom">
                         Confirmar reserva
                     </button>
                 </div>
@@ -81,4 +76,21 @@
     function closeModal() {
         document.getElementById('reservationModal').classList.remove('modal-overlay--visible');
     }
+
+    (function () {
+        var form = document.querySelector('[action*="/rent"]');
+        var submitBtn = document.getElementById('rent-confirm-btn');
+        if (!form || !submitBtn) return;
+
+        form.addEventListener('submit', function () {
+            var calStart = document.querySelector('.calendar-picker__start-value');
+            var calEnd   = document.querySelector('.calendar-picker__end-value');
+            document.getElementById('rent-form-start-date').value = calStart ? calStart.value : '';
+            document.getElementById('rent-form-end-date').value   = calEnd   ? calEnd.value   : '';
+            submitBtn.disabled = true;
+            submitBtn.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
+                'Enviando\u2026';
+        });
+    }());
 </script>

@@ -1,7 +1,8 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 
-<%@ attribute name="text" required="true" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="id"   required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="text" required="true"  type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="variant" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="size" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
@@ -59,6 +60,7 @@
 
     <c:otherwise>
         <button type="${buttonType}" class="${buttonClasses}"
+                <c:if test="${not empty id}"> id="${id}"</c:if>
                 <c:if test="${disabled eq true}"> disabled="disabled"</c:if>
                 <c:if test="${not empty onclick}"> onclick="${onclick}"</c:if>>
             <c:out value="${text}" />

@@ -189,22 +189,19 @@ public class RentRequestController {
                 accepted, renterEmail, renterName, productTitle,
                 dateFrom, dateTo, days, pricePerDay, totalPrice);
 
-        final Optional<String> sellerEmailOpt = resolveSellerEmail(productId);
-        if (sellerEmailOpt.isPresent()) {
-            emailService.sendRentDecisionConfirmationToSeller(
-                    accepted, sellerEmailOpt.get(),
-                    renterName, renterSurname, renterEmail, productTitle,
-                    dateFrom, dateTo, days, pricePerDay, totalPrice);
-        }
-
-        return new ModelAndView("redirect:/rent/responded?accepted=" + accepted);
-    }
-
-    @GetMapping("/responded")
-    public ModelAndView responded(@RequestParam(required = false, defaultValue = "true") final boolean accepted) {
-        final ModelAndView mav = new ModelAndView("rent/responded");
-        mav.addObject("accepted", accepted);
-        return mav;
+        final String redirectUrl = "redirect:/rent/manage"
+                + "?responded=" + (accepted ? "accepted" : "rejected")
+                + "&rentId="        + rentId
+                + "&renterName="    + enc(renterName)
+                + "&renterSurname=" + enc(renterSurname)
+                + "&renterEmail="   + enc(renterEmail)
+                + "&productTitle="  + enc(productTitle)
+                + "&productId="     + enc(productId)
+                + "&dateFrom="      + enc(dateFrom)
+                + "&dateTo="        + enc(dateTo)
+                + "&pricePerDay="   + enc(pricePerDay)
+                + "&totalDays="     + enc(totalDays);
+        return new ModelAndView(redirectUrl);
     }
 
     private String buildManageUrl(final String renterName,

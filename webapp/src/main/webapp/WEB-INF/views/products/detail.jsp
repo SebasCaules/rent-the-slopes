@@ -58,7 +58,7 @@
             --%>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${product.title}" />
-                <paw:product-badge text="${product.condition}" />
+                <paw:product-badge text="${product.condition.displayName}" />
             </div>
 
             <%-- Ubicación con ícono de pin --%>

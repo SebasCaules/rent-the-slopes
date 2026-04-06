@@ -59,7 +59,7 @@
             --%>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${product.title}" cssClass="publish-hero__title"/>
-                <paw:product-badge text="${product.condition}" />
+                <paw:product-badge text="${product.condition.getDisplayName()}" />
             </div>
 
             <%-- Ubicación con ícono de pin --%>
@@ -91,8 +91,8 @@
             <paw:product-attributes-grid
                 brand="${product.brand}"
                 size="${product.size}"
-                category="${product.category}"
-                gender="${product.gender}"
+                category="${product.category.getDisplayName()}"
+                gender="${product.gender.getDisplayName()}"
                 cssClass="mb-4" />
 
             <%--

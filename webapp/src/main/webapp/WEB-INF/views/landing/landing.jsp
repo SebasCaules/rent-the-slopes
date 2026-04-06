@@ -31,15 +31,15 @@
         <section class="hero position-relative">
             <img src="${heroImgUrl}" alt="Ski background" class="hero_image">
             <div class="hero_overlay"></div>
-            <div class="hero_content text-center text-white">
-                <paw:h1 text="Alquilá Equipamiento Premium" variant="hero" cssClass="mb-2" />
+            <div class="hero_content text-center  text-white">
+                <paw:h1 text="Alquilá Equipamiento Premium" color="#ffffff" cssClass="publish-hero__title mb-2" />
                 <paw:p text="Conectá con otros esquiadores y encontrá el equipo perfecto para tu próxima aventura" variant="subtitle" color="cyan-100" cssClass="fw-bold mt-2 mb-0" />
 <%--                <paw:search-bar></paw:search-bar>--%>
             </div>
         </section>
-        <section class="section-secondary section-secondary--soft">
+        <section class="section-secondary ">
             <div class="container text-center">
-                <paw:h2 text="Ubicaciones destacadas" cssClass="mt-3" />
+                <paw:h2 text="Ubicaciones destacadas" />
                 <paw:p text="Descubrí las ubicaciones más populares de nuestra comunidad" cssClass="mb-4" />
                 <div class="location-card-grid">
 

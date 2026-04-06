@@ -33,21 +33,21 @@
                 <input type="hidden" name="endDate"   id="rent-form-end-date">
 
                 <div class="modal-box__field">
-                    <form:label path="name" cssClass="modal-box__label">Nombre *</form:label>
+                    <form:label path="name" cssClass="modal-box__label">Nombre</form:label>
                     <form:input path="name" placeholder="Tu nombre"
                                 cssClass="modal-box__input" />
                     <form:errors path="name" cssClass="error" element="p" />
                 </div>
 
                 <div class="modal-box__field">
-                    <form:label path="surname" cssClass="modal-box__label">Apellido *</form:label>
+                    <form:label path="surname" cssClass="modal-box__label">Apellido</form:label>
                     <form:input path="surname" placeholder="Tu apellido"
                                 cssClass="modal-box__input" />
                     <form:errors path="surname" cssClass="error" element="p" />
                 </div>
 
                 <div class="modal-box__field">
-                    <form:label path="email" cssClass="modal-box__label">Email *</form:label>
+                    <form:label path="email" cssClass="modal-box__label">Email</form:label>
                     <form:input path="email" placeholder="tu@email.com"
                                 cssClass="modal-box__input" />
                     <form:errors path="email" cssClass="error" element="p" />

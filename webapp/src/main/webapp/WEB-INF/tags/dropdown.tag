@@ -42,7 +42,7 @@
                         cssErrorClass="${errorControlClass}"
                         disabled="${disabled eq true}">
                         <c:if test="${not empty placeholder}">
-                            <form:option value="" disabled="true" label="${placeholder}" />
+                            <form:option value="" label="${placeholder}" />
                         </c:if>
                         <form:options items="${options}" />
                     </form:select>
@@ -70,7 +70,7 @@
                     cssErrorClass="${errorControlClass}"
                     disabled="${disabled eq true}">
                     <c:if test="${not empty placeholder}">
-                        <form:option value="" disabled="true" label="${placeholder}" />
+                        <form:option value="" label="${placeholder}" />
                     </c:if>
                     <form:options items="${options}" />
                 </form:select>

@@ -16,9 +16,10 @@
 
 <paw:navbar />
 
-<div class="page-shell">
+<section class="section-secondary">
+    <div class="container">
     <div class="mb-4">
-        <paw:h1 text="Equipo disponible en ${location.displayName}" cssClass="mb-2" />
+        <paw:h1 text="Equipo disponible en ${location.displayName}"  cssClass="publish-hero__title mb-2" />
 
         <c:set var="productCount" value="${fn:length(products)}" />
         <c:choose>
@@ -65,5 +66,6 @@
         </c:otherwise>
     </c:choose>
     </div>
+    </section>
 </body>
 </html>

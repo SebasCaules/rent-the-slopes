@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS products (
     title TEXT NOT NULL,
     description TEXT,
     location TEXT NOT NULL CHECK (location IN ('BARILOCHE','SAN_MARTIN', 'MENDOZA', 'USHUAIA')),
-    condition TEXT CHECK (condition IN ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR')),
+    condition TEXT CHECK (condition IN ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR')),
     size TEXT CHECK (size IS NULL OR size IN (
         'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', -- para CLOTHING
         '36', '36.5', '37', '37.5', '38', '38.5', '39', '39.5',

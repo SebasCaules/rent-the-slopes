@@ -19,7 +19,12 @@ CREATE TABLE IF NOT EXISTS products (
     description TEXT,
     location TEXT NOT NULL CHECK (location IN ('BARILOCHE','SAN_MARTIN', 'MENDOZA', 'USHUAIA')),
     condition TEXT CHECK (condition IN ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR')),
-    size TEXT NOT NULL CHECK (size IN ('XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL')),
+    size TEXT CHECK (size IS NULL OR size IN (
+        'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', -- para CLOTHING
+        '36', '36.5', '37', '37.5', '38', '38.5', '39', '39.5',
+        '40', '40.5', '41', '41.5', '42', '42.5', '43', '43.5',
+        '44', '44.5', '45', '45.5', '46', '46.5', '47', '47.5', '48' -- para FOOTWEAR
+    )),
     brand TEXT,
     gender TEXT NOT NULL CHECK (gender IN ('MEN', 'WOMEN', 'UNISEX')),
     category TEXT NOT NULL CHECK (category IN ('JACKET', 'PANTS', 'BASE_LAYER', 'MID_LAYER', 'SNOWSUIT', 'VEST', 'SKIS', 'SKI_POLES', 'SNOWBOARD', 'SKI_BOOTS', 'SNOWBOARD_BOOTS', 'GLOVES', 'HELMET', 'GOGGLES'))

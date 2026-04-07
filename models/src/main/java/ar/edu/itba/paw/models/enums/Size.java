@@ -2,64 +2,49 @@ package ar.edu.itba.paw.models.enums;
 
 public enum Size {
 
-    // ── Ropa (jacket, gloves, goggles) ──────────────────
-    XXS,
-    XS,
-    S,
-    M,
-    L,
-    XL,
-    XXL,
+    // CLOTHING
+    XXS("XXS"),
+    XS("XS"),
+    S("S"),
+    M("M"),
+    L("L"),
+    XL("XL"),
+    XXL("XXL"),
 
-    /*
-    // ── Pantalones - talle USA (waist) ──────────────────
-    W26,
-    W28,
-    W30,
-    W32,
-    W34,
-    W36,
-    W38,
+    // FOOTWEAR
+    EU_36("36"),
+    EU_36_5("36.5"),
+    EU_37("37"),
+    EU_37_5("37.5"),
+    EU_38("38"),
+    EU_38_5("38.5"),
+    EU_39("39"),
+    EU_39_5("39.5"),
+    EU_40("40"),
+    EU_40_5("40.5"),
+    EU_41("41"),    
+    EU_41_5("41.5"),
+    EU_42("42"),
+    EU_42_5("42.5"),
+    EU_43("43"),
+    EU_43_5("43.5"),
+    EU_44("44"),
+    EU_44_5("44.5"),
+    EU_45("45"),
+    EU_45_5("45.5"),
+    EU_46("46"),
+    EU_46_5("46.5"),
+    EU_47("47"),
+    EU_47_5("47.5"),
+    EU_48("48");  
 
-    // ── Botas - talle EUR ────────────────────────────────
-    EUR_35,
-    EUR_36,
-    EUR_37,
-    EUR_38,
-    EUR_39,
-    EUR_40,
-    EUR_41,
-    EUR_42,
-    EUR_43,
-    EUR_44,
-    EUR_45,
-    EUR_46,
+    private final String displayName;
 
-    // ── Botas - talle USA ────────────────────────────────
-    USA_4,
-    USA_4_5,
-    USA_5,
-    USA_5_5,
-    USA_6,
-    USA_6_5,
-    USA_7,
-    USA_7_5,
-    USA_8,
-    USA_8_5,
-    USA_9,
-    USA_9_5,
-    USA_10,
-    USA_10_5,
-    USA_11,
-    USA_12,
-    USA_13,
+    Size(final String displayName) {
+        this.displayName = displayName;
+    }
 
-    // ── Cascos (helmet) ──────────────────────────────────
-    HELMET_XS,   // ~53-54 cm
-    HELMET_S,    // ~55-56 cm
-    HELMET_M,    // ~57-58 cm
-    HELMET_L,    // ~59-60 cm
-    HELMET_XL,   // ~61-62 cm
-    HELMET_XXL   // ~63-64 cm
-    */
+    public String getDisplayName() {
+        return displayName;
+    }
 }

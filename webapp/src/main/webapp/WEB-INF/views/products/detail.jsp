@@ -27,7 +27,7 @@
 
 <paw:navbar />
 
-<section class="section-secondary">
+<section class="section-secondary" style="padding-top: 1.5rem;">
 
     <div class="container">
     <%-- Link para volver al catálogo --%>
@@ -72,9 +72,11 @@
                 Precio: solo se muestra si hay un precio vigente.
                 price viene del controller, puede ser null si no hay precio cargado.
             --%>
-            <paw:price amount="${price.amount}"
-                currencySymbol="${price.currency.displayName}"
-                cssClass="mb-4" />
+            <div class="text-end mb-4">
+                <paw:price amount="${price.amount}"
+                    currencySymbol="${price.currency.displayName}"
+                    cssClass="price--detail" />
+            </div>
 
             <hr class="product-detail__divider" />
 

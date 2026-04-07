@@ -907,6 +907,14 @@ textarea.form-control {
   color: color-mix(in srgb, var(--prussian-blue) 62%, white);
 }
 
+.price--detail .price__main {
+  font-size: 2rem;
+}
+
+.price--detail .price__period {
+  font-size: 1rem;
+}
+
 
 /* ---------------- PRODUCT ATTRIBUTES ---------------- */
 
@@ -1815,7 +1823,7 @@ textarea.form-control {
     font-weight: 500;
     color: var(--cyan-600);
     text-decoration: underline;
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.75rem;
 }
 
 .product-detail__back:hover {

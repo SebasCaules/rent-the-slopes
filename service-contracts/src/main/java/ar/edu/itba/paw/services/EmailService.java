@@ -12,10 +12,4 @@ public interface EmailService {
                                   String dateFrom, String dateTo, long totalDays,
                                   String pricePerDay, String totalPrice);
 
-    void sendRentDecisionConfirmationToSeller(boolean accepted,
-                                              String sellerEmail,
-                                              String renterName, String renterSurname, String renterEmail,
-                                              String productTitle,
-                                              String dateFrom, String dateTo, long totalDays,
-                                              String pricePerDay, String totalPrice);
 }

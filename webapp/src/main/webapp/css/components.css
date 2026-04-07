@@ -546,6 +546,9 @@ textarea.form-control {
 }
 
 .calendar-picker__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 2rem;
   height: 2rem;
   border: 1px solid color-mix(in srgb, var(--rich-cerulean) 24%, white);
@@ -708,6 +711,43 @@ textarea.form-control {
   .calendar-picker__months {
     grid-template-columns: 1fr;
   }
+}
+
+/* Hidden by default — shown only when inside the single-month modal calendar */
+.calendar-picker__nav--single-next {
+  display: none;
+}
+
+/* Calendar inside reservation modal: single month, popover above the input */
+.calendar-picker--modal .calendar-picker__popover {
+  top: auto;
+  bottom: calc(100% + 0.55rem);
+  min-width: 100%;
+  width: max-content;
+}
+
+.calendar-picker--modal .calendar-picker__months {
+  grid-template-columns: 1fr;
+}
+
+.calendar-picker--modal .calendar-picker__month-panel:last-child {
+  display: none;
+}
+
+.calendar-picker--modal .calendar-picker__nav--single-next {
+  display: inline-flex;
+}
+
+.calendar-picker--modal .calendar-picker__input {
+  min-height: 3.35rem;
+  padding: 0.6rem 2.75rem 0.6rem 0.85rem;
+  font-size: 0.875rem;
+}
+
+/* Center year label between its nav buttons */
+.calendar-picker--modal .calendar-picker__year-row .calendar-picker__year {
+  flex: 1;
+  text-align: center;
 }
 
 
@@ -1425,6 +1465,16 @@ textarea.form-control {
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.95rem 1rem 0.9rem 1rem;
+}
+
+.product-card__body--link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.product-card__body--link:hover {
+  text-decoration: none;
+  color: inherit;
 }
 
 .product-card__title {

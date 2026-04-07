@@ -145,7 +145,8 @@
 </section>
 
 <%-- Modal de reserva --%>
-<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}" />
+<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}"
+           priceAmount="${price.amount}" currencySymbol="${price.currency.displayName}" />
 
 <%-- Modal de resultado del envío --%>
 <div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">

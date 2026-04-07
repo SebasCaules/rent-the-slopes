@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.EmailService;
+import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
@@ -32,6 +33,7 @@ public class RentRequestController {
 
     private final EmailService emailService;
     private final ProductService productService;
+    private final PriceService priceService;
     private final UserService userService;
     private final RentService rentService;
 
@@ -41,10 +43,12 @@ public class RentRequestController {
     @Autowired
     public RentRequestController(final EmailService emailService,
                                  final ProductService productService,
+                                 final PriceService priceService,
                                  final UserService userService,
                                  final RentService rentService) {
         this.emailService = emailService;
         this.productService = productService;
+        this.priceService = priceService;
         this.userService = userService;
         this.rentService = rentService;
     }
@@ -150,7 +154,10 @@ public class RentRequestController {
 
         try {
             productService.findById(Long.parseLong(productId))
-                    .ifPresent(p -> mav.addObject("product", p));
+                    .ifPresent(p -> {
+                        mav.addObject("product", p);
+                        priceService.getCurrentPrice(p.getId()).ifPresent(price -> mav.addObject("cardPrice", price));
+                    });
         } catch (NumberFormatException ignored) {}
 
         return mav;

@@ -77,7 +77,7 @@ public class PublishProductController {
 
     @ModelAttribute("sizes")
     public Map<String, String> sizes() {
-        return toOptions(new Size[]{Size.XXS, Size.XS, Size.S, Size.M, Size.L, Size.XL, Size.XXL});
+        return toOptions(Size.values());
     }
 
     @ModelAttribute("locations")
@@ -187,8 +187,24 @@ public class PublishProductController {
     }
 
     private String formatEnumLabel(final Enum<?> value) {
+        if (value instanceof Category) {
+            return ((Category) value).getDisplayName();
+        }
+
+        if (value instanceof Condition) {
+            return ((Condition) value).getDisplayName();
+        }
+
+        if (value instanceof Gender) {
+            return ((Gender) value).getDisplayName();
+        }
+
         if (value instanceof Location) {
             return ((Location) value).getDisplayName();
+        }
+
+        if (value instanceof Currency) {
+            return ((Currency) value).getSymbol();
         }
 
         final String normalized = value.name().toLowerCase(Locale.ROOT).replace('_', ' ');

@@ -1,17 +1,36 @@
 package ar.edu.itba.paw.models.enums;
 
 public enum Category {
-    JACKET, PANTS, GLOVES, HELMET, GOGGLES, BOOTS;
+    JACKET("Campera", CategoryGroup.CLOTHING),
+    PANTS("Pantalón", CategoryGroup.CLOTHING),
+    BASE_LAYER("Primera Capa", CategoryGroup.CLOTHING),
+    MID_LAYER("Capa Intermedia", CategoryGroup.CLOTHING),
+    SNOWSUIT("Traje de Nieve", CategoryGroup.CLOTHING),
+    VEST("Chaleco", CategoryGroup.CLOTHING),
+
+    SKIS("Esquís", CategoryGroup.EQUIPMENT),
+    SKI_POLES("Bastones de Esquí", CategoryGroup.EQUIPMENT),
+    SNOWBOARD("Snowboard", CategoryGroup.EQUIPMENT),
+    SKI_BOOTS("Botas de Esquí", CategoryGroup.EQUIPMENT),
+    SNOWBOARD_BOOTS("Botas de Snowboard", CategoryGroup.EQUIPMENT),
+
+    GLOVES("Guantes", CategoryGroup.ACCESSORIES),
+    HELMET("Casco", CategoryGroup.ACCESSORIES),
+    GOGGLES("Antiparras", CategoryGroup.ACCESSORIES);
+
+    private final String displayName;
+    private final CategoryGroup group;
+
+    Category(final String displayName, final CategoryGroup group) {
+        this.displayName = displayName;
+        this.group = group;
+    }
 
     public String getDisplayName() {
-        switch (this) {
-            case JACKET: return "Campera";
-            case PANTS: return "Pantalón";
-            case GLOVES: return "Guantes";
-            case HELMET: return "Casco";
-            case GOGGLES: return "Antiparras";
-            case BOOTS: return "Botas";
-            default: throw new IllegalArgumentException("Unknown category: " + this);
-        }
+         return displayName;
+    }
+
+    public CategoryGroup getGroup() {
+        return group;
     }
 }

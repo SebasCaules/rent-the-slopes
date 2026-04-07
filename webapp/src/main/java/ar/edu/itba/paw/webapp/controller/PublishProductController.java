@@ -25,6 +25,8 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -77,7 +79,7 @@ public class PublishProductController {
 
     @ModelAttribute("sizes")
     public Map<String, String> sizes() {
-        return toOptions(new Size[]{Size.XXS, Size.XS, Size.S, Size.M, Size.L, Size.XL, Size.XXL});
+        return toOptions(Size.values());
     }
 
     @ModelAttribute("locations")
@@ -187,15 +189,22 @@ public class PublishProductController {
     }
 
     private String formatEnumLabel(final Enum<?> value) {
-        if (value instanceof Location) {
-            return ((Location) value).getDisplayName();
+        final String displayName = getEnumDisplayName(value);
+        if (displayName != null && !displayName.isEmpty()) {
+            return displayName;
         }
 
-        final String normalized = value.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Arrays.stream(normalized.split(" "))
-                .filter(part -> !part.isEmpty())
-                .map(part -> Character.toUpperCase(part.charAt(0)) + part.substring(1))
-                .collect(Collectors.joining(" "));
+        return value.name();
+    }
+
+    private String getEnumDisplayName(final Enum<?> value) {
+        try {
+            final Method method = value.getClass().getMethod("getDisplayName");
+            final Object result = method.invoke(value);
+            return result instanceof String ? (String) result : null;
+        } catch (final NoSuchMethodException | IllegalAccessException | InvocationTargetException ex) {
+            return null;
+        }
     }
 
     private <E extends Enum<E>> E parseEnum(final String value,
@@ -208,7 +217,7 @@ public class PublishProductController {
         }
 
         try {
-            return Enum.valueOf(enumClass, value.trim().toUpperCase(Locale.ROOT));
+            return Enum.valueOf(enumClass, value.trim());
         } catch (final IllegalArgumentException ex) {
             errors.rejectValue(field, errorCode);
             return null;

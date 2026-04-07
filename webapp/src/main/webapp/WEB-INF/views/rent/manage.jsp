@@ -24,20 +24,10 @@
 
         <!-- LEFT: Product card -->
         <div class="col-12 col-lg-5">
-            <c:if test="${not empty product}">
+            <c:if test="${not empty product and not empty cardPrice}">
                 <paw:product-card
-                        id="${fn:escapeXml(productId)}"
-                        title="${fn:escapeXml(product.title)}"
-                        price="${fn:escapeXml(pricePerDay)}"
-                        location="${fn:escapeXml(product.location.displayName)}"
-                        condition="${fn:escapeXml(product.condition)}"
-                        category="${fn:escapeXml(product.category)}"
-                        brand="${fn:escapeXml(product.brand)}"
-                        size="${fn:escapeXml(product.size)}"
-                        gender="${fn:escapeXml(product.gender)}"
-                        images="${product.images}"
-                        cssClass="h-100 product-card--arrows-visible"
-                        href="${pageContext.request.contextPath}/products/${fn:escapeXml(productId)}"/>
+                        product="${product}"
+                        price="${cardPrice}"/>
             </c:if>
         </div>
 

@@ -73,7 +73,7 @@
                 price viene del controller, puede ser null si no hay precio cargado.
             --%>
             <paw:price amount="${price.amount}"
-                currencySymbol="${price.currency.symbol}"
+                currencySymbol="${price.currency.displayName}"
                 cssClass="mb-4" />
 
             <hr class="product-detail__divider" />

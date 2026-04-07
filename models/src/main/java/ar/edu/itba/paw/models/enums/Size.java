@@ -11,6 +11,7 @@ public enum Size {
     XL,
     XXL,
 
+    /*
     // ── Pantalones - talle USA (waist) ──────────────────
     W26,
     W28,
@@ -60,4 +61,5 @@ public enum Size {
     HELMET_L,    // ~59-60 cm
     HELMET_XL,   // ~61-62 cm
     HELMET_XXL   // ~63-64 cm
+    */
 }

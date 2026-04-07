@@ -1,10 +1,10 @@
 package ar.edu.itba.paw.models.enums;
 
 public enum Currency {
-    USD("$"), ARS("$"), EUR("€");
+    USD("USD $"), ARS("ARS $"), EUR("EUR €");
 
-    private final String symbol;
+    private final String displayName;
 
-    Currency(String symbol) { this.symbol = symbol; }
-    public String getSymbol() { return symbol; }
+    Currency(String displayName) { this.displayName = displayName; }
+    public String getDisplayName() { return displayName; }
 }

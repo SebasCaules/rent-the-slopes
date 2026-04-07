@@ -39,12 +39,12 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getLong("provider_id"),
                     rs.getString("title"),
                     rs.getString("description"),
-                    Location.valueOf(rs.getString("location").toUpperCase(Locale.ROOT)),
+                    Location.valueOf(rs.getString("location")),
                     Condition.valueOf(rs.getString("condition")),
-                    Size.valueOf(rs.getString("size").toUpperCase()),
+                    Size.valueOf(rs.getString("size")),
                     rs.getString("brand"),
-                    Gender.valueOf(rs.getString("gender").toUpperCase()),
-                    Category.valueOf(rs.getString("category").toUpperCase()),
+                    Gender.valueOf(rs.getString("gender")),
+                    Category.valueOf(rs.getString("category")),
                     Collections.emptyList()
             );
 
@@ -70,8 +70,8 @@ public class ProductJdbcDao implements ProductDao {
         values.put("condition", condition.name());
         values.put("size", size.name());
         values.put("brand", brand);
-        values.put("gender", gender.name().toLowerCase());
-        values.put("category", category.name().toLowerCase());
+        values.put("gender", gender.name());
+        values.put("category", category.name());
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
@@ -127,39 +127,53 @@ public class ProductJdbcDao implements ProductDao {
         ));    
     }
 
-    // Trae cada producto con solo su imagen principal (position = 1), si existe.
     @Override
     public List<Product> findByLocation(final Location location) {
-        return jdbcTemplate.query(
+        final Map<Long, List<Image>> imagesMap = new HashMap<>();
+        final List<Product> products = new ArrayList<>();
+        
+        jdbcTemplate.query(
                 "SELECT p.id, p.provider_id, p.title, p.description, p.location, p.condition, p.size, p.brand, p.gender, p.category, " +
                         "i.id AS image_id, i.bytes AS image_bytes, pi.position AS image_position " +
                         "FROM products p " +
-                        "LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.position = 1 " +
+                        "LEFT JOIN product_images pi ON pi.product_id = p.id " +
                         "LEFT JOIN images i ON i.id = pi.image_id " +
-                        "WHERE p.location = ?",
-                (rs, rowNum) -> {
+                        "WHERE p.location = ? " +
+                        "ORDER BY p.id, pi.position",
+                (rs) -> {
+                    final Long productId = rs.getLong("id");
+                    
+                    // Initialize images list and product on first encounter
+                    if (!imagesMap.containsKey(productId)) {
+                        imagesMap.put(productId, new ArrayList<>());
+                        products.add(new Product(
+                                productId,
+                                rs.getLong("provider_id"),
+                                rs.getString("title"),
+                                rs.getString("description"),
+                                Location.valueOf(rs.getString("location")),
+                                Condition.valueOf(rs.getString("condition")),
+                                Size.valueOf(rs.getString("size")),
+                                rs.getString("brand"),
+                                Gender.valueOf(rs.getString("gender")),
+                                Category.valueOf(rs.getString("category")),
+                                imagesMap.get(productId)
+                        ));
+                    }
+                    
+                    // Add image if it exists
                     final Object imageIdObj = rs.getObject("image_id");
-                    final Long imageId = imageIdObj == null ? null : ((Number) imageIdObj).longValue();
-                    final List<Image> images = imageId == null
-                            ? Collections.emptyList()
-                            : Collections.singletonList(new Image(imageId, rs.getBytes("image_bytes"), rs.getInt("image_position")));
-
-                    return new Product(
-                            rs.getLong("id"),
-                            rs.getLong("provider_id"),
-                            rs.getString("title"),
-                            rs.getString("description"),
-                            Location.valueOf(rs.getString("location").toUpperCase(Locale.ROOT)),
-                            Condition.valueOf(rs.getString("condition")),
-                            Size.valueOf(rs.getString("size").toUpperCase()),
-                            rs.getString("brand"),
-                            Gender.valueOf(rs.getString("gender").toUpperCase()),
-                            Category.valueOf(rs.getString("category").toUpperCase()),
-                            images
-                    );
+                    if (imageIdObj != null) {
+                        final Long imageId = ((Number) imageIdObj).longValue();
+                        final byte[] imageBytes = rs.getBytes("image_bytes");
+                        final int position = rs.getInt("image_position");
+                        imagesMap.get(productId).add(new Image(imageId, imageBytes, position));
+                    }
                 },
                 location.name()
         );
+        
+        return products;
     }
 
     @Override
@@ -167,7 +181,7 @@ public class ProductJdbcDao implements ProductDao {
                                                                                    final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
-                                                                                                                                title, description, location.name(), condition.name(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
+                                                                                                                                title, description, location.name(), condition.name(), size.name(), brand, gender.name(), category.name(), id);
         return findById(id);
     }
 }

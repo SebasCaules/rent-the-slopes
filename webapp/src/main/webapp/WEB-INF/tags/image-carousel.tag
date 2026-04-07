@@ -47,7 +47,13 @@
 <c:if test="${not noLightbox}">
     <div id="carousel-lightbox" class="lightbox-overlay" onclick="closeLightbox()">
         <button class="lightbox__close" onclick="closeLightbox()" aria-label="Cerrar">&times;</button>
+        <c:if test="${images.size() > 1}">
+            <button class="lightbox__arrow lightbox__arrow--prev" onclick="event.stopPropagation();lightboxPrev()" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
+        </c:if>
         <img id="carousel-lightbox-img" class="lightbox__img" src="" alt="Imagen ampliada" onclick="event.stopPropagation()" />
+        <c:if test="${images.size() > 1}">
+            <button class="lightbox__arrow lightbox__arrow--next" onclick="event.stopPropagation();lightboxNext()" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
+        </c:if>
     </div>
 </c:if>
 
@@ -81,7 +87,25 @@
         document.body.style.overflow = '';
     }
 
+    function lightboxPrev() {
+        carouselIndex = (carouselIndex - 1 + carouselImages.length) % carouselImages.length;
+        var src = '/images/' + carouselImages[carouselIndex];
+        document.getElementById('carousel-lightbox-img').src = src;
+        document.getElementById('carousel-main-img').src = src;
+    }
+
+    function lightboxNext() {
+        carouselIndex = (carouselIndex + 1) % carouselImages.length;
+        var src = '/images/' + carouselImages[carouselIndex];
+        document.getElementById('carousel-lightbox-img').src = src;
+        document.getElementById('carousel-main-img').src = src;
+    }
+
     document.addEventListener('keydown', function(e) {
+        var lightbox = document.getElementById('carousel-lightbox');
+        if (!lightbox || !lightbox.classList.contains('lightbox-overlay--visible')) return;
         if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') lightboxPrev();
+        else if (e.key === 'ArrowRight') lightboxNext();
     });
 </script>

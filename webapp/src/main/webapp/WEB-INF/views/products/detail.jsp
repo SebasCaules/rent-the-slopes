@@ -27,7 +27,7 @@
 
 <paw:navbar />
 
-<section class="section-secondary">
+<section class="section-secondary" style="padding-top: 1.5rem;">
 
     <div class="container">
     <%-- Link para volver al catálogo --%>
@@ -72,9 +72,11 @@
                 Precio: solo se muestra si hay un precio vigente.
                 price viene del controller, puede ser null si no hay precio cargado.
             --%>
-            <paw:price amount="${price.amount}"
-                currencySymbol="${price.currency.displayName}"
-                cssClass="mb-4" />
+            <div class="text-end mb-4">
+                <paw:price amount="${price.amount}"
+                    currencySymbol="${price.currency.displayName}"
+                    cssClass="price--detail" />
+            </div>
 
             <hr class="product-detail__divider" />
 
@@ -108,7 +110,25 @@
                 blockedRanges="${blockedDatesJson}"
                 cssClass="mb-3" />
 
-            <paw:button text="Reservar ahora"
+            <div id="price-summary" class="d-none rounded-3 p-3 mb-3" style="background:#f0f7ff;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span style="font-size:.875rem;color:#475569;">Precio por día</span>
+                    <span id="summary-per-day" style="font-size:.875rem;font-weight:600;color:#0b132b;"></span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span style="font-size:.875rem;color:#475569;">Total días</span>
+                    <span id="summary-days" style="font-size:.875rem;font-weight:600;color:#0b132b;"></span>
+                </div>
+                <hr style="border-color:#e2e8f0;margin:.5rem 0;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span style="font-size:.875rem;font-weight:600;color:#475569;">
+                        <i class="bi bi-currency-dollar"></i>Total
+                    </span>
+                    <span id="summary-total" class="fw-bold" style="font-size:1.15rem;color:#0891b2;"></span>
+                </div>
+            </div>
+
+            <paw:button text="Solicitar reserva"
                          variant="primary"
                          size="lg"
                          cssClass="w-100 mb-2"
@@ -125,7 +145,8 @@
 </section>
 
 <%-- Modal de reserva --%>
-<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}" />
+<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}"
+           priceAmount="${price.amount}" currencySymbol="${price.currency.displayName}" />
 
 <%-- Modal de resultado del envío --%>
 <div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">
@@ -202,6 +223,46 @@
         });
     </script>
 </c:if>
+
+<script>
+(function () {
+    var pricePerDay    = ${not empty price.amount ? price.amount : 0};
+    var currencySymbol = '<c:out value="${price.currency.displayName}" />';
+
+    var summaryEl  = document.getElementById('price-summary');
+    var perDayEl   = document.getElementById('summary-per-day');
+    var daysEl     = document.getElementById('summary-days');
+    var totalEl    = document.getElementById('summary-total');
+
+    function updatePriceSummary(startDate, endDate) {
+        if (!startDate || !endDate) {
+            summaryEl.classList.add('d-none');
+            return;
+        }
+        var msPerDay  = 1000 * 60 * 60 * 24;
+        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
+        var total     = (pricePerDay * totalDays).toFixed(2);
+
+        perDayEl.textContent = currencySymbol + ' ' + pricePerDay.toFixed(2);
+        daysEl.textContent   = '\u00d7 ' + totalDays;
+        totalEl.textContent  = currencySymbol + ' ' + total;
+        summaryEl.classList.remove('d-none');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var pickerRoot = document.querySelector('[data-calendar-picker]');
+        if (!pickerRoot) return;
+        var instance = pickerRoot._calendarInstance;
+        if (!instance) return;
+
+        var origUpdate = instance.updateFieldValues.bind(instance);
+        instance.updateFieldValues = function () {
+            origUpdate();
+            updatePriceSummary(instance.startDate, instance.endDate);
+        };
+    });
+}());
+</script>
 
 </body>
 </html>

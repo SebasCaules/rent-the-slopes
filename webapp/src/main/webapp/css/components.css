@@ -917,8 +917,8 @@ textarea.form-control {
   min-height: 4rem;
   padding: 0.75rem 0.8rem;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--prussian-blue) 10%, transparent);
-  background-color: color-mix(in srgb, var(--alice-blue) 70%, white);
+  border: 1px solid color-mix(in srgb, var(--rich-cerulean) 32%, transparent);
+  background-color: color-mix(in srgb, var(--rich-cerulean) 13%, white);
 }
 
 .product-attribute__icon {
@@ -928,7 +928,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--rich-cerulean) 14%, white);
+  background-color: color-mix(in srgb, var(--rich-cerulean) 26%, white);
   color: var(--rich-cerulean);
   font-size: 0.72rem;
   font-weight: 700;
@@ -951,11 +951,65 @@ textarea.form-control {
   font-size: 0.72rem;
   font-weight: 500;
   line-height: 1.2;
-  color: color-mix(in srgb, var(--prussian-blue) 48%, white);
+  color: color-mix(in srgb, var(--rich-cerulean) 55%, var(--prussian-blue));
 }
 
 .product-attribute__value {
   font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--prussian-blue);
+}
+
+/* ---------------- PRODUCT ATTRIBUTE TOTAL ---------------- */
+
+.product-attribute-total {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 4rem;
+  padding: 0.75rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--rich-cerulean) 32%, transparent);
+  background-color: color-mix(in srgb, var(--rich-cerulean) 13%, white);
+}
+
+.product-attribute-total__body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  text-align: right;
+  padding-right: 0.5rem;
+  margin-right: 0.25rem;
+}
+
+.product-attribute-total__label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--rich-cerulean) 55%, var(--prussian-blue));
+}
+
+.product-attribute-total__breakdown {
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--rich-cerulean) 80%, var(--prussian-blue));
+}
+
+.product-attribute-total__divider {
+  width: 100%;
+  align-self: stretch;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--rich-cerulean) 30%, transparent);
+  margin: 0.2rem 0;
+}
+
+.product-attribute-total__value {
+  font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.25;
   color: var(--prussian-blue);

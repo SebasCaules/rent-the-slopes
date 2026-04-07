@@ -41,7 +41,7 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getString("description"),
                     Location.valueOf(rs.getString("location")),
                     Condition.valueOf(rs.getString("condition")),
-                    Size.valueOf(rs.getString("size").toUpperCase()),
+                    Size.valueOf(rs.getString("size")),
                     rs.getString("brand"),
                     Gender.valueOf(rs.getString("gender")),
                     Category.valueOf(rs.getString("category")),
@@ -151,12 +151,12 @@ public class ProductJdbcDao implements ProductDao {
                                 rs.getLong("provider_id"),
                                 rs.getString("title"),
                                 rs.getString("description"),
-                                Location.valueOf(rs.getString("location").toUpperCase(Locale.ROOT)),
+                                Location.valueOf(rs.getString("location")),
                                 Condition.valueOf(rs.getString("condition")),
-                                Size.valueOf(rs.getString("size").toUpperCase()),
+                                Size.valueOf(rs.getString("size")),
                                 rs.getString("brand"),
                                 Gender.valueOf(rs.getString("gender")),
-                                Category.valueOf(rs.getString("category").toUpperCase()),
+                                Category.valueOf(rs.getString("category")),
                                 imagesMap.get(productId)
                         ));
                     }

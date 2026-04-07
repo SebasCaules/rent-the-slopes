@@ -217,7 +217,7 @@ public class PublishProductController {
         }
 
         try {
-            return Enum.valueOf(enumClass, value.trim().toUpperCase(Locale.ROOT));
+            return Enum.valueOf(enumClass, value.trim());
         } catch (final IllegalArgumentException ex) {
             errors.rejectValue(field, errorCode);
             return null;

@@ -11,8 +11,9 @@ public enum Category {
     SKIS("Esquís", CategoryGroup.EQUIPMENT),
     SKI_POLES("Bastones de Esquí", CategoryGroup.EQUIPMENT),
     SNOWBOARD("Snowboard", CategoryGroup.EQUIPMENT),
-    SKI_BOOTS("Botas de Esquí", CategoryGroup.EQUIPMENT),
-    SNOWBOARD_BOOTS("Botas de Snowboard", CategoryGroup.EQUIPMENT),
+
+    SKI_BOOTS("Botas de Esquí", CategoryGroup.FOOTWEAR),
+    SNOWBOARD_BOOTS("Botas de Snowboard", CategoryGroup.FOOTWEAR),
 
     GLOVES("Guantes", CategoryGroup.ACCESSORIES),
     HELMET("Casco", CategoryGroup.ACCESSORIES),

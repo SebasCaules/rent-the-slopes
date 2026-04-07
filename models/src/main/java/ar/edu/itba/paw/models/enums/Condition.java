@@ -4,8 +4,7 @@ public enum Condition {
      NEW("Nuevo"),
     LIKE_NEW("Como nuevo"),
     GOOD("Bueno"),
-    FAIR("Regular"),
-    POOR("Malo");
+    FAIR("Regular");
 
     private final String displayName;
 

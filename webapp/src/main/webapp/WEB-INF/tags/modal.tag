@@ -69,7 +69,7 @@
                     <button type="submit"
                             id="rent-confirm-btn"
                             class="btn btn-custom btn-primary-custom btn-md-custom">
-                        Confirmar reserva
+                        Confirmar solicitud
                     </button>
                 </div>
 

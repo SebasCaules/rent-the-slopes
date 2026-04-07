@@ -126,7 +126,7 @@
                 </div>
             </div>
 
-            <paw:button text="Reservar ahora"
+            <paw:button text="Solicitar reserva"
                          variant="primary"
                          size="lg"
                          cssClass="w-100 mb-2"

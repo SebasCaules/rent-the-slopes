@@ -3,48 +3,54 @@ package ar.edu.itba.paw.models.enums;
 public enum Size {
 
     // CLOTHING
-    XXS("XXS"),
-    XS("XS"),
-    S("S"),
-    M("M"),
-    L("L"),
-    XL("XL"),
-    XXL("XXL"),
+    XXS("XXS", CategoryGroup.CLOTHING),
+    XS("XS", CategoryGroup.CLOTHING),
+    S("S", CategoryGroup.CLOTHING),
+    M("M", CategoryGroup.CLOTHING),
+    L("L", CategoryGroup.CLOTHING),
+    XL("XL", CategoryGroup.CLOTHING),
+    XXL("XXL", CategoryGroup.CLOTHING),
 
     // FOOTWEAR
-    EU_36("36"),
-    EU_36_5("36.5"),
-    EU_37("37"),
-    EU_37_5("37.5"),
-    EU_38("38"),
-    EU_38_5("38.5"),
-    EU_39("39"),
-    EU_39_5("39.5"),
-    EU_40("40"),
-    EU_40_5("40.5"),
-    EU_41("41"),    
-    EU_41_5("41.5"),
-    EU_42("42"),
-    EU_42_5("42.5"),
-    EU_43("43"),
-    EU_43_5("43.5"),
-    EU_44("44"),
-    EU_44_5("44.5"),
-    EU_45("45"),
-    EU_45_5("45.5"),
-    EU_46("46"),
-    EU_46_5("46.5"),
-    EU_47("47"),
-    EU_47_5("47.5"),
-    EU_48("48");  
+    EU_36("36", CategoryGroup.FOOTWEAR),
+    EU_36_5("36.5", CategoryGroup.FOOTWEAR),
+    EU_37("37", CategoryGroup.FOOTWEAR),
+    EU_37_5("37.5", CategoryGroup.FOOTWEAR),
+    EU_38("38", CategoryGroup.FOOTWEAR),
+    EU_38_5("38.5", CategoryGroup.FOOTWEAR),
+    EU_39("39", CategoryGroup.FOOTWEAR),
+    EU_39_5("39.5", CategoryGroup.FOOTWEAR),
+    EU_40("40", CategoryGroup.FOOTWEAR),
+    EU_40_5("40.5", CategoryGroup.FOOTWEAR),
+    EU_41("41", CategoryGroup.FOOTWEAR),    
+    EU_41_5("41.5", CategoryGroup.FOOTWEAR),
+    EU_42("42", CategoryGroup.FOOTWEAR),
+    EU_42_5("42.5", CategoryGroup.FOOTWEAR),
+    EU_43("43", CategoryGroup.FOOTWEAR),
+    EU_43_5("43.5", CategoryGroup.FOOTWEAR),
+    EU_44("44", CategoryGroup.FOOTWEAR),
+    EU_44_5("44.5", CategoryGroup.FOOTWEAR),
+    EU_45("45", CategoryGroup.FOOTWEAR),
+    EU_45_5("45.5", CategoryGroup.FOOTWEAR),
+    EU_46("46", CategoryGroup.FOOTWEAR),
+    EU_46_5("46.5", CategoryGroup.FOOTWEAR),
+    EU_47("47", CategoryGroup.FOOTWEAR),
+    EU_47_5("47.5", CategoryGroup.FOOTWEAR),
+    EU_48("48", CategoryGroup.FOOTWEAR);  
 
     private final String displayName;
+    private final CategoryGroup group;
 
-    Size(final String displayName) {
+    Size(final String displayName, final CategoryGroup group) {
         this.displayName = displayName;
+        this.group = group;
     }
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public CategoryGroup getGroup() {
+        return group;
     }
 }

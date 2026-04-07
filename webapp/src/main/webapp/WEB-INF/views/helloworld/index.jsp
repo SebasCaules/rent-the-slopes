@@ -171,6 +171,7 @@
             </div>
 
                     <!-- Products Grid -->
+                     <!--
                     <div class="col-12 col-lg-9">
                         <div class="row g-4">
                             <div class="col-12 col-md-6 col-xl-4">
@@ -215,6 +216,7 @@
                     </div>
                 </div>
             </div>
+        -->
 
     <!-- ========== SECTION 6: MAILING SYSTEM ========== -->
     <div class="bg-white p-5 rounded-3 mb-5 demo-card">

@@ -4,109 +4,73 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
-<%@ attribute name="id" required="true" type="java.lang.String" %>
-<%@ attribute name="title" required="true" type="java.lang.String" %>
+<%@ attribute name="product" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
-<%@ attribute name="location" required="true" type="java.lang.String" %>
-<%@ attribute name="condition" required="true" type="java.lang.String" %>
-<%@ attribute name="category" required="true" type="java.lang.String" %>
-<%@ attribute name="brand" required="true" type="java.lang.String" %>
-<%@ attribute name="size" required="true" type="java.lang.String" %>
-<%@ attribute name="gender" required="true" type="java.lang.String" %>
-<%@ attribute name="imageId" required="false" type="java.lang.String" %>
-<%@ attribute name="images" required="false" type="java.util.List" %>
-<%@ attribute name="href" required="false" type="java.lang.String" %>
-<%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 
-<c:set var="resolvedHref" value="${empty href ? '/product/'.concat(id) : href}" />
-<c:set var="conditionKey" value="${fn:toLowerCase(condition)}" />
-<c:set var="conditionCode" value="${fn:toUpperCase(fn:replace(condition, ' ', '_'))}" />
-<c:set var="conditionLabel" value="${condition}" />
+<c:set var="resolvedId" value="${product.id}" />
+<c:set var="resolvedTitle" value="${product.title}" />
+<c:set var="resolvedLocation" value="${product.location.displayName}" />
+<c:set var="resolvedCondition" value="${product.condition.displayName}" />
+<c:set var="resolvedConditionCode" value="${product.condition.name()}" />
+<c:set var="resolvedCategory" value="${product.category.displayName}" />
+<c:set var="resolvedBrand" value="${product.brand}" />
+<c:set var="resolvedSize" value="${product.size}" />
+<c:set var="resolvedGender" value="${product.gender.displayName}" />
+<c:set var="resolvedImages" value="${product.images}" />
+<c:set var="resolvedHref" value="/products/${resolvedId}" />
 
-<c:choose>
-    <c:when test="${conditionCode == 'NEW'}">
-        <c:set var="conditionLabel" value="Nuevo" />
-    </c:when>
-    <c:when test="${conditionCode == 'LIKE_NEW'}">
-        <c:set var="conditionLabel" value="Como nuevo" />
-    </c:when>
-    <c:when test="${conditionCode == 'GOOD'}">
-        <c:set var="conditionLabel" value="Buen estado" />
-    </c:when>
-    <c:when test="${conditionCode == 'FAIR'}">
-        <c:set var="conditionLabel" value="Usado" />
-    </c:when>
-    <c:when test="${conditionCode == 'POOR'}">
-        <c:set var="conditionLabel" value="Muy usado" />
-    </c:when>
-</c:choose>
+<c:set var="hasMultiple" value="${not empty resolvedImages and fn:length(resolvedImages) gt 1}" />
 
-<c:set var="cardClass" value="product-card" />
-<c:if test="${not empty cssClass}">
-    <c:set var="cardClass" value="${cardClass} ${cssClass}" />
-</c:if>
-
-<c:set var="hasMultiple" value="${not empty images and fn:length(images) gt 1}" />
-
-<a class="${cardClass}" href="${resolvedHref}">
-    <div class="product-card__image-wrapper" data-pc-id="${id}">
+<a class="product-card" href="${resolvedHref}">
+    <div class="product-card__image-wrapper" data-pc-id="${resolvedId}">
 
         <c:choose>
-            <c:when test="${not empty images}">
-                <c:forEach var="img" items="${images}" varStatus="loop">
+            <c:when test="${not empty resolvedImages}">
+                <c:forEach var="img" items="${resolvedImages}" varStatus="loop">
                     <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
                          src="${pageContext.request.contextPath}/images/${img.id}"
-                         alt="Imagen del producto: ${fn:escapeXml(title)}" />
+                         alt="Imagen del producto: ${fn:escapeXml(resolvedTitle)}" />
                 </c:forEach>
             </c:when>
             <c:otherwise>
-                <c:choose>
-                    <c:when test="${not empty imageId}">
-                        <img class="product-card__image product-card__image--active"
-                             src="${pageContext.request.contextPath}/images/${imageId}"
-                             alt="Imagen del producto: ${fn:escapeXml(title)}" />
-                    </c:when>
-                    <c:otherwise>
-                        <img class="product-card__image product-card__image--active"
-                             src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg"
-                             alt="Imagen del producto: ${fn:escapeXml(title)}" />
-                    </c:otherwise>
-                </c:choose>
+                <img class="product-card__image product-card__image--active"
+                     src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg"
+                     alt="Imagen del producto: ${fn:escapeXml(resolvedTitle)}" />
             </c:otherwise>
         </c:choose>
 
         <c:if test="${hasMultiple}">
             <button class="product-card__arrow product-card__arrow--prev"
                     type="button"
-                    onclick="pcNav(event,'${id}',-1)"
+                    onclick="pcNav(event,'${resolvedId}',-1)"
                     aria-label="Foto anterior">
                 <i class="bi bi-chevron-left"></i>
             </button>
             <button class="product-card__arrow product-card__arrow--next"
                     type="button"
-                    onclick="pcNav(event,'${id}',1)"
+                    onclick="pcNav(event,'${resolvedId}',1)"
                     aria-label="Foto siguiente">
                 <i class="bi bi-chevron-right"></i>
             </button>
         </c:if>
 
-        <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(conditionKey, '_', '-'), ' ', '-')}">
-            <c:out value="${conditionLabel}" />
+        <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(fn:toLowerCase(resolvedConditionCode), '_', '-'), ' ', '-')}">
+            <c:out value="${resolvedCondition}" />
         </span>
     </div>
 
     <div class="product-card__body">
         <h3 class="product-card__title">
-            <c:out value="${title}" />
+            <c:out value="${resolvedTitle}" />
         </h3>
 
         <p class="product-card__subtitle">
-            <c:out value="${category}" /> <span aria-hidden="true">&bull;</span> <c:out value="${brand}" />
+            <c:out value="${resolvedCategory}" /> <span aria-hidden="true">&bull;</span> <c:out value="${resolvedBrand}" />
         </p>
 
         <div class="product-card__badges">
-            <paw:product-badge text="${size}" />
-            <paw:product-badge text="${gender}" />
+            <paw:product-badge text="${resolvedSize}" />
+            <paw:product-badge text="${resolvedGender}" />
         </div>
 
         <div class="product-card__footer">
@@ -117,10 +81,10 @@
                         <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
                     </svg>
                 </span>
-                <c:out value="${location}" />
+                <c:out value="${resolvedLocation}" />
             </span>
 
-            <paw:price amount="${price}" />
+            <paw:price amount="${price.amount}" />
         </div>
     </div>
 </a>

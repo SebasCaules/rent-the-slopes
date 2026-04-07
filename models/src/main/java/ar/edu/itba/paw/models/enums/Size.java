@@ -53,4 +53,8 @@ public enum Size {
     public CategoryGroup getGroup() {
         return group;
     }
+
+    public boolean isValidFor(Category category) {
+        return category.getCategoryGroup() == this.group;
+    }
 }

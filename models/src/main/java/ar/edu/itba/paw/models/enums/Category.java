@@ -31,7 +31,7 @@ public enum Category {
          return displayName;
     }
 
-    public CategoryGroup getGroup() {
+    public CategoryGroup getCategoryGroup() {
         return group;
     }
 }

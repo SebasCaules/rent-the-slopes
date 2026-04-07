@@ -50,7 +50,7 @@ public enum Size {
         return displayName;
     }
 
-    public CategoryGroup getGroup() {
+    public CategoryGroup getCategoryGroup() {
         return group;
     }
 

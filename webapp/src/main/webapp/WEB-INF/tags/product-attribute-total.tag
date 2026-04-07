@@ -15,14 +15,14 @@
 </c:if>
 
 <div class="${containerClass}">
-    <div class="product-attribute-total__icon" aria-hidden="true">
+    <span class="product-attribute__icon" aria-hidden="true">
         <c:choose>
             <c:when test="${not empty iconClass}">
                 <i class="bi ${iconClass}"></i>
             </c:when>
             <c:otherwise>$</c:otherwise>
         </c:choose>
-    </div>
+    </span>
     <div class="product-attribute-total__body">
         <div class="product-attribute-total__label">
             <c:out value="${label}"/>

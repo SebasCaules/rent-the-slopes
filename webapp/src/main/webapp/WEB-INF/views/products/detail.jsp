@@ -19,7 +19,7 @@
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
 <%-- El título de la pestaña del browser muestra el nombre del producto --%>
-    <title>${product.title} - SkiRent</title>
+    <title><c:out value="${product.title}" /> - SkiRent</title>
 </head>
 
 <body class="page-bg">

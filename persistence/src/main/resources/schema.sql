@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS products (
     condition TEXT CHECK (condition IN ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR')),
     size TEXT NOT NULL CHECK (size IN ('XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL')),
     brand TEXT,
-    gender TEXT NOT NULL CHECK (gender IN ('men', 'women', 'unisex')),
+    gender TEXT NOT NULL CHECK (gender IN ('MEN', 'WOMEN', 'UNISEX')),
     category TEXT NOT NULL CHECK (category IN ('jacket', 'pants', 'gloves', 'helmet', 'goggles', 'boots'))
 );
 

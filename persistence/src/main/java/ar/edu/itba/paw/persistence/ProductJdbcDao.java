@@ -43,7 +43,7 @@ public class ProductJdbcDao implements ProductDao {
                     Condition.valueOf(rs.getString("condition")),
                     Size.valueOf(rs.getString("size").toUpperCase()),
                     rs.getString("brand"),
-                    Gender.valueOf(rs.getString("gender").toUpperCase()),
+                    Gender.valueOf(rs.getString("gender")),
                     Category.valueOf(rs.getString("category").toUpperCase()),
                     Collections.emptyList()
             );
@@ -70,7 +70,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("condition", condition.name());
         values.put("size", size.name());
         values.put("brand", brand);
-        values.put("gender", gender.name().toLowerCase());
+        values.put("gender", gender.name());
         values.put("category", category.name().toLowerCase());
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
@@ -153,7 +153,7 @@ public class ProductJdbcDao implements ProductDao {
                             Condition.valueOf(rs.getString("condition")),
                             Size.valueOf(rs.getString("size").toUpperCase()),
                             rs.getString("brand"),
-                            Gender.valueOf(rs.getString("gender").toUpperCase()),
+                            Gender.valueOf(rs.getString("gender")),
                             Category.valueOf(rs.getString("category").toUpperCase()),
                             images
                     );
@@ -167,7 +167,7 @@ public class ProductJdbcDao implements ProductDao {
                                                                                    final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
-                                                                                                                                title, description, location.name(), condition.name(), size.name(), brand, gender.name().toLowerCase(), category.name().toLowerCase(), id);
+                                                                                                                                title, description, location.name(), condition.name(), size.name(), brand, gender.name(), category.name().toLowerCase(), id);
         return findById(id);
     }
 }

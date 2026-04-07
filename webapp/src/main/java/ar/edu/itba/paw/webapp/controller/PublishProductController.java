@@ -25,6 +25,8 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -187,31 +189,22 @@ public class PublishProductController {
     }
 
     private String formatEnumLabel(final Enum<?> value) {
-        if (value instanceof Category) {
-            return ((Category) value).getDisplayName();
+        final String displayName = getEnumDisplayName(value);
+        if (displayName != null && !displayName.isEmpty()) {
+            return displayName;
         }
 
-        if (value instanceof Condition) {
-            return ((Condition) value).getDisplayName();
-        }
+        return value.name();
+    }
 
-        if (value instanceof Gender) {
-            return ((Gender) value).getDisplayName();
+    private String getEnumDisplayName(final Enum<?> value) {
+        try {
+            final Method method = value.getClass().getMethod("getDisplayName");
+            final Object result = method.invoke(value);
+            return result instanceof String ? (String) result : null;
+        } catch (final NoSuchMethodException | IllegalAccessException | InvocationTargetException ex) {
+            return null;
         }
-
-        if (value instanceof Location) {
-            return ((Location) value).getDisplayName();
-        }
-
-        if (value instanceof Currency) {
-            return ((Currency) value).getSymbol();
-        }
-
-        final String normalized = value.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Arrays.stream(normalized.split(" "))
-                .filter(part -> !part.isEmpty())
-                .map(part -> Character.toUpperCase(part.charAt(0)) + part.substring(1))
-                .collect(Collectors.joining(" "));
     }
 
     private <E extends Enum<E>> E parseEnum(final String value,

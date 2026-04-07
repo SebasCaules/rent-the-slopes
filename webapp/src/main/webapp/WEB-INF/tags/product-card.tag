@@ -84,7 +84,7 @@
                 <c:out value="${resolvedLocation}" />
             </span>
 
-            <paw:price amount="${price.amount}" />
+            <paw:price amount="${price.amount}" currencySymbol="${price.currency.symbol}" />
         </div>
     </div>
 </a>

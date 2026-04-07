@@ -81,7 +81,7 @@
                         <paw:text-input path="brand" id="brand" label="Marca" placeholder="Ej.: Rossignol" />
                         <paw:dropdown path="size" id="size" label="Talla" options="${sizes}" placeholder="Seleccionar..." />
                         <paw:dropdown path="gender" id="gender" label="Género" options="${genders}" placeholder="Seleccionar..." />
-                        <paw:dropdown path="condition" id="condition" label="Condición" options="${conditions}" placeholder="Seleccionar..." cssClass="publish-grid__item publish-grid__item--narrow" />
+                        <paw:dropdown path="condition" id="condition" label="Condición" options="${conditions}" placeholder="Seleccionar..." />
                     </div>
                 </paw:form-section>
 

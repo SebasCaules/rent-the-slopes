@@ -10,6 +10,7 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.ProductDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import ar.edu.itba.paw.models.exception.InvalidProductException;
 
 import java.util.List;
 import java.util.Optional;
@@ -48,23 +49,25 @@ public class ProductServiceImpl implements ProductService {
         return productDao.findByLocation(location);
     }
 
+
+    
     private void validateSizeForCategory(final Size size, final Category category) {
         final CategoryGroup group = category.getCategoryGroup();
 
         if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
             if (size != null) {
-                throw new IllegalArgumentException("This category must not have a size");
+                throw new InvalidProductException("This category must not have a size");
             }
             return;
         }
 
         if (group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR) {
             if (size == null) {
-                throw new IllegalArgumentException("This category requires a size");
+                throw new InvalidProductException("This category requires a size");
             }
 
             if (!size.isValidFor(category)) {
-                throw new IllegalArgumentException("Invalid size for category");
+                throw new InvalidProductException("Invalid size for category");
             }
         }
     }

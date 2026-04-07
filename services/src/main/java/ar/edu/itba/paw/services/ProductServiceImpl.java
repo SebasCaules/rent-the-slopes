@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.CategoryGroup;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
@@ -24,6 +25,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description, final Location location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category, final List<byte[]> imagesList) {
+        validateSizeForCategory(size, category);
         return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, imagesList);
     }
 
@@ -37,12 +39,34 @@ public class ProductServiceImpl implements ProductService {
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
                                            final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
+        validateSizeForCategory(size, category);
         return productDao.updateProduct(id,title, description, location, condition, size, brand, gender, category);
     }
 
     @Override
     public List<Product> findByLocation(final Location location) {
         return productDao.findByLocation(location);
+    }
+
+    private void validateSizeForCategory(final Size size, final Category category) {
+        final CategoryGroup group = category.getCategoryGroup();
+
+        if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
+            if (size != null) {
+                throw new IllegalArgumentException("This category must not have a size");
+            }
+            return;
+        }
+
+        if (group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR) {
+            if (size == null) {
+                throw new IllegalArgumentException("This category requires a size");
+            }
+
+            if (!size.isValidFor(category)) {
+                throw new IllegalArgumentException("Invalid size for category");
+            }
+        }
     }
 
 }

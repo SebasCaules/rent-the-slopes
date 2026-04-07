@@ -149,7 +149,13 @@
                                 </div>
                                 <div>
                                     <p class="fw-semibold mb-1" style="color:#0e7490;font-size:.95rem;">Aceptaste esta reserva</p>
-                                    <p class="mb-0" style="color:#475569;font-size:.8rem;">El arrendatario fue notificado. Ahora contactate con él a <a href="mailto:${fn:escapeXml(renterEmail)}" style="color:#0891b2;font-weight:600;">${fn:escapeXml(renterEmail)}</a> para coordinar la entrega del equipo.</p>
+                                    <p class="mb-2" style="color:#475569;font-size:.8rem;">El arrendatario fue notificado. Contactate para coordinar la entrega:</p>
+                                    <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2" style="background:#e0f2fe;border:1px solid #bae6fd;width:fit-content;max-width:100%;">
+                                        <a href="mailto:${fn:escapeXml(renterEmail)}" style="color:#0891b2;font-weight:600;font-size:.85rem;text-decoration:none;word-break:break-all;">${fn:escapeXml(renterEmail)}</a>
+                                        <button type="button" class="btn-copy-email" data-email="${fn:escapeXml(renterEmail)}" style="border:none;background:none;padding:0;cursor:pointer;color:#64748b;flex-shrink:0;line-height:1;" title="Copiar email">
+                                            <i class="bi bi-clipboard" style="font-size:.9rem;"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -225,7 +231,7 @@
                 <h5 class="fw-bold mb-0" id="rent-result-modal-label" style="font-size:1.2rem;color:#0b132b;"></h5>
             </div>
             <div class="px-4 pt-3 pb-2 text-center">
-                <p id="rent-result-modal-body" style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;"></p>
+                <div id="rent-result-modal-body" style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;"></div>
             </div>
             <div class="d-flex justify-content-center px-4 pb-4 pt-2">
                 <button type="button" class="btn btn-custom btn-primary-custom btn-md-custom" data-bs-dismiss="modal">Entendido</button>
@@ -307,6 +313,24 @@
         confirmSubmitBtn.classList.add("btn-primary-custom");
     });
 
+    // --- Copy-to-clipboard helper ---
+    function copyEmail(btn, email) {
+        navigator.clipboard.writeText(email).then(function () {
+            var icon = btn.querySelector("i");
+            icon.className = "bi bi-check2";
+            icon.style.color = "#16a34a";
+            setTimeout(function () {
+                icon.className = "bi bi-clipboard";
+                icon.style.color = "";
+            }, 1500);
+        });
+    }
+
+    document.addEventListener("click", function (e) {
+        var btn = e.target.closest(".btn-copy-email");
+        if (btn) copyEmail(btn, btn.dataset.email);
+    });
+
     // --- Result modal (post-action) ---
     var responded = "${fn:escapeXml(param.responded)}";
     if (responded === "accepted" || responded === "rejected") {
@@ -319,15 +343,21 @@
         var renterEmail      = "${fn:escapeXml(renterEmail)}";
 
         if (responded === "accepted") {
-            resultTitle.textContent      = "\u00a1Reserva aceptada!";
-            resultBody.innerHTML         = "El arrendatario <strong>" + renterName + "</strong> fue notificado por email. "
-                                         + "Contactate con \u00e9l a <a href=\"mailto:" + renterEmail + "\" style=\"color:#0891b2;font-weight:600;\">" + renterEmail + "</a> para coordinar la entrega del equipo.";
+            resultTitle.textContent       = "\u00a1Reserva aceptada!";
+            resultBody.innerHTML          =
+                "<p style=\"margin:0 0 10px;\">El arrendatario <strong>" + renterName + "</strong> fue notificado. Contactate para coordinar la entrega:</p>"
+                + "<div class=\"d-flex align-items-center gap-2 rounded-3 px-3 py-2 mx-auto\" style=\"background:#e0f2fe;border:1px solid #bae6fd;width:fit-content;max-width:100%;\">"
+                +   "<a href=\"mailto:" + renterEmail + "\" style=\"color:#0891b2;font-weight:600;font-size:.9rem;text-decoration:none;word-break:break-all;\">" + renterEmail + "</a>"
+                +   "<button type=\"button\" class=\"btn-copy-email\" data-email=\"" + renterEmail + "\" style=\"border:none;background:none;padding:0;cursor:pointer;color:#64748b;flex-shrink:0;line-height:1;\" title=\"Copiar email\">"
+                +     "<i class=\"bi bi-clipboard\" style=\"font-size:.9rem;\"></i>"
+                +   "</button>"
+                + "</div>";
             resultIconBg.style.background = "#dcfce7";
             resultIcon.className          = "bi bi-check-circle-fill";
             resultIcon.style.color        = "#16a34a";
         } else {
-            resultTitle.textContent      = "Solicitud rechazada";
-            resultBody.textContent       = "Rechazaste la solicitud de " + renterName + ". El arrendatario fue notificado por email y puede buscar otras opciones en la plataforma.";
+            resultTitle.textContent       = "Solicitud rechazada";
+            resultBody.innerHTML          = "<p style=\"margin:0;\">Rechazaste la solicitud de <strong>" + renterName + "</strong>. El arrendatario fue notificado por email y puede buscar otras opciones en la plataforma.</p>";
             resultIconBg.style.background = "#fee2e2";
             resultIcon.className          = "bi bi-x-circle-fill";
             resultIcon.style.color        = "#dc2626";

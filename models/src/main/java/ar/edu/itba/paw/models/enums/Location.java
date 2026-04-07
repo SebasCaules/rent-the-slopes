@@ -1,15 +1,17 @@
 package ar.edu.itba.paw.models.enums;
 
 public enum Location {
-    BARILOCHE("bariloche"),
-    SAN_MARTIN("san-martin"),
-    MENDOZA("mendoza"),
-    USHUAIA("ushuaia");
+     BARILOCHE("bariloche", "Bariloche"),
+    SAN_MARTIN("san-martin", "San Martín de los Andes"),
+    MENDOZA("mendoza", "Mendoza"),
+    USHUAIA("ushuaia", "Ushuaia");
 
     private final String slug;
+    private final String displayName;
 
-    Location(String slug) {
+    Location(final String slug, final String displayName) {
         this.slug = slug;
+        this.displayName = displayName;
     }
 
     public String getSlug() {
@@ -26,12 +28,6 @@ public enum Location {
     }
 
     public String getDisplayName() {
-        switch (this) {
-            case BARILOCHE: return "Bariloche";
-            case SAN_MARTIN: return "San Martín de los Andes";
-            case MENDOZA: return "Mendoza";
-            case USHUAIA: return "Ushuaia";
-            default: throw new IllegalArgumentException("Unknown location: " + this);
-        }
+        return displayName;
     }
 }

@@ -210,12 +210,12 @@ public class PublishProductController {
             modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
             modelAndView.addObject("successRedirectUrl", "/");
             return modelAndView;
-        } catch (final EmailAlreadyUsedException ex) {
-            errors.rejectValue(
-                    "publisherEmail",
-                    "validation.publishProductForm.publisherEmail.alreadyUsed"
-            );
-            return new ModelAndView("publish/index");
+//        } catch (final EmailAlreadyUsedException ex) {
+//            errors.rejectValue(
+//                    "publisherEmail",
+//                    "validation.publishProductForm.publisherEmail.alreadyUsed"
+//            );
+//            return new ModelAndView("publish/index");
         } catch (final DataAccessException | IllegalArgumentException ex) {
             final ModelAndView modelAndView = new ModelAndView("publish/index");
             modelAndView.addObject("formError", "No se pudo publicar el producto. Verificá que la base esté actualizada y que los datos sean válidos.");

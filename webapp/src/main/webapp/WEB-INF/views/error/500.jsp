@@ -23,7 +23,7 @@
     <paw:h1 text="500" cssClass="mb-2 text-danger display-1 fw-bold" />
     <paw:h2 text="Avalancha en el servidor" cssClass="mb-3 fw-bold" />
     <paw:p text="Tuvimos un contratiempo técnico en la montaña. Volvé a intentarlo en un rato." cssClass="mb-4 text-muted fs-5" />
-    <paw:button text="Volver al refugio" variant="primary" size="lg" href="${homeUrl}" cssClass="px-4 py-2 fw-semibold rounded-pill" />
+    <paw:button text="Volver al refugio" variant="primary" size="lg" href="${homeUrl}"  />
 </div>
 </body>
 </html>

@@ -43,7 +43,7 @@ public class PublishProductForm {
     @NotBlank
     private String currency = "";
 
-    @NotNull(message = "{validation.publishProductForm.location.invalid}")
+    @NotNull
     private Location location;
 
     @NotBlank

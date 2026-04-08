@@ -9,9 +9,17 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 @Service
 public class EmailServiceImpl implements EmailService {
+
+  private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter
+      .ofPattern("dd/MM/uuuu")
+      .withResolverStyle(ResolverStyle.STRICT);
 
     private static final String INCLUSIVE_SELLER = "el/la vendedor/a";
     private static final String INCLUSIVE_INTERESTED = "el/la interesado/a";
@@ -265,6 +273,8 @@ public class EmailServiceImpl implements EmailService {
         final String cleanProductTitle = requireText(productTitle, "productTitle");
         final String cleanDateFrom = requireText(dateFrom, "dateFrom");
         final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
         final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
         final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
         final String cleanManageUrl = requireText(manageUrl, "manageUrl");
@@ -298,6 +308,8 @@ public class EmailServiceImpl implements EmailService {
         final String cleanProductTitle = requireText(productTitle, "productTitle");
         final String cleanDateFrom = requireText(dateFrom, "dateFrom");
         final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
         final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
         final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
 
@@ -356,6 +368,14 @@ public class EmailServiceImpl implements EmailService {
         throw new InvalidEmailException(fieldName + " is required");
         }
         return value.trim();
+    }
+
+    private static void validateDateFormat(final String value, final String fieldName) {
+      try {
+        LocalDate.parse(value, DATE_FORMATTER);
+      } catch (final DateTimeParseException e) {
+        throw new InvalidEmailException(fieldName + " must have format dd/MM/yyyy");
+      }
     }
 
     /**

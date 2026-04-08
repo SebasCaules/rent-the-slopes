@@ -138,4 +138,38 @@ public class EmailServiceImplTest {
 
 		Mockito.verifyNoInteractions(mailSender);
 	}
+
+	@Test
+	public void testSendRentRequestWhenDateFormatIsInvalidThenThrows() {
+		Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(
+				"Juan", "Perez", "juan@example.com", "seller@example.com",
+				"Casco", "2026-04-08", "10/04/2026", 2,
+				"1000", "2000", "http://localhost:8080/rent/manage?rentId=1"
+		));
+
+		Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(
+				"Juan", "Perez", "juan@example.com", "seller@example.com",
+				"Casco", "08/04/2026", "2026-04-10", 2,
+				"1000", "2000", "http://localhost:8080/rent/manage?rentId=1"
+		));
+
+		Mockito.verifyNoInteractions(mailSender);
+	}
+
+	@Test
+	public void testSendRentDecisionToRenterWhenDateFormatIsInvalidThenThrows() {
+		Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentDecisionToRenter(
+				true, "juan@example.com", "Juan Perez", "Casco",
+				"2026-04-08", "10/04/2026", 2,
+				"1000", "2000"
+		));
+
+		Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentDecisionToRenter(
+				true, "juan@example.com", "Juan Perez", "Casco",
+				"08/04/2026", "2026-04-10", 2,
+				"1000", "2000"
+		));
+
+		Mockito.verifyNoInteractions(mailSender);
+	}
 }

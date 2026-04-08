@@ -398,8 +398,8 @@
       this.openPopover();
     } else if (!this.endDate) {
       // Start date exists but no end date yet
-      if (date.getTime() < this.startDate.getTime()) {
-        // Clicked date is before start date, swap them
+      if (date.getTime() <= this.startDate.getTime()) {
+        // Clicked date is the same as or before start date, restart selection
         this.startDate = date;
         this.hoverDate = null;
         this.announce("Fecha de inicio actualizada");
@@ -417,14 +417,8 @@
         this.announce("Rango de fechas seleccionado");
         this.closePopover();
       }
-    } else if (date.getTime() > this.endDate.getTime()) {
-      // Both dates exist and clicked date is after end date, update end date
-      this.endDate = date;
-      this.hoverDate = null;
-      this.announce("Fecha de fin actualizada");
-      this.openPopover();
     } else {
-      // Both dates exist and clicked date is within or before range, restart selection
+      // Both dates exist — any click restarts selection from the new date
       this.startDate = date;
       this.endDate = null;
       this.hoverDate = null;

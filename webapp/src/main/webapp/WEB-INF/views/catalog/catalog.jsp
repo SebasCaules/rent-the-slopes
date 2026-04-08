@@ -42,7 +42,7 @@
                     <i class="bi bi-cloud-snow"></i>
                 </div>
                 <paw:h2 text="¡Aún no hay equipo en esta zona!" cssClass="mb-3 fw-bold" />
-                <paw:p text="Nadie publicó productos de ski aquí todavía. ¿Querés ser el primero?" cssClass="mb-4 text-muted fs-5" />
+                <paw:p text="Nadie publicó productos aquí todavía. ¿Querés ser el primero?" cssClass="mb-4 text-muted fs-5" />
                 <paw:button text="Publicar producto" variant="primary" size="lg" href="${publishUrl}" />
             </div>
         </c:when>

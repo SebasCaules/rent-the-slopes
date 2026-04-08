@@ -34,6 +34,7 @@ public class PriceServiceImplTest {
         final LocalDate from = LocalDate.now();
         final LocalDate to = LocalDate.now().plusMonths(1);
         final Price price = new Price(1L, 1L, amount, currency, from, to);
+        Mockito.when(priceDao.existsOverlappingPrice(1L, from, to)).thenReturn(false);
         Mockito.when(priceDao.createPrice(
                 Mockito.anyLong(),
                 Mockito.any(BigDecimal.class),
@@ -48,6 +49,25 @@ public class PriceServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1L, result.getId());
+    }
+
+    @Test
+    public void testCreatePriceWhenRangeOverlapsExistingPriceThenThrows() {
+        final LocalDate from = LocalDate.now();
+        final LocalDate to = LocalDate.now().plusMonths(1);
+        Mockito.when(priceDao.existsOverlappingPrice(1L, from, to)).thenReturn(true);
+
+        Assertions.assertThrows(InvalidPriceException.class, () ->
+                priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, from, to)
+        );
+
+        Mockito.verify(priceDao, Mockito.never()).createPrice(
+                Mockito.anyLong(),
+                Mockito.any(),
+                Mockito.any(),
+                Mockito.any(),
+                Mockito.any()
+        );
     }
 
     @Test

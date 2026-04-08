@@ -29,6 +29,7 @@ public class PriceServiceImpl implements PriceService {
         validateAmount(amount);
         validateCurrency(currency);
         validateDates(from, to);
+        validateNoOverlappingPrice(productId, from, to);
         return priceDao.createPrice(productId, amount, currency, from, to);
     }
 
@@ -81,6 +82,12 @@ public class PriceServiceImpl implements PriceService {
     private void validateDate(final LocalDate date) {
         if (date == null) {
             throw new InvalidPriceException("date is required");
+        }
+    }
+
+    private void validateNoOverlappingPrice(final Long productId, final LocalDate from, final LocalDate to) {
+        if (priceDao.existsOverlappingPrice(productId, from, to)) {
+            throw new InvalidPriceException("price range overlaps an existing price of the same product");
         }
     }
 

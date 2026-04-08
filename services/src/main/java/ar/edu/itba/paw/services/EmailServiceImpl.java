@@ -249,10 +249,8 @@ public class EmailServiceImpl implements EmailService {
                                 final String sellerEmail, final String productTitle,
                                 final String dateFrom, final String dateTo, final long totalDays,
                                 final String pricePerDay, final String totalPrice, final String manageUrl) {
-        final String normalizedName = normalizeGivenName(renterName, renterSurname);
-
         final String body = RENT_REQUEST_TEMPLATE
-                .replace("{NOMBRE}",        escapeHtml(normalizedName))
+                .replace("{NOMBRE}",        escapeHtml(renterName))
                 .replace("{APELLIDO}",      escapeHtml(renterSurname))
                 .replace("{EMAIL}",         escapeHtml(renterEmail))
                 .replace("{PRODUCT_TITLE}", escapeHtml(productTitle))
@@ -264,7 +262,7 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{INTERESTED_INCLUSIVE}", INCLUSIVE_INTERESTED)
                 .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
 
-        send(sellerEmail, "Nueva reserva - " + normalizedName + " " + renterSurname, body);
+        send(sellerEmail, "Nueva reserva - " + renterName + " " + renterSurname, body);
     }
 
     @Override
@@ -324,24 +322,5 @@ public class EmailServiceImpl implements EmailService {
                 .replace(">",  "&gt;")
                 .replace("\"", "&quot;")
                 .replace("'",  "&#39;");
-    }
-
-    private static String normalizeGivenName(final String name, final String surname) {
-        final String safeName = name == null ? "" : name.trim();
-        final String safeSurname = surname == null ? "" : surname.trim();
-
-        if (safeName.isEmpty() || safeSurname.isEmpty()) {
-            return safeName;
-        }
-
-        final String surnameLower = safeSurname.toLowerCase();
-        final String nameLower = safeName.toLowerCase();
-        final String suffix = " " + surnameLower;
-
-        if (nameLower.endsWith(suffix)) {
-            return safeName.substring(0, safeName.length() - suffix.length()).trim();
-        }
-
-        return safeName;
     }
 }

@@ -7,6 +7,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%-- t → para poder usar <t:image-gallery> adentro --%>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
 
 <div class="image-carousel">
 
@@ -19,14 +20,14 @@
             <c:choose>
                 <c:when test="${noLightbox}">
                     <img id="carousel-main-img"
-                         src="/images/${images[0].id}"
+                         src="${ctx}/images/${images[0].id}"
                          alt="Imagen principal"
                          class="image-carousel__main-img--clickable"
                          onclick="window.location.href='${href}'" />
                 </c:when>
                 <c:otherwise>
                     <img id="carousel-main-img"
-                         src="/images/${images[0].id}"
+                         src="${ctx}/images/${images[0].id}"
                          alt="Imagen principal"
                          class="image-carousel__main-img--clickable"
                          onclick="openLightbox(this.src)" />
@@ -61,19 +62,21 @@
     var carouselImages = [<c:forEach var="image" items="${images}" varStatus="s">${image.id}<c:if test="${!s.last}">,</c:if></c:forEach>];
     var carouselIndex = 0;
 
+    var carouselCtx = '${ctx}';
+
     function showImage(imageId) {
         carouselIndex = carouselImages.indexOf(imageId);
-        document.getElementById('carousel-main-img').src = '/images/' + imageId;
+        document.getElementById('carousel-main-img').src = carouselCtx + '/images/' + imageId;
     }
 
     function carouselPrev() {
         carouselIndex = (carouselIndex - 1 + carouselImages.length) % carouselImages.length;
-        document.getElementById('carousel-main-img').src = '/images/' + carouselImages[carouselIndex];
+        document.getElementById('carousel-main-img').src = carouselCtx + '/images/' + carouselImages[carouselIndex];
     }
 
     function carouselNext() {
         carouselIndex = (carouselIndex + 1) % carouselImages.length;
-        document.getElementById('carousel-main-img').src = '/images/' + carouselImages[carouselIndex];
+        document.getElementById('carousel-main-img').src = carouselCtx + '/images/' + carouselImages[carouselIndex];
     }
 
     function openLightbox(src) {
@@ -89,14 +92,14 @@
 
     function lightboxPrev() {
         carouselIndex = (carouselIndex - 1 + carouselImages.length) % carouselImages.length;
-        var src = '/images/' + carouselImages[carouselIndex];
+        var src = carouselCtx + '/images/' + carouselImages[carouselIndex];
         document.getElementById('carousel-lightbox-img').src = src;
         document.getElementById('carousel-main-img').src = src;
     }
 
     function lightboxNext() {
         carouselIndex = (carouselIndex + 1) % carouselImages.length;
-        var src = '/images/' + carouselImages[carouselIndex];
+        var src = carouselCtx + '/images/' + carouselImages[carouselIndex];
         document.getElementById('carousel-lightbox-img').src = src;
         document.getElementById('carousel-main-img').src = src;
     }

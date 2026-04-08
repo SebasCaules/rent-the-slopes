@@ -75,7 +75,7 @@
                 </paw:form-section>
 
                 <div class="publish-actions">
-                    <paw:button text="Cancelar" variant="outline" size="lg" cssClass="publish-actions__button publish-actions__button--secondary" onclick="history.back(); return false;" />
+                    <paw:button text="Cancelar" variant="outline" size="lg" cssClass="publish-actions__button publish-actions__button--secondary" onclick="goBackOrHome(); return false;" />
                     <paw:button text="Publicar producto" variant="primary" size="lg" cssClass="publish-actions__button publish-actions__button--primary" type="submit" />
                 </div>
             </form:form>
@@ -101,6 +101,15 @@
         </c:if>
 
         <script>
+            function goBackOrHome() {
+                var ref = document.referrer;
+                if (ref && ref.indexOf(window.location.host) !== -1) {
+                    history.back();
+                } else {
+                    window.location.href = '${pageContext.request.contextPath}/';
+                }
+            }
+
             (function () {
                 const input = document.getElementById('product-images');
             if (!input) return;

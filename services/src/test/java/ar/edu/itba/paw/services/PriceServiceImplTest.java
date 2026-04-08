@@ -113,6 +113,45 @@ public class PriceServiceImplTest {
     }
 
     @Test
+    public void testCreatePriceWhenCurrencyIsNullThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.createPrice(1L, BigDecimal.valueOf(100), null, LocalDate.now(), LocalDate.now().plusDays(1))
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testCreatePriceWhenFromIsNullThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, null, LocalDate.now().plusDays(1))
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testCreatePriceWhenToIsNullThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), null)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testCreatePriceWhenFromIsAfterToThenThrows() {
+        final LocalDate from = LocalDate.now().plusDays(2);
+        final LocalDate to = LocalDate.now().plusDays(1);
+
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, from, to)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
     public void testGetPriceAtWhenExists() {
         // 1. Arrange
         final LocalDate date = LocalDate.now();

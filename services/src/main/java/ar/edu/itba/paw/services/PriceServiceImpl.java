@@ -26,6 +26,8 @@ public class PriceServiceImpl implements PriceService {
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate from, final LocalDate to){
         validateProductId(productId);
         validateAmount(amount);
+        validateCurrency(currency);
+        validateDates(from, to);
         return priceDao.createPrice(productId, amount, currency, from, to);
     }
 
@@ -55,6 +57,22 @@ public class PriceServiceImpl implements PriceService {
     private void validateAmount(final BigDecimal amount) {
         if (amount == null || amount.compareTo(MIN_AMOUNT) < 0) {
             throw new IllegalArgumentException("amount must be greater than or equal to 0.01");
+        }
+    }
+
+    private void validateCurrency(final Currency currency) {
+        if (currency == null) {
+            throw new IllegalArgumentException("currency is required");
+        }
+    }
+
+    private void validateDates(final LocalDate from, final LocalDate to) {
+        if (from == null || to == null) {
+            throw new IllegalArgumentException("from and to are required");
+        }
+
+        if (from.isAfter(to)) {
+            throw new IllegalArgumentException("from must be before or equal to to");
         }
     }
 

@@ -110,23 +110,15 @@
                 blockedRanges="${blockedDatesJson}"
                 cssClass="mb-3" />
 
-            <div id="price-summary" class="d-none rounded-3 p-3 mb-3" style="background:#f0f7ff;">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span style="font-size:.875rem;color:#475569;">Precio por día</span>
-                    <span id="summary-per-day" style="font-size:.875rem;font-weight:600;color:#0b132b;"></span>
-                </div>
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span style="font-size:.875rem;color:#475569;">Total días</span>
-                    <span id="summary-days" style="font-size:.875rem;font-weight:600;color:#0b132b;"></span>
-                </div>
-                <hr style="border-color:#e2e8f0;margin:.5rem 0;">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span style="font-size:.875rem;font-weight:600;color:#475569;">
-                        <i class="bi bi-currency-dollar"></i>Total
-                    </span>
-                    <span id="summary-total" class="fw-bold" style="font-size:1.15rem;color:#0891b2;"></span>
-                </div>
-            </div>
+            <paw:product-attribute-total
+                label="Total"
+                pricePerDay="${not empty price.amount ? price.amount : '0'}"
+                totalDays="0"
+                totalPrice="0"
+                perDayLabel="Precio por día"
+                totalDaysLabel="Total días"
+                iconClass="bi-currency-dollar"
+                cssClass="d-none mb-3" />
 
             <paw:button text="Solicitar reserva"
                          variant="primary"

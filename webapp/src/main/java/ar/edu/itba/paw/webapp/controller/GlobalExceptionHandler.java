@@ -1,0 +1,29 @@
+package ar.edu.itba.paw.webapp.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+    private static final Logger LOGGER = Logger.getLogger(GlobalExceptionHandler.class.getName());
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ModelAndView handle404(final ResourceNotFoundException ex) {
+        return new ModelAndView("error/404");
+    }
+
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ModelAndView handle500(final Exception ex) {
+        LOGGER.log(Level.SEVERE, "Unhandled exception", ex);
+        return new ModelAndView("error/500");
+    }
+}

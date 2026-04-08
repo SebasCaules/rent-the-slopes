@@ -10,7 +10,9 @@ public class LandingController {
 
     @RequestMapping(value="/", method= RequestMethod.GET)
     public ModelAndView landing() {
-        return new ModelAndView("landing/landing");
+//        PARA PROBAR PAGINA DE ERROR 500
+//        throw new RuntimeException("test");
+         return new ModelAndView("landing/landing");
     }
 
 }

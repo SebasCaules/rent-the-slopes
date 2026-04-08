@@ -17,6 +17,10 @@
   <url>http://www.example.com</url>
 
   <dependencies>
+      <dependency>
+          <groupId>org.flywaydb</groupId>
+          <artifactId>flyway-core</artifactId>
+      </dependency>
 
     <dependency>
        <groupId>javax.validation</groupId>

@@ -44,12 +44,7 @@
                         </span>
 
                         <span class="text text-h4 publish-upload__title">
-                            <c:out value="${title}" />
-                            <c:if test="${not empty ctaText}">
-                                <span class="publish-upload__link">
-                                    <c:out value="${ctaText}" />
-                                </span>
-                            </c:if>
+                            <c:out value="${title}" /><c:if test="${not empty ctaText}"> <span class="publish-upload__link"><c:out value="${ctaText}" /></span></c:if>
                         </span>
 
                         <c:if test="${not empty description}">
@@ -95,12 +90,7 @@
                     </span>
 
                     <span class="text text-h4 publish-upload__title">
-                        <c:out value="${title}" />
-                        <c:if test="${not empty ctaText}">
-                            <span class="publish-upload__link">
-                                <c:out value="${ctaText}" />
-                            </span>
-                        </c:if>
+                        <c:out value="${title}" /><c:if test="${not empty ctaText}"> <span class="publish-upload__link"><c:out value="${ctaText}" /></span></c:if>
                     </span>
 
                     <c:if test="${not empty description}">

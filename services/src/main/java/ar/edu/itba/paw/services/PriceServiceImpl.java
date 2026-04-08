@@ -13,6 +13,8 @@ import java.util.Optional;
 
 @Service
 public class PriceServiceImpl implements PriceService {
+    private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(0.01);
+
     private final PriceDao priceDao;
 
     @Autowired
@@ -23,6 +25,7 @@ public class PriceServiceImpl implements PriceService {
     @Override
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate from, final LocalDate to){
         validateProductId(productId);
+        validateAmount(amount);
         return priceDao.createPrice(productId, amount, currency, from, to);
     }
 
@@ -46,6 +49,12 @@ public class PriceServiceImpl implements PriceService {
     private void validateProductId(final Long productId) {
         if (productId == null || productId <= 0) {
             throw new IllegalArgumentException("productId must be a positive number");
+        }
+    }
+
+    private void validateAmount(final BigDecimal amount) {
+        if (amount == null || amount.compareTo(MIN_AMOUNT) < 0) {
+            throw new IllegalArgumentException("amount must be greater than or equal to 0.01");
         }
     }
 

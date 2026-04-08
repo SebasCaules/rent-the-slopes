@@ -907,6 +907,14 @@ textarea.form-control {
   color: color-mix(in srgb, var(--prussian-blue) 62%, white);
 }
 
+.price--detail .price__main {
+  font-size: 2rem;
+}
+
+.price--detail .price__period {
+  font-size: 1rem;
+}
+
 
 /* ---------------- PRODUCT ATTRIBUTES ---------------- */
 
@@ -917,26 +925,28 @@ textarea.form-control {
   min-height: 4rem;
   padding: 0.75rem 0.8rem;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--prussian-blue) 10%, transparent);
-  background-color: color-mix(in srgb, var(--alice-blue) 70%, white);
+  border: 1px solid color-mix(in srgb, var(--rich-cerulean) 28%, transparent);
+  background-color: color-mix(in srgb, var(--alice-blue) 78%, white);
 }
 
 .product-attribute__icon {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.85rem;
+  height: 1.85rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--rich-cerulean) 14%, white);
+  background-color: color-mix(in srgb, var(--rich-cerulean) 36%, white);
+  border: 1px solid color-mix(in srgb, var(--rich-cerulean) 42%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--rich-cerulean) 18%, transparent);
   color: var(--rich-cerulean);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;
 }
 
 .product-attribute__icon .bi {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   line-height: 1;
 }
 
@@ -951,7 +961,7 @@ textarea.form-control {
   font-size: 0.72rem;
   font-weight: 500;
   line-height: 1.2;
-  color: color-mix(in srgb, var(--prussian-blue) 48%, white);
+  color: color-mix(in srgb, var(--rich-cerulean) 55%, var(--prussian-blue));
 }
 
 .product-attribute__value {
@@ -959,6 +969,64 @@ textarea.form-control {
   font-weight: 700;
   line-height: 1.25;
   color: var(--prussian-blue);
+}
+
+/* ---------------- PRODUCT ATTRIBUTE TOTAL ---------------- */
+
+.product-attribute-total {
+  padding: 0.85rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--rich-cerulean) 28%, transparent);
+  background-color: #f0f7ff;
+}
+
+.product-attribute-total__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.product-attribute-total__row + .product-attribute-total__row {
+  margin-top: 0.35rem;
+}
+
+.product-attribute-total__meta-label {
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.product-attribute-total__meta-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--prussian-blue);
+}
+
+.product-attribute-total__divider {
+  width: 100%;
+  height: 1px;
+  background-color: #e2e8f0;
+  margin: 0.55rem 0 0.5rem;
+}
+
+.product-attribute-total__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.product-attribute-total__label .bi {
+  font-size: 0.95rem;
+  color: #0891b2;
+}
+
+.product-attribute-total__value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0891b2;
 }
 /* ---------------- SECONDARY SECTION ------------------ */
 
@@ -1651,6 +1719,38 @@ textarea.form-control {
   opacity: 1;
 }
 
+.lightbox__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: rgba(0, 0, 0, 0.4);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+}
+
+.lightbox__arrow:hover {
+  background-color: rgba(0, 0, 0, 0.65);
+}
+
+.lightbox__arrow--prev {
+  left: 0.75rem;
+}
+
+.lightbox__arrow--next {
+  right: 0.75rem;
+}
+
 /* ---------------- IMAGE GALLERY (thumbnails) ---------------- */
 
 .image-gallery {
@@ -1815,7 +1915,7 @@ textarea.form-control {
     font-weight: 500;
     color: var(--cyan-600);
     text-decoration: underline;
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.75rem;
 }
 
 .product-detail__back:hover {

@@ -2,6 +2,8 @@
 <%@ attribute name="productTitle" required="true" type="java.lang.String" %>
 <%@ attribute name="productId" required="true" type="java.lang.Long" %>
 <%@ attribute name="blockedDates" required="false" type="java.lang.String" %>
+<%@ attribute name="priceAmount" required="false" type="java.lang.String" %>
+<%@ attribute name="currencySymbol" required="false" type="java.lang.String" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
@@ -62,6 +64,20 @@
                     <p id="modal-dates-error" class="error" style="display:none;margin-top:-4px;">Seleccioná las fechas de alquiler</p>
                 </div>
 
+                <paw:product-attribute-total
+                    label="Total"
+                    pricePerDay="${not empty priceAmount ? priceAmount : '0'}"
+                    totalDays="0"
+                    totalPrice="0"
+                    perDayLabel="Precio por día"
+                    totalDaysLabel="Total días"
+                    iconClass="bi-currency-dollar"
+                    containerId="modal-price-summary"
+                    pricePerDayId="modal-summary-per-day"
+                    totalDaysId="modal-summary-days"
+                    totalPriceId="modal-summary-total"
+                    cssClass="d-none mb-3" />
+
                 <div class="modal-box__footer">
                     <button type="button"
                             class="btn btn-custom btn-secondary-custom btn-md-custom"
@@ -69,7 +85,7 @@
                     <button type="submit"
                             id="rent-confirm-btn"
                             class="btn btn-custom btn-primary-custom btn-md-custom">
-                        Confirmar reserva
+                        Confirmar solicitud
                     </button>
                 </div>
 
@@ -79,6 +95,25 @@
 </div>
 
 <script>
+    var modalPricePerDay    = parseFloat('${not empty priceAmount ? priceAmount : "0"}') || 0;
+    var modalCurrencySymbol = '<c:out value="${not empty currencySymbol ? currencySymbol : &apos;&apos;}" />';
+
+    function updateModalPriceSummary(startDate, endDate) {
+        var summaryEl = document.getElementById('modal-price-summary');
+        if (!summaryEl) return;
+        if (!startDate || !endDate) {
+            summaryEl.classList.add('d-none');
+            return;
+        }
+        var msPerDay  = 1000 * 60 * 60 * 24;
+        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
+        var total     = (modalPricePerDay * totalDays).toFixed(2);
+        document.getElementById('modal-summary-per-day').textContent = modalCurrencySymbol + ' ' + modalPricePerDay.toFixed(2);
+        document.getElementById('modal-summary-days').textContent    = '\u00d7 ' + totalDays;
+        document.getElementById('modal-summary-total').textContent   = modalCurrencySymbol + ' ' + total;
+        summaryEl.classList.remove('d-none');
+    }
+
     function openModal() {
         var pageCalPicker = document.querySelector('[data-calendar-picker]:not(#reservationModal [data-calendar-picker])');
         var modalCalPicker = document.querySelector('#reservationModal [data-calendar-picker]');
@@ -89,6 +124,10 @@
                 ps ? ps.value : '',
                 pe ? pe.value : ''
             );
+            updateModalPriceSummary(
+                modalCalPicker._calendarInstance.startDate,
+                modalCalPicker._calendarInstance.endDate
+            );
         }
         var errEl = document.getElementById('modal-dates-error');
         if (errEl) errEl.style.display = 'none';
@@ -97,6 +136,18 @@
     function closeModal() {
         document.getElementById('reservationModal').classList.remove('modal-overlay--visible');
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalCalPicker = document.querySelector('#reservationModal [data-calendar-picker]');
+        if (!modalCalPicker) return;
+        var instance = modalCalPicker._calendarInstance;
+        if (!instance) return;
+        var origUpdate = instance.updateFieldValues.bind(instance);
+        instance.updateFieldValues = function () {
+            origUpdate();
+            updateModalPriceSummary(instance.startDate, instance.endDate);
+        };
+    });
 
     (function () {
         var form = document.querySelector('[action*="/rent"]');

@@ -27,7 +27,7 @@
 
 <paw:navbar />
 
-<section class="section-secondary">
+<section class="section-secondary" style="padding-top: 1.5rem;">
 
     <div class="container">
     <%-- Link para volver al catálogo --%>
@@ -72,9 +72,11 @@
                 Precio: solo se muestra si hay un precio vigente.
                 price viene del controller, puede ser null si no hay precio cargado.
             --%>
-            <paw:price amount="${price.amount}"
-                currencySymbol="${price.currency.displayName}"
-                cssClass="mb-4" />
+            <div class="text-end mb-4">
+                <paw:price amount="${price.amount}"
+                    currencySymbol="${price.currency.displayName}"
+                    cssClass="price--detail" />
+            </div>
 
             <hr class="product-detail__divider" />
 
@@ -108,7 +110,17 @@
                 blockedRanges="${blockedDatesJson}"
                 cssClass="mb-3" />
 
-            <paw:button text="Reservar ahora"
+            <paw:product-attribute-total
+                label="Total"
+                pricePerDay="${not empty price.amount ? price.amount : '0'}"
+                totalDays="0"
+                totalPrice="0"
+                perDayLabel="Precio por día"
+                totalDaysLabel="Total días"
+                iconClass="bi-currency-dollar"
+                cssClass="d-none mb-3" />
+
+            <paw:button text="Solicitar reserva"
                          variant="primary"
                          size="lg"
                          cssClass="w-100 mb-2"
@@ -125,7 +137,8 @@
 </section>
 
 <%-- Modal de reserva --%>
-<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}" />
+<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}"
+           priceAmount="${price.amount}" currencySymbol="${price.currency.displayName}" />
 
 <%-- Modal de resultado del envío --%>
 <div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">
@@ -202,6 +215,46 @@
         });
     </script>
 </c:if>
+
+<script>
+(function () {
+    var pricePerDay    = ${not empty price.amount ? price.amount : 0};
+    var currencySymbol = '<c:out value="${price.currency.displayName}" />';
+
+    var summaryEl  = document.getElementById('price-summary');
+    var perDayEl   = document.getElementById('summary-per-day');
+    var daysEl     = document.getElementById('summary-days');
+    var totalEl    = document.getElementById('summary-total');
+
+    function updatePriceSummary(startDate, endDate) {
+        if (!startDate || !endDate) {
+            summaryEl.classList.add('d-none');
+            return;
+        }
+        var msPerDay  = 1000 * 60 * 60 * 24;
+        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
+        var total     = (pricePerDay * totalDays).toFixed(2);
+
+        perDayEl.textContent = currencySymbol + ' ' + pricePerDay.toFixed(2);
+        daysEl.textContent   = '\u00d7 ' + totalDays;
+        totalEl.textContent  = currencySymbol + ' ' + total;
+        summaryEl.classList.remove('d-none');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var pickerRoot = document.querySelector('[data-calendar-picker]');
+        if (!pickerRoot) return;
+        var instance = pickerRoot._calendarInstance;
+        if (!instance) return;
+
+        var origUpdate = instance.updateFieldValues.bind(instance);
+        instance.updateFieldValues = function () {
+            origUpdate();
+            updatePriceSummary(instance.startDate, instance.endDate);
+        };
+    });
+}());
+</script>
 
 </body>
 </html>

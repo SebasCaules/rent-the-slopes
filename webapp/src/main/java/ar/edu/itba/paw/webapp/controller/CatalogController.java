@@ -31,7 +31,12 @@ public class CatalogController {
 
     @RequestMapping(value = "/catalog/{locationSlug}", method = RequestMethod.GET)
     public ModelAndView catalogByLocation(@PathVariable("locationSlug") final String locationSlug) {
-        final Location location = Location.fromSlug(locationSlug);
+        final Location location;
+        try {
+            location = Location.fromSlug(locationSlug);
+        } catch (IllegalArgumentException e) {
+            throw new ResourceNotFoundException("Location not found: " + locationSlug);
+        }
 
         final List<Product> products = productService.findByLocation(location);
         final Map<Long, Price> pricesByProductId = new LinkedHashMap<>();

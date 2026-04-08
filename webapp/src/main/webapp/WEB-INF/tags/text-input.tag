@@ -97,7 +97,8 @@
                         placeholder="${safePlaceholder}"
                         disabled="${disabled eq true}"
                         step="${step}"
-                        min="${min}" />
+                        min="${min}"
+                        autocomplete="${not empty autocomplete ? autocomplete : 'on'}" />
                 </c:otherwise>
             </c:choose>
 

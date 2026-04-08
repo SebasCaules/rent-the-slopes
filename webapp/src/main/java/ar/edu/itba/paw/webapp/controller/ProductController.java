@@ -101,7 +101,7 @@ public class ProductController {
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
         final User renter = userService.findByEmail(rentForm.getEmail())
-                .orElseGet(() -> userService.createUser(rentForm.getName(), rentForm.getSurname(), rentForm.getEmail(), null, null));
+                .orElseGet(() -> userService.createUser(rentForm.getRenterName(), rentForm.getRenterSurname(), rentForm.getEmail(), null, null));
 
         final LocalDate startDate = LocalDate.parse(rentForm.getStartDate());
         final LocalDate endDate = LocalDate.parse(rentForm.getEndDate());
@@ -120,7 +120,7 @@ public class ProductController {
             final String manageUrl = baseUrl + "/rent/manage?rentId=" + rent.getId();
             userService.findById(product.getProviderId()).ifPresent(seller ->
                 emailService.sendRentRequest(
-                        rentForm.getName(), rentForm.getSurname(), rentForm.getEmail(),
+                        rentForm.getRenterName(), rentForm.getRenterSurname(), rentForm.getEmail(),
                         seller.getEmail(), product.getTitle(),
                         rentForm.getStartDate(), rentForm.getEndDate(), totalDays,
                         pricePerDay, totalPrice, manageUrl)

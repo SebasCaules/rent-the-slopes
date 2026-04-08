@@ -32,7 +32,7 @@
     data-max="${fn:escapeXml(max)}"
     data-blocked-ranges='${resolvedBlockedRanges}'>
 
-    <label for="${safeId}" class="form-label">
+    <label for="${safeId}" class="form-label publish-field__label">
         <c:out value="${resolvedLabel}" />
     </label>
 
@@ -40,7 +40,7 @@
         <input
             id="${safeId}"
             type="text"
-            class="form-control calendar-picker__input"
+            class="form-control calendar-picker__input publish-field__control"
             placeholder="${fn:escapeXml(resolvedPlaceholder)}"
             readonly="readonly"
             aria-haspopup="dialog"

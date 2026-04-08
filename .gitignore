@@ -43,6 +43,8 @@ Thumbs.db
 # Secrets / environment config
 webapp/src/main/resources/application.properties
 deploy.sh
+runTomcat9.sh
+.claude
 
 # Large media files
 *.mp4

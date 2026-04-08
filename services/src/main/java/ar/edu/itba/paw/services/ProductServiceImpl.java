@@ -17,6 +17,10 @@ import java.util.Optional;
 
 @Service
 public class ProductServiceImpl implements ProductService {
+    private static final int TITLE_MAX_LENGTH = 120;
+    private static final int DESCRIPTION_MAX_LENGTH = 1000;
+    private static final int BRAND_MAX_LENGTH = 80;
+
     private final ProductDao productDao;
 
     @Autowired
@@ -27,6 +31,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public Product createProduct(final Long providerId, final String title, final String description, final Location location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category, final List<byte[]> imagesList) {
         validateId(providerId, "providerId");
+        validateProductFields(title, description, location, condition, brand, gender, category);
         validateSizeForCategory(size, category);
         return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, imagesList);
     }
@@ -42,12 +47,14 @@ public class ProductServiceImpl implements ProductService {
                                            final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         validateId(id, "id");
+        validateProductFields(title, description, location, condition, brand, gender, category);
         validateSizeForCategory(size, category);
         return productDao.updateProduct(id,title, description, location, condition, size, brand, gender, category);
     }
 
     @Override
     public List<Product> findByLocation(final Location location) {
+        validateRequired(location, "location");
         return productDao.findByLocation(location);
     }
 
@@ -58,6 +65,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private void validateSizeForCategory(final Size size, final Category category) {
+        validateRequired(category, "category");
         final CategoryGroup group = category.getCategoryGroup();
 
         if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
@@ -75,6 +83,45 @@ public class ProductServiceImpl implements ProductService {
             if (!size.isValidFor(category)) {
                 throw new InvalidProductException("Invalid size for category");
             }
+        }
+    }
+
+    private void validateProductFields(final String title, final String description, final Location location,
+                                       final Condition condition, final String brand, final Gender gender,
+                                       final Category category) {
+        validateRequiredText(title, "title", TITLE_MAX_LENGTH);
+        validateRequiredText(description, "description", DESCRIPTION_MAX_LENGTH);
+        validateOptionalText(brand, "brand", BRAND_MAX_LENGTH);
+
+        validateRequired(location, "location");
+        validateRequired(condition, "condition");
+        validateRequired(gender, "gender");
+        validateRequired(category, "category");
+    }
+
+    private void validateRequired(final Object value, final String fieldName) {
+        if (value == null) {
+            throw new InvalidProductException(fieldName + " is required");
+        }
+    }
+
+    private void validateRequiredText(final String value, final String fieldName, final int maxLength) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new InvalidProductException(fieldName + " is required");
+        }
+
+        if (value.length() > maxLength) {
+            throw new InvalidProductException(fieldName + " exceeds max length of " + maxLength);
+        }
+    }
+
+    private void validateOptionalText(final String value, final String fieldName, final int maxLength) {
+        if (value == null || value.trim().isEmpty()) {
+            return;
+        }
+
+        if (value.length() > maxLength) {
+            throw new InvalidProductException(fieldName + " exceeds max length of " + maxLength);
         }
     }
 

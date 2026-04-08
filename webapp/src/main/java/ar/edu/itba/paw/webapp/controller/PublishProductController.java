@@ -156,7 +156,7 @@ public class PublishProductController {
                     form.getLocation(),
                     parsedCondition,
                     parsedSize,
-                    form.getBrand().trim(),
+                    normalizeOptionalText(form.getBrand()),
                     parsedGender,
                     parsedCategory,
                     imageBytes
@@ -205,6 +205,10 @@ public class PublishProductController {
         } catch (final NoSuchMethodException | IllegalAccessException | InvocationTargetException ex) {
             return null;
         }
+    }
+
+    private String normalizeOptionalText(final String value) {
+        return value == null ? "" : value.trim();
     }
 
     private <E extends Enum<E>> E parseEnum(final String value,

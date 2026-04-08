@@ -49,11 +49,9 @@ public class PublishProductForm {
     @NotBlank
     private String category = "";
 
-    @NotBlank
     @Size(max = 80)
-    private String brand;
+    private String brand = "";
 
-    @NotBlank
     private String size = "";
 
     @NotBlank

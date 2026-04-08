@@ -13,7 +13,7 @@ import java.util.Optional;
 
 @Service
 public class PriceServiceImpl implements PriceService {
-    PriceDao priceDao;
+    private final PriceDao priceDao;
 
     @Autowired
     public PriceServiceImpl(final PriceDao priceDao) {
@@ -22,19 +22,31 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate from, final LocalDate to){
+        validateProductId(productId);
         return priceDao.createPrice(productId, amount, currency, from, to);
     }
+
     @Override
     public Optional<Price> getCurrentPrice(final Long productId){
+        validateProductId(productId);
         return priceDao.getPriceAt(productId, LocalDate.now());
     }
+
     @Override
     public List<Price> getPriceHistory(final Long productId){
+        validateProductId(productId);
         return priceDao.findById(productId).stream().toList();
     }
     @Override
     public Optional<Price> getPriceAt(final Long productId, final LocalDate date){
+        validateProductId(productId);
         return priceDao.getPriceAt(productId, date);
+    }
+
+    private void validateProductId(final Long productId) {
+        if (productId == null || productId <= 0) {
+            throw new IllegalArgumentException("productId must be a positive number");
+        }
     }
 
 

@@ -50,6 +50,33 @@ public class PriceServiceImplTest {
     }
 
     @Test
+    public void testCreatePriceWhenProductIdIsNullThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.createPrice(null, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testCreatePriceWhenProductIdIsZeroThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.createPrice(0L, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testCreatePriceWhenProductIdIsNegativeThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.createPrice(-1L, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
     public void testGetPriceAtWhenExists() {
         // 1. Arrange
         final LocalDate date = LocalDate.now();
@@ -63,6 +90,33 @@ public class PriceServiceImplTest {
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(1L, result.get().getId());
+    }
+
+    @Test
+    public void testGetPriceAtWhenProductIdIsNullThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getPriceAt(null, LocalDate.now())
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testGetPriceAtWhenProductIdIsZeroThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getPriceAt(0L, LocalDate.now())
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testGetPriceAtWhenProductIdIsNegativeThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getPriceAt(-1L, LocalDate.now())
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
     }
 
     @Test
@@ -99,6 +153,33 @@ public class PriceServiceImplTest {
     }
 
     @Test
+    public void testGetCurrentPriceWhenProductIdIsNullThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getCurrentPrice(null)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testGetCurrentPriceWhenProductIdIsZeroThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getCurrentPrice(0L)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testGetCurrentPriceWhenProductIdIsNegativeThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getCurrentPrice(-1L)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
     public void testGetPriceHistoryWhenExists() {
         // 1. Arrange
         final Price price = new Price(1L, 1L, BigDecimal.valueOf(100), Currency.USD,
@@ -111,6 +192,33 @@ public class PriceServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.size());
+    }
+
+    @Test
+    public void testGetPriceHistoryWhenProductIdIsNullThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getPriceHistory(null)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testGetPriceHistoryWhenProductIdIsZeroThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getPriceHistory(0L)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
+    public void testGetPriceHistoryWhenProductIdIsNegativeThenThrows() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                priceService.getPriceHistory(-1L)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
     }
 
     @Test

@@ -354,6 +354,66 @@ public class ProductServiceImplTest {
         Mockito.verifyNoInteractions(productDao);
     }
 
+    @Test
+    public void testCreateProductWhenConditionIsNullThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.createProduct(
+                        1L,
+                        "Campera",
+                        "Campera",
+                        Location.BARILOCHE,
+                        null,
+                        Size.M,
+                        "Brand",
+                        Gender.UNISEX,
+                        Category.JACKET,
+                        Collections.emptyList()
+                )
+        );
+
+        Mockito.verifyNoInteractions(productDao);
+    }
+
+    @Test
+    public void testCreateProductWhenGenderIsNullThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.createProduct(
+                        1L,
+                        "Campera",
+                        "Campera",
+                        Location.BARILOCHE,
+                        Condition.GOOD,
+                        Size.M,
+                        "Brand",
+                        null,
+                        Category.JACKET,
+                        Collections.emptyList()
+                )
+        );
+
+        Mockito.verifyNoInteractions(productDao);
+    }
+
+    @Test
+    public void testCreateProductWhenCategoryIsNullThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.createProduct(
+                        1L,
+                        "Campera",
+                        "Campera",
+                        Location.BARILOCHE,
+                        Condition.GOOD,
+                        Size.M,
+                        "Brand",
+                        Gender.UNISEX,
+                        null,
+                        Collections.emptyList()
+                )
+        );
+
+        Mockito.verifyNoInteractions(productDao);
+    }
+
     // ===== FIND BY ID TESTS =====
     @Test
     public void testFindByIdWhenIdIsValid() {
@@ -496,24 +556,100 @@ public class ProductServiceImplTest {
         Mockito.verifyNoInteractions(productDao);
     }
 
-        @Test
-        public void testUpdateProductWhenCategoryIsNullThenThrows() {
-                Assertions.assertThrows(InvalidProductException.class, () ->
-                                productService.updateProduct(
-                                                8L,
-                                                "Casco",
-                                                "Casco",
-                                                Location.USHUAIA,
-                                                Condition.GOOD,
-                                                Size.M,
-                                                "Brand",
-                                                Gender.UNISEX,
-                                                null
-                                )
-                );
+    @Test
+    public void testUpdateProductWhenTitleIsBlankThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.updateProduct(
+                        8L,
+                        "   ",
+                        "Casco",
+                        Location.USHUAIA,
+                        Condition.GOOD,
+                        Size.M,
+                        "Brand",
+                        Gender.UNISEX,
+                        Category.HELMET
+                )
+        );
 
-                Mockito.verifyNoInteractions(productDao);
-        }
+        Mockito.verifyNoInteractions(productDao);
+    }
+
+    @Test
+    public void testUpdateProductWhenDescriptionIsBlankThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.updateProduct(
+                        8L,
+                        "Casco",
+                        "   ",
+                        Location.USHUAIA,
+                        Condition.GOOD,
+                        Size.M,
+                        "Brand",
+                        Gender.UNISEX,
+                        Category.HELMET
+                )
+        );
+
+        Mockito.verifyNoInteractions(productDao);
+    }
+
+    @Test
+    public void testUpdateProductWhenConditionIsNullThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.updateProduct(
+                        8L,
+                        "Casco",
+                        "Casco",
+                        Location.USHUAIA,
+                        null,
+                        Size.M,
+                        "Brand",
+                        Gender.UNISEX,
+                        Category.HELMET
+                )
+        );
+
+        Mockito.verifyNoInteractions(productDao);
+    }
+
+    @Test
+    public void testUpdateProductWhenGenderIsNullThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.updateProduct(
+                        8L,
+                        "Casco",
+                        "Casco",
+                        Location.USHUAIA,
+                        Condition.GOOD,
+                        Size.M,
+                        "Brand",
+                        null,
+                        Category.HELMET
+                )
+        );
+
+        Mockito.verifyNoInteractions(productDao);
+    }
+
+    @Test
+    public void testUpdateProductWhenCategoryIsNullThenThrows() {
+        Assertions.assertThrows(InvalidProductException.class, () ->
+                productService.updateProduct(
+                        8L,
+                        "Casco",
+                        "Casco",
+                        Location.USHUAIA,
+                        Condition.GOOD,
+                        Size.M,
+                        "Brand",
+                        Gender.UNISEX,
+                        null
+                )
+        );
+
+        Mockito.verifyNoInteractions(productDao);
+    }
 
     // ===== FIND BY LOCATION TESTS =====
     @Test
@@ -526,12 +662,12 @@ public class ProductServiceImplTest {
         Mockito.verify(productDao).findByLocation(Location.MENDOZA);
     }
 
-        @Test
-        public void testFindByLocationWhenLocationIsNullThenThrows() {
-                Assertions.assertThrows(InvalidProductException.class, () ->
-                                productService.findByLocation(null)
-                );
+    @Test
+    public void testFindByLocationWhenLocationIsNullThenThrows() {
+            Assertions.assertThrows(InvalidProductException.class, () ->
+                            productService.findByLocation(null)
+            );
 
-                Mockito.verifyNoInteractions(productDao);
-        }
+            Mockito.verifyNoInteractions(productDao);
+    }
 }

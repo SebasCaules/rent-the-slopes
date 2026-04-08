@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,12 @@ import javax.mail.internet.MimeMessage;
 
 @Service
 public class EmailServiceImpl implements EmailService {
+
+    private static final String INCLUSIVE_SELLER = "el/la vendedor/a";
+    private static final String INCLUSIVE_INTERESTED = "el/la interesado/a";
+    private static final String REJECTED_DECISION_TEXT = "no aceptada";
+    private static final String ACCEPTED_NEXT_STEPS = "El/la vendedor/a se pondrá en contacto con vos a la brevedad para coordinar la entrega del equipo. Si no recibís noticias en 24 hs, revisá el email del/de la vendedor/a en el anuncio del producto.";
+    private static final String REJECTED_NEXT_STEPS_TEMPLATE = "La solicitud de reserva no pudo ser aceptada en esta ocasión. Podés explorar otros productos similares en <a href=\"{HOME_URL}\" target=\"_blank\" style=\"color:#0891b2;font-weight:700;text-decoration:none;\">Rent The Slopes</a>.";
 
     private static final String RENT_REQUEST_TEMPLATE = """
         <!DOCTYPE html>
@@ -97,7 +104,7 @@ public class EmailServiceImpl implements EmailService {
                         <strong style="color:#0b132b;">¿Qué hacer ahora?</strong>
                       </p>
                       <ol style="margin:0 0 24px;padding-left:20px;font-size:0.9rem;font-weight:400;line-height:1.8;color:#475569;">
-                        <li>Revisá los datos del interesado arriba.</li>
+                        <li>Revisá los datos de {INTERESTED_INCLUSIVE} arriba.</li>
                         <li>Hacé clic en <strong>Gestionar solicitud</strong> para aceptar o rechazar.</li>
                         <li>Si aceptás, coordiná la entrega del equipo escribiéndole directamente a <a href="mailto:{EMAIL}" style="color:#0891b2;font-weight:700;text-decoration:none;">{EMAIL}</a>.</li>
                       </ol>
@@ -174,7 +181,7 @@ public class EmailServiceImpl implements EmailService {
                     <td style="background:#ffffff;padding:36px 40px;">
 
                       <p style="margin:0 0 16px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Hola {NOMBRE}, el vendedor {DECISION_MSG} tu solicitud de reserva.
+                        Hola {NOMBRE}, {SELLER_INCLUSIVE} {DECISION_MSG} tu solicitud de reserva.
                       </p>
                       <p style="margin:0 0 24px;font-size:0.9rem;font-weight:400;line-height:1.8;color:#475569;">
                         {NEXT_STEPS}
@@ -229,6 +236,9 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
 
+    @Value("${app.base-url}")
+    private String baseUrl;
+
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender) {
         this.mailSender = mailSender;
@@ -239,8 +249,10 @@ public class EmailServiceImpl implements EmailService {
                                 final String sellerEmail, final String productTitle,
                                 final String dateFrom, final String dateTo, final long totalDays,
                                 final String pricePerDay, final String totalPrice, final String manageUrl) {
+        final String normalizedName = normalizeGivenName(renterName, renterSurname);
+
         final String body = RENT_REQUEST_TEMPLATE
-                .replace("{NOMBRE}",        escapeHtml(renterName))
+                .replace("{NOMBRE}",        escapeHtml(normalizedName))
                 .replace("{APELLIDO}",      escapeHtml(renterSurname))
                 .replace("{EMAIL}",         escapeHtml(renterEmail))
                 .replace("{PRODUCT_TITLE}", escapeHtml(productTitle))
@@ -249,9 +261,10 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                 .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
                 .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
+                .replace("{INTERESTED_INCLUSIVE}", INCLUSIVE_INTERESTED)
                 .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
 
-        send(sellerEmail, "Nueva reserva - " + renterName + " " + renterSurname, body);
+        send(sellerEmail, "Nueva reserva - " + normalizedName + " " + renterSurname, body);
     }
 
     @Override
@@ -260,6 +273,9 @@ public class EmailServiceImpl implements EmailService {
                                          final String productTitle,
                                          final String dateFrom, final String dateTo, final long totalDays,
                                          final String pricePerDay, final String totalPrice) {
+        final String rejectedNextSteps = REJECTED_NEXT_STEPS_TEMPLATE
+                .replace("{HOME_URL}", escapeHtml(baseUrl));
+
         final String body = RENT_DECISION_RENTER_TEMPLATE
                 .replace("{NOMBRE}",          escapeHtml(renterName))
                 .replace("{PRODUCT_TITLE}",   escapeHtml(productTitle))
@@ -268,12 +284,13 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_DAYS}",       String.valueOf(totalDays))
                 .replace("{PRICE_PER_DAY}",    escapeHtml(pricePerDay))
                 .replace("{TOTAL_PRICE}",      escapeHtml(totalPrice))
-                .replace("{DECISION_TEXT}",  accepted ? "aceptada" : "rechazada")
+                .replace("{DECISION_TEXT}",  accepted ? "aceptada" : REJECTED_DECISION_TEXT)
                 .replace("{DECISION_LABEL}", accepted ? "Aceptada" : "Rechazada")
                 .replace("{DECISION_MSG}",   accepted ? "aceptó" : "rechazó")
+                .replace("{SELLER_INCLUSIVE}", INCLUSIVE_SELLER)
                 .replace("{NEXT_STEPS}", accepted
-                        ? "El vendedor se pondrá en contacto con vos a la brevedad para coordinar la entrega del equipo. Si no recibís noticias en 24 hs, revisá el email del vendedor en el anuncio del producto."
-                        : "Lamentablemente el equipo no está disponible para esas fechas. Podés explorar otros productos similares en Rent The Slopes.");
+                        ? ACCEPTED_NEXT_STEPS
+                        : rejectedNextSteps);
 
         final String subject = accepted
                 ? "Tu solicitud fue aceptada - " + productTitle
@@ -307,5 +324,24 @@ public class EmailServiceImpl implements EmailService {
                 .replace(">",  "&gt;")
                 .replace("\"", "&quot;")
                 .replace("'",  "&#39;");
+    }
+
+    private static String normalizeGivenName(final String name, final String surname) {
+        final String safeName = name == null ? "" : name.trim();
+        final String safeSurname = surname == null ? "" : surname.trim();
+
+        if (safeName.isEmpty() || safeSurname.isEmpty()) {
+            return safeName;
+        }
+
+        final String surnameLower = safeSurname.toLowerCase();
+        final String nameLower = safeName.toLowerCase();
+        final String suffix = " " + surnameLower;
+
+        if (nameLower.endsWith(suffix)) {
+            return safeName.substring(0, safeName.length() - suffix.length()).trim();
+        }
+
+        return safeName;
     }
 }

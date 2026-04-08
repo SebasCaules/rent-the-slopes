@@ -1101,12 +1101,6 @@ textarea.form-control {
   transition: transform 190ms ease, box-shadow 190ms ease, border-color 190ms ease;
 }
 
-.location-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--rich-cerulean) 34%, transparent);
-  box-shadow: 0 14px 28px color-mix(in srgb, var(--prussian-blue) 12%, transparent);
-}
-
 .location-card__image-wrapper {
   position: relative;
   width: 100%;

@@ -3,6 +3,8 @@ package ar.edu.itba.paw.services;
 import java.util.Optional;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.exception.EmailAlreadyUsedException;
+import ar.edu.itba.paw.models.exception.InvalidUserException;
 import org.springframework.stereotype.Service;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +23,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User createUser(final String name, final String surname, final String email, final String password, final Long ProfilePictureId) {
-        return userDao.createUser(name, surname, email, password, ProfilePictureId);
+        final String normalizedName = requireTrimmedNotBlank(name, "name");
+        final String normalizedSurname = requireTrimmedNotBlank(surname, "surname");
+        final String normalizedEmail = normalizedEmail(email);
+        if (userDao.findByEmail(normalizedEmail).isPresent()) {
+            throw new EmailAlreadyUsedException();
+        }
+        return userDao.createUser(normalizedName, normalizedSurname, normalizedEmail, password, ProfilePictureId);
     }
 
     @Override
@@ -33,4 +41,22 @@ public class UserServiceImpl implements UserService {
     public Optional<User> findById(final Long id) {
         return userDao.findById(id);
     }
+
+
+    private String requireTrimmedNotBlank (final String raw, final String field) {
+        if (raw == null) {
+            throw new InvalidUserException(field + "is required");
+        }
+        final String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            throw new InvalidUserException(field + "is required");
+        }
+        return trimmed;
+    }
+
+    private String normalizedEmail(final String email) {
+        final String trimmed = requireTrimmedNotBlank(email, "email");
+        return trimmed.toLowerCase(java.util.Locale.ROOT);
+    }
+
 }

@@ -19,8 +19,8 @@
             <%-- Marca --%>
             <div class="col-12 col-lg-6 pe-lg-5 mb-4 mb-lg-0 text-center text-lg-start">
                 <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-3">
-                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle me-3" style="width: 56px; height: 56px; background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3) !important;">
-                        <i class="bi bi-snow text-white" style="font-size: 1.8rem;"></i>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle me-3" style="width: 56px; height: 56px; background: white; box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3) !important;">
+                        <img src="<c:url value='/assets/favicon.ico'/>" alt="Favicon" style="width: 32px; height: 32px;" />
                     </div>
                     <div class="d-flex flex-column align-items-start">
                         <span class="mb-0 fw-bolder text-white" style="font-size: 1.4rem; letter-spacing: 1px;">RENT THE SLOPES</span>

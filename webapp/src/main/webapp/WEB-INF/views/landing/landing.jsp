@@ -83,15 +83,15 @@
 
                 <div class="row mb-5 justify-content-center text-center">
                     <div class="col-12 mb-5">
-                        <paw:h2 text="${hiwTitle}" cssClass="text-uppercase mb-0 mt-3" />
+                        <paw:h2 text="${hiwTitle}" />
                     </div>
 
                     <div class="col-12 col-md-3">
                         <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
                             <i class="bi bi-search"></i>
                         </div>
-                        <paw:h3 text="${step1Title}" cssClass="fs-5 mb-2 fw-semibold" />
-                        <paw:p text="${step1Desc}" cssClass="text-color-slate-400" />
+                        <paw:h3 text="${step1Title}"/>
+                        <paw:p text="${step1Desc}" />
                     </div>
 
                     <div class="col-12 col-md-1 d-flex align-items-center justify-content-center my-4 my-md-0 d-none d-md-flex">
@@ -102,8 +102,8 @@
                         <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
                             <i class="bi bi-calendar2-check"></i>
                         </div>
-                        <paw:h3 text="${step2Title}" cssClass="fs-5 mb-2 fw-semibold" />
-                        <paw:p text="${step2Desc}" cssClass="text-color-slate-400" />
+                        <paw:h3 text="${step2Title}" />
+                        <paw:p text="${step2Desc}" />
                     </div>
 
                     <div class="col-12 col-md-1 d-flex align-items-center justify-content-center my-4 my-md-0 d-none d-md-flex">
@@ -114,8 +114,8 @@
                         <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
                             <i class="bi bi-stars"></i>
                         </div>
-                        <paw:h3 text="${step3Title}" cssClass="fs-5 mb-2 fw-semibold" />
-                        <paw:p text="${step3Desc}" cssClass="text-color-slate-400" />
+                        <paw:h3 text="${step3Title}" />
+                        <paw:p text="${step3Desc}" />
                     </div>
                 </div>
             </div>

@@ -13,5 +13,12 @@
 <c:set var="colorClass" value="${not empty c ? 'text-color-' += c : ''}" />
 
 <h1 class="text text-h1 ${variantClass} ${colorClass} ${extra}">
-  <c:out value="${txt}" />
+  <c:choose>
+    <c:when test="${not empty text}">
+      <c:out value="${txt}" />
+    </c:when>
+    <c:otherwise>
+      <jsp:doBody />
+    </c:otherwise>
+  </c:choose>
 </h1>

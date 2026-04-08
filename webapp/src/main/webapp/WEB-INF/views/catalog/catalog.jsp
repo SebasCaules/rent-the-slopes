@@ -19,7 +19,9 @@
 <section class="section-secondary">
     <div class="container">
     <div class="mb-4">
-        <paw:h1 text="Productos disponibles en ${location.displayName}"  cssClass="publish-hero__title mb-2" />
+        <paw:h1 cssClass="publish-hero__title mb-2">
+            <span class="text-muted fs-4 fw-normal me-2">Productos disponibles en</span><c:out value="${location.displayName}"/>
+        </paw:h1>
 
         <c:set var="productCount" value="${fn:length(products)}" />
         <c:choose>

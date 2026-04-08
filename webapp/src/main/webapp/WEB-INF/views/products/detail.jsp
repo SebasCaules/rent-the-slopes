@@ -92,7 +92,7 @@
             --%>
             <paw:product-attributes-grid
                 brand="${product.brand}"
-                size="${product.size}"
+                size="${product.size.displayName}"
                 category="${product.category.getDisplayName()}"
                 gender="${product.gender.getDisplayName()}"
                 cssClass="mb-4" />

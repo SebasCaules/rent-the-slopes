@@ -11,6 +11,10 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import javax.mail.Session;
+import javax.mail.internet.MimeMessage;
+import java.util.Properties;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -27,6 +31,21 @@ public class EmailServiceImplTest {
 	public void setUp() {
 		emailService.setBaseUrl("http://localhost:8080");
 	}
+
+    @Test
+    public void testSendRentRequestWhenAllParametersAreValidThenSendsEmail() {
+        final MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
+        Mockito.when(mailSender.createMimeMessage()).thenReturn(message);
+
+        emailService.sendRentRequest(
+                "Juan", "Perez", "juan@example.com", "seller@example.com",
+                "Casco", "08/04/2026", "10/04/2026", 2,
+                "1000", "2000", "http://localhost:8080/rent/manage?rentId=1"
+        );
+
+        Mockito.verify(mailSender).createMimeMessage();
+        Mockito.verify(mailSender).send(message);
+    }
 
 	@Test
 	public void testSendRentRequestWhenAnyRequiredParameterIsNullThenThrows() {

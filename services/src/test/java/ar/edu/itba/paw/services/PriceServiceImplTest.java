@@ -1,10 +1,13 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.exception.InvalidPriceException;
+import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,6 +28,14 @@ public class PriceServiceImplTest {
 
     @Mock
     private PriceDao priceDao;
+
+    @Mock
+    private ProductDao productDao;
+
+    @BeforeEach
+    public void setUp() {
+        Mockito.lenient().when(productDao.findById(1L)).thenReturn(Optional.of(Mockito.mock(Product.class)));
+    }
 
     @Test
     public void testCreatePrice() {
@@ -49,6 +60,25 @@ public class PriceServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1L, result.getId());
+    }
+
+    @Test
+    public void testCreatePriceWhenProductDoesNotExistThenThrows() {
+        final LocalDate from = LocalDate.now();
+        final LocalDate to = LocalDate.now().plusMonths(1);
+        Mockito.when(productDao.findById(1L)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(InvalidPriceException.class, () ->
+                priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, from, to)
+        );
+
+        Mockito.verify(priceDao, Mockito.never()).createPrice(
+                Mockito.anyLong(),
+                Mockito.any(),
+                Mockito.any(),
+                Mockito.any(),
+                Mockito.any()
+        );
     }
 
     @Test

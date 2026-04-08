@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.exception.InvalidPriceException;
+import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,15 +18,18 @@ public class PriceServiceImpl implements PriceService {
     private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(0.01);
 
     private final PriceDao priceDao;
+    private final ProductDao productDao;
 
     @Autowired
-    public PriceServiceImpl(final PriceDao priceDao) {
+    public PriceServiceImpl(final PriceDao priceDao, final ProductDao productDao) {
         this.priceDao = priceDao;
+        this.productDao = productDao;
     }
 
     @Override
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate from, final LocalDate to){
         validateProductId(productId);
+        validateProductExists(productId);
         validateAmount(amount);
         validateCurrency(currency);
         validateDates(from, to);
@@ -54,6 +58,12 @@ public class PriceServiceImpl implements PriceService {
     private void validateProductId(final Long productId) {
         if (productId == null || productId <= 0) {
             throw new InvalidPriceException("productId must be a positive number");
+        }
+    }
+
+    private void validateProductExists(final Long productId) {
+        if (productDao.findById(productId).isEmpty()) {
+            throw new InvalidPriceException("product does not exist");
         }
     }
 

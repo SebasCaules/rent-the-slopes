@@ -26,8 +26,7 @@
         </div>
     </c:if>
     <div class="col-6">
-        <paw:product-attribute label="Categori
-        a" value="${category}" iconClass="bi-box-seam" />
+        <paw:product-attribute label="Categoria" value="${category}" iconClass="bi-box-seam" />
     </div>
     <div class="col-6">
         <paw:product-attribute label="Género" value="${gender}" iconClass="bi-people" />

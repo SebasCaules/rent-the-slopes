@@ -249,8 +249,18 @@ public class EmailServiceImpl implements EmailService {
                                 final String sellerEmail, final String productTitle,
                                 final String dateFrom, final String dateTo, final long totalDays,
                                 final String pricePerDay, final String totalPrice, final String manageUrl) {
+
+        String cleanRenterName = renterName;
+        if (renterName != null && renterSurname != null) {
+            String n = renterName.trim();
+            String s = renterSurname.trim();
+            if (!s.isEmpty() && n.toLowerCase().endsWith(" " + s.toLowerCase())) {
+                cleanRenterName = n.substring(0, n.length() - s.length()).trim();
+            }
+        }
+
         final String body = RENT_REQUEST_TEMPLATE
-                .replace("{NOMBRE}",        escapeHtml(renterName))
+                .replace("{NOMBRE}",        escapeHtml(cleanRenterName))
                 .replace("{APELLIDO}",      escapeHtml(renterSurname))
                 .replace("{EMAIL}",         escapeHtml(renterEmail))
                 .replace("{PRODUCT_TITLE}", escapeHtml(productTitle))
@@ -262,7 +272,7 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{INTERESTED_INCLUSIVE}", INCLUSIVE_INTERESTED)
                 .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
 
-        send(sellerEmail, "Nueva reserva - " + renterName + " " + renterSurname, body);
+        send(sellerEmail, "Nueva reserva - " + cleanRenterName + " " + renterSurname, body);
     }
 
     @Override

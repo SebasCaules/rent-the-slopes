@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
+import java.io.UnsupportedEncodingException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -248,6 +249,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.base-url}")
     private String baseUrl;
 
+    @Value("${app.mail.from:Rent The Slopes Notifications <smtppaw2026a10@gmail.com>}")
+    private String mailFrom;
+
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender) {
         if (mailSender == null) {
@@ -345,6 +349,7 @@ public class EmailServiceImpl implements EmailService {
         final MimeMessage message = mailSender.createMimeMessage();
         try {
             final MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(mailFrom);
             helper.setTo(cleanTo);
             helper.setSubject(cleanSubject);
             helper.setText(cleanHtmlBody, true);

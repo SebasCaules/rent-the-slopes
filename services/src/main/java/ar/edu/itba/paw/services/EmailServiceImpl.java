@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.exception.InvalidEmailException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -242,7 +243,7 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender) {
         if (mailSender == null) {
-            throw new IllegalArgumentException("mailSender is required");
+        throw new InvalidEmailException("mailSender is required");
         }
         this.mailSender = mailSender;
     }
@@ -259,8 +260,8 @@ public class EmailServiceImpl implements EmailService {
 
         final String cleanRenterName = requireText(renterName, "renterName");
         final String cleanRenterSurname = requireText(renterSurname, "renterSurname");
-        final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
-        final String cleanSellerEmail = requireText(sellerEmail, "sellerEmail");
+      final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
+      final String cleanSellerEmail = requireText(sellerEmail, "sellerEmail");
         final String cleanProductTitle = requireText(productTitle, "productTitle");
         final String cleanDateFrom = requireText(dateFrom, "dateFrom");
         final String cleanDateTo = requireText(dateTo, "dateTo");
@@ -352,7 +353,7 @@ public class EmailServiceImpl implements EmailService {
 
     private static String requireText(final String value, final String fieldName) {
         if (value == null || value.trim().isEmpty()) {
-            throw new IllegalArgumentException(fieldName + " is required");
+        throw new InvalidEmailException(fieldName + " is required");
         }
         return value.trim();
     }

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.exception.InvalidEmailException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -82,9 +83,9 @@ public class EmailServiceImplTest {
 		));
 
 		cases.forEach((field, executable) -> Assertions.assertThrows(
-				IllegalArgumentException.class,
+				InvalidEmailException.class,
 				executable,
-				"Expected IllegalArgumentException when " + field + " is null"
+				"Expected InvalidEmailException when " + field + " is null"
 		));
 
 		Mockito.verifyNoInteractions(mailSender);
@@ -130,9 +131,9 @@ public class EmailServiceImplTest {
 		));
 
 		cases.forEach((field, executable) -> Assertions.assertThrows(
-				IllegalArgumentException.class,
+				InvalidEmailException.class,
 				executable,
-				"Expected IllegalArgumentException when " + field + " is null"
+				"Expected InvalidEmailException when " + field + " is null"
 		));
 
 		Mockito.verifyNoInteractions(mailSender);

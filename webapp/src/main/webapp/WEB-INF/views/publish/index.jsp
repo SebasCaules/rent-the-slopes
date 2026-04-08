@@ -34,23 +34,13 @@
                 </c:if>
 
                 <paw:form-section title="Imágenes" description="Añade hasta 7 fotos de tu equipamiento">
-                    <spring:bind path="publishForm.productImages">
-                        <c:if test="${status.error}">
-                            <p class="publish-field__error publish-field__error--upload">
-                                <c:out value="${status.errorMessage}" />
-                            </p>
-                        </c:if>
-                        <c:set var="uploadShellHasError" value="${status.error}" />
-                    </spring:bind>
-                    <div class="publish-upload-shell${uploadShellHasError ? ' publish-upload-shell--error' : ''}">
-                        <paw:image-upload
-                            id="product-images"
-                            path="productImages"
-                            title="Arrastra imágenes aquí o"
-                            ctaText="navega"
-                            description="PNG, JPG hasta 10MB"
-                            hintText="Podés subir un máximo de 7 imágenes." />
-                    </div>
+                    <paw:image-upload
+                        id="product-images"
+                        path="productImages"
+                        title="Arrastra imágenes aquí o"
+                        ctaText="navega"
+                        description="PNG, JPG hasta 10MB"
+                        hintText="Podés subir un máximo de 7 imágenes." />
                     <div id="image-preview-grid" class="image-preview-grid" style="display:none"></div>
                 </paw:form-section>
 
@@ -264,8 +254,37 @@
                 });
             }
 
+            const MAX_SIZE_MB = 10;
+            const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
+            const sizeError = input.closest('.publish-field') ? input.closest('.publish-field').querySelector('[data-size-error="true"]') : null;
+            const form = input.closest('form');
+
+            function setSizeError(msg) {
+                if (!sizeError) return;
+                if (msg) {
+                    sizeError.textContent = msg;
+                    sizeError.style.display = '';
+                } else {
+                    sizeError.textContent = '';
+                    sizeError.style.display = 'none';
+                }
+            }
+
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    const oversized = orderedFiles.find(function (f) { return f.size > MAX_SIZE_BYTES; });
+                    if (oversized) {
+                        e.preventDefault();
+                        setSizeError('Cada imagen no puede superar los ' + MAX_SIZE_MB + ' MB.');
+                    }
+                });
+            }
+
+
             input.addEventListener('change', function () {
                 const incoming = Array.from(input.files || []);
+                const oversized = incoming.find(function (f) { return f.size > MAX_SIZE_BYTES; });
+                setSizeError(oversized ? 'Cada imagen no puede superar los ' + MAX_SIZE_MB + ' MB.' : null);
                 const existingKeys = new Set(orderedFiles.map(fileKey));
                 incoming.forEach(function (f) {
                     if (orderedFiles.length < MAX && !existingKeys.has(fileKey(f))) {
@@ -297,6 +316,90 @@
             window.setTimeout(function () {
                 window.location.href = '<c:out value="${redirectTarget}" />';
             }, 1800);
+        }());
+
+        (function () {
+            document.querySelectorAll('.publish-field input, .publish-field textarea, .publish-field select').forEach(function (el) {
+                var events = el.type === 'file' ? ['change'] : ['input', 'change'];
+                events.forEach(function (evt) {
+                    el.addEventListener(evt, function () {
+                        var field = el.closest('.publish-field');
+                        if (!field) return;
+                        field.querySelectorAll('.publish-field__error:not([data-size-error])').forEach(function (err) {
+                            err.style.display = 'none';
+                        });
+                        if (el.type === 'file') {
+                            el.classList.remove('publish-upload__input--error');
+                            var shell = field.querySelector('.publish-upload-shell');
+                            if (shell) shell.classList.remove('publish-upload-shell--error');
+                        } else {
+                            el.classList.remove('publish-field__control--error');
+                        }
+                    });
+                });
+            });
+        }());
+
+        (function () {
+            var categorySelect = document.getElementById('category');
+            var sizeSelect = document.getElementById('size');
+            if (!categorySelect || !sizeSelect) return;
+
+            var categoryGroupMap = {
+                <c:forEach items="${categoryGroupMap}" var="entry" varStatus="vs">"${entry.key}": "${entry.value}"<c:if test="${!vs.last}">, </c:if></c:forEach>
+            };
+
+            var sizeGroupMap = {
+                <c:forEach items="${sizeGroupMap}" var="entry" varStatus="vs">"${entry.key}": "${entry.value}"<c:if test="${!vs.last}">, </c:if></c:forEach>
+            };
+
+            var SIZELESS_GROUPS = ['EQUIPMENT', 'ACCESSORIES'];
+
+            var allSizeOptions = Array.prototype.slice.call(sizeSelect.options).map(function (opt) {
+                return { value: opt.value, text: opt.text };
+            });
+
+            var initialSizeValue = sizeSelect.value;
+
+            function addOption(item) {
+                var opt = document.createElement('option');
+                opt.value = item.value;
+                opt.text = item.text;
+                sizeSelect.add(opt);
+            }
+
+            function rebuildSizeOptions(selectedCategory) {
+                while (sizeSelect.options.length) sizeSelect.remove(0);
+
+                var placeholder = allSizeOptions.filter(function (o) { return o.value === ''; })[0];
+
+                if (!selectedCategory || SIZELESS_GROUPS.indexOf(categoryGroupMap[selectedCategory]) !== -1) {
+                    sizeSelect.disabled = true;
+                    if (placeholder) addOption(placeholder);
+                    sizeSelect.value = '';
+                    return;
+                }
+
+                var group = categoryGroupMap[selectedCategory];
+                sizeSelect.disabled = false;
+                if (placeholder) addOption(placeholder);
+                allSizeOptions.forEach(function (item) {
+                    if (item.value !== '' && sizeGroupMap[item.value] === group) {
+                        addOption(item);
+                    }
+                });
+            }
+
+            rebuildSizeOptions(categorySelect.value || null);
+
+            if (initialSizeValue) {
+                sizeSelect.value = initialSizeValue;
+            }
+
+            categorySelect.addEventListener('change', function () {
+                sizeSelect.value = '';
+                rebuildSizeOptions(this.value || null);
+            });
         }());
         </script>
         </div>

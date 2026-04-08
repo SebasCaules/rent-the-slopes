@@ -17,9 +17,11 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -92,10 +94,42 @@ public class PublishProductController {
         return toOptions(Currency.values());
     }
 
+    @ModelAttribute("categoryGroupMap")
+    public Map<String, String> categoryGroupMap() {
+        final Map<String, String> map = new LinkedHashMap<>();
+        for (final Category c : Category.values()) {
+            map.put(c.name(), c.getCategoryGroup().name());
+        }
+        return map;
+    }
+
+    @ModelAttribute("sizeGroupMap")
+    public Map<String, String> sizeGroupMap() {
+        final Map<String, String> map = new LinkedHashMap<>();
+        for (final Size s : Size.values()) {
+            map.put(s.name(), s.getCategoryGroup().name());
+        }
+        return map;
+    }
+
     @RequestMapping(value = "/publish", method = RequestMethod.GET)
     public ModelAndView publishProduct() {
         return new ModelAndView("publish/index");
     }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ModelAndView handleBigFileUploadError(MaxUploadSizeExceededException maxSizeException) {
+        ModelAndView modelAndView = new ModelAndView("publish/index");
+    
+        // 1. Le pasamos un formulario vacío para que el JSP no explote al renderizar
+        modelAndView.addObject("publishForm", new PublishProductForm()); 
+        
+        // 2. Reutilizamos tu variable de error que ya usas en el catch
+        modelAndView.addObject("formError", "Las imágenes son demasiado pesadas. Por favor, subí archivos más chicos.");
+        
+        return modelAndView;    
+    }
+
 
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,

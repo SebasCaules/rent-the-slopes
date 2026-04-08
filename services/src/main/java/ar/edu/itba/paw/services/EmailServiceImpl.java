@@ -264,6 +264,10 @@ public class EmailServiceImpl implements EmailService {
       this.baseUrl = baseUrl;
     }
 
+    public void setMailFrom(final String mailFrom) {
+      this.mailFrom = mailFrom;
+    }
+
     @Override
     public void sendRentRequest(final String renterName, final String renterSurname, final String renterEmail,
                                 final String sellerEmail, final String productTitle,

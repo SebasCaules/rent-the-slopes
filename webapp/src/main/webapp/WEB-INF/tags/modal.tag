@@ -21,12 +21,14 @@
         <div class="modal-box__body">
             <p class="modal-box__subtitle">
                 Completa tus datos para reservar:
-                <a href="/products/${productId}" class="modal-box__product-link">
-                    <c:out value="${productTitle}" />
+                <c:url var="productUrl" value="/products/${productId}"/>
+                <a href="${productUrl}" class="modal-box__product-link">
+                    <span class="modal-box__product-title"><c:out value="${productTitle}" /></span>
                 </a>
-            </p>
+            </div>
 
-            <form:form modelAttribute="rentForm" action="/products/${productId}/rent" method="post">
+            <c:url var="rentActionUrl" value="/products/${productId}/rent"/>
+            <form:form modelAttribute="rentForm" action="${rentActionUrl}" method="post">
 
                 <%-- Campo oculto con el id del producto --%>
                 <form:hidden path="productId" value="${productId}" />

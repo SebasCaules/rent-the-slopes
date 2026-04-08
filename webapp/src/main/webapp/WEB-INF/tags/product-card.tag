@@ -17,7 +17,7 @@
 <c:set var="resolvedSize" value="${product.size}" />
 <c:set var="resolvedGender" value="${product.gender.displayName}" />
 <c:set var="resolvedImages" value="${product.images}" />
-<c:set var="resolvedHref" value="/products/${resolvedId}" />
+<c:url var="resolvedHref" value="/products/${resolvedId}" />
 
 <c:set var="hasMultiple" value="${not empty resolvedImages and fn:length(resolvedImages) gt 1}" />
 

@@ -41,7 +41,7 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getString("description"),
                     Location.valueOf(rs.getString("location")),
                     Condition.valueOf(rs.getString("condition")),
-                    Size.valueOf(rs.getString("size")),
+                    mapSize(rs.getString("size")),
                     rs.getString("brand"),
                     Gender.valueOf(rs.getString("gender")),
                     Category.valueOf(rs.getString("category")),
@@ -68,7 +68,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("description", description);
         values.put("location", location.name());
         values.put("condition", condition.name());
-        values.put("size", size.name());
+        values.put("size", size != null ? size.name() : null);
         values.put("brand", brand);
         values.put("gender", gender.name());
         values.put("category", category.name());
@@ -153,7 +153,7 @@ public class ProductJdbcDao implements ProductDao {
                                 rs.getString("description"),
                                 Location.valueOf(rs.getString("location")),
                                 Condition.valueOf(rs.getString("condition")),
-                                Size.valueOf(rs.getString("size")),
+                                mapSize(rs.getString("size")),
                                 rs.getString("brand"),
                                 Gender.valueOf(rs.getString("gender")),
                                 Category.valueOf(rs.getString("category")),
@@ -181,7 +181,11 @@ public class ProductJdbcDao implements ProductDao {
                                                                                    final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
-                                                                                                                                title, description, location.name(), condition.name(), size.name(), brand, gender.name(), category.name(), id);
+                                                                                                                                                                                                                                                                title, description, location.name(), condition.name(), size != null ? size.name() : null, brand, gender.name(), category.name(), id);
         return findById(id);
     }
+
+        private static Size mapSize(final String size) {
+                return size == null ? null : Size.valueOf(size);
+        }
 }

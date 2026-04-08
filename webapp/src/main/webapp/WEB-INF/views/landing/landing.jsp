@@ -67,5 +67,6 @@
                 <%--                <paw:button text="Ver todo el catálogo" variant="primary" size="lg" href="${catalogUrl}"></paw:button>--%>
             </div>
         </section>
+        <paw:footer></paw:footer>
     </body>
 </html>

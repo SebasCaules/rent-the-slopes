@@ -63,5 +63,6 @@
     </c:choose>
     </div>
     </section>
+    <paw:footer></paw:footer>
 </body>
 </html>

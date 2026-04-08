@@ -2430,3 +2430,132 @@ textarea.publish-field__control {
   }
 }
 
+/* ---------------- FOOTER ---------------- */
+
+.footer-wrapper {
+  background-color: var(--slate-900);
+  color: var(--slate-200);
+  padding: 3rem 0 1.5rem;
+}
+
+.footer-brand-title {
+  color: #ffffff !important;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.footer-brand-subtitle {
+  color: var(--cyan-50) !important;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.footer-section-title {
+  color: #ffffff !important;
+  font-weight: 600;
+  font-size: 0.85rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.75rem;
+}
+
+.footer-step {
+  color: var(--slate-200) !important;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  margin-bottom: 0.3rem;
+}
+
+.footer-link {
+  font-size: 0.875rem;
+  color: var(--slate-200);
+  text-decoration: none;
+  display: block;
+  margin-bottom: 0.4rem;
+  transition: color 0.15s ease;
+}
+
+.footer-link:hover {
+  color: var(--cyan-50);
+}
+
+.footer-divider {
+  border-color: rgba(255, 255, 255, 0.1);
+  margin: 2rem 0 1rem;
+}
+
+.footer-copy {
+  font-size: 0.8rem !important;
+  color: var(--slate-400) !important;
+}
+
+.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--slate-300);
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.footer-social-link:hover {
+  background: var(--cyan-600);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.footer-legal-link {
+  font-size: 0.8rem;
+  color: var(--slate-400);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.footer-legal-link:hover {
+  color: var(--cyan-50);
+}
+
+.footer-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(8, 145, 178, 0.15); /* cyan-600 with opacity */
+  color: var(--cyan-400);
+  font-size: 0.7rem;
+  font-weight: 700;
+  margin-right: 0.5rem;
+  flex-shrink: 0;
+}
+
+.footer-link {
+  font-size: 0.9rem;
+  color: var(--slate-300);
+  text-decoration: none;
+  display: block;
+  margin-bottom: 0.6rem;
+  transition: all 0.2s ease;
+}
+
+.footer-link:hover {
+  color: var(--cyan-400);
+  transform: translateX(4px);
+}
+
+.footer-section-title {
+  color: #ffffff !important;
+  font-weight: 700;
+  font-size: 0.9rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.25rem;
+}

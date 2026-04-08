@@ -22,7 +22,36 @@
 </c:if>
 
 <c:url var="homeUrl" value="/" />
-<c:url var="catalogUrl" value="/catalog" />
+<c:url var="mendozaUrl" value="/catalog/mendoza" />
+<c:url var="ushuaiaUrl" value="/catalog/ushuaia" />
+<c:url var="sanMartinUrl" value="/catalog/san-martin" />
+<c:url var="barilocheUrl" value="/catalog/bariloche" />
+
+<c:set var="mendozaClass" value="dropdown-item" />
+<c:set var="ushuaiaClass" value="dropdown-item" />
+<c:set var="sanMartinClass" value="dropdown-item" />
+<c:set var="barilocheClass" value="dropdown-item" />
+
+<c:if test="${uri.contains('/catalog/mendoza')}">
+    <c:set var="mendozaClass"
+           value="dropdown-item active" />
+</c:if>
+
+<c:if test="${uri.contains('/catalog/ushuaia')}">
+    <c:set var="ushuaiaClass"
+           value="dropdown-item active" />
+</c:if>
+
+<c:if test="${uri.contains('/catalog/san-martin')}">
+    <c:set var="sanMartinClass"
+           value="dropdown-item active" />
+</c:if>
+
+<c:if test="${uri.contains('/catalog/bariloche')}">
+    <c:set var="barilocheClass"
+           value="dropdown-item active" />
+</c:if>
+
 <c:url var="logoUrl" value="/assets/images/logo.png" />
 <c:url var="publishUrl" value="/publish"/>
 
@@ -34,7 +63,7 @@
                  alt="Logo">
             <div class="navbar-text">
                 <span class="navbar-title">RENT THE SLOPES</span>
-                <span class="navbar-subtitle">PREMIUM SKI GEAR</span>
+                <span class="navbar-subtitle">NO GEAR? NO PROBLEM</span>
             </div>
         </a>
 
@@ -52,9 +81,23 @@
                 <li class="nav-item">
                     <a class="${homeClass}" href="${homeUrl}">Inicio</a>
                 </li>
-<%--                <li class="nav-item">--%>
-<%--                    <a class="${catalogClass}" href="${catalogUrl}">Catálogo</a>--%>
-<%--                </li>--%>
+                <li class="nav-item dropdown">
+                    <a class="${catalogClass} dropdown-toggle"
+                       href="#"
+                       role="button"
+                       data-bs-toggle="dropdown"
+                       aria-expanded="false">
+                        Catálogo
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="${barilocheClass}" href="${barilocheUrl}">Bariloche</a>
+                            <a class="${sanMartinClass}" href="${sanMartinUrl}">San Martín de los Andes</a>
+                            <a class="${mendozaClass}" href="${mendozaUrl}">Mendoza</a>
+                            <a class="${ushuaiaClass}" href="${ushuaiaUrl}">Ushuaia</a>
+                        </li>
+                    </ul>
+                </li>
                 <li class="nav-item">
                     <a class="${publishClass}" href="${publishUrl}">Publicar</a>
                 </li>

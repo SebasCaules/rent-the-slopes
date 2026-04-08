@@ -471,6 +471,12 @@
                             showNumberError(input, 'Ingres\u00e1 un valor num\u00e9rico v\u00e1lido.');
                         }
                     });
+                    if (!blocked) {
+                        var submitBtn = publishForm.querySelector('[type="submit"]');
+                        if (submitBtn) {
+                            submitBtn.disabled = true;
+                        }
+                    }
                 });
             }
         }());

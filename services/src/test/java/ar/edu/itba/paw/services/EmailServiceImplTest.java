@@ -30,6 +30,7 @@ public class EmailServiceImplTest {
 	@BeforeEach
 	public void setUp() {
 		emailService.setBaseUrl("http://localhost:8080");
+        emailService.setMailFrom("Rent The Slopes Notifications <smtppaw2026a10@gmail.com>");
 	}
 
     @Test

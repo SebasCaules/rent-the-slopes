@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.models.exception.EmailAlreadyUsedException;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.UserService;
@@ -211,6 +212,12 @@ public class PublishProductController {
             modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
             modelAndView.addObject("successRedirectUrl", "/");
             return modelAndView;
+//        } catch (final EmailAlreadyUsedException ex) {
+//            errors.rejectValue(
+//                    "publisherEmail",
+//                    "validation.publishProductForm.publisherEmail.alreadyUsed"
+//            );
+//            return new ModelAndView("publish/index");
         } catch (final DataAccessException | IllegalArgumentException ex) {
             final ModelAndView modelAndView = new ModelAndView("publish/index");
             modelAndView.addObject("formError", "No se pudo publicar el producto. Verificá que la base esté actualizada y que los datos sean válidos.");

@@ -69,4 +69,25 @@ public class PriceJdbcDao implements PriceDao {
                 productId, date, date
         ).stream().findAny();
     }
+
+    /*
+    Dos precios NO se superponen si:
+        nuevo.to < viejo.from   (está totalmente antes)
+        o
+        nuevo.from > viejo.to   (está totalmente después)
+    Por eso, para que se superpongan, debe cumplirse que:
+        nuevo.to >= viejo.from  (no está totalmente antes)
+        y
+        nuevo.from <= viejo.to  (no está totalmente después)
+    */
+    @Override
+    public boolean existsOverlappingPrice(final Long productId, final LocalDate priceFrom, final LocalDate priceTo) {
+        final Boolean exists = jdbcTemplate.queryForObject(
+                "SELECT EXISTS( SELECT 1 FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ? )",
+                Boolean.class,
+                productId, priceTo, priceFrom 
+        );
+
+        return Boolean.TRUE.equals(exists);
+    }
 }

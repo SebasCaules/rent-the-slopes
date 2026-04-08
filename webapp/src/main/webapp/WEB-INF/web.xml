@@ -40,8 +40,8 @@
     <load-on-startup>1</load-on-startup>
 
     <init-param>
-        <param-name>contextClass</param-name> 
-        <param-value>org.springframework.web.context.support.AnnotationConfigWebApplicationContext</param-value> 
+        <param-name>contextClass</param-name>
+        <param-value>org.springframework.web.context.support.AnnotationConfigWebApplicationContext</param-value>
     </init-param>
 </servlet>
 
@@ -49,5 +49,15 @@
     <servlet-name>dispatcher</servlet-name>
     <url-pattern>/</url-pattern>
 </servlet-mapping>
+
+<error-page>
+    <error-code>404</error-code>
+    <location>/error/404</location>
+</error-page>
+
+<error-page>
+    <error-code>500</error-code>
+    <location>/error/500</location>
+</error-page>
 
 </web-app>

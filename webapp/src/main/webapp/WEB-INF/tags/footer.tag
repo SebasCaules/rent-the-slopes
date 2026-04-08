@@ -49,7 +49,6 @@
                             <c:out value="${linksTitle}" />
                         </div>
                         <a href="<c:url value='/'/>"                  class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;"><c:out value="${linkHome}" /></a>
-                        <a href="<c:url value='/catalog'/>"           class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;"><c:out value="${linkCatalog}" /></a>
                         <a href="<c:url value='/publish'/>"           class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem;"><c:out value="${linkPublish}" /></a>
                     </div>
                 </div>

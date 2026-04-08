@@ -171,6 +171,8 @@ public class PublishProductController {
                 errors
         );
 
+        validateRequiredSize(form.getSize(), parsedCategory, errors);
+
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
 
         if (errors.hasErrors()) {
@@ -266,6 +268,28 @@ public class PublishProductController {
         } catch (final IllegalArgumentException ex) {
             errors.rejectValue(field, errorCode);
             return null;
+        }
+    }
+
+    private void validateRequiredSize(final String rawSize,
+                                      final Category category,
+                                      final BindingResult errors) {
+        if (category == null || !requiresSize(category)) {
+            return;
+        }
+
+        if (rawSize == null || rawSize.trim().isEmpty()) {
+            errors.rejectValue("size", "validation.publishProductForm.size.required");
+        }
+    }
+
+    private boolean requiresSize(final Category category) {
+        switch (category.getCategoryGroup()) {
+            case CLOTHING:
+            case FOOTWEAR:
+                return true;
+            default:
+                return false;
         }
     }
 

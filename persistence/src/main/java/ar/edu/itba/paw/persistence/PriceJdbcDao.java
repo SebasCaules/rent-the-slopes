@@ -27,9 +27,9 @@ public class PriceJdbcDao implements PriceDao {
                     rs.getLong("id"),
                     rs.getLong("product_id"),
                     rs.getBigDecimal("amount"),
-                Currency.valueOf(rs.getString("currency")),
-                    rs.getObject("price_from", LocalDate.class),
-                    rs.getObject("price_to", LocalDate.class)
+                    Currency.valueOf(rs.getString("currency")),
+                    rs.getDate("price_from").toLocalDate(),
+                    rs.getDate("price_to").toLocalDate()
             );
 
     @Autowired
@@ -47,8 +47,8 @@ public class PriceJdbcDao implements PriceDao {
         values.put("product_id", productId);
         values.put("amount", amount);
         values.put("currency", currency.name());
-        values.put("price_from", priceFrom);
-        values.put("price_to", priceTo);
+        values.put("price_from", java.sql.Date.valueOf(priceFrom));
+        values.put("price_to", java.sql.Date.valueOf(priceTo));
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
@@ -66,7 +66,7 @@ public class PriceJdbcDao implements PriceDao {
         return jdbcTemplate.query(
                 "SELECT * FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ?",
                 PRICE_ROW_MAPPER,
-                productId, date, date
+                productId, java.sql.Date.valueOf(date), java.sql.Date.valueOf(date)
         ).stream().findAny();
     }
 
@@ -85,7 +85,7 @@ public class PriceJdbcDao implements PriceDao {
         final Boolean exists = jdbcTemplate.queryForObject(
                 "SELECT EXISTS( SELECT 1 FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ? )",
                 Boolean.class,
-                productId, priceTo, priceFrom 
+                productId, java.sql.Date.valueOf(priceTo), java.sql.Date.valueOf(priceFrom)
         );
 
         return Boolean.TRUE.equals(exists);

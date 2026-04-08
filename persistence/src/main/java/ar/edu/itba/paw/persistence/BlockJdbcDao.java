@@ -24,8 +24,8 @@ public class BlockJdbcDao implements BlockDao {
     private static final RowMapper<Block> BLOCK_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Block(
                     rs.getLong("id"),
-                    rs.getObject("block_from", LocalDate.class),
-                    rs.getObject("block_to", LocalDate.class),
+                    rs.getDate("block_from").toLocalDate(),
+                    rs.getDate("block_to").toLocalDate(),
                     rs.getLong("product_id")
             );
 
@@ -41,8 +41,8 @@ public class BlockJdbcDao implements BlockDao {
     public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId) {
 
         final Map<String, Object> values = new HashMap<>();
-        values.put("block_from", blockFrom);
-        values.put("block_to", blockTo);
+        values.put("block_from", java.sql.Date.valueOf(blockFrom));
+        values.put("block_to", java.sql.Date.valueOf(blockTo));
         values.put("product_id", productId);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);

@@ -46,6 +46,7 @@ public class PriceServiceImpl implements PriceService {
     @Override
     public Optional<Price> getPriceAt(final Long productId, final LocalDate date){
         validateProductId(productId);
+        validateDate(date);
         return priceDao.getPriceAt(productId, date);
     }
 
@@ -74,6 +75,12 @@ public class PriceServiceImpl implements PriceService {
 
         if (from.isAfter(to)) {
             throw new InvalidPriceException("from must be before or equal to to");
+        }
+    }
+
+    private void validateDate(final LocalDate date) {
+        if (date == null) {
+            throw new InvalidPriceException("date is required");
         }
     }
 

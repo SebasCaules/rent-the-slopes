@@ -196,6 +196,15 @@ public class PriceServiceImplTest {
     }
 
     @Test
+    public void testGetPriceAtWhenDateIsNullThenThrows() {
+        Assertions.assertThrows(InvalidPriceException.class, () ->
+                priceService.getPriceAt(1L, null)
+        );
+
+        Mockito.verifyNoInteractions(priceDao);
+    }
+
+    @Test
     public void testGetPriceAtWhenDoesNotExist() {
         // 1. Arrange
         Mockito.when(priceDao.getPriceAt(

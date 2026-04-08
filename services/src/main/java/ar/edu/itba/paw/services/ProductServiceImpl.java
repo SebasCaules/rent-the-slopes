@@ -26,20 +26,22 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description, final Location location, final Condition condition, final Size size, final String brand, final Gender gender, final Category category, final List<byte[]> imagesList) {
+        validateId(providerId, "providerId");
         validateSizeForCategory(size, category);
         return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, imagesList);
     }
 
     @Override
     public Optional<Product> findById(final Long id) {
+        validateId(id, "id");
         return productDao.findById(id);
     }
-
 
     @Override
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
                                            final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
+        validateId(id, "id");
         validateSizeForCategory(size, category);
         return productDao.updateProduct(id,title, description, location, condition, size, brand, gender, category);
     }
@@ -49,8 +51,12 @@ public class ProductServiceImpl implements ProductService {
         return productDao.findByLocation(location);
     }
 
+    private void validateId(final Long id, final String fieldName) {
+        if (id == null || id <= 0) {
+            throw new InvalidProductException(fieldName + " must be a positive number");
+        }
+    }
 
-    
     private void validateSizeForCategory(final Size size, final Category category) {
         final CategoryGroup group = category.getCategoryGroup();
 

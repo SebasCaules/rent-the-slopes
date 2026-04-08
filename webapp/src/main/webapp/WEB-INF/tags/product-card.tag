@@ -65,11 +65,16 @@
         </h3>
 
         <p class="product-card__subtitle">
-            <c:out value="${resolvedCategory}" /> <span aria-hidden="true">&bull;</span> <c:out value="${resolvedBrand}" />
+            <c:out value="${resolvedCategory}" />
+            <c:if test="${not empty resolvedBrand}">
+                <span aria-hidden="true">&bull;</span> <c:out value="${resolvedBrand}" />
+            </c:if>
         </p>
 
         <div class="product-card__badges">
-            <paw:product-badge text="${resolvedSize}" />
+            <c:if test="${not empty resolvedSize}">
+                <paw:product-badge text="${resolvedSize}" />
+            </c:if>
             <paw:product-badge text="${resolvedGender}" />
         </div>
 

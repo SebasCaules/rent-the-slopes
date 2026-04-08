@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.exception.InvalidEmailException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -8,9 +9,17 @@ import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 @Service
 public class EmailServiceImpl implements EmailService {
+
+  private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter
+      .ofPattern("dd/MM/uuuu")
+      .withResolverStyle(ResolverStyle.STRICT);
 
     private static final String INCLUSIVE_SELLER = "el/la vendedor/a";
     private static final String INCLUSIVE_INTERESTED = "el/la interesado/a";
@@ -241,7 +250,14 @@ public class EmailServiceImpl implements EmailService {
 
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender) {
+        if (mailSender == null) {
+        throw new InvalidEmailException("mailSender is required");
+        }
         this.mailSender = mailSender;
+    }
+
+    public void setBaseUrl(final String baseUrl) {
+      this.baseUrl = baseUrl;
     }
 
     @Override
@@ -250,29 +266,35 @@ public class EmailServiceImpl implements EmailService {
                                 final String dateFrom, final String dateTo, final long totalDays,
                                 final String pricePerDay, final String totalPrice, final String manageUrl) {
 
-        String cleanRenterName = renterName;
-        if (renterName != null && renterSurname != null) {
-            String n = renterName.trim();
-            String s = renterSurname.trim();
-            if (!s.isEmpty() && n.toLowerCase().endsWith(" " + s.toLowerCase())) {
-                cleanRenterName = n.substring(0, n.length() - s.length()).trim();
-            }
-        }
+        final String cleanRenterName = requireText(renterName, "renterName");
+        final String cleanRenterSurname = requireText(renterSurname, "renterSurname");
+      final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
+      final String cleanSellerEmail = requireText(sellerEmail, "sellerEmail");
+        final String cleanProductTitle = requireText(productTitle, "productTitle");
+        final String cleanDateFrom = requireText(dateFrom, "dateFrom");
+        final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
+        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
+        final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
+        final String cleanManageUrl = requireText(manageUrl, "manageUrl");
+
+        final String cleanDisplayName = normalizeDisplayName(cleanRenterName, cleanRenterSurname);
 
         final String body = RENT_REQUEST_TEMPLATE
-                .replace("{NOMBRE}",        escapeHtml(cleanRenterName))
-                .replace("{APELLIDO}",      escapeHtml(renterSurname))
-                .replace("{EMAIL}",         escapeHtml(renterEmail))
-                .replace("{PRODUCT_TITLE}", escapeHtml(productTitle))
-                .replace("{DATE_FROM}",     escapeHtml(dateFrom))
-                .replace("{DATE_TO}",       escapeHtml(dateTo))
+                .replace("{NOMBRE}",        escapeHtml(cleanDisplayName))
+                .replace("{APELLIDO}",      escapeHtml(cleanRenterSurname))
+                .replace("{EMAIL}",         escapeHtml(cleanRenterEmail))
+                .replace("{PRODUCT_TITLE}", escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",     escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",       escapeHtml(cleanDateTo))
                 .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
-                .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
-                .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
+                .replace("{PRICE_PER_DAY}", escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",   escapeHtml(cleanTotalPrice))
                 .replace("{INTERESTED_INCLUSIVE}", INCLUSIVE_INTERESTED)
-                .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
+                .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
-        send(sellerEmail, "Nueva reserva - " + cleanRenterName + " " + renterSurname, body);
+        send(cleanSellerEmail, "Nueva reserva - " + cleanDisplayName + " " + cleanRenterSurname, body);
     }
 
     @Override
@@ -281,17 +303,27 @@ public class EmailServiceImpl implements EmailService {
                                          final String productTitle,
                                          final String dateFrom, final String dateTo, final long totalDays,
                                          final String pricePerDay, final String totalPrice) {
+        final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
+        final String cleanRenterName = requireText(renterName, "renterName");
+        final String cleanProductTitle = requireText(productTitle, "productTitle");
+        final String cleanDateFrom = requireText(dateFrom, "dateFrom");
+        final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
+        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
+        final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
+
         final String rejectedNextSteps = REJECTED_NEXT_STEPS_TEMPLATE
-                .replace("{HOME_URL}", escapeHtml(baseUrl));
+                .replace("{HOME_URL}", escapeHtml(requireText(baseUrl, "baseUrl")));
 
         final String body = RENT_DECISION_RENTER_TEMPLATE
-                .replace("{NOMBRE}",          escapeHtml(renterName))
-                .replace("{PRODUCT_TITLE}",   escapeHtml(productTitle))
-                .replace("{DATE_FROM}",        escapeHtml(dateFrom))
-                .replace("{DATE_TO}",          escapeHtml(dateTo))
-                .replace("{TOTAL_DAYS}",       String.valueOf(totalDays))
-                .replace("{PRICE_PER_DAY}",    escapeHtml(pricePerDay))
-                .replace("{TOTAL_PRICE}",      escapeHtml(totalPrice))
+                .replace("{NOMBRE}",          escapeHtml(cleanRenterName))
+                .replace("{PRODUCT_TITLE}",   escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",       escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",         escapeHtml(cleanDateTo))
+                .replace("{TOTAL_DAYS}",      String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}",    escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",      escapeHtml(cleanTotalPrice))
                 .replace("{DECISION_TEXT}",  accepted ? "aceptada" : REJECTED_DECISION_TEXT)
                 .replace("{DECISION_LABEL}", accepted ? "Aceptada" : "Rechazada")
                 .replace("{DECISION_MSG}",   accepted ? "aceptó" : "rechazó")
@@ -301,22 +333,49 @@ public class EmailServiceImpl implements EmailService {
                         : rejectedNextSteps);
 
         final String subject = accepted
-                ? "Tu solicitud fue aceptada - " + productTitle
-                : "Tu solicitud fue rechazada - " + productTitle;
-        send(renterEmail, subject, body);
+                ? "Tu solicitud fue aceptada - " + cleanProductTitle
+                : "Tu solicitud fue rechazada - " + cleanProductTitle;
+        send(cleanRenterEmail, subject, body);
     }
 
     private void send(final String to, final String subject, final String htmlBody) {
+        final String cleanTo = requireText(to, "to");
+        final String cleanSubject = requireText(subject, "subject");
+        final String cleanHtmlBody = requireText(htmlBody, "htmlBody");
         final MimeMessage message = mailSender.createMimeMessage();
         try {
             final MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlBody, true);
+            helper.setTo(cleanTo);
+            helper.setSubject(cleanSubject);
+            helper.setText(cleanHtmlBody, true);
         } catch (MessagingException e) {
-            throw new RuntimeException("Error al construir el mail: " + subject, e);
+            throw new RuntimeException("Error al construir el mail: " + cleanSubject, e);
         }
         mailSender.send(message);
+    }
+
+    private static String normalizeDisplayName(final String renterName, final String renterSurname) {
+        final String trimmedName = renterName.trim();
+        final String trimmedSurname = renterSurname.trim();
+        if (!trimmedSurname.isEmpty() && trimmedName.toLowerCase().endsWith(" " + trimmedSurname.toLowerCase())) {
+            return trimmedName.substring(0, trimmedName.length() - trimmedSurname.length()).trim();
+        }
+        return trimmedName;
+    }
+
+    private static String requireText(final String value, final String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+        throw new InvalidEmailException(fieldName + " is required");
+        }
+        return value.trim();
+    }
+
+    private static void validateDateFormat(final String value, final String fieldName) {
+      try {
+        LocalDate.parse(value, DATE_FORMATTER);
+      } catch (final DateTimeParseException e) {
+        throw new InvalidEmailException(fieldName + " must have format dd/MM/yyyy");
+      }
     }
 
     /**

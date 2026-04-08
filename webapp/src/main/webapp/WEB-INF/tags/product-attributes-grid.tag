@@ -3,8 +3,8 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
-<%@ attribute name="brand" required="true" type="java.lang.String" %>
-<%@ attribute name="size" required="true" type="java.lang.String" %>
+<%@ attribute name="brand" required="false" type="java.lang.String" %>
+<%@ attribute name="size" required="false" type="java.lang.String" %>
 <%@ attribute name="category" required="true" type="java.lang.String" %>
 <%@ attribute name="gender" required="true" type="java.lang.String" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
@@ -15,16 +15,21 @@
 </c:if>
 
 <div class="${gridClass}">
+    <c:if test="${not empty brand}">
+        <div class="col-6">
+            <paw:product-attribute label="Marca" value="${brand}" iconClass="bi-tag" />
+        </div>
+    </c:if>
+    <c:if test="${not empty size}">
+        <div class="col-6">
+            <paw:product-attribute label="Talla" value="${size}" iconClass="bi-rulers" />
+        </div>
+    </c:if>
     <div class="col-6">
-        <paw:product-attribute label="Marca" value="${brand}" iconClass="bi-tag" />
+        <paw:product-attribute label="Categori
+        a" value="${category}" iconClass="bi-box-seam" />
     </div>
     <div class="col-6">
-        <paw:product-attribute label="Talla" value="${size}" iconClass="bi-rulers" />
-    </div>
-    <div class="col-6">
-        <paw:product-attribute label="Categoria" value="${category}" iconClass="bi-box-seam" />
-    </div>
-    <div class="col-6">
-        <paw:product-attribute label="Genero" value="${gender}" iconClass="bi-people" />
+        <paw:product-attribute label="Género" value="${gender}" iconClass="bi-people" />
     </div>
 </div>

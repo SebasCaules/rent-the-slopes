@@ -20,7 +20,7 @@
     <div class="container">
     <div class="mb-4">
         <paw:h1 cssClass="publish-hero__title mb-2">
-            <span class="text-muted fs-4 fw-normal me-2">Productos disponibles en</span><c:out value="${location.displayName}"/>
+            <span class="text-muted fs-4 fw-normal me-1">Productos disponibles en</span>&nbsp;<c:out value="${location.displayName}"/>
         </paw:h1>
 
         <c:set var="productCount" value="${fn:length(products)}" />
@@ -43,7 +43,7 @@
                 </div>
                 <paw:h2 text="¡Aún no hay equipo en esta zona!" cssClass="mb-3 fw-bold" />
                 <paw:p text="Nadie publicó productos de ski aquí todavía. ¿Querés ser el primero?" cssClass="mb-4 text-muted fs-5" />
-                <paw:button text="Publicar producto" variant="primary" size="lg" href="${publishUrl}" cssClass="px-4 py-2 fw-semibold rounded-pill" />
+                <paw:button text="Publicar producto" variant="primary" size="lg" href="${publishUrl}" />
             </div>
         </c:when>
         <c:otherwise>

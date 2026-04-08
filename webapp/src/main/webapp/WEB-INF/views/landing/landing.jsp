@@ -37,6 +37,8 @@
 <%--                <paw:search-bar></paw:search-bar>--%>
             </div>
         </section>
+
+
         <section class="section-secondary ">
             <div class="container text-center">
                 <paw:h2 text="Ubicaciones destacadas" />
@@ -65,6 +67,57 @@
 
                 </div>
                 <%--                <paw:button text="Ver todo el catálogo" variant="primary" size="lg" href="${catalogUrl}"></paw:button>--%>
+            </div>
+        </section>
+
+        <%-- Sección Cómo funciona (3 grandes puntos centrados) --%>
+        <section class="py-5">
+            <div class="container">
+                <spring:message code="landing.howitworks.title" var="hiwTitle" />
+                <spring:message code="landing.howitworks.step1.title" var="step1Title" />
+                <spring:message code="landing.howitworks.step1.desc" var="step1Desc" />
+                <spring:message code="landing.howitworks.step2.title" var="step2Title" />
+                <spring:message code="landing.howitworks.step2.desc" var="step2Desc" />
+                <spring:message code="landing.howitworks.step3.title" var="step3Title" />
+                <spring:message code="landing.howitworks.step3.desc" var="step3Desc" />
+
+                <div class="row mb-5 justify-content-center text-center">
+                    <div class="col-12 mb-5">
+                        <paw:h2 text="${hiwTitle}" cssClass="text-uppercase mb-0 mt-3" />
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
+                            <i class="bi bi-search"></i>
+                        </div>
+                        <paw:h3 text="${step1Title}" cssClass="fs-5 mb-2 fw-semibold" />
+                        <paw:p text="${step1Desc}" cssClass="text-color-slate-400" />
+                    </div>
+
+                    <div class="col-12 col-md-1 d-flex align-items-center justify-content-center my-4 my-md-0 d-none d-md-flex">
+                        <i class="bi bi-arrow-right text-color-slate-400 fs-1" style="opacity: 0.3;"></i>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
+                            <i class="bi bi-calendar2-check"></i>
+                        </div>
+                        <paw:h3 text="${step2Title}" cssClass="fs-5 mb-2 fw-semibold" />
+                        <paw:p text="${step2Desc}" cssClass="text-color-slate-400" />
+                    </div>
+
+                    <div class="col-12 col-md-1 d-flex align-items-center justify-content-center my-4 my-md-0 d-none d-md-flex">
+                        <i class="bi bi-arrow-right text-color-slate-400 fs-1" style="opacity: 0.3;"></i>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
+                            <i class="bi bi-stars"></i>
+                        </div>
+                        <paw:h3 text="${step3Title}" cssClass="fs-5 mb-2 fw-semibold" />
+                        <paw:p text="${step3Desc}" cssClass="text-color-slate-400" />
+                    </div>
+                </div>
             </div>
         </section>
         <paw:footer></paw:footer>

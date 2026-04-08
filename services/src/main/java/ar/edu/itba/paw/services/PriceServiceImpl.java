@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.exception.InvalidPriceException;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -50,29 +51,29 @@ public class PriceServiceImpl implements PriceService {
 
     private void validateProductId(final Long productId) {
         if (productId == null || productId <= 0) {
-            throw new IllegalArgumentException("productId must be a positive number");
+            throw new InvalidPriceException("productId must be a positive number");
         }
     }
 
     private void validateAmount(final BigDecimal amount) {
         if (amount == null || amount.compareTo(MIN_AMOUNT) < 0) {
-            throw new IllegalArgumentException("amount must be greater than or equal to 0.01");
+            throw new InvalidPriceException("amount must be greater than or equal to 0.01");
         }
     }
 
     private void validateCurrency(final Currency currency) {
         if (currency == null) {
-            throw new IllegalArgumentException("currency is required");
+            throw new InvalidPriceException("currency is required");
         }
     }
 
     private void validateDates(final LocalDate from, final LocalDate to) {
         if (from == null || to == null) {
-            throw new IllegalArgumentException("from and to are required");
+            throw new InvalidPriceException("from and to are required");
         }
 
         if (from.isAfter(to)) {
-            throw new IllegalArgumentException("from must be before or equal to to");
+            throw new InvalidPriceException("from must be before or equal to to");
         }
     }
 

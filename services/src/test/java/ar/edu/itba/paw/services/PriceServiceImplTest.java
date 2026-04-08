@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.exception.InvalidPriceException;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -51,7 +52,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenProductIdIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(null, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -60,7 +61,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenProductIdIsZeroThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(0L, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -69,7 +70,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenProductIdIsNegativeThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(-1L, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -78,7 +79,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenAmountIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, null, Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -87,7 +88,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenAmountIsZeroThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, BigDecimal.ZERO, Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -96,7 +97,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenAmountIsGreaterThanZeroButLessThanMinimumThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, BigDecimal.valueOf(0.005), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -105,7 +106,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenAmountIsNegativeThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, BigDecimal.valueOf(-1), Currency.USD, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -114,7 +115,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenCurrencyIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, BigDecimal.valueOf(100), null, LocalDate.now(), LocalDate.now().plusDays(1))
         );
 
@@ -123,7 +124,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenFromIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, null, LocalDate.now().plusDays(1))
         );
 
@@ -132,7 +133,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testCreatePriceWhenToIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, LocalDate.now(), null)
         );
 
@@ -144,7 +145,7 @@ public class PriceServiceImplTest {
         final LocalDate from = LocalDate.now().plusDays(2);
         final LocalDate to = LocalDate.now().plusDays(1);
 
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, from, to)
         );
 
@@ -169,7 +170,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetPriceAtWhenProductIdIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getPriceAt(null, LocalDate.now())
         );
 
@@ -178,7 +179,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetPriceAtWhenProductIdIsZeroThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getPriceAt(0L, LocalDate.now())
         );
 
@@ -187,7 +188,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetPriceAtWhenProductIdIsNegativeThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getPriceAt(-1L, LocalDate.now())
         );
 
@@ -229,7 +230,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetCurrentPriceWhenProductIdIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getCurrentPrice(null)
         );
 
@@ -238,7 +239,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetCurrentPriceWhenProductIdIsZeroThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getCurrentPrice(0L)
         );
 
@@ -247,7 +248,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetCurrentPriceWhenProductIdIsNegativeThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getCurrentPrice(-1L)
         );
 
@@ -271,7 +272,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetPriceHistoryWhenProductIdIsNullThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getPriceHistory(null)
         );
 
@@ -280,7 +281,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetPriceHistoryWhenProductIdIsZeroThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getPriceHistory(0L)
         );
 
@@ -289,7 +290,7 @@ public class PriceServiceImplTest {
 
     @Test
     public void testGetPriceHistoryWhenProductIdIsNegativeThenThrows() {
-        Assertions.assertThrows(IllegalArgumentException.class, () ->
+        Assertions.assertThrows(InvalidPriceException.class, () ->
                 priceService.getPriceHistory(-1L)
         );
 

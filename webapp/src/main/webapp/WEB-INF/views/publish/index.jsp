@@ -401,6 +401,60 @@
                 rebuildSizeOptions(this.value || null);
             });
         }());
+
+        (function () {
+            function showNumberError(input, msg) {
+                var field = input.closest('.publish-field');
+                if (!field) return;
+                var err = field.querySelector('.publish-field__error[data-number-error="true"]');
+                if (!err) {
+                    err = document.createElement('p');
+                    err.className = 'publish-field__error';
+                    err.setAttribute('data-number-error', 'true');
+                    field.appendChild(err);
+                }
+                err.textContent = msg;
+                err.style.display = '';
+                input.classList.add('publish-field__control--error');
+            }
+
+            function clearNumberError(input) {
+                input.setCustomValidity('');
+                var field = input.closest('.publish-field');
+                if (!field) return;
+                var err = field.querySelector('.publish-field__error[data-number-error="true"]');
+                if (err) err.style.display = 'none';
+                input.classList.remove('publish-field__control--error');
+            }
+
+            document.querySelectorAll('.publish-field input[type="number"]').forEach(function (input) {
+                input.addEventListener('invalid', function (e) {
+                    if (input.validity.badInput) {
+                        e.preventDefault();
+                        showNumberError(input, 'Ingres\u00e1 un valor num\u00e9rico v\u00e1lido.');
+                    }
+                });
+                input.addEventListener('input', function () {
+                    if (!input.validity.badInput) {
+                        clearNumberError(input);
+                    }
+                });
+            });
+
+            var publishForm = document.querySelector('form[action$="/publish"]');
+            if (publishForm) {
+                publishForm.addEventListener('submit', function (e) {
+                    var blocked = false;
+                    publishForm.querySelectorAll('input[type="number"]').forEach(function (input) {
+                        if (input.validity.badInput) {
+                            e.preventDefault();
+                            blocked = true;
+                            showNumberError(input, 'Ingres\u00e1 un valor num\u00e9rico v\u00e1lido.');
+                        }
+                    });
+                });
+            }
+        }());
         </script>
         </div>
     </body>

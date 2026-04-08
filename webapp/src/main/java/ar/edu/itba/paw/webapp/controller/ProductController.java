@@ -26,6 +26,7 @@ import javax.validation.Valid;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -118,11 +119,14 @@ public class ProductController {
                     ? currentPrice.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()
                     : "0";
             final String manageUrl = baseUrl + "/rent/manage?rentId=" + rent.getId();
+            final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            final String formattedStart = startDate.format(fmt);
+            final String formattedEnd   = endDate.format(fmt);
             userService.findById(product.getProviderId()).ifPresent(seller ->
                 emailService.sendRentRequest(
                         rentForm.getRenterName(), rentForm.getRenterSurname(), rentForm.getEmail(),
                         seller.getEmail(), product.getTitle(),
-                        rentForm.getStartDate(), rentForm.getEndDate(), totalDays,
+                        formattedStart, formattedEnd, totalDays,
                         pricePerDay, totalPrice, manageUrl)
             );
         } catch (Exception ignored) {

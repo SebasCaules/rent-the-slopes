@@ -26,9 +26,9 @@ public class UserServiceImpl implements UserService {
         final String normalizedName = requireTrimmedNotBlank(name, "name");
         final String normalizedSurname = requireTrimmedNotBlank(surname, "surname");
         final String normalizedEmail = normalizedEmail(email);
-        if (userDao.findByEmail(normalizedEmail).isPresent()) {
-            throw new EmailAlreadyUsedException();
-        }
+//        if (userDao.findByEmail(normalizedEmail).isPresent()) {
+//            throw new EmailAlreadyUsedException();
+//        }
         return userDao.createUser(normalizedName, normalizedSurname, normalizedEmail, password, ProfilePictureId);
     }
 

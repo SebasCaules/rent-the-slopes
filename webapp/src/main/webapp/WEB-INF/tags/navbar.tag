@@ -55,7 +55,7 @@
 <c:url var="logoUrl" value="/assets/images/logo.png" />
 <c:url var="publishUrl" value="/publish"/>
 
-<nav class="navbar navbar-expand-lg bg-white sticky-top">
+<nav class="navbar navbar-expand-lg bg-white fixed-top">
     <div class="container-fluid navbar-container">
         <a class="navbar-brand" href="${homeUrl}">
             <img src="${logoUrl}"

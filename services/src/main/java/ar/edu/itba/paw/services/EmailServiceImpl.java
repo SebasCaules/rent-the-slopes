@@ -249,7 +249,7 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.base-url}")
     private String baseUrl;
 
-    @Value("${app.mail.from:Rent The Slopes Notifications <smtppaw2026a10@gmail.com>}")
+    @Value("${app.mail.from}")
     private String mailFrom;
 
     @Autowired

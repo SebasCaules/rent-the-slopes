@@ -36,8 +36,14 @@
 
     <c:choose>
         <c:when test="${empty products}">
-            <div class="bg-white rounded-3 p-4">
-                <paw:p text="No hay productos disponibles" cssClass="mb-0" />
+            <c:url var="publishUrl" value="/publish" />
+            <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
+                <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
+                    <i class="bi bi-cloud-snow"></i>
+                </div>
+                <paw:h2 text="¡Aún no hay equipo en esta zona!" cssClass="mb-3 fw-bold" />
+                <paw:p text="Nadie publicó productos de ski aquí todavía. ¿Querés ser el primero?" cssClass="mb-4 text-muted fs-5" />
+                <paw:button text="Publicar producto" variant="primary" size="lg" href="${publishUrl}" cssClass="px-4 py-2 fw-semibold rounded-pill" />
             </div>
         </c:when>
         <c:otherwise>

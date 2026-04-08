@@ -172,6 +172,12 @@ public class RentRequestController {
             return new ModelAndView("redirect:/rent/sent?error=true");
         }
 
+        if (rent.getStatus() != RentStatus.PENDING) {
+            return new ModelAndView("redirect:/rent/manage"
+                    + "?responded=" + (rent.getStatus() == RentStatus.APPROVED ? "accepted" : "rejected")
+                    + "&rentId=" + rentId);
+        }
+
         rentService.updateStatus(rentId, accepted ? RentStatus.APPROVED : RentStatus.REJECTED);
 
         final Optional<User> renterOpt = userService.findById(rent.getRenterId());

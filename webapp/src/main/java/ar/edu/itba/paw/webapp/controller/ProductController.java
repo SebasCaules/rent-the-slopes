@@ -25,8 +25,6 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.validation.Valid;
 
 import java.math.BigDecimal;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -119,17 +117,7 @@ public class ProductController {
             final String totalPrice   = currentPrice != null
                     ? currentPrice.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()
                     : "0";
-            final String manageUrl = baseUrl + "/rent/manage"
-                    + "?rentId="        + rent.getId()
-                    + "&renterName="    + URLEncoder.encode(rentForm.getName(),    StandardCharsets.UTF_8)
-                    + "&renterSurname=" + URLEncoder.encode(rentForm.getSurname(), StandardCharsets.UTF_8)
-                    + "&renterEmail="   + URLEncoder.encode(rentForm.getEmail(),   StandardCharsets.UTF_8)
-                    + "&productTitle="  + URLEncoder.encode(product.getTitle(),    StandardCharsets.UTF_8)
-                    + "&productId="     + id
-                    + "&dateFrom="      + URLEncoder.encode(rentForm.getStartDate(), StandardCharsets.UTF_8)
-                    + "&dateTo="        + URLEncoder.encode(rentForm.getEndDate(),   StandardCharsets.UTF_8)
-                    + "&pricePerDay="   + URLEncoder.encode(pricePerDay,             StandardCharsets.UTF_8)
-                    + "&totalDays="     + totalDays;
+            final String manageUrl = baseUrl + "/rent/manage?rentId=" + rent.getId();
             userService.findById(product.getProviderId()).ifPresent(seller ->
                 emailService.sendRentRequest(
                         rentForm.getName(), rentForm.getSurname(), rentForm.getEmail(),

@@ -1,8 +1,12 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
+import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.EmailService;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
@@ -36,6 +40,7 @@ public class RentRequestController {
     private final PriceService priceService;
     private final UserService userService;
     private final RentService rentService;
+    private final BlockService blockService;
 
     @Value("${app.base-url}")
     private String baseUrl;
@@ -45,12 +50,14 @@ public class RentRequestController {
                                  final ProductService productService,
                                  final PriceService priceService,
                                  final UserService userService,
-                                 final RentService rentService) {
+                                 final RentService rentService,
+                                 final BlockService blockService) {
         this.emailService = emailService;
         this.productService = productService;
         this.priceService = priceService;
         this.userService = userService;
         this.rentService = rentService;
+        this.blockService = blockService;
     }
 
     @PostMapping("/request")
@@ -115,50 +122,42 @@ public class RentRequestController {
     @GetMapping("/manage")
     public ModelAndView manage(
             @RequestParam final Long rentId,
-            @RequestParam final String renterName,
-            @RequestParam final String renterSurname,
-            @RequestParam final String renterEmail,
-            @RequestParam final String productTitle,
-            @RequestParam final String productId,
-            @RequestParam(defaultValue = "") final String dateFrom,
-            @RequestParam(defaultValue = "") final String dateTo,
-            @RequestParam final String pricePerDay,
-            @RequestParam final String totalDays) {
+            @RequestParam(required = false) final String responded) {
 
         final Rent rent = rentService.findById(rentId).orElse(null);
         if (rent == null) {
             return new ModelAndView("redirect:/rent/sent?error=true");
         }
 
-        long days = 1;
-        String totalPrice = pricePerDay;
-        try {
-            days = Long.parseLong(totalDays);
-            totalPrice = new BigDecimal(pricePerDay)
-                    .multiply(BigDecimal.valueOf(days))
-                    .toPlainString();
-        } catch (Exception ignored) {}
-
         final ModelAndView mav = new ModelAndView("rent/manage");
-        mav.addObject("rentId",        rentId);
-        mav.addObject("rentStatus",    rent.getStatus());
-        mav.addObject("renterName",    renterName);
-        mav.addObject("renterSurname", renterSurname);
-        mav.addObject("renterEmail",   renterEmail);
-        mav.addObject("productId",     productId);
-        mav.addObject("dateFrom",      dateFrom);
-        mav.addObject("dateTo",        dateTo);
-        mav.addObject("pricePerDay",   pricePerDay);
-        mav.addObject("totalDays",     days);
-        mav.addObject("totalPrice",    totalPrice);
+        mav.addObject("rentId",    rentId);
+        mav.addObject("rentStatus", rent.getStatus());
+        mav.addObject("responded", responded);
 
-        try {
-            productService.findById(Long.parseLong(productId))
-                    .ifPresent(p -> {
-                        mav.addObject("product", p);
-                        priceService.getCurrentPrice(p.getId()).ifPresent(price -> mav.addObject("cardPrice", price));
-                    });
-        } catch (NumberFormatException ignored) {}
+        userService.findById(rent.getRenterId()).ifPresent(renter -> {
+            mav.addObject("renterName",    renter.getName());
+            mav.addObject("renterSurname", renter.getSurname());
+            mav.addObject("renterEmail",   renter.getEmail());
+        });
+
+        final Optional<Block> blockOpt = blockService.findById(rent.getBlockId());
+        if (blockOpt.isPresent()) {
+            final Block block = blockOpt.get();
+            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
+            mav.addObject("dateFrom",  block.getBlockFrom().format(DATE_FMT));
+            mav.addObject("dateTo",    block.getBlockTo().format(DATE_FMT));
+            mav.addObject("totalDays", totalDays);
+
+            priceService.getCurrentPrice(rent.getProductId()).ifPresent(price -> {
+                mav.addObject("pricePerDay", price.getAmount().toPlainString());
+                mav.addObject("totalPrice",  price.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString());
+            });
+        }
+
+        productService.findById(rent.getProductId()).ifPresent(p -> {
+            mav.addObject("product", p);
+            priceService.getCurrentPrice(p.getId()).ifPresent(price -> mav.addObject("cardPrice", price));
+        });
 
         return mav;
     }
@@ -166,49 +165,36 @@ public class RentRequestController {
     @PostMapping("/respond")
     public ModelAndView respond(
             @RequestParam final Long rentId,
-            @RequestParam final boolean accepted,
-            @RequestParam final String renterName,
-            @RequestParam final String renterSurname,
-            @RequestParam final String renterEmail,
-            @RequestParam final String productTitle,
-            @RequestParam final String productId,
-            @RequestParam(defaultValue = "") final String dateFrom,
-            @RequestParam(defaultValue = "") final String dateTo,
-            @RequestParam final String pricePerDay,
-            @RequestParam final String totalDays) {
+            @RequestParam final boolean accepted) {
 
-        if (rentService.findById(rentId).isEmpty()) {
+        final Rent rent = rentService.findById(rentId).orElse(null);
+        if (rent == null) {
             return new ModelAndView("redirect:/rent/sent?error=true");
         }
 
-        long days = 1;
-        String totalPrice = pricePerDay;
-        try {
-            days = Long.parseLong(totalDays);
-            totalPrice = new BigDecimal(pricePerDay)
-                    .multiply(BigDecimal.valueOf(days))
-                    .toPlainString();
-        } catch (Exception ignored) {}
-
         rentService.updateStatus(rentId, accepted ? RentStatus.APPROVED : RentStatus.REJECTED);
 
-        emailService.sendRentDecisionToRenter(
-                accepted, renterEmail, renterName, productTitle,
-                dateFrom, dateTo, days, pricePerDay, totalPrice);
+        final Optional<User> renterOpt = userService.findById(rent.getRenterId());
+        final Optional<Block> blockOpt = blockService.findById(rent.getBlockId());
 
-        final String redirectUrl = "redirect:/rent/manage"
+        if (renterOpt.isPresent() && blockOpt.isPresent()) {
+            final User renter = renterOpt.get();
+            final Block block = blockOpt.get();
+            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
+            final String dateFrom = block.getBlockFrom().format(DATE_FMT);
+            final String dateTo = block.getBlockTo().format(DATE_FMT);
+            final Optional<Price> priceOpt = priceService.getCurrentPrice(rent.getProductId());
+            final String pricePerDay = priceOpt.map(p -> p.getAmount().toPlainString()).orElse("0");
+            final String totalPrice  = priceOpt.map(p -> p.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()).orElse("0");
+            final String productTitle = productService.findById(rent.getProductId()).map(Product::getTitle).orElse("");
+            emailService.sendRentDecisionToRenter(
+                    accepted, renter.getEmail(), renter.getName(), productTitle,
+                    dateFrom, dateTo, totalDays, pricePerDay, totalPrice);
+        }
+
+        return new ModelAndView("redirect:/rent/manage"
                 + "?responded=" + (accepted ? "accepted" : "rejected")
-                + "&rentId="        + rentId
-                + "&renterName="    + enc(renterName)
-                + "&renterSurname=" + enc(renterSurname)
-                + "&renterEmail="   + enc(renterEmail)
-                + "&productTitle="  + enc(productTitle)
-                + "&productId="     + enc(productId)
-                + "&dateFrom="      + enc(dateFrom)
-                + "&dateTo="        + enc(dateTo)
-                + "&pricePerDay="   + enc(pricePerDay)
-                + "&totalDays="     + enc(totalDays);
-        return new ModelAndView(redirectUrl);
+                + "&rentId=" + rentId);
     }
 
     private String buildManageUrl(final String renterName,

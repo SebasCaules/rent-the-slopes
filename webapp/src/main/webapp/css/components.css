@@ -1217,6 +1217,32 @@ textarea.form-control {
   font-weight: 600;
 }
 
+.navbar .dropdown-menu {
+  border-radius: 0.75rem;
+  border: 1px solid var(--slate-200);
+  padding: 0.5rem;
+}
+
+.navbar .dropdown-item {
+  color: var(--slate-900);
+  font-weight: 400;
+}
+
+.navbar .dropdown-item:hover{
+  background-color: transparent;
+}
+.navbar .dropdown-item:focus {
+  color: var(--cyan-600);
+  background-color: transparent;
+}
+
+.navbar .dropdown-item.active,
+.navbar .dropdown-item:active {
+  color: var(--cyan-600);
+  background-color: transparent;
+  font-weight: 600;
+}
+
 /* ---------------- SEARCH BAR ---------------- */
 
 .search-bar {

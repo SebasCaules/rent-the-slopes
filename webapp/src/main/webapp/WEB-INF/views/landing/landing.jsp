@@ -32,7 +32,7 @@
             <img src="${heroImgUrl}" alt="Ski background" class="hero_image">
             <div class="hero_overlay"></div>
             <div class="hero_content text-center  text-white">
-                <paw:h1 text="Alquilá Equipamiento Para La nieve" color="#ffffff" cssClass="publish-hero__title mb-2" />
+                <paw:h1 text="Alquilá equipamiento para la nieve" color="#ffffff" cssClass="publish-hero__title mb-2" />
                 <paw:p text="Conectá con otros fanáticos de la nieve y encontrá el equipo perfecto para tu próxima aventura" variant="subtitle" color="cyan-100" cssClass="fw-bold mt-2 mb-0" />
 <%--                <paw:search-bar></paw:search-bar>--%>
             </div>

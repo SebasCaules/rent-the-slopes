@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.webapp.validation.ValidProductImages;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -60,6 +61,7 @@ public class PublishProductForm {
     @NotBlank
     private String condition = "";
 
+    @ValidProductImages
     private List<MultipartFile> productImages = new ArrayList<>();
 
     public String getPublisherName() {

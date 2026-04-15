@@ -18,11 +18,9 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -43,9 +41,6 @@ import java.util.stream.Collectors;
 @Controller
 @Validated
 public class PublishProductController {
-
-    private static final int MAX_IMAGES = 7;
-    private static final long MAX_IMAGE_SIZE_BYTES = 10L * 1024L * 1024L;
 
     private final ProductService productService;
     private final PriceService priceService;
@@ -117,20 +112,6 @@ public class PublishProductController {
     public ModelAndView publishProduct() {
         return new ModelAndView("publish/index");
     }
-
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ModelAndView handleBigFileUploadError(MaxUploadSizeExceededException maxSizeException) {
-        ModelAndView modelAndView = new ModelAndView("publish/index");
-    
-        // 1. Le pasamos un formulario vacío para que el JSP no explote al renderizar
-        modelAndView.addObject("publishForm", new PublishProductForm()); 
-        
-        // 2. Reutilizamos tu variable de error que ya usas en el catch
-        modelAndView.addObject("formError", "Las imágenes son demasiado pesadas. Por favor, subí archivos más chicos.");
-        
-        return modelAndView;    
-    }
-
 
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
@@ -294,44 +275,8 @@ public class PublishProductController {
     }
 
     private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {
-        if (files == null) {
-            errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
-                    "Tenés que subir al menos una imagen.");
-            return List.of();
-        }
-
-        final List<MultipartFile> nonEmptyFiles = files.stream()
-                .filter(file -> file != null && !file.isEmpty())
-                .collect(Collectors.toList());
-
-        if (nonEmptyFiles.isEmpty()) {
-            errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
-                    "Tenés que subir al menos una imagen.");
-            return List.of();
-        }
-
-        if (nonEmptyFiles.size() > MAX_IMAGES) {
-            errors.rejectValue("productImages", "validation.publishProductForm.productImages.max",
-                    "Podés subir un máximo de 7 imágenes.");
-            return List.of();
-        }
-
         final List<byte[]> result = new ArrayList<>();
-        for (final MultipartFile file : nonEmptyFiles) {
-            final String contentType = file.getContentType();
-            if (!"image/png".equalsIgnoreCase(contentType)
-                    && !"image/jpeg".equalsIgnoreCase(contentType)
-                    && !"image/jpg".equalsIgnoreCase(contentType)) {
-                errors.rejectValue("productImages", "validation.publishProductForm.productImages.type",
-                        "Solo se aceptan imágenes en formato PNG o JPG.");
-                return List.of();
-            }
-            if (file.getSize() > MAX_IMAGE_SIZE_BYTES) {
-                errors.rejectValue("productImages", "validation.publishProductForm.productImages.size",
-                        "Cada imagen no puede superar los 10 MB.");
-                return List.of();
-            }
-
+        for (final MultipartFile file : files.stream().filter(f -> f != null && !f.isEmpty()).collect(Collectors.toList())) {
             try {
                 result.add(file.getBytes());
             } catch (final IOException ex) {
@@ -340,7 +285,6 @@ public class PublishProductController {
                 return List.of();
             }
         }
-
         return result;
     }
 

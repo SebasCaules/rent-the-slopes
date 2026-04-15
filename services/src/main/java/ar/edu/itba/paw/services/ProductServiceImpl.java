@@ -70,18 +70,18 @@ public class ProductServiceImpl implements ProductService {
 
         if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
             if (size != null) {
-                throw new InvalidProductException("This category must not have a size");
+                throw new InvalidProductException("This category must not have a size. Received category=" + category + ", size=" + size);
             }
             return;
         }
 
         if (group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR) {
             if (size == null) {
-                throw new InvalidProductException("This category requires a size");
+                throw new InvalidProductException("This category requires a size. Received category=" + category + ", size=" + size);
             }
 
             if (!size.isValidFor(category)) {
-                throw new InvalidProductException("Invalid size for category");
+                throw new InvalidProductException("Invalid size for category. Received category=" + category + ", size=" + size);
             }
         }
     }

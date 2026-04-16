@@ -12,8 +12,10 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.webapp.auth.PawAuthUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -122,12 +124,10 @@ public class RentRequestController {
     @GetMapping("/manage")
     public ModelAndView manage(
             @RequestParam final Long rentId,
-            @RequestParam(required = false) final String responded) {
+            @RequestParam(required = false) final String responded,
+            @AuthenticationPrincipal final PawAuthUser authUser) {
 
-        final Rent rent = rentService.findById(rentId).orElse(null);
-        if (rent == null) {
-            return new ModelAndView("redirect:/rent/sent?error=true");
-        }
+        final Rent rent = requireOwnedRent(rentId, authUser.getUser().getId());
 
         final ModelAndView mav = new ModelAndView("rent/manage");
         mav.addObject("rentId",    rentId);
@@ -165,12 +165,10 @@ public class RentRequestController {
     @PostMapping("/respond")
     public ModelAndView respond(
             @RequestParam final Long rentId,
-            @RequestParam final boolean accepted) {
+            @RequestParam final boolean accepted,
+            @AuthenticationPrincipal final PawAuthUser authUser) {
 
-        final Rent rent = rentService.findById(rentId).orElse(null);
-        if (rent == null) {
-            return new ModelAndView("redirect:/rent/sent?error=true");
-        }
+        final Rent rent = requireOwnedRent(rentId, authUser.getUser().getId());
 
         if (rent.getStatus() != RentStatus.PENDING) {
             return new ModelAndView("redirect:/rent/manage"
@@ -218,6 +216,17 @@ public class RentRequestController {
                 + "&dateTo="        + enc(dateTo)
                 + "&pricePerDay="   + enc(pricePerDay)
                 + "&totalDays="     + enc(totalDays);
+    }
+
+    private Rent requireOwnedRent(final Long rentId, final Long loggedUserId) {
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new ForbiddenException("rent not found"));
+        final Product product = productService.findById(rent.getProductId())
+                .orElseThrow(() -> new ForbiddenException("product not found"));
+        if (!product.getProviderId().equals(loggedUserId)) {
+            throw new ForbiddenException("not owner");
+        }
+        return rent;
     }
 
     private Optional<String> resolveSellerEmail(final String productId) {

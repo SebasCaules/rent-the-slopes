@@ -64,5 +64,13 @@ public class UserJdbcDao implements UserDao {
     public void updatePassword(final Long userId, final String password) {
         jdbcTemplate.update("UPDATE users SET password = ? WHERE id = ?", password, userId);
     }
+
+    @Override
+    public void updateProfile(final Long userId, final String name, final String surname, final String password) {
+        jdbcTemplate.update(
+                "UPDATE users SET name = ?, surname = ?, password = ? WHERE id = ?",
+                name, surname, password, userId
+        );
+    }
 }
 

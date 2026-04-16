@@ -27,7 +27,7 @@ public class PawUserDetailsService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("No user with email: " + email));
 
         if (user.getPassword() == null || user.getPassword().isEmpty()) {
-            throw new UserRequiresPasswordException(email);
+            throw new UsernameNotFoundException("User has no password set: " + email);
         }
 
         return new PawAuthUser(

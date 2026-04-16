@@ -111,4 +111,19 @@ public class UserServiceImplTest {
         Mockito.verify(passwordEncoder).encode(rawPassword);
         Mockito.verify(userDao).updatePassword(1L, hashedPassword);
     }
+
+    @Test
+    public void testCompleteGuestRegistrationEncodesPasswordAndTrimsNames() {
+        // 1. Arrange
+        final String rawPassword = "guestpassword123";
+        final String hashedPassword = "$2a$10$guesthash";
+        Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
+
+        // 2. Exercise
+        userService.completeGuestRegistration(5L, "  John  ", "  Doe  ", rawPassword);
+
+        // 3. Assert
+        Mockito.verify(passwordEncoder).encode(rawPassword);
+        Mockito.verify(userDao).updateProfile(5L, "John", "Doe", hashedPassword);
+    }
 }

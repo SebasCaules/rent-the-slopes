@@ -46,6 +46,14 @@ public class UserServiceImpl implements UserService {
         userDao.updatePassword(userId, hashedPassword);
     }
 
+    @Override
+    public void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword) {
+        final String normalizedName = requireTrimmedNotBlank(name, "name");
+        final String normalizedSurname = requireTrimmedNotBlank(surname, "surname");
+        final String hashedPassword = passwordEncoder.encode(rawPassword);
+        userDao.updateProfile(userId, normalizedName, normalizedSurname, hashedPassword);
+    }
+
     private String requireTrimmedNotBlank(final String raw, final String field) {
         if (raw == null) {
             throw new InvalidUserException(field + " is required");

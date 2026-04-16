@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -10,12 +9,11 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.webapp.auth.PawAuthUser;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
-import ar.edu.itba.paw.webapp.auth.PawAuthUser;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
@@ -34,9 +32,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -45,15 +41,12 @@ public class PublishProductController {
 
     private final ProductService productService;
     private final PriceService priceService;
-    private final UserService userService;
 
     @Autowired
     public PublishProductController(final ProductService productService,
-                                    final PriceService priceService,
-                                    final UserService userService) {
+                                    final PriceService priceService) {
         this.productService = productService;
         this.priceService = priceService;
-        this.userService = userService;
     }
 
     @ModelAttribute("publishForm")
@@ -116,7 +109,8 @@ public class PublishProductController {
 
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
-                                      final BindingResult errors) {
+                                      final BindingResult errors,
+                                      @AuthenticationPrincipal final PawAuthUser authUser) {
         final Currency parsedCurrency = parseEnum(
                 form.getCurrency(),
                 Currency.class,
@@ -162,10 +156,8 @@ public class PublishProductController {
         }
 
         try {
-            final User publisher = getLoggedUser();
-
             final Product product = productService.createProduct(
-                    publisher.getId(),
+                    authUser.getUser().getId(),
                     form.getTitle().trim(),
                     form.getDescription().trim(),
                     form.getLocation(),
@@ -188,14 +180,8 @@ public class PublishProductController {
             final ModelAndView modelAndView = new ModelAndView("publish/index");
             modelAndView.addObject("publishForm", new PublishProductForm());
             modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
-            modelAndView.addObject("successRedirectUrl", "/");
+            modelAndView.addObject("successRedirectUrl", "/products/" + product.getId());
             return modelAndView;
-//        } catch (final EmailAlreadyUsedException ex) {
-//            errors.rejectValue(
-//                    "publisherEmail",
-//                    "validation.publishProductForm.publisherEmail.alreadyUsed"
-//            );
-//            return new ModelAndView("publish/index");
         } catch (final DataAccessException | IllegalArgumentException ex) {
             final ModelAndView modelAndView = new ModelAndView("publish/index");
             modelAndView.addObject("formError", "No se pudo publicar el producto. Verificá que la base esté actualizada y que los datos sean válidos.");
@@ -283,10 +269,5 @@ public class PublishProductController {
             }
         }
         return result;
-    }
-
-    private User getLoggedUser() {
-        final PawAuthUser authUser = (PawAuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        return authUser.getUser();
     }
 }

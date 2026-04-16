@@ -4,14 +4,12 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.LoginForm;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
-import ar.edu.itba.paw.webapp.form.SetupPasswordForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
@@ -49,76 +47,57 @@ public class LoginController {
         }
 
         final Optional<User> existingUser = userService.findByEmail(form.getEmail());
-        if (existingUser.isPresent()) {
-            final User user = existingUser.get();
-            if (user.getPassword() == null || user.getPassword().isEmpty()) {
-                return new ModelAndView("redirect:/setup-password?email=" +
-                        java.net.URLEncoder.encode(form.getEmail(), java.nio.charset.StandardCharsets.UTF_8));
-            }
+
+        if (existingUser.isEmpty()) {
+            userService.createUser(
+                    form.getName(),
+                    form.getSurname(),
+                    form.getEmail(),
+                    form.getPassword(),
+                    null
+            );
+            return successView();
+        }
+
+        final User user = existingUser.get();
+        if (user.getPassword() != null && !user.getPassword().isEmpty()) {
             errors.rejectValue("email", "validation.register.email.alreadyUsed");
             return new ModelAndView("auth/register");
         }
 
-        userService.createUser(
-                form.getName(),
-                form.getSurname(),
-                form.getEmail(),
-                form.getPassword(),
-                null
-        );
+        final String formName = form.getName().trim();
+        final String formSurname = form.getSurname().trim();
+        final boolean nameDiffers = !formName.equals(user.getName()) || !formSurname.equals(user.getSurname());
 
+        final String choice = form.getIdentityChoice();
+        if (nameDiffers && (choice == null || choice.isEmpty())) {
+            final ModelAndView mav = new ModelAndView("auth/register");
+            mav.addObject("showIdentityModal", true);
+            mav.addObject("existingName", user.getName());
+            mav.addObject("existingSurname", user.getSurname());
+            mav.addObject("newName", formName);
+            mav.addObject("newSurname", formSurname);
+            return mav;
+        }
+
+        final String finalName;
+        final String finalSurname;
+        if (!nameDiffers || "EXISTING".equals(choice)) {
+            finalName = user.getName();
+            finalSurname = user.getSurname();
+        } else {
+            finalName = formName;
+            finalSurname = formSurname;
+        }
+
+        userService.completeGuestRegistration(user.getId(), finalName, finalSurname, form.getPassword());
+        return successView();
+    }
+
+    private ModelAndView successView() {
         final ModelAndView mav = new ModelAndView("auth/register");
         mav.addObject("registerSuccess", true);
         mav.addObject("registerForm", new RegisterForm());
         return mav;
-    }
-
-    @RequestMapping(value = "/setup-password", method = RequestMethod.GET)
-    public ModelAndView setupPasswordForm(@RequestParam final String email,
-                                          @ModelAttribute("setupPasswordForm") final SetupPasswordForm form) {
-        final Optional<User> userOpt = userService.findByEmail(email);
-        if (userOpt.isEmpty()) {
-            return new ModelAndView("redirect:/login?emailNotFound=true");
-        }
-
-        final User user = userOpt.get();
-        if (user.getPassword() != null && !user.getPassword().isEmpty()) {
-            return new ModelAndView("redirect:/login?alreadyHasPassword=true");
-        }
-
-        form.setEmail(email);
-
-        final ModelAndView mav = new ModelAndView("auth/setup-password");
-        mav.addObject("userName", user.getName());
-        mav.addObject("userSurname", user.getSurname());
-        mav.addObject("userEmail", user.getEmail());
-        return mav;
-    }
-
-    @RequestMapping(value = "/setup-password", method = RequestMethod.POST)
-    public ModelAndView setupPassword(@Valid @ModelAttribute("setupPasswordForm") final SetupPasswordForm form,
-                                      final BindingResult errors) {
-        if (!form.getPassword().equals(form.getConfirmPassword())) {
-            errors.rejectValue("confirmPassword", "validation.register.confirmPassword.mismatch");
-        }
-
-        final Optional<User> userOpt = userService.findByEmail(form.getEmail());
-        if (userOpt.isEmpty()) {
-            return new ModelAndView("redirect:/register");
-        }
-
-        final User user = userOpt.get();
-
-        if (errors.hasErrors()) {
-            final ModelAndView mav = new ModelAndView("auth/setup-password");
-            mav.addObject("userName", user.getName());
-            mav.addObject("userSurname", user.getSurname());
-            mav.addObject("userEmail", user.getEmail());
-            return mav;
-        }
-
-        userService.updatePassword(user.getId(), form.getPassword());
-
-        return new ModelAndView("redirect:/login?passwordSet=true");
     }
 }

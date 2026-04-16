@@ -20,6 +20,13 @@
 <spring:message code="auth.register.success.title" var="successTitle" />
 <spring:message code="auth.register.success.description" var="successDescription" />
 <spring:message code="auth.register.success.redirect" var="successRedirect" />
+<spring:message code="auth.register.conflict.title" var="conflictTitle" />
+<spring:message code="auth.register.conflict.subtitle" var="conflictSubtitle" />
+<spring:message code="auth.register.conflict.existing" var="conflictExistingLabel" />
+<spring:message code="auth.register.conflict.new" var="conflictNewLabel" />
+<spring:message code="auth.register.conflict.name" var="conflictNameLabel" />
+<spring:message code="auth.register.conflict.surname" var="conflictSurnameLabel" />
+<spring:message code="auth.register.conflict.keep" var="conflictKeepLabel" />
 
 <!DOCTYPE html>
 <html>
@@ -42,7 +49,9 @@
                     <paw:h2 text="${pageTitle}" cssClass="mb-0" />
                 </div>
 
-                <form:form modelAttribute="registerForm" action="${registerUrl}" method="post">
+                <form:form modelAttribute="registerForm" action="${registerUrl}" method="post" cssClass="register-form">
+
+                    <form:hidden path="identityChoice" />
 
                     <div class="publish-grid publish-grid--two mb-1">
                         <paw:text-input path="name" id="reg-name" label="${nameLabel}" />
@@ -105,6 +114,87 @@
                 setTimeout(function () {
                     window.location.href = '${loginUrl}';
                 }, 3000);
+            });
+        </script>
+    </c:if>
+
+    <c:if test="${showIdentityModal}">
+        <div class="modal fade" id="identityConflictModal" tabindex="-1" aria-labelledby="identityConflictModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content border-0 shadow-lg rounded-4">
+                    <div class="modal-body px-4 py-4">
+                        <div class="text-center mb-4">
+                            <div style="font-size: 2.5rem; color: var(--btn-cyan-500); margin-bottom: 0.5rem;">
+                                <i class="bi bi-person-exclamation"></i>
+                            </div>
+                            <h5 class="fw-bold mb-2" id="identityConflictModalLabel" style="color: var(--prussian-blue);">
+                                <c:out value="${conflictTitle}" />
+                            </h5>
+                            <p style="color: var(--slate-600); font-size: 0.95rem; line-height: 1.5; margin-bottom: 0;">
+                                <c:out value="${conflictSubtitle}" />
+                            </p>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="surface-card h-100 p-3">
+                                    <div class="text-uppercase fw-semibold mb-2" style="font-size: 0.75rem; color: var(--slate-500); letter-spacing: 0.05em;">
+                                        <c:out value="${conflictExistingLabel}" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictNameLabel}" /></div>
+                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${existingName}" /></div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictSurnameLabel}" /></div>
+                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${existingSurname}" /></div>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-custom btn-primary-custom btn-md-custom w-100"
+                                            onclick="submitIdentityChoice('EXISTING')">
+                                        <c:out value="${conflictKeepLabel}" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="surface-card h-100 p-3">
+                                    <div class="text-uppercase fw-semibold mb-2" style="font-size: 0.75rem; color: var(--slate-500); letter-spacing: 0.05em;">
+                                        <c:out value="${conflictNewLabel}" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictNameLabel}" /></div>
+                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${newName}" /></div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictSurnameLabel}" /></div>
+                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${newSurname}" /></div>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-custom btn-primary-custom btn-md-custom w-100"
+                                            onclick="submitIdentityChoice('NEW')">
+                                        <c:out value="${conflictKeepLabel}" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            function submitIdentityChoice(choice) {
+                var input = document.getElementById('identityChoice');
+                if (input) input.value = choice;
+                var form = document.querySelector('form.register-form');
+                if (form) form.submit();
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                new bootstrap.Modal(document.getElementById('identityConflictModal'), {
+                    backdrop: 'static',
+                    keyboard: false
+                }).show();
             });
         </script>
     </c:if>

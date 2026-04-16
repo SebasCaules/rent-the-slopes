@@ -9,6 +9,12 @@ import org.springframework.web.servlet.ModelAndView;
 @Controller
 public class ErrorController {
 
+    @RequestMapping("/error/403")
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ModelAndView forbidden() {
+        return new ModelAndView("error/403");
+    }
+
     @RequestMapping("/error/404")
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ModelAndView notFound() {

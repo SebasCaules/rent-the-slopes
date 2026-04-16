@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.enums.Location;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.DecimalMin;
-import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
@@ -14,19 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PublishProductForm {
-
-    @NotBlank
-    @Size(max = 80)
-    private String publisherName;
-
-    @NotBlank
-    @Size(max = 80)
-    private String publisherSurname;
-
-    @NotBlank
-    @Email
-    @Size(max = 255)
-    private String publisherEmail;
 
     @NotBlank
     @Size(max = 120)
@@ -61,30 +47,6 @@ public class PublishProductForm {
     private String condition = "";
 
     private List<MultipartFile> productImages = new ArrayList<>();
-
-    public String getPublisherName() {
-        return publisherName;
-    }
-
-    public void setPublisherName(final String publisherName) {
-        this.publisherName = publisherName;
-    }
-
-    public String getPublisherSurname() {
-        return publisherSurname;
-    }
-
-    public void setPublisherSurname(final String publisherSurname) {
-        this.publisherSurname = publisherSurname;
-    }
-
-    public String getPublisherEmail() {
-        return publisherEmail;
-    }
-
-    public void setPublisherEmail(final String publisherEmail) {
-        this.publisherEmail = publisherEmail;
-    }
 
     public String getTitle() {
         return title;

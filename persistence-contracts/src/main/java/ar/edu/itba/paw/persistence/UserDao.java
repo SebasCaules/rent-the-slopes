@@ -13,4 +13,6 @@ public interface UserDao {
     Optional<User> findById(final Long id);
 
     void updatePassword(final Long userId, final String password);
+
+    void updateProfile(final Long userId, final String name, final String surname, final String password);
 }

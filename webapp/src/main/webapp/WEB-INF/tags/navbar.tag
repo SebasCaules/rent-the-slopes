@@ -106,18 +106,76 @@
             <ul class="navbar-nav ms-2 mb-2 mb-lg-0 align-items-center">
                 <c:choose>
                     <c:when test="${not empty pageContext.request.userPrincipal}">
-                        <li class="nav-item me-2">
-                            <span class="nav-link disabled py-0" style="font-size: 0.85rem; color: var(--slate-600);">
-                                <i class="bi bi-person-fill me-1"></i><c:out value="${pageContext.request.userPrincipal.name}" />
-                            </span>
-                        </li>
-                        <li class="nav-item">
-                            <c:url var="logoutUrl" value="/logout"/>
-                            <form action="${logoutUrl}" method="post" class="d-inline">
-                                <button type="submit" class="btn btn-custom btn-danger-soft-custom btn-sm-custom">
-                                    <spring:message code="navbar.logout" />
-                                </button>
-                            </form>
+                        <c:set var="authPrincipal" value="${pageContext.request.userPrincipal.principal}" />
+                        <c:set var="authUser" value="${authPrincipal.user}" />
+                        <c:url var="profileUrl" value="/profile"/>
+                        <c:url var="myListingsUrl" value="/my-listings"/>
+                        <c:url var="myRentalsUrl" value="/my-rentals"/>
+                        <c:url var="myRequestsUrl" value="/my-requests"/>
+                        <c:url var="logoutUrl" value="/logout"/>
+
+                        <c:set var="profileDropdownClass" value="nav-link dropdown-toggle navbar-profile" />
+                        <c:if test="${uri eq '/profile' or uri eq ctx.concat('/profile') or uri.contains('/profile/')
+                                    or uri.contains('/my-listings') or uri.contains('/my-rentals') or uri.contains('/my-requests')}">
+                            <c:set var="profileDropdownClass" value="nav-link dropdown-toggle navbar-profile active" />
+                        </c:if>
+
+                        <li class="nav-item dropdown">
+                            <a class="${profileDropdownClass}"
+                               href="#"
+                               id="navbarProfileDropdown"
+                               role="button"
+                               data-bs-toggle="dropdown"
+                               aria-expanded="false">
+                                <span class="navbar-profile__avatar">
+                                    <i class="bi bi-person-fill"></i>
+                                </span>
+                                <span class="navbar-profile__name"><c:out value="${authUser.name}" /></span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end navbar-profile-menu" aria-labelledby="navbarProfileDropdown">
+                                <li class="navbar-profile-menu__header">
+                                    <span class="navbar-profile-menu__fullname">
+                                        <c:out value="${authUser.name}" />&nbsp;<c:out value="${authUser.surname}" />
+                                    </span>
+                                    <span class="navbar-profile-menu__email">
+                                        <c:out value="${authUser.email}" />
+                                    </span>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <a class="dropdown-item navbar-profile-menu__item" href="${profileUrl}">
+                                        <i class="bi bi-person-circle"></i>
+                                        <span>Mi perfil</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item navbar-profile-menu__item" href="${myListingsUrl}">
+                                        <i class="bi bi-bag-check"></i>
+                                        <span>Mis publicaciones</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item navbar-profile-menu__item" href="${myRentalsUrl}">
+                                        <i class="bi bi-box-arrow-down"></i>
+                                        <span>Mis alquileres</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item navbar-profile-menu__item" href="${myRequestsUrl}">
+                                        <i class="bi bi-inbox"></i>
+                                        <span>Solicitudes recibidas</span>
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form action="${logoutUrl}" method="post" class="navbar-profile-menu__logout-form">
+                                        <button type="submit" class="dropdown-item navbar-profile-menu__item navbar-profile-menu__item--danger">
+                                            <i class="bi bi-box-arrow-right"></i>
+                                            <span><spring:message code="navbar.logout" /></span>
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
                         </li>
                     </c:when>
                     <c:otherwise>

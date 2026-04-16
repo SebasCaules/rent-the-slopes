@@ -9,4 +9,5 @@ public interface UserService {
     Optional<User> findByEmail(final String email);
     Optional<User> findById(final Long id);
     void updatePassword(final Long userId, final String rawPassword);
+    void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 }

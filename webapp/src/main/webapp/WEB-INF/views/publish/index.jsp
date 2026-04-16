@@ -82,7 +82,7 @@
                             <p class="publish-success-modal__description">
                                 <c:out value="${publishSuccessMessage}" />
                             </p>
-                            <p class="publish-success-modal__redirect">Te estamos redirigiendo al inicio.</p>
+                            <p class="publish-success-modal__redirect">Te estamos redirigiendo a tu publicación.</p>
                         </div>
                     </div>
                 </div>
@@ -447,6 +447,12 @@
                         clearNumberError(input);
                     }
                 });
+                input.addEventListener('wheel', function (e) {
+                    if (document.activeElement === input) {
+                        e.preventDefault();
+                        input.blur();
+                    }
+                }, { passive: false });
             });
 
             var publishForm = document.querySelector('form[action$="/publish"]');

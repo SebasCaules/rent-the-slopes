@@ -21,6 +21,12 @@ public class GlobalExceptionHandler {
         return new ModelAndView("error/404");
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ModelAndView handle403(final ForbiddenException ex) {
+        return new ModelAndView("error/403");
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ModelAndView handleTypeMismatch(final MethodArgumentTypeMismatchException ex) {

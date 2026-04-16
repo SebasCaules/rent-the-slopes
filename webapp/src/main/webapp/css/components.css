@@ -1329,10 +1329,15 @@ textarea.form-control {
   white-space: nowrap;
 }
 
-.navbar .navbar-profile-menu {
+.navbar .navbar-profile-menu,
+.navbar .navbar-menu {
   min-width: 16rem;
   padding: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.navbar .navbar-menu {
+  min-width: 14rem;
 }
 
 .navbar-profile-menu__header {
@@ -1362,7 +1367,8 @@ textarea.form-control {
   border-top-color: var(--slate-200);
 }
 
-.navbar-profile-menu__item {
+.navbar-profile-menu__item,
+.navbar-menu__item {
   display: flex !important;
   align-items: center;
   gap: 0.65rem;
@@ -1376,7 +1382,8 @@ textarea.form-control {
   border: 0;
 }
 
-.navbar-profile-menu__item i {
+.navbar-profile-menu__item i,
+.navbar-menu__item i {
   font-size: 1rem;
   color: var(--slate-500);
   width: 1.25rem;
@@ -1384,14 +1391,24 @@ textarea.form-control {
 }
 
 .navbar-profile-menu__item:hover,
-.navbar-profile-menu__item:focus {
+.navbar-profile-menu__item:focus,
+.navbar-menu__item:hover,
+.navbar-menu__item:focus {
   background-color: var(--btn-cyan-50) !important;
   color: var(--cyan-600) !important;
 }
 
 .navbar-profile-menu__item:hover i,
-.navbar-profile-menu__item:focus i {
+.navbar-profile-menu__item:focus i,
+.navbar-menu__item:hover i,
+.navbar-menu__item:focus i {
   color: var(--cyan-600);
+}
+
+.navbar-menu__item.active,
+.navbar-menu__item.active i {
+  color: var(--cyan-600);
+  font-weight: 600;
 }
 
 .navbar-profile-menu__item--danger {

@@ -28,29 +28,29 @@
 <c:url var="sanMartinUrl" value="/catalog/san-martin" />
 <c:url var="barilocheUrl" value="/catalog/bariloche" />
 
-<c:set var="mendozaClass" value="dropdown-item" />
-<c:set var="ushuaiaClass" value="dropdown-item" />
-<c:set var="sanMartinClass" value="dropdown-item" />
-<c:set var="barilocheClass" value="dropdown-item" />
+<c:set var="mendozaClass" value="dropdown-item navbar-menu__item" />
+<c:set var="ushuaiaClass" value="dropdown-item navbar-menu__item" />
+<c:set var="sanMartinClass" value="dropdown-item navbar-menu__item" />
+<c:set var="barilocheClass" value="dropdown-item navbar-menu__item" />
 
 <c:if test="${uri.contains('/catalog/mendoza')}">
     <c:set var="mendozaClass"
-           value="dropdown-item active" />
+           value="dropdown-item navbar-menu__item active" />
 </c:if>
 
 <c:if test="${uri.contains('/catalog/ushuaia')}">
     <c:set var="ushuaiaClass"
-           value="dropdown-item active" />
+           value="dropdown-item navbar-menu__item active" />
 </c:if>
 
 <c:if test="${uri.contains('/catalog/san-martin')}">
     <c:set var="sanMartinClass"
-           value="dropdown-item active" />
+           value="dropdown-item navbar-menu__item active" />
 </c:if>
 
 <c:if test="${uri.contains('/catalog/bariloche')}">
     <c:set var="barilocheClass"
-           value="dropdown-item active" />
+           value="dropdown-item navbar-menu__item active" />
 </c:if>
 
 <c:url var="logoUrl" value="/assets/images/logo.png" />
@@ -90,12 +90,26 @@
                        aria-expanded="false">
                         Catálogo
                     </a>
-                    <ul class="dropdown-menu">
+                    <ul class="dropdown-menu navbar-menu">
                         <li>
-                            <a class="${barilocheClass}" href="${barilocheUrl}">Bariloche</a>
-                            <a class="${sanMartinClass}" href="${sanMartinUrl}">San Martín de los Andes</a>
-                            <a class="${mendozaClass}" href="${mendozaUrl}">Mendoza</a>
-                            <a class="${ushuaiaClass}" href="${ushuaiaUrl}">Ushuaia</a>
+                            <a class="${barilocheClass}" href="${barilocheUrl}">
+                                <span>Bariloche</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="${sanMartinClass}" href="${sanMartinUrl}">
+                                <span>San Martín de los Andes</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="${mendozaClass}" href="${mendozaUrl}">
+                                <span>Mendoza</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="${ushuaiaClass}" href="${ushuaiaUrl}">
+                                <span>Ushuaia</span>
+                            </a>
                         </li>
                     </ul>
                 </li>

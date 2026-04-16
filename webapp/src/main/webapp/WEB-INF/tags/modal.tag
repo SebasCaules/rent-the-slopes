@@ -34,30 +34,6 @@
                 <%-- Campo oculto con el id del producto --%>
                 <form:hidden path="productId" value="${productId}" />
 
-                <div class="modal-box__name-row">
-                    <paw:text-input id="modal-name"
-                                   path="renterName"
-                                   label="Nombre *"
-                                   placeholder="Tu nombre"
-                                   cssClass="modal-box__field"
-                                   inputCssClass="modal-box__input" />
-
-                    <paw:text-input id="modal-surname"
-                                   path="renterSurname"
-                                   label="Apellido *"
-                                   placeholder="Tu apellido"
-                                   cssClass="modal-box__field"
-                                   inputCssClass="modal-box__input" />
-                </div>
-
-                <paw:text-input id="modal-email"
-                               path="email"
-                               label="Email *"
-                               placeholder="tu@email.com"
-                               type="email"
-                               cssClass="modal-box__field"
-                               inputCssClass="modal-box__input" />
-
                 <div class="modal-box__field">
                     <paw:calendar id="modalDateRange"
                                   startName="startDate"
@@ -169,43 +145,12 @@
         inputEl.classList.remove('publish-field__control--error');
     }
 
-    function isValidEmail(value) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-    }
-
     function validateModalForm() {
         var valid = true;
 
-        var nameEl    = document.getElementById('modal-name');
-        var surnameEl = document.getElementById('modal-surname');
-        var emailEl   = document.getElementById('modal-email');
         var modalCal  = document.querySelector('#reservationModal [data-calendar-picker]');
         var startVal  = modalCal ? modalCal.querySelector('.calendar-picker__start-value').value : '';
         var endVal    = modalCal ? modalCal.querySelector('.calendar-picker__end-value').value   : '';
-
-        if (!nameEl.value.trim()) {
-            showModalFieldError(nameEl, 'Ingres\u00e1 tu nombre.');
-            valid = false;
-        } else {
-            clearModalFieldError(nameEl);
-        }
-
-        if (!surnameEl.value.trim()) {
-            showModalFieldError(surnameEl, 'Ingres\u00e1 tu apellido.');
-            valid = false;
-        } else {
-            clearModalFieldError(surnameEl);
-        }
-
-        if (!emailEl.value.trim()) {
-            showModalFieldError(emailEl, 'Ingres\u00e1 tu email.');
-            valid = false;
-        } else if (!isValidEmail(emailEl.value.trim())) {
-            showModalFieldError(emailEl, 'Ingres\u00e1 un email v\u00e1lido.');
-            valid = false;
-        } else {
-            clearModalFieldError(emailEl);
-        }
 
         var datesErrEl = document.getElementById('modal-dates-error');
         var calInput   = modalCal ? modalCal.querySelector('.calendar-picker__input') : null;
@@ -254,16 +199,6 @@
                 });
             });
         });
-
-        // Re-validate email format while typing (only when non-empty)
-        var emailEl = document.getElementById('modal-email');
-        if (emailEl) {
-            emailEl.addEventListener('input', function () {
-                if (emailEl.value.trim() && !isValidEmail(emailEl.value.trim())) {
-                    showModalFieldError(emailEl, 'Ingres\u00e1 un email v\u00e1lido.');
-                }
-            });
-        }
 
         // Client-side form validation — no page refresh on error
         if (form && submitBtn) {

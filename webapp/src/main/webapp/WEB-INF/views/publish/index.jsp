@@ -44,17 +44,6 @@
                     <div id="image-preview-grid" class="image-preview-grid" style="display:none"></div>
                 </paw:form-section>
 
-                <paw:form-section title="Información personal">
-                    <div class="publish-grid publish-grid--single">
-                        <div class="publish-grid publish-grid--two">
-                            <paw:text-input path="publisherName" id="publisherName" label="Nombre" placeholder="Tu nombre" />
-                            <paw:text-input path="publisherSurname" id="publisherSurname" label="Apellido" placeholder="Tu apellido" />
-                        </div>
-
-                        <paw:text-input path="publisherEmail" id="publisherEmail" label="Email" type="email" placeholder="tu@email.com" />
-                    </div>
-                </paw:form-section>
-
                 <paw:form-section title="Detalles del producto">
                     <div class="publish-grid publish-grid--single">
                         <paw:text-input path="title" id="title" label="Título del producto *" placeholder="Ej.: Campera Rossignol Hero" />

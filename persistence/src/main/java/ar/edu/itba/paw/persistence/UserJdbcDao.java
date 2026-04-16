@@ -59,5 +59,10 @@ public class UserJdbcDao implements UserDao {
     public Optional<User> findById(final Long id){
         return jdbcTemplate.query("SELECT id, name, surname, email, password, profile_picture_id FROM users WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
     }
+
+    @Override
+    public void updatePassword(final Long userId, final String password) {
+        jdbcTemplate.update("UPDATE users SET password = ? WHERE id = ?", password, userId);
+    }
 }
 

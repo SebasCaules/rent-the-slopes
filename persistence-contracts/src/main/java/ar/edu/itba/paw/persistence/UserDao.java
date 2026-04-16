@@ -11,4 +11,6 @@ public interface UserDao {
     Optional<User> findByEmail(final String email);
 
     Optional<User> findById(final Long id);
+
+    void updatePassword(final Long userId, final String password);
 }

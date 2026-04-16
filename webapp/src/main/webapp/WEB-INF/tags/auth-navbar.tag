@@ -1,0 +1,24 @@
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+
+<c:url var="homeUrl" value="/" />
+<c:url var="logoUrl" value="/assets/images/logo.png" />
+
+<nav class="navbar navbar-expand-lg bg-white fixed-top">
+    <div class="container-fluid navbar-container">
+        <a class="navbar-brand" href="${homeUrl}">
+            <img src="${logoUrl}"
+                 class="navbar-logo"
+                 alt="Logo">
+            <div class="navbar-text">
+                <span class="navbar-title">RENT THE SLOPES</span>
+                <span class="navbar-subtitle">NO GEAR? NO PROBLEM</span>
+            </div>
+        </a>
+
+        <a class="auth-navbar__back" href="${homeUrl}">
+            <i class="bi bi-arrow-left"></i>
+            <span>Volver al inicio</span>
+        </a>
+    </div>
+</nav>

@@ -27,7 +27,7 @@
 
 <paw:navbar />
 
-<section class="section-secondary" style="padding-top: 1.5rem;">
+<section class="section-secondary section-secondary--compact">
 
     <div class="container">
     <%-- Link para volver al catálogo --%>

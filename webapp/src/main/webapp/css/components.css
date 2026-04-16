@@ -1060,6 +1060,13 @@ textarea.form-control {
   background-color: transparent;
 }
 
+/* Variante compacta: menor padding vertical para páginas con CTA
+   visible sin tener que scrollear (detalle de producto, gestionar reserva). */
+.section-secondary--compact {
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
 /* ---------------- LOCATION CARD ----------------- */
 
 .location-card-grid {
@@ -1248,6 +1255,30 @@ textarea.form-control {
   color: var(--cyan-600);
   background-color: transparent;
   font-weight: 600;
+}
+
+/* ---------------- AUTH NAVBAR ---------------- */
+
+/* Link "Volver al inicio" usado en la navbar acotada de login/register. */
+.auth-navbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--slate-600);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.auth-navbar__back:hover,
+.auth-navbar__back:focus {
+  color: var(--cyan-600);
+}
+
+.auth-navbar__back i {
+  font-size: 1rem;
+  line-height: 1;
 }
 
 /* ---------------- NAVBAR PROFILE ---------------- */

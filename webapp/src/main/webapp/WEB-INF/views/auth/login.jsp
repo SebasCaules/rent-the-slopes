@@ -29,6 +29,8 @@
 <body class="page-bg">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 
+    <paw:auth-navbar />
+
     <div class="container d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 65px);">
         <div class="surface-card" style="width: 100%; max-width: 440px;">
             <div class="p-4">

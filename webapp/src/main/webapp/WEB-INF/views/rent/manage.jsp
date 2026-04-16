@@ -15,10 +15,10 @@
 
 <paw:navbar />
 
-<section class="section-secondary">
+<section class="section-secondary section-secondary--compact">
 <div class="container">
 
-    <div class="mb-5">
+    <div class="mb-4">
         <spring:message code="manage.title"    var="manageTitle"/>
         <spring:message code="manage.subtitle" var="manageSubtitle"/>
         <paw:h1 text="${manageTitle}" cssClass="mb-1"/>

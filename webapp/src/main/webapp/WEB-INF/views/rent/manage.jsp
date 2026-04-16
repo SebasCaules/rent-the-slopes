@@ -95,16 +95,6 @@
 
                 <%-- Precio/día · días · total con desglose --%>
                 <div class="row g-2 product-attributes-grid mb-4">
-                    <div class="col-6">
-                        <paw:product-attribute label="${perDayLabel}"
-                                               value="$ ${pricePerDay}"
-                                               iconClass="bi-tag"/>
-                    </div>
-                    <div class="col-6">
-                        <paw:product-attribute label="${totalDaysLabel}"
-                                               value="${totalDays}"
-                                               iconClass="bi-calendar-range"/>
-                    </div>
                     <div class="col-12">
                         <paw:product-attribute-total label="${totalLabel}"
                                                      pricePerDay="${pricePerDay}"

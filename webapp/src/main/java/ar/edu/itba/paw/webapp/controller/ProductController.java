@@ -14,6 +14,8 @@ import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import ar.edu.itba.paw.webapp.auth.PawAuthUser;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -101,8 +103,8 @@ public class ProductController {
         final Product product = productService.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
-        final User renter = userService.findByEmail(rentForm.getEmail())
-                .orElseGet(() -> userService.createUser(rentForm.getRenterName(), rentForm.getRenterSurname(), rentForm.getEmail(), null, null));
+        final PawAuthUser authUser = (PawAuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        final User renter = authUser.getUser();
 
         final LocalDate startDate = LocalDate.parse(rentForm.getStartDate());
         final LocalDate endDate = LocalDate.parse(rentForm.getEndDate());
@@ -124,7 +126,7 @@ public class ProductController {
             final String formattedEnd   = endDate.format(fmt);
             userService.findById(product.getProviderId()).ifPresent(seller ->
                 emailService.sendRentRequest(
-                        rentForm.getRenterName(), rentForm.getRenterSurname(), rentForm.getEmail(),
+                        renter.getName(), renter.getSurname(), renter.getEmail(),
                         seller.getEmail(), product.getTitle(),
                         formattedStart, formattedEnd, totalDays,
                         pricePerDay, totalPrice, manageUrl)

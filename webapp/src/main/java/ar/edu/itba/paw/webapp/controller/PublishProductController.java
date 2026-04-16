@@ -8,13 +8,14 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.models.exception.EmailAlreadyUsedException;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
+import ar.edu.itba.paw.webapp.auth.PawAuthUser;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
@@ -161,11 +162,7 @@ public class PublishProductController {
         }
 
         try {
-            final User publisher = resolvePublisher(
-                    form.getPublisherName().trim(),
-                    form.getPublisherSurname().trim(),
-                    form.getPublisherEmail().trim()
-            );
+            final User publisher = getLoggedUser();
 
             final Product product = productService.createProduct(
                     publisher.getId(),
@@ -288,12 +285,8 @@ public class PublishProductController {
         return result;
     }
 
-    private User resolvePublisher(final String name, final String surname, final String email) {
-        final Optional<User> existing = userService.findByEmail(email);
-        if (existing.isPresent()) {
-            return existing.get();
-        }
-
-        return userService.createUser(name, surname, email, null, null);
+    private User getLoggedUser() {
+        final PawAuthUser authUser = (PawAuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        return authUser.getUser();
     }
 }

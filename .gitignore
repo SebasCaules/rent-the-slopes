@@ -54,3 +54,4 @@ runTomcat9.sh
 *.mov
 *.wmv
 
+/backup_remoto.sql

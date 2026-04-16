@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <c:set var="uri" value="${not empty requestScope['javax.servlet.forward.request_uri']
@@ -101,6 +102,33 @@
                 <li class="nav-item">
                     <a class="${publishClass}" href="${publishUrl}">Publicar</a>
                 </li>
+            </ul>
+            <ul class="navbar-nav ms-2 mb-2 mb-lg-0 align-items-center">
+                <c:choose>
+                    <c:when test="${not empty pageContext.request.userPrincipal}">
+                        <li class="nav-item me-2">
+                            <span class="nav-link disabled py-0" style="font-size: 0.85rem; color: var(--slate-600);">
+                                <i class="bi bi-person-fill me-1"></i><c:out value="${pageContext.request.userPrincipal.name}" />
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <c:url var="logoutUrl" value="/logout"/>
+                            <form action="${logoutUrl}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-custom btn-danger-soft-custom btn-sm-custom">
+                                    <spring:message code="navbar.logout" />
+                                </button>
+                            </form>
+                        </li>
+                    </c:when>
+                    <c:otherwise>
+                        <li class="nav-item">
+                            <c:url var="navLoginUrl" value="/login"/>
+                            <a class="btn btn-custom btn-primary-custom btn-sm-custom" href="${navLoginUrl}">
+                                <spring:message code="navbar.login" />
+                            </a>
+                        </li>
+                    </c:otherwise>
+                </c:choose>
             </ul>
         </div>
     </div>

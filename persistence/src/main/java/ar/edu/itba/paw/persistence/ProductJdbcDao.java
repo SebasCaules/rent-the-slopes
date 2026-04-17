@@ -5,9 +5,10 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.ProductDao;
-import ar.edu.itba.paw.models.enums.Location;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,6 +46,7 @@ public class ProductJdbcDao implements ProductDao {
                     rs.getString("brand"),
                     Gender.valueOf(rs.getString("gender")),
                     Category.valueOf(rs.getString("category")),
+                    ProductStatus.valueOf(rs.getString("status")),
                     Collections.emptyList()
             );
 
@@ -72,6 +74,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("brand", brand);
         values.put("gender", gender.name());
         values.put("category", category.name());
+        values.put("status", ProductStatus.ACTIVE.name());
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
@@ -88,7 +91,7 @@ public class ProductJdbcDao implements ProductDao {
                 
         }
 
-        return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, imageList);
+        return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, ProductStatus.ACTIVE, imageList);
     }
 
     @Override
@@ -123,7 +126,8 @@ public class ProductJdbcDao implements ProductDao {
                 product.getBrand(),
                 product.getGender(),
                 product.getCategory(),
-                images // La lista de imágenes que cargaste
+                product.getStatus(),
+                images
         ));    
     }
 
@@ -133,7 +137,7 @@ public class ProductJdbcDao implements ProductDao {
         final List<Product> products = new ArrayList<>();
         
         jdbcTemplate.query(
-                "SELECT p.id, p.provider_id, p.title, p.description, p.location, p.condition, p.size, p.brand, p.gender, p.category, " +
+                "SELECT p.id, p.provider_id, p.title, p.description, p.location, p.condition, p.size, p.brand, p.gender, p.category, p.status, " +
                         "i.id AS image_id, i.bytes AS image_bytes, pi.position AS image_position " +
                         "FROM products p " +
                         "LEFT JOIN product_images pi ON pi.product_id = p.id " +
@@ -157,6 +161,7 @@ public class ProductJdbcDao implements ProductDao {
                                 rs.getString("brand"),
                                 Gender.valueOf(rs.getString("gender")),
                                 Category.valueOf(rs.getString("category")),
+                                ProductStatus.valueOf(rs.getString("status")),
                                 imagesMap.get(productId)
                         ));
                     }

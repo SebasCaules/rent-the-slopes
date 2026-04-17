@@ -4,7 +4,12 @@ public enum RentStatus {
     PENDING("Pendiente"),
     APPROVED("Aprobado"),
     REJECTED("Rechazado"),
-    CANCELLED("Cancelado");
+    CANCELLED("Cancelado"),
+    PAYMENT_PENDING("Pago pendiente"),
+    PAYMENT_ACCEPTED("Pago aceptado"),
+    PAYMENT_CANCELLED("Pago cancelado"),
+    PAYMENT_EXPIRED("Pago expirado"),
+    EXPIRED("Expirado");
 
     private final String displayName;
 

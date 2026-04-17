@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS products (
     size VARCHAR(50),
     brand VARCHAR(255),
     gender VARCHAR(50) NOT NULL,
-    category VARCHAR(50) NOT NULL
+    category VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
 );
 
 CREATE TABLE IF NOT EXISTS blocks (
@@ -53,5 +54,6 @@ CREATE TABLE IF NOT EXISTS rents (
     product_id INTEGER NOT NULL,
     block_id INTEGER NOT NULL,
     renter_id INTEGER NOT NULL,
-    status VARCHAR(20) NOT NULL
+    status VARCHAR(20) NOT NULL,
+    payment_image_id INTEGER
 );

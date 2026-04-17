@@ -1,10 +1,11 @@
 package ar.edu.itba.paw.models;
 
+import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Category;
-import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.Size;
 
 import java.util.List;
 
@@ -20,11 +21,12 @@ public class Product {
     private final String brand;
     private final Gender gender;
     private final Category category;
+    private final ProductStatus status;
     private final List<Image> images;
 
     public Product(Long id, Long providerId, String title, String description,
                    Location location, Condition condition, Size size,
-                   String brand, Gender gender, Category category, List<Image> images) {
+                   String brand, Gender gender, Category category, ProductStatus status, List<Image> images) {
         this.id = id;
         this.providerId = providerId;
         this.title = title;
@@ -35,6 +37,7 @@ public class Product {
         this.brand = brand;
         this.gender = gender;
         this.category = category;
+        this.status = status;
         this.images = images;
     }
 
@@ -48,5 +51,6 @@ public class Product {
     public String getBrand() { return brand; }
     public Gender getGender() { return gender; }
     public Category getCategory() { return category; }
+    public ProductStatus getStatus() { return status; }
     public List<Image> getImages() { return images; }
 }

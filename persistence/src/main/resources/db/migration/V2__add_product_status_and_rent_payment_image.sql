@@ -1,0 +1,15 @@
+ALTER TABLE products
+    ADD COLUMN status TEXT NOT NULL DEFAULT 'ACTIVE'
+        CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED'));
+
+ALTER TABLE rents
+    ADD COLUMN payment_image_id INTEGER REFERENCES images(id) ON DELETE SET NULL;
+
+ALTER TABLE rents
+    DROP CONSTRAINT IF EXISTS rents_status_check;
+
+ALTER TABLE rents
+    ADD CONSTRAINT chk_rent_status CHECK (status IN (
+        'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED',
+        'PAYMENT_PENDING', 'PAYMENT_ACCEPTED', 'PAYMENT_CANCELLED', 'PAYMENT_EXPIRED', 'EXPIRED'
+    ));

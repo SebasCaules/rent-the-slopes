@@ -20,14 +20,18 @@ public class RentJdbcDao implements RentDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
-    private static final RowMapper<Rent> RENT_ROW_MAPPER = (ResultSet rs, int rowNum) ->
-            new Rent(
-                    rs.getLong("id"),
-                    rs.getLong("product_id"),
-                    rs.getLong("block_id"),
+    private static final RowMapper<Rent> RENT_ROW_MAPPER = (ResultSet rs, int rowNum) -> {
+        long paymentImageIdVal = rs.getLong("payment_image_id");
+        Long paymentImageId = rs.wasNull() ? null : paymentImageIdVal;
+        return new Rent(
+                rs.getLong("id"),
+                rs.getLong("product_id"),
+                rs.getLong("block_id"),
                 rs.getLong("renter_id"),
-                RentStatus.valueOf(rs.getString("status"))
-            );
+                RentStatus.valueOf(rs.getString("status")),
+                paymentImageId
+        );
+    };
 
     @Autowired
     public RentJdbcDao(final DataSource dataSource) {

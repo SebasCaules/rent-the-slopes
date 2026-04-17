@@ -1,11 +1,13 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.webapp.validation.NewUser;
+import ar.edu.itba.paw.webapp.validation.PasswordMatch;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
+@PasswordMatch
 public class RegisterForm {
 
     @NotBlank

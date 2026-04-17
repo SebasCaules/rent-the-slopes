@@ -65,10 +65,6 @@ public class LoginController {
                                  final BindingResult errors,
                                  final HttpServletRequest request,
                                  final HttpServletResponse response) {
-        if (!form.getPassword().equals(form.getConfirmPassword())) {
-            errors.rejectValue("confirmPassword", "validation.register.confirmPassword.mismatch");
-        }
-
         if (errors.hasErrors()) {
             return new ModelAndView("auth/register");
         }

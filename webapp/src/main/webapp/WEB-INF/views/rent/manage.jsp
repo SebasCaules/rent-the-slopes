@@ -18,10 +18,10 @@
 <section class="section-secondary section-secondary--compact">
 <div class="container">
 
-    <div class="mb-4">
+    <div class="mb-3">
         <spring:message code="manage.title"    var="manageTitle"/>
         <spring:message code="manage.subtitle" var="manageSubtitle"/>
-        <paw:h1 text="${manageTitle}" cssClass="mb-1"/>
+        <paw:h1 text="${manageTitle}" cssClass="mb-0"/>
         <paw:p text="${manageSubtitle}" color="slate-600"/>
     </div>
 
@@ -38,74 +38,9 @@
 
         <!-- RIGHT: Details card -->
         <div class="col-12 col-lg-7">
-            <div class="bg-white rounded-4 p-4 shadow-sm h-100">
+            <div class="bg-white rounded-4 p-3 p-md-4 shadow-sm h-100">
 
-                <!-- DATOS DEL ARRENDATARIO -->
-                <spring:message code="manage.renter.section"  var="renterSection"/>
-                <spring:message code="manage.renter.fullName" var="fullNameLabel"/>
-                <spring:message code="manage.renter.email"    var="emailLabel"/>
-                <paw:h4 text="${renterSection}" cssClass="mb-3"/>
-                <div class="row g-2 product-attributes-grid mb-4">
-                    <div class="col-6">
-                        <paw:product-attribute label="${fullNameLabel}"
-                                               value="${renterName} ${renterSurname}"
-                                               iconClass="bi-person"/>
-                    </div>
-                    <div class="col-6">
-                        <paw:product-attribute label="${emailLabel}"
-                                               value="${renterEmail}"
-                                               iconClass="bi-envelope"/>
-                    </div>
-                </div>
-
-                <hr class="product-detail__divider"/>
-
-                <!-- DETALLES DE LA RESERVA -->
-                <spring:message code="manage.booking.section"        var="bookingSection"/>
-                <spring:message code="manage.booking.from"           var="fromLabel"/>
-                <spring:message code="manage.booking.to"             var="toLabel"/>
-                <spring:message code="manage.price.perDay"    var="perDayLabel"/>
-                <spring:message code="manage.price.totalDays" var="totalDaysLabel"/>
-                <spring:message code="manage.price.total"     var="totalLabel"/>
-                <paw:h4 text="${bookingSection}" cssClass="mb-3"/>
-
-                <%-- Fechas con línea conectora y badge de días (distribución original: col-5 / col-2 / col-5) --%>
-                <div class="row g-2 align-items-center mb-3">
-                    <div class="col-5">
-                        <paw:product-attribute label="${fromLabel}"
-                                               value="${dateFrom}"
-                                               iconClass="bi-calendar"/>
-                    </div>
-                    <div class="col-2 d-flex align-items-center justify-content-center">
-                        <div class="d-flex align-items-center w-100">
-                            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
-                            <span class="badge bg-light text-muted rounded-pill px-2 py-1 mx-1"
-                                  style="font-size:.78rem;border:1px solid #e2e8f0;white-space:nowrap;">
-                                <c:out value="${totalDays}"/>d
-                            </span>
-                            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
-                        </div>
-                    </div>
-                    <div class="col-5">
-                        <paw:product-attribute label="${toLabel}"
-                                               value="${dateTo}"
-                                               iconClass="bi-calendar"/>
-                    </div>
-                </div>
-
-                <%-- Precio/día · días · total con desglose --%>
-                <div class="row g-2 product-attributes-grid mb-4">
-                    <div class="col-12">
-                        <paw:product-attribute-total label="${totalLabel}"
-                                                     pricePerDay="${pricePerDay}"
-                                                     totalDays="${totalDays}"
-                                                     totalPrice="${totalPrice}"
-                                                     iconClass="bi-currency-dollar"/>
-                    </div>
-                </div>
-
-                <hr class="product-detail__divider"/>
-
+                <%-- Acción principal: estado actual o botones para responder la solicitud --%>
                 <c:choose>
                     <c:when test="${rentStatus == 'APPROVED'}">
                         <div class="d-flex justify-content-center">
@@ -175,6 +110,71 @@
                     </c:otherwise>
                 </c:choose>
 
+                <hr class="product-detail__divider my-4"/>
+
+                <!-- DATOS DEL ARRENDATARIO -->
+                <spring:message code="manage.renter.section"  var="renterSection"/>
+                <spring:message code="manage.renter.fullName" var="fullNameLabel"/>
+                <spring:message code="manage.renter.email"    var="emailLabel"/>
+                <paw:h4 text="${renterSection}" cssClass="mb-2"/>
+                <div class="row g-2 product-attributes-grid mb-3">
+                    <div class="col-6">
+                        <paw:product-attribute label="${fullNameLabel}"
+                                               value="${renterName} ${renterSurname}"
+                                               iconClass="bi-person"/>
+                    </div>
+                    <div class="col-6">
+                        <paw:product-attribute label="${emailLabel}"
+                                               value="${renterEmail}"
+                                               iconClass="bi-envelope"/>
+                    </div>
+                </div>
+
+                <hr class="product-detail__divider"/>
+
+                <!-- DETALLES DE LA RESERVA -->
+                <spring:message code="manage.booking.section"        var="bookingSection"/>
+                <spring:message code="manage.booking.from"           var="fromLabel"/>
+                <spring:message code="manage.booking.to"             var="toLabel"/>
+                <spring:message code="manage.price.perDay"    var="perDayLabel"/>
+                <spring:message code="manage.price.totalDays" var="totalDaysLabel"/>
+                <spring:message code="manage.price.total"     var="totalLabel"/>
+                <paw:h4 text="${bookingSection}" cssClass="mb-2"/>
+
+                <%-- Fechas con línea conectora y badge de días (distribución original: col-5 / col-2 / col-5) --%>
+                <div class="row g-2 align-items-center mb-2">
+                    <div class="col-5">
+                        <paw:product-attribute label="${fromLabel}"
+                                               value="${dateFrom}"
+                                               iconClass="bi-calendar"/>
+                    </div>
+                    <div class="col-2 d-flex align-items-center justify-content-center">
+                        <div class="d-flex align-items-center w-100">
+                            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
+                            <span class="badge bg-light text-muted rounded-pill px-2 py-1 mx-1"
+                                  style="font-size:.78rem;border:1px solid #e2e8f0;white-space:nowrap;">
+                                <c:out value="${totalDays}"/>d
+                            </span>
+                            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
+                        </div>
+                    </div>
+                    <div class="col-5">
+                        <paw:product-attribute label="${toLabel}"
+                                               value="${dateTo}"
+                                               iconClass="bi-calendar"/>
+                    </div>
+                </div>
+
+                <%-- Precio/día · días · total con desglose --%>
+                <div class="row g-2 product-attributes-grid mb-0">
+                    <div class="col-12">
+                        <paw:product-attribute-total label="${totalLabel}"
+                                                     pricePerDay="${pricePerDay}"
+                                                     totalDays="${totalDays}"
+                                                     totalPrice="${totalPrice}"
+                                                     iconClass="bi-currency-dollar"/>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

@@ -41,7 +41,7 @@
         - col-12: en pantallas chicas cada columna ocupa todo el ancho (se apilan)
         - g-5: gap entre columnas
     --%>
-    <div class="row g-5 mt-1">
+    <div class="row g-4">
 
         <%-- COLUMNA IZQUIERDA: carrusel de imágenes --%>
         <div class="col-12 col-md-6">
@@ -62,20 +62,51 @@
                 <paw:product-badge text="${product.condition.getDisplayName()}" />
             </div>
 
-            <%-- Ubicación con ícono de pin --%>
-            <div class="product-detail__location mb-3">
-                <i class="bi bi-geo-alt-fill"></i>
-                <span>${product.location.displayName}</span>
-            </div>
-
-            <%--
-                Precio: solo se muestra si hay un precio vigente.
-                price viene del controller, puede ser null si no hay precio cargado.
-            --%>
-            <div class="text-end mb-4">
+            <%-- Ubicación + precio en la misma fila para ahorrar espacio vertical --%>
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                <div class="product-detail__location">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span>${product.location.displayName}</span>
+                </div>
                 <paw:price amount="${price.amount}"
                     currencySymbol="${price.currency.displayName}"
                     cssClass="price--detail" />
+            </div>
+
+            <%--
+                Call to action: calendario, total estimado y botón de reserva.
+                Va envuelto en una tarjeta sutil para que se lea como la acción
+                principal de la página y separarlo de la información secundaria.
+            --%>
+            <div class="bg-white rounded-3 shadow-sm p-3 mb-4">
+                <paw:calendar
+                    id="rentDateRange"
+                    label="Fechas de alquiler"
+                    startName="startDate"
+                    endName="endDate"
+                    placeholder="Seleccioná las fechas"
+                    blockedRanges="${blockedDatesJson}"
+                    cssClass="mb-3" />
+
+                <paw:product-attribute-total
+                    label="Total"
+                    pricePerDay="${not empty price.amount ? price.amount : '0'}"
+                    totalDays="0"
+                    totalPrice="0"
+                    perDayLabel="Precio por día"
+                    totalDaysLabel="Total días"
+                    iconClass="bi-currency-dollar"
+                    cssClass="d-none mb-3" />
+
+                <paw:button text="Solicitar reserva"
+                    variant="primary"
+                    size="lg"
+                    cssClass="w-100 mb-2"
+                    onclick="openModal()" />
+
+                <paw:p text="Disponibilidad sujeta a confirmación del propietario"
+                    variant="meta"
+                    cssClass="text-center mb-0" />
             </div>
 
             <hr class="product-detail__divider" />
@@ -95,41 +126,7 @@
                 size="${product.size.displayName}"
                 category="${product.category.getDisplayName()}"
                 gender="${product.gender.getDisplayName()}"
-                cssClass="mb-4" />
-
-            <%--
-                Botón de reserva.
-                w-100 es una clase de Bootstrap que hace que ocupe todo el ancho.
-            --%>
-            <paw:calendar
-                id="rentDateRange"
-                label="Fechas de alquiler"
-                startName="startDate"
-                endName="endDate"
-                placeholder="Seleccioná las fechas"
-                blockedRanges="${blockedDatesJson}"
-                cssClass="mb-3" />
-
-            <paw:product-attribute-total
-                label="Total"
-                pricePerDay="${not empty price.amount ? price.amount : '0'}"
-                totalDays="0"
-                totalPrice="0"
-                perDayLabel="Precio por día"
-                totalDaysLabel="Total días"
-                iconClass="bi-currency-dollar"
-                cssClass="d-none mb-3" />
-
-            <paw:button text="Solicitar reserva"
-                         variant="primary"
-                         size="lg"
-                         cssClass="w-100 mb-2"
-                         onclick="openModal()" />
-
-            <%-- Texto aclaratorio debajo del botón --%>
-            <paw:p text="Disponibilidad sujeta a confirmación del propietario"
-                   variant="meta"
-                   cssClass="text-center" />
+                cssClass="mb-0" />
 
         </div>
     </div>

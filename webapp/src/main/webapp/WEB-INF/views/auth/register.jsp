@@ -54,6 +54,7 @@
                 <form:form modelAttribute="registerForm" action="${registerUrl}" method="post" cssClass="register-form">
 
                     <form:hidden path="identityChoice" />
+                    <form:hidden path="returnUrl" />
 
                     <div class="publish-grid publish-grid--two mb-1">
                         <paw:text-input path="name" id="reg-name" label="${nameLabel}" />
@@ -110,13 +111,16 @@
         </div>
 
         <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                var modal = new bootstrap.Modal(document.getElementById('registerSuccessModal'));
-                modal.show();
-                setTimeout(function () {
-                    window.location.href = '${loginUrl}';
-                }, 3000);
-            });
+            (function () {
+                var target = '<c:out value="${successRedirectUrl}" escapeXml="false" />';
+                document.addEventListener('DOMContentLoaded', function () {
+                    var modal = new bootstrap.Modal(document.getElementById('registerSuccessModal'));
+                    modal.show();
+                    setTimeout(function () {
+                        window.location.replace(target);
+                    }, 1800);
+                });
+            }());
         </script>
     </c:if>
 

@@ -28,6 +28,8 @@ public class RegisterForm {
 
     private String identityChoice;
 
+    private String returnUrl;
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getSurname() { return surname; }
@@ -40,4 +42,6 @@ public class RegisterForm {
     public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
     public String getIdentityChoice() { return identityChoice; }
     public void setIdentityChoice(String identityChoice) { this.identityChoice = identityChoice; }
+    public String getReturnUrl() { return returnUrl; }
+    public void setReturnUrl(String returnUrl) { this.returnUrl = returnUrl; }
 }

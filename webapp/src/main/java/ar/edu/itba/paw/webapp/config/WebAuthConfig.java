@@ -10,6 +10,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 
 import java.util.concurrent.TimeUnit;
 
@@ -34,14 +37,15 @@ public class WebAuthConfig {
             .sessionManagement(session -> session
                 .invalidSessionUrl("/login"))
             .authorizeHttpRequests(auth -> auth
-                // Static resources
+                // Static resources and browser noise
                 .requestMatchers("/css/**", "/js/**", "/assets/**", "/images/**", "/favicon.ico").permitAll()
+                .requestMatchers("/.well-known/**").permitAll()
                 // Error pages
                 .requestMatchers("/error/**").permitAll()
-                // Auth endpoints
-                .requestMatchers(HttpMethod.GET, "/login").anonymous()
+                // Auth endpoints (controller redirects authenticated users to /)
+                .requestMatchers(HttpMethod.GET, "/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/login").permitAll()
-                .requestMatchers("/register").anonymous()
+                .requestMatchers("/register").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/**").permitAll()
                 // Renter confirmation page (public; no sensitive data)
@@ -54,7 +58,7 @@ public class WebAuthConfig {
                 .passwordParameter("password")
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/", false)
+                .successHandler(replaceHistorySuccessHandler())
                 .failureUrl("/login?error=true")
             )
             .rememberMe(remember -> remember
@@ -71,6 +75,42 @@ public class WebAuthConfig {
                 .accessDeniedPage("/error/403"))
             .csrf(csrf -> csrf.disable())
             .build();
+    }
+
+    // Custom success handler that returns a tiny HTML page doing
+    // window.location.replace(target). That replaces /login in the browser
+    // history with the destination URL, so Back no longer lands on /login.
+    private AuthenticationSuccessHandler replaceHistorySuccessHandler() {
+        final HttpSessionRequestCache cache = new HttpSessionRequestCache();
+        return (request, response, authentication) -> {
+            final SavedRequest saved = cache.getRequest(request, response);
+            String target = "/";
+            if (saved != null) {
+                target = saved.getRedirectUrl();
+                cache.removeRequest(request, response);
+                if (!isSafeInternalUrl(target, request)) {
+                    target = "/";
+                }
+            }
+            final String escaped = target
+                    .replace("\\", "\\\\")
+                    .replace("'", "\\'")
+                    .replace("<", "\\u003c");
+            response.setContentType("text/html;charset=UTF-8");
+            response.getWriter().write(
+                    "<!DOCTYPE html><html><body><script>" +
+                    "window.location.replace('" + escaped + "');" +
+                    "</script></body></html>"
+            );
+        };
+    }
+
+    private static boolean isSafeInternalUrl(final String url, final javax.servlet.http.HttpServletRequest request) {
+        if (url == null || url.isEmpty()) return false;
+        final String loginPath = request.getContextPath() + "/login";
+        if (url.contains(loginPath)) return false;
+        if (url.contains("/.well-known/")) return false;
+        return true;
     }
 
 }

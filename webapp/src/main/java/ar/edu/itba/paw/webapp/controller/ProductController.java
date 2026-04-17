@@ -14,7 +14,7 @@ import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import ar.edu.itba.paw.webapp.auth.PawAuthUser;
+import ar.edu.itba.paw.webapp.auth.AuthUser;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -103,7 +103,7 @@ public class ProductController {
         final Product product = productService.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
-        final PawAuthUser authUser = (PawAuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        final AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         final User renter = authUser.getUser();
 
         final LocalDate startDate = LocalDate.parse(rentForm.getStartDate());

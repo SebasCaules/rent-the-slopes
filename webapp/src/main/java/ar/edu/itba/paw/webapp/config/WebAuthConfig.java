@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.config;
 
-import ar.edu.itba.paw.webapp.auth.PawUserDetailsService;
+import ar.edu.itba.paw.webapp.auth.UserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -21,11 +21,11 @@ import java.util.concurrent.TimeUnit;
 @ComponentScan("ar.edu.itba.paw.webapp.auth")
 public class WebAuthConfig {
 
-    private final PawUserDetailsService userDetailsService;
+    private final UserDetailsService userDetailsService;
     private final String rememberMeKey;
 
     @Autowired
-    public WebAuthConfig(final PawUserDetailsService userDetailsService,
+    public WebAuthConfig(final UserDetailsService userDetailsService,
                          @Value("${rememberme.key}") final String rememberMeKey) {
         this.userDetailsService = userDetailsService;
         this.rememberMeKey = rememberMeKey;

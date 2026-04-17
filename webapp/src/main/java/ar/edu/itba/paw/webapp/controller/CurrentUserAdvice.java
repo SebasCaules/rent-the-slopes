@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.webapp.auth.PawAuthUser;
+import ar.edu.itba.paw.webapp.auth.AuthUser;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class CurrentUserAdvice {
 
     @ModelAttribute("loggedUser")
-    public User loggedUser(@AuthenticationPrincipal final PawAuthUser authUser) {
+    public User loggedUser(@AuthenticationPrincipal final AuthUser authUser) {
         return authUser != null ? authUser.getUser() : null;
     }
 }

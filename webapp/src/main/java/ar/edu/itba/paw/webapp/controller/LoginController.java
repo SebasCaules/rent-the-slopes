@@ -2,7 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.UserService;
-import ar.edu.itba.paw.webapp.auth.PawUserDetailsService;
+import ar.edu.itba.paw.webapp.auth.UserDetailsService;
 import ar.edu.itba.paw.webapp.form.LoginForm;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,11 +31,11 @@ import java.util.Optional;
 public class LoginController {
 
     private final UserService userService;
-    private final PawUserDetailsService userDetailsService;
+    private final UserDetailsService userDetailsService;
 
     @Autowired
     public LoginController(final UserService userService,
-                           final PawUserDetailsService userDetailsService) {
+                           final UserDetailsService userDetailsService) {
         this.userService = userService;
         this.userDetailsService = userDetailsService;
     }

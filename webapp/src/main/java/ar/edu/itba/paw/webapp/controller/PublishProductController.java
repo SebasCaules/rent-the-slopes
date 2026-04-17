@@ -9,7 +9,7 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.webapp.auth.PawAuthUser;
+import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -110,7 +110,7 @@ public class PublishProductController {
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
-                                      @AuthenticationPrincipal final PawAuthUser authUser) {
+                                      @AuthenticationPrincipal final AuthUser authUser) {
         final Currency parsedCurrency = parseEnum(
                 form.getCurrency(),
                 Currency.class,

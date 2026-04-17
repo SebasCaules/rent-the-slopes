@@ -12,7 +12,7 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
-import ar.edu.itba.paw.webapp.auth.PawAuthUser;
+import ar.edu.itba.paw.webapp.auth.AuthUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -125,7 +125,7 @@ public class RentRequestController {
     public ModelAndView manage(
             @RequestParam final Long rentId,
             @RequestParam(required = false) final String responded,
-            @AuthenticationPrincipal final PawAuthUser authUser) {
+            @AuthenticationPrincipal final AuthUser authUser) {
 
         final Rent rent = requireOwnedRent(rentId, authUser.getUser().getId());
 
@@ -166,7 +166,7 @@ public class RentRequestController {
     public ModelAndView respond(
             @RequestParam final Long rentId,
             @RequestParam final boolean accepted,
-            @AuthenticationPrincipal final PawAuthUser authUser) {
+            @AuthenticationPrincipal final AuthUser authUser) {
 
         final Rent rent = requireOwnedRent(rentId, authUser.getUser().getId());
 

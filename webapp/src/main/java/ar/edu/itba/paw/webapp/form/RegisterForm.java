@@ -29,6 +29,7 @@ public class RegisterForm {
     private String password;
 
     @NotBlank
+    @Size(min = 8, max = 100)
     private String confirmPassword;
 
     private String identityChoice;

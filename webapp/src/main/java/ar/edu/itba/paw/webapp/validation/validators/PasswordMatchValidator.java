@@ -1,9 +1,10 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.validators;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
 import ar.edu.itba.paw.webapp.form.RegisterForm;
+import ar.edu.itba.paw.webapp.validation.annotations.PasswordMatch;
 
 public class PasswordMatchValidator implements ConstraintValidator<PasswordMatch, RegisterForm> {
 

@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
-import ar.edu.itba.paw.webapp.validation.NewUser;
-import ar.edu.itba.paw.webapp.validation.PasswordMatch;
+import ar.edu.itba.paw.webapp.validation.annotations.NewUser;
+import ar.edu.itba.paw.webapp.validation.annotations.PasswordMatch;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;

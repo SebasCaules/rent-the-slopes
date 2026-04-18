@@ -1,10 +1,11 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.validators;
 
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidProductException;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
+import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.validation.ConstraintValidator;

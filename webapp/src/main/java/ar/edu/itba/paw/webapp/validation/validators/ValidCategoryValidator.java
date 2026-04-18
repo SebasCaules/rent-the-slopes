@@ -1,6 +1,7 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.validators;
 
 import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidCategory;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;

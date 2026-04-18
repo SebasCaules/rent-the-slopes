@@ -1,9 +1,9 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.models.enums.Location;
-import ar.edu.itba.paw.webapp.validation.ProductSizeForCategory;
-import ar.edu.itba.paw.webapp.validation.ValidCategory;
-import ar.edu.itba.paw.webapp.validation.ValidProductImages;
+import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidCategory;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
 
 import org.springframework.web.multipart.MultipartFile;
 

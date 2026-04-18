@@ -1,6 +1,7 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.validators;
 
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.webapp.validation.annotations.NewUser;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.validation.ConstraintValidator;

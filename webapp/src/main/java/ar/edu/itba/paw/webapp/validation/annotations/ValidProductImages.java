@@ -1,4 +1,6 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.annotations;
+
+import ar.edu.itba.paw.webapp.validation.validators.ProductImagesValidator;
 
 import javax.validation.Constraint;
 import javax.validation.Payload;
@@ -9,14 +11,18 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 @Documented
-@Constraint(validatedBy = ValidCategoryValidator.class)
+@Constraint(validatedBy = ProductImagesValidator.class)
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface ValidCategory {
+public @interface ValidProductImages {
 
-    String message() default "{validation.publishProductForm.category.invalid}";
+    String message() default "";
 
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};
+
+    int maxFiles() default 7;
+
+    long maxSizeMb() default 10;
 }

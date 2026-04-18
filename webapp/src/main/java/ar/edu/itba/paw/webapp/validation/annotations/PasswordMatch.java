@@ -1,4 +1,6 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.annotations;
+
+import ar.edu.itba.paw.webapp.validation.validators.PasswordMatchValidator;
 
 import javax.validation.Constraint;
 import javax.validation.Payload;
@@ -9,12 +11,12 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 @Documented
-@Constraint(validatedBy = ProductSizeForCategoryValidator.class)
+@Constraint(validatedBy = PasswordMatchValidator.class)
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface ProductSizeForCategory {
+public @interface PasswordMatch {
 
-    String message() default "{validation.publishProductForm.size.invalidForCategory}";
+    String message() default "{validation.register.confirmPassword.mismatch}";
 
     Class<?>[] groups() default {};
 

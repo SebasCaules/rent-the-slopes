@@ -58,6 +58,12 @@ public class ProductServiceImpl implements ProductService {
         return productDao.findByLocation(location);
     }
 
+    @Override
+    public List<Product> findByProvider(final Long providerId) {
+        validateId(providerId, "providerId");
+        return productDao.findByProvider(providerId);
+    }
+
     private void validateId(final Long id, final String fieldName) {
         if (id == null || id <= 0) {
             throw new InvalidProductException(fieldName + " must be a positive number");

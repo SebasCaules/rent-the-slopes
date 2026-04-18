@@ -6,6 +6,7 @@
 
 <%@ attribute name="product" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
+<%@ attribute name="showStatus" required="false" type="java.lang.Boolean" %>
 
 <c:set var="resolvedId" value="${product.id}" />
 <c:set var="resolvedTitle" value="${product.title}" />
@@ -63,6 +64,13 @@
         <h3 class="product-card__title">
             <c:out value="${resolvedTitle}" />
         </h3>
+
+        <c:if test="${showStatus}">
+            <c:set var="statusCode" value="${product.status.name()}" />
+            <span class="product-card__status product-card__status--${fn:toLowerCase(statusCode)}">
+                <c:out value="${product.status.displayName}" />
+            </span>
+        </c:if>
 
         <p class="product-card__subtitle">
             <c:out value="${resolvedCategory}" />

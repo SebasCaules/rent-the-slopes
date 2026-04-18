@@ -1745,6 +1745,31 @@ textarea.form-control {
   background-color: color-mix(in srgb, #7f1d1d 10%, white);
 }
 
+.product-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.1;
+  border: 1px solid transparent;
+  width: fit-content;
+}
+
+.product-card__status--active {
+  color: #116149;
+  border-color: color-mix(in srgb, #116149 20%, transparent);
+  background-color: color-mix(in srgb, #116149 12%, white);
+}
+
+.product-card__status--paused {
+  color: #7a5a12;
+  border-color: color-mix(in srgb, #7a5a12 20%, transparent);
+  background-color: color-mix(in srgb, #7a5a12 12%, white);
+}
+
 .product-card__body {
   display: flex;
   flex-direction: column;

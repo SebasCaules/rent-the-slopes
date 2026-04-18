@@ -23,4 +23,6 @@ public interface ProductDao {
     Optional<Product> updateProduct(final Long id, final String title, final String description,
                                     final Location location, final Condition condition, final Size size,
                                     final String brand, final Gender gender, final Category category);
+
+    List<Product> findByProvider(final Long providerId);
 }

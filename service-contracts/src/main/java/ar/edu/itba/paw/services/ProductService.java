@@ -21,4 +21,6 @@ public interface ProductService {
 
     public List<Product> findByLocation(final Location location);
 
+    public List<Product> findByProvider(final Long providerId);
+
 }

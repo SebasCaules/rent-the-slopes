@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.webapp.validation.ProductSizeForCategory;
 import ar.edu.itba.paw.webapp.validation.ValidProductImages;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+@ProductSizeForCategory
 public class PublishProductForm {
 
     @NotBlank

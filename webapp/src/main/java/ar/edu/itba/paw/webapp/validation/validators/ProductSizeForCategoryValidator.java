@@ -22,21 +22,12 @@ public class ProductSizeForCategoryValidator implements ConstraintValidator<Prod
             return true;
         }
 
-        final Category category = parseEnum(form.getCategory(), Category.class);
+        final Category category = form.getCategory();
         if (category == null) {
             return true;
         }
 
-        final String rawSize = form.getSize();
-        final Size size;
-        if (rawSize == null || rawSize.trim().isEmpty()) {
-            size = null;
-        } else {
-            size = parseEnum(rawSize, Size.class);
-            if (size == null) {
-                return true;
-            }
-        }
+        final Size size = form.getSize();
 
         try {
             productService.validateSizeForCategory(size, category);
@@ -47,17 +38,6 @@ public class ProductSizeForCategoryValidator implements ConstraintValidator<Prod
                     .addPropertyNode("size")
                     .addConstraintViolation();
             return false;
-        }
-    }
-
-    private <E extends Enum<E>> E parseEnum(final String rawValue, final Class<E> enumClass) {
-        if (rawValue == null || rawValue.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return Enum.valueOf(enumClass, rawValue.trim());
-        } catch (final IllegalArgumentException ex) {
-            return null;
         }
     }
 }

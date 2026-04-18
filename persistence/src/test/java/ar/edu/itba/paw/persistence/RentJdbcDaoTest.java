@@ -92,6 +92,10 @@ public class RentJdbcDaoTest {
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(rentId, result.get().getId());
         Assertions.assertEquals(productId, result.get().getProductId());
+        Assertions.assertNotNull(result.get().getProduct());
+        Assertions.assertEquals(productId, result.get().getProduct().getId());
+        Assertions.assertEquals(userId, result.get().getProduct().getProviderId());
+        Assertions.assertEquals("Ski Jacket", result.get().getProduct().getTitle());
         Assertions.assertEquals(blockId, result.get().getBlockId());
         Assertions.assertEquals(userId, result.get().getRenterId());
         Assertions.assertEquals(RentStatus.PENDING, result.get().getStatus());

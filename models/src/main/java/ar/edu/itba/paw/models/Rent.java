@@ -6,22 +6,29 @@ public class Rent {
 
     private final Long id;
     private final Long productId;
+    private final Product product; //conservo productId para ir haciendo la migración del join más adelante sin romper nada
     private final Long blockId;
     private final Long renterId;
     private final RentStatus status;
     private final Long paymentImageId;
 
-    public Rent(Long id, Long productId, Long blockId, Long renterId) {
-        this(id, productId, blockId, renterId, RentStatus.PENDING, null);
+    public Rent(final Long id, final Long productId, final Long blockId, final Long renterId) {
+        this(id, productId, null, blockId, renterId, RentStatus.PENDING, null);
     }
 
-    public Rent(Long id, Long productId, Long blockId, Long renterId, RentStatus status) {
-        this(id, productId, blockId, renterId, status, null);
+    public Rent(final Long id, final Long productId, final Long blockId, final Long renterId, final RentStatus status) {
+        this(id, productId, null, blockId, renterId, status, null);
     }
 
-    public Rent(Long id, Long productId, Long blockId, Long renterId, RentStatus status, Long paymentImageId) {
+    public Rent(final Long id, final Long productId, final Long blockId, final Long renterId, final RentStatus status, final Long paymentImageId) {
+        this(id, productId, null, blockId, renterId, status, paymentImageId);
+    }
+
+    public Rent(final Long id, final Long productId, final Product product, final Long blockId,
+                final Long renterId, final RentStatus status, final Long paymentImageId) {
         this.id = id;
         this.productId = productId;
+        this.product = product;
         this.blockId = blockId;
         this.renterId = renterId;
         this.status = status;
@@ -30,6 +37,7 @@ public class Rent {
 
     public Long getId() { return id; }
     public Long getProductId() { return productId; }
+    public Product getProduct() { return product; }
     public Long getBlockId() { return blockId; }
     public Long getRenterId() { return renterId; }
     public RentStatus getStatus() { return status; }

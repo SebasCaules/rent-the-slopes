@@ -25,4 +25,6 @@ public interface ProductDao {
                                     final String brand, final Gender gender, final Category category);
 
     List<Product> findByProvider(final Long providerId);
+
+    void addImages(final Long productId, final List<byte[]> images);
 }

@@ -113,6 +113,11 @@ public class PublishProductController {
                                       @AuthenticationPrincipal final AuthUser authUser) {
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
 
+        if (imageBytes.isEmpty() && !errors.hasErrors()) {
+            errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
+                    "Debés subir al menos una imagen.");
+        }
+
         if (errors.hasErrors()) {
             return new ModelAndView("publish/index");
         }

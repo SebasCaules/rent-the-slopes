@@ -25,4 +25,6 @@ public interface ProductService {
 
     public void validateSizeForCategory(final Size size, final Category category);
 
+    public void addImages(final Long productId, final List<byte[]> images);
+
 }

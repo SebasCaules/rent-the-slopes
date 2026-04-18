@@ -238,6 +238,21 @@ public class ProductJdbcDao implements ProductDao {
         return findById(id);
     }
 
+    @Override
+    public void addImages(final Long productId, final List<byte[]> images) {
+        if (images == null || images.isEmpty()) return;
+        final Integer maxPos = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = ?",
+                Integer.class, productId);
+        int position = (maxPos != null ? maxPos : 0) + 1;
+        for (final byte[] imageData : images) {
+            final Image image = imageDao.createImage(imageData);
+            jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)",
+                    productId, image.getId(), position);
+            position++;
+        }
+    }
+
         private static Size mapSize(final String displayName) {
                 if (displayName == null) return null;
                 for (final Size s : Size.values()) {

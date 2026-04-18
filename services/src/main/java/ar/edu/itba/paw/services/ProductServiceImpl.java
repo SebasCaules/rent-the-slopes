@@ -64,6 +64,12 @@ public class ProductServiceImpl implements ProductService {
         return productDao.findByProvider(providerId);
     }
 
+    @Override
+    public void addImages(final Long productId, final List<byte[]> images) {
+        validateId(productId, "productId");
+        productDao.addImages(productId, images);
+    }
+
     private void validateId(final Long id, final String fieldName) {
         if (id == null || id <= 0) {
             throw new InvalidProductException(fieldName + " must be a positive number");

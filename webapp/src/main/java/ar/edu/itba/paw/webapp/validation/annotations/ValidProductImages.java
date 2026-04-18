@@ -1,4 +1,6 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.annotations;
+
+import ar.edu.itba.paw.webapp.validation.validators.ProductImagesValidator;
 
 import javax.validation.Constraint;
 import javax.validation.Payload;

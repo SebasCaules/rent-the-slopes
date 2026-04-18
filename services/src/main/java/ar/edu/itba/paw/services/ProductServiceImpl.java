@@ -70,24 +70,25 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
-    private void validateSizeForCategory(final Size size, final Category category) {
+    @Override
+    public void validateSizeForCategory(final Size size, final Category category) {
         validateRequired(category, "category");
         final CategoryGroup group = category.getCategoryGroup();
 
         if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
             if (size != null) {
-                throw new InvalidProductException("This category must not have a size. Received category=" + category + ", size=" + size);
+                throw new InvalidProductException("{validation.publishProductForm.size.notAllowedForCategory}");
             }
             return;
         }
 
         if (group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR) {
             if (size == null) {
-                throw new InvalidProductException("This category requires a size. Received category=" + category + ", size=" + size);
+                throw new InvalidProductException("{validation.publishProductForm.size.required}");
             }
 
             if (!size.isValidFor(category)) {
-                throw new InvalidProductException("Invalid size for category. Received category=" + category + ", size=" + size);
+                throw new InvalidProductException("{validation.publishProductForm.size.invalidForCategory}");
             }
         }
     }

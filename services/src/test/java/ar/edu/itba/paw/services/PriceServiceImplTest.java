@@ -228,7 +228,7 @@ public class PriceServiceImplTest {
                 priceService.getPriceAt(null, LocalDate.now())
         );
 
-        Mockito.verifyNoInteractions(priceDao);
+        Mockito.verifyNoInteractions(priceDao); // no usar mockitoverify ni spy. Solo la excepcion eso lo testeo en el dao
     }
 
     @Test

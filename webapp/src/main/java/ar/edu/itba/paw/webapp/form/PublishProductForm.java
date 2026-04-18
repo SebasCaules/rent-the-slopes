@@ -1,51 +1,57 @@
 package ar.edu.itba.paw.webapp.form;
 
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
-import ar.edu.itba.paw.webapp.validation.ValidProductImages;
+import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
 
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.constraints.DecimalMin;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+@ProductSizeForCategory
 public class PublishProductForm {
 
     @NotBlank
-    @Size(max = 120)
+    @javax.validation.constraints.Size(max = 120) // lo anoto así porque sino se confunde con el enum Size
     private String title;
 
     @NotBlank
-    @Size(max = 1000)
+    @javax.validation.constraints.Size(max = 1000)
     private String description;
 
     @NotNull
     @DecimalMin(value = "0.01")
     private BigDecimal price;
 
-    @NotBlank
-    private String currency = "";
+    @NotNull
+    private Currency currency;
 
     @NotNull
     private Location location;
 
-    @NotBlank
-    private String category = "";
+    @NotNull
+    private Category category;
 
-    @Size(max = 80)
+    @javax.validation.constraints.Size(max = 80)
     private String brand = "";
 
-    private String size = "";
+    private Size size;
 
-    @NotBlank
-    private String gender = "";
+    @NotNull
+    private Gender gender;
 
-    @NotBlank
-    private String condition = "";
+    @NotNull
+    private Condition condition;
 
     @ValidProductImages
     private List<MultipartFile> productImages = new ArrayList<>();
@@ -74,11 +80,11 @@ public class PublishProductForm {
         this.price = price;
     }
 
-    public String getCurrency() {
+    public Currency getCurrency() {
         return currency;
     }
 
-    public void setCurrency(final String currency) {
+    public void setCurrency(final Currency currency) {
         this.currency = currency;
     }
 
@@ -90,11 +96,11 @@ public class PublishProductForm {
         this.location = location;
     }
 
-    public String getCategory() {
+    public Category getCategory() {
         return category;
     }
 
-    public void setCategory(final String category) {
+    public void setCategory(final Category category) {
         this.category = category;
     }
 
@@ -106,27 +112,27 @@ public class PublishProductForm {
         this.brand = brand;
     }
 
-    public String getSize() {
+    public Size getSize() {
         return size;
     }
 
-    public void setSize(final String size) {
+    public void setSize(final Size size) {
         this.size = size;
     }
 
-    public String getGender() {
+    public Gender getGender() {
         return gender;
     }
 
-    public void setGender(final String gender) {
+    public void setGender(final Gender gender) {
         this.gender = gender;
     }
 
-    public String getCondition() {
+    public Condition getCondition() {
         return condition;
     }
 
-    public void setCondition(final String condition) {
+    public void setCondition(final Condition condition) {
         this.condition = condition;
     }
 

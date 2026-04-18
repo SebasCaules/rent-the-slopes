@@ -23,4 +23,6 @@ public interface ProductService {
 
     public List<Product> findByProvider(final Long providerId);
 
+    public void validateSizeForCategory(final Size size, final Category category);
+
 }

@@ -1,6 +1,7 @@
-package ar.edu.itba.paw.webapp.validation;
+package ar.edu.itba.paw.webapp.validation.validators;
 
 import org.springframework.web.multipart.MultipartFile;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;

@@ -121,7 +121,7 @@ public class ProductController {
             final String totalPrice   = currentPrice != null
                     ? currentPrice.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()
                     : "0";
-            final String manageUrl = baseUrl + "/rent/manage?rentId=" + rent.getId();
+            final String manageUrl = baseUrl + "/rents/" + rent.getId();
             final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
             final String formattedStart = startDate.format(fmt);
             final String formattedEnd   = endDate.format(fmt);

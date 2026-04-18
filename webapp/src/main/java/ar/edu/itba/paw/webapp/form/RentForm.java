@@ -1,27 +1,21 @@
 package ar.edu.itba.paw.webapp.form;
 
 import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Email;
 
 public class RentForm {
 
-    @NotBlank 
     private String renterName;
 
-    @NotBlank
     private String renterSurname;
 
-    @Email
-    @NotBlank
     private String email;
 
     private Long productId;
 
-    @NotBlank
+    @NotEmpty
     private String startDate;
 
-    @NotBlank
+    @NotEmpty
     private String endDate;
 
     public String getRenterName() { return renterName; }

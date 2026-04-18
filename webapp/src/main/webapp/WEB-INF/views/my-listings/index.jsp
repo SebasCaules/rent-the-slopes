@@ -48,12 +48,14 @@
                 <div class="row g-4">
                     <c:forEach var="product" items="${products}">
                         <c:set var="price" value="${pricesByProductId[product.id]}" />
+                        <c:url var="editUrl" value="/products/${product.id}/edit" />
 
                         <div class="col-12 col-md-6 col-xl-3">
                             <paw:product-card
                                     product="${product}"
                                     price="${price}"
                                     showStatus="${true}"
+                                    editUrl="${editUrl}"
                                     />
                         </div>
                     </c:forEach>

@@ -1746,6 +1746,9 @@ textarea.form-control {
 }
 
 .product-card__status {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -1755,7 +1758,6 @@ textarea.form-control {
   font-weight: 650;
   line-height: 1.1;
   border: 1px solid transparent;
-  width: fit-content;
 }
 
 .product-card__status--active {
@@ -1768,6 +1770,31 @@ textarea.form-control {
   color: #7a5a12;
   border-color: color-mix(in srgb, #7a5a12 20%, transparent);
   background-color: color-mix(in srgb, #7a5a12 12%, white);
+}
+
+.product-card__edit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--prussian-blue);
+  background-color: var(--alice-blue);
+  border: 1px solid color-mix(in srgb, var(--prussian-blue) 15%, transparent);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.product-card__edit-btn:hover {
+  background-color: color-mix(in srgb, var(--prussian-blue) 10%, white);
+  border-color: color-mix(in srgb, var(--prussian-blue) 30%, transparent);
+  color: var(--prussian-blue);
+  text-decoration: none;
 }
 
 .product-card__body {

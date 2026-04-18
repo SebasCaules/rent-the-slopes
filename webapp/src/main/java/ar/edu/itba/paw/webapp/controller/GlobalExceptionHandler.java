@@ -1,7 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.ForbiddenException;
+import ar.edu.itba.paw.services.InvalidRentStateException;
+import ar.edu.itba.paw.services.RentNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -25,10 +26,22 @@ public class GlobalExceptionHandler {
         return new ModelAndView("error/404");
     }
 
+    @ExceptionHandler(RentNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ModelAndView handleRentNotFound(final RentNotFoundException ex) {
+        return new ModelAndView("error/404");
+    }
+
     @ExceptionHandler(ForbiddenException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public ModelAndView handle403(final ForbiddenException ex) {
         return new ModelAndView("error/403");
+    }
+
+    @ExceptionHandler(InvalidRentStateException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleInvalidRentState(final InvalidRentStateException ex) {
+        return new ModelAndView("error/400");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

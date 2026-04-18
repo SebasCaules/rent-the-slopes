@@ -111,44 +111,6 @@ public class PublishProductController {
     public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
                                       @AuthenticationPrincipal final AuthUser authUser) {
-        final Currency parsedCurrency = parseEnum(
-                form.getCurrency(),
-                Currency.class,
-                "currency",
-                "validation.publishProductForm.currency.invalid",
-                errors
-        );
-        final Category parsedCategory = parseEnum(
-                form.getCategory(),
-                Category.class,
-                "category",
-                "validation.publishProductForm.category.invalid",
-                errors
-        );
-        final Size parsedSize = parseEnum(
-                form.getSize(),
-                Size.class,
-                "size",
-                "validation.publishProductForm.size.invalid",
-                errors
-        );
-        final Gender parsedGender = parseEnum(
-                form.getGender(),
-                Gender.class,
-                "gender",
-                "validation.publishProductForm.gender.invalid",
-                errors
-        );
-        final Condition parsedCondition = parseEnum(
-                form.getCondition(),
-                Condition.class,
-                "condition",
-                "validation.publishProductForm.condition.invalid",
-                errors
-        );
-
-        validateRequiredSize(form.getSize(), parsedCategory, errors);
-
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
 
         if (errors.hasErrors()) {
@@ -161,18 +123,18 @@ public class PublishProductController {
                     form.getTitle().trim(),
                     form.getDescription().trim(),
                     form.getLocation(),
-                    parsedCondition,
-                    parsedSize,
+                    form.getCondition(),
+                    form.getSize(),
                     normalizeOptionalText(form.getBrand()),
-                    parsedGender,
-                    parsedCategory,
+                    form.getGender(),
+                    form.getCategory(),
                     imageBytes
             );
 
             priceService.createPrice(
                     product.getId(),
                     form.getPrice(),
-                    parsedCurrency,
+                    form.getCurrency(),
                     LocalDate.now(),
                     LocalDate.of(9999, 12, 31)
             );
@@ -216,45 +178,6 @@ public class PublishProductController {
 
     private String normalizeOptionalText(final String value) {
         return value == null ? "" : value.trim();
-    }
-
-    private <E extends Enum<E>> E parseEnum(final String value,
-                                            final Class<E> enumClass,
-                                            final String field,
-                                            final String errorCode,
-                                            final BindingResult errors) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            return Enum.valueOf(enumClass, value.trim());
-        } catch (final IllegalArgumentException ex) {
-            errors.rejectValue(field, errorCode);
-            return null;
-        }
-    }
-
-    private void validateRequiredSize(final String rawSize,
-                                      final Category category,
-                                      final BindingResult errors) {
-        if (category == null || !requiresSize(category)) {
-            return;
-        }
-
-        if (rawSize == null || rawSize.trim().isEmpty()) {
-            errors.rejectValue("size", "validation.publishProductForm.size.required");
-        }
-    }
-
-    private boolean requiresSize(final Category category) {
-        switch (category.getCategoryGroup()) {
-            case CLOTHING:
-            case FOOTWEAR:
-                return true;
-            default:
-                return false;
-        }
     }
 
     private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {

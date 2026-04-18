@@ -21,4 +21,6 @@ public interface ProductService {
 
     public List<Product> findByLocation(final Location location);
 
+    public void validateSizeForCategory(final Size size, final Category category);
+
 }

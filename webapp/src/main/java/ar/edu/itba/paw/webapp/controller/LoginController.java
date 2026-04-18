@@ -65,34 +65,26 @@ public class LoginController {
                                  final BindingResult errors,
                                  final HttpServletRequest request,
                                  final HttpServletResponse response) {
-        if (!form.getPassword().equals(form.getConfirmPassword())) {
-            errors.rejectValue("confirmPassword", "validation.register.confirmPassword.mismatch");
-        }
-
         if (errors.hasErrors()) {
             return new ModelAndView("auth/register");
         }
 
-        final Optional<User> existingUser = userService.findByEmail(form.getEmail());
+        final String normalizedEmail = form.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        final Optional<User> existingUser = userService.findByEmail(normalizedEmail);
 
         if (existingUser.isEmpty()) {
             userService.createUser(
                     form.getName(),
                     form.getSurname(),
-                    form.getEmail(),
+                    normalizedEmail,
                     form.getPassword(),
                     null
             );
-            autoLogin(form.getEmail(), request);
+            autoLogin(normalizedEmail, request);
             return successView(form, request, response);
         }
 
         final User user = existingUser.get();
-        if (user.getPassword() != null && !user.getPassword().isEmpty()) {
-            errors.rejectValue("email", "validation.register.email.alreadyUsed");
-            return new ModelAndView("auth/register");
-        }
-
         final String formName = form.getName().trim();
         final String formSurname = form.getSurname().trim();
         final boolean nameDiffers = !formName.equals(user.getName()) || !formSurname.equals(user.getSurname());
@@ -119,7 +111,7 @@ public class LoginController {
         }
 
         userService.completeGuestRegistration(user.getId(), finalName, finalSurname, form.getPassword());
-        autoLogin(form.getEmail(), request);
+        autoLogin(normalizedEmail, request);
         return successView(form, request, response);
     }
 

@@ -1,9 +1,13 @@
 package ar.edu.itba.paw.webapp.form;
 
+import ar.edu.itba.paw.webapp.validation.annotations.NewUser;
+import ar.edu.itba.paw.webapp.validation.annotations.PasswordMatch;
+
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
+@PasswordMatch
 public class RegisterForm {
 
     @NotBlank
@@ -16,6 +20,7 @@ public class RegisterForm {
 
     @NotBlank
     @Email
+    @NewUser
     @Size(max = 255)
     private String email;
 
@@ -24,6 +29,7 @@ public class RegisterForm {
     private String password;
 
     @NotBlank
+    @Size(min = 8, max = 100)
     private String confirmPassword;
 
     private String identityChoice;

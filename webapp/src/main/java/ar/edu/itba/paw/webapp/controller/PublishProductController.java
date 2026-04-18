@@ -118,13 +118,7 @@ public class PublishProductController {
                 "validation.publishProductForm.currency.invalid",
                 errors
         );
-        final Category parsedCategory = parseEnum(
-                form.getCategory(),
-                Category.class,
-                "category",
-                "validation.publishProductForm.category.invalid",
-                errors
-        );
+
         final Size parsedSize = parseEnum(
                 form.getSize(),
                 Size.class,
@@ -152,6 +146,8 @@ public class PublishProductController {
         if (errors.hasErrors()) {
             return new ModelAndView("publish/index");
         }
+
+        final Category parsedCategory = parseEnum(form.getCategory(), Category.class);
 
         try {
             final Product product = productService.createProduct(
@@ -231,6 +227,14 @@ public class PublishProductController {
             errors.rejectValue(field, errorCode);
             return null;
         }
+    }
+
+    private <E extends Enum<E>> E parseEnum(final String value, final Class<E> enumClass) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+
+        return Enum.valueOf(enumClass, value.trim());
     }
 
     private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {

@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.webapp.validation.ProductSizeForCategory;
+import ar.edu.itba.paw.webapp.validation.ValidCategory;
 import ar.edu.itba.paw.webapp.validation.ValidProductImages;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -36,6 +37,7 @@ public class PublishProductForm {
     private Location location;
 
     @NotBlank
+    @ValidCategory
     private String category = "";
 
     @Size(max = 80)

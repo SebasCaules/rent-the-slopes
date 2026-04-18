@@ -33,7 +33,6 @@ public class PriceServiceImpl implements PriceService {
         validateAmount(amount);
         validateCurrency(currency);
         validateDates(from, to);
-        validateNoOverlappingPrice(productId, from, to);
         return priceDao.createPrice(productId, amount, currency, from, to);
     }
 
@@ -53,6 +52,13 @@ public class PriceServiceImpl implements PriceService {
         validateProductId(productId);
         validateDate(date);
         return priceDao.getPriceAt(productId, date);
+    }
+
+    @Override
+    public void updatePrice(final Long productId, final BigDecimal amount, final Currency currency) {
+        final LocalDate today = LocalDate.now();
+        priceDao.closeCurrentPrice(productId, today);
+        priceDao.createPrice(productId, amount, currency, today, LocalDate.of(9999, 12, 31));
     }
 
     private void validateProductId(final Long productId) {
@@ -95,11 +101,11 @@ public class PriceServiceImpl implements PriceService {
         }
     }
 
-    private void validateNoOverlappingPrice(final Long productId, final LocalDate from, final LocalDate to) {
-        if (priceDao.existsOverlappingPrice(productId, from, to)) {
-            throw new InvalidPriceException("price range overlaps an existing price of the same product");
-        }
-    }
+//    private void validateNoOverlappingPrice(final Long productId, final LocalDate from, final LocalDate to) {
+//        if (priceDao.existsOverlappingPrice(productId, from, to)) {
+//            throw new InvalidPriceException("price range overlaps an existing price of the same product");
+//        }
+//    }
 
 
 }

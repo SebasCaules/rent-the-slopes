@@ -45,7 +45,6 @@ public class PriceServiceImplTest {
         final LocalDate from = LocalDate.now();
         final LocalDate to = LocalDate.now().plusMonths(1);
         final Price price = new Price(1L, 1L, amount, currency, from, to);
-        Mockito.when(priceDao.existsOverlappingPrice(1L, from, to)).thenReturn(false);
         Mockito.when(priceDao.createPrice(
                 Mockito.anyLong(),
                 Mockito.any(BigDecimal.class),
@@ -82,22 +81,27 @@ public class PriceServiceImplTest {
     }
 
     @Test
-    public void testCreatePriceWhenRangeOverlapsExistingPriceThenThrows() {
-        final LocalDate from = LocalDate.now();
-        final LocalDate to = LocalDate.now().plusMonths(1);
-        Mockito.when(priceDao.existsOverlappingPrice(1L, from, to)).thenReturn(true);
+    public void testUpdatePrice() {
+        // 1. Arrange
+        final BigDecimal amount = BigDecimal.valueOf(200);
+        final Currency currency = Currency.ARS;
+        final LocalDate today = LocalDate.now();
+        final Price newPrice = new Price(2L, 1L, amount, currency, today, LocalDate.of(9999, 12, 31));
+        Mockito.doNothing().when(priceDao).closeCurrentPrice(1L, today);
+        Mockito.when(priceDao.createPrice(
+                Mockito.eq(1L),
+                Mockito.eq(amount),
+                Mockito.eq(currency),
+                Mockito.eq(today),
+                Mockito.eq(LocalDate.of(9999, 12, 31))
+        )).thenReturn(newPrice);
 
-        Assertions.assertThrows(InvalidPriceException.class, () ->
-                priceService.createPrice(1L, BigDecimal.valueOf(100), Currency.USD, from, to)
-        );
+        // 2. Exercise
+        priceService.updatePrice(1L, amount, currency);
 
-        Mockito.verify(priceDao, Mockito.never()).createPrice(
-                Mockito.anyLong(),
-                Mockito.any(),
-                Mockito.any(),
-                Mockito.any(),
-                Mockito.any()
-        );
+        // 3. Assert
+        Mockito.verify(priceDao).closeCurrentPrice(1L, today);
+        Mockito.verify(priceDao).createPrice(1L, amount, currency, today, LocalDate.of(9999, 12, 31));
     }
 
     @Test

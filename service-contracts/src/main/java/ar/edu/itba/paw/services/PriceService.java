@@ -17,4 +17,6 @@ public interface PriceService {
     public List<Price> getPriceHistory(final Long productId);
     // obtener el precio en una fecha específica
     public Optional<Price> getPriceAt(final Long productId, final LocalDate date);
+    // cambia el precio: cierra el rango actual y abre uno nuevo desde hoy
+    public void updatePrice(final Long productId, final BigDecimal amount, final Currency currency);
 }

@@ -38,13 +38,44 @@ public class DashboardController {
     @RequestMapping("/dashboard/my-rents")
     public ModelAndView myRents(@AuthenticationPrincipal final AuthUser authUser) {
         final List<Rent> rents = rentService.getRentsAsRenter(authUser.getUserId());
+        final List<RentData> rentDataList = buildRentDataList(rents, "renter");
 
-        final List<RentData> rentDataList = rents.stream().map(rent -> {
+        final ModelAndView mav = new ModelAndView("dashboard/rents-list");
+        mav.addObject("rents", rentDataList);
+        mav.addObject("pageTitle", "Mis reservas");
+        mav.addObject("emptyMessage", "No tienes ninguna reserva activa.");
+        mav.addObject("role", "renter");
+        return mav;
+    }
+
+    @RequestMapping("/dashboard/my-products-rents")
+    public ModelAndView myProductRents(@AuthenticationPrincipal final AuthUser authUser) {
+        final List<Rent> rents = rentService.getRentsAsProvider(authUser.getUserId());
+        final List<RentData> rentDataList = buildRentDataList(rents, "provider");
+
+        final ModelAndView mav = new ModelAndView("dashboard/rents-list");
+        mav.addObject("rents", rentDataList);
+        mav.addObject("pageTitle", "Reservas recibidas");
+        mav.addObject("emptyMessage", "Todavía no has recibido ninguna reserva.");
+        mav.addObject("role", "provider");
+        return mav;
+    }
+
+    private List<RentData> buildRentDataList(List<Rent> rents, String role) {
+        return rents.stream().map(rent -> {
             final Product product = productService.findById(rent.getProductId())
                     .orElseThrow(() -> new IllegalStateException("Product not found for rent " + rent.getId()));
 
-            final User provider = userService.findById(product.getProviderId())
-                    .orElseThrow(() -> new IllegalStateException("Provider not found for product " + product.getId()));
+            final User otherUser;
+            if ("renter".equals(role)) {
+                // If I am the renter, the other user is the product's provider
+                otherUser = userService.findById(product.getProviderId())
+                        .orElseThrow(() -> new IllegalStateException("Provider not found for product " + product.getId()));
+            } else {
+                // If I am the provider, the other user is the renter
+                otherUser = userService.findById(rent.getRenterId())
+                        .orElseThrow(() -> new IllegalStateException("Renter not found for rent " + rent.getId()));
+            }
 
             final LocalDate startDate = rentService.getStartDate(rent.getId())
                     .orElseThrow(() -> new IllegalStateException("Start date not found for rent " + rent.getId()));
@@ -60,24 +91,12 @@ public class DashboardController {
                     product.getId(),
                     product.getTitle(),
                     product.getImages().isEmpty() ? null : product.getImages().get(0).getId(),
-                    provider.getName() + " " + provider.getSurname(),
+                    otherUser.getName() + " " + otherUser.getSurname(),
                     startDate,
                     endDate,
                     totalPrice
             );
         }).collect(Collectors.toList());
-
-        final ModelAndView mav = new ModelAndView("dashboard/my-rents");
-        mav.addObject("rents", rentDataList);
-        return mav;
-    }
-
-    @RequestMapping("/dashboard/my-products-rents")
-    public ModelAndView myProductRents(@AuthenticationPrincipal final AuthUser authUser) {
-        List<Rent> rents = rentService.getRentsAsProvider(authUser.getUserId());
-        final ModelAndView mav = new ModelAndView("dashboard/received-rents");
-        mav.addObject("rents", rents);
-        return mav;
     }
 
     private BigDecimal calculateTotalPrice(final long productId, final LocalDate startDate, final LocalDate endDate) {

@@ -10,6 +10,7 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.ProductDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 
 import java.util.List;
 import java.util.Optional;
@@ -57,5 +58,27 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void addImages(final Long productId, final List<byte[]> images) {
         productDao.addImages(productId, images);
+    }
+
+    @Override
+    public void validateSizeForCategory(final Size size, final Category category) {
+        final CategoryGroup group = category.getCategoryGroup();
+
+        if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
+            if (size != null) {
+                throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.notAllowedForCategory}");
+            } // la excepción la handlea el ProductSizeForCategoryValidator, que se encarga de mapear el error al campo size
+            return;
+        }
+
+        if (group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR) {
+            if (size == null) {
+                throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.required}");
+            }
+
+            if (!size.isValidForCategory(category)) {
+                throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.invalidForCategory}");
+            }
+        }
     }
 }

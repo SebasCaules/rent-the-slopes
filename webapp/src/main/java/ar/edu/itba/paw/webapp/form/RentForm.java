@@ -1,10 +1,11 @@
 package ar.edu.itba.paw.webapp.form;
 
+import ar.edu.itba.paw.webapp.validation.annotations.ValidRentDateRange;
 import org.springframework.format.annotation.DateTimeFormat;
 import javax.validation.constraints.NotNull;
 import java.time.LocalDate;
-import javax.validation.constraints.NotEmpty;
 
+@ValidRentDateRange
 public class RentForm {
 
     private String renterName;

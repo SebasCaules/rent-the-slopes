@@ -108,4 +108,6 @@ public class UserServiceImplTest {
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
     }
+
+    // TODO: ver si hay q agregar tests para updatePassword y completeGuestRegistration 
 }

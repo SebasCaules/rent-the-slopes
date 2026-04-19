@@ -133,7 +133,7 @@ Spring is bootstrapped via `web.xml` which registers an `AnnotationConfigWebAppl
   1. `// 1. Arrange`
   2. `// 2. Exercise`
   3. `// 3. Assert`
-- Naming: `test<MethodName><Condition>`
+- Naming: `test<MethodName>When<Condition>`
 
 ### Persistence Tests 
 

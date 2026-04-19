@@ -51,4 +51,32 @@ public class UserServiceImplTest {
         Assertions.assertEquals(expected.getProfilePictureId(), result.getProfilePictureId());
     }
 
+    @Test
+    public void testFindByEmailWhenUserExists() {
+        // 1. Arrange
+        final String email = "[EMAIL]";
+        final User expected = new User(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmail(email);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(expected.getId(), result.get().getId());
+        Assertions.assertEquals(expected.getEmail(), result.get().getEmail());
+    }
+
+    @Test
+    public void testFindByEmailWhenUserDoesNotExist() {
+        // 1. Arrange
+        final String email = "[EMAIL]";
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmail(email);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
 }

@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.Optional;
 
+import java.util.List;
+
 @Service
 public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
@@ -135,5 +137,16 @@ public class RentServiceImpl implements RentService{
     // TODO: implement automatic expiration via @Scheduled (daily cron)
     //   expireOverduePayments(LocalDate.now().plusDays(2))  → APPROVED/PAYMENT_PENDING → PAYMENT_EXPIRED
     //   expireCompletedRents(LocalDate.now())               → PAYMENT_ACCEPTED → EXPIRED
-}
 
+
+
+    @Override
+    public List<Rent> getRentsAsRenter(final Long renterId) {
+        return rentDao.getRentsAsRenter(renterId);
+    }
+
+    @Override
+    public List<Rent> getRentsAsProvider(final Long providerId) {
+        return rentDao.getRentsAsProvider(providerId);
+    }
+}

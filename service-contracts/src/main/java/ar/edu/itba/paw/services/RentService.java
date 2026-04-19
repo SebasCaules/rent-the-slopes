@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Rent;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface RentService {
@@ -25,4 +26,8 @@ public interface RentService {
     // System (no auth required)
     void expirePayment(final Long rentId);
     void expireRent(final Long rentId);
+
+
+    List<Rent> getRentsAsProvider(final Long providerId);
+    List<Rent> getRentsAsRenter(final Long renterId);
 }

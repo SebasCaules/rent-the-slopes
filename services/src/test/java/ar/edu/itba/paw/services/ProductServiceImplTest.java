@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceImplTest {
@@ -65,5 +66,40 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(expected.getCategory(), result.getCategory());
     }
 
+    @Test
+    public void testFindByIdWhenProductExists() {
+        // 1. Arrange
+        final Long productId = 1L;
+        final Product expected = new Product(productId, 2L, "[TITLE]", "[DESCRIPTION]", Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.UNISEX, Category.JACKET, ProductStatus.ACTIVE, Collections.emptyList());
+        Mockito.when(productDao.findById(Mockito.anyLong())).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final Optional<Product> result = productService.findById(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(expected.getId(), result.get().getId());
+        Assertions.assertEquals(expected.getProviderId(), result.get().getProviderId());
+        Assertions.assertEquals(expected.getTitle(), result.get().getTitle());
+        Assertions.assertEquals(expected.getDescription(), result.get().getDescription());
+        Assertions.assertEquals(expected.getLocation(), result.get().getLocation());
+        Assertions.assertEquals(expected.getCondition(), result.get().getCondition());
+        Assertions.assertEquals(expected.getSize(), result.get().getSize());
+        Assertions.assertEquals(expected.getBrand(), result.get().getBrand());
+        Assertions.assertEquals(expected.getGender(), result.get().getGender());
+        Assertions.assertEquals(expected.getCategory(), result.get().getCategory());
+    }
+
+    @Test
+    public void testFindByIdWhenProductDoesNotExist() {
+        // 1. Arrange
+        Mockito.when(productDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<Product> result = productService.findById(1L);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
 
 }

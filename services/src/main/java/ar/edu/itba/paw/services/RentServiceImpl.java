@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+import java.util.List;
+
 @Service
 public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
@@ -159,5 +161,19 @@ public class RentServiceImpl implements RentService{
         }
         return rent;
     }
-}
 
+    @Override
+    public void updateStatus(final Long rentId, final RentStatus status) {
+        rentDao.updateStatus(rentId, status);
+    }
+
+    @Override
+    public List<Rent> getRentsAsRenter(final Long renterId) {
+        return rentDao.getRentsAsRenter(renterId);
+    }
+
+    @Override
+    public List<Rent> getRentsAsProvider(final Long providerId) {
+        return rentDao.getRentsAsProvider(providerId);
+    }
+}

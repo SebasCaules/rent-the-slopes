@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.form;
 
+import ar.edu.itba.paw.webapp.validation.annotations.ExistingProductId;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidRentDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.FutureOrPresentDate;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -15,6 +16,7 @@ public class RentForm {
 
     private String email;
 
+    @ExistingProductId
     private Long productId;
 
     @NotNull
@@ -23,6 +25,7 @@ public class RentForm {
     private LocalDate startDate;
 
     @NotNull
+    // No es necesario validar que la fecha de fin no sea en el pasado, ya que la validación de rango se encarga de eso.
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 

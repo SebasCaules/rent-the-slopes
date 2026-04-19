@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.ProductDao;
 import org.junit.jupiter.api.Assertions;
@@ -16,7 +17,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
-import java.util.Optional;
+import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceImplTest {
@@ -26,5 +27,43 @@ public class ProductServiceImplTest {
 
     @Mock
     private ProductDao productDao;
+
+    @Test
+    public void testCreateProduct() {
+        // 1. Arrange
+        final Long providerId = 1L;
+        final String title = "[TITLE]";
+        final String description = "[DESCRIPTION]";
+        final Location location = Location.BARILOCHE;
+        final Condition condition = Condition.NEW;
+        final Size size = Size.M;
+        final String brand = "[BRAND]";
+        final Gender gender = Gender.UNISEX;
+        final Category category = Category.JACKET;
+        final List<byte[]> imagesList = Collections.emptyList();
+        final Product expected = new Product(1L, providerId, title, description, location, condition, size, brand, gender, category, ProductStatus.ACTIVE, Collections.emptyList());
+        Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
+                        Mockito.any(Location.class), Mockito.any(Condition.class), Mockito.any(Size.class),
+                        Mockito.anyString(), Mockito.any(Gender.class), Mockito.any(Category.class),
+                        Mockito.anyList()))
+                .thenReturn(expected);
+
+        // 2. Exercise
+        final Product result = productService.createProduct(providerId, title, description, location, condition, size, brand, gender, category, imagesList);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(expected.getId(), result.getId());
+        Assertions.assertEquals(expected.getProviderId(), result.getProviderId());
+        Assertions.assertEquals(expected.getTitle(), result.getTitle());
+        Assertions.assertEquals(expected.getDescription(), result.getDescription());
+        Assertions.assertEquals(expected.getLocation(), result.getLocation());
+        Assertions.assertEquals(expected.getCondition(), result.getCondition());
+        Assertions.assertEquals(expected.getSize(), result.getSize());
+        Assertions.assertEquals(expected.getBrand(), result.getBrand());
+        Assertions.assertEquals(expected.getGender(), result.getGender());
+        Assertions.assertEquals(expected.getCategory(), result.getCategory());
+    }
+
 
 }

@@ -15,22 +15,18 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 
 <paw:navbar></paw:navbar>
-    <section class="section-secondary">
-        <div class="container">
-        <paw:h1 text="Mis reservas" cssClass="publish-hero__title mb-4" />
-<%--        <paw:p text="Completa la información de tu producto para publicarlo"  color="slate-600" cssClass="mb-4" />--%>
-
-    <div class="row">
+<section class="container mt-4">
+    <h2><c:out value="${pageTitle}" /></h2>
+    <div class="row mt-3">
         <c:forEach var="rentInfo" items="${rents}">
-            <div class="col-12 col-md-6 col-xl-3">
-                <paw:rent-card rentData="${rentInfo}" role="renter" />
+            <div class="col-12 col-md-6 col-xl-3 mb-4">
+                <paw:rent-card rentData="${rentInfo}" role="${role}" />
             </div>
         </c:forEach>
         <c:if test="${empty rents}">
-            <p>No tienes ninguna reserva activa.</p>
+            <p><c:out value="${emptyMessage}" /></p>
         </c:if>
     </div>
-        </div>
 </section>
 
 </body>

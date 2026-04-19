@@ -79,4 +79,33 @@ public class UserServiceImplTest {
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
     }
+
+    @Test
+    public void testFindByIdWhenUserExists() {
+        // 1. Arrange
+        final Long id = 1L;
+        final User expected = new User(id, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASSWORD]", 1L);
+        Mockito.when(userDao.findById(id)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final Optional<User> result = userService.findById(id);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(expected.getId(), result.get().getId());
+        Assertions.assertEquals(expected.getEmail(), result.get().getEmail());
+    }
+
+    @Test
+    public void testFindByIdWhenUserDoesNotExist() {
+        // 1. Arrange
+        final Long id = 1L;
+        Mockito.when(userDao.findById(id)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<User> result = userService.findById(id);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
 }

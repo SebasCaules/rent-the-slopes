@@ -106,8 +106,8 @@ public class ProductController {
         final AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         final User renter = authUser.getUser();
 
-        final LocalDate startDate = LocalDate.parse(rentForm.getStartDate());
-        final LocalDate endDate = LocalDate.parse(rentForm.getEndDate());
+        final LocalDate startDate = rentForm.getStartDate();
+        final LocalDate endDate = rentForm.getEndDate();
 
         final Block block = blockService.createBlock(startDate, endDate, id);
         final Rent rent = rentService.createRent(id, block.getId(), renter.getId());

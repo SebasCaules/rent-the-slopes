@@ -82,6 +82,65 @@
                     <paw:button text="Guardar cambios" variant="primary" size="lg" cssClass="publish-actions__button publish-actions__button--primary" type="submit" />
                 </div>
             </form:form>
+
+            <div class="publish-form mt-4">
+                <hr />
+                <paw:h4 text="Estado de la publicación" cssClass="mb-3 mt-3" />
+                <div class="d-flex gap-3 flex-wrap">
+                    <c:choose>
+                        <c:when test="${product.status.name() == 'ACTIVE'}">
+                            <form method="post" action="${pageContext.request.contextPath}/products/${productId}/status">
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                                <input type="hidden" name="status" value="PAUSED" />
+                                <paw:button text="Pausar publicación" variant="secondary" size="md" type="submit" />
+                            </form>
+                        </c:when>
+                        <c:when test="${product.status.name() == 'PAUSED'}">
+                            <form method="post" action="${pageContext.request.contextPath}/products/${productId}/status">
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                                <input type="hidden" name="status" value="ACTIVE" />
+                                <paw:button text="Activar publicación" variant="primary" size="md" type="submit" />
+                            </form>
+                        </c:when>
+                    </c:choose>
+                    <c:if test="${product.status.name() != 'DELETED'}">
+                        <form id="delete-product-form" method="post" action="${pageContext.request.contextPath}/products/${productId}/status">
+                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                            <input type="hidden" name="status" value="DELETED" />
+                        </form>
+                        <paw:button id="btn-delete-product" text="Eliminar publicación" variant="danger" size="md" type="button" />
+                    </c:if>
+                </div>
+            </div>
+
+            <paw:confirm-modal modalId="delete-product-confirm-modal"
+                               title="¿Eliminar publicación?"
+                               confirmText="Eliminar"
+                               cancelText="Cancelar" />
+
+            <script>
+            (function () {
+                var btn = document.getElementById('btn-delete-product');
+                if (!btn) return;
+                var form        = document.getElementById('delete-product-form');
+                var modalEl     = document.getElementById('delete-product-confirm-modal');
+                var bodyEl      = document.getElementById('delete-product-confirm-modal-body');
+                var confirmBtn  = document.getElementById('delete-product-confirm-modal-confirm-btn');
+                var iconBg      = document.getElementById('delete-product-confirm-modal-icon-bg');
+                var iconEl      = document.getElementById('delete-product-confirm-modal-icon');
+                var bsModal     = new bootstrap.Modal(modalEl);
+
+                iconBg.style.background = '#fee2e2';
+                iconEl.className        = 'bi bi-trash';
+                iconEl.style.color      = '#dc2626';
+                bodyEl.textContent      = '¿Seguro que querés eliminar esta publicación? Esta acción no se puede deshacer.';
+                confirmBtn.classList.remove('btn-primary-custom');
+                confirmBtn.classList.add('btn-danger-custom');
+
+                btn.addEventListener('click', function () { bsModal.show(); });
+                confirmBtn.addEventListener('click', function () { form.submit(); });
+            }());
+            </script>
         </main>
 
         <script>

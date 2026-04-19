@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
 import java.util.List;
@@ -26,5 +27,7 @@ public interface ProductService {
     public void validateSizeForCategory(final Size size, final Category category);
 
     public void addImages(final Long productId, final List<byte[]> images);
+
+    public void updateStatus(final Long productId, final ProductStatus status);
 
 }

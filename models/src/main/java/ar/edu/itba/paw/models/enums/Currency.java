@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Currency {
+public enum Currency implements HasDisplayName {
     USD("USD $"), ARS("ARS $"), EUR("EUR €");
 
     private final String displayName;

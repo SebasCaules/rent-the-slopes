@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.enums.CategoryGroup;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.ProductDao;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +69,11 @@ public class ProductServiceImpl implements ProductService {
     public void addImages(final Long productId, final List<byte[]> images) {
         validateId(productId, "productId");
         productDao.addImages(productId, images);
+    }
+
+    @Override
+    public void updateStatus(final Long productId, final ProductStatus status) {
+        productDao.updateStatus(productId, status);
     }
 
     private void validateId(final Long id, final String fieldName) {

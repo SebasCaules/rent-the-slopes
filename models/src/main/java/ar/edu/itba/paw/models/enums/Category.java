@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Category {
+public enum Category implements HasDisplayName {
     JACKET("Campera", CategoryGroup.CLOTHING),
     PANTS("Pantalón", CategoryGroup.CLOTHING),
     BASE_LAYER("Primera Capa", CategoryGroup.CLOTHING),

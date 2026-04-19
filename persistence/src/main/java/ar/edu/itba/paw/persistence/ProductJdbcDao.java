@@ -142,7 +142,7 @@ public class ProductJdbcDao implements ProductDao {
                         "FROM products p " +
                         "LEFT JOIN product_images pi ON pi.product_id = p.id " +
                         "LEFT JOIN images i ON i.id = pi.image_id " +
-                        "WHERE p.location = ? " +
+                        "WHERE p.location = ? AND p.status = 'ACTIVE' " +
                         "ORDER BY p.id, pi.position",
                 (rs) -> {
                     final Long productId = rs.getLong("id");
@@ -236,6 +236,11 @@ public class ProductJdbcDao implements ProductDao {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
                                                                                                                                                                                                                                                                 title, description, location.name(), condition.name(), size != null ? size.getDisplayName() : null, brand, gender.name(), category.name(), id);
         return findById(id);
+    }
+
+    @Override
+    public void updateStatus(final Long productId, final ProductStatus status) {
+        jdbcTemplate.update("UPDATE products SET status = ? WHERE id = ?", status.name(), productId);
     }
 
     @Override

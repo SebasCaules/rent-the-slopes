@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Location {
+public enum Location implements HasDisplayName {
      BARILOCHE("bariloche", "Bariloche"),
     SAN_MARTIN("san-martin", "San Martín de los Andes"),
     MENDOZA("mendoza", "Mendoza"),

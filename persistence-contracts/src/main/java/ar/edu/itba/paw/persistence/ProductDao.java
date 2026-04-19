@@ -4,8 +4,9 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.Size;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,4 +28,6 @@ public interface ProductDao {
     List<Product> findByProvider(final Long providerId);
 
     void addImages(final Long productId, final List<byte[]> images);
+
+    void updateStatus(final Long productId, final ProductStatus status);
 }

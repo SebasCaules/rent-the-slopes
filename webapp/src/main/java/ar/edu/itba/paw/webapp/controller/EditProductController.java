@@ -6,7 +6,9 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.HasDisplayName;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
@@ -20,13 +22,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,6 +38,8 @@ import java.util.stream.Collectors;
 
 @Controller
 public class EditProductController {
+
+    private static final int MAX_IMAGES = 7;
 
     private final ProductService productService;
     private final PriceService priceService;
@@ -50,13 +53,7 @@ public class EditProductController {
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
     public ModelAndView editForm(@PathVariable("id") final Long id,
                                  @AuthenticationPrincipal final AuthUser authUser) {
-        final Product product = productService.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-
-        if (!product.getProviderId().equals(authUser.getUserId())) {
-            throw new ForbiddenException("You are not the owner of this product");
-        }
-
+        final Product product = getProductOrThrow(id, authUser.getUserId());
         final Price currentPrice = priceService.getPriceAt(id, LocalDate.now()).orElse(null);
 
         final PublishProductForm form = new PublishProductForm();
@@ -86,12 +83,7 @@ public class EditProductController {
                                  @Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                  final BindingResult errors,
                                  @AuthenticationPrincipal final AuthUser authUser) {
-        final Product product = productService.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-
-        if (!product.getProviderId().equals(authUser.getUserId())) {
-            throw new ForbiddenException("You are not the owner of this product");
-        }
+        final Product product = getProductOrThrow(id, authUser.getUserId());
 
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
 
@@ -119,9 +111,34 @@ public class EditProductController {
             productService.addImages(id, imageBytes);
         }
 
-        priceService.updatePrice(id, form.getPrice(), form.getCurrency());
+        final Price currentPrice = priceService.getPriceAt(id, LocalDate.now()).orElse(null);
+        final boolean priceChanged = currentPrice == null
+                || currentPrice.getAmount().compareTo(form.getPrice()) != 0
+                || !currentPrice.getCurrency().equals(form.getCurrency());
+
+        if (priceChanged) {
+            priceService.updatePrice(id, form.getPrice(), form.getCurrency());
+        }
 
         return new ModelAndView("redirect:/my-listings");
+    }
+
+    @RequestMapping(value = "/products/{id}/status", method = RequestMethod.POST)
+    public ModelAndView updateStatus(@PathVariable("id") final Long id,
+                                     @RequestParam("status") final ProductStatus status,
+                                     @AuthenticationPrincipal final AuthUser authUser) {
+        getProductOrThrow(id, authUser.getUserId());
+        productService.updateStatus(id, status);
+        return new ModelAndView("redirect:/my-listings");
+    }
+
+    private Product getProductOrThrow(final Long id, final Long userId) {
+        final Product product = productService.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        if (!product.getProviderId().equals(userId)) {
+            throw new ForbiddenException("You are not the owner of this product");
+        }
+        return product;
     }
 
     private void addEnumMaps(final ModelAndView mav) {
@@ -152,19 +169,11 @@ public class EditProductController {
     }
 
     private String formatEnumLabel(final Enum<?> value) {
-        final String displayName = getEnumDisplayName(value);
-        if (displayName != null && !displayName.isEmpty()) return displayName;
-        return value.name();
-    }
-
-    private String getEnumDisplayName(final Enum<?> value) {
-        try {
-            final Method method = value.getClass().getMethod("getDisplayName");
-            final Object result = method.invoke(value);
-            return result instanceof String ? (String) result : null;
-        } catch (final NoSuchMethodException | IllegalAccessException | InvocationTargetException ex) {
-            return null;
+        if (value instanceof HasDisplayName) {
+            final String name = ((HasDisplayName) value).getDisplayName();
+            if (name != null && !name.isEmpty()) return name;
         }
+        return value.name();
     }
 
     private String normalizeOptionalText(final String value) {
@@ -172,8 +181,18 @@ public class EditProductController {
     }
 
     private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {
+        final List<MultipartFile> nonEmpty = files.stream()
+                .filter(f -> f != null && !f.isEmpty())
+                .collect(Collectors.toList());
+
+        if (nonEmpty.size() > MAX_IMAGES) {
+            errors.rejectValue("productImages", "validation.publishProductForm.productImages.max",
+                    "Podés subir un máximo de " + MAX_IMAGES + " imágenes.");
+            return List.of();
+        }
+
         final List<byte[]> result = new ArrayList<>();
-        for (final MultipartFile file : files.stream().filter(f -> f != null && !f.isEmpty()).collect(Collectors.toList())) {
+        for (final MultipartFile file : nonEmpty) {
             try {
                 result.add(file.getBytes());
             } catch (final IOException ex) {

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.webapp.validation.annotations.ValidRentDateRange;
+import ar.edu.itba.paw.webapp.validation.annotations.FutureOrPresentDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import javax.validation.constraints.NotNull;
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ public class RentForm {
     private Long productId;
 
     @NotNull
+    @FutureOrPresentDate
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
 

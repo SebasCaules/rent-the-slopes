@@ -30,7 +30,6 @@ public class MyListingsController {
         this.priceService = priceService;
     }
 
-    //Este método se ejecuta cuando se hace un GET a /my-listings.
     @RequestMapping(value = "/my-listings", method = RequestMethod.GET)
     public ModelAndView myListings(@ModelAttribute("loggedUser") final User loggedUser) {
         final List<Product> products = productService.findByProvider(loggedUser.getId());
@@ -41,7 +40,7 @@ public class MyListingsController {
             pricesByProductId.put(product.getId(), price);
         }
 
-        final ModelAndView mav = new ModelAndView("my-listings/index");
+        final ModelAndView mav = new ModelAndView("my-listings/products");
         mav.addObject("products", products);
         mav.addObject("pricesByProductId", pricesByProductId);
         return mav;

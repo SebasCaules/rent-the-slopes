@@ -234,7 +234,7 @@ public class ProductJdbcDao implements ProductDao {
                                                                                    final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
-                                                                                                                                                                                                                                                                title, description, location.name(), condition.name(), size != null ? size.getDisplayName() : null, brand, gender.name(), category.name(), id);
+                                        title, description, location.name(), condition.name(), size != null ? size.getDisplayName() : null, brand, gender.name(), category.name(), id);
         return findById(id);
     }
 

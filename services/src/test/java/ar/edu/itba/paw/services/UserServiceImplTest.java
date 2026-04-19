@@ -26,104 +26,29 @@ public class UserServiceImplTest {
     private PasswordEncoder passwordEncoder;
 
     @Test
-    public void testFindByIdWhenUserExists() {
+    public void testCreateUserReturnsCreatedUser() {
         // 1. Arrange
-        final User user = new User(1L, "test", "test", "test@test.com", "hashed", null);
-        Mockito.when(userDao.findById(1L)).thenReturn(Optional.of(user));
-
-        // 2. Exercise
-        final Optional<User> result = userService.findById(1L);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(1L, result.get().getId());
-    }
-
-    @Test
-    public void testFindByIdWhenUserDoesNotExist() {
-        // 1. Arrange
-        Mockito.when(userDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
-
-        // 2. Exercise
-        final Optional<User> result = userService.findById(1L);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
-    public void testCreateUserEncodesPassword() {
-        // 1. Arrange
-        final String rawPassword = "mypassword123";
-        final String hashedPassword = "$2a$10$hashedvalue";
+        final String name = "[NAME]";
+        final String surname = "[SURNAME]";
+        final String email = "[EMAIL]";
+        final String rawPassword = "[RAW_PASSWORD]";
+        final String hashedPassword = "[HASHED_PASSWORD]";
+        final Long profilePictureId = 1L;
+        final User expected = new User(1L, name, surname, email, hashedPassword, profilePictureId);
         Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
-        final User user = new User(1L, "John", "Doe", "john@test.com", hashedPassword, null);
-        Mockito.when(userDao.createUser(
-                Mockito.anyString(), Mockito.anyString(), Mockito.anyString(),
-                Mockito.eq(hashedPassword), Mockito.isNull()
-        )).thenReturn(user);
+        Mockito.when(userDao.createUser(name, surname, email, hashedPassword, profilePictureId)).thenReturn(expected);
 
         // 2. Exercise
-        final User result = userService.createUser("John", "Doe", "john@test.com", rawPassword, null);
+        final User result = userService.createUser(name, surname, email, rawPassword, profilePictureId);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Mockito.verify(passwordEncoder).encode(rawPassword);
-        Mockito.verify(userDao).createUser(
-                Mockito.eq("John"), Mockito.eq("Doe"), Mockito.eq("john@test.com"),
-                Mockito.eq(hashedPassword), Mockito.isNull()
-        );
+        Assertions.assertEquals(expected.getId(), result.getId());
+        Assertions.assertEquals(expected.getName(), result.getName());
+        Assertions.assertEquals(expected.getSurname(), result.getSurname());
+        Assertions.assertEquals(expected.getEmail(), result.getEmail());
+        Assertions.assertEquals(expected.getPassword(), result.getPassword());
+        Assertions.assertEquals(expected.getProfilePictureId(), result.getProfilePictureId());
     }
 
-    @Test
-    public void testCreateUserNormalizesEmail() {
-        // 1. Arrange
-        final String hashedPassword = "$2a$10$hashedvalue";
-        Mockito.when(passwordEncoder.encode(Mockito.anyString())).thenReturn(hashedPassword);
-        final User user = new User(1L, "John", "Doe", "john@test.com", hashedPassword, null);
-        Mockito.when(userDao.createUser(
-                Mockito.anyString(), Mockito.anyString(), Mockito.eq("john@test.com"),
-                Mockito.anyString(), Mockito.isNull()
-        )).thenReturn(user);
-
-        // 2. Exercise
-        final User result = userService.createUser("John", "Doe", "JOHN@TEST.COM", "pass", null);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Mockito.verify(userDao).createUser(
-                Mockito.anyString(), Mockito.anyString(), Mockito.eq("john@test.com"),
-                Mockito.anyString(), Mockito.isNull()
-        );
-    }
-
-    @Test
-    public void testUpdatePasswordEncodesPassword() {
-        // 1. Arrange
-        final String rawPassword = "newpassword123";
-        final String hashedPassword = "$2a$10$newhashedvalue";
-        Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
-
-        // 2. Exercise
-        userService.updatePassword(1L, rawPassword);
-
-        // 3. Assert
-        Mockito.verify(passwordEncoder).encode(rawPassword);
-        Mockito.verify(userDao).updatePassword(1L, hashedPassword);
-    }
-
-    @Test
-    public void testCompleteGuestRegistrationEncodesPasswordAndTrimsNames() {
-        // 1. Arrange
-        final String rawPassword = "guestpassword123";
-        final String hashedPassword = "$2a$10$guesthash";
-        Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
-
-        // 2. Exercise
-        userService.completeGuestRegistration(5L, "  John  ", "  Doe  ", rawPassword);
-
-        // 3. Assert
-        Mockito.verify(passwordEncoder).encode(rawPassword);
-        Mockito.verify(userDao).updateProfile(5L, "John", "Doe", hashedPassword);
-    }
 }

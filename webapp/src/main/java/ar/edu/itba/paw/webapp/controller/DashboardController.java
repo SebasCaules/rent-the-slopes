@@ -23,14 +23,12 @@ import java.util.stream.Collectors;
 public class DashboardController {
 
     private final RentService rentService;
-    private final ProductService productService;
     private final UserService userService;
     private final PriceService priceService;
 
     @Autowired
     public DashboardController(final RentService rentService, final ProductService productService, final UserService userService, final PriceService priceService) {
         this.rentService = rentService;
-        this.productService = productService;
         this.userService = userService;
         this.priceService = priceService;
     }
@@ -63,8 +61,7 @@ public class DashboardController {
 
     private List<RentData> buildRentDataList(List<Rent> rents, String role) {
         return rents.stream().map(rent -> {
-            final Product product = productService.findById(rent.getProductId())
-                    .orElseThrow(() -> new IllegalStateException("Product not found for rent " + rent.getId()));
+            final Product product = rent.getProduct(); //TODO: Revisar excepciones de services
 
             final User otherUser;
             if ("renter".equals(role)) {
@@ -77,11 +74,9 @@ public class DashboardController {
                         .orElseThrow(() -> new IllegalStateException("Renter not found for rent " + rent.getId()));
             }
 
-            final LocalDate startDate = rentService.getStartDate(rent.getId())
-                    .orElseThrow(() -> new IllegalStateException("Start date not found for rent " + rent.getId()));
+            final LocalDate startDate = rent.getBlock().getBlockFrom();
 
-            final LocalDate endDate = rentService.getEndDate(rent.getId())
-                    .orElseThrow(() -> new IllegalStateException("End date not found for rent " + rent.getId()));
+            final LocalDate endDate = rent.getBlock().getBlockTo();
 
             final BigDecimal totalPrice = calculateTotalPrice(rent.getProductId(), startDate, endDate);
 

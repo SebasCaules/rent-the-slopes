@@ -118,6 +118,8 @@ Spring is bootstrapped via `web.xml` which registers an `AnnotationConfigWebAppl
 
 **Models:** Domain objects are immutable — constructor-only, no setters. Enums define controlled vocabularies: `Location`, `Category`, `Gender`, `Size`, `Condition`, `Currency`, `RentStatus`.
 
+**Enum conventions:** Every enum exposes a `getDisplayName()` method — use it whenever the value is shown in the UI. For persistence, use `.name()` directly: it matches exactly the text stored in the database, so no lowercasing or other transformation is needed.
+
 **Views:** JSP files in `webapp/src/main/webapp/WEB-INF/views/`. Custom JSP tag files in `WEB-INF/tags/` (navbar, modals, product cards, etc.).
 
 **File uploads:** Images are stored as binary blobs in the `images` table and served via `ImageController`.

@@ -118,6 +118,8 @@ Spring is bootstrapped via `web.xml` which registers an `AnnotationConfigWebAppl
 
 **Models:** Domain objects are immutable — constructor-only, no setters. Enums define controlled vocabularies: `Location`, `Category`, `Gender`, `Size`, `Condition`, `Currency`, `RentStatus`.
 
+**Enum conventions:** Every enum exposes a `getDisplayName()` method — use it whenever the value is shown in the UI. For persistence, use `.name()` directly: it matches exactly the text stored in the database, so no lowercasing or other transformation is needed.
+
 **Views:** JSP files in `webapp/src/main/webapp/WEB-INF/views/`. Custom JSP tag files in `WEB-INF/tags/` (navbar, modals, product cards, etc.).
 
 **File uploads:** Images are stored as binary blobs in the `images` table and served via `ImageController`.
@@ -126,16 +128,23 @@ Spring is bootstrapped via `web.xml` which registers an `AnnotationConfigWebAppl
 
 ### General
 
-All tests use **JUnit 5** (`junit-jupiter-api`). Each test class is annotated with `@Transactional` + `@Rollback` so every test runs in isolation and leaves no state behind.
+- All tests use **JUnit 5** (`junit-jupiter-api`).
+- All tests follow **AAA structure**:
+  1. `// 1. Arrange`
+  2. `// 2. Exercise`
+  3. `// 3. Assert`
+- Naming: `test<MethodName>When<Condition>`
 
-### Persistence Testing
+### Persistence Tests 
 
 - Located in `persistence/src/test/`
+-  Each test class is annotated with `@Transactional` + `@Rollback` so every test runs in isolation and leaves no state behind.
 - Use **HSQLDB** in-memory database with `sql.syntax_pgs=true` (partial PostgreSQL syntax compatibility)
 - `TestConfiguration.java` wires up the in-memory `DataSource`, a `DataSourceTransactionManager`, and a `DataSourceInitializer` that runs `schema.sql`
 - Tests load this config with `@ExtendWith(SpringExtension.class)` + `@ContextConfiguration(classes = TestConfiguration.class)`
 - Use `JdbcTestUtils.countRowsInTable(jdbcTemplate, "table")` to assert DB state
 
+#### Class Setup
 ```java
 @Rollback
 @Transactional
@@ -144,16 +153,27 @@ All tests use **JUnit 5** (`junit-jupiter-api`). Each test class is annotated wi
 public class SomeDaoTest {
     @Autowired private SomeDao dao;
     @Autowired private DataSource dataSource;
-    // ...
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    public void setUp() {
+        jdbcTemplate = new JdbcTemplate(dataSource);
+    }
 }
 ```
 
-### Service Testing
+#### Test Structure (AAA)
+Same three-step comment structure:
+1. `// 1. Arrange` — declare input values as `final` constants using placeholder strings like `"[USERNAME]"`, `"[EMAIL]"`, `"[PASSWORD]"`
+2. `// 2. Exercise` — call the DAO method, store result in `final` variable
+3. `// 3. Assert` — validate with `Assertions.*` the returned object and `JdbcTestUtils.countRowsInTable(jdbcTemplate, "table_name")` to verify actual database state
+
+### Service Tests
 
 - Located in `services/src/test/`
-- Use **Mockito** (`mockito-core`, `mockito-junit-jupiter`) to mock DAO interfaces
-- No Spring context is loaded — tests are plain JUnit 5 + Mockito
-- DAOs are injected as mocks; service implementations are instantiated directly
+- Use **Mockito** (`mockito-core`, `mockito-junit-jupiter`) to mock DAO interfaces (no Spring context)
+- `@InjectMocks` for the class under test
+- `@Mock` for every dependency
 
 ```java
 @ExtendWith(MockitoExtension.class)
@@ -163,3 +183,68 @@ public class SomeServiceTest {
     // ...
 }
 ```
+
+#### Test Structure (AAA)
+Every test must follow this exact three-step comment structure:
+1. `// 1. Arrange` — set up mocks with `Mockito.when(...).thenReturn(...)`
+2. `// 2. Exercise` — call the method under test, store result in `final` variable
+3. `// 3. Assert` — validate with `Assertions.*`
+
+#### Rules
+- **No `Mockito.verify`** — behavior is validated exclusively through `Assertions.*`
+- All result variables must be `final`
+- Use `Mockito.anyString()` / `Mockito.anyLong()` etc. for wildcard argument matching
+- Mocks that should return a specific value use `thenReturn(value)`; mocks that should return empty use `thenReturn(Optional.empty())`
+
+
+## Forms & Validation
+
+### Where to validate
+
+All input validation belongs in **Form classes**. Controllers must never contain validation logic. Use standard `javax.validation` annotations wherever possible (`@NotBlank`, `@Email`, `@Size`, etc.).
+
+### Custom validators
+
+Custom validator classes live in `webapp/validation/`. Use subdirectories `webapp/validation/annotations` and `webapp/validation/validators` to keep them organised as the project grows.
+
+### Validators that need database access
+
+If a validator must look up data (e.g. checking whether a `productId` exists), inject a **Service** into the validator — never inject a DAO directly.
+
+### Business-rule validation
+
+When validation encodes a business rule (e.g. size/category compatibility), the logic belongs in the **Service** as a dedicated method (e.g. `validateSizeForCategory`). The custom validator calls that service method:
+
+```java
+productService.validateSizeForCategory(size, category);
+```
+
+The service does **not** need to re-validate these rules — anything that reaches the service is assumed to have already passed form validation.
+
+### Cross-field validation
+
+When a constraint spans more than one field, declare the annotation at **class level** on the form:
+
+```java
+@ProductSizeForCategory
+public class PublishProductForm { ... }
+```
+
+In the validator, bind the error to a specific field so it renders next to the right input in the UI:
+
+```java
+context.buildConstraintViolationWithTemplate(message)
+       .addPropertyNode("size")
+       .addConstraintViolation();
+```
+
+### Summary
+
+| Concern | Where it lives |
+|---------|---------------|
+| Simple constraints | Standard `javax.validation` annotations on form fields |
+| Complex constraints | Custom validator in `webapp/validation/` |
+| Business logic | Service method called by the validator |
+| DB lookups | Via Service (never direct DAO) |
+| Cross-field rules | Class-level annotation on the form |
+| Controllers | Orchestrate only — no validation |

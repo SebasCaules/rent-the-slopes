@@ -2,7 +2,7 @@ package ar.edu.itba.paw.webapp.validation.validators;
 
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.models.exception.InvalidProductException;
+import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
@@ -32,7 +32,7 @@ public class ProductSizeForCategoryValidator implements ConstraintValidator<Prod
         try {
             productService.validateSizeForCategory(size, category);
             return true;
-        } catch (final InvalidProductException ex) {
+        } catch (final InvalidSizeForCategoryException ex) {
             context.disableDefaultConstraintViolation();
             context.buildConstraintViolationWithTemplate(ex.getMessage())
                     .addPropertyNode("size")

@@ -1,14 +1,13 @@
 package ar.edu.itba.paw.webapp.config;
 
-import ar.edu.itba.paw.webapp.auth.UserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
@@ -18,7 +17,6 @@ import java.util.concurrent.TimeUnit;
 
 @Configuration
 @EnableWebSecurity
-@ComponentScan("ar.edu.itba.paw.webapp.auth")
 public class WebAuthConfig {
 
     private final UserDetailsService userDetailsService;
@@ -48,8 +46,6 @@ public class WebAuthConfig {
                 .requestMatchers("/register").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/**").permitAll()
-                // Renter confirmation page (public; no sensitive data)
-                .requestMatchers("/rent/sent").permitAll()
                 // Everything else requires ROLE_USER
                 .anyRequest().hasRole("USER")
             )

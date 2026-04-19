@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.PriceService;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 
 @Controller
 public class CatalogController {

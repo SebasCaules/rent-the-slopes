@@ -10,12 +10,6 @@ import java.time.LocalDate;
 @ValidRentDateRange
 public class RentForm {
 
-    private String renterName;
-
-    private String renterSurname;
-
-    private String email;
-
     @ExistingProductId
     private Long productId;
 
@@ -29,12 +23,6 @@ public class RentForm {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 
-    public String getRenterName() { return renterName; }
-    public void setRenterName(String renterName) { this.renterName = renterName; }
-    public String getRenterSurname() { return renterSurname; }
-    public void setRenterSurname(String renterSurname) { this.renterSurname = renterSurname; }
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
     public Long getProductId() { return productId; }
     public void setProductId(Long productId) { this.productId = productId; }
     public LocalDate getStartDate() { return startDate; }

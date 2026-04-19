@@ -76,6 +76,31 @@ public class UserServiceImplTest {
     }
 
     @Test
+    public void testFindByEmailNormalizesCase() {
+        // 1. Arrange
+        final User user = new User(1L, "John", "Doe", "john@test.com", "hashed", null);
+        Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmail("  JOHN@TEST.COM  ");
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals("john@test.com", result.get().getEmail());
+        Mockito.verify(userDao).findByEmail("john@test.com");
+    }
+
+    @Test
+    public void testFindByEmailReturnsEmptyWhenNull() {
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmail(null);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+        Mockito.verifyNoInteractions(userDao);
+    }
+
+    @Test
     public void testCreateUserNormalizesEmail() {
         // 1. Arrange
         final String hashedPassword = "$2a$10$hashedvalue";

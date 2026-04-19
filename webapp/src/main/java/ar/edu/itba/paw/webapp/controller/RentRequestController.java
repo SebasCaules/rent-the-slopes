@@ -12,21 +12,20 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
-import ar.edu.itba.paw.webapp.auth.AuthUser;
+import ar.edu.itba.paw.webapp.form.RentResponseForm;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import javax.validation.Valid;
+
 import java.math.BigDecimal;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
@@ -44,9 +43,6 @@ public class RentRequestController {
     private final RentService rentService;
     private final BlockService blockService;
 
-    @Value("${app.base-url}")
-    private String baseUrl;
-
     @Autowired
     public RentRequestController(final EmailService emailService,
                                  final ProductService productService,
@@ -62,72 +58,13 @@ public class RentRequestController {
         this.blockService = blockService;
     }
 
-    @PostMapping("/request")
-    public ModelAndView submitRequest(
-            @RequestParam final String renterName,
-            @RequestParam final String renterSurname,
-            @RequestParam final String renterEmail,
-            @RequestParam final String productTitle,
-            @RequestParam final String productId,
-            @RequestParam(defaultValue = "") final String dateFrom,
-            @RequestParam(defaultValue = "") final String dateTo,
-            @RequestParam final String pricePerDay) {
-
-        if (renterName.trim().isEmpty() || renterSurname.trim().isEmpty()
-                || !renterEmail.contains("@")
-                || productTitle.trim().isEmpty() || pricePerDay.trim().isEmpty()
-                || productId.trim().isEmpty()) {
-            return new ModelAndView("redirect:/rent/sent?error=true");
-        }
-
-        final Optional<String> sellerEmailOpt = resolveSellerEmail(productId.trim());
-        if (sellerEmailOpt.isEmpty()) {
-            return new ModelAndView("redirect:/rent/sent?error=true");
-        }
-        final String sellerEmail = sellerEmailOpt.get();
-
-        long totalDays = 0;
-        String totalPrice = pricePerDay;
-        try {
-            final LocalDate from = LocalDate.parse(dateFrom.trim(), DATE_FMT);
-            final LocalDate to   = LocalDate.parse(dateTo.trim(), DATE_FMT);
-            totalDays  = ChronoUnit.DAYS.between(from, to);
-            if (totalDays < 1) totalDays = 1;
-            totalPrice = new BigDecimal(pricePerDay.trim())
-                    .multiply(BigDecimal.valueOf(totalDays))
-                    .toPlainString();
-        } catch (Exception ignored) {
-            totalDays  = 1;
-        }
-
-        final String manageUrl = buildManageUrl(
-                renterName.trim(), renterSurname.trim(), renterEmail.trim(),
-                productTitle.trim(), productId.trim(), dateFrom.trim(), dateTo.trim(),
-                pricePerDay.trim(), String.valueOf(totalDays));
-
-        emailService.sendRentRequest(
-                renterName.trim(), renterSurname.trim(), renterEmail.trim(),
-                sellerEmail.trim(), productTitle.trim(),
-                dateFrom.trim(), dateTo.trim(), totalDays,
-                pricePerDay.trim(), totalPrice, manageUrl);
-
-        return new ModelAndView("redirect:/rent/sent");
-    }
-
-    @GetMapping("/sent")
-    public ModelAndView sent(@RequestParam(required = false) final String error) {
-        final ModelAndView mav = new ModelAndView("rent/sent");
-        mav.addObject("error", error != null);
-        return mav;
-    }
-
     @GetMapping("/manage")
     public ModelAndView manage(
             @RequestParam final Long rentId,
             @RequestParam(required = false) final String responded,
-            @AuthenticationPrincipal final AuthUser authUser) {
+            @ModelAttribute("loggedUser") final User loggedUser) {
 
-        final Rent rent = requireOwnedRent(rentId, authUser.getUser().getId());
+        final Rent rent = rentService.findOwnedByProvider(rentId, loggedUser.getId());
 
         final ModelAndView mav = new ModelAndView("rent/manage");
         mav.addObject("rentId",    rentId);
@@ -164,11 +101,17 @@ public class RentRequestController {
 
     @PostMapping("/respond")
     public ModelAndView respond(
-            @RequestParam final Long rentId,
-            @RequestParam final boolean accepted,
-            @AuthenticationPrincipal final AuthUser authUser) {
+            @Valid @ModelAttribute("rentResponseForm") final RentResponseForm form,
+            final BindingResult errors,
+            @ModelAttribute("loggedUser") final User loggedUser) {
 
-        final Rent rent = requireOwnedRent(rentId, authUser.getUser().getId());
+        if (errors.hasErrors()) {
+            return new ModelAndView("redirect:/");
+        }
+
+        final Long rentId = form.getRentId();
+        final boolean accepted = form.getAccepted();
+        final Rent rent = rentService.findOwnedByProvider(rentId, loggedUser.getId());
 
         if (rent.getStatus() != RentStatus.PENDING) {
             return new ModelAndView("redirect:/rent/manage"
@@ -199,49 +142,5 @@ public class RentRequestController {
         return new ModelAndView("redirect:/rent/manage"
                 + "?responded=" + (accepted ? "accepted" : "rejected")
                 + "&rentId=" + rentId);
-    }
-
-    private String buildManageUrl(final String renterName,
-                                   final String renterSurname, final String renterEmail,
-                                   final String productTitle, final String productId,
-                                   final String dateFrom, final String dateTo,
-                                   final String pricePerDay, final String totalDays) {
-        return baseUrl + "/rent/manage"
-                + "?renterName="    + enc(renterName)
-                + "&renterSurname=" + enc(renterSurname)
-                + "&renterEmail="   + enc(renterEmail)
-                + "&productTitle="  + enc(productTitle)
-                + "&productId="     + enc(productId)
-                + "&dateFrom="      + enc(dateFrom)
-                + "&dateTo="        + enc(dateTo)
-                + "&pricePerDay="   + enc(pricePerDay)
-                + "&totalDays="     + enc(totalDays);
-    }
-
-    private Rent requireOwnedRent(final Long rentId, final Long loggedUserId) {
-        final Rent rent = rentService.findById(rentId)
-                .orElseThrow(() -> new ForbiddenException("rent not found"));
-        final Product product = productService.findById(rent.getProductId())
-                .orElseThrow(() -> new ForbiddenException("product not found"));
-        if (!product.getProviderId().equals(loggedUserId)) {
-            throw new ForbiddenException("not owner");
-        }
-        return rent;
-    }
-
-    private Optional<String> resolveSellerEmail(final String productId) {
-        try {
-            final long id = Long.parseLong(productId.trim());
-            return productService.findById(id)
-                    .flatMap(product -> userService.findById(product.getProviderId()))
-                    .map(User::getEmail)
-                    .filter(email -> email != null && email.contains("@"));
-        } catch (Exception ignored) {
-            return Optional.empty();
-        }
-    }
-
-    private static String enc(final String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

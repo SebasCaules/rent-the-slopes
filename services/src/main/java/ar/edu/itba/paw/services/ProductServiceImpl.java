@@ -67,7 +67,6 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public void addImages(final Long productId, final List<byte[]> images) {
-        validateId(productId, "productId");
         productDao.addImages(productId, images);
     }
 

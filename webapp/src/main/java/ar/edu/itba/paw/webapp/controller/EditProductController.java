@@ -51,8 +51,7 @@ public class EditProductController {
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
-    public ModelAndView editForm(@PathVariable("id") final Long id,
-                                 @AuthenticationPrincipal final AuthUser authUser) {
+    public ModelAndView editForm(@PathVariable("id") final Long id, @AuthenticationPrincipal final AuthUser authUser) {
         final Product product = getProductOrThrow(id, authUser.getUserId());
         final Price currentPrice = priceService.getPriceAt(id, LocalDate.now()).orElse(null);
 
@@ -79,10 +78,7 @@ public class EditProductController {
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.POST)
-    public ModelAndView saveEdit(@PathVariable("id") final Long id,
-                                 @Valid @ModelAttribute("publishForm") final PublishProductForm form,
-                                 final BindingResult errors,
-                                 @AuthenticationPrincipal final AuthUser authUser) {
+    public ModelAndView saveEdit(@PathVariable("id") final Long id, @Valid @ModelAttribute("publishForm") final PublishProductForm form, final BindingResult errors, @AuthenticationPrincipal final AuthUser authUser) {
         final Product product = getProductOrThrow(id, authUser.getUserId());
 
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);

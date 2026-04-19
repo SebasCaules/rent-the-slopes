@@ -20,6 +20,8 @@ import java.util.Optional;
 @Controller
 public class MyListingsController {
 
+    //ProductService: para buscar los productos/publicaciones del usuario
+    //PriceService: para obtener el precio actual de cada producto
     private final ProductService productService;
     private final PriceService priceService;
 
@@ -29,6 +31,7 @@ public class MyListingsController {
         this.priceService = priceService;
     }
 
+    //Este método se ejecuta cuando se hace un GET a /my-listings.
     @RequestMapping(value = "/my-listings", method = RequestMethod.GET)
     public ModelAndView myListings(@AuthenticationPrincipal final AuthUser authUser) {
         final List<Product> products = productService.findByProvider(authUser.getUserId());

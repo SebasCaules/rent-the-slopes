@@ -23,11 +23,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User createUser(final String name, final String surname, final String email, final String rawPassword, final Long profilePictureId) {
-        final String normalizedName = requireTrimmedNotBlank(name, "name");
-        final String normalizedSurname = requireTrimmedNotBlank(surname, "surname");
-        final String normalizedEmail = normalizeEmail(email);
         final String hashedPassword = passwordEncoder.encode(rawPassword);
-        return userDao.createUser(normalizedName, normalizedSurname, normalizedEmail, hashedPassword, profilePictureId);
+        return userDao.createUser(name, surname, email, hashedPassword, profilePictureId);
     }
 
     @Override
@@ -48,25 +45,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword) {
-        final String normalizedName = requireTrimmedNotBlank(name, "name");
-        final String normalizedSurname = requireTrimmedNotBlank(surname, "surname");
         final String hashedPassword = passwordEncoder.encode(rawPassword);
-        userDao.updateProfile(userId, normalizedName, normalizedSurname, hashedPassword);
-    }
-
-    private String requireTrimmedNotBlank(final String raw, final String field) {
-        if (raw == null) {
-            throw new InvalidUserException(field + " is required");
-        }
-        final String trimmed = raw.trim();
-        if (trimmed.isEmpty()) {
-            throw new InvalidUserException(field + " is required");
-        }
-        return trimmed;
-    }
-
-    private String normalizeEmail(final String email) {
-        final String trimmed = requireTrimmedNotBlank(email, "email");
-        return trimmed.toLowerCase(java.util.Locale.ROOT);
+        userDao.updateProfile(userId, name, surname, hashedPassword);
     }
 }

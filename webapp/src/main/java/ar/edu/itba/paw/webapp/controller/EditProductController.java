@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -12,10 +13,10 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.webapp.auth.AuthUser;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -51,8 +52,9 @@ public class EditProductController {
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
-    public ModelAndView editForm(@PathVariable("id") final Long id, @AuthenticationPrincipal final AuthUser authUser) {
-        final Product product = getProductOrThrow(id, authUser.getUserId());
+    public ModelAndView editForm(@PathVariable("id") final Long id,  @ModelAttribute("loggedUser") final User loggedUser) {
+
+        final Product product = getProductOrThrow(id, loggedUser.getId());
         final Price currentPrice = priceService.getPriceAt(id, LocalDate.now()).orElse(null);
 
         final PublishProductForm form = new PublishProductForm();
@@ -78,9 +80,12 @@ public class EditProductController {
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.POST)
-    public ModelAndView saveEdit(@PathVariable("id") final Long id, @Valid @ModelAttribute("publishForm") final PublishProductForm form, final BindingResult errors, @AuthenticationPrincipal final AuthUser authUser) {
-        final Product product = getProductOrThrow(id, authUser.getUserId());
+    public ModelAndView saveEdit(@PathVariable("id") final Long id,
+                                 @Valid @ModelAttribute("publishForm") final PublishProductForm form,
+                                 final BindingResult errors,
+                                 @ModelAttribute("loggedUser") final User loggedUser) {
 
+        final Product product = getProductOrThrow(id, loggedUser.getId());
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
 
         if (errors.hasErrors()) {
@@ -122,8 +127,8 @@ public class EditProductController {
     @RequestMapping(value = "/products/{id}/status", method = RequestMethod.POST)
     public ModelAndView updateStatus(@PathVariable("id") final Long id,
                                      @RequestParam("status") final ProductStatus status,
-                                     @AuthenticationPrincipal final AuthUser authUser) {
-        getProductOrThrow(id, authUser.getUserId());
+                                     @ModelAttribute("loggedUser") final User loggedUser) {
+        getProductOrThrow(id, loggedUser.getId());
         productService.updateStatus(id, status);
         return new ModelAndView("redirect:/my-listings");
     }

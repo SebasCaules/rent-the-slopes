@@ -11,11 +11,10 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import ar.edu.itba.paw.webapp.auth.AuthUser;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -86,7 +85,10 @@ public class ProductController {
     // El bloque history.replaceState en detail.jsp corrige la URL a /products/{id} antes de mostrar el modal.
     // Si todo está bien → redirige a /products/{id} (PRG pattern).
     @RequestMapping(value = "/products/{id}/rent", method = RequestMethod.POST)
-    public ModelAndView rentProduct(@PathVariable("id") final Long id, @Valid @ModelAttribute("rentForm") final RentForm rentForm, final BindingResult errors) {
+    public ModelAndView rentProduct(@PathVariable("id") final Long id,
+                                    @Valid @ModelAttribute("rentForm") final RentForm rentForm,
+                                    final BindingResult errors,
+                                    @ModelAttribute("loggedUser") final User loggedUser) {
 
         if (errors.hasErrors()) {
             final Product product = productService.findById(id)
@@ -103,11 +105,10 @@ public class ProductController {
         final Product product = productService.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
-        final AuthUser authUser = (AuthUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        final User renter = authUser.getUser();
+        final User renter = loggedUser;
 
-        final LocalDate startDate = LocalDate.parse(rentForm.getStartDate());
-        final LocalDate endDate = LocalDate.parse(rentForm.getEndDate());
+        final LocalDate startDate = rentForm.getStartDate();
+        final LocalDate endDate = rentForm.getEndDate();
 
         final Block block = blockService.createBlock(startDate, endDate, id);
         final Rent rent = rentService.createRent(id, block.getId(), renter.getId());

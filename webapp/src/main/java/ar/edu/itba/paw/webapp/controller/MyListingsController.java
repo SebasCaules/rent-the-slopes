@@ -2,12 +2,12 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.webapp.auth.AuthUser;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
@@ -33,8 +33,8 @@ public class MyListingsController {
 
     //Este método se ejecuta cuando se hace un GET a /my-listings.
     @RequestMapping(value = "/my-listings", method = RequestMethod.GET)
-    public ModelAndView myListings(@AuthenticationPrincipal final AuthUser authUser) {
-        final List<Product> products = productService.findByProvider(authUser.getUserId());
+    public ModelAndView myListings(@ModelAttribute("loggedUser") final User loggedUser) {
+        final List<Product> products = productService.findByProvider(loggedUser.getId());
 
         final Map<Long, Price> pricesByProductId = new LinkedHashMap<>();
         for (final Product product : products) {

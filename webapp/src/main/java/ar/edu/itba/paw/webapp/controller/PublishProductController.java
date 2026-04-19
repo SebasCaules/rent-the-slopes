@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -9,11 +10,9 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
@@ -110,7 +109,7 @@ public class PublishProductController {
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
-                                      @AuthenticationPrincipal final AuthUser authUser) {
+                                      @ModelAttribute("loggedUser") final User loggedUser) {
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
 
         if (imageBytes.isEmpty() && !errors.hasErrors()) {
@@ -124,7 +123,7 @@ public class PublishProductController {
 
         try {
             final Product product = productService.createProduct(
-                    authUser.getUser().getId(),
+                    loggedUser.getId(),
                     form.getTitle().trim(),
                     form.getDescription().trim(),
                     form.getLocation(),

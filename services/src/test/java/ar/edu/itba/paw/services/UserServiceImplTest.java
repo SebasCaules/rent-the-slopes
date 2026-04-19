@@ -54,7 +54,7 @@ public class UserServiceImplTest {
     @Test
     public void testFindByEmailWhenUserExists() {
         // 1. Arrange
-        final String email = "[EMAIL]";
+        final String email = "[email]";
         final User expected = new User(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(expected));
 
@@ -70,7 +70,7 @@ public class UserServiceImplTest {
     @Test
     public void testFindByEmailWhenUserDoesNotExist() {
         // 1. Arrange
-        final String email = "[EMAIL]";
+        final String email = "[email]";
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
 
         // 2. Exercise

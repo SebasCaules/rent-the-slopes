@@ -2,7 +2,6 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.UserService;
-import ar.edu.itba.paw.webapp.auth.UserDetailsService;
 import ar.edu.itba.paw.webapp.form.LoginForm;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
@@ -41,8 +41,9 @@ public class LoginController {
     }
 
     @RequestMapping(value = "/login", method = RequestMethod.GET)
-    public ModelAndView login(@ModelAttribute("loginForm") final LoginForm form) {
-        if (isAuthenticated()) {
+    public ModelAndView login(@ModelAttribute("loginForm") final LoginForm form,
+                              @ModelAttribute("loggedUser") final User loggedUser) {
+        if (loggedUser != null) {
             return new ModelAndView("redirect:/");
         }
         return new ModelAndView("auth/login");
@@ -50,8 +51,9 @@ public class LoginController {
 
     @RequestMapping(value = "/register", method = RequestMethod.GET)
     public ModelAndView registerForm(@ModelAttribute("registerForm") final RegisterForm form,
-                                     final HttpServletRequest request) {
-        if (isAuthenticated()) {
+                                     final HttpServletRequest request,
+                                     @ModelAttribute("loggedUser") final User loggedUser) {
+        if (loggedUser != null) {
             return new ModelAndView("redirect:/");
         }
         if (form.getReturnUrl() == null || form.getReturnUrl().isEmpty()) {
@@ -69,18 +71,17 @@ public class LoginController {
             return new ModelAndView("auth/register");
         }
 
-        final String normalizedEmail = form.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
-        final Optional<User> existingUser = userService.findByEmail(normalizedEmail);
+        final Optional<User> existingUser = userService.findByEmail(form.getEmail());
 
         if (existingUser.isEmpty()) {
             userService.createUser(
                     form.getName(),
                     form.getSurname(),
-                    normalizedEmail,
+                    form.getEmail(),
                     form.getPassword(),
                     null
             );
-            autoLogin(normalizedEmail, request);
+            autoLogin(form.getEmail(), request);
             return successView(form, request, response);
         }
 
@@ -111,7 +112,7 @@ public class LoginController {
         }
 
         userService.completeGuestRegistration(user.getId(), finalName, finalSurname, form.getPassword());
-        autoLogin(normalizedEmail, request);
+        autoLogin(form.getEmail(), request);
         return successView(form, request, response);
     }
 
@@ -187,10 +188,4 @@ public class LoginController {
         );
     }
 
-    private boolean isAuthenticated() {
-        final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        return auth != null
-                && auth.isAuthenticated()
-                && !"anonymousUser".equals(auth.getPrincipal());
-    }
 }

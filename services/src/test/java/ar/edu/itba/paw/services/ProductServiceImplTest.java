@@ -102,4 +102,52 @@ public class ProductServiceImplTest {
         Assertions.assertFalse(result.isPresent());
     }
 
+    @Test
+    public void testUpdateProductWhenProductExists() {
+        // 1. Arrange
+        final Long productId = 1L;
+        final String updatedTitle = "[UPDATED_TITLE]";
+        final String updatedDescription = "[UPDATED_DESCRIPTION]";
+        final Location updatedLocation = Location.MENDOZA;
+        final Condition updatedCondition = Condition.GOOD;
+        final Size updatedSize = Size.L;
+        final String updatedBrand = "[UPDATED_BRAND]";
+        final Gender updatedGender = Gender.MEN;
+        final Category updatedCategory = Category.PANTS;
+        final Product expected = new Product(productId, 2L, updatedTitle, updatedDescription, updatedLocation, updatedCondition, updatedSize, updatedBrand, updatedGender, updatedCategory, ProductStatus.ACTIVE, Collections.emptyList());
+        Mockito.when(productDao.updateProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
+                        Mockito.any(Location.class), Mockito.any(Condition.class), Mockito.any(Size.class),
+                        Mockito.anyString(), Mockito.any(Gender.class), Mockito.any(Category.class)))
+                .thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final Optional<Product> result = productService.updateProduct(productId, updatedTitle, updatedDescription, updatedLocation, updatedCondition, updatedSize, updatedBrand, updatedGender, updatedCategory);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(updatedTitle, result.get().getTitle());
+        Assertions.assertEquals(updatedDescription, result.get().getDescription());
+        Assertions.assertEquals(updatedLocation, result.get().getLocation());
+        Assertions.assertEquals(updatedCondition, result.get().getCondition());
+        Assertions.assertEquals(updatedSize, result.get().getSize());
+        Assertions.assertEquals(updatedBrand, result.get().getBrand());
+        Assertions.assertEquals(updatedGender, result.get().getGender());
+        Assertions.assertEquals(updatedCategory, result.get().getCategory());
+    }
+
+    @Test
+    public void testUpdateProductWhenProductDoesNotExist() {
+        // 1. Arrange
+        Mockito.when(productDao.updateProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
+                        Mockito.any(Location.class), Mockito.any(Condition.class), Mockito.any(Size.class),
+                        Mockito.anyString(), Mockito.any(Gender.class), Mockito.any(Category.class)))
+                .thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<Product> result = productService.updateProduct(1L, "[TITLE]", "[DESCRIPTION]", Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.UNISEX, Category.JACKET);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
 }

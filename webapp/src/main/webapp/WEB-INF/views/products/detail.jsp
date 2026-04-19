@@ -30,10 +30,17 @@
 <section class="section-secondary section-secondary--compact">
 
     <div class="container">
-    <%-- Link para volver al catálogo --%>
-    <a href="#" onclick="history.back(); return false;" class="product-detail__back">
-        <i class="bi bi-arrow-left"></i> Volver al catálogo
+    <a href="#" onclick="history.back(); return false;" class="product-detail__back" id="back-link">
+        <i class="bi bi-arrow-left"></i> <span id="back-label">Volver al catálogo</span>
     </a>
+    <script>
+        (function () {
+            var ref = document.referrer;
+            if (ref && ref.indexOf('/my-listings') !== -1) {
+                document.getElementById('back-label').textContent = 'Volver a mis publicaciones';
+            }
+        }());
+    </script>
 
     <%--
         Layout de dos columnas con Bootstrap:

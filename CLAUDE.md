@@ -128,16 +128,23 @@ Spring is bootstrapped via `web.xml` which registers an `AnnotationConfigWebAppl
 
 ### General
 
-All tests use **JUnit 5** (`junit-jupiter-api`). Each test class is annotated with `@Transactional` + `@Rollback` so every test runs in isolation and leaves no state behind.
+- All tests use **JUnit 5** (`junit-jupiter-api`).
+- All tests follow **AAA structure**:
+  1. `// 1. Arrange`
+  2. `// 2. Exercise`
+  3. `// 3. Assert`
+- Naming: `test<MethodName><Condition>`
 
-### Persistence Testing
+### Persistence Tests 
 
 - Located in `persistence/src/test/`
+-  Each test class is annotated with `@Transactional` + `@Rollback` so every test runs in isolation and leaves no state behind.
 - Use **HSQLDB** in-memory database with `sql.syntax_pgs=true` (partial PostgreSQL syntax compatibility)
 - `TestConfiguration.java` wires up the in-memory `DataSource`, a `DataSourceTransactionManager`, and a `DataSourceInitializer` that runs `schema.sql`
 - Tests load this config with `@ExtendWith(SpringExtension.class)` + `@ContextConfiguration(classes = TestConfiguration.class)`
 - Use `JdbcTestUtils.countRowsInTable(jdbcTemplate, "table")` to assert DB state
 
+#### Class Setup
 ```java
 @Rollback
 @Transactional
@@ -146,16 +153,27 @@ All tests use **JUnit 5** (`junit-jupiter-api`). Each test class is annotated wi
 public class SomeDaoTest {
     @Autowired private SomeDao dao;
     @Autowired private DataSource dataSource;
-    // ...
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    public void setUp() {
+        jdbcTemplate = new JdbcTemplate(dataSource);
+    }
 }
 ```
 
-### Service Testing
+#### Test Structure (AAA)
+Same three-step comment structure:
+1. `// 1. Arrange` — declare input values as `final` constants using placeholder strings like `"[USERNAME]"`, `"[EMAIL]"`, `"[PASSWORD]"`
+2. `// 2. Exercise` — call the DAO method, store result in `final` variable
+3. `// 3. Assert` — validate with `Assertions.*` the returned object and `JdbcTestUtils.countRowsInTable(jdbcTemplate, "table_name")` to verify actual database state
+
+### Service Tests
 
 - Located in `services/src/test/`
-- Use **Mockito** (`mockito-core`, `mockito-junit-jupiter`) to mock DAO interfaces
-- No Spring context is loaded — tests are plain JUnit 5 + Mockito
-- DAOs are injected as mocks; service implementations are instantiated directly
+- Use **Mockito** (`mockito-core`, `mockito-junit-jupiter`) to mock DAO interfaces (no Spring context)
+- `@InjectMocks` for the class under test
+- `@Mock` for every dependency
 
 ```java
 @ExtendWith(MockitoExtension.class)
@@ -166,7 +184,18 @@ public class SomeServiceTest {
 }
 ```
 
-**Never use `Mockito.verify`.** Assert behaviour through return values and state, not by checking which mock methods were called.
+#### Test Structure (AAA)
+Every test must follow this exact three-step comment structure:
+1. `// 1. Arrange` — set up mocks with `Mockito.when(...).thenReturn(...)`
+2. `// 2. Exercise` — call the method under test, store result in `final` variable
+3. `// 3. Assert` — validate with `Assertions.*`
+
+#### Rules
+- **No `Mockito.verify`** — behavior is validated exclusively through `Assertions.*`
+- All result variables must be `final`
+- Use `Mockito.anyString()` / `Mockito.anyLong()` etc. for wildcard argument matching
+- Mocks that should return a specific value use `thenReturn(value)`; mocks that should return empty use `thenReturn(Optional.empty())`
+
 
 ## Forms & Validation
 

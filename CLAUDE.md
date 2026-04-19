@@ -164,6 +164,8 @@ public class SomeServiceTest {
 }
 ```
 
+**Never use `Mockito.verify`.** Assert behaviour through return values and state, not by checking which mock methods were called.
+
 ## Forms & Validation
 
 ### Where to validate

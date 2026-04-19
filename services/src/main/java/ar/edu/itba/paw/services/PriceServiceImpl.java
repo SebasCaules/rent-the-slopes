@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.exception.InvalidPriceException;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.persistence.PriceDao;
+import ar.edu.itba.paw.services.exceptions.CurrentPriceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +41,12 @@ public class PriceServiceImpl implements PriceService {
     public Optional<Price> getCurrentPrice(final Long productId){
         validateProductId(productId);
         return priceDao.getPriceAt(productId, LocalDate.now());
+    }
+
+    @Override
+    public Price getCurrentPriceOrThrow(final Long productId) {
+        return getCurrentPrice(productId)
+                .orElseThrow(() -> new CurrentPriceNotFoundException(productId));
     }
 
     @Override

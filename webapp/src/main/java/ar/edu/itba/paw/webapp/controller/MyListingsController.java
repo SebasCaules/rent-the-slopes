@@ -15,7 +15,6 @@ import org.springframework.web.servlet.ModelAndView;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Controller
 public class MyListingsController {
@@ -38,8 +37,8 @@ public class MyListingsController {
 
         final Map<Long, Price> pricesByProductId = new LinkedHashMap<>();
         for (final Product product : products) {
-            final Optional<Price> price = priceService.getCurrentPrice(product.getId());
-            price.ifPresent(p -> pricesByProductId.put(product.getId(), p));
+            final Price price = priceService.getCurrentPriceOrThrow(product.getId());
+            pricesByProductId.put(product.getId(), price);
         }
 
         final ModelAndView mav = new ModelAndView("my-listings/index");

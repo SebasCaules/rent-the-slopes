@@ -28,10 +28,7 @@ public class ProductImagesValidator implements ConstraintValidator<ValidProductI
                 .collect(Collectors.toList());
 
         if (nonEmpty.isEmpty()) {
-            context.buildConstraintViolationWithTemplate(
-                    "{validation.publishProductForm.productImages.required}"
-            ).addConstraintViolation();
-            return false;
+            return true;
         }
 
         if (nonEmpty.size() > maxFiles) {

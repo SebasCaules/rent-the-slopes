@@ -1,7 +1,13 @@
 package ar.edu.itba.paw.webapp.form;
 
-import javax.validation.constraints.NotEmpty;
+import ar.edu.itba.paw.webapp.validation.annotations.ExistingProductId;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidRentDateRange;
+import ar.edu.itba.paw.webapp.validation.annotations.FutureOrPresentDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import javax.validation.constraints.NotNull;
+import java.time.LocalDate;
 
+@ValidRentDateRange
 public class RentForm {
 
     private String renterName;
@@ -10,13 +16,18 @@ public class RentForm {
 
     private String email;
 
+    @ExistingProductId
     private Long productId;
 
-    @NotEmpty
-    private String startDate;
+    @NotNull
+    @FutureOrPresentDate
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate startDate;
 
-    @NotEmpty
-    private String endDate;
+    @NotNull
+    // No es necesario validar que la fecha de fin no sea en el pasado, ya que la validación de rango se encarga de eso.
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate endDate;
 
     public String getRenterName() { return renterName; }
     public void setRenterName(String renterName) { this.renterName = renterName; }
@@ -26,8 +37,8 @@ public class RentForm {
     public void setEmail(String email) { this.email = email; }
     public Long getProductId() { return productId; }
     public void setProductId(Long productId) { this.productId = productId; }
-    public String getStartDate() { return startDate; }
-    public void setStartDate(String startDate) { this.startDate = startDate; }
-    public String getEndDate() { return endDate; }
-    public void setEndDate(String endDate) { this.endDate = endDate; }
+    public LocalDate getStartDate() { return startDate; }
+    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+    public LocalDate getEndDate() { return endDate; }
+    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
 }

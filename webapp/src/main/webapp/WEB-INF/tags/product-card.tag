@@ -6,6 +6,8 @@
 
 <%@ attribute name="product" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
+<%@ attribute name="showStatus" required="false" type="java.lang.Boolean" %>
+<%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 
 <c:set var="resolvedId" value="${product.id}" />
 <c:set var="resolvedTitle" value="${product.title}" />
@@ -54,6 +56,12 @@
             </button>
         </c:if>
 
+        <c:if test="${showStatus}">
+            <span class="product-card__status product-card__status--${fn:toLowerCase(product.status.name())}">
+                <c:out value="${product.status.displayName}" />
+            </span>
+        </c:if>
+
         <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(fn:toLowerCase(resolvedConditionCode), '_', '-'), ' ', '-')}">
             <c:out value="${resolvedCondition}" />
         </span>
@@ -93,6 +101,12 @@
         </div>
     </div>
 </a>
+
+<c:if test="${not empty editUrl}">
+    <a href="${editUrl}" class="product-card__edit-btn">
+        <i class="bi bi-pencil"></i> Editar producto
+    </a>
+</c:if>
 
 <script>
 (function () {

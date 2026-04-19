@@ -142,32 +142,36 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testExistsOverlappingPriceWhenOverlaps() {
-        // 1. Arrange
+    public void testCloseCurrentPrice() {
+        // 1. Arrange — insert a price active today (past → far future)
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId); // precio existente: 2026-06-01 a 2026-08-31
+        final LocalDate today = LocalDate.now();
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, ?, ?)",
+                productId, new BigDecimal("100.00"), "USD",
+                java.sql.Date.valueOf(today.minusDays(10)),
+                java.sql.Date.valueOf(LocalDate.of(9999, 12, 31)));
 
-        // 2. Exercise — rango que se superpone en el medio
-        final boolean result = priceDao.existsOverlappingPrice(productId,
-                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 31));
+        // 2. Exercise
+        priceDao.closeCurrentPrice(productId, today);
 
-        // 3. Assert
-        Assertions.assertTrue(result);
+        // 3. Assert — price_to should now be today
+        final Optional<Price> result = priceDao.getPriceAt(productId, today);
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(today, result.get().getPriceTo());
     }
 
     @Test
-    public void testExistsOverlappingPriceWhenNoOverlap() {
+    public void testCloseCurrentPriceWhenNoCurrent() {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId); // precio existente: 2026-06-01 a 2026-08-31
 
-        // 2. Exercise — rango completamente después del existente
-        final boolean result = priceDao.existsOverlappingPrice(productId,
-                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30));
+        // 2. Exercise — no current price, should not throw
+        priceDao.closeCurrentPrice(productId, LocalDate.now());
 
-        // 3. Assert
-        Assertions.assertFalse(result);
+        // 3. Assert — nothing changed
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
     }
 }

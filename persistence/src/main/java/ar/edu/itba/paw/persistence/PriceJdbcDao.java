@@ -64,30 +64,20 @@ public class PriceJdbcDao implements PriceDao {
     @Override
     public Optional<Price> getPriceAt(Long productId, LocalDate date) {
         return jdbcTemplate.query(
-                "SELECT * FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ?",
+                "SELECT * FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ? ORDER BY price_from DESC",
                 PRICE_ROW_MAPPER,
                 productId, java.sql.Date.valueOf(date), java.sql.Date.valueOf(date)
-        ).stream().findAny();
+        ).stream().findFirst();
     }
 
-    /*
-    Dos precios NO se superponen si:
-        nuevo.to < viejo.from   (está totalmente antes)
-        o
-        nuevo.from > viejo.to   (está totalmente después)
-    Por eso, para que se superpongan, debe cumplirse que:
-        nuevo.to >= viejo.from  (no está totalmente antes)
-        y
-        nuevo.from <= viejo.to  (no está totalmente después)
-    */
     @Override
-    public boolean existsOverlappingPrice(final Long productId, final LocalDate priceFrom, final LocalDate priceTo) {
-        final Boolean exists = jdbcTemplate.queryForObject(
-                "SELECT EXISTS( SELECT 1 FROM prices WHERE product_id = ? AND price_from <= ? AND price_to >= ? )",
-                Boolean.class,
-                productId, java.sql.Date.valueOf(priceTo), java.sql.Date.valueOf(priceFrom)
+    public void closeCurrentPrice(final Long productId, final LocalDate closeTo) {
+        jdbcTemplate.update(
+                "UPDATE prices SET price_to = ? WHERE product_id = ? AND price_from <= ? AND price_to >= ?",
+                java.sql.Date.valueOf(closeTo),
+                productId,
+                java.sql.Date.valueOf(LocalDate.now()),
+                java.sql.Date.valueOf(LocalDate.now())
         );
-
-        return Boolean.TRUE.equals(exists);
     }
 }

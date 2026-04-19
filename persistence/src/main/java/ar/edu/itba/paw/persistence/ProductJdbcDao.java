@@ -182,12 +182,75 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     @Override
+    public List<Product> findByProvider(final Long providerId) {
+        final Map<Long, List<Image>> imagesMap = new HashMap<>();
+        final List<Product> products = new ArrayList<>();
+
+        jdbcTemplate.query(
+                "SELECT p.id, p.provider_id, p.title, p.description, p.location, p.condition, p.size, p.brand, p.gender, p.category, p.status, " +
+                        "i.id AS image_id, i.bytes AS image_bytes, pi.position AS image_position " +
+                        "FROM products p " +
+                        "LEFT JOIN product_images pi ON pi.product_id = p.id " +
+                        "LEFT JOIN images i ON i.id = pi.image_id " +
+                        "WHERE p.provider_id = ? AND p.status != 'DELETED' " +
+                        "ORDER BY p.id, pi.position",
+                (rs) -> {
+                    final Long productId = rs.getLong("id");
+
+                    if (!imagesMap.containsKey(productId)) {
+                        imagesMap.put(productId, new ArrayList<>());
+                        products.add(new Product(
+                                productId,
+                                rs.getLong("provider_id"),
+                                rs.getString("title"),
+                                rs.getString("description"),
+                                Location.valueOf(rs.getString("location")),
+                                Condition.valueOf(rs.getString("condition")),
+                                mapSize(rs.getString("size")),
+                                rs.getString("brand"),
+                                Gender.valueOf(rs.getString("gender")),
+                                Category.valueOf(rs.getString("category")),
+                                ProductStatus.valueOf(rs.getString("status")),
+                                imagesMap.get(productId)
+                        ));
+                    }
+
+                    final Object imageIdObj = rs.getObject("image_id");
+                    if (imageIdObj != null) {
+                        final Long imageId = ((Number) imageIdObj).longValue();
+                        final byte[] imageBytes = rs.getBytes("image_bytes");
+                        final int position = rs.getInt("image_position");
+                        imagesMap.get(productId).add(new Image(imageId, imageBytes, position));
+                    }
+                },
+                providerId
+        );
+
+        return products;
+    }
+
+    @Override
     public Optional<Product> updateProduct(final Long id, final String title, final String description,
                                                                                    final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category) {
         jdbcTemplate.update("UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ? WHERE id = ?",
                                                                                                                                                                                                                                                                 title, description, location.name(), condition.name(), size != null ? size.getDisplayName() : null, brand, gender.name(), category.name(), id);
         return findById(id);
+    }
+
+    @Override
+    public void addImages(final Long productId, final List<byte[]> images) {
+        if (images == null || images.isEmpty()) return;
+        final Integer maxPos = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = ?",
+                Integer.class, productId);
+        int position = (maxPos != null ? maxPos : 0) + 1;
+        for (final byte[] imageData : images) {
+            final Image image = imageDao.createImage(imageData);
+            jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)",
+                    productId, image.getId(), position);
+            position++;
+        }
     }
 
         private static Size mapSize(final String displayName) {

@@ -21,6 +21,10 @@ public interface ProductService {
 
     public List<Product> findByLocation(final Location location);
 
+    public List<Product> findByProvider(final Long providerId);
+
     public void validateSizeForCategory(final Size size, final Category category);
+
+    public void addImages(final Long productId, final List<byte[]> images);
 
 }

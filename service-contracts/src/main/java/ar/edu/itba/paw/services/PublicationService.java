@@ -18,22 +18,22 @@ public interface PublicationService {
 
     List<Publication> getPublicationsByProvider(Long userId);
 
-    Publication createPublication(
-            Long userId,
-            String title, String description,
-            Location location, Condition condition, Size size,
-            String brand, Gender gender, Category category,
-            List<byte[]> imageBytes,
-            BigDecimal price, Currency currency
-    );
+    Publication createPublication(Long userId, String title, String description,
+                                  Location location, Condition condition, Size size,
+                                  String brand, Gender gender, Category category,
+                                  List<byte[]> imageBytes, BigDecimal price, Currency currency);
 
-    Publication updatePublication(
-            Long productId,
-            String title, String description,
-            Location location, Condition condition, Size size,
-            String brand, Gender gender, Category category,
-            List<byte[]> imageBytes,
-            BigDecimal price, Currency currency,
-            ProductStatus status
-    );
+    Publication updateProduct(Long productId, String title, String description,
+                                  Location location, Condition condition, Size size,
+                                  String brand, Gender gender, Category category,
+                                  List<byte[]> imageBytes, BigDecimal price, Currency currency,
+                                  ProductStatus status);
+
+    List<Publication> findByLocation(Location location);
+
+    void updateStatus(Long productId, ProductStatus status);
+
+    void validateSizeForCategory(Size size, Category category);
+
+    boolean existsById(Long productId);
 }

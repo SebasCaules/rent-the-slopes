@@ -1,27 +1,62 @@
 package ar.edu.itba.paw.models;
 
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.Size;
+
 import java.util.List;
 
 public class Publication {
-    private final Product product;
-    private final List<Price> prices;
+
+    private final Long id;
+    private final Long providerId;
+    private final String title;
+    private final String description;
+    private final Location location;
+    private final Condition condition;
+    private final Size size;
+    private final String brand;
+    private final Gender gender;
+    private final Category category;
+    private final ProductStatus status;
     private final List<Image> images;
+    private final List<Price> prices;
 
-    public Publication(Product product, List<Price> prices, List<Image> images) {
-        this.product = product;
-        this.prices = prices;
+    public Publication(Long id, Long providerId, String title, String description,
+                       Location location, Condition condition, Size size,
+                       String brand, Gender gender, Category category,
+                       ProductStatus status, List<Image> images, List<Price> prices) {
+        this.id = id;
+        this.providerId = providerId;
+        this.title = title;
+        this.description = description;
+        this.location = location;
+        this.condition = condition;
+        this.size = size;
+        this.brand = brand;
+        this.gender = gender;
+        this.category = category;
+        this.status = status;
         this.images = images;
+        this.prices = prices;
     }
 
-    public Product getProduct() {
-        return product;
-    }
-    public List<Price> getPrices() {
-        return prices;
-    }
-    public List<Image> getImages() {
-        return images;
-    }
+    public Long getId() { return id; }
+    public Long getProviderId() { return providerId; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public Location getLocation() { return location; }
+    public Condition getCondition() { return condition; }
+    public Size getSize() { return size; }
+    public String getBrand() { return brand; }
+    public Gender getGender() { return gender; }
+    public Category getCategory() { return category; }
+    public ProductStatus getStatus() { return status; }
+    public List<Image> getImages() { return images; }
+    public List<Price> getPrices() { return prices; }
 
     public Price getCurrentPrice() {
         return prices.get(prices.size() - 1);

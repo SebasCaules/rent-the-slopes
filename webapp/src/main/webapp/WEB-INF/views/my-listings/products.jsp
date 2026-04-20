@@ -47,14 +47,12 @@
             <c:otherwise>
                 <div class="row g-4">
                     <c:forEach var="publication" items="${publications}">
-                        <c:set var="product" value="${publication.product}" />
-                        <c:set var="price" value="${publication.currentPrice}" />
-                        <c:url var="editUrl" value="/products/${product.id}/edit" />
+                        <c:url var="editUrl" value="/products/${publication.id}/edit" />
 
                         <div class="col-12 col-md-6 col-xl-3">
                             <paw:product-card
-                                    product="${product}"
-                                    price="${price}"
+                                    publication="${publication}"
+                                    price="${publication.currentPrice}"
                                     showStatus="${true}"
                                     editUrl="${editUrl}"
                                     />

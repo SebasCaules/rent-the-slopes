@@ -4,21 +4,21 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
-<%@ attribute name="product" required="true" type="ar.edu.itba.paw.models.Product" %>
+<%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Publication" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
 <%@ attribute name="showStatus" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 
-<c:set var="resolvedId" value="${product.id}" />
-<c:set var="resolvedTitle" value="${product.title}" />
-<c:set var="resolvedLocation" value="${product.location.displayName}" />
-<c:set var="resolvedCondition" value="${product.condition.displayName}" />
-<c:set var="resolvedConditionCode" value="${product.condition.name()}" />
-<c:set var="resolvedCategory" value="${product.category.displayName}" />
-<c:set var="resolvedBrand" value="${product.brand}" />
-<c:set var="resolvedSize" value="${product.size.displayName}" />
-<c:set var="resolvedGender" value="${product.gender.displayName}" />
-<c:set var="resolvedImages" value="${product.images}" />
+<c:set var="resolvedId" value="${publication.id}" />
+<c:set var="resolvedTitle" value="${publication.title}" />
+<c:set var="resolvedLocation" value="${publication.location.displayName}" />
+<c:set var="resolvedCondition" value="${publication.condition.displayName}" />
+<c:set var="resolvedConditionCode" value="${publication.condition.name()}" />
+<c:set var="resolvedCategory" value="${publication.category.displayName}" />
+<c:set var="resolvedBrand" value="${publication.brand}" />
+<c:set var="resolvedSize" value="${publication.size.displayName}" />
+<c:set var="resolvedGender" value="${publication.gender.displayName}" />
+<c:set var="resolvedImages" value="${publication.images}" />
 <c:url var="resolvedHref" value="/products/${resolvedId}" />
 
 <c:set var="hasMultiple" value="${not empty resolvedImages and fn:length(resolvedImages) gt 1}" />
@@ -57,8 +57,8 @@
         </c:if>
 
         <c:if test="${showStatus}">
-            <span class="product-card__status product-card__status--${fn:toLowerCase(product.status.name())}">
-                <c:out value="${product.status.displayName}" />
+            <span class="product-card__status product-card__status--${fn:toLowerCase(publication.status.name())}">
+                <c:out value="${publication.status.displayName}" />
             </span>
         </c:if>
 

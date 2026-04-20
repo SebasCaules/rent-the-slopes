@@ -1,14 +1,12 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Block;
-import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.EmailService;
-import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.services.PriceService;
+import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -23,20 +21,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
-import javax.validation.Valid;
 
+import javax.validation.Valid;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-//@Controller le dice a Spring que esta clase maneja requests HTTP.
 @Controller
 public class ProductController {
 
-    private final ProductService productService;
-    private final PriceService priceService;
+    private final PublicationService publicationService;
     private final UserService userService;
     private final BlockService blockService;
     private final RentService rentService;
@@ -46,14 +42,12 @@ public class ProductController {
     private String baseUrl;
 
     @Autowired
-    public ProductController(final ProductService productService,
-                             final PriceService priceService,
+    public ProductController(final PublicationService publicationService,
                              final UserService userService,
                              final BlockService blockService,
                              final RentService rentService,
                              final EmailService emailService) {
-        this.productService = productService;
-        this.priceService = priceService;
+        this.publicationService = publicationService;
         this.userService = userService;
         this.blockService = blockService;
         this.rentService = rentService;
@@ -64,26 +58,17 @@ public class ProductController {
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
                                       @RequestParam(required = false) final String rentSent) {
-        final Product product = productService.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-        final Price price = priceService.getCurrentPrice(id)
-                .orElseThrow(() -> new RuntimeException("Price not found"));
+        final Publication publication = publicationService.getPublicationByProductId(id);
 
         rentForm.setProductId(id);
 
         final ModelAndView mav = new ModelAndView("products/detail");
-        mav.addObject("product", product);
-        mav.addObject("price", price);
+        mav.addObject("publication", publication);
         mav.addObject("blockedDatesJson", buildBlockedDatesJson(id));
         mav.addObject("rentSent", rentSent);
         return mav;
     }
 
-    // POST /products/{id}/rent:
-    // Si hay errores de validación → re-renderiza products/detail con el form y el BindingResult en el modelo.
-    // spring:hasBindErrors los detecta y abre el modal con los campos pre-cargados y los mensajes de error.
-    // El bloque history.replaceState en detail.jsp corrige la URL a /products/{id} antes de mostrar el modal.
-    // Si todo está bien → redirige a /products/{id} (PRG pattern).
     @RequestMapping(value = "/products/{id}/rent", method = RequestMethod.POST)
     public ModelAndView rentProduct(@PathVariable("id") final Long id,
                                     @Valid @ModelAttribute("rentForm") final RentForm rentForm,
@@ -91,22 +76,15 @@ public class ProductController {
                                     @ModelAttribute("loggedUser") final User loggedUser) {
 
         if (errors.hasErrors()) {
-            final Product product = productService.findById(id)
-                    .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-            final Price price = priceService.getCurrentPrice(id)
-                    .orElseThrow(() -> new RuntimeException("Price not found"));
+            final Publication publication = publicationService.getPublicationByProductId(id);
             final ModelAndView mav = new ModelAndView("products/detail");
-            mav.addObject("product", product);
-            mav.addObject("price", price);
+            mav.addObject("publication", publication);
             mav.addObject("blockedDatesJson", buildBlockedDatesJson(id));
             return mav;
         }
 
-        final Product product = productService.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-
+        final Publication publication = publicationService.getPublicationByProductId(id);
         final User renter = loggedUser;
-
         final LocalDate startDate = rentForm.getStartDate();
         final LocalDate endDate = rentForm.getEndDate();
 
@@ -116,21 +94,17 @@ public class ProductController {
         boolean emailOk = true;
         try {
             final long totalDays = Math.max(1, ChronoUnit.DAYS.between(startDate, endDate));
-            final Price currentPrice = priceService.getCurrentPrice(id).orElse(null);
-            final String pricePerDay  = currentPrice != null ? currentPrice.getAmount().toPlainString() : "0";
-            final String totalPrice   = currentPrice != null
-                    ? currentPrice.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()
-                    : "0";
+            final String pricePerDay = publication.getCurrentPrice().getAmount().toPlainString();
+            final String totalPrice = publication.getCurrentPrice().getAmount()
+                    .multiply(BigDecimal.valueOf(totalDays)).toPlainString();
             final String manageUrl = baseUrl + "/rent/manage?rentId=" + rent.getId();
             final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            final String formattedStart = startDate.format(fmt);
-            final String formattedEnd   = endDate.format(fmt);
-            userService.findById(product.getProviderId()).ifPresent(seller ->
-                emailService.sendRentRequest(
-                        renter.getName(), renter.getSurname(), renter.getEmail(),
-                        seller.getEmail(), product.getTitle(),
-                        formattedStart, formattedEnd, totalDays,
-                        pricePerDay, totalPrice, manageUrl)
+            userService.findById(publication.getProviderId()).ifPresent(seller ->
+                    emailService.sendRentRequest(
+                            renter.getName(), renter.getSurname(), renter.getEmail(),
+                            seller.getEmail(), publication.getTitle(),
+                            startDate.format(fmt), endDate.format(fmt), totalDays,
+                            pricePerDay, totalPrice, manageUrl)
             );
         } catch (Exception ignored) {
             emailOk = false;
@@ -139,8 +113,6 @@ public class ProductController {
         return new ModelAndView("redirect:/products/" + id + "?rentSent=" + (emailOk ? "true" : "error"));
     }
 
-    // Convierte los bloques ocupados del producto a JSON: [{"from":"2026-01-01","to":"2026-01-05"}, ...]
-    // Usado tanto en el GET como en el re-render del POST cuando hay errores de validación.
     private String buildBlockedDatesJson(final Long productId) {
         final List<Block> blocks = blockService.getBlocksByProductId(productId);
         final StringBuilder json = new StringBuilder("[");

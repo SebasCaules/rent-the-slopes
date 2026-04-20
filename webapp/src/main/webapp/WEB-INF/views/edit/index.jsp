@@ -31,10 +31,10 @@
                     </div>
                 </c:if>
 
-                <c:if test="${not empty product.images}">
+                <c:if test="${not empty publication.images}">
                     <paw:form-section title="Fotos actuales" description="Estas son las fotos que publicaste. No podés eliminarlas desde aquí.">
                         <div class="image-preview-grid" style="display: grid;">
-                            <c:forEach var="img" items="${product.images}">
+                            <c:forEach var="img" items="${publication.images}">
                                 <div class="image-preview-card">
                                     <div class="image-preview-card__thumb-wrap">
                                         <img class="image-preview-card__thumb"
@@ -88,14 +88,14 @@
                 <paw:h4 text="Estado de la publicación" cssClass="mb-3 mt-3" />
                 <div class="d-flex gap-3 flex-wrap">
                     <c:choose>
-                        <c:when test="${product.status.name() == 'ACTIVE'}">
+                        <c:when test="${publication.status.name() == 'ACTIVE'}">
                             <form method="post" action="${pageContext.request.contextPath}/products/${productId}/status">
                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                                 <input type="hidden" name="status" value="PAUSED" />
                                 <paw:button text="Pausar publicación" variant="secondary" size="md" type="submit" />
                             </form>
                         </c:when>
-                        <c:when test="${product.status.name() == 'PAUSED'}">
+                        <c:when test="${publication.status.name() == 'PAUSED'}">
                             <form method="post" action="${pageContext.request.contextPath}/products/${productId}/status">
                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                                 <input type="hidden" name="status" value="ACTIVE" />
@@ -103,7 +103,7 @@
                             </form>
                         </c:when>
                     </c:choose>
-                    <c:if test="${product.status.name() != 'DELETED'}">
+                    <c:if test="${publication.status.name() != 'DELETED'}">
                         <form id="delete-product-form" method="post" action="${pageContext.request.contextPath}/products/${productId}/status">
                             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                             <input type="hidden" name="status" value="DELETED" />

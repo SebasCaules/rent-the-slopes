@@ -135,7 +135,7 @@ public class PublishProductController {
             final ModelAndView modelAndView = new ModelAndView("publish/index");
             modelAndView.addObject("publishForm", new PublishProductForm());
             modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
-            modelAndView.addObject("successRedirectUrl", "/products/" + publication.getProduct().getId());
+            modelAndView.addObject("successRedirectUrl", "/products/" + publication.getId());
             return modelAndView;
         } catch (final DataAccessException | IllegalArgumentException ex) {
             final ModelAndView modelAndView = new ModelAndView("publish/index");

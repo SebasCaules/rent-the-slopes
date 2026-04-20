@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -11,8 +11,6 @@ import ar.edu.itba.paw.models.enums.HasDisplayName;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.services.PriceService;
-import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -30,7 +28,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.io.IOException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -43,33 +40,28 @@ public class EditProductController {
 
     private static final int MAX_IMAGES = 7;
 
-    private final ProductService productService;
-    private final PriceService priceService;
     private final PublicationService publicationService;
 
     @Autowired
-    public EditProductController(final ProductService productService, final PriceService priceService,
-                                 final PublicationService publicationService) {
-        this.productService = productService;
-        this.priceService = priceService;
+    public EditProductController(final PublicationService publicationService) {
         this.publicationService = publicationService;
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
-    public ModelAndView editForm(@PathVariable("id") final Long id,  @ModelAttribute("loggedUser") final User loggedUser) {
-
-        final Product product = getProductOrThrow(id, loggedUser.getId());
-        final Price currentPrice = priceService.getPriceAt(id, LocalDate.now()).orElse(null);
+    public ModelAndView editForm(@PathVariable("id") final Long id,
+                                 @ModelAttribute("loggedUser") final User loggedUser) {
+        final Publication publication = getPublicationOrThrow(id, loggedUser.getId());
+        final Price currentPrice = publication.getCurrentPrice();
 
         final PublishProductForm form = new PublishProductForm();
-        form.setTitle(product.getTitle());
-        form.setDescription(product.getDescription());
-        form.setLocation(product.getLocation());
-        form.setCondition(product.getCondition());
-        form.setSize(product.getSize());
-        form.setBrand(product.getBrand());
-        form.setGender(product.getGender());
-        form.setCategory(product.getCategory());
+        form.setTitle(publication.getTitle());
+        form.setDescription(publication.getDescription());
+        form.setLocation(publication.getLocation());
+        form.setCondition(publication.getCondition());
+        form.setSize(publication.getSize());
+        form.setBrand(publication.getBrand());
+        form.setGender(publication.getGender());
+        form.setCategory(publication.getCategory());
         if (currentPrice != null) {
             form.setPrice(currentPrice.getAmount());
             form.setCurrency(currentPrice.getCurrency());
@@ -77,7 +69,7 @@ public class EditProductController {
 
         final ModelAndView mav = new ModelAndView("edit/index");
         mav.addObject("publishForm", form);
-        mav.addObject("product", product);
+        mav.addObject("publication", publication);
         mav.addObject("productId", id);
         addEnumMaps(mav);
         return mav;
@@ -88,19 +80,18 @@ public class EditProductController {
                                  @Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                  final BindingResult errors,
                                  @ModelAttribute("loggedUser") final User loggedUser) {
-
-        final Product product = getProductOrThrow(id, loggedUser.getId());
+        final Publication publication = getPublicationOrThrow(id, loggedUser.getId());
         final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
 
         if (errors.hasErrors()) {
             final ModelAndView mav = new ModelAndView("edit/index");
-            mav.addObject("product", product);
+            mav.addObject("publication", publication);
             mav.addObject("productId", id);
             addEnumMaps(mav);
             return mav;
         }
 
-        publicationService.updatePublication(
+        publicationService.updateProduct(
                 id,
                 form.getTitle().trim(),
                 form.getDescription().trim(),
@@ -113,7 +104,7 @@ public class EditProductController {
                 imageBytes,
                 form.getPrice(),
                 form.getCurrency(),
-                product.getStatus()
+                publication.getStatus()
         );
 
         return new ModelAndView("redirect:/my-listings");
@@ -123,18 +114,17 @@ public class EditProductController {
     public ModelAndView updateStatus(@PathVariable("id") final Long id,
                                      @RequestParam("status") final ProductStatus status,
                                      @ModelAttribute("loggedUser") final User loggedUser) {
-        getProductOrThrow(id, loggedUser.getId());
-        productService.updateStatus(id, status);
+        getPublicationOrThrow(id, loggedUser.getId());
+        publicationService.updateStatus(id, status);
         return new ModelAndView("redirect:/my-listings");
     }
 
-    private Product getProductOrThrow(final Long id, final Long userId) {
-        final Product product = productService.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-        if (!product.getProviderId().equals(userId)) {
+    private Publication getPublicationOrThrow(final Long id, final Long userId) {
+        final Publication publication = publicationService.getPublicationByProductId(id);
+        if (!publication.getProviderId().equals(userId)) {
             throw new ForbiddenException("You are not the owner of this product");
         }
-        return product;
+        return publication;
     }
 
     private void addEnumMaps(final ModelAndView mav) {

@@ -1,0 +1,264 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.Size;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.Rollback;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.test.jdbc.JdbcTestUtils;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+@Rollback
+@Transactional
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = TestConfiguration.class)
+public class PublicationJdbcDaoTest {
+
+    @Autowired
+    private PublicationDao publicationDao;
+
+    @Autowired
+    private DataSource dataSource;
+
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    public void setUp() {
+        jdbcTemplate = new JdbcTemplate(dataSource);
+    }
+
+    private Long insertUser() {
+        jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
+                "[NAME]", "[SURNAME]", "[EMAIL]@example.com", "[PASSWORD]");
+        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, "[EMAIL]@example.com");
+    }
+
+    private Long insertProduct(final Long providerId) {
+        jdbcTemplate.update(
+                "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                providerId, "[TITLE]", "[DESCRIPTION]", "BARILOCHE", "NEW", "M", "[BRAND]", "MEN", "JACKET", "ACTIVE");
+        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
+    }
+
+    private void insertPrice(final Long productId, final BigDecimal amount, final String currency) {
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2020-01-01', '9999-12-31')",
+                productId, amount, currency);
+    }
+
+    @Test
+    public void testCreatePublication() {
+        // 1. Arrange
+        final Long userId = insertUser();
+
+        // 2. Exercise
+        final Publication result = publicationDao.createPublication(
+                userId, "[TITLE]", "[DESCRIPTION]",
+                Location.BARILOCHE, Condition.NEW, Size.M,
+                "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), BigDecimal.valueOf(100), Currency.ARS);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getProviderId());
+        Assertions.assertEquals("[TITLE]", result.getTitle());
+        Assertions.assertEquals(Location.BARILOCHE, result.getLocation());
+        Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
+        Assertions.assertFalse(result.getPrices().isEmpty());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getCurrentPrice().getAmount()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "products"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
+    }
+
+    @Test
+    public void testFindByProductIdWhenExists() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+
+        // 2. Exercise
+        final Optional<Publication> result = publicationDao.findByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(productId, result.get().getId());
+        Assertions.assertEquals("[TITLE]", result.get().getTitle());
+        Assertions.assertFalse(result.get().getPrices().isEmpty());
+    }
+
+    @Test
+    public void testFindByProductIdWhenNotExists() {
+        // 1. Arrange — table empty
+
+        // 2. Exercise
+        final Optional<Publication> result = publicationDao.findByProductId(999L);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindByProvider() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+
+        // 2. Exercise
+        final List<Publication> result = publicationDao.findByProvider(userId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(productId, result.get(0).getId());
+    }
+
+    @Test
+    public void testFindByLocation() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+
+        // 2. Exercise
+        final List<Publication> result = publicationDao.findByLocation(Location.BARILOCHE);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(Location.BARILOCHE, result.get(0).getLocation());
+    }
+
+    @Test
+    public void testFindByLocationWhenNoResults() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+
+        // 2. Exercise
+        final List<Publication> result = publicationDao.findByLocation(Location.USHUAIA);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testUpdatePublicationFields() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+
+        // 2. Exercise
+        final Optional<Publication> result = publicationDao.updateProduct(
+                productId, "[UPDATED_TITLE]", "[UPDATED_DESC]",
+                Location.MENDOZA, Condition.GOOD, Size.L,
+                "[BRAND2]", Gender.UNISEX, Category.JACKET, ProductStatus.ACTIVE);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals("[UPDATED_TITLE]", result.get().getTitle());
+        Assertions.assertEquals(Location.MENDOZA, result.get().getLocation());
+        Assertions.assertEquals(Condition.GOOD, result.get().getCondition());
+        Assertions.assertEquals(Size.L, result.get().getSize());
+    }
+
+    @Test
+    public void testUpdatePrice() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+
+        // 2. Exercise
+        publicationDao.updatePrice(productId, BigDecimal.valueOf(99), Currency.USD);
+        final Optional<Publication> result = publicationDao.findByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(0, BigDecimal.valueOf(99).compareTo(result.get().getCurrentPrice().getAmount()));
+        Assertions.assertEquals(Currency.USD, result.get().getCurrentPrice().getCurrency());
+        Assertions.assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
+    }
+
+    @Test
+    public void testAddImages() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", new byte[]{1, 2, 3});
+        final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
+
+        // 2. Exercise
+        jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)",
+                productId, imageId, 1);
+        final Optional<Publication> result = publicationDao.findByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(1, result.get().getImages().size());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "product_images"));
+    }
+
+    @Test
+    public void testUpdateStatus() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+
+        // 2. Exercise
+        publicationDao.updateStatus(productId, ProductStatus.PAUSED);
+        final Optional<Publication> result = publicationDao.findByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(ProductStatus.PAUSED, result.get().getStatus());
+    }
+
+    @Test
+    public void testExistsByIdWhenExists() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+
+        // 2. Exercise
+        final boolean result = publicationDao.existsById(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsByIdWhenNotExists() {
+        // 1. Arrange — table empty
+
+        // 2. Exercise
+        final boolean result = publicationDao.existsById(999L);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+}

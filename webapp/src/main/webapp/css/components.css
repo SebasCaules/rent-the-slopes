@@ -323,46 +323,6 @@ body {
   box-shadow: none;
 }
 
-.btn.btn-custom.btn-success-custom {
-  color: #ffffff;
-  background-color: var(--success-green);
-  border-color: transparent;
-  background-image: none;
-  box-shadow: none;
-}
-
-.btn.btn-custom.btn-success-custom:hover,
-.btn.btn-custom.btn-success-custom:focus,
-.btn.btn-custom.btn-success-custom:focus-visible,
-.btn.btn-custom.btn-success-custom:active,
-.btn.btn-custom.btn-success-custom.active,
-.btn.btn-custom.btn-success-custom.show,
-.show > .btn.btn-custom.btn-success-custom,
-.btn-check:focus + .btn.btn-custom.btn-success-custom,
-.btn-check:checked + .btn.btn-custom.btn-success-custom {
-  color: #ffffff;
-  background-color: var(--success-green-dark);
-  border-color: transparent;
-  background-image: none;
-  box-shadow: none;
-}
-
-.btn.btn-custom.btn-success-custom:active,
-.btn.btn-custom.btn-success-custom.active,
-.btn.btn-custom.btn-success-custom.show,
-.btn-check:checked + .btn.btn-custom.btn-success-custom {
-  transform: scale(0.98);
-}
-
-.btn.btn-custom.btn-success-custom:disabled,
-.btn.btn-custom.btn-success-custom.disabled {
-  color: #ffffff;
-  background-color: var(--success-green);
-  border-color: transparent;
-  background-image: none;
-  box-shadow: none;
-}
-
 .btn.btn-custom.btn-danger-soft-custom {
   color: var(--color-danger-text);
   background-color: var(--color-danger-soft);
@@ -3595,17 +3555,4 @@ textarea.form-control:focus {
 .border-start,
 .border-end {
   border-color: var(--color-border) !important;
-}
-
-/*------------ RENT-ACTIONS --------------*/
-
-.rent-actions {
-  display: flex;
-  justify-content: center; /* centra horizontalmente */
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.rent-actions form {
-  width: auto; /* evita que ocupen todo el ancho */
 }

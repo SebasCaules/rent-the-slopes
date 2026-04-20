@@ -2,22 +2,24 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
 
+import java.util.Optional;
+
 public interface RentService {
     Rent createRent(final Long productId, final Long blockId, final Long renterId);
-    /** Returns the rent if the user is the renter OR the provider. */
-    Rent findById(final Long id, final Long userId);
+    /** Returns the rent by ID; empty if not found. Access control is handled by the security layer. */
+    Optional<Rent> findById(final Long id);
 
     // Provider actions
-    void approveRent(final Long rentId, final Long providerId);
-    void rejectRent(final Long rentId, final Long providerId);
-    void acceptPayment(final Long rentId, final Long providerId);
+    void approveRent(final Long rentId);
+    void rejectRent(final Long rentId);
+    void acceptPayment(final Long rentId);
 
     // Renter actions
-    void initiatePayment(final Long rentId, final Long renterId);
+    void initiatePayment(final Long rentId);
 
     // Either participant
-    void cancelRent(final Long rentId, final Long userId);
-    void cancelPayment(final Long rentId, final Long userId);
+    void cancelRent(final Long rentId);
+    void cancelPayment(final Long rentId);
 
     // System (no auth required)
     void expirePayment(final Long rentId);

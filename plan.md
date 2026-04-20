@@ -232,7 +232,7 @@ public interface PublicationService {
 3. `mvn test -pl services` — `PublicationServiceImplTest` must pass.
 4. `cd webapp && mvn jetty:run` — smoke test:
    - `/publish` → create a publication → verify redirect to `/products/{id}`.
-   - `/catalog/{location}` → verify products and prices display correctly.
+  - `/catalog?location=...` → verify products and prices display correctly.
    - `/products/{id}` → verify product detail and price shown.
    - `/my-listings` → verify provider's publications listed with prices and status.
    - `/products/{id}/edit` → form pre-filled with current data, save works.

@@ -6,9 +6,9 @@ import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
@@ -23,8 +23,8 @@ public class CatalogController {
         this.publicationService = publicationService;
     }
 
-    @RequestMapping(value = "/catalog/{locationSlug}", method = RequestMethod.GET)
-    public ModelAndView catalogByLocation(@PathVariable("locationSlug") final String locationSlug) {
+    @RequestMapping(value = "/catalog", method = RequestMethod.GET)
+    public ModelAndView catalogByLocation(@RequestParam("location") final String locationSlug) {
         final Location location;
         try {
             location = Location.fromSlug(locationSlug);

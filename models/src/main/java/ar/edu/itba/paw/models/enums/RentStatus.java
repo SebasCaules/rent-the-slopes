@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum RentStatus {
+public enum RentStatus implements HasDisplayName {
     PENDING("Pendiente"),
     APPROVED("Aprobado"),
     REJECTED("Rechazado"),

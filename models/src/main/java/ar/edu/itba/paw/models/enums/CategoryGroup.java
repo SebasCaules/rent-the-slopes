@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum CategoryGroup {
+public enum CategoryGroup implements HasDisplayName {
     CLOTHING("Ropa"),
     EQUIPMENT("Equipo"),
     FOOTWEAR("Calzado"),

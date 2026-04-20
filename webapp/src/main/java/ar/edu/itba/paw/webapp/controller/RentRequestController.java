@@ -11,12 +11,12 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
-import ar.edu.itba.paw.webapp.form.RentResponseForm;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,11 +24,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-import javax.validation.Valid;
 
 import java.math.BigDecimal;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -45,6 +42,9 @@ public class RentRequestController {
     private final UserService userService;
     private final RentService rentService;
     private final BlockService blockService;
+
+    @Value("${app.base-url}")
+    private String baseUrl;
 
     @Autowired
     public RentRequestController(final EmailService emailService,
@@ -119,7 +119,8 @@ public class RentRequestController {
     public ModelAndView manage(
             @PathVariable final Long rentId,
             @RequestParam(required = false) final String responded,
-            @ModelAttribute("loggedUser") final User loggedUser) {
+            @ModelAttribute("loggedUser") final User loggedUser,
+            @AuthenticationPrincipal final AuthUser authUser) {
 
         final Long userId = authUser.getUser().getId();
         final Rent rent = rentService.findById(rentId)
@@ -207,9 +208,5 @@ public class RentRequestController {
         } catch (Exception ignored) {
             return Optional.empty();
         }
-    }
-
-    private static String enc(final String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

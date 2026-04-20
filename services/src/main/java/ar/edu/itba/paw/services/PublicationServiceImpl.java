@@ -49,12 +49,15 @@ public class PublicationServiceImpl implements PublicationService {
                                          final Location location, final Condition condition, final Size size,
                                          final String brand, final Gender gender, final Category category,
                                          final List<byte[]> imageBytes, final BigDecimal price, final Currency currency) {
-        final List<Image> images = new ArrayList<>();
-        if (imageBytes != null) {
-            for (final byte[] bytes : imageBytes) {
-                images.add(imageService.createImage(bytes));
-            }
+        if (imageBytes == null || imageBytes.isEmpty()) {
+            throw new IllegalArgumentException("A publication requires at least one image");
         }
+
+        final List<Image> images = new ArrayList<>();
+        for (final byte[] bytes : imageBytes) {
+            images.add(imageService.createImage(bytes));
+        }
+
         return publicationDao.createPublication(userId, title, description, location, condition, size,
                 brand, gender, category, images, price, currency);
     }

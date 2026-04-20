@@ -6,12 +6,12 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.HasDisplayName;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
@@ -23,14 +23,11 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Controller
 @Validated
@@ -43,62 +40,11 @@ public class PublishProductController {
         this.publicationService = publicationService;
     }
 
-    @ModelAttribute("publishForm")
-    public PublishProductForm publishForm() {
-        return new PublishProductForm();
-    }
-
-    @ModelAttribute("categories")
-    public Map<String, String> categories() {
-        return toOptions(Category.values());
-    }
-
-    @ModelAttribute("conditions")
-    public Map<String, String> conditions() {
-        return toOptions(Condition.values());
-    }
-
-    @ModelAttribute("genders")
-    public Map<String, String> genders() {
-        return toOptions(Gender.values());
-    }
-
-    @ModelAttribute("sizes")
-    public Map<String, String> sizes() {
-        return toOptions(Size.values());
-    }
-
-    @ModelAttribute("locations")
-    public Map<String, String> locations() {
-        return toOptions(Location.values());
-    }
-
-    @ModelAttribute("currencies")
-    public Map<String, String> currencies() {
-        return toOptions(Currency.values());
-    }
-
-    @ModelAttribute("categoryGroupMap")
-    public Map<String, String> categoryGroupMap() {
-        final Map<String, String> map = new LinkedHashMap<>();
-        for (final Category c : Category.values()) {
-            map.put(c.name(), c.getCategoryGroup().name());
-        }
-        return map;
-    }
-
-    @ModelAttribute("sizeGroupMap")
-    public Map<String, String> sizeGroupMap() {
-        final Map<String, String> map = new LinkedHashMap<>();
-        for (final Size s : Size.values()) {
-            map.put(s.name(), s.getCategoryGroup().name());
-        }
-        return map;
-    }
-
     @RequestMapping(value = "/publish", method = RequestMethod.GET)
-    public ModelAndView publishProduct() {
-        return new ModelAndView("publish/index");
+    public ModelAndView publishProduct(@ModelAttribute("publishForm") final PublishProductForm form) {
+        final ModelAndView mav = publishView();
+        mav.addObject("publishForm", form);
+        return mav;
     }
 
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
@@ -109,39 +55,62 @@ public class PublishProductController {
 
         if (imageBytes.isEmpty() && !errors.hasErrors()) {
             errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
-                    "Debés subir al menos una imagen.");
+                    "Debes subir al menos una imagen.");
         }
 
         if (errors.hasErrors()) {
-            return new ModelAndView("publish/index");
+            final ModelAndView mav = publishView();
+            mav.addObject("publishForm", form);
+            return mav;
         }
 
-        try {
-            final Publication publication = publicationService.createPublication(
-                    loggedUser.getId(),
-                    form.getTitle().trim(),
-                    form.getDescription().trim(),
-                    form.getLocation(),
-                    form.getCondition(),
-                    form.getSize(),
-                    normalizeOptionalText(form.getBrand()),
-                    form.getGender(),
-                    form.getCategory(),
-                    imageBytes,
-                    form.getPrice(),
-                    form.getCurrency()
-            );
+        final Publication publication = publicationService.createPublication(
+                loggedUser.getId(),
+                form.getTitle().trim(),
+                form.getDescription().trim(),
+                form.getLocation(),
+                form.getCondition(),
+                form.getSize(),
+                normalizeOptionalText(form.getBrand()),
+                form.getGender(),
+                form.getCategory(),
+                imageBytes,
+                form.getPrice(),
+                form.getCurrency()
+        );
 
-            final ModelAndView modelAndView = new ModelAndView("publish/index");
-            modelAndView.addObject("publishForm", new PublishProductForm());
-            modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
-            modelAndView.addObject("successRedirectUrl", "/products/" + publication.getId());
-            return modelAndView;
-        } catch (final DataAccessException | IllegalArgumentException ex) {
-            final ModelAndView modelAndView = new ModelAndView("publish/index");
-            modelAndView.addObject("formError", "No se pudo publicar el producto. Verificá que la base esté actualizada y que los datos sean válidos.");
-            return modelAndView;
+        final ModelAndView modelAndView = publishView();
+        modelAndView.addObject("publishForm", new PublishProductForm());
+        modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
+        modelAndView.addObject("successRedirectUrl", "/products/" + publication.getId());
+        return modelAndView;
+    }
+
+    private ModelAndView publishView() {
+        final ModelAndView mav = new ModelAndView("publish/index");
+        addFormOptions(mav);
+        return mav;
+    }
+
+    private void addFormOptions(final ModelAndView mav) {
+        mav.addObject("categories", toOptions(Category.values()));
+        mav.addObject("conditions", toOptions(Condition.values()));
+        mav.addObject("genders", toOptions(Gender.values()));
+        mav.addObject("sizes", toOptions(Size.values()));
+        mav.addObject("locations", toOptions(Location.values()));
+        mav.addObject("currencies", toOptions(Currency.values()));
+
+        final Map<String, String> categoryGroupMap = new LinkedHashMap<>();
+        for (final Category category : Category.values()) {
+            categoryGroupMap.put(category.name(), category.getCategoryGroup().name());
         }
+        mav.addObject("categoryGroupMap", categoryGroupMap);
+
+        final Map<String, String> sizeGroupMap = new LinkedHashMap<>();
+        for (final Size size : Size.values()) {
+            sizeGroupMap.put(size.name(), size.getCategoryGroup().name());
+        }
+        mav.addObject("sizeGroupMap", sizeGroupMap);
     }
 
     private Map<String, String> toOptions(final Enum<?>[] values) {
@@ -151,22 +120,13 @@ public class PublishProductController {
     }
 
     private String formatEnumLabel(final Enum<?> value) {
-        final String displayName = getEnumDisplayName(value);
-        if (displayName != null && !displayName.isEmpty()) {
-            return displayName;
+        if (value instanceof HasDisplayName) {
+            final String displayName = ((HasDisplayName) value).getDisplayName();
+            if (displayName != null && !displayName.isEmpty()) {
+                return displayName;
+            }
         }
-
         return value.name();
-    }
-
-    private String getEnumDisplayName(final Enum<?> value) {
-        try {
-            final Method method = value.getClass().getMethod("getDisplayName");
-            final Object result = method.invoke(value);
-            return result instanceof String ? (String) result : null;
-        } catch (final NoSuchMethodException | IllegalAccessException | InvocationTargetException ex) {
-            return null;
-        }
     }
 
     private String normalizeOptionalText(final String value) {
@@ -175,7 +135,7 @@ public class PublishProductController {
 
     private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {
         final List<byte[]> result = new ArrayList<>();
-        for (final MultipartFile file : files.stream().filter(f -> f != null && !f.isEmpty()).collect(Collectors.toList())) {
+        for (final MultipartFile file : files.stream().filter(f -> f != null && !f.isEmpty()).toList()) {
             try {
                 result.add(file.getBytes());
             } catch (final IOException ex) {

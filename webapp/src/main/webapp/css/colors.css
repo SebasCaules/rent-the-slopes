@@ -76,6 +76,27 @@
   --shadow-card:       0 8px 20px rgba(11, 19, 43, 0.08);
   --shadow-card-hover: 0 14px 28px rgba(11, 19, 43, 0.12);
   --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.15);
+/* CSS HEX */
+:root { /* root para que esas variables sean globales para toda la página */
+--alice-blue: #ebf2faff;
+--rich-cerulean: #427aa1ff;
+--deep-crimson: #931f1dff;
+--faded-copper: #937b63ff;
+--prussian-blue: #0b132bff;
+--success-green: #16a34a;
+--success-green-dark: #15803d;
+--danger-soft-text: #b91c1c;
+--danger-soft-text-dark: #991b1b;
+--danger-soft-bg: #fee2e2;
+--danger-soft-bg-dark: #fecaca;
+--danger-soft-border: #fca5a5;
+--danger-soft-border-dark: #f87171;
+--success-soft-text: #15803d;
+--success-soft-text-dark: #166534;
+--success-soft-bg: #dcfce7;
+--success-soft-bg-dark: #bbf7d0;
+--success-soft-border: #86efac;
+--success-soft-border-dark: #4ade80;
 }
 
 /* === DARK MODE — NORDIC NAVY === */

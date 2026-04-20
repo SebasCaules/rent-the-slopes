@@ -323,6 +323,46 @@ body {
   box-shadow: none;
 }
 
+.btn.btn-custom.btn-success-custom {
+  color: #ffffff;
+  background-color: var(--success-green);
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn.btn-custom.btn-success-custom:hover,
+.btn.btn-custom.btn-success-custom:focus,
+.btn.btn-custom.btn-success-custom:focus-visible,
+.btn.btn-custom.btn-success-custom:active,
+.btn.btn-custom.btn-success-custom.active,
+.btn.btn-custom.btn-success-custom.show,
+.show > .btn.btn-custom.btn-success-custom,
+.btn-check:focus + .btn.btn-custom.btn-success-custom,
+.btn-check:checked + .btn.btn-custom.btn-success-custom {
+  color: #ffffff;
+  background-color: var(--success-green-dark);
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn.btn-custom.btn-success-custom:active,
+.btn.btn-custom.btn-success-custom.active,
+.btn.btn-custom.btn-success-custom.show,
+.btn-check:checked + .btn.btn-custom.btn-success-custom {
+  transform: scale(0.98);
+}
+
+.btn.btn-custom.btn-success-custom:disabled,
+.btn.btn-custom.btn-success-custom.disabled {
+  color: #ffffff;
+  background-color: var(--success-green);
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
 .btn.btn-custom.btn-danger-soft-custom {
   color: var(--color-danger-text);
   background-color: var(--color-danger-soft);
@@ -3095,6 +3135,469 @@ textarea.publish-field__control {
 :root[data-theme="dark"] .theme-toggle:hover .theme-toggle__track {
   box-shadow: 0 0 0 3px rgba(106, 169, 214, 0.18);
 }
+
+:root[data-theme="dark"] .theme-toggle__stars {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .theme-toggle__thumb {
+  transform: translateX(1.5rem);
+  /* Slightly elevated surface — distinct from the track */
+  background: #4a6a94;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(139, 201, 232, 0.3);
+}
+
+:root[data-theme="dark"] .theme-toggle__icon--light {
+  opacity: 0;
+  transform: scale(0.5) rotate(90deg);
+}
+
+:root[data-theme="dark"] .theme-toggle__icon--dark {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  color: #c8dff0;
+}
+
+:root[data-theme="dark"] .navbar-toggler-icon {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ---------------- DARK MODE OVERRIDES — CONDITION BADGES ---------------- */
+
+:root[data-theme="dark"] .product-card__condition--like-new,
+:root[data-theme="dark"] .product-card__status--active {
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.25);
+  background-color: rgba(74, 222, 128, 0.12);
+}
+
+:root[data-theme="dark"] .product-card__condition--good,
+:root[data-theme="dark"] .product-card__status--paused {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.25);
+  background-color: rgba(251, 191, 36, 0.12);
+}
+
+:root[data-theme="dark"] .product-card__condition--fair {
+  color: #fb923c;
+  border-color: rgba(251, 146, 60, 0.25);
+  background-color: rgba(251, 146, 60, 0.12);
+}
+
+:root[data-theme="dark"] .product-card__condition--poor {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.25);
+  background-color: rgba(248, 113, 113, 0.12);
+}
+
+/* ---------------- DARK MODE OVERRIDES — SELECT CHEVRON ---------------- */
+
+:root[data-theme="dark"] .form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%238fa1bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* ---------------- DARK MODE OVERRIDES — DEMO HERO ---------------- */
+
+:root[data-theme="dark"] .demo-hero {
+  background: linear-gradient(120deg, #1e2a3d 0%, #243447 45%, #1e3a5f 100%);
+}
+
+/* ---------------- PRODUCT DETAIL — RESERVE CARD ---------------- */
+
+.reserve-card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+/* ---------------- SURFACE CARD ---------------- */
+
+.surface-card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+/* ---------------- STATUS CARD (approved / rejected banner) ---------------- */
+
+.status-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  max-width: 380px;
+  border: 1px solid transparent;
+}
+
+.status-card--approved {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+}
+
+.status-card--rejected {
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.status-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+}
+
+.status-card--approved .status-card__icon {
+  background-color: color-mix(in srgb, var(--color-accent) 18%, var(--color-accent-soft));
+  color: var(--color-accent-hover);
+}
+
+.status-card--rejected .status-card__icon {
+  background-color: color-mix(in srgb, var(--color-danger) 18%, var(--color-danger-soft));
+  color: var(--color-danger-hover);
+}
+
+.status-card__title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0 0 0.25rem;
+}
+
+.status-card--approved .status-card__title {
+  color: var(--color-accent-hover);
+}
+
+.status-card--rejected .status-card__title {
+  color: var(--color-danger-hover);
+}
+
+.status-card__body {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0 0 0.5rem;
+}
+
+.manage-action__info {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.manage-action__hint {
+  font-size: 0.75rem;
+  color: var(--color-text-subtle);
+}
+
+/* ---------------- RENTER EMAIL CHIP (mailto pill with copy button) ---------------- */
+
+.renter-email-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  border: 1px solid var(--color-accent-border);
+  max-width: 100%;
+  width: fit-content;
+}
+
+.renter-email-chip__link {
+  color: var(--color-accent-hover);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.renter-email-chip__link--sm {
+  font-size: 0.85rem;
+}
+
+.renter-email-chip__link:hover {
+  text-decoration: underline;
+}
+
+.renter-email-chip__copy {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text-subtle);
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 0.9rem;
+  transition: color 0.15s ease;
+}
+
+.renter-email-chip__copy:hover {
+  color: var(--color-text);
+}
+
+/* ---------------- DATE RANGE CONNECTOR ---------------- */
+
+.date-range-connector__line {
+  flex: 1;
+  height: 1px;
+  background-color: var(--color-border);
+}
+
+.date-range-connector__badge {
+  font-size: 0.78rem;
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+/* ---------------- FEEDBACK MODAL (shared success / error layout) ---------------- */
+
+.feedback-modal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.feedback-modal__icon--success {
+  background-color: var(--color-accent-soft);
+}
+
+.feedback-modal__icon--danger {
+  background-color: var(--color-danger-soft);
+}
+
+.feedback-modal__icon-glyph {
+  font-size: 2rem;
+  color: var(--color-accent-hover);
+}
+
+.feedback-modal__icon-glyph--danger {
+  color: var(--color-danger);
+}
+
+.feedback-modal__title {
+  font-size: 1.2rem;
+  color: var(--color-text);
+}
+
+.feedback-modal__body {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ---------------- BOOTSTRAP UTILITY OVERRIDES ---------------- */
+/* Re-route Bootstrap's hardcoded color utilities through our tokens so
+   modals, forms, dropdowns and utility classes follow the active theme. */
+
+.bg-white {
+  background-color: var(--color-surface) !important;
+}
+
+.bg-light {
+  background-color: var(--color-surface-muted) !important;
+}
+
+.bg-body {
+  background-color: var(--color-bg) !important;
+}
+
+.text-muted,
+.text-body-secondary {
+  color: var(--color-text-muted) !important;
+}
+
+.text-dark,
+.text-body {
+  color: var(--color-text) !important;
+}
+
+.text-black {
+  color: var(--color-text) !important;
+}
+
+.text-secondary {
+  color: var(--color-text-subtle) !important;
+}
+
+.border {
+  border-color: var(--color-border) !important;
+}
+
+/* Bootstrap modals */
+.modal-content {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--color-border);
+}
+
+.modal-title {
+  color: var(--color-text);
+}
+
+.modal-backdrop {
+  background-color: var(--color-overlay-strong);
+}
+
+/* Bootstrap close button — invert in dark so the × stays visible on dark surfaces */
+:root[data-theme="dark"] .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* Bootstrap form controls */
+.form-control,
+.form-select,
+textarea.form-control {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.form-control::placeholder,
+textarea.form-control::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}
+
+.form-control:focus,
+.form-select:focus,
+textarea.form-control:focus {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.form-control:disabled,
+.form-control[readonly],
+.form-select:disabled {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.form-label,
+.form-check-label,
+.col-form-label {
+  color: var(--color-text);
+}
+
+.form-text {
+  color: var(--color-text-muted);
+}
+
+.form-check-input {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.form-check-input:checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.input-group-text {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Bootstrap dropdowns (generic — our navbar already has its own treatment) */
+.dropdown-menu {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+.dropdown-item {
+  color: var(--color-text);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.dropdown-divider {
+  border-color: var(--color-border);
+}
+
+.dropdown-header {
+  color: var(--color-text-subtle);
+}
+
+/* Bootstrap cards & list groups */
+.card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.card-header,
+.card-footer {
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.list-group-item {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Bootstrap tables */
+.table {
+  --bs-table-bg: var(--color-surface);
+  --bs-table-color: var(--color-text);
+  --bs-table-border-color: var(--color-border);
+  --bs-table-striped-bg: var(--color-surface-muted);
+  --bs-table-striped-color: var(--color-text);
+  --bs-table-hover-bg: var(--color-accent-soft);
+  --bs-table-hover-color: var(--color-text);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Bootstrap popovers & tooltips */
+.popover {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+.popover-header {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.popover-body {
+  color: var(--color-text);
+}
+
+/* Borders using Bootstrap's border utility need the token too */
+.border-top,
+.border-bottom,
+.border-start,
+.border-end {
+  border-color: var(--color-border) !important;
+}
+
+/*------------ RENT-ACTIONS --------------*/
 
 :root[data-theme="dark"] .theme-toggle__stars {
   opacity: 1;

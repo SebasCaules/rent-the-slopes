@@ -13,6 +13,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
@@ -44,11 +45,14 @@ public class EditProductController {
 
     private final ProductService productService;
     private final PriceService priceService;
+    private final PublicationService publicationService;
 
     @Autowired
-    public EditProductController(final ProductService productService, final PriceService priceService) {
+    public EditProductController(final ProductService productService, final PriceService priceService,
+                                 final PublicationService publicationService) {
         this.productService = productService;
         this.priceService = priceService;
+        this.publicationService = publicationService;
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
@@ -96,7 +100,7 @@ public class EditProductController {
             return mav;
         }
 
-        productService.updateProduct(
+        publicationService.updatePublication(
                 id,
                 form.getTitle().trim(),
                 form.getDescription().trim(),
@@ -105,21 +109,12 @@ public class EditProductController {
                 form.getSize(),
                 normalizeOptionalText(form.getBrand()),
                 form.getGender(),
-                form.getCategory()
+                form.getCategory(),
+                imageBytes,
+                form.getPrice(),
+                form.getCurrency(),
+                product.getStatus()
         );
-
-        if (!imageBytes.isEmpty()) {
-            productService.addImages(id, imageBytes);
-        }
-
-        final Price currentPrice = priceService.getPriceAt(id, LocalDate.now()).orElse(null);
-        final boolean priceChanged = currentPrice == null
-                || currentPrice.getAmount().compareTo(form.getPrice()) != 0
-                || !currentPrice.getCurrency().equals(form.getCurrency());
-
-        if (priceChanged) {
-            priceService.updatePrice(id, form.getPrice(), form.getCurrency());
-        }
 
         return new ModelAndView("redirect:/my-listings");
     }

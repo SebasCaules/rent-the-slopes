@@ -35,7 +35,8 @@ Publication createPublication(
     Location location, Condition condition, Size size,
     String brand, Gender gender, Category category,
     List<byte[]> imageBytes,
-    BigDecimal price, Currency currency
+    BigDecimal price, Currency currency,
+    ProductStatus status
 );
 
 Publication updatePublication(
@@ -44,7 +45,8 @@ Publication updatePublication(
     Location location, Condition condition, Size size,
     String brand, Gender gender, Category category,
     List<byte[]> imageBytes,         // empty list = no image change
-    BigDecimal price, Currency currency
+    BigDecimal price, Currency currency,
+    ProductStatus status
 );
 ```
 
@@ -56,7 +58,7 @@ Keep existing `getPublicationByProductId(long productId)`.
 
 **File:** `services/src/main/java/ar/edu/itba/paw/services/PublicationServiceImpl.java`
 
-Inject via constructor: `ProductService`, `PriceService` (both are interfaces from `service-contracts`). No `PublicationDao` needed — the service layer composes the result from existing services.
+Inject via constructor: `ProductService`, `PriceService` (both interfaces from `service-contracts`). No DAOs injected — `PublicationServiceImpl` only calls other services.
 
 ### `getPublicationByProductId(long productId)`
 1. Call `productService.findById(productId).orElseThrow()` → returns `Product` (already contains `List<Image>`)
@@ -65,15 +67,17 @@ Inject via constructor: `ProductService`, `PriceService` (both are interfaces fr
 
 ### `createPublication(...)`
 1. Call `productService.createProduct(userId, title, description, location, condition, size, brand, gender, category, imageBytes)` → returns `Product`
-2. Call `priceService.createPrice(product.getId(), price, currency, LocalDate.now(), LocalDate.of(9999, 12, 31))`
-3. Return `getPublicationByProductId(product.getId())`
+2. Call `productService.updateStatus(product.getId(), status)`
+3. Call `priceService.createPrice(product.getId(), price, currency, LocalDate.now(), LocalDate.of(9999, 12, 31))`
+4. Return `getPublicationByProductId(product.getId())`
 
 ### `updatePublication(...)`
 1. Call `productService.updateProduct(productId, title, description, location, condition, size, brand, gender, category)`
-2. If `imageBytes` is not empty: call `productService.addImages(productId, imageBytes)`
-3. Check current price: `priceService.getPriceAt(productId, LocalDate.now())`
-4. If price changed (amount or currency differs): call `priceService.updatePrice(productId, price, currency)`
-5. Return `getPublicationByProductId(productId)`
+2. Call `productService.updateStatus(productId, status)`
+3. If `imageBytes` is not empty: call `productService.addImages(productId, imageBytes)`
+4. Check current price: `priceService.getPriceAt(productId, LocalDate.now())`
+5. If price changed (amount or currency differs): call `priceService.updatePrice(productId, price, currency)`
+6. Return `getPublicationByProductId(productId)`
 
 ---
 

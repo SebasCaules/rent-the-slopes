@@ -44,7 +44,7 @@ public class ProductServiceImpl implements ProductService {
                 images.add(imageService.createImage(bytes));
             }
         }
-        return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, images);
+        return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, images, ProductStatus.ACTIVE);
     }
 
     @Override

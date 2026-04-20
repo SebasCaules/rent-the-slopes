@@ -16,7 +16,8 @@ public interface ProductDao {
 
     Product createProduct(final Long providerId, final String title, final String description,
                           final Location location, final Condition condition, final Size size,
-                          final String brand, final Gender gender, final Category category, final List<Image> images);
+                          final String brand, final Gender gender, final Category category,
+                          final List<Image> images, final ProductStatus status);
 
     Optional<Product> findById(final Long id);
 

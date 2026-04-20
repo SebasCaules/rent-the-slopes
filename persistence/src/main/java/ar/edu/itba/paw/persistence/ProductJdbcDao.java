@@ -58,7 +58,8 @@ public class ProductJdbcDao implements ProductDao {
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
                                  final Location location, final Condition condition, final Size size,
-                                 final String brand, final Gender gender, final Category category, final List<Image> images) {
+                                 final String brand, final Gender gender, final Category category,
+                                 final List<Image> images, final ProductStatus status) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("provider_id", providerId);
@@ -70,7 +71,7 @@ public class ProductJdbcDao implements ProductDao {
         values.put("brand", brand);
         values.put("gender", gender.name());
         values.put("category", category.name());
-        values.put("status", ProductStatus.ACTIVE.name());
+        values.put("status", status.name());
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
@@ -84,7 +85,7 @@ public class ProductJdbcDao implements ProductDao {
             }
         }
 
-        return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, ProductStatus.ACTIVE, imageList);
+        return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, status, imageList);
     }
 
     @Override

@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -8,8 +8,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.services.PriceService;
-import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -26,7 +25,6 @@ import javax.validation.Valid;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -38,14 +36,11 @@ import java.util.stream.Collectors;
 @Validated
 public class PublishProductController {
 
-    private final ProductService productService;
-    private final PriceService priceService;
+    private final PublicationService publicationService;
 
     @Autowired
-    public PublishProductController(final ProductService productService,
-                                    final PriceService priceService) {
-        this.productService = productService;
-        this.priceService = priceService;
+    public PublishProductController(final PublicationService publicationService) {
+        this.publicationService = publicationService;
     }
 
     @ModelAttribute("publishForm")
@@ -122,7 +117,7 @@ public class PublishProductController {
         }
 
         try {
-            final Product product = productService.createProduct(
+            final Publication publication = publicationService.createPublication(
                     loggedUser.getId(),
                     form.getTitle().trim(),
                     form.getDescription().trim(),
@@ -132,21 +127,15 @@ public class PublishProductController {
                     normalizeOptionalText(form.getBrand()),
                     form.getGender(),
                     form.getCategory(),
-                    imageBytes
-            );
-
-            priceService.createPrice(
-                    product.getId(),
+                    imageBytes,
                     form.getPrice(),
-                    form.getCurrency(),
-                    LocalDate.now(),
-                    LocalDate.of(9999, 12, 31)
+                    form.getCurrency()
             );
 
             final ModelAndView modelAndView = new ModelAndView("publish/index");
             modelAndView.addObject("publishForm", new PublishProductForm());
             modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
-            modelAndView.addObject("successRedirectUrl", "/products/" + product.getId());
+            modelAndView.addObject("successRedirectUrl", "/products/" + publication.getProduct().getId());
             return modelAndView;
         } catch (final DataAccessException | IllegalArgumentException ex) {
             final ModelAndView modelAndView = new ModelAndView("publish/index");

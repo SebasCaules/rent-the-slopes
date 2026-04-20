@@ -5,9 +5,11 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidProductException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.ImageService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +30,9 @@ public class ProductServiceImplTest {
     @Mock
     private ProductDao productDao;
 
+    @Mock
+    private ImageService imageService;
+
     // ===== CREATE PRODUCT TESTS =====
     @Test
     public void testCreateProductWhenCategoryAndSizeAreValid() {
@@ -35,7 +40,7 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.createProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(),
-                Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.anyList()))
+                Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.anyList(), Mockito.any()))
                 .thenReturn(expected);
 
         final Product result = productService.createProduct(
@@ -62,7 +67,8 @@ public class ProductServiceImplTest {
                 "North",
                 Gender.UNISEX,
                 Category.JACKET,
-                Collections.emptyList()
+                Collections.emptyList(),
+                ProductStatus.ACTIVE
         );
     }
 
@@ -72,7 +78,7 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.createProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(),
-                Mockito.isNull(), Mockito.any(), Mockito.any(), Mockito.anyList()))
+                Mockito.isNull(), Mockito.any(), Mockito.any(), Mockito.anyList(), Mockito.any()))
                 .thenReturn(expected);
 
         final Product result = productService.createProduct(
@@ -99,7 +105,8 @@ public class ProductServiceImplTest {
                 null,
                 Gender.UNISEX,
                 Category.JACKET,
-                Collections.emptyList()
+                Collections.emptyList(),
+                ProductStatus.ACTIVE
         );
     }
 
@@ -109,7 +116,7 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.createProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(),
-                Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.anyList()))
+                Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.anyList(), Mockito.any()))
                 .thenReturn(expected);
 
         final Product result = productService.createProduct(

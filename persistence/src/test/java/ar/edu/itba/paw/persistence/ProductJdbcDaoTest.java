@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,7 +68,7 @@ public class ProductJdbcDaoTest {
                 userId, "Ski Jacket", "A nice jacket",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "NorthFace", Gender.MEN, Category.JACKET,
-                Collections.emptyList());
+                Collections.emptyList(), ProductStatus.ACTIVE);
 
         // 3. Assert
         Assertions.assertNotNull(result);

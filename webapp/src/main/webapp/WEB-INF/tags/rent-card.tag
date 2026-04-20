@@ -60,13 +60,15 @@
         <%-- Sección de Acciones --%>
         <c:choose>
             <c:when test="${role == 'provider' && rentData.rentStatus.name() == 'PENDING'}">
-                <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
-                    <form action="<c:url value='/rents/${rentData.rentId}/approve'/>" method="post" style="flex: 1;">
-                        <paw:button text="Aceptar"></paw:button>
-                    </form>
-                    <form action="<c:url value='/rents/${rentData.rentId}/reject'/>" method="post" style="flex: 1;">
-                        <paw:button text="Rechazar" variant="danger"></paw:button>
-                    </form>
+                <div class="rent-actions">
+                    <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
+                        <form action="<c:url value='/rents/${rentData.rentId}/reject'/>" method="post" style="flex: 1;">
+                            <paw:button text="Rechazar" variant="danger-soft"></paw:button>
+                        </form>
+                        <form action="<c:url value='/rents/${rentData.rentId}/approve'/>" method="post" style="flex: 1;">
+                            <paw:button text="Aceptar" variant="success-soft"></paw:button>
+                        </form>
+                    </div>
                 </div>
             </c:when>
             <c:when test="${role == 'renter'}">

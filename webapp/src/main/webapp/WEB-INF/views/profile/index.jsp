@@ -46,12 +46,9 @@
 
 <div class="container">
 
-    <section class="section-secondary text-center">
-        <paw:h1 text="${pageTitle}" cssClass="publish-hero__title" />
-        <paw:p text="${pageSubtitle}" color="slate-600" cssClass="mb-4" />
-    </section>
+    <section class="section-secondary">
 
-    <main class="publish-layout">
+        <main class="publish-layout">
 
         <c:if test="${photoSuccess}">
             <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.photoUpdated" /></div>
@@ -73,6 +70,10 @@
         </c:if>
 
         <div class="publish-form">
+
+            <div>
+                <paw:h1 text="${pageTitle}" cssClass="publish-hero__title mb-2" />
+            </div>
 
             <%-- ===== HEADER CARD ===== --%>
             <section class="publish-section surface-card profile-identity-card">
@@ -276,7 +277,8 @@
 
         </div>
 
-    </main>
+        </main>
+    </section>
 </div>
 
 <%-- ===== MODAL: FOTO DE PERFIL ===== --%>

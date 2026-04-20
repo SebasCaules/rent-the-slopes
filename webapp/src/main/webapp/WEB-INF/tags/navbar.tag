@@ -124,8 +124,8 @@
                         <c:set var="authUser" value="${authPrincipal.user}" />
                         <c:url var="profileUrl" value="/profile"/>
                         <c:url var="myListingsUrl" value="/my-listings"/>
-                        <c:url var="myRentalsUrl" value="/my-rentals"/>
-                        <c:url var="myRequestsUrl" value="/my-requests"/>
+                        <c:url var="myRentsUrl" value="/dashboard/my-rents"/>
+                        <c:url var="myProductsRentsUrl" value="/dashboard/my-products-rents"/>
                         <c:url var="logoutUrl" value="/logout"/>
 
                         <c:set var="profileDropdownClass" value="nav-link dropdown-toggle navbar-profile" />
@@ -169,15 +169,15 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item navbar-profile-menu__item" href="${myRentalsUrl}">
+                                    <a class="dropdown-item navbar-profile-menu__item" href="${myRentsUrl}">
                                         <i class="bi bi-box-arrow-down"></i>
-                                        <span>Mis alquileres</span>
+                                        <span>Mis reservas</span>
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item navbar-profile-menu__item" href="${myRequestsUrl}">
+                                    <a class="dropdown-item navbar-profile-menu__item" href="${myProductsRentsUrl}">
                                         <i class="bi bi-inbox"></i>
-                                        <span>Solicitudes recibidas</span>
+                                        <span>Reservas recibidas</span>
                                     </a>
                                 </li>
                                 <li><hr class="dropdown-divider" /></li>

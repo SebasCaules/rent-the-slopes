@@ -287,7 +287,7 @@
 
 <div class="modal fade profile-modal" id="profilePhotoModal" tabindex="-1" aria-labelledby="profilePhotoModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow-lg rounded-4">
             <form:form modelAttribute="updatePictureForm" action="${photoActionUrl}" method="post" enctype="multipart/form-data" id="profilePhotoForm">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title" id="profilePhotoModalLabel"><spring:message code="profile.photo.modal.title" /></h5>
@@ -339,7 +339,7 @@
 
 <div class="modal fade profile-modal" id="profilePasswordModal" tabindex="-1" aria-labelledby="profilePasswordModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow-lg rounded-4">
             <form:form modelAttribute="changePasswordForm" action="${passwordActionUrl}" method="post">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title" id="profilePasswordModalLabel"><spring:message code="profile.password.modal.title" /></h5>

@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <c:set var="uri" value="${not empty requestScope['javax.servlet.forward.request_uri']
@@ -118,6 +119,9 @@
                 </li>
             </ul>
             <ul class="navbar-nav ms-2 mb-2 mb-lg-0 align-items-center">
+                <li class="nav-item d-flex align-items-center">
+                    <t:theme-toggle />
+                </li>
                 <c:choose>
                     <c:when test="${not empty loggedUser}">
                         <c:url var="profileUrl" value="/profile"/>

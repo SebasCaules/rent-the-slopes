@@ -14,13 +14,13 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(GlobalExceptionHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
@@ -56,7 +56,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ModelAndView handle500(final Exception ex) throws Exception {
         if (ex instanceof AccessDeniedException) throw ex;
-        LOGGER.log(Level.SEVERE, "Unhandled exception", ex);
+        LOGGER.error("Unhandled exception", ex);
         return new ModelAndView("error/500");
     }
 }

@@ -122,65 +122,6 @@ public class UserServiceImpl implements UserService {
         return image.getId();
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public boolean verifyPassword(final String email, final String rawPassword) {
-        if (email == null || rawPassword == null) {
-            return false;
-        }
-        return userDao.findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
-                .map(u -> u.getPassword() != null && passwordEncoder.matches(rawPassword, u.getPassword()))
-                .orElse(false);
-    }
-
-    @Override
-    @Transactional
-    public void changePassword(final Long userId, final String newRawPassword) {
-        userDao.updatePassword(userId, passwordEncoder.encode(newRawPassword));
-    }
-
-    @Override
-    @Transactional
-    public void updateName(final Long userId, final String name) {
-        userDao.updateName(userId, requireTrimmedNotBlank(name, "name"));
-    }
-
-    @Override
-    @Transactional
-    public void updateSurname(final Long userId, final String surname) {
-        userDao.updateSurname(userId, requireTrimmedNotBlank(surname, "surname"));
-    }
-
-    @Override
-    @Transactional
-    public void updateAddress(final Long userId, final String address) {
-        final String normalized;
-        if (address == null) {
-            normalized = null;
-        } else {
-            final String trimmed = address.trim();
-            normalized = trimmed.isEmpty() ? null : trimmed;
-        }
-        userDao.updateAddress(userId, normalized);
-    }
-
-    @Override
-    @Transactional
-    public void updateAvailability(final Long userId, final LocalTime availabilityTime) {
-        userDao.updateAvailability(userId, availabilityTime);
-    }
-
-    @Override
-    @Transactional
-    public Long updateProfilePicture(final Long userId, final byte[] imageBytes) {
-        if (imageBytes == null || imageBytes.length == 0) {
-            throw new InvalidUserException("profile picture is required");
-        }
-        final Image image = imageDao.createImage(imageBytes);
-        userDao.updateProfilePicture(userId, image.getId());
-        return image.getId();
-    }
-
     private String requireTrimmedNotBlank(final String raw, final String field) {
         if (raw == null) {
             throw new InvalidUserException(field + " is required");

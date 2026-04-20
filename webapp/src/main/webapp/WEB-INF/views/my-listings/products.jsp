@@ -21,7 +21,7 @@
         <div class="mb-4">
             <paw:h1 cssClass="publish-hero__title mb-2">Mis publicaciones</paw:h1>
 
-            <c:set var="productCount" value="${fn:length(products)}" />
+            <c:set var="productCount" value="${fn:length(publications)}" />
             <c:choose>
                 <c:when test="${productCount == 1}">
                     <paw:p text="1 producto" />
@@ -33,7 +33,7 @@
         </div>
 
         <c:choose>
-            <c:when test="${empty products}">
+            <c:when test="${empty publications}">
                 <c:url var="publishUrl" value="/publish" />
                 <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
                     <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
@@ -46,8 +46,9 @@
             </c:when>
             <c:otherwise>
                 <div class="row g-4">
-                    <c:forEach var="product" items="${products}">
-                        <c:set var="price" value="${pricesByProductId[product.id]}" />
+                    <c:forEach var="publication" items="${publications}">
+                        <c:set var="product" value="${publication.product}" />
+                        <c:set var="price" value="${publication.currentPrice}" />
                         <c:url var="editUrl" value="/products/${product.id}/edit" />
 
                         <div class="col-12 col-md-6 col-xl-3">

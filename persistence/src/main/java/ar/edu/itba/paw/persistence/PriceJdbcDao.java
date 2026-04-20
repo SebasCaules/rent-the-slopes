@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -59,6 +60,13 @@ public class PriceJdbcDao implements PriceDao {
     public Optional<Price> findById(final Long id) {
         return jdbcTemplate.query("SELECT * FROM prices WHERE id = ?", PRICE_ROW_MAPPER, id)
                 .stream().findAny();
+    }
+
+    @Override
+    public List<Price> findAllByProductId(final Long productId) {
+        return jdbcTemplate.query(
+                "SELECT * FROM prices WHERE product_id = ? ORDER BY price_from ASC",
+                PRICE_ROW_MAPPER, productId);
     }
 
     @Override

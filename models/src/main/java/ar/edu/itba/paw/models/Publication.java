@@ -23,8 +23,7 @@ public class Publication {
         return images;
     }
 
-    //Depende como insertemos los precios en la lista
     public Price getCurrentPrice() {
-        return prices.get(0);
+        return prices.get(prices.size() - 1);
     }
 }

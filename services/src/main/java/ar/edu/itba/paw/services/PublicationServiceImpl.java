@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -39,6 +40,17 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
+    public List<Publication> getPublicationsByProvider(final Long userId) {
+        final List<Product> products = productService.findByProvider(userId);
+        final List<Publication> publications = new ArrayList<>();
+        for (final Product product : products) {
+            final List<Price> prices = priceService.getPriceHistory(product.getId());
+            publications.add(new Publication(product, prices, product.getImages()));
+        }
+        return publications;
+    }
+
+    @Override
     public Publication createPublication(
             final Long userId,
             final String title, final String description,
@@ -47,8 +59,8 @@ public class PublicationServiceImpl implements PublicationService {
             final List<byte[]> imageBytes,
             final BigDecimal price, final Currency currency) {
         final Product product = productService.createProduct(userId, title, description, location, condition, size, brand, gender, category, imageBytes);
-        priceService.createPrice(product.getId(), price, currency, LocalDate.now(), LocalDate.of(9999, 12, 31));
-        return getPublicationByProductId(product.getId());
+        final Price createdPrice = priceService.createPrice(product.getId(), price, currency, LocalDate.now(), LocalDate.of(9999, 12, 31));
+        return new Publication(product, List.of(createdPrice), product.getImages());
     }
 
     @Override

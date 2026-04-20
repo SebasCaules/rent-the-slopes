@@ -52,7 +52,7 @@ public class PriceServiceImpl implements PriceService {
     @Override
     public List<Price> getPriceHistory(final Long productId){
         validateProductId(productId);
-        return priceDao.findById(productId).stream().toList();
+        return priceDao.findAllByProductId(productId);
     }
     @Override
     public Optional<Price> getPriceAt(final Long productId, final LocalDate date){

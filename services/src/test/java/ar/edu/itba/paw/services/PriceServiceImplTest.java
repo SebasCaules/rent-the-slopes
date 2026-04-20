@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -323,7 +324,7 @@ public class PriceServiceImplTest {
         // 1. Arrange
         final Price price = new Price(1L, 1L, BigDecimal.valueOf(100), Currency.USD,
                 LocalDate.now().minusDays(5), LocalDate.now().plusDays(5));
-        Mockito.when(priceDao.findById(1L)).thenReturn(Optional.of(price));
+        Mockito.when(priceDao.findAllByProductId(1L)).thenReturn(List.of(price));
 
         // 2. Exercise
         final List<Price> result = priceService.getPriceHistory(1L);
@@ -363,7 +364,7 @@ public class PriceServiceImplTest {
     @Test
     public void testGetPriceHistoryWhenDoesNotExist() {
         // 1. Arrange
-        Mockito.when(priceDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+        Mockito.when(priceDao.findAllByProductId(1L)).thenReturn(Collections.emptyList());
 
         // 2. Exercise
         final List<Price> result = priceService.getPriceHistory(1L);

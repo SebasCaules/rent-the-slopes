@@ -16,6 +16,8 @@ public interface PublicationService {
 
     Publication getPublicationByProductId(long productId);
 
+    List<Publication> getPublicationsByProvider(Long userId);
+
     Publication createPublication(
             Long userId,
             String title, String description,

@@ -34,5 +34,12 @@ public class CatalogCriteria {
         this.pageSize   = pageSize;
     }
 
-    
+    public List<Location>  getLocations()  { return locations; }
+    public List<Category>  getCategories() { return categories; }
+    public List<Gender>    getGenders()    { return genders; }
+    public List<Condition> getConditions() { return conditions; }
+    public List<Size>      getSizes()      { return sizes; }
+    public String          getQuery()      { return query; }
+    public int             getPageNumber() { return pageNumber; }
+    public int             getPageSize()   { return pageSize; }
 }

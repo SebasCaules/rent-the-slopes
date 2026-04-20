@@ -85,7 +85,7 @@
                 Va envuelto en una tarjeta sutil para que se lea como la acción
                 principal de la página y separarlo de la información secundaria.
             --%>
-            <div class="bg-white rounded-3 shadow-sm p-3 mb-4">
+            <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
                 <paw:calendar
                     id="rentDateRange"
                     label="Fechas de alquiler"
@@ -156,28 +156,26 @@
             <c:choose>
                 <c:when test="${rentSent eq 'true'}">
                     <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                             style="width:72px;height:72px;border-radius:50%;background:#ecfeff;">
-                            <i class="bi bi-send-check-fill" style="font-size:2rem;color:#0891b2;"></i>
+                        <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
+                            <i class="bi bi-send-check-fill feedback-modal__icon-glyph"></i>
                         </div>
-                        <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">¡Solicitud enviada!</h5>
+                        <h5 class="feedback-modal__title mb-0">¡Solicitud enviada!</h5>
                     </div>
                     <div class="px-4 pt-3 pb-2 text-center">
-                        <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
+                        <p class="feedback-modal__body">
                             Tu solicitud fue enviada con éxito. El propietario recibirá una notificación y se pondrá en contacto a la brevedad.
                         </p>
                     </div>
                 </c:when>
                 <c:otherwise>
                     <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                             style="width:72px;height:72px;border-radius:50%;background:#fee2e2;">
-                            <i class="bi bi-x-circle-fill" style="font-size:2rem;color:#dc2626;"></i>
+                        <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
+                            <i class="bi bi-x-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
                         </div>
-                        <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">Algo salió mal</h5>
+                        <h5 class="feedback-modal__title mb-0">Algo salió mal</h5>
                     </div>
                     <div class="px-4 pt-3 pb-2 text-center">
-                        <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
+                        <p class="feedback-modal__body">
                             No pudimos enviar la notificación al propietario. Tu reserva fue registrada, pero revisá tu conexión e intentá de nuevo si no recibís respuesta.
                         </p>
                     </div>

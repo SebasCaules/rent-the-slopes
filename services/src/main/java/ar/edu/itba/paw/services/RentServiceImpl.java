@@ -1,33 +1,35 @@
 package ar.edu.itba.paw.services;
 
-import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.RentDao;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 @Service
 public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
+    private final BlockDao blockDao;
 
     @Autowired
-    public RentServiceImpl(final RentDao rentDao, final ProductService productService) {
+    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao) {
         this.rentDao = rentDao;
+        this.blockDao = blockDao;
     }
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.isRenter(authentication, #rentId.toString())")
-    public Rent createRent(final Long productId, final Long blockId, final Long renterId) {
-        return rentDao.createRent(productId, blockId, renterId);
+    @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
+    public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
+        final Block block = blockDao.createBlock(startDate, endDate, productId);
+        return rentDao.createRent(productId, block.getId(), renterId);
     }
 
     @Override

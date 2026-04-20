@@ -110,8 +110,7 @@ public class ProductController {
         final LocalDate startDate = rentForm.getStartDate();
         final LocalDate endDate = rentForm.getEndDate();
 
-        final Block block = blockService.createBlock(startDate, endDate, id);
-        final Rent rent = rentService.createRent(id, block.getId(), renter.getId());
+        final Rent rent = rentService.createRent(startDate, endDate, id, renter.getId());
 
         boolean emailOk = true;
         try {

@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.auth;
 
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -12,10 +14,26 @@ import java.util.Optional;
 public class RentAccessHandler {
 
     private final RentService rentService;
+    private final ProductService productService;
 
     @Autowired
-    public RentAccessHandler(final RentService rentService) {
+    public RentAccessHandler(final RentService rentService, final ProductService productService) {
         this.rentService = rentService;
+        this.productService = productService;
+    }
+
+    /** Returns true if the authenticated user is the renter AND is not the owner of the product. */
+    public boolean canCreateRent(final Authentication auth, final String productIdStr, final String renterIdStr) {
+        final Long userId = resolveUserId(auth);
+        if (userId == null) return false;
+        if (renterIdStr == null || !renterIdStr.equals(userId.toString())) return false;
+        try {
+            final Optional<Product> productOpt = productService.findById(Long.parseLong(productIdStr));
+            if (productOpt.isEmpty()) return false;
+            return !productOpt.get().getProviderId().equals(userId);
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** Returns true if the authenticated user is a participant (renter OR provider) of the rent. */

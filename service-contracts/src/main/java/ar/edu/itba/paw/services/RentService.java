@@ -2,10 +2,11 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 public interface RentService {
-    Rent createRent(final Long productId, final Long blockId, final Long renterId);
+    Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId);
     /** Returns the rent by ID; empty if not found. Access control is handled by the security layer. */
     Optional<Rent> findById(final Long id);
 

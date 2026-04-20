@@ -1,8 +1,9 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,7 +26,7 @@ public class RentServiceImplTest {
     private RentDao rentDao;
 
     @Mock
-    private ProductDao productDao;
+    private BlockDao blockDao;
 
     @Test
     public void testFindByIdWhenRentExists() {
@@ -55,11 +57,15 @@ public class RentServiceImplTest {
     @Test
     public void testCreateRent() {
         // 1. Arrange
+        final LocalDate startDate = LocalDate.of(2026, 5, 1);
+        final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Block block = new Block(2L, startDate, endDate, 1L);
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
+        Mockito.when(blockDao.createBlock(startDate, endDate, 1L)).thenReturn(block);
         Mockito.when(rentDao.createRent(1L, 2L, 3L)).thenReturn(rent);
 
         // 2. Exercise
-        final Rent result = rentService.createRent(1L, 2L, 3L);
+        final Rent result = rentService.createRent(startDate, endDate, 1L, 3L);
 
         // 3. Assert
         Assertions.assertNotNull(result);

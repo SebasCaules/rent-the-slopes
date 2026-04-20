@@ -18,12 +18,10 @@ public class PriceServiceImpl implements PriceService {
     private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(0.01);
 
     private final PriceDao priceDao;
-    private final ProductDao productDao;
 
     @Autowired
-    public PriceServiceImpl(final PriceDao priceDao, final ProductDao productDao) {
+    public PriceServiceImpl(final PriceDao priceDao) {
         this.priceDao = priceDao;
-        this.productDao = productDao;
     }
 
     @Override

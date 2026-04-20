@@ -119,9 +119,7 @@
             </ul>
             <ul class="navbar-nav ms-2 mb-2 mb-lg-0 align-items-center">
                 <c:choose>
-                    <c:when test="${not empty pageContext.request.userPrincipal}">
-                        <c:set var="authPrincipal" value="${pageContext.request.userPrincipal.principal}" />
-                        <c:set var="authUser" value="${authPrincipal.user}" />
+                    <c:when test="${not empty loggedUser}">
                         <c:url var="profileUrl" value="/profile"/>
                         <c:url var="myListingsUrl" value="/my-listings"/>
                         <c:url var="myRentalsUrl" value="/my-rentals"/>
@@ -142,17 +140,25 @@
                                data-bs-toggle="dropdown"
                                aria-expanded="false">
                                 <span class="navbar-profile__avatar">
-                                    <i class="bi bi-person-fill"></i>
+                                    <c:choose>
+                                        <c:when test="${not empty loggedUser.profilePictureId}">
+                                            <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePictureId}" />
+                                            <img src="${navbarAvatarUrl}" alt="" class="navbar-profile__avatar-img" />
+                                        </c:when>
+                                        <c:otherwise>
+                                            <i class="bi bi-person-fill"></i>
+                                        </c:otherwise>
+                                    </c:choose>
                                 </span>
-                                <span class="navbar-profile__name"><c:out value="${authUser.name}" /></span>
+                                <span class="navbar-profile__name"><c:out value="${loggedUser.name}" /></span>
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end navbar-profile-menu" aria-labelledby="navbarProfileDropdown">
                                 <li class="navbar-profile-menu__header">
                                     <span class="navbar-profile-menu__fullname">
-                                        <c:out value="${authUser.name}" />&nbsp;<c:out value="${authUser.surname}" />
+                                        <c:out value="${loggedUser.name}" />&nbsp;<c:out value="${loggedUser.surname}" />
                                     </span>
                                     <span class="navbar-profile-menu__email">
-                                        <c:out value="${authUser.email}" />
+                                        <c:out value="${loggedUser.email}" />
                                     </span>
                                 </li>
                                 <li><hr class="dropdown-divider" /></li>

@@ -18,6 +18,7 @@
 <%@ attribute name="inputCssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="step" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="min" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="autocomplete" required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <c:set var="fieldType" value="${not empty type ? type : 'text'}" />
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
@@ -51,6 +52,28 @@
                             rows="${rows != null ? rows : 5}"
                             placeholder="${safePlaceholder}"
                             disabled="${disabled eq true}" />
+                    </c:when>
+                    <c:when test="${fieldType eq 'password'}">
+                        <spring:message code="form.password.show" var="pwShowLabel" />
+                        <spring:message code="form.password.hide" var="pwHideLabel" />
+                        <div class="publish-field__password" data-password-toggle>
+                            <form:password
+                                path="${path}"
+                                id="${safeId}"
+                                cssClass="${controlClass} publish-field__control--password"
+                                cssErrorClass="${errorControlClass} publish-field__control--password"
+                                placeholder="${safePlaceholder}"
+                                disabled="${disabled eq true}" />
+                            <button type="button"
+                                    class="publish-field__password-toggle"
+                                    aria-label="${pwShowLabel}"
+                                    aria-pressed="false"
+                                    tabindex="-1"
+                                    data-label-show="${pwShowLabel}"
+                                    data-label-hide="${pwHideLabel}">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </c:when>
                     <c:otherwise>
                         <form:input
@@ -86,6 +109,25 @@
                         rows="${rows != null ? rows : 5}"
                         placeholder="${safePlaceholder}"
                         disabled="${disabled eq true}" />
+                </c:when>
+                <c:when test="${fieldType eq 'password'}">
+                    <spring:message code="form.password.show" var="pwShowLabel" />
+                    <div class="publish-field__password" data-password-toggle>
+                        <form:password
+                            path="${path}"
+                            id="${safeId}"
+                            cssClass="${controlClass} publish-field__control--password"
+                            cssErrorClass="${errorControlClass} publish-field__control--password"
+                            placeholder="${safePlaceholder}"
+                            disabled="${disabled eq true}" />
+                        <button type="button"
+                                class="publish-field__password-toggle"
+                                aria-label="${pwShowLabel}"
+                                aria-pressed="false"
+                                tabindex="-1">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </c:when>
                 <c:otherwise>
                     <form:input

@@ -16,7 +16,7 @@
 
 <paw:navbar></paw:navbar>
 <section class="container mt-4">
-    <h2><c:out value="${pageTitle}" /></h2>
+    <paw:h1 cssClass="mb-2"><c:out value="${pageTitle}"/></paw:h1>
     <div class="row mt-3">
         <c:forEach var="rentInfo" items="${rents}">
             <div class="col-12 col-md-6 col-xl-3 mb-4">

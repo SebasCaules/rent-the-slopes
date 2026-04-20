@@ -53,6 +53,15 @@
         </p>
 
         <div class="product-card__footer">
+            <span class="product-card__location">
+                <span class="product-card__location-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+                        <path d="M12 21C15.9 16.2 18 13.2 18 10.5C18 7.46243 15.5376 5 12.5 5C9.46243 5 7 7.46243 7 10.5C7 13.2 9.1 16.2 13 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
+                    </svg>
+                </span>
+                <c:out value="${rentData.location.displayName}" />
+            </span>
             <%-- Precio Total --%>
             <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="$" cssClass="product-card__price" />
         </div>

@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -95,11 +96,13 @@ public class DashboardController {
     }
 
     private BigDecimal calculateTotalPrice(final long productId, final LocalDate startDate, final LocalDate endDate) {
-        final Price priceAtRentTime = priceService.getPriceAt(productId, startDate)
-                .orElseThrow(() -> new IllegalStateException("Price not found for product " + productId + " at date " + startDate));
+        final Optional<Price> priceOpt = priceService.getPriceAt(productId, startDate);
+        if (!priceOpt.isPresent()) {
+            return null;
+        }
 
         final long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
 
-        return priceAtRentTime.getAmount().multiply(new BigDecimal(totalDays));
+        return priceOpt.get().getAmount().multiply(new BigDecimal(totalDays));
     }
 }

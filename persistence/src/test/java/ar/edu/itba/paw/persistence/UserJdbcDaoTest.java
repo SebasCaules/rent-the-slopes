@@ -14,6 +14,8 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.sql.Time;
+import java.time.LocalTime;
 import java.util.Optional;
 
 @Rollback
@@ -110,5 +112,115 @@ public class UserJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testUpdateName() {
+        // 1. Arrange
+        final User user = userDao.createUser("Old", "Surname", "person@test.com", "pw", null);
+
+        // 2. Exercise
+        userDao.updateName(user.getId(), "NewName");
+
+        // 3. Assert
+        final String name = jdbcTemplate.queryForObject(
+                "SELECT name FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertEquals("NewName", name);
+    }
+
+    @Test
+    public void testUpdateSurname() {
+        // 1. Arrange
+        final User user = userDao.createUser("Name", "Old", "person@test.com", "pw", null);
+
+        // 2. Exercise
+        userDao.updateSurname(user.getId(), "NewSurname");
+
+        // 3. Assert
+        final String surname = jdbcTemplate.queryForObject(
+                "SELECT surname FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertEquals("NewSurname", surname);
+    }
+
+    @Test
+    public void testUpdateAddress() {
+        // 1. Arrange
+        final User user = userDao.createUser("Name", "Surname", "person@test.com", "pw", null);
+
+        // 2. Exercise
+        userDao.updateAddress(user.getId(), "Av. Siempre Viva 742");
+
+        // 3. Assert
+        final String address = jdbcTemplate.queryForObject(
+                "SELECT address FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertEquals("Av. Siempre Viva 742", address);
+
+        final Optional<User> reloaded = userDao.findById(user.getId());
+        Assertions.assertTrue(reloaded.isPresent());
+        Assertions.assertEquals("Av. Siempre Viva 742", reloaded.get().getAddress());
+    }
+
+    @Test
+    public void testUpdateAddressAcceptsNull() {
+        // 1. Arrange
+        final User user = userDao.createUser("Name", "Surname", "person@test.com", "pw", null);
+        userDao.updateAddress(user.getId(), "Some address");
+
+        // 2. Exercise
+        userDao.updateAddress(user.getId(), null);
+
+        // 3. Assert
+        final String address = jdbcTemplate.queryForObject(
+                "SELECT address FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertNull(address);
+    }
+
+    @Test
+    public void testUpdateAvailability() {
+        // 1. Arrange
+        final User user = userDao.createUser("Name", "Surname", "person@test.com", "pw", null);
+        final LocalTime time = LocalTime.of(14, 30);
+
+        // 2. Exercise
+        userDao.updateAvailability(user.getId(), time);
+
+        // 3. Assert
+        final Time stored = jdbcTemplate.queryForObject(
+                "SELECT availability_time FROM users WHERE id = ?", Time.class, user.getId());
+        Assertions.assertNotNull(stored);
+        Assertions.assertEquals(time, stored.toLocalTime());
+
+        final Optional<User> reloaded = userDao.findById(user.getId());
+        Assertions.assertTrue(reloaded.isPresent());
+        Assertions.assertEquals(time, reloaded.get().getAvailabilityTime());
+    }
+
+    @Test
+    public void testUpdateAvailabilityAcceptsNull() {
+        // 1. Arrange
+        final User user = userDao.createUser("Name", "Surname", "person@test.com", "pw", null);
+        userDao.updateAvailability(user.getId(), LocalTime.of(9, 0));
+
+        // 2. Exercise
+        userDao.updateAvailability(user.getId(), null);
+
+        // 3. Assert
+        final Time stored = jdbcTemplate.queryForObject(
+                "SELECT availability_time FROM users WHERE id = ?", Time.class, user.getId());
+        Assertions.assertNull(stored);
+    }
+
+    @Test
+    public void testUpdateProfilePicture() {
+        // 1. Arrange
+        final User user = userDao.createUser("Name", "Surname", "person@test.com", "pw", null);
+
+        // 2. Exercise
+        userDao.updateProfilePicture(user.getId(), 99L);
+
+        // 3. Assert
+        final Long pictureId = jdbcTemplate.queryForObject(
+                "SELECT profile_picture_id FROM users WHERE id = ?", Long.class, user.getId());
+        Assertions.assertEquals(99L, pictureId);
     }
 }

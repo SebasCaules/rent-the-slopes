@@ -1,12 +1,15 @@
 package ar.edu.itba.paw.services;
 
+import java.time.LocalTime;
 import java.util.Optional;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ar.edu.itba.paw.persistence.ImageDao;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -14,11 +17,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 public class UserServiceImpl implements UserService {
 
     private final UserDao userDao;
+    private final ImageDao imageDao;
     private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserServiceImpl(final UserDao userDao, final PasswordEncoder passwordEncoder) {
+    public UserServiceImpl(final UserDao userDao, final ImageDao imageDao, final PasswordEncoder passwordEncoder) {
         this.userDao = userDao;
+        this.imageDao = imageDao;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -61,6 +66,65 @@ public class UserServiceImpl implements UserService {
         final String normalizedSurname = requireTrimmedNotBlank(surname, "surname");
         final String hashedPassword = passwordEncoder.encode(rawPassword);
         userDao.updateProfile(userId, normalizedName, normalizedSurname, hashedPassword);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean verifyPassword(final String email, final String rawPassword) {
+        if (email == null || rawPassword == null) {
+            return false;
+        }
+        return userDao.findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
+                .map(u -> u.getPassword() != null && passwordEncoder.matches(rawPassword, u.getPassword()))
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(final Long userId, final String newRawPassword) {
+        userDao.updatePassword(userId, passwordEncoder.encode(newRawPassword));
+    }
+
+    @Override
+    @Transactional
+    public void updateName(final Long userId, final String name) {
+        userDao.updateName(userId, requireTrimmedNotBlank(name, "name"));
+    }
+
+    @Override
+    @Transactional
+    public void updateSurname(final Long userId, final String surname) {
+        userDao.updateSurname(userId, requireTrimmedNotBlank(surname, "surname"));
+    }
+
+    @Override
+    @Transactional
+    public void updateAddress(final Long userId, final String address) {
+        final String normalized;
+        if (address == null) {
+            normalized = null;
+        } else {
+            final String trimmed = address.trim();
+            normalized = trimmed.isEmpty() ? null : trimmed;
+        }
+        userDao.updateAddress(userId, normalized);
+    }
+
+    @Override
+    @Transactional
+    public void updateAvailability(final Long userId, final LocalTime availabilityTime) {
+        userDao.updateAvailability(userId, availabilityTime);
+    }
+
+    @Override
+    @Transactional
+    public Long updateProfilePicture(final Long userId, final byte[] imageBytes) {
+        if (imageBytes == null || imageBytes.length == 0) {
+            throw new InvalidUserException("profile picture is required");
+        }
+        final Image image = imageDao.createImage(imageBytes);
+        userDao.updateProfilePicture(userId, image.getId());
+        return image.getId();
     }
 
     private String requireTrimmedNotBlank(final String raw, final String field) {

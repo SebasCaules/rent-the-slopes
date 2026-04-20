@@ -12,3 +12,32 @@
 <link rel="stylesheet" href="${colorsCssUrl}" />
 <link rel="stylesheet" href="${componentsCssUrl}" />
 <link rel="icon" href="${faviconUrl}">
+<script defer>
+    (function () {
+        function toggle(btn) {
+            var wrap = btn.closest('[data-password-toggle]');
+            if (!wrap) return;
+            var input = wrap.querySelector('input');
+            var icon = btn.querySelector('i');
+            if (!input) return;
+            var isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', String(isPassword));
+            var showLabel = btn.getAttribute('data-label-show');
+            var hideLabel = btn.getAttribute('data-label-hide');
+            if (showLabel && hideLabel) {
+                btn.setAttribute('aria-label', isPassword ? hideLabel : showLabel);
+            }
+            if (icon) {
+                icon.classList.toggle('bi-eye', !isPassword);
+                icon.classList.toggle('bi-eye-slash', isPassword);
+            }
+        }
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.publish-field__password-toggle');
+            if (!btn) return;
+            e.preventDefault();
+            toggle(btn);
+        });
+    }());
+</script>

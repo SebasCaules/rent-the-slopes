@@ -7,10 +7,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -83,7 +86,15 @@ public class WebAuthConfig {
                 .logoutSuccessUrl("/login")
             )
             .exceptionHandling(ex -> ex
-                .accessDeniedPage("/error/403"))
+                .accessDeniedPage("/error/403")
+                .authenticationEntryPoint((request, response, authException) -> {
+                    final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                    if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+                        response.sendRedirect(request.getContextPath() + "/error/403");
+                    } else {
+                        response.sendRedirect(request.getContextPath() + "/login");
+                    }
+                }))
             .csrf(csrf -> csrf.disable())
             .build();
     }

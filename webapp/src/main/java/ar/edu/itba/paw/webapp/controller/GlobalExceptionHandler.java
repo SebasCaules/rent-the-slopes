@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidFilterException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -29,6 +30,12 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public ModelAndView handle403(final ForbiddenException ex) {
         return new ModelAndView("error/403");
+    }
+
+    @ExceptionHandler(InvalidFilterException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ModelAndView handle400(final InvalidFilterException ex) {
+        return new ModelAndView("error/400");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

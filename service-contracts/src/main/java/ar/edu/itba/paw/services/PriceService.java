@@ -13,8 +13,6 @@ public interface PriceService {
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate from, final LocalDate to);
     // obtener el precio actual de un producto (where from <= hoy <= to)
     public Optional<Price> getCurrentPrice(final Long productId);
-    // obtener el precio actual de un producto o lanzar excepción si no existe
-    public Price getCurrentPriceOrThrow(final Long productId);
     // obtener el historial de precios de un producto
     public List<Price> getPriceHistory(final Long productId);
     // obtener el precio en una fecha específica

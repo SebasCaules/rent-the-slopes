@@ -25,6 +25,12 @@
     <c:when test="${variant eq 'danger-soft'}">
         <c:set var="buttonVariantClass" value="btn-danger-soft-custom" />
     </c:when>
+    <c:when test="${variant eq 'success'}">
+        <c:set var="buttonVariantClass" value="btn-success-custom" />
+    </c:when>
+    <c:when test="${variant eq 'success-soft'}">
+        <c:set var="buttonVariantClass" value="btn-success-soft-custom" />
+    </c:when>
 </c:choose>
 
 <c:set var="buttonSizeClass" value="btn-md-custom" />

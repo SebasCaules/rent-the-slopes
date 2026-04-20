@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
@@ -15,21 +16,44 @@
 <fmt:formatDate value="${parsedFrom}" pattern="dd/MM/yy" var="formattedFrom"/>
 <fmt:formatDate value="${parsedTo}" pattern="dd/MM/yy" var="formattedTo"/>
 
+<c:set var="rentImages" value="${rentData.productImages}" />
+<c:set var="hasMultiple" value="${not empty rentImages and fn:length(rentImages) gt 1}" />
+
 <div class="product-card">
     <%-- Imagen del Producto --%>
-    <a href="<c:url value='/products/${rentData.productId}'/>" class="product-card__image-wrapper" style="display: block; position: relative;">
+    <a href="<c:url value='/products/${rentData.productId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
 
         <%-- Badge del estado sobre la imagen (arriba a la izquierda) --%>
         <paw:rent-status-badge status="${rentData.rentStatus}" />
 
         <c:choose>
-            <c:when test="${not empty rentData.productImageId}">
-                <img src="${pageContext.request.contextPath}/images/${rentData.productImageId}" alt="${rentData.productTitle}" class="product-card__image product-card__image--active">
+            <c:when test="${not empty rentImages}">
+                <c:forEach var="img" items="${rentImages}" varStatus="loop">
+                    <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
+                         src="${pageContext.request.contextPath}/images/${img.id}"
+                         alt="${fn:escapeXml(rentData.productTitle)}" />
+                </c:forEach>
             </c:when>
             <c:otherwise>
-                <img src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg" alt="${rentData.productTitle}" class="product-card__image product-card__image--active">
+                <img src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg"
+                     alt="${fn:escapeXml(rentData.productTitle)}" class="product-card__image product-card__image--active">
             </c:otherwise>
         </c:choose>
+
+        <c:if test="${hasMultiple}">
+            <button class="product-card__arrow product-card__arrow--prev"
+                    type="button"
+                    onclick="pcNav(event,'rent-${rentData.rentId}',-1)"
+                    aria-label="Foto anterior">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <button class="product-card__arrow product-card__arrow--next"
+                    type="button"
+                    onclick="pcNav(event,'rent-${rentData.rentId}',1)"
+                    aria-label="Foto siguiente">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </c:if>
     </a>
 
     <div class="product-card__body">
@@ -90,3 +114,23 @@
         </c:choose>
     </div>
 </div>
+
+<script>
+(function () {
+    if (window.__pcNavInit) return;
+    window.__pcNavInit = true;
+    window.pcNav = function (e, cardId, dir) {
+        e.preventDefault();
+        e.stopPropagation();
+        var wrapper = document.querySelector('[data-pc-id="' + cardId + '"]');
+        if (!wrapper) return;
+        var imgs = wrapper.querySelectorAll('.product-card__image');
+        if (imgs.length < 2) return;
+        var active = wrapper.querySelector('.product-card__image--active');
+        var idx = Array.prototype.indexOf.call(imgs, active);
+        var next = (idx + dir + imgs.length) % imgs.length;
+        active.classList.remove('product-card__image--active');
+        imgs[next].classList.add('product-card__image--active');
+    };
+}());
+</script>

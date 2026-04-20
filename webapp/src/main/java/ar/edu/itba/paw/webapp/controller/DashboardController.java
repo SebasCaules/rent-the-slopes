@@ -87,6 +87,7 @@ public class DashboardController {
                     product.getId(),
                     product.getTitle(),
                     product.getImages().isEmpty() ? null : product.getImages().get(0).getId(),
+                    product.getLocation(),
                     otherUser.getName() + " " + otherUser.getSurname(),
                     startDate,
                     endDate,

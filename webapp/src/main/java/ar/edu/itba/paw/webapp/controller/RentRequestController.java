@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -123,7 +122,8 @@ public class RentRequestController {
             @ModelAttribute("loggedUser") final User loggedUser) {
 
         final Long userId = authUser.getUser().getId();
-        final Rent rent = rentService.findById(rentId, userId);
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
         final boolean isProvider = rent.getProduct() != null
                 && rent.getProduct().getProviderId().equals(userId);
 
@@ -167,14 +167,14 @@ public class RentRequestController {
             @RequestParam final boolean accepted,
             @AuthenticationPrincipal final AuthUser authUser) {
 
-        final Long userId = authUser.getUser().getId();
         if (accepted) {
-            rentService.approveRent(rentId, userId);
+            rentService.approveRent(rentId);
         } else {
-            rentService.rejectRent(rentId, userId);
+            rentService.rejectRent(rentId);
         }
 
-        final Rent rent = rentService.findById(rentId, userId);
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
         final Optional<User> renterOpt = userService.findById(rent.getRenterId());
         final Optional<Block> blockOpt = blockService.findById(rent.getBlockId());
 

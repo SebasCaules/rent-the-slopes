@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.services.ForbiddenException;
 import ar.edu.itba.paw.services.InvalidRentStateException;
+import org.springframework.security.access.AccessDeniedException;
 import ar.edu.itba.paw.services.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 
@@ -34,12 +34,6 @@ public class GlobalExceptionHandler {
         return new ModelAndView("error/404");
     }
 
-    @ExceptionHandler(ForbiddenException.class)
-    @ResponseStatus(HttpStatus.FORBIDDEN)
-    public ModelAndView handle403(final ForbiddenException ex) {
-        return new ModelAndView("error/403");
-    }
-
     @ExceptionHandler(InvalidRentStateException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleInvalidRentState(final InvalidRentStateException ex) {
@@ -60,7 +54,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ModelAndView handle500(final Exception ex) {
+    public ModelAndView handle500(final Exception ex) throws Exception {
+        if (ex instanceof AccessDeniedException) throw ex;
         LOGGER.log(Level.SEVERE, "Unhandled exception", ex);
         return new ModelAndView("error/500");
     }

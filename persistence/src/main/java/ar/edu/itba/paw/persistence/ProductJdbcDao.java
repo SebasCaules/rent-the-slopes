@@ -8,7 +8,6 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.persistence.ProductDao;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,14 +24,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Locale;
 
 @Repository
 public class ProductJdbcDao implements ProductDao {
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
-    private final ImageJdbcDao imageDao;
 
     private static final RowMapper<Product> PRODUCT_ROW_MAPPER = (ResultSet rs, int rowNum) ->
             new Product(
@@ -51,18 +48,17 @@ public class ProductJdbcDao implements ProductDao {
             );
 
     @Autowired
-    public ProductJdbcDao(final DataSource dataSource, final ImageJdbcDao imageDao) {
+    public ProductJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.jdbcInsert = new SimpleJdbcInsert(dataSource)
                 .withTableName("products")
                 .usingGeneratedKeyColumns("id");
-        this.imageDao = imageDao;
     }
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
                                  final Location location, final Condition condition, final Size size,
-                                 final String brand, final Gender gender, final Category category, final List<byte[]> images) {
+                                 final String brand, final Gender gender, final Category category, final List<Image> images) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("provider_id", providerId);
@@ -80,15 +76,12 @@ public class ProductJdbcDao implements ProductDao {
 
         final List<Image> imageList = new ArrayList<>();
         if (images != null) {
-                int position = 1;
-                for(byte[] imageData : images) {
-                        final Image image = imageDao.createImage(imageData);
-                        jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)", id, image.getId(), position);
-                        imageList.add(new Image(image.getId(), image.getBytes(), position));
-                        position++;
-                }
-                       
-                
+            int position = 1;
+            for (final Image image : images) {
+                jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)", id, image.getId(), position);
+                imageList.add(new Image(image.getId(), image.getBytes(), position));
+                position++;
+            }
         }
 
         return new Product(id.longValue(), providerId, title, description, location, condition, size, brand, gender, category, ProductStatus.ACTIVE, imageList);
@@ -244,14 +237,13 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     @Override
-    public void addImages(final Long productId, final List<byte[]> images) {
+    public void addImages(final Long productId, final List<Image> images) {
         if (images == null || images.isEmpty()) return;
         final Integer maxPos = jdbcTemplate.queryForObject(
                 "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = ?",
                 Integer.class, productId);
         int position = (maxPos != null ? maxPos : 0) + 1;
-        for (final byte[] imageData : images) {
-            final Image image = imageDao.createImage(imageData);
+        for (final Image image : images) {
             jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)",
                     productId, image.getId(), position);
             position++;

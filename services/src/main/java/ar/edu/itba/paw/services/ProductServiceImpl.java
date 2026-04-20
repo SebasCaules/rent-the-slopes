@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.CategoryGroup;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ar.edu.itba.paw.models.exception.InvalidProductException;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,10 +25,12 @@ public class ProductServiceImpl implements ProductService {
     private static final int BRAND_MAX_LENGTH = 80;
 
     private final ProductDao productDao;
+    private final ImageService imageService;
 
     @Autowired
-    public ProductServiceImpl(final ProductDao productDao) {
+    public ProductServiceImpl(final ProductDao productDao, final ImageService imageService) {
         this.productDao = productDao;
+        this.imageService = imageService;
     }
 
     @Override
@@ -34,7 +38,13 @@ public class ProductServiceImpl implements ProductService {
         validateId(providerId, "providerId");
         validateProductFields(title, description, location, condition, brand, gender, category);
         validateSizeForCategory(size, category);
-        return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, imagesList);
+        final List<Image> images = new ArrayList<>();
+        if (imagesList != null) {
+            for (final byte[] bytes : imagesList) {
+                images.add(imageService.createImage(bytes));
+            }
+        }
+        return productDao.createProduct(providerId, title, description, location, condition, size, brand, gender, category, images);
     }
 
     @Override
@@ -66,7 +76,13 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public void addImages(final Long productId, final List<byte[]> images) {
+    public void addImages(final Long productId, final List<byte[]> imagesList) {
+        final List<Image> images = new ArrayList<>();
+        if (imagesList != null) {
+            for (final byte[] bytes : imagesList) {
+                images.add(imageService.createImage(bytes));
+            }
+        }
         productDao.addImages(productId, images);
     }
 

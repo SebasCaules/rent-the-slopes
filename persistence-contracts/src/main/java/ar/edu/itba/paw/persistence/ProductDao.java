@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -15,7 +16,7 @@ public interface ProductDao {
 
     Product createProduct(final Long providerId, final String title, final String description,
                           final Location location, final Condition condition, final Size size,
-                          final String brand, final Gender gender, final Category category, final List<byte[]> images);
+                          final String brand, final Gender gender, final Category category, final List<Image> images);
 
     Optional<Product> findById(final Long id);
 
@@ -27,7 +28,7 @@ public interface ProductDao {
 
     List<Product> findByProvider(final Long providerId);
 
-    void addImages(final Long productId, final List<byte[]> images);
+    void addImages(final Long productId, final List<Image> images);
 
     void updateStatus(final Long productId, final ProductStatus status);
 }

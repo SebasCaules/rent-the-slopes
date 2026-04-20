@@ -29,19 +29,17 @@
                     data-bs-dismiss="modal" aria-label="Cerrar"></button>
 
             <div class="px-4 pt-4 pb-0 text-center">
-                <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                     id="${safeId}-icon-bg"
-                     style="width:72px;height:72px;border-radius:50%;">
-                    <i id="${safeId}-icon" style="font-size:2rem;"></i>
+                <div class="feedback-modal__icon mb-3"
+                     id="${safeId}-icon-bg">
+                    <i id="${safeId}-icon" class="feedback-modal__icon-glyph"></i>
                 </div>
-                <h5 class="fw-bold mb-0" id="${labelId}"
-                    style="font-size:1.2rem;color:#0b132b;">
+                <h5 class="fw-bold mb-0 feedback-modal__title" id="${labelId}">
                     ${fn:escapeXml(title)}
                 </h5>
             </div>
 
             <div class="px-4 pt-3 pb-2 text-center">
-                <p id="${bodyId}" style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;"></p>
+                <p id="${bodyId}" class="feedback-modal__body"></p>
             </div>
 
             <div class="d-flex justify-content-center gap-2 px-4 pb-4 pt-2">

@@ -1,9 +1,153 @@
-/* CSS HEX */
-:root { /* root para que esas variables sean globales para toda la página */
---alice-blue: #ebf2faff;
---rich-cerulean: #427aa1ff;
---deep-crimson: #931f1dff;
---faded-copper: #937b63ff;
---prussian-blue: #0b132bff;
+/* === BRAND PALETTE === */
+:root {
+  --alice-blue:    #ebf2fa;
+  --rich-cerulean: #427aa1;
+  --deep-crimson:  #931f1d;
+  --faded-copper:  #937b63;
+  --prussian-blue: #0b132b;
+
+  /* Neutral scale */
+  --slate-50:  #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-900: #0f172a;
+
+  /* Cyan scale */
+  --cyan-50:  #ecfeff;
+  --cyan-400: #22d3ee;
+  --cyan-600: #0891b2;
+
+  /* Button system */
+  --btn-cyan-50:  #ecfeff;
+  --btn-cyan-100: #cffafe;
+  --btn-cyan-200: #a5f3fc;
+  --btn-cyan-300: #67e8f9;
+  --btn-cyan-400: #22d3ee;
+  --btn-cyan-500: #06b6d4;
+  --btn-cyan-600: #0891b2;
+  --btn-cyan-900: #164e63;
+  --btn-blue-600: #2563eb;
+  --btn-blue-700: #1d4ed8;
+
+  /* Semantic — surface & text */
+  --color-bg:             #f8fafc;
+  --color-surface:        #ffffff;
+  --color-surface-elev:   #ffffff;
+  --color-surface-muted:  #f1f5f9;
+  --color-border:         #e2e8f0;
+  --color-text:           #0b132b;
+  --color-text-muted:     #475569;
+  --color-text-subtle:    #64748b;
+  --color-text-on-accent: #ffffff;
+
+  /* Semantic — accent */
+  --color-accent:         #427aa1;
+  --color-accent-hover:   #0891b2;
+  --color-accent-soft:    #ecfeff;
+  --color-accent-border:  #a5f3fc;
+
+  /* Semantic — status */
+  --color-danger:         #dc2626;
+  --color-danger-hover:   #b91c1c;
+  --color-danger-soft:    #fee2e2;
+  --color-danger-border:  #fca5a5;
+  --color-danger-text:    #b91c1c;
+  --color-success:        #116149;
+  --color-success-soft:   #ecfdf5;
+  --color-success-text:   #065f46;
+  --color-warning:        #7a5a12;
+
+  /* Overlays & glass */
+  --color-overlay:        rgba(0, 0, 0, 0.4);
+  --color-overlay-strong: rgba(0, 0, 0, 0.85);
+  --color-glass:          rgba(255, 255, 255, 0.72);
+  --color-glass-opaque:   rgba(255, 255, 255, 0.96);
+
+  /* Footer */
+  --color-footer-bg:      #0f172a;
+  --color-footer-text:    #e2e8f0;
+  --color-footer-title:   #ffffff;
+
+  /* Shadows */
+  --shadow-card:       0 8px 20px rgba(11, 19, 43, 0.08);
+  --shadow-card-hover: 0 14px 28px rgba(11, 19, 43, 0.12);
+  --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.15);
 }
 
+/* === DARK MODE — NORDIC NAVY === */
+:root[data-theme="dark"] {
+  /* Neutral scale */
+  --slate-50:  #10161f;
+  --slate-100: #1e2638;
+  --slate-200: #2d3a52;
+  --slate-300: #3a4a66;
+  --slate-400: #8fa1bd;
+  --slate-500: #8fa1bd;
+  --slate-600: #a8b8d1;
+  --slate-900: #e5ecf6;
+
+  /* Cyan scale */
+  --cyan-50:  #1e2a3d;
+  --cyan-400: #8bc9e8;
+  --cyan-600: #6aa9d6;
+
+  /* Button system */
+  --btn-cyan-50:  #1e2a3d;
+  --btn-cyan-100: #243447;
+  --btn-cyan-200: #3a5478;
+  --btn-cyan-300: #4a6a94;
+  --btn-cyan-400: #8bc9e8;
+  --btn-cyan-500: #6aa9d6;
+  --btn-cyan-600: #8bc9e8;
+  --btn-cyan-900: #c8dff0;
+  --btn-blue-600: #8bc9e8;
+  --btn-blue-700: #a8d4ee;
+
+  /* Semantic — surface & text */
+  --color-bg:             #10161f;
+  --color-surface:        #1a2130;
+  --color-surface-elev:   #232c3f;
+  --color-surface-muted:  #1e2638;
+  --color-border:         #2d3a52;
+  --color-text:           #e5ecf6;
+  --color-text-muted:     #a8b8d1;
+  --color-text-subtle:    #8fa1bd;
+  --color-text-on-accent: #ffffff;
+
+  /* Semantic — accent */
+  --color-accent:         #6aa9d6;
+  --color-accent-hover:   #8bc9e8;
+  --color-accent-soft:    #1e2a3d;
+  --color-accent-border:  #3a5478;
+
+  /* Semantic — status */
+  --color-danger:         #f87171;
+  --color-danger-hover:   #fca5a5;
+  --color-danger-soft:    #3a1d1d;
+  --color-danger-border:  #7f1d1d;
+  --color-danger-text:    #fca5a5;
+  --color-success:        #4ade80;
+  --color-success-soft:   #0f2a1f;
+  --color-success-text:   #86efac;
+  --color-warning:        #fbbf24;
+
+  /* Overlays & glass */
+  --color-overlay:        rgba(0, 0, 0, 0.65);
+  --color-overlay-strong: rgba(0, 0, 0, 0.92);
+  --color-glass:          rgba(26, 33, 48, 0.72);
+  --color-glass-opaque:   rgba(26, 33, 48, 0.96);
+
+  /* Footer */
+  --color-footer-bg:      #0a0f18;
+  --color-footer-text:    #a8b8d1;
+  --color-footer-title:   #e5ecf6;
+
+  /* Shadows */
+  --shadow-card:       0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 14px 28px rgba(0, 0, 0, 0.6);
+  --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.7);
+}

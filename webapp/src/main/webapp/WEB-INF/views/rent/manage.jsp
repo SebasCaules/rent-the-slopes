@@ -38,33 +38,31 @@
 
         <!-- RIGHT: Details card -->
         <div class="col-12 col-lg-7">
-            <div class="bg-white rounded-4 p-3 p-md-4 shadow-sm h-100">
+            <div class="surface-card rounded-4 p-3 p-md-4 shadow-sm h-100">
 
                 <%-- Acción principal: estado actual o botones para responder la solicitud --%>
                 <c:choose>
                     <c:when test="${rentStatus == 'APPROVED'}">
                         <div class="d-flex justify-content-center">
-                            <div class="d-flex align-items-center gap-3 rounded-3 p-3" style="background:#ecfeff;border:1px solid #a5f3fc;max-width:380px;">
-                                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
-                                     style="width:40px;height:40px;border-radius:50%;background:#cffafe;">
-                                    <i class="bi bi-check-circle-fill" style="color:#0891b2;font-size:1.2rem;"></i>
+                            <div class="status-card status-card--approved">
+                                <div class="status-card__icon">
+                                    <i class="bi bi-check-circle-fill"></i>
                                 </div>
                                 <div>
-                                    <p class="fw-semibold mb-1" style="color:#0e7490;font-size:.95rem;">
+                                    <p class="status-card__title">
                                         <spring:message code="manage.status.approved.title"/>
                                     </p>
-                                    <p class="mb-2" style="color:#475569;font-size:.8rem;">
+                                    <p class="status-card__body">
                                         <spring:message code="manage.status.approved.contact"/>
                                     </p>
-                                    <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2" style="background:#e0f2fe;border:1px solid #bae6fd;width:fit-content;max-width:100%;">
-                                        <a href="mailto:${fn:escapeXml(renterEmail)}" style="color:#0891b2;font-weight:600;font-size:.85rem;text-decoration:none;word-break:break-all;">
+                                    <div class="renter-email-chip">
+                                        <a href="mailto:${fn:escapeXml(renterEmail)}" class="renter-email-chip__link renter-email-chip__link--sm">
                                             <c:out value="${renterEmail}"/>
                                         </a>
-                                        <button type="button" class="btn-copy-email"
+                                        <button type="button" class="btn-copy-email renter-email-chip__copy"
                                                 data-email="<c:out value='${renterEmail}'/>"
-                                                style="border:none;background:none;padding:0;cursor:pointer;color:#64748b;flex-shrink:0;line-height:1;"
                                                 title="<spring:message code='manage.copy.email'/>">
-                                            <i class="bi bi-clipboard" style="font-size:.9rem;"></i>
+                                            <i class="bi bi-clipboard"></i>
                                         </button>
                                     </div>
                                 </div>
@@ -73,16 +71,15 @@
                     </c:when>
                     <c:when test="${rentStatus == 'REJECTED'}">
                         <div class="d-flex justify-content-center">
-                            <div class="d-flex align-items-center gap-3 rounded-3 p-3" style="background:#fee2e2;border:1px solid #fca5a5;max-width:380px;">
-                                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
-                                     style="width:40px;height:40px;border-radius:50%;background:#fecaca;">
-                                    <i class="bi bi-x-circle-fill" style="color:#b91c1c;font-size:1.2rem;"></i>
+                            <div class="status-card status-card--rejected">
+                                <div class="status-card__icon">
+                                    <i class="bi bi-x-circle-fill"></i>
                                 </div>
                                 <div>
-                                    <p class="fw-semibold mb-1" style="color:#b91c1c;font-size:.95rem;">
+                                    <p class="status-card__title">
                                         <spring:message code="manage.status.rejected.title"/>
                                     </p>
-                                    <p class="mb-0" style="color:#475569;font-size:.8rem;">
+                                    <p class="status-card__body mb-0">
                                         <spring:message code="manage.status.rejected.body"/>
                                     </p>
                                 </div>
@@ -90,7 +87,7 @@
                         </div>
                     </c:when>
                     <c:otherwise>
-                        <p class="text-center mb-3" style="font-size:.875rem;color:#475569;">
+                        <p class="text-center mb-3 manage-action__info">
                             <spring:message code="manage.action.info"/>
                         </p>
                         <div class="d-flex justify-content-center gap-3 flex-wrap mb-2">
@@ -104,7 +101,7 @@
                                         text="${acceptText}"
                                         cssClass="px-4"/>
                         </div>
-                        <p class="text-center mb-0" style="font-size:.75rem;color:#94a3b8;">
+                        <p class="text-center mb-0 manage-action__hint">
                             <spring:message code="manage.action.irreversible"/>
                         </p>
                     </c:otherwise>
@@ -150,12 +147,11 @@
                     </div>
                     <div class="col-2 d-flex align-items-center justify-content-center">
                         <div class="d-flex align-items-center w-100">
-                            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
-                            <span class="badge bg-light text-muted rounded-pill px-2 py-1 mx-1"
-                                  style="font-size:.78rem;border:1px solid #e2e8f0;white-space:nowrap;">
+                            <div class="date-range-connector__line"></div>
+                            <span class="badge bg-light text-muted rounded-pill px-2 py-1 mx-1 date-range-connector__badge">
                                 <c:out value="${totalDays}"/>d
                             </span>
-                            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
+                            <div class="date-range-connector__line"></div>
                         </div>
                     </div>
                     <div class="col-5">
@@ -206,43 +202,40 @@
             <c:choose>
                 <c:when test="${responded == 'accepted'}">
                     <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                             style="width:72px;height:72px;border-radius:50%;background:#dcfce7;">
-                            <i class="bi bi-check-circle-fill" style="font-size:2rem;color:#16a34a;"></i>
+                        <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
+                            <i class="bi bi-check-circle-fill feedback-modal__icon-glyph"></i>
                         </div>
-                        <h5 class="fw-bold mb-0" id="rent-result-modal-label" style="font-size:1.2rem;color:#0b132b;">
+                        <h5 class="fw-bold mb-0 feedback-modal__title" id="rent-result-modal-label">
                             <spring:message code="manage.result.accepted.title"/>
                         </h5>
                     </div>
                     <div class="px-4 pt-3 pb-2 text-center">
-                        <p style="color:#475569;font-size:.95rem;margin:0 0 10px;">
+                        <p class="feedback-modal__body" style="margin:0 0 10px;">
                             <spring:message code="manage.result.accepted.contact"/>
                         </p>
-                        <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2 mx-auto" style="background:#e0f2fe;border:1px solid #bae6fd;width:fit-content;max-width:100%;">
-                            <a href="mailto:${fn:escapeXml(renterEmail)}" style="color:#0891b2;font-weight:600;font-size:.9rem;text-decoration:none;word-break:break-all;">
+                        <div class="renter-email-chip mx-auto">
+                            <a href="mailto:${fn:escapeXml(renterEmail)}" class="renter-email-chip__link">
                                 <c:out value="${renterEmail}"/>
                             </a>
-                            <button type="button" class="btn-copy-email"
+                            <button type="button" class="btn-copy-email renter-email-chip__copy"
                                     data-email="<c:out value='${renterEmail}'/>"
-                                    style="border:none;background:none;padding:0;cursor:pointer;color:#64748b;flex-shrink:0;line-height:1;"
                                     title="<spring:message code='manage.copy.email'/>">
-                                <i class="bi bi-clipboard" style="font-size:.9rem;"></i>
+                                <i class="bi bi-clipboard"></i>
                             </button>
                         </div>
                     </div>
                 </c:when>
                 <c:otherwise>
                     <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                             style="width:72px;height:72px;border-radius:50%;background:#fee2e2;">
-                            <i class="bi bi-x-circle-fill" style="font-size:2rem;color:#dc2626;"></i>
+                        <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
+                            <i class="bi bi-x-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
                         </div>
-                        <h5 class="fw-bold mb-0" id="rent-result-modal-label" style="font-size:1.2rem;color:#0b132b;">
+                        <h5 class="fw-bold mb-0 feedback-modal__title" id="rent-result-modal-label">
                             <spring:message code="manage.result.rejected.title"/>
                         </h5>
                     </div>
                     <div class="px-4 pt-3 pb-2 text-center">
-                        <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
+                        <p class="feedback-modal__body">
                             <spring:message code="manage.result.rejected.body"/>
                         </p>
                     </div>
@@ -278,9 +271,9 @@
         confirmSubmitBtn.textContent = options.cta;
         confirmSubmitBtn.classList.remove("btn-primary-custom", "btn-secondary-custom", "btn-danger-custom", "btn-danger-soft-custom");
         confirmSubmitBtn.classList.add(options.confirmClass);
-        modalIconBg.style.background = options.iconBg;
-        modalIcon.className = options.iconClass;
-        modalIcon.style.color = options.iconColor;
+        modalIconBg.classList.remove("feedback-modal__icon--success", "feedback-modal__icon--danger");
+        modalIconBg.classList.add(options.iconTone === "danger" ? "feedback-modal__icon--danger" : "feedback-modal__icon--success");
+        modalIcon.className = options.iconClass + " feedback-modal__icon-glyph" + (options.iconTone === "danger" ? " feedback-modal__icon-glyph--danger" : "");
         bsModal.show();
     }
 
@@ -295,8 +288,7 @@
                 cta:          "Aceptar reserva",
                 confirmClass: "btn-primary-custom",
                 iconClass:    "bi bi-check-circle-fill",
-                iconBg:       "#dcfce7",
-                iconColor:    "#16a34a"
+                iconTone:     "success"
             });
         });
     }
@@ -309,8 +301,7 @@
                 cta:          "Rechazar solicitud",
                 confirmClass: "btn-danger-soft-custom",
                 iconClass:    "bi bi-x-circle-fill",
-                iconBg:       "#fee2e2",
-                iconColor:    "#dc2626"
+                iconTone:     "danger"
             });
         });
     }
@@ -338,7 +329,7 @@
         navigator.clipboard.writeText(btn.dataset.email).then(function () {
             var icon = btn.querySelector("i");
             icon.className = "bi bi-check2";
-            icon.style.color = "#16a34a";
+            icon.style.color = "var(--color-success)";
             setTimeout(function () {
                 icon.className = "bi bi-clipboard";
                 icon.style.color = "";

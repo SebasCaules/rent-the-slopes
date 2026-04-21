@@ -23,32 +23,32 @@
 </c:if>
 
 <c:url var="homeUrl" value="/" />
-<c:url var="mendozaUrl" value="/catalog/mendoza" />
-<c:url var="ushuaiaUrl" value="/catalog/ushuaia" />
-<c:url var="sanMartinUrl" value="/catalog/san-martin" />
-<c:url var="barilocheUrl" value="/catalog/bariloche" />
+<c:url var="mendozaUrl" value="/catalog?location=mendoza" />
+<c:url var="ushuaiaUrl" value="/catalog?location=ushuaia" />
+<c:url var="sanMartinUrl" value="/catalog?location=san-martin" />
+<c:url var="barilocheUrl" value="/catalog?location=bariloche" />
 
 <c:set var="mendozaClass" value="dropdown-item navbar-menu__item" />
 <c:set var="ushuaiaClass" value="dropdown-item navbar-menu__item" />
 <c:set var="sanMartinClass" value="dropdown-item navbar-menu__item" />
 <c:set var="barilocheClass" value="dropdown-item navbar-menu__item" />
 
-<c:if test="${uri.contains('/catalog/mendoza')}">
+<c:if test="${param.location eq 'mendoza'}">
     <c:set var="mendozaClass"
            value="dropdown-item navbar-menu__item active" />
 </c:if>
 
-<c:if test="${uri.contains('/catalog/ushuaia')}">
+<c:if test="${param.location eq 'ushuaia'}">
     <c:set var="ushuaiaClass"
            value="dropdown-item navbar-menu__item active" />
 </c:if>
 
-<c:if test="${uri.contains('/catalog/san-martin')}">
+<c:if test="${param.location eq 'san-martin'}">
     <c:set var="sanMartinClass"
            value="dropdown-item navbar-menu__item active" />
 </c:if>
 
-<c:if test="${uri.contains('/catalog/bariloche')}">
+<c:if test="${param.location eq 'bariloche'}">
     <c:set var="barilocheClass"
            value="dropdown-item navbar-menu__item active" />
 </c:if>

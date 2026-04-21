@@ -16,6 +16,8 @@ public interface PublicationService {
 
     Publication getPublicationByProductId(long productId);
 
+    Publication getOwnedPublication(long productId, Long userId);
+
     List<Publication> getPublicationsByProvider(Long userId);
 
     Publication createPublication(Long userId, String title, String description,
@@ -23,7 +25,7 @@ public interface PublicationService {
                                   String brand, Gender gender, Category category,
                                   List<byte[]> imageBytes, BigDecimal price, Currency currency);
 
-    Publication updateProduct(Long productId, String title, String description,
+    Publication updateProduct(Long productId, Long userId, String title, String description,
                                   Location location, Condition condition, Size size,
                                   String brand, Gender gender, Category category,
                                   List<byte[]> imageBytes, BigDecimal price, Currency currency,
@@ -31,7 +33,7 @@ public interface PublicationService {
 
     List<Publication> findByLocation(Location location);
 
-    void updateStatus(Long productId, ProductStatus status);
+    void updateStatus(Long productId, Long userId, ProductStatus status);
 
     void validateSizeForCategory(Size size, Category category);
 

@@ -11,6 +11,10 @@ import java.util.List;
 @Component
 public class PublicationFormInputHelper {
 
+    public String normalizeRequiredText(final String value) {
+        return value.trim();
+    }
+
     public String normalizeOptionalText(final String value) {
         return value == null ? "" : value.trim();
     }

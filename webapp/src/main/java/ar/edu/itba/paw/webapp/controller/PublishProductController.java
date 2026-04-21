@@ -7,7 +7,6 @@ import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -17,7 +16,6 @@ import javax.validation.Valid;
 import java.util.List;
 
 @Controller
-@Validated
 public class PublishProductController {
 
     private final PublicationService publicationService;
@@ -59,8 +57,8 @@ public class PublishProductController {
 
         final Publication publication = publicationService.createPublication(
                 loggedUser.getId(),
-                form.getTitle().trim(),
-                form.getDescription().trim(),
+                formInputHelper.normalizeRequiredText(form.getTitle()),
+                formInputHelper.normalizeRequiredText(form.getDescription()),
                 form.getLocation(),
                 form.getCondition(),
                 form.getSize(),
@@ -80,7 +78,7 @@ public class PublishProductController {
     }
 
     private ModelAndView publishView() {
-        final ModelAndView mav = new ModelAndView("publish/index");
+        final ModelAndView mav = new ModelAndView("publish/publishProduct");
         formOptionsHelper.addFormOptions(mav);
         return mav;
     }

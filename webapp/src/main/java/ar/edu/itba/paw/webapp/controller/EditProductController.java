@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.PublicationService;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -39,7 +38,7 @@ public class EditProductController {
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
     public ModelAndView editForm(@PathVariable("id") final Long id,
                                  @ModelAttribute("loggedUser") final User loggedUser) {
-        final Publication publication = getPublicationOrThrow(id, loggedUser.getId());
+        final Publication publication = publicationService.getOwnedPublication(id, loggedUser.getId());
         final PublishProductForm form = buildFormFromPublication(publication);
         return editView(publication, id, form);
     }
@@ -49,7 +48,7 @@ public class EditProductController {
                                  @Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                  final BindingResult errors,
                                  @ModelAttribute("loggedUser") final User loggedUser) {
-        final Publication publication = getPublicationOrThrow(id, loggedUser.getId());
+        final Publication publication = publicationService.getOwnedPublication(id, loggedUser.getId());
         final List<byte[]> imageBytes = formInputHelper.extractImages(form.getProductImages(), errors);
 
         if (errors.hasErrors()) {
@@ -58,8 +57,9 @@ public class EditProductController {
 
         publicationService.updateProduct(
                 id,
-                form.getTitle().trim(),
-                form.getDescription().trim(),
+                loggedUser.getId(),
+                formInputHelper.normalizeRequiredText(form.getTitle()),
+                formInputHelper.normalizeRequiredText(form.getDescription()),
                 form.getLocation(),
                 form.getCondition(),
                 form.getSize(),
@@ -79,17 +79,8 @@ public class EditProductController {
     public ModelAndView updateStatus(@PathVariable("id") final Long id,
                                      @RequestParam("status") final ProductStatus status,
                                      @ModelAttribute("loggedUser") final User loggedUser) {
-        getPublicationOrThrow(id, loggedUser.getId());
-        publicationService.updateStatus(id, status);
+        publicationService.updateStatus(id, loggedUser.getId(), status);
         return new ModelAndView("redirect:/my-listings");
-    }
-
-    private Publication getPublicationOrThrow(final Long id, final Long userId) {
-        final Publication publication = publicationService.getPublicationByProductId(id);
-        if (!publication.getProviderId().equals(userId)) {
-            throw new ForbiddenException("You are not the owner of this product");
-        }
-        return publication;
     }
 
     private PublishProductForm buildFormFromPublication(final Publication publication) {
@@ -111,7 +102,7 @@ public class EditProductController {
     }
 
     private ModelAndView editView(final Publication publication, final Long productId, final PublishProductForm form) {
-        final ModelAndView mav = new ModelAndView("edit/index");
+        final ModelAndView mav = new ModelAndView("edit/editProduct");
         mav.addObject("publishForm", form);
         mav.addObject("publication", publication);
         mav.addObject("productId", productId);

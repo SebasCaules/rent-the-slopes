@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
+import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -18,9 +20,9 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.multipart.commons.CommonsMultipartResolver;
+import ar.edu.itba.paw.webapp.interceptor.PersistingLocaleChangeInterceptor;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
-import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import javax.sql.DataSource;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -41,6 +43,7 @@ import org.flywaydb.core.Flyway;
 
 @EnableWebMvc
 @EnableTransactionManagement
+@EnableAsync
 @ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.webapp.auth", "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})
 @Configuration
 @PropertySource("classpath:application.properties")
@@ -52,6 +55,8 @@ public class WebConfig implements WebMvcConfigurer{
 
     @Value("${mail.username}") private String mailUsername;
     @Value("${mail.password}") private String mailPassword;
+    @Value("${mail.host:smtp.gmail.com}") private String mailHost;
+    @Value("${mail.port:587}") private int mailPort;
 
     @Bean
     public ViewResolver viewResolver() {
@@ -142,8 +147,8 @@ public class WebConfig implements WebMvcConfigurer{
     @Bean
     public JavaMailSender mailSender() {
         final JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
-        mailSender.setHost("smtp.gmail.com");
-        mailSender.setPort(587);
+        mailSender.setHost(mailHost);
+        mailSender.setPort(mailPort);
         mailSender.setUsername(mailUsername);
         mailSender.setPassword(mailPassword);
 
@@ -160,6 +165,17 @@ public class WebConfig implements WebMvcConfigurer{
         return new BCryptPasswordEncoder();
     }
 
+    @Bean(name = "taskExecutor")
+    public ThreadPoolTaskExecutor taskExecutor() {
+        final ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(50);
+        executor.setThreadNamePrefix("email-async-");
+        executor.initialize();
+        return executor;
+    }
+
     @Bean
     public LocaleResolver localeResolver() {
         CookieLocaleResolver resolver = new CookieLocaleResolver();
@@ -170,8 +186,8 @@ public class WebConfig implements WebMvcConfigurer{
     }
 
     @Bean
-    public LocaleChangeInterceptor localeChangeInterceptor() {
-        LocaleChangeInterceptor interceptor = new LocaleChangeInterceptor();
+    public PersistingLocaleChangeInterceptor localeChangeInterceptor() {
+        PersistingLocaleChangeInterceptor interceptor = new PersistingLocaleChangeInterceptor();
         interceptor.setParamName("lang");
         return interceptor;
     }

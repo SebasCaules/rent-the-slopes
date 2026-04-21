@@ -6214,61 +6214,26 @@ textarea.publish-field__control {
 
 /* ---------------- LANG TOGGLE ---------------- */
 
+/* Wrapper positions the dropdown relative to the trigger */
 .lang-toggle {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
+  display: inline-block;
   margin: 0 0.5rem 0 0;
+}
+
+/* Trigger button — the pill */
+.lang-toggle__trigger {
+  padding: 0;
   border: none;
   background: none;
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
 }
 
-/* Tooltip — same pattern as theme-toggle */
-.lang-toggle::after {
-  content: attr(data-tip);
-  position: absolute;
-  top: calc(100% + 9px);
-  left: 50%;
-  transform: translateX(-50%) translateY(-4px);
-  background-color: var(--color-text);
-  color: var(--color-surface);
-  font-size: 0.68rem;
-  font-weight: 500;
-  white-space: nowrap;
-  padding: 4px 8px;
-  border-radius: 5px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 180ms ease, transform 180ms ease;
-  z-index: 9999;
-}
-
-/* Tooltip arrow */
-.lang-toggle::before {
-  content: '';
-  position: absolute;
-  top: calc(100% + 5px);
-  left: 50%;
-  transform: translateX(-50%) translateY(-4px);
-  border: 4px solid transparent;
-  border-bottom-color: var(--color-text);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 180ms ease, transform 180ms ease;
-  z-index: 9999;
-}
-
-.lang-toggle:hover::after,
-.lang-toggle:hover::before {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-.lang-toggle:focus-visible .lang-toggle__track {
+.lang-toggle__trigger:focus-visible .lang-toggle__track {
   box-shadow: 0 0 0 3px var(--color-accent-border);
 }
 
@@ -6280,19 +6245,16 @@ textarea.publish-field__control {
   gap: 0.28rem;
   padding: 0 0.55rem;
   height: 1.75rem;
-  min-width: 3.25rem;
+  min-width: 3.5rem;
   border-radius: 999px;
   background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
-  transition: background 450ms cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 200ms ease;
-  overflow: hidden;
+  transition: background 250ms ease, box-shadow 200ms ease;
 }
 
-.lang-toggle:hover .lang-toggle__track {
+.lang-toggle__trigger:hover .lang-toggle__track {
   box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.16);
 }
 
-/* Globe icon */
 .lang-toggle__globe {
   font-size: 0.72rem;
   color: var(--color-accent);
@@ -6301,40 +6263,100 @@ textarea.publish-field__control {
   align-items: center;
 }
 
-/* Language code label (ES / EN) */
 .lang-toggle__label {
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--color-text);
   line-height: 1;
-  display: inline-block;
-  /* clip the flip animation */
-  overflow: hidden;
-  height: 1.1em;
 }
 
-/* Globe spin on click */
-.lang-toggle--animate .lang-toggle__globe {
-  animation: langGlobeSpin 350ms ease forwards;
+.lang-toggle__chevron {
+  font-size: 0.6rem;
+  color: var(--color-text);
+  opacity: 0.55;
+  transition: transform 200ms ease;
 }
 
-/* Label flip (odometer-style vertical roll) */
-.lang-toggle--animate .lang-toggle__label {
-  animation: langLabelFlip 350ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.lang-toggle--open .lang-toggle__chevron {
+  transform: rotate(180deg);
 }
 
-@keyframes langGlobeSpin {
-  0%   { transform: rotate(0deg)   scale(1);   }
-  40%  { transform: rotate(200deg) scale(0.85); }
-  100% { transform: rotate(360deg) scale(1);   }
+/* Dropdown menu */
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  z-index: 9999;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 150ms ease, transform 150ms ease;
+  pointer-events: none;
 }
 
-@keyframes langLabelFlip {
-  0%   { transform: translateY(0);      opacity: 1; }
-  40%  { transform: translateY(-120%);  opacity: 0; }
-  41%  { transform: translateY(120%);   opacity: 0; }
-  100% { transform: translateY(0);      opacity: 1; }
+.lang-menu[hidden] {
+  display: none;
+}
+
+.lang-toggle--open .lang-menu {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.lang-menu__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border: none;
+  background: none;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.lang-menu__item:hover,
+.lang-menu__item:focus-visible {
+  background: var(--color-surface-muted);
+  outline: none;
+}
+
+.lang-menu__code {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+  width: 1.8rem;
+  flex-shrink: 0;
+}
+
+.lang-menu__native {
+  flex: 1;
+  font-weight: 500;
+}
+
+.lang-menu__check {
+  font-size: 0.9rem;
+  color: var(--color-accent);
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.lang-menu__item--active .lang-menu__check {
+  opacity: 1;
 }
 
 /* Dark mode */
@@ -6342,16 +6364,12 @@ textarea.publish-field__control {
   background: linear-gradient(135deg, #2d3a52 0%, #1e2a3d 100%);
 }
 
-:root[data-theme="dark"] .lang-toggle:hover .lang-toggle__track {
+:root[data-theme="dark"] .lang-toggle__trigger:hover .lang-toggle__track {
   box-shadow: 0 0 0 3px rgba(106, 169, 214, 0.18);
 }
 
-:root[data-theme="dark"] .lang-toggle__globe {
-  color: var(--color-accent);
-}
-
-:root[data-theme="dark"] .lang-toggle__label {
-  color: var(--color-text);
+:root[data-theme="dark"] .lang-menu {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 

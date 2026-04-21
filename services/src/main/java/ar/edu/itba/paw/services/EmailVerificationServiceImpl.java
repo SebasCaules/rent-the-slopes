@@ -1,0 +1,101 @@
+package ar.edu.itba.paw.services;
+
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.persistence.UserDao;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.exceptions.VerificationCooldownException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+public class EmailVerificationServiceImpl implements EmailVerificationService {
+
+    private static final int TOKEN_TTL_HOURS = 24;
+    private static final int RESEND_COOLDOWN_SECONDS = 60;
+
+    private final UserDao userDao;
+    private final EmailService emailService;
+    private final String baseUrl;
+
+    @Autowired
+    public EmailVerificationServiceImpl(final UserDao userDao,
+                                        final EmailService emailService,
+                                        @Value("${app.base-url}") final String baseUrl) {
+        this.userDao = userDao;
+        this.emailService = emailService;
+        this.baseUrl = baseUrl;
+    }
+
+    @Override
+    @Transactional
+    public void issueToken(final long userId) {
+        final User user = userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+
+        userDao.findVerificationTokenIssuedAt(userId).ifPresent(issuedAt -> {
+            if (issuedAt != null && issuedAt.isAfter(LocalDateTime.now().minusSeconds(RESEND_COOLDOWN_SECONDS))) {
+                throw new VerificationCooldownException();
+            }
+        });
+
+        final String token = UUID.randomUUID().toString();
+        final LocalDateTime now = LocalDateTime.now();
+        userDao.setVerificationToken(userId, token, now.plusHours(TOKEN_TTL_HOURS), now);
+
+        // DB writes complete before triggering async email send
+        final String verifyUrl = buildVerifyUrl(token);
+        final Locale locale = resolveLocale(user);
+        emailService.sendEmailVerification(user.getEmail(), user.getName(), verifyUrl, locale, TOKEN_TTL_HOURS);
+    }
+
+    @Override
+    @Transactional
+    public Optional<User> verifyByToken(final String token) {
+        if (token == null || token.isEmpty()) {
+            return Optional.empty();
+        }
+        return userDao.findByVerificationToken(token)
+                .filter(User::hasValidVerificationToken)
+                .map(u -> {
+                    userDao.markVerified(u.getId());
+                    return userDao.findById(u.getId()).orElseThrow();
+                });
+    }
+
+    @Override
+    @Transactional
+    public void resendByEmail(final String email) {
+        if (email == null) {
+            return;
+        }
+        userDao.findByEmail(email.trim().toLowerCase(Locale.ROOT)).ifPresent(user -> {
+            if (user.isVerified()) {
+                return;
+            }
+            try {
+                issueToken(user.getId());
+            } catch (VerificationCooldownException ignored) {
+                // Cooldown: return silently — caller sees the same neutral flash
+            }
+        });
+    }
+
+    private Locale resolveLocale(final User user) {
+        if (user.getPreferredLanguage() == null || user.getPreferredLanguage().isEmpty()) {
+            return Locale.forLanguageTag("es");
+        }
+        return Locale.forLanguageTag(user.getPreferredLanguage());
+    }
+
+    private String buildVerifyUrl(final String token) {
+        final String base = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        return base + "/verify-email?token=" + token;
+    }
+}

@@ -11,7 +11,14 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255),
     profile_picture_id INTEGER,
     address VARCHAR(200),
-    availability_time TIME
+    availability_time TIME,
+    verified BOOLEAN NOT NULL DEFAULT TRUE,
+    verification_token VARCHAR(64),
+    verification_token_expiration TIMESTAMP,
+    verification_token_issued_at TIMESTAMP,
+    reset_token VARCHAR(64),
+    reset_token_expiration TIMESTAMP,
+    preferred_language VARCHAR(10)
 );
 
 CREATE TABLE IF NOT EXISTS products (

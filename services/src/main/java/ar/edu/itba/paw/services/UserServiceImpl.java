@@ -4,6 +4,7 @@ import java.time.LocalTime;
 import java.util.Optional;
 
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -122,6 +123,48 @@ public class UserServiceImpl implements UserService {
         return image.getId();
     }
 
+    @Override
+    @Transactional
+    public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
+        userDao.updatePreferredLanguage(userId, bcp47Tag);
+    }
+
+    @Override
+    @Transactional
+    public RegistrationResult registerOrLinkGuest(final String name, final String surname, final String email,
+                                                  final String rawPassword, final String identityChoice) {
+        final String trimmedName = name == null ? "" : name.trim();
+        final String trimmedSurname = surname == null ? "" : surname.trim();
+        final Optional<User> existing = findByEmail(email);
+
+        if (existing.isEmpty()) {
+            final User created = createUser(trimmedName, trimmedSurname, email, rawPassword, null);
+            return RegistrationResult.created(created);
+        }
+
+        final User user = existing.get();
+        final boolean nameDiffers = !trimmedName.equals(user.getName()) || !trimmedSurname.equals(user.getSurname());
+
+        if (nameDiffers && (identityChoice == null || identityChoice.isEmpty())) {
+            return RegistrationResult.identityConflict(user.getName(), user.getSurname(), trimmedName, trimmedSurname);
+        }
+
+        final String finalName;
+        final String finalSurname;
+        if (!nameDiffers || "EXISTING".equals(identityChoice)) {
+            finalName = user.getName();
+            finalSurname = user.getSurname();
+        } else {
+            finalName = trimmedName;
+            finalSurname = trimmedSurname;
+        }
+
+        completeGuestRegistration(user.getId(), finalName, finalSurname, rawPassword);
+        // Guest completion: mark verified so the user can log in immediately
+        userDao.markVerified(user.getId());
+        return RegistrationResult.completedGuest(user);
+    }
+
     private String requireTrimmedNotBlank(final String raw, final String field) {
         if (raw == null) {
             throw new InvalidUserException(field + " is required");
@@ -131,10 +174,5 @@ public class UserServiceImpl implements UserService {
             throw new InvalidUserException(field + " is required");
         }
         return trimmed;
-    }
-
-    private String normalizeEmail(final String email) {
-        final String trimmed = requireTrimmedNotBlank(email, "email");
-        return trimmed.toLowerCase(java.util.Locale.ROOT);
     }
 }

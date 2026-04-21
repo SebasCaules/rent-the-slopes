@@ -6,10 +6,10 @@
 
 <%--<c:url var="catalogUrl" value="/catalog" />--%>
 <c:url var="heroImgUrl" value="/assets/images/hero-1.jpeg" />
-<c:url var="barilocheUrl" value="catalog/bariloche" />
-<c:url var="lasLenasUrl" value="catalog/mendoza" />
-<c:url var="sanMartinUrl" value="catalog/san-martin" />
-<c:url var="ushuaiaUrl" value="catalog/ushuaia" />
+<c:url var="barilocheUrl" value="/catalog?location=bariloche" />
+<c:url var="lasLenasUrl" value="/catalog?location=mendoza" />
+<c:url var="sanMartinUrl" value="/catalog?location=san-martin" />
+<c:url var="ushuaiaUrl" value="/catalog?location=ushuaia" />
 <c:url var="barilocheImg" value="/assets/images/locations/bariloche.jpg" />
 <c:url var="lasLenasImg" value="/assets/images/locations/mendoza.png" />
 <c:url var="sanMartinImg" value="/assets/images/locations/san-martin.jpg" />

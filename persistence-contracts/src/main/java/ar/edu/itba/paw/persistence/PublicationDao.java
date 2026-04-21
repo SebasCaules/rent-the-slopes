@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -39,4 +41,6 @@ public interface PublicationDao {
     void updateStatus(Long productId, ProductStatus status);
 
     boolean existsById(Long productId);
+
+    Page<Publication> findByCriteria(CatalogCriteria criteria);
 }

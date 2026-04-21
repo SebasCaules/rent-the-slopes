@@ -47,9 +47,11 @@
                 <c:forEach var="condition" items="${criteria.conditions}">
                     <input type="hidden" name="condition" value="${condition.slug}" />
                 </c:forEach>
+                <%-- Filtro por talle deshabilitado temporalmente.
                 <c:forEach var="size" items="${criteria.sizes}">
                     <input type="hidden" name="size" value="${size.slug}" />
                 </c:forEach>
+                --%>
                 <input type="hidden" name="pageSize" value="${page.pageSize}" />
             </paw:search-bar>
         </div>
@@ -103,6 +105,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
+                    <%-- Filtro por talle deshabilitado temporalmente.
                     <paw:filter-section title="Talle" sectionId="size" expanded="false">
                         <c:forEach var="sizeOpt" items="${sizes}">
                             <paw:filter-checkbox
@@ -112,6 +115,7 @@
                                     checked="${criteria.sizes.contains(sizeOpt)}" />
                         </c:forEach>
                     </paw:filter-section>
+                    --%>
 
                     <paw:filter-section title="Género" sectionId="gender" expanded="false">
                         <c:forEach var="genderOpt" items="${genders}">

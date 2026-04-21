@@ -2,6 +2,12 @@
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<spring:message code="product.attr.brand"    var="attrBrand"    />
+<spring:message code="product.attr.size"     var="attrSize"     />
+<spring:message code="product.attr.category" var="attrCategory" />
+<spring:message code="product.attr.gender"   var="attrGender"   />
 
 <%@ attribute name="brand" required="false" type="java.lang.String" %>
 <%@ attribute name="size" required="false" type="java.lang.String" %>
@@ -17,18 +23,18 @@
 <div class="${gridClass}">
     <c:if test="${not empty brand}">
         <div class="col-6">
-            <paw:product-attribute label="Marca" value="${brand}" iconClass="bi-tag" />
+            <paw:product-attribute label="${attrBrand}" value="${brand}" iconClass="bi-tag" />
         </div>
     </c:if>
     <c:if test="${not empty size}">
         <div class="col-6">
-            <paw:product-attribute label="Talla" value="${size}" iconClass="bi-rulers" />
+            <paw:product-attribute label="${attrSize}" value="${size}" iconClass="bi-rulers" />
         </div>
     </c:if>
     <div class="col-6">
-        <paw:product-attribute label="Categoria" value="${category}" iconClass="bi-box-seam" />
+        <paw:product-attribute label="${attrCategory}" value="${category}" iconClass="bi-box-seam" />
     </div>
     <div class="col-6">
-        <paw:product-attribute label="Género" value="${gender}" iconClass="bi-people" />
+        <paw:product-attribute label="${attrGender}" value="${gender}" iconClass="bi-people" />
     </div>
 </div>

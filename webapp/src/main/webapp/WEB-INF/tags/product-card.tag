@@ -20,12 +20,13 @@
 <c:set var="resolvedId" value="${publication.id}" />
 <c:set var="resolvedTitle" value="${publication.title}" />
 <c:set var="resolvedLocation" value="${publication.location.displayName}" />
-<c:set var="resolvedCondition" value="${publication.condition.displayName}" />
+<spring:message code="enum.condition.${publication.condition.slug}" var="resolvedCondition" text="${publication.condition.displayName}"/>
 <c:set var="resolvedConditionCode" value="${publication.condition.name()}" />
-<c:set var="resolvedCategory" value="${publication.category.displayName}" />
+<spring:message code="enum.category.${publication.category.slug}" var="resolvedCategory" text="${publication.category.displayName}"/>
 <c:set var="resolvedBrand" value="${publication.brand}" />
 <c:set var="resolvedSize" value="${publication.size.displayName}" />
-<c:set var="resolvedGender" value="${publication.gender.displayName}" />
+<spring:message code="enum.gender.${publication.gender.slug}" var="resolvedGender" text="${publication.gender.displayName}"/>
+<spring:message code="enum.status.${publication.status.slug}" var="resolvedStatus" text="${publication.status.displayName}"/>
 <c:set var="resolvedImages" value="${publication.images}" />
 <c:url var="resolvedHref" value="/products/${resolvedId}" />
 
@@ -66,7 +67,7 @@
 
         <c:if test="${showStatus}">
             <span class="product-card__status product-card__status--${fn:toLowerCase(publication.status.name())}">
-                <c:out value="${publication.status.displayName}" />
+                <c:out value="${resolvedStatus}" />
             </span>
         </c:if>
 

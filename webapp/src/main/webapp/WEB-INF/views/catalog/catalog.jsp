@@ -83,8 +83,9 @@
 
                     <paw:filter-section title="${filterLabelCategory}" sectionId="category" expanded="true">
                         <c:forEach var="categoryOpt" items="${categories}">
+                            <spring:message code="enum.category.${categoryOpt.slug}" var="catText" text="${categoryOpt.displayName}"/>
                             <paw:filter-checkbox
-                                    text="${categoryOpt.displayName}"
+                                    text="${catText}"
                                     name="category"
                                     value="${categoryOpt.slug}"
                                     checked="${criteria.categories.contains(categoryOpt)}" />
@@ -103,8 +104,9 @@
 
                     <paw:filter-section title="${filterLabelGender}" sectionId="gender" expanded="false">
                         <c:forEach var="genderOpt" items="${genders}">
+                            <spring:message code="enum.gender.${genderOpt.slug}" var="genText" text="${genderOpt.displayName}"/>
                             <paw:filter-checkbox
-                                    text="${genderOpt.displayName}"
+                                    text="${genText}"
                                     name="gender"
                                     value="${genderOpt.slug}"
                                     checked="${criteria.genders.contains(genderOpt)}" />
@@ -113,8 +115,9 @@
 
                     <paw:filter-section title="${filterLabelCondition}" sectionId="condition" expanded="false">
                         <c:forEach var="conditionOpt" items="${conditions}">
+                            <spring:message code="enum.condition.${conditionOpt.slug}" var="condText" text="${conditionOpt.displayName}"/>
                             <paw:filter-checkbox
-                                    text="${conditionOpt.displayName}"
+                                    text="${condText}"
                                     name="condition"
                                     value="${conditionOpt.slug}"
                                     checked="${criteria.conditions.contains(conditionOpt)}" />

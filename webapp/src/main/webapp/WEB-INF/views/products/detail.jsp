@@ -62,9 +62,12 @@
 
         <div class="col-12 col-md-6">
 
+            <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition" text="${publication.condition.displayName}"/>
+            <spring:message code="enum.category.${publication.category.slug}"   var="i18nCategory"  text="${publication.category.displayName}"/>
+            <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
-                <paw:product-badge text="${publication.condition.getDisplayName()}" />
+                <paw:product-badge text="${i18nCondition}" />
             </div>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
@@ -123,8 +126,8 @@
             <paw:product-attributes-grid
                 brand="${publication.brand}"
                 size="${publication.size.displayName}"
-                category="${publication.category.getDisplayName()}"
-                gender="${publication.gender.getDisplayName()}"
+                category="${i18nCategory}"
+                gender="${i18nGender}"
                 cssClass="mb-0" />
 
         </div>

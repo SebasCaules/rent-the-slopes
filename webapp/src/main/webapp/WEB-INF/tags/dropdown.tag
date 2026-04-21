@@ -13,6 +13,7 @@
 <%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="selectCssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="msgKeyPrefix" required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
 <c:set var="wrapperClass" value="publish-field" />
@@ -44,7 +45,16 @@
                         <c:if test="${not empty placeholder}">
                             <form:option value="" label="${placeholder}" />
                         </c:if>
-                        <form:options items="${options}" />
+                        <c:choose>
+                            <c:when test="${not empty msgKeyPrefix}">
+                                <c:forEach var="opt" items="${options}">
+                                    <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}" text="${opt.displayName}"/></form:option>
+                                </c:forEach>
+                            </c:when>
+                            <c:otherwise>
+                                <form:options items="${options}" />
+                            </c:otherwise>
+                        </c:choose>
                     </form:select>
 
                     <span class="publish-select__icon" aria-hidden="true">

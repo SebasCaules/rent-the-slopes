@@ -2938,6 +2938,46 @@ textarea.publish-field__control {
   margin-bottom: 1.25rem;
 }
 
+/* ---------------- PAGINATION ---------------- */
+
+.app-pagination .pagination {
+  gap: 4px;
+}
+
+.app-pagination .page-link,
+.app-pagination .page-item:first-child .page-link,
+.app-pagination .page-item:last-child .page-link {
+  color: var(--rich-cerulean);
+  background-color: transparent;
+  border: 1.5px solid var(--rich-cerulean);
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-pagination .page-link:hover {
+  color: #ffffff;
+  background-color: var(--rich-cerulean);
+  border-color: var(--rich-cerulean);
+}
+
+.app-pagination .page-item.active .page-link {
+  color: #ffffff;
+  background-color: var(--rich-cerulean);
+  border-color: var(--rich-cerulean);
+  pointer-events: none;
+}
+
+.app-pagination .page-item.disabled .page-link {
+  color: var(--slate-500);
+  background-color: transparent;
+  border-color: var(--slate-200);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 /*------------ RENT-ACTIONS --------------*/
 
 .rent-actions {

@@ -36,10 +36,32 @@
     <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
     <div class="mb-4">
-        <paw:h1 cssClass="publish-hero__title mb-2">
-            <spring:message code="catalog.available"/>
-            <c:if test="${not empty criteria.locations}"> ${criteria.locations.iterator().next().displayName}</c:if>
+        <paw:h1 cssClass="publish-hero__title mb-3">
+            Catálogo de productos
         </paw:h1>
+
+        <div class="mt-4 mb-3">
+            <paw:search-bar action="${pageContext.request.contextPath}/catalog" searchValue="${criteria.query}">
+                <c:forEach var="location" items="${criteria.locations}">
+                    <input type="hidden" name="location" value="${location.slug}" />
+                </c:forEach>
+                <c:forEach var="category" items="${criteria.categories}">
+                    <input type="hidden" name="category" value="${category.slug}" />
+                </c:forEach>
+                <c:forEach var="gender" items="${criteria.genders}">
+                    <input type="hidden" name="gender" value="${gender.slug}" />
+                </c:forEach>
+                <c:forEach var="condition" items="${criteria.conditions}">
+                    <input type="hidden" name="condition" value="${condition.slug}" />
+                </c:forEach>
+                <%-- Filtro por talle deshabilitado temporalmente.
+                <c:forEach var="size" items="${criteria.sizes}">
+                    <input type="hidden" name="size" value="${size.slug}" />
+                </c:forEach>
+                --%>
+                <input type="hidden" name="pageSize" value="${page.pageSize}" />
+            </paw:search-bar>
+        </div>
 
         <c:set var="rangeStart" value="${(page.pageNumber - 1) * page.pageSize + 1}" />
         <c:set var="rangeEnd"   value="${page.pageNumber * page.pageSize}" />
@@ -62,7 +84,7 @@
             <form method="get" action="${pageContext.request.contextPath}/catalog" id="catalog-filter-form">
                 <paw:filter-panel sticky="true" title="Filtros">
                     <c:if test="${not empty criteria.query}">
-                        <input type="hidden" name="q" value="${criteria.query}" />
+                        <input type="hidden" name="search" value="${criteria.query}" />
                     </c:if>
                     <input type="hidden" name="pageSize" value="${page.pageSize}" />
 
@@ -101,6 +123,7 @@
                                     checked="${criteria.sizes.contains(sizeOpt)}" />
                         </c:forEach>
                     </paw:filter-section>
+                    
 
                     <paw:filter-section title="${filterLabelGender}" sectionId="gender" expanded="false">
                         <c:forEach var="genderOpt" items="${genders}">

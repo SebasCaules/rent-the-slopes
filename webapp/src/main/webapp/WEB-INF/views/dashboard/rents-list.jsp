@@ -15,17 +15,46 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 
 <paw:navbar></paw:navbar>
-<section class="container mt-4">
-    <paw:h1 cssClass="mb-2"><c:out value="${pageTitle}"/></paw:h1>
-    <div class="row mt-3">
-        <c:forEach var="rentInfo" items="${rents}">
-            <div class="col-12 col-md-6 col-xl-3 mb-4">
-                <paw:rent-card rentData="${rentInfo}" role="${role}" />
-            </div>
-        </c:forEach>
-        <c:if test="${empty rents}">
-            <p><c:out value="${emptyMessage}" /></p>
-        </c:if>
+<section class=" section-secondary">
+    <div class="container">
+    <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
+
+    <c:if test="${empty pendingRents and empty activeRents and empty closedRents}">
+        <p><c:out value="${emptyMessage}" /></p>
+    </c:if>
+
+    <c:if test="${not empty pendingRents}">
+        <paw:h2 cssClass="mt-4 mb-3" text="Solicitudes"></paw:h2>
+        <div class="row">
+            <c:forEach var="rentInfo" items="${pendingRents}">
+                <div class="col-12 col-md-6 col-xl-3 mb-4">
+                    <paw:rent-card rentData="${rentInfo}" role="${role}" />
+                </div>
+            </c:forEach>
+        </div>
+    </c:if>
+
+    <c:if test="${not empty activeRents}">
+        <paw:h2 cssClass="mt-4 mb-3" text="En curso"></paw:h2>
+        <div class="row">
+            <c:forEach var="rentInfo" items="${activeRents}">
+                <div class="col-12 col-md-6 col-xl-3 mb-4">
+                    <paw:rent-card rentData="${rentInfo}" role="${role}" />
+                </div>
+            </c:forEach>
+        </div>
+    </c:if>
+
+    <c:if test="${not empty closedRents}">
+        <paw:h2 cssClass="mt-4 mb-3" text="Finalizadas y canceladas"></paw:h2>
+        <div class="row">
+            <c:forEach var="rentInfo" items="${closedRents}">
+                <div class="col-12 col-md-6 col-xl-3 mb-4">
+                    <paw:rent-card rentData="${rentInfo}" role="${role}" />
+                </div>
+            </c:forEach>
+        </div>
+    </c:if>
     </div>
 </section>
 

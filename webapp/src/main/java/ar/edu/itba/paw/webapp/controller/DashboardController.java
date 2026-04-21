@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
@@ -38,7 +39,9 @@ public class DashboardController {
         final List<RentData> rentDataList = buildRentDataList(rents, "renter");
 
         final ModelAndView mav = new ModelAndView("dashboard/rents-list");
-        mav.addObject("rents", rentDataList);
+        mav.addObject("pendingRents", filterByStatus(rentDataList, RentStatus.PENDING));
+        mav.addObject("activeRents", filterByStatus(rentDataList, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING));
+        mav.addObject("closedRents", filterExcluding(rentDataList, RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING));
         mav.addObject("pageTitle", "Mis reservas");
         mav.addObject("emptyMessage", "No tienes ninguna reserva activa.");
         mav.addObject("role", "renter");
@@ -50,8 +53,14 @@ public class DashboardController {
         final List<Rent> rents = rentService.getRentsAsProvider(authUser.getUserId());
         final List<RentData> rentDataList = buildRentDataList(rents, "provider");
 
+        final List<RentData> pendingRents = filterByStatus(rentDataList, RentStatus.PENDING);
+        final List<RentData> activeRents  = filterByStatus(rentDataList, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
+        final List<RentData> closedRents  = filterExcluding(rentDataList, RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
+
         final ModelAndView mav = new ModelAndView("dashboard/rents-list");
-        mav.addObject("rents", rentDataList);
+        mav.addObject("pendingRents", pendingRents);
+        mav.addObject("activeRents", activeRents);
+        mav.addObject("closedRents", closedRents);
         mav.addObject("pageTitle", "Reservas recibidas");
         mav.addObject("emptyMessage", "Todavía no has recibido ninguna reserva.");
         mav.addObject("role", "provider");
@@ -89,6 +98,16 @@ public class DashboardController {
                     totalPrice
             );
         }).collect(Collectors.toList());
+    }
+
+    private List<RentData> filterByStatus(final List<RentData> list, final RentStatus... statuses) {
+        final java.util.EnumSet<RentStatus> set = java.util.EnumSet.copyOf(java.util.Arrays.asList(statuses));
+        return list.stream().filter(r -> set.contains(r.getRentStatus())).collect(Collectors.toList());
+    }
+
+    private List<RentData> filterExcluding(final List<RentData> list, final RentStatus... statuses) {
+        final java.util.EnumSet<RentStatus> set = java.util.EnumSet.copyOf(java.util.Arrays.asList(statuses));
+        return list.stream().filter(r -> !set.contains(r.getRentStatus())).collect(Collectors.toList());
     }
 
     private BigDecimal calculateTotalPrice(final Publication publication, final LocalDate startDate, final LocalDate endDate) {

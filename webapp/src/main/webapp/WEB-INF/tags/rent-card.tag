@@ -87,42 +87,46 @@
             </c:choose>
         </p>
 
-        <div class="product-card__footer">
-            <span class="product-card__location">
-                <span class="product-card__location-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
-                        <path d="M12 21C15.9 16.2 18 13.2 18 10.5C18 7.46243 15.5376 5 12.5 5C9.46243 5 7 7.46243 7 10.5C7 13.2 9.1 16.2 13 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
-                    </svg>
+        <div style="margin-top: auto;">
+            <div class="product-card__footer">
+                <span class="product-card__location">
+                    <span class="product-card__location-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+                            <path d="M12 21C15.9 16.2 18 13.2 18 10.5C18 7.46243 15.5376 5 12.5 5C9.46243 5 7 7.46243 7 10.5C7 13.2 9.1 16.2 13 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
+                        </svg>
+                    </span>
+                    <c:out value="${rentData.location.displayName}" />
                 </span>
-                <c:out value="${rentData.location.displayName}" />
-            </span>
-            <%-- Precio Total --%>
-            <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="$" cssClass="product-card__price" />
-        </div>
+                <%-- Precio Total --%>
+                <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="$" cssClass="product-card__price" />
+            </div>
 
-        <%-- Sección de Acciones --%>
-        <c:choose>
-            <c:when test="${role == 'provider' && rentData.rentStatus.name() == 'PENDING'}">
-                <div class="rent-actions">
-                    <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
-                        <form action="<c:url value='/rents/${rentData.rentId}/reject'/>" method="post" style="flex: 1;">
-                            <paw:button text="${rcReject}" variant="danger-soft"></paw:button>
-                        </form>
-                        <form action="<c:url value='/rents/${rentData.rentId}/approve'/>" method="post" style="flex: 1;">
-                            <paw:button text="${rcAccept}" variant="primary"></paw:button>
-                        </form>
+            <%-- Sección de Acciones --%>
+            <c:choose>
+                <c:when test="${role == 'provider' && rentData.rentStatus.name() == 'PENDING'}">
+                    <div class="rent-actions" style="margin-top: 0.75rem;">
+                        <div style="display: flex; gap: 1.5rem;">
+                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;">
+                                <input type="hidden" name="accepted" value="false"/>
+                                <paw:button text="${rcReject}" variant="danger-soft" type="submit"></paw:button>
+                            </form>
+                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;">
+                                <input type="hidden" name="accepted" value="true"/>
+                                <paw:button text="${rcAccept}" variant="success-soft" type="submit"></paw:button>
+                            </form>
+                        </div>
                     </div>
-                </div>
-            </c:when>
-            <c:when test="${role == 'renter'}">
-                <div style="margin-top: 1rem;">
-                    <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; display: block;">
-                        <paw:button text="${rcBookAgain}" cssClass="w-100"></paw:button>
-                    </a>
-                </div>
-            </c:when>
-        </c:choose>
+                </c:when>
+                <c:when test="${role == 'renter'}">
+                    <div style="margin-top: 0.75rem;">
+                        <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; display: block;">
+                            <paw:button text="${rcBookAgain}" cssClass="w-100"></paw:button>
+                        </a>
+                    </div>
+                </c:when>
+            </c:choose>
+        </div>
     </div>
 </div>
 

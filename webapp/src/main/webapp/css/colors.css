@@ -61,6 +61,22 @@
   --color-success-text:   #065f46;
   --color-warning:        #7a5a12;
 
+  /* Soft button tokens — danger */
+  --danger-soft-bg:          #fee2e2;
+  --danger-soft-text:        #b91c1c;
+  --danger-soft-border:      #fca5a5;
+  --danger-soft-bg-dark:     #fecaca;
+  --danger-soft-text-dark:   #991b1b;
+  --danger-soft-border-dark: #f87171;
+
+  /* Soft button tokens — success */
+  --success-soft-bg:          #ecfdf5;
+  --success-soft-text:        #065f46;
+  --success-soft-border:      #a7f3d0;
+  --success-soft-bg-dark:     #d1fae5;
+  --success-soft-text-dark:   #064e3b;
+  --success-soft-border-dark: #6ee7b7;
+
   /* Overlays & glass */
   --color-overlay:        rgba(0, 0, 0, 0.4);
   --color-overlay-strong: rgba(0, 0, 0, 0.85);
@@ -134,6 +150,22 @@
   --color-success-soft:   #0f2a1f;
   --color-success-text:   #86efac;
   --color-warning:        #fbbf24;
+
+  /* Soft button tokens — danger */
+  --danger-soft-bg:          #3a1d1d;
+  --danger-soft-text:        #fca5a5;
+  --danger-soft-border:      #7f1d1d;
+  --danger-soft-bg-dark:     #4d2020;
+  --danger-soft-text-dark:   #fecaca;
+  --danger-soft-border-dark: #991b1b;
+
+  /* Soft button tokens — success */
+  --success-soft-bg:          #0f2a1f;
+  --success-soft-text:        #86efac;
+  --success-soft-border:      #166534;
+  --success-soft-bg-dark:     #14532d;
+  --success-soft-text-dark:   #bbf7d0;
+  --success-soft-border-dark: #16a34a;
 
   /* Overlays & glass */
   --color-overlay:        rgba(0, 0, 0, 0.65);

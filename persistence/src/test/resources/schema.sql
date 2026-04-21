@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS users (
     surname VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL,
     password VARCHAR(255),
-    profile_picture_id INTEGER
+    profile_picture_id INTEGER,
+    address VARCHAR(200),
+    availability_time TIME
 );
 
 CREATE TABLE IF NOT EXISTS products (

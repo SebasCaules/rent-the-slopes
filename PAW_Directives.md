@@ -824,16 +824,203 @@ public class TestConfig {
 1. **Una sola cosa por test.** Un escenario = un método `@Test`.
 2. **Determinístico.** Mismo resultado siempre, sin importar orden de ejecución.
 3. **Sucinto.** Una sola llamada a la class under test. Pocos asserts.
-4. **Estructura fija:** Setup → Ejercitación → Asserts.
+4. **Estructura fija:** Setup → Ejercitación → Asserts (con comentarios `// 1. Arrange` / `// 2. Exercise` / `// 3. Assert`).
 5. `@Mock` reinicializa el mock antes de cada test.
 6. `@InjectMocks` inyecta los `@Mock` respetando los `@Autowired` de Spring.
 7. `JdbcTestUtils.deleteFromTables()` en `@Before` garantiza estado inicial limpio.
 8. Mockear JDBC directamente (`Connection`, `Statement`, `ResultSet`) es inviable. Usar siempre HSQLDB en memoria.
 9. Usar la base de datos real en tests es inviable: el estado previo es no determinístico.
 
+### Reglas adicionales del corrector (Sprint 2 en adelante)
+
+- **PROHIBIDO `Mockito.verify()` y `Mockito.spy()`** — validan implementación, no comportamiento. Todo assert va en `Assertions.*` sobre el valor de retorno.
+- Testear services **sólo cuando tienen lógica de negocio real**. Si el service es un pasamanos al DAO, testear el DAO directamente.
+- Si un método devuelve `void` y necesita test, se puede cambiar a que retorne `boolean` para poder assertar.
+- Todos los flujos que impactan la BD deben tener test (casos felices e infelices).
+- El proyecto usa **JUnit 5** (`@ExtendWith(MockitoExtension.class)`, no `@RunWith(MockitoJUnitRunner.class)`). Los ejemplos de arriba muestran JUnit 4 como referencia histórica; usar JUnit 5 en código nuevo.
+
 ---
 
-## 9. CHECKLIST ANTES DE ENTREGAR
+---
+
+## 9. SPRINT 2 — NOVEDADES Y REGLAS NUEVAS
+
+### Estado del dominio
+
+#### `ProductStatus` (nuevo)
+Enum `models/.../enums/ProductStatus.java`:
+
+| Valor | Significado |
+|-------|-------------|
+| `ACTIVE` | Visible y rentable |
+| `PAUSED` | Oculto temporalmente; el provider puede despausarlo |
+| `DELETED` | Soft delete — nunca se borra físicamente |
+
+Catálogo y búsquedas deben mostrar **sólo `ACTIVE`**.
+
+#### `RentStatus` — valores completos (9 en total)
+
+```
+PENDING → APPROVED → PAYMENT_PENDING → PAYMENT_ACCEPTED (completada)
+                   ↘ PAYMENT_REJECTED → PAYMENT_PENDING (renter reintenta)
+       ↘ REJECTED
+       ↘ CANCELLED
+       ↘ EXPIRED
+```
+
+#### Cambios en BD
+
+```sql
+-- Tabla products: campo status
+ALTER TABLE products ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
+
+-- Tabla rents: comprobante de pago
+ALTER TABLE rents ADD COLUMN payment_image_id INTEGER REFERENCES images(id);
+```
+
+---
+
+### Arquitectura de validaciones (clarificación del corrector)
+
+| Capa | Responsabilidad |
+|------|----------------|
+| Controller | Validar tipos de dato con `@Valid` (Bean Validation estándar) |
+| Custom Validator | Validar lógica de negocio que requiere llamar al service (email único, disponibilidad) |
+| Service | Contiene la lógica; el validator la invoca. Si es solo pasamanos al DAO → no valida. |
+
+- Los errores deben existir en **client-side Y en Spring** (no solo HTML5 validation).
+- Si se puede hacer un custom validator, es preferible (permite mostrar error en el form).
+- Un validator inyecta un **Service**, nunca un DAO directamente.
+
+#### Ejemplo canónico: validar email único
+
+```java
+// webapp/validation/validators/NewUserValidator.java
+public class NewUserValidator implements ConstraintValidator<NewUser, String> {
+
+    @Autowired
+    private UserService userService;
+
+    @Override
+    public boolean isValid(String email, ConstraintValidatorContext ctx) {
+        return userService.findByEmail(email).isEmpty();
+    }
+}
+```
+
+#### Validación cross-field (anotación a nivel de clase)
+
+```java
+@PasswordsMatch          // anotación en la clase del form, no en un campo
+public class RegisterForm {
+    private String password;
+    private String confirmPassword;
+    // ...
+}
+
+// En el validator, atar el error a un campo específico:
+context.buildConstraintViolationWithTemplate(message)
+       .addPropertyNode("confirmPassword")
+       .addConstraintViolation();
+```
+
+---
+
+### Controller Advice
+
+`@ControllerAdvice` actúa como controller padre:
+
+```java
+@ControllerAdvice
+public class CurrentUserAdvice {
+
+    @Autowired
+    private UserService userService;
+
+    // Expone el usuario logueado a TODAS las vistas
+    @ModelAttribute("loggedUser")
+    public User loggedUser(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) return null;
+        return userService.findByEmail(auth.getName()).orElse(null);
+    }
+}
+
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ModelAndView handleNotFound() {
+        return new ModelAndView("error/404");
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ModelAndView handleForbidden() {
+        return new ModelAndView("error/403");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ModelAndView handleFileTooLarge() {
+        return new ModelAndView("error/400");
+    }
+}
+```
+
+Reglas HTTP:
+- **404** — recurso no encontrado.
+- **403** — recurso de otro usuario (sin revelar si existe o no).
+- **400** — archivo >10 MB (Spring lanza `MaxUploadSizeExceededException`).
+
+---
+
+### Ownership — patrón centralizado en el service
+
+```java
+// En RentServiceImpl (NO en el controller):
+public Rent findOwnedByProvider(Long rentId, Long providerId) {
+    Rent rent = rentDao.findById(rentId)
+        .orElseThrow(ResourceNotFoundException::new);
+    Product product = productDao.findById(rent.getProductId())
+        .orElseThrow(ResourceNotFoundException::new);
+    if (!product.getProviderId().equals(providerId))
+        throw new ForbiddenException();
+    return rent;
+}
+
+// En el controller: una línea, sin lógica
+Rent rent = rentService.findOwnedByProvider(rentId, loggedUser.getId());
+```
+
+---
+
+### Paginación + Filtros + Búsqueda
+
+Tres formularios separados que comparten estado vía hidden fields (Opción A recomendada):
+
+- Cambiar filtro → resetear página a 1, mantener búsqueda.
+- Número de página inválido → clampear al más cercano válido.
+- Parámetro basura → redirigir a página 1.
+- **La paginación siempre impacta en la URL** (para que refrescar vuelva a la misma página).
+- `location` como query param (`?location=PALERMO`), no como path variable.
+- Son requests GET → validar query params a mano en el controller (no `@Valid`).
+
+---
+
+### Reglas de la cátedra — recordatorio
+
+- **No ORM**: solo `JdbcTemplate` y `SimpleJdbcInsert`.
+- `RowMapper` como `private static final` en el DAO.
+- Modelos inmutables: constructor-only, sin setters.
+- Enums en BD: `.name()` para persistir, `.getDisplayName()` para la UI.
+- **XSS**: usar `<c:out>` para todo texto de usuario en JSPs. Obligatorio.
+- Ningún método público del service puede quedar fuera de la interfaz.
+- `@Transactional` en el service (nunca en el DAO ni en el controller).
+
+---
+
+## 10. CHECKLIST ANTES DE ENTREGAR
 
 ### Estructura y configuración
 - [ ] Módulos generados con los arquetipos correctos (pom-root / webapp / quickstart)

@@ -1,200 +1,95 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.Category;
-import ar.edu.itba.paw.models.enums.Condition;
-import ar.edu.itba.paw.models.enums.Currency;
-import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
-import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.services.PriceService;
-import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
-import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Controller
-@Validated
 public class PublishProductController {
 
-    private final ProductService productService;
-    private final PriceService priceService;
+    // Service de negocio que persiste la publicacion completa (producto + precio + imagenes).
+    private final PublicationService publicationService;
+    // Helper de capa web para poblar combos y mapas usados por la vista.
+    private final PublicationFormOptionsHelper formOptionsHelper;
+    // Helper de capa web para normalizar texto y convertir MultipartFile a bytes.
+    private final PublicationFormInputHelper formInputHelper;
 
     @Autowired
-    public PublishProductController(final ProductService productService,
-                                    final PriceService priceService) {
-        this.productService = productService;
-        this.priceService = priceService;
+    public PublishProductController(final PublicationService publicationService,
+                                    final PublicationFormOptionsHelper formOptionsHelper,
+                                    final PublicationFormInputHelper formInputHelper) {
+        this.publicationService = publicationService;
+        this.formOptionsHelper = formOptionsHelper;
+        this.formInputHelper = formInputHelper;
     }
 
-    @ModelAttribute("publishForm")
-    public PublishProductForm publishForm() {
-        return new PublishProductForm();
-    }
-
-    @ModelAttribute("categories")
-    public Map<String, String> categories() {
-        return toOptions(Category.values());
-    }
-
-    @ModelAttribute("conditions")
-    public Map<String, String> conditions() {
-        return toOptions(Condition.values());
-    }
-
-    @ModelAttribute("genders")
-    public Map<String, String> genders() {
-        return toOptions(Gender.values());
-    }
-
-    @ModelAttribute("sizes")
-    public Map<String, String> sizes() {
-        return toOptions(Size.values());
-    }
-
-    @ModelAttribute("locations")
-    public Map<String, String> locations() {
-        return toOptions(Location.values());
-    }
-
-    @ModelAttribute("currencies")
-    public Map<String, String> currencies() {
-        return toOptions(Currency.values());
-    }
-
-    @ModelAttribute("categoryGroupMap")
-    public Map<String, String> categoryGroupMap() {
-        final Map<String, String> map = new LinkedHashMap<>();
-        for (final Category c : Category.values()) {
-            map.put(c.name(), c.getCategoryGroup().name());
-        }
-        return map;
-    }
-
-    @ModelAttribute("sizeGroupMap")
-    public Map<String, String> sizeGroupMap() {
-        final Map<String, String> map = new LinkedHashMap<>();
-        for (final Size s : Size.values()) {
-            map.put(s.name(), s.getCategoryGroup().name());
-        }
-        return map;
-    }
-
+    // GET inicial: muestra la pantalla de publicar con un formulario vacio.
     @RequestMapping(value = "/publish", method = RequestMethod.GET)
-    public ModelAndView publishProduct() {
-        return new ModelAndView("publish/index");
+    public ModelAndView publishProduct(@ModelAttribute("publishForm") final PublishProductForm form) {
+        final ModelAndView mav = publishView();
+        mav.addObject("publishForm", form);
+        return mav;
     }
 
+    // POST del formulario: valida, transforma archivos y delega la creacion al service.
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
-                                      @ModelAttribute("loggedUser") final User loggedUser) {
-        final List<byte[]> imageBytes = extractImages(form.getProductImages(), errors);
+                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      final RedirectAttributes redirectAttrs) {
+        // Convierte solo archivos no vacios a bytes. Si falla un archivo, agrega error al BindingResult.
+        final List<byte[]> imageBytes = formInputHelper.extractImages(form.getProductImages(), errors);
 
+        // Regla de UI: para publicar exigimos al menos una imagen seleccionada.
         if (imageBytes.isEmpty() && !errors.hasErrors()) {
             errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
-                    "Debés subir al menos una imagen.");
+                    "Debes subir al menos una imagen.");
         }
 
+        // Si hubo errores de Bean Validation o de procesamiento de imagenes, re-renderiza la misma vista.
         if (errors.hasErrors()) {
-            return new ModelAndView("publish/index");
+            final ModelAndView mav = publishView();
+            mav.addObject("publishForm", form);
+            return mav;
         }
 
-        try {
-            final Product product = productService.createProduct(
-                    loggedUser.getId(),
-                    form.getTitle().trim(),
-                    form.getDescription().trim(),
-                    form.getLocation(),
-                    form.getCondition(),
-                    form.getSize(),
-                    normalizeOptionalText(form.getBrand()),
-                    form.getGender(),
-                    form.getCategory(),
-                    imageBytes
-            );
+        // Con datos validos, se delega toda la logica de negocio al service.
+        final Publication publication = publicationService.createPublication(
+                loggedUser.getId(),
+                formInputHelper.normalizeRequiredText(form.getTitle()),
+                formInputHelper.normalizeRequiredText(form.getDescription()),
+                form.getLocation(),
+                form.getCondition(),
+                form.getSize(),
+                formInputHelper.normalizeOptionalText(form.getBrand()),
+                form.getGender(),
+                form.getCategory(),
+                imageBytes,
+                form.getPrice(),
+                form.getCurrency()
+        );
 
-            priceService.createPrice(
-                    product.getId(),
-                    form.getPrice(),
-                    form.getCurrency(),
-                    LocalDate.now(),
-                    LocalDate.of(9999, 12, 31)
-            );
-
-            final ModelAndView modelAndView = new ModelAndView("publish/index");
-            modelAndView.addObject("publishForm", new PublishProductForm());
-            modelAndView.addObject("publishSuccessMessage", "Tu producto fue publicado correctamente.");
-            modelAndView.addObject("successRedirectUrl", "/products/" + product.getId());
-            return modelAndView;
-        } catch (final DataAccessException | IllegalArgumentException ex) {
-            final ModelAndView modelAndView = new ModelAndView("publish/index");
-            modelAndView.addObject("formError", "No se pudo publicar el producto. Verificá que la base esté actualizada y que los datos sean válidos.");
-            return modelAndView;
-        }
+        // PRG pattern: se envia mensaje flash y se redirige al detalle para evitar reenvio del POST.
+        redirectAttrs.addFlashAttribute("successMessage", "Tu producto fue publicado correctamente.");
+        return new ModelAndView("redirect:/products/" + publication.getId());
     }
 
-    private Map<String, String> toOptions(final Enum<?>[] values) {
-        final Map<String, String> options = new LinkedHashMap<>();
-        Arrays.stream(values).forEach(value -> options.put(value.name(), formatEnumLabel(value)));
-        return options;
-    }
-
-    private String formatEnumLabel(final Enum<?> value) {
-        final String displayName = getEnumDisplayName(value);
-        if (displayName != null && !displayName.isEmpty()) {
-            return displayName;
-        }
-
-        return value.name();
-    }
-
-    private String getEnumDisplayName(final Enum<?> value) {
-        try {
-            final Method method = value.getClass().getMethod("getDisplayName");
-            final Object result = method.invoke(value);
-            return result instanceof String ? (String) result : null;
-        } catch (final NoSuchMethodException | IllegalAccessException | InvocationTargetException ex) {
-            return null;
-        }
-    }
-
-    private String normalizeOptionalText(final String value) {
-        return value == null ? "" : value.trim();
-    }
-
-    private List<byte[]> extractImages(final List<MultipartFile> files, final BindingResult errors) {
-        final List<byte[]> result = new ArrayList<>();
-        for (final MultipartFile file : files.stream().filter(f -> f != null && !f.isEmpty()).collect(Collectors.toList())) {
-            try {
-                result.add(file.getBytes());
-            } catch (final IOException ex) {
-                errors.rejectValue("productImages", "validation.publishProductForm.productImages.processing",
-                        "Ocurrió un error al procesar las imágenes, intentá de nuevo.");
-                return List.of();
-            }
-        }
-        return result;
+    // Construye la vista base con todos los datos auxiliares que la JSP necesita para renderizar.
+    private ModelAndView publishView() {
+        final ModelAndView mav = new ModelAndView("publish/publishProduct");
+        formOptionsHelper.addFormOptions(mav);
+        return mav;
     }
 }

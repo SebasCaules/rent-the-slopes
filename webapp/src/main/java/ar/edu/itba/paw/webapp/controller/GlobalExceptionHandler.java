@@ -1,9 +1,10 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.InvalidRentStateException;
+import org.springframework.security.access.AccessDeniedException;
 import ar.edu.itba.paw.services.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -13,13 +14,13 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(GlobalExceptionHandler.class.getName());
+    private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
@@ -31,12 +32,6 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ModelAndView handleRentNotFound(final RentNotFoundException ex) {
         return new ModelAndView("error/404");
-    }
-
-    @ExceptionHandler(ForbiddenException.class)
-    @ResponseStatus(HttpStatus.FORBIDDEN)
-    public ModelAndView handle403(final ForbiddenException ex) {
-        return new ModelAndView("error/403");
     }
 
     @ExceptionHandler(InvalidRentStateException.class)
@@ -59,8 +54,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ModelAndView handle500(final Exception ex) {
-        LOGGER.log(Level.SEVERE, "Unhandled exception", ex);
+    public ModelAndView handle500(final Exception ex) throws Exception {
+        if (ex instanceof AccessDeniedException) throw ex;
+        LOGGER.error("Unhandled exception", ex);
         return new ModelAndView("error/500");
     }
 }

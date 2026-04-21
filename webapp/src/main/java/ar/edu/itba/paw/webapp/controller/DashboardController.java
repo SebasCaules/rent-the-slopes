@@ -1,10 +1,11 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.services.*;
+import ar.edu.itba.paw.services.RentService;
+import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.dto.RentData;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +18,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -25,13 +25,11 @@ public class DashboardController {
 
     private final RentService rentService;
     private final UserService userService;
-    private final PriceService priceService;
 
     @Autowired
-    public DashboardController(final RentService rentService, final ProductService productService, final UserService userService, final PriceService priceService) {
+    public DashboardController(final RentService rentService, final UserService userService) {
         this.rentService = rentService;
         this.userService = userService;
-        this.priceService = priceService;
     }
 
     @RequestMapping("/dashboard/my-rents")
@@ -62,24 +60,21 @@ public class DashboardController {
 
     private List<RentData> buildRentDataList(List<Rent> rents, String role) {
         return rents.stream().map(rent -> {
-            final Product product = rent.getProduct(); //TODO: Revisar excepciones de services
+            final Publication product = rent.getProduct();
 
             final User otherUser;
             if ("renter".equals(role)) {
-                // If I am the renter, the other user is the product's provider
                 otherUser = userService.findById(product.getProviderId())
                         .orElseThrow(() -> new IllegalStateException("Provider not found for product " + product.getId()));
             } else {
-                // If I am the provider, the other user is the renter
                 otherUser = userService.findById(rent.getRenterId())
                         .orElseThrow(() -> new IllegalStateException("Renter not found for rent " + rent.getId()));
             }
 
             final LocalDate startDate = rent.getBlock().getBlockFrom();
-
             final LocalDate endDate = rent.getBlock().getBlockTo();
 
-            final BigDecimal totalPrice = calculateTotalPrice(rent.getProductId(), startDate, endDate);
+            final BigDecimal totalPrice = calculateTotalPrice(product, startDate, endDate);
 
             return new RentData(
                     rent.getId(),
@@ -96,14 +91,17 @@ public class DashboardController {
         }).collect(Collectors.toList());
     }
 
-    private BigDecimal calculateTotalPrice(final long productId, final LocalDate startDate, final LocalDate endDate) {
-        final Optional<Price> priceOpt = priceService.getPriceAt(productId, startDate);
-        if (!priceOpt.isPresent()) {
+    private BigDecimal calculateTotalPrice(final Publication publication, final LocalDate startDate, final LocalDate endDate) {
+        final Price priceAtStart = publication.getPrices().stream()
+                .filter(p -> !startDate.isBefore(p.getPriceFrom()) && !startDate.isAfter(p.getPriceTo()))
+                .findFirst()
+                .orElse(null);
+        if (priceAtStart == null) {
             return null;
         }
 
         final long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
 
-        return priceOpt.get().getAmount().multiply(new BigDecimal(totalDays));
+        return priceAtStart.getAmount().multiply(new BigDecimal(totalDays));
     }
 }

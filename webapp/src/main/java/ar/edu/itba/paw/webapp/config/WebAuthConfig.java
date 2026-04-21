@@ -1,12 +1,19 @@
 package ar.edu.itba.paw.webapp.config;
 
+import ar.edu.itba.paw.webapp.auth.RentAccessHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -17,15 +24,20 @@ import java.util.concurrent.TimeUnit;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
+@ComponentScan("ar.edu.itba.paw.webapp.auth")
 public class WebAuthConfig {
 
     private final UserDetailsService userDetailsService;
+    private final RentAccessHandler rentAccessHandler;
     private final String rememberMeKey;
 
     @Autowired
     public WebAuthConfig(final UserDetailsService userDetailsService,
+                         final RentAccessHandler rentAccessHandler,
                          @Value("${rememberme.key}") final String rememberMeKey) {
         this.userDetailsService = userDetailsService;
+        this.rentAccessHandler = rentAccessHandler;
         this.rememberMeKey = rememberMeKey;
     }
 
@@ -46,6 +58,12 @@ public class WebAuthConfig {
                 .requestMatchers("/register").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/**").permitAll()
+                // Renter confirmation page (public; no sensitive data)
+                .requestMatchers("/rent/sent").permitAll()
+                // Rent detail and actions — any participant (renter or provider); role enforcement is in the service layer
+                .requestMatchers("/rents/{rentId}", "/rents/{rentId}/**")
+                    .access((supplier, ctx) -> new AuthorizationDecision(
+                        rentAccessHandler.canAccess(supplier.get(), ctx.getVariables().get("rentId"))))
                 // Everything else requires ROLE_USER
                 .anyRequest().hasRole("USER")
             )
@@ -68,7 +86,15 @@ public class WebAuthConfig {
                 .logoutSuccessUrl("/login")
             )
             .exceptionHandling(ex -> ex
-                .accessDeniedPage("/error/403"))
+                .accessDeniedPage("/error/403")
+                .authenticationEntryPoint((request, response, authException) -> {
+                    final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                    if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+                        response.sendRedirect(request.getContextPath() + "/error/403");
+                    } else {
+                        response.sendRedirect(request.getContextPath() + "/login");
+                    }
+                }))
             .csrf(csrf -> csrf.disable())
             .build();
     }

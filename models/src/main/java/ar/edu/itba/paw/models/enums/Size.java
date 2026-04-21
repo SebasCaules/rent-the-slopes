@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Size {
+public enum Size implements HasDisplayName {
 
     // CLOTHING
     XXS("XXS", CategoryGroup.CLOTHING),
@@ -54,7 +54,7 @@ public enum Size {
         return group;
     }
 
-    public boolean isValidFor(Category category) {
+    public boolean isValidForCategory(Category category) {
         return category.getCategoryGroup() == this.group;
     }
 }

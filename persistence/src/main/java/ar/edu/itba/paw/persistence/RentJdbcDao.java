@@ -2,10 +2,12 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
@@ -93,6 +95,7 @@ public class RentJdbcDao implements RentDao {
     private List<Rent> queryRents(final String sql, final Object param) {
         final Map<Long, List<Image>> imagesMap = new LinkedHashMap<>();
         final Map<Long, Rent> rentsMap = new LinkedHashMap<>();
+        final Map<Long, Long> rentToProductId = new LinkedHashMap<>();
 
         jdbcTemplate.query(sql, (rs) -> {
             final long rentId = rs.getLong("rent_id");
@@ -103,8 +106,11 @@ public class RentJdbcDao implements RentDao {
                 long paymentImageIdVal = rs.getLong("payment_image_id");
                 Long paymentImageId = rs.wasNull() ? null : paymentImageIdVal;
 
-                final Product product = new Product(
-                    rs.getLong("product_id"),
+                final long productId = rs.getLong("product_id");
+                rentToProductId.put(rentId, productId);
+
+                final Publication product = new Publication(
+                    productId,
                     rs.getLong("provider_id"),
                     rs.getString("title"),
                     rs.getString("description"),
@@ -115,7 +121,8 @@ public class RentJdbcDao implements RentDao {
                     Gender.valueOf(rs.getString("gender")),
                     Category.valueOf(rs.getString("category")),
                     ProductStatus.valueOf(rs.getString("product_status")),
-                    imagesMap.get(rentId)
+                    imagesMap.get(rentId),
+                    queryPrices(productId)
                 );
 
                 final java.sql.Date blockFrom = rs.getDate("block_from");
@@ -150,6 +157,21 @@ public class RentJdbcDao implements RentDao {
         }, param);
 
         return new ArrayList<>(rentsMap.values());
+    }
+
+    private List<Price> queryPrices(final Long productId) {
+        return jdbcTemplate.query(
+            "SELECT id, product_id, amount, currency, price_from, price_to FROM prices WHERE product_id = ? ORDER BY price_from ASC",
+            (rs, rowNum) -> new Price(
+                rs.getLong("id"),
+                rs.getLong("product_id"),
+                rs.getBigDecimal("amount"),
+                Currency.valueOf(rs.getString("currency")),
+                rs.getDate("price_from").toLocalDate(),
+                rs.getDate("price_to").toLocalDate()
+            ),
+            productId
+        );
     }
 
     private static Size mapSize(final String displayName) {

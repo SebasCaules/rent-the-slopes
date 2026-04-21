@@ -1,25 +1,14 @@
-<%--
-    Vista de detalle de un producto.
-    El controller le pasa dos objetos:
-    - "product" → el producto a mostrar (tipo Product)
-    - "price"   → el precio actual del producto (tipo Price, puede ser null)
---%>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
-<%-- Importamos JSTL para usar c:if, c:out, etc. --%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-
-<%-- Importamos nuestros tags custom (los .tag que están en WEB-INF/tags) --%>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
-
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <!DOCTYPE html>
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-<%-- El título de la pestaña del browser muestra el nombre del producto --%>
-    <title><c:out value="${product.title}" /> - SkiRent</title>
+    <title><c:out value="${publication.title}" /> - SkiRent</title>
 </head>
 
 <body class="page-bg">
@@ -30,6 +19,11 @@
 <section class="section-secondary section-secondary--compact">
 
     <div class="container">
+    <c:if test="${not empty successMessage}">
+        <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+            <c:out value="${successMessage}" />
+        </div>
+    </c:if>
     <a href="#" onclick="history.back(); return false;" class="product-detail__back" id="back-link">
         <i class="bi bi-arrow-left"></i> <span id="back-label">Volver al catálogo</span>
     </a>
@@ -42,49 +36,29 @@
         }());
     </script>
 
-    <%--
-        Layout de dos columnas con Bootstrap:
-        - col-md-6: en pantallas medianas o grandes cada columna ocupa la mitad
-        - col-12: en pantallas chicas cada columna ocupa todo el ancho (se apilan)
-        - g-5: gap entre columnas
-    --%>
     <div class="row g-4">
 
-        <%-- COLUMNA IZQUIERDA: carrusel de imágenes --%>
         <div class="col-12 col-md-6">
-            <%-- Le pasamos la lista de imágenes del producto al carrusel --%>
-            <paw:image-carousel images="${product.images}" />
+            <paw:image-carousel images="${publication.images}" />
         </div>
 
-        <%-- COLUMNA DERECHA: información del producto --%>
         <div class="col-12 col-md-6">
 
-            <%--
-                Título y badge de condición en la misma fila.
-                justify-content-between los separa a los extremos.
-                align-items-start los alinea arriba.
-            --%>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                <paw:h1 text="${product.title}" cssClass="publish-hero__title"/>
-                <paw:product-badge text="${product.condition.getDisplayName()}" />
+                <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
+                <paw:product-badge text="${publication.condition.getDisplayName()}" />
             </div>
 
-            <%-- Ubicación + precio en la misma fila para ahorrar espacio vertical --%>
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <div class="product-detail__location">
                     <i class="bi bi-geo-alt-fill"></i>
-                    <span>${product.location.displayName}</span>
+                    <span>${publication.location.displayName}</span>
                 </div>
-                <paw:price amount="${price.amount}"
-                    currencySymbol="${price.currency.displayName}"
+                <paw:price amount="${publication.currentPrice.amount}"
+                    currencySymbol="${publication.currentPrice.currency.displayName}"
                     cssClass="price--detail" />
             </div>
 
-            <%--
-                Call to action: calendario, total estimado y botón de reserva.
-                Va envuelto en una tarjeta sutil para que se lea como la acción
-                principal de la página y separarlo de la información secundaria.
-            --%>
             <div class="bg-white rounded-3 shadow-sm p-3 mb-4">
                 <paw:calendar
                     id="rentDateRange"
@@ -97,7 +71,7 @@
 
                 <paw:product-attribute-total
                     label="Total"
-                    pricePerDay="${not empty price.amount ? price.amount : '0'}"
+                    pricePerDay="${not empty publication.currentPrice.amount ? publication.currentPrice.amount : '0'}"
                     totalDays="0"
                     totalPrice="0"
                     perDayLabel="Precio por día"
@@ -118,21 +92,16 @@
 
             <hr class="product-detail__divider" />
 
-            <%-- Descripción: solo se muestra si el producto tiene descripción --%>
             <div class="mb-4">
                 <paw:h4 text="Descripción" cssClass="mb-2" />
-                <paw:p text="${product.description}" />
+                <paw:p text="${publication.description}" />
             </div>
 
-            <%--
-                Grid de atributos: marca, talla, categoría, género.
-                Llama a product-attributes-grid.tag pasándole los datos del producto.
-            --%>
             <paw:product-attributes-grid
-                brand="${product.brand}"
-                size="${product.size.displayName}"
-                category="${product.category.getDisplayName()}"
-                gender="${product.gender.getDisplayName()}"
+                brand="${publication.brand}"
+                size="${publication.size.displayName}"
+                category="${publication.category.getDisplayName()}"
+                gender="${publication.gender.getDisplayName()}"
                 cssClass="mb-0" />
 
         </div>
@@ -140,11 +109,9 @@
     </div>
 </section>
 
-<%-- Modal de reserva --%>
-<paw:modal productTitle="${product.title}" productId="${product.id}" blockedDates="${blockedDatesJson}"
-           priceAmount="${price.amount}" currencySymbol="${price.currency.displayName}" />
+<paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
+           priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.displayName}" />
 
-<%-- Modal de resultado del envío --%>
 <div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
@@ -196,15 +163,9 @@
     </div>
 </div>
 
-<%--
-    PREGUNTAR
-    Si hay errores de validación:
-    - history.replaceState corrige la URL de /products/{id}/rent a /products/{id} antes de que el usuario la vea.
-    - openModal() reabre el modal con los campos pre-cargados y los mensajes de error visibles.
---%>
 <spring:hasBindErrors name="rentForm">
     <script>
-        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${product.id}');
+        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
         document.addEventListener('DOMContentLoaded', function() {
             openModal();
         });
@@ -213,7 +174,7 @@
 
 <c:if test="${not empty rentSent}">
     <script>
-        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${product.id}');
+        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
         document.addEventListener('DOMContentLoaded', function() {
             new bootstrap.Modal(document.getElementById('rentSentModal')).show();
         });
@@ -222,8 +183,8 @@
 
 <script>
 (function () {
-    var pricePerDay    = ${not empty price.amount ? price.amount : 0};
-    var currencySymbol = '<c:out value="${price.currency.displayName}" />';
+    var pricePerDay    = ${not empty publication.currentPrice.amount ? publication.currentPrice.amount : 0};
+    var currencySymbol = '<c:out value="${publication.currentPrice.currency.displayName}" />';
 
     var summaryEl  = document.getElementById('price-summary');
     var perDayEl   = document.getElementById('summary-per-day');

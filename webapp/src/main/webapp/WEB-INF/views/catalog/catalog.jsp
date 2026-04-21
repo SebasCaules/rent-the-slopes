@@ -23,7 +23,7 @@
             <span class="text-muted fs-4 fw-normal me-1">Productos disponibles en</span>&nbsp;<c:out value="${location.displayName}"/>
         </paw:h1>
 
-        <c:set var="productCount" value="${fn:length(products)}" />
+        <c:set var="productCount" value="${fn:length(publications)}" />
         <c:choose>
             <c:when test="${productCount == 1}">
                 <paw:p text="1 producto" />
@@ -35,7 +35,7 @@
     </div>
 
     <c:choose>
-        <c:when test="${empty products}">
+        <c:when test="${empty publications}">
             <c:url var="publishUrl" value="/publish" />
             <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
                 <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
@@ -48,13 +48,11 @@
         </c:when>
         <c:otherwise>
             <div class="row g-4">
-                <c:forEach var="product" items="${products}">
-                    <c:set var="price" value="${pricesByProductId[product.id]}" />
-
+                <c:forEach var="publication" items="${publications}">
                     <div class="col-12 col-md-6 col-xl-3">
                         <paw:product-card
-                                product="${product}"
-                                price="${price}"
+                                publication="${publication}"
+                                price="${publication.currentPrice}"
                                 />
                     </div>
                 </c:forEach>

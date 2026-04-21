@@ -18,10 +18,16 @@
 
 <section class="section-secondary">
     <div class="container">
+        <c:if test="${not empty successMessage}">
+            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+                <c:out value="${successMessage}" />
+            </div>
+        </c:if>
+
         <div class="mb-4">
             <paw:h1 cssClass="publish-hero__title mb-2">Mis publicaciones</paw:h1>
 
-            <c:set var="productCount" value="${fn:length(products)}" />
+            <c:set var="productCount" value="${fn:length(publications)}" />
             <c:choose>
                 <c:when test="${productCount == 1}">
                     <paw:p text="1 producto" />
@@ -33,7 +39,7 @@
         </div>
 
         <c:choose>
-            <c:when test="${empty products}">
+            <c:when test="${empty publications}">
                 <c:url var="publishUrl" value="/publish" />
                 <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
                     <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
@@ -46,14 +52,13 @@
             </c:when>
             <c:otherwise>
                 <div class="row g-4">
-                    <c:forEach var="product" items="${products}">
-                        <c:set var="price" value="${pricesByProductId[product.id]}" />
-                        <c:url var="editUrl" value="/products/${product.id}/edit" />
+                    <c:forEach var="publication" items="${publications}">
+                        <c:url var="editUrl" value="/products/${publication.id}/edit" />
 
                         <div class="col-12 col-md-6 col-xl-3">
                             <paw:product-card
-                                    product="${product}"
-                                    price="${price}"
+                                    publication="${publication}"
+                                    price="${publication.currentPrice}"
                                     showStatus="${true}"
                                     editUrl="${editUrl}"
                                     />
@@ -64,6 +69,42 @@
         </c:choose>
     </div>
 </section>
+
+<paw:confirm-modal modalId="delete-product-confirm-modal"
+                   title="¿Eliminar publicación?"
+                   confirmText="Eliminar"
+                   cancelText="Cancelar" />
+
+<script>
+(function () {
+    var modalEl    = document.getElementById('delete-product-confirm-modal');
+    if (!modalEl) return;
+    var bodyEl     = document.getElementById('delete-product-confirm-modal-body');
+    var confirmBtn = document.getElementById('delete-product-confirm-modal-confirm-btn');
+    var iconBg     = document.getElementById('delete-product-confirm-modal-icon-bg');
+    var iconEl     = document.getElementById('delete-product-confirm-modal-icon');
+    var bsModal    = new bootstrap.Modal(modalEl);
+
+    iconBg.style.background = '#fee2e2';
+    iconEl.className        = 'bi bi-trash';
+    iconEl.style.color      = '#dc2626';
+    bodyEl.textContent      = '¿Seguro que querés eliminar esta publicación? Esta acción no se puede deshacer.';
+    confirmBtn.classList.remove('btn-primary-custom');
+    confirmBtn.classList.add('btn-danger-custom');
+
+    var pendingFormId = null;
+    window.confirmDeleteProduct = function (productId) {
+        pendingFormId = 'delete-product-form-' + productId;
+        bsModal.show();
+    };
+    confirmBtn.addEventListener('click', function () {
+        if (!pendingFormId) return;
+        var form = document.getElementById(pendingFormId);
+        if (form) form.submit();
+    });
+}());
+</script>
+
 <paw:footer></paw:footer>
 </body>
 </html>

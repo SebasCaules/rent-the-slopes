@@ -9,7 +9,7 @@ import ar.edu.itba.paw.models.enums.Size;
 
 import java.util.List;
 
-public class Product {
+public class Publication {
 
     private final Long id;
     private final Long providerId;
@@ -23,10 +23,12 @@ public class Product {
     private final Category category;
     private final ProductStatus status;
     private final List<Image> images;
+    private final List<Price> prices;
 
-    public Product(Long id, Long providerId, String title, String description,
-                   Location location, Condition condition, Size size,
-                   String brand, Gender gender, Category category, ProductStatus status, List<Image> images) {
+    public Publication(Long id, Long providerId, String title, String description,
+                       Location location, Condition condition, Size size,
+                       String brand, Gender gender, Category category,
+                       ProductStatus status, List<Image> images, List<Price> prices) {
         this.id = id;
         this.providerId = providerId;
         this.title = title;
@@ -39,6 +41,7 @@ public class Product {
         this.category = category;
         this.status = status;
         this.images = images;
+        this.prices = prices;
     }
 
     public Long getId() { return id; }
@@ -53,4 +56,9 @@ public class Product {
     public Category getCategory() { return category; }
     public ProductStatus getStatus() { return status; }
     public List<Image> getImages() { return images; }
+    public List<Price> getPrices() { return prices; }
+
+    public Price getCurrentPrice() {
+        return prices.get(prices.size() - 1);
+    }
 }

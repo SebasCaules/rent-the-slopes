@@ -1,12 +1,15 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="scriptless" trimDirectiveWhitespaces="true" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<spring:message code="filter.panel.title" var="defaultFilterTitle"/>
 
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 <%@ attribute name="sticky" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 
-<c:set var="panelTitle" value="${empty title ? 'Filtros' : title}" />
+<c:set var="panelTitle" value="${empty title ? defaultFilterTitle : title}" />
 <c:set var="isSticky" value="${sticky eq true}" />
 
 <c:set var="panelClass" value="card filter-panel surface-card" />

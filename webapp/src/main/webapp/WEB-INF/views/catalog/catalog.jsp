@@ -7,6 +7,7 @@
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <!DOCTYPE html>
 <html>
@@ -27,6 +28,12 @@
     <c:set var="sizes" value="<%= Size.values() %>" />
     <c:set var="genders" value="<%= Gender.values() %>" />
     <c:set var="conditions" value="<%= Condition.values() %>" />
+
+    <spring:message code="catalog.count.single"  var="catalogCountSingle"/>
+    <spring:message code="catalog.count.many"    var="catalogCountMany"  arguments="${page.totalCount}"/>
+    <spring:message code="catalog.empty.title"   var="catalogEmptyTitle"/>
+    <spring:message code="catalog.empty.desc"    var="catalogEmptyDesc"/>
+    <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
     <div class="mb-4">
         <paw:h1 cssClass="publish-hero__title mb-3">
@@ -64,16 +71,12 @@
 
         <c:choose>
             <c:when test="${page.totalCount == 1}">
-                <paw:p text="1 producto encontrado" />
+                <paw:p text="${catalogCountSingle}" />
             </c:when>
             <c:otherwise>
-                <paw:p text="${page.totalCount} productos encontrados" />
+                <paw:p text="${catalogCountMany}" />
             </c:otherwise>
         </c:choose>
-        <c:if test="${page.totalCount > 0}">
-            <paw:p text="Mostrando ${rangeStart}–${rangeEnd} de ${page.totalCount}" cssClass="text-muted small mb-0" />
-            <paw:p text="Página ${page.pageNumber} de ${page.totalPages}" cssClass="text-muted small" />
-        </c:if>
     </div>
 
     <div class="row g-4 align-items-start">
@@ -85,7 +88,12 @@
                     </c:if>
                     <input type="hidden" name="pageSize" value="${page.pageSize}" />
 
-                    <paw:filter-section title="Ubicación" sectionId="location" expanded="true">
+                    <spring:message code="form.label.location" var="filterLabelLocation"/>
+                    <spring:message code="form.label.category" var="filterLabelCategory"/>
+                    <spring:message code="form.label.size"     var="filterLabelSize"/>
+                    <spring:message code="form.label.gender"   var="filterLabelGender"/>
+                    <spring:message code="form.label.condition" var="filterLabelCondition"/>
+                    <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="true">
                         <c:forEach var="locationOpt" items="${locations}">
                             <paw:filter-checkbox
                                     text="${locationOpt.displayName}"
@@ -95,7 +103,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <paw:filter-section title="Categoría" sectionId="category" expanded="true">
+                    <paw:filter-section title="${filterLabelCategory}" sectionId="category" expanded="true">
                         <c:forEach var="categoryOpt" items="${categories}">
                             <paw:filter-checkbox
                                     text="${categoryOpt.displayName}"
@@ -105,8 +113,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <%-- Filtro por talle deshabilitado temporalmente.
-                    <paw:filter-section title="Talle" sectionId="size" expanded="false">
+                    <paw:filter-section title="${filterLabelSize}" sectionId="size" expanded="false">
                         <c:forEach var="sizeOpt" items="${sizes}">
                             <paw:filter-checkbox
                                     text="${sizeOpt.displayName}"
@@ -115,9 +122,9 @@
                                     checked="${criteria.sizes.contains(sizeOpt)}" />
                         </c:forEach>
                     </paw:filter-section>
-                    --%>
+                    
 
-                    <paw:filter-section title="Género" sectionId="gender" expanded="false">
+                    <paw:filter-section title="${filterLabelGender}" sectionId="gender" expanded="false">
                         <c:forEach var="genderOpt" items="${genders}">
                             <paw:filter-checkbox
                                     text="${genderOpt.displayName}"
@@ -127,7 +134,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <paw:filter-section title="Condición" sectionId="condition" expanded="false">
+                    <paw:filter-section title="${filterLabelCondition}" sectionId="condition" expanded="false">
                         <c:forEach var="conditionOpt" items="${conditions}">
                             <paw:filter-checkbox
                                     text="${conditionOpt.displayName}"
@@ -149,15 +156,15 @@
                 <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
                     <i class="bi bi-cloud-snow"></i>
                 </div>
-                <paw:h2 text="¡Aún no hay equipo en esta zona!" cssClass="mb-3 fw-bold" />
-                <paw:p text="Nadie publicó productos aquí todavía. ¿Querés ser el primero?" cssClass="mb-4 text-muted fs-5" />
-                <paw:button text="Publicar producto" variant="primary" size="lg" href="${publishUrl}" />
+                <paw:h2 text="${catalogEmptyTitle}" cssClass="mb-3 fw-bold" />
+                <paw:p text="${catalogEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
+                <paw:button text="${catalogEmptyPublish}" variant="primary" size="lg" href="${publishUrl}" />
             </div>
         </c:when>
         <c:otherwise>
             <div class="row g-4">
                 <c:forEach var="publication" items="${publications}">
-                    <div class="col-12 col-md-6 col-xl-3">
+                    <div class="col-12 col-sm-6 col-lg-6 col-xl-4">
                         <paw:product-card
                                 publication="${publication}"
                                 price="${publication.currentPrice}"

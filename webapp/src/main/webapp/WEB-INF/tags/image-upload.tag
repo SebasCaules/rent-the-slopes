@@ -59,8 +59,9 @@
                             </span>
                         </c:if>
 
+                        <spring:message code="imageUpload.none" var="uploadNoneMsg"/>
                         <span class="text text-meta text-color-slate-600 publish-upload__summary" data-upload-summary="true">
-                            No seleccionaste imágenes todavía.
+                            <c:out value="${uploadNoneMsg}"/>
                         </span>
                     </label>
                 </div>

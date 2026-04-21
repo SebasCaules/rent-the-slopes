@@ -8,7 +8,23 @@
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <title><c:out value="${publication.title}" /> - SkiRent</title>
+    <spring:message code="product.back.catalog"       var="prodBackCatalog"/>
+    <spring:message code="product.back.listings"      var="prodBackListings"/>
+    <spring:message code="product.rentDates"          var="prodRentDates"/>
+    <spring:message code="product.rentDates.placeholder" var="prodRentDatesPlaceholder"/>
+    <spring:message code="product.total"              var="prodTotal"/>
+    <spring:message code="product.perDay"             var="prodPerDay"/>
+    <spring:message code="product.totalDays"          var="prodTotalDays"/>
+    <spring:message code="product.requestBooking"     var="prodRequestBooking"/>
+    <spring:message code="product.availabilityNote"   var="prodAvailabilityNote"/>
+    <spring:message code="product.description"        var="prodDescription"/>
+    <spring:message code="confirm.close"              var="confirmClose"/>
+    <spring:message code="product.sent.success.title" var="prodSentSuccessTitle"/>
+    <spring:message code="product.sent.success.desc"  var="prodSentSuccessDesc"/>
+    <spring:message code="product.sent.error.title"   var="prodSentErrorTitle"/>
+    <spring:message code="product.sent.error.desc"    var="prodSentErrorDesc"/>
+    <spring:message code="product.sent.understood"    var="prodSentUnderstood"/>
+    <title><c:out value="${publication.title}" /> — Rent The Slopes</title>
 </head>
 
 <body class="page-bg">
@@ -24,14 +40,16 @@
             <c:out value="${successMessage}" />
         </div>
     </c:if>
-    <a href="#" onclick="history.back(); return false;" class="product-detail__back" id="back-link">
-        <i class="bi bi-arrow-left"></i> <span id="back-label">Volver al catálogo</span>
+    <a href="#" onclick="history.back(); return false;" class="product-detail__back" id="back-link"
+       data-back-catalog="${prodBackCatalog}" data-back-listings="${prodBackListings}">
+        <i class="bi bi-arrow-left"></i> <span id="back-label"><c:out value="${prodBackCatalog}"/></span>
     </a>
     <script>
         (function () {
-            var ref = document.referrer;
+            var link = document.getElementById('back-link');
+            var ref  = document.referrer;
             if (ref && ref.indexOf('/my-listings') !== -1) {
-                document.getElementById('back-label').textContent = 'Volver a mis publicaciones';
+                document.getElementById('back-label').textContent = link.getAttribute('data-back-listings');
             }
         }());
     </script>
@@ -59,33 +77,38 @@
                     cssClass="price--detail" />
             </div>
 
-            <div class="bg-white rounded-3 shadow-sm p-3 mb-4">
+            <%--
+                Call to action: calendario, total estimado y botón de reserva.
+                Va envuelto en una tarjeta sutil para que se lea como la acción
+                principal de la página y separarlo de la información secundaria.
+            --%>
+            <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
                 <paw:calendar
                     id="rentDateRange"
-                    label="Fechas de alquiler"
+                    label="${prodRentDates}"
                     startName="startDate"
                     endName="endDate"
-                    placeholder="Seleccioná las fechas"
+                    placeholder="${prodRentDatesPlaceholder}"
                     blockedRanges="${blockedDatesJson}"
                     cssClass="mb-3" />
 
                 <paw:product-attribute-total
-                    label="Total"
+                    label="${prodTotal}"
                     pricePerDay="${not empty publication.currentPrice.amount ? publication.currentPrice.amount : '0'}"
                     totalDays="0"
                     totalPrice="0"
-                    perDayLabel="Precio por día"
-                    totalDaysLabel="Total días"
+                    perDayLabel="${prodPerDay}"
+                    totalDaysLabel="${prodTotalDays}"
                     iconClass="bi-currency-dollar"
                     cssClass="d-none mb-3" />
 
-                <paw:button text="Solicitar reserva"
+                <paw:button text="${prodRequestBooking}"
                     variant="primary"
                     size="lg"
                     cssClass="w-100 mb-2"
                     onclick="openModal()" />
 
-                <paw:p text="Disponibilidad sujeta a confirmación del propietario"
+                <paw:p text="${prodAvailabilityNote}"
                     variant="meta"
                     cssClass="text-center mb-0" />
             </div>
@@ -93,7 +116,7 @@
             <hr class="product-detail__divider" />
 
             <div class="mb-4">
-                <paw:h4 text="Descripción" cssClass="mb-2" />
+                <paw:h4 text="${prodDescription}" cssClass="mb-2" />
                 <paw:p text="${publication.description}" />
             </div>
 
@@ -118,34 +141,32 @@
 
             <button type="button" class="btn-close position-absolute"
                     style="top:1rem;right:1rem;z-index:1;"
-                    data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
 
             <c:choose>
                 <c:when test="${rentSent eq 'true'}">
                     <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                             style="width:72px;height:72px;border-radius:50%;background:#ecfeff;">
-                            <i class="bi bi-send-check-fill" style="font-size:2rem;color:#0891b2;"></i>
+                        <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
+                            <i class="bi bi-send-check-fill feedback-modal__icon-glyph"></i>
                         </div>
-                        <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">¡Solicitud enviada!</h5>
+                        <h5 class="feedback-modal__title mb-0"><c:out value="${prodSentSuccessTitle}"/></h5>
                     </div>
                     <div class="px-4 pt-3 pb-2 text-center">
-                        <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
-                            Tu solicitud fue enviada con éxito. El propietario recibirá una notificación y se pondrá en contacto a la brevedad.
+                        <p class="feedback-modal__body">
+                            <c:out value="${prodSentSuccessDesc}"/>
                         </p>
                     </div>
                 </c:when>
                 <c:otherwise>
                     <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="d-inline-flex align-items-center justify-content-center mb-3"
-                             style="width:72px;height:72px;border-radius:50%;background:#fee2e2;">
-                            <i class="bi bi-x-circle-fill" style="font-size:2rem;color:#dc2626;"></i>
+                        <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
+                            <i class="bi bi-x-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
                         </div>
-                        <h5 class="fw-bold mb-0" style="font-size:1.2rem;color:#0b132b;">Algo salió mal</h5>
+                        <h5 class="feedback-modal__title mb-0"><c:out value="${prodSentErrorTitle}"/></h5>
                     </div>
                     <div class="px-4 pt-3 pb-2 text-center">
-                        <p style="color:#475569;font-size:.95rem;margin:0;line-height:1.6;">
-                            No pudimos enviar la notificación al propietario. Tu reserva fue registrada, pero revisá tu conexión e intentá de nuevo si no recibís respuesta.
+                        <p class="feedback-modal__body">
+                            <c:out value="${prodSentErrorDesc}"/>
                         </p>
                     </div>
                 </c:otherwise>
@@ -155,7 +176,7 @@
                 <button type="button"
                         class="btn btn-custom btn-primary-custom btn-md-custom px-4"
                         data-bs-dismiss="modal">
-                    Entendido
+                    <c:out value="${prodSentUnderstood}"/>
                 </button>
             </div>
 

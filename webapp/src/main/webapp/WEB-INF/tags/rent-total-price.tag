@@ -1,5 +1,8 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<spring:message code="rentTotal.label" var="rentTotalLabel"/>
 
 <%@ attribute name="amount" required="true" type="java.lang.Object" %>
 <%@ attribute name="currencySymbol" required="false" type="java.lang.String" %>
@@ -17,6 +20,6 @@
         <c:out value="${resolvedCurrencySymbol}" /><c:out value="${amount}" />
     </span>
     <span class="price__period">
-        Total
+        <c:out value="${rentTotalLabel}"/>
     </span>
 </span>

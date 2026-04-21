@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="id"           required="true"  type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="label"        required="false" type="java.lang.String" rtexprvalue="true" %>
@@ -14,9 +15,27 @@
 <%@ attribute name="cssClass"     required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="blockedRanges" required="false" type="java.lang.String" rtexprvalue="true" %>
 
+<spring:message code="calendar.label"              var="defaultLabel"/>
+<spring:message code="calendar.placeholder"        var="defaultPlaceholder"/>
+<spring:message code="calendar.ariaLabel"          var="calAriaLabel"/>
+<spring:message code="calendar.prevYear"           var="calPrevYear"/>
+<spring:message code="calendar.nextYear"           var="calNextYear"/>
+<spring:message code="calendar.prevMonth"          var="calPrevMonth"/>
+<spring:message code="calendar.nextMonth"          var="calNextMonth"/>
+<spring:message code="calendar.clear"              var="calClear"/>
+<spring:message code="calendar.months"             var="calMonths"/>
+<spring:message code="calendar.days"               var="calDays"/>
+<spring:message code="calendar.msg.cleared"        var="calMsgCleared"/>
+<spring:message code="calendar.msg.startSelected"  var="calMsgStartSelected"/>
+<spring:message code="calendar.msg.startUpdated"   var="calMsgStartUpdated"/>
+<spring:message code="calendar.msg.rangeUnavailable" var="calMsgRangeUnavailable"/>
+<spring:message code="calendar.msg.rangeSelected"  var="calMsgRangeSelected"/>
+
+<c:set var="calDaysArr" value="${fn:split(calDays, ',')}" />
+
 <c:set var="safeId"               value="${fn:escapeXml(id)}" />
-<c:set var="resolvedLabel"        value="${not empty label        ? label        : 'Rango de fechas'}" />
-<c:set var="resolvedPlaceholder"  value="${not empty placeholder  ? placeholder  : 'Seleccionar fechas'}" />
+<c:set var="resolvedLabel"        value="${not empty label        ? label        : defaultLabel}" />
+<c:set var="resolvedPlaceholder"  value="${not empty placeholder  ? placeholder  : defaultPlaceholder}" />
 <c:set var="resolvedStartName"    value="${not empty startName    ? startName    : 'startDate'}" />
 <c:set var="resolvedEndName"      value="${not empty endName      ? endName      : 'endDate'}" />
 <c:set var="resolvedBlockedRanges" value="${not empty blockedRanges ? blockedRanges : '[]'}" />
@@ -30,7 +49,13 @@
     data-calendar-picker
     data-min="${fn:escapeXml(min)}"
     data-max="${fn:escapeXml(max)}"
-    data-blocked-ranges='${resolvedBlockedRanges}'>
+    data-blocked-ranges='${resolvedBlockedRanges}'
+    data-months="${fn:escapeXml(calMonths)}"
+    data-msg-cleared="${fn:escapeXml(calMsgCleared)}"
+    data-msg-start-selected="${fn:escapeXml(calMsgStartSelected)}"
+    data-msg-start-updated="${fn:escapeXml(calMsgStartUpdated)}"
+    data-msg-range-unavailable="${fn:escapeXml(calMsgRangeUnavailable)}"
+    data-msg-range-selected="${fn:escapeXml(calMsgRangeSelected)}">
 
     <label for="${safeId}" class="form-label publish-field__label">
         <c:out value="${resolvedLabel}" />
@@ -62,16 +87,16 @@
         id="${safeId}-popover"
         class="calendar-picker__popover surface-card"
         role="dialog"
-        aria-label="Seleccionar rango de fechas"
+        aria-label="${fn:escapeXml(calAriaLabel)}"
         aria-hidden="true">
 
         <div class="calendar-picker__header">
             <div class="calendar-picker__year-row">
-                <button type="button" class="calendar-picker__nav" data-calendar-nav="prev-year" aria-label="Año anterior">
+                <button type="button" class="calendar-picker__nav" data-calendar-nav="prev-year" aria-label="${fn:escapeXml(calPrevYear)}">
                     <i class="bi bi-chevron-left"></i>
                 </button>
                 <div class="calendar-picker__year" data-calendar-year></div>
-                <button type="button" class="calendar-picker__nav" data-calendar-nav="next-year" aria-label="Año siguiente">
+                <button type="button" class="calendar-picker__nav" data-calendar-nav="next-year" aria-label="${fn:escapeXml(calNextYear)}">
                     <i class="bi bi-chevron-right"></i>
                 </button>
             </div>
@@ -80,17 +105,17 @@
         <div class="calendar-picker__months">
             <div class="calendar-picker__month-panel">
                 <div class="calendar-picker__month-header">
-                    <button type="button" class="calendar-picker__nav" data-calendar-nav="prev" aria-label="Mes anterior">
+                    <button type="button" class="calendar-picker__nav" data-calendar-nav="prev" aria-label="${fn:escapeXml(calPrevMonth)}">
                         <i class="bi bi-chevron-left"></i>
                     </button>
                     <div class="calendar-picker__month" data-calendar-month></div>
-                    <button type="button" class="calendar-picker__nav calendar-picker__nav--single-next" data-calendar-nav="next" aria-label="Mes siguiente">
+                    <button type="button" class="calendar-picker__nav calendar-picker__nav--single-next" data-calendar-nav="next" aria-label="${fn:escapeXml(calNextMonth)}">
                         <i class="bi bi-chevron-right"></i>
                     </button>
                 </div>
                 <div class="calendar-picker__weekdays" aria-hidden="true">
-                    <span>Lun</span><span>Mar</span><span>Mie</span>
-                    <span>Jue</span><span>Vie</span><span>Sab</span><span>Dom</span>
+                    <span><c:out value="${calDaysArr[0]}"/></span><span><c:out value="${calDaysArr[1]}"/></span><span><c:out value="${calDaysArr[2]}"/></span>
+                    <span><c:out value="${calDaysArr[3]}"/></span><span><c:out value="${calDaysArr[4]}"/></span><span><c:out value="${calDaysArr[5]}"/></span><span><c:out value="${calDaysArr[6]}"/></span>
                 </div>
                 <div class="calendar-picker__grid" role="grid" data-calendar-grid></div>
             </div>
@@ -98,20 +123,20 @@
             <div class="calendar-picker__month-panel">
                 <div class="calendar-picker__month-header">
                     <div class="calendar-picker__month" data-calendar-month></div>
-                    <button type="button" class="calendar-picker__nav" data-calendar-nav="next" aria-label="Mes siguiente">
+                    <button type="button" class="calendar-picker__nav" data-calendar-nav="next" aria-label="${fn:escapeXml(calNextMonth)}">
                         <i class="bi bi-chevron-right"></i>
                     </button>
                 </div>
                 <div class="calendar-picker__weekdays" aria-hidden="true">
-                    <span>Lun</span><span>Mar</span><span>Mie</span>
-                    <span>Jue</span><span>Vie</span><span>Sab</span><span>Dom</span>
+                    <span><c:out value="${calDaysArr[0]}"/></span><span><c:out value="${calDaysArr[1]}"/></span><span><c:out value="${calDaysArr[2]}"/></span>
+                    <span><c:out value="${calDaysArr[3]}"/></span><span><c:out value="${calDaysArr[4]}"/></span><span><c:out value="${calDaysArr[5]}"/></span><span><c:out value="${calDaysArr[6]}"/></span>
                 </div>
                 <div class="calendar-picker__grid" role="grid" data-calendar-grid></div>
             </div>
         </div>
 
         <div class="calendar-picker__footer">
-            <button type="button" class="calendar-picker__clear" data-calendar-clear>Limpiar</button>
+            <button type="button" class="calendar-picker__clear" data-calendar-clear><c:out value="${calClear}"/></button>
         </div>
 
         <p id="${safeId}-status" class="calendar-picker__status visually-hidden" aria-live="polite"></p>
@@ -127,10 +152,13 @@
   }
   window.__calendarPickerBootstrapped = true;
 
-  var monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+  function getMonthNames(root) {
+    var raw = root.getAttribute('data-months') || '';
+    return raw.split(',');
+  }
 
-  function formatMonthLabel(date) {
-    return monthNames[date.getMonth()];
+  function formatMonthLabel(date, monthNames) {
+    return monthNames[date.getMonth()] || String(date.getMonth() + 1);
   }
 
   function parseIsoDate(raw) {
@@ -194,6 +222,13 @@
     this.status = root.querySelector(".calendar-picker__status");
     this.minDate = parseIsoDate(root.getAttribute("data-min"));
     this.maxDate = parseIsoDate(root.getAttribute("data-max"));
+    this.monthNames = getMonthNames(root);
+
+    this.msgCleared          = root.getAttribute('data-msg-cleared')           || '';
+    this.msgStartSelected    = root.getAttribute('data-msg-start-selected')    || '';
+    this.msgStartUpdated     = root.getAttribute('data-msg-start-updated')     || '';
+    this.msgRangeUnavailable = root.getAttribute('data-msg-range-unavailable') || '';
+    this.msgRangeSelected    = root.getAttribute('data-msg-range-selected')    || '';
 
     var rawBlocked = root.getAttribute("data-blocked-ranges");
     try {
@@ -236,7 +271,6 @@
     });
 
     this.popover.addEventListener("click", function (event) {
-      // Prevent the document click listener from closing the popover while selecting days.
       event.stopPropagation();
 
       var action = event.target.closest("[data-calendar-nav]");
@@ -303,7 +337,7 @@
       self.endDate = null;
       self.updateFieldValues();
       self.render();
-      self.announce("Rango limpiado");
+      self.announce(self.msgCleared);
       self.closePopover();
     });
 
@@ -390,39 +424,33 @@
     }
 
     if (!this.startDate) {
-      // No start date set yet, set it
       this.startDate = date;
       this.endDate = null;
       this.hoverDate = null;
-      this.announce("Fecha de inicio seleccionada");
+      this.announce(this.msgStartSelected);
       this.openPopover();
     } else if (!this.endDate) {
-      // Start date exists but no end date yet
       if (date.getTime() <= this.startDate.getTime()) {
-        // Clicked date is the same as or before start date, restart selection
         this.startDate = date;
         this.hoverDate = null;
-        this.announce("Fecha de inicio actualizada");
+        this.announce(this.msgStartUpdated);
         this.openPopover();
       } else if (this.rangeContainsBlocked(this.startDate, date)) {
-        // Range spans a blocked period, restart selection from this date
         this.startDate = date;
         this.hoverDate = null;
-        this.announce("Rango no disponible. Seleccioná una nueva fecha de inicio");
+        this.announce(this.msgRangeUnavailable);
         this.openPopover();
       } else {
-        // Clicked date is after start date, set as end date
         this.endDate = date;
         this.hoverDate = null;
-        this.announce("Rango de fechas seleccionado");
+        this.announce(this.msgRangeSelected);
         this.closePopover();
       }
     } else {
-      // Both dates exist — any click restarts selection from the new date
       this.startDate = date;
       this.endDate = null;
       this.hoverDate = null;
-      this.announce("Fecha de inicio seleccionada");
+      this.announce(this.msgStartSelected);
       this.openPopover();
     }
 
@@ -450,7 +478,7 @@
   };
 
   CalendarPicker.prototype.renderMonthIntoGrid = function (monthDate, grid, monthLabel) {
-    monthLabel.textContent = formatMonthLabel(monthDate);
+    monthLabel.textContent = formatMonthLabel(monthDate, this.monthNames);
     grid.innerHTML = "";
 
     var firstDay = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
@@ -520,7 +548,6 @@
       grid.appendChild(button);
     }
 
-    // Create empty cells for leading days to maintain proper day-of-week alignment
     for (var emptyIndex = 0; emptyIndex < leadingEmptyDays; emptyIndex += 1) {
       var emptyCell = document.createElement("span");
       emptyCell.className = "calendar-picker__day--empty";
@@ -528,7 +555,6 @@
       grid.appendChild(emptyCell);
     }
 
-    // Render only the days of the current month
     for (var day = 1; day <= daysInMonth; day += 1) {
       var currentDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), day);
       appendDayButton(currentDate, day, false);
@@ -560,7 +586,6 @@
   var _openPopoverOrig = CalendarPicker.prototype.openPopover;
   CalendarPicker.prototype.openPopover = function () {
     _openPopoverOrig.call(this);
-    // Scroll the popover into view only on the page (not inside a fixed modal)
     if (!this.root.closest('#reservationModal')) {
       var popover = this.popover;
       setTimeout(function () {
@@ -588,4 +613,3 @@
   }
 })();
 </script>
-

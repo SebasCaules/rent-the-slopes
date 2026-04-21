@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <c:url var="homeUrl" value="/" />
 <c:url var="logoUrl" value="/assets/images/logo.png" />
@@ -18,7 +19,7 @@
 
         <a class="auth-navbar__back" href="${homeUrl}">
             <i class="bi bi-arrow-left"></i>
-            <span>Volver al inicio</span>
+            <span><spring:message code="navbar.back"/></span>
         </a>
     </div>
 </nav>

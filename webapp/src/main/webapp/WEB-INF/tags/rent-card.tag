@@ -99,7 +99,7 @@
                             <paw:button text="Rechazar" variant="danger-soft"></paw:button>
                         </form>
                         <form action="<c:url value='/rents/${rentData.rentId}/approve'/>" method="post" style="flex: 1;">
-                            <paw:button text="Aceptar" variant="success-soft"></paw:button>
+                            <paw:button text="Aceptar" variant="primary"></paw:button>
                         </form>
                     </div>
                 </div>

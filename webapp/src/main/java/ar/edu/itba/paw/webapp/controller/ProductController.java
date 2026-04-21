@@ -21,14 +21,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
-
 import javax.validation.Valid;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+//@Controller le dice a Spring que esta clase maneja requests HTTP.
 @Controller
 public class ProductController {
 
@@ -85,11 +86,11 @@ public class ProductController {
 
         final Publication publication = publicationService.getPublicationByProductId(id);
         final User renter = loggedUser;
+
         final LocalDate startDate = rentForm.getStartDate();
         final LocalDate endDate = rentForm.getEndDate();
 
-        final Block block = blockService.createBlock(startDate, endDate, id);
-        final Rent rent = rentService.createRent(id, block.getId(), renter.getId());
+        final Rent rent = rentService.createRent(startDate, endDate, id, renter.getId());
 
         boolean emailOk = true;
         try {

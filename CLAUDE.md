@@ -248,3 +248,7 @@ context.buildConstraintViolationWithTemplate(message)
 | DB lookups | Via Service (never direct DAO) |
 | Cross-field rules | Class-level annotation on the form |
 | Controllers | Orchestrate only — no validation |
+
+## Implementation Plans
+
+All implementation plans must be saved to `0_Plans/` in the project root before starting any feature work. Use a descriptive filename that reflects the feature, e.g. `0_Plans/plan_rental-request-flow.md` or `0_Plans/plan_user-profile-page.md`. Never start implementing without a saved plan.

@@ -18,6 +18,12 @@
 
 <section class="section-secondary">
     <div class="container">
+        <c:if test="${not empty successMessage}">
+            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+                <c:out value="${successMessage}" />
+            </div>
+        </c:if>
+
         <div class="mb-4">
             <paw:h1 cssClass="publish-hero__title mb-2">Mis publicaciones</paw:h1>
 
@@ -63,6 +69,42 @@
         </c:choose>
     </div>
 </section>
+
+<paw:confirm-modal modalId="delete-product-confirm-modal"
+                   title="¿Eliminar publicación?"
+                   confirmText="Eliminar"
+                   cancelText="Cancelar" />
+
+<script>
+(function () {
+    var modalEl    = document.getElementById('delete-product-confirm-modal');
+    if (!modalEl) return;
+    var bodyEl     = document.getElementById('delete-product-confirm-modal-body');
+    var confirmBtn = document.getElementById('delete-product-confirm-modal-confirm-btn');
+    var iconBg     = document.getElementById('delete-product-confirm-modal-icon-bg');
+    var iconEl     = document.getElementById('delete-product-confirm-modal-icon');
+    var bsModal    = new bootstrap.Modal(modalEl);
+
+    iconBg.style.background = '#fee2e2';
+    iconEl.className        = 'bi bi-trash';
+    iconEl.style.color      = '#dc2626';
+    bodyEl.textContent      = '¿Seguro que querés eliminar esta publicación? Esta acción no se puede deshacer.';
+    confirmBtn.classList.remove('btn-primary-custom');
+    confirmBtn.classList.add('btn-danger-custom');
+
+    var pendingFormId = null;
+    window.confirmDeleteProduct = function (productId) {
+        pendingFormId = 'delete-product-form-' + productId;
+        bsModal.show();
+    };
+    confirmBtn.addEventListener('click', function () {
+        if (!pendingFormId) return;
+        var form = document.getElementById(pendingFormId);
+        if (form) form.submit();
+    });
+}());
+</script>
+
 <paw:footer></paw:footer>
 </body>
 </html>

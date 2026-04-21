@@ -183,10 +183,9 @@
 </section>
 
 <%-- Formulario de respuesta: solo rentId y accepted. El servidor lee el resto de la DB. --%>
-<c:url var="respondUrl" value="/rent/respond"/>
+<c:url var="respondUrl" value="/rents/${rentId}/respond"/>
 <form id="respond-form" method="post" action="${respondUrl}">
     <input type="hidden" name="accepted" id="respond-accepted">
-    <input type="hidden" name="rentId"   value="${rentId}">
 </form>
 
 <spring:message code="manage.confirm.title"  var="confirmTitle"/>

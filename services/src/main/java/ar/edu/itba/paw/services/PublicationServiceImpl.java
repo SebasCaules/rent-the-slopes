@@ -15,6 +15,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.PublicationDao;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,15 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
+    public Publication getOwnedPublication(final long productId, final Long userId) {
+        final Publication publication = getPublicationByProductId(productId);
+        if (!publication.getProviderId().equals(userId)) {
+            throw new ForbiddenException("You are not the owner of this product");
+        }
+        return publication;
+    }
+
+    @Override
     public List<Publication> getPublicationsByProvider(final Long userId) {
         return publicationDao.findByProvider(userId);
     }
@@ -65,13 +75,12 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
-    public Publication updateProduct(final Long productId, final String title, final String description,
+    public Publication updateProduct(final Long productId, final Long userId, final String title, final String description,
                                          final Location location, final Condition condition, final Size size,
                                          final String brand, final Gender gender, final Category category,
                                          final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
                                          final ProductStatus status) {
-        final Publication current = publicationDao.findByProductId(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Publication not found"));
+        final Publication current = getOwnedPublication(productId, userId);
 
         publicationDao.updateProduct(productId, title, description, location, condition, size,
                 brand, gender, category, status);
@@ -101,7 +110,8 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
-    public void updateStatus(final Long productId, final ProductStatus status) {
+    public void updateStatus(final Long productId, final Long userId, final ProductStatus status) {
+        getOwnedPublication(productId, userId);
         publicationDao.updateStatus(productId, status);
     }
 

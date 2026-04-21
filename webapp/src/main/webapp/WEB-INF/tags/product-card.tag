@@ -106,6 +106,41 @@
     <a href="${editUrl}" class="product-card__edit-btn">
         <i class="bi bi-pencil"></i> Editar producto
     </a>
+
+    <c:if test="${publication.status.name() != 'DELETED'}">
+        <div class="d-flex gap-2 mt-2">
+            <c:choose>
+                <c:when test="${publication.status.name() == 'ACTIVE'}">
+                    <form method="post" action="${pageContext.request.contextPath}/products/${publication.id}/status" class="flex-fill">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                        <input type="hidden" name="status" value="PAUSED" />
+                        <paw:button text="Pausar" variant="secondary" size="sm" type="submit" cssClass="w-100" />
+                    </form>
+                </c:when>
+                <c:when test="${publication.status.name() == 'PAUSED'}">
+                    <form method="post" action="${pageContext.request.contextPath}/products/${publication.id}/status" class="flex-fill">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                        <input type="hidden" name="status" value="ACTIVE" />
+                        <paw:button text="Activar" variant="primary" size="sm" type="submit" cssClass="w-100" />
+                    </form>
+                </c:when>
+            </c:choose>
+
+            <form id="delete-product-form-${publication.id}"
+                  method="post"
+                  action="${pageContext.request.contextPath}/products/${publication.id}/status"
+                  class="flex-fill">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                <input type="hidden" name="status" value="DELETED" />
+                <paw:button text="Eliminar"
+                            variant="danger"
+                            size="sm"
+                            type="button"
+                            cssClass="w-100"
+                            onclick="window.confirmDeleteProduct('${publication.id}')" />
+            </form>
+        </div>
+    </c:if>
 </c:if>
 
 <script>

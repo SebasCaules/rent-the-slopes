@@ -3,10 +3,13 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface RentDao {
     Rent createRent(final Long productId, final Long blockId, final Long renterId);
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
+    public List<Rent> getRentsAsRenter(final Long renterId);
+    public List<Rent> getRentsAsProvider(final Long providerId);
 }

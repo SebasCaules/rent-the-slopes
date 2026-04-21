@@ -12,6 +12,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.PublicationDao;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -127,7 +128,7 @@ public class PublicationServiceImplTest {
 
         // 2. Exercise
         final Publication result = publicationService.updateProduct(
-                1L, "[TITLE]", "[DESC]",
+                1L, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), BigDecimal.valueOf(200), Currency.ARS,
@@ -154,7 +155,7 @@ public class PublicationServiceImplTest {
 
         // 2. Exercise
         publicationService.updateProduct(
-                1L, "[TITLE]", "[DESC]",
+                1L, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), BigDecimal.valueOf(100), Currency.ARS,

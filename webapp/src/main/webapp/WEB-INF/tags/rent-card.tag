@@ -1,0 +1,136 @@
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+
+<%-- Atributos que el tag espera recibir --%>
+<%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.webapp.dto.RentData" %>
+<%@ attribute name="role" required="true" type="java.lang.String" %>
+
+<%-- Formateadores de fecha y moneda --%>
+<fmt:setLocale value="es_AR"/>
+
+<fmt:parseDate value="${rentData.rentFrom}" pattern="yyyy-MM-dd" var="parsedFrom" type="date" />
+<fmt:parseDate value="${rentData.rentTo}" pattern="yyyy-MM-dd" var="parsedTo" type="date" />
+<fmt:formatDate value="${parsedFrom}" pattern="dd/MM/yy" var="formattedFrom"/>
+<fmt:formatDate value="${parsedTo}" pattern="dd/MM/yy" var="formattedTo"/>
+
+<c:set var="rentImages" value="${rentData.productImages}" />
+<c:set var="hasMultiple" value="${not empty rentImages and fn:length(rentImages) gt 1}" />
+
+<div class="product-card">
+    <%-- Imagen del Producto --%>
+    <a href="<c:url value='/products/${rentData.productId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
+
+        <%-- Badge del estado sobre la imagen (arriba a la izquierda) --%>
+        <paw:rent-status-badge status="${rentData.rentStatus}" />
+
+        <c:choose>
+            <c:when test="${not empty rentImages}">
+                <c:forEach var="img" items="${rentImages}" varStatus="loop">
+                    <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
+                         src="${pageContext.request.contextPath}/images/${img.id}"
+                         alt="${fn:escapeXml(rentData.productTitle)}" />
+                </c:forEach>
+            </c:when>
+            <c:otherwise>
+                <img src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg"
+                     alt="${fn:escapeXml(rentData.productTitle)}" class="product-card__image product-card__image--active">
+            </c:otherwise>
+        </c:choose>
+
+        <c:if test="${hasMultiple}">
+            <button class="product-card__arrow product-card__arrow--prev"
+                    type="button"
+                    onclick="pcNav(event,'rent-${rentData.rentId}',-1)"
+                    aria-label="Foto anterior">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <button class="product-card__arrow product-card__arrow--next"
+                    type="button"
+                    onclick="pcNav(event,'rent-${rentData.rentId}',1)"
+                    aria-label="Foto siguiente">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </c:if>
+    </a>
+
+    <div class="product-card__body">
+        <%-- Título del Producto --%>
+        <h3 class="product-card__title">
+            <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; color: inherit;">${rentData.productTitle}</a>
+        </h3>
+
+        <%-- Período de la reserva --%>
+        <p class="product-card__subtitle">
+            Desde el <strong>${formattedFrom}</strong> al <strong>${formattedTo}</strong>
+            <br>
+            <c:choose>
+                <c:when test="${role == 'provider'}">
+                    Reservado por: <strong>${rentData.otherUser}</strong>
+                </c:when>
+                <c:otherwise>
+                    Dueño: <strong>${rentData.otherUser}</strong>
+                </c:otherwise>
+            </c:choose>
+        </p>
+
+        <div class="product-card__footer">
+            <span class="product-card__location">
+                <span class="product-card__location-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+                        <path d="M12 21C15.9 16.2 18 13.2 18 10.5C18 7.46243 15.5376 5 12.5 5C9.46243 5 7 7.46243 7 10.5C7 13.2 9.1 16.2 13 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
+                    </svg>
+                </span>
+                <c:out value="${rentData.location.displayName}" />
+            </span>
+            <%-- Precio Total --%>
+            <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="$" cssClass="product-card__price" />
+        </div>
+
+        <%-- Sección de Acciones --%>
+        <c:choose>
+            <c:when test="${role == 'provider' && rentData.rentStatus.name() == 'PENDING'}">
+                <div class="rent-actions">
+                    <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
+                        <form action="<c:url value='/rents/${rentData.rentId}/reject'/>" method="post" style="flex: 1;">
+                            <paw:button text="Rechazar" variant="danger-soft"></paw:button>
+                        </form>
+                        <form action="<c:url value='/rents/${rentData.rentId}/approve'/>" method="post" style="flex: 1;">
+                            <paw:button text="Aceptar" variant="success-soft"></paw:button>
+                        </form>
+                    </div>
+                </div>
+            </c:when>
+            <c:when test="${role == 'renter'}">
+                <div style="margin-top: 1rem;">
+                    <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; display: block;">
+                        <paw:button text="Reservar de nuevo" cssClass="w-100"></paw:button>
+                    </a>
+                </div>
+            </c:when>
+        </c:choose>
+    </div>
+</div>
+
+<script>
+(function () {
+    if (window.__pcNavInit) return;
+    window.__pcNavInit = true;
+    window.pcNav = function (e, cardId, dir) {
+        e.preventDefault();
+        e.stopPropagation();
+        var wrapper = document.querySelector('[data-pc-id="' + cardId + '"]');
+        if (!wrapper) return;
+        var imgs = wrapper.querySelectorAll('.product-card__image');
+        if (imgs.length < 2) return;
+        var active = wrapper.querySelector('.product-card__image--active');
+        var idx = Array.prototype.indexOf.call(imgs, active);
+        var next = (idx + dir + imgs.length) % imgs.length;
+        active.classList.remove('product-card__image--active');
+        imgs[next].classList.add('product-card__image--active');
+    };
+}());
+</script>

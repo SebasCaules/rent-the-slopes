@@ -1,4 +1,9 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="ar.edu.itba.paw.models.enums.Location" %>
+<%@ page import="ar.edu.itba.paw.models.enums.Category" %>
+<%@ page import="ar.edu.itba.paw.models.enums.Size" %>
+<%@ page import="ar.edu.itba.paw.models.enums.Gender" %>
+<%@ page import="ar.edu.itba.paw.models.enums.Condition" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
@@ -17,6 +22,12 @@
 
 <section class="section-secondary">
     <div class="container">
+    <c:set var="locations" value="<%= Location.values() %>" />
+    <c:set var="categories" value="<%= Category.values() %>" />
+    <c:set var="sizes" value="<%= Size.values() %>" />
+    <c:set var="genders" value="<%= Gender.values() %>" />
+    <c:set var="conditions" value="<%= Condition.values() %>" />
+
     <div class="mb-4">
         <paw:h1 cssClass="publish-hero__title mb-2">
             Catálogo de productos
@@ -41,6 +52,70 @@
             <paw:p text="Página ${page.pageNumber} de ${page.totalPages}" cssClass="text-muted small" />
         </c:if>
     </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-12 col-lg-3">
+            <form method="get" action="${pageContext.request.contextPath}/catalog" id="catalog-filter-form">
+                <paw:filter-panel sticky="true" title="Filtros">
+                    <c:if test="${not empty criteria.query}">
+                        <input type="hidden" name="q" value="${criteria.query}" />
+                    </c:if>
+                    <input type="hidden" name="pageSize" value="${page.pageSize}" />
+
+                    <paw:filter-section title="Ubicación" sectionId="location" expanded="true">
+                        <c:forEach var="locationOpt" items="${locations}">
+                            <paw:filter-checkbox
+                                    text="${locationOpt.displayName}"
+                                    name="location"
+                                    value="${locationOpt.slug}"
+                                    checked="${criteria.locations.contains(locationOpt)}" />
+                        </c:forEach>
+                    </paw:filter-section>
+
+                    <paw:filter-section title="Categoría" sectionId="category" expanded="true">
+                        <c:forEach var="categoryOpt" items="${categories}">
+                            <paw:filter-checkbox
+                                    text="${categoryOpt.displayName}"
+                                    name="category"
+                                    value="${categoryOpt.slug}"
+                                    checked="${criteria.categories.contains(categoryOpt)}" />
+                        </c:forEach>
+                    </paw:filter-section>
+
+                    <paw:filter-section title="Talle" sectionId="size" expanded="false">
+                        <c:forEach var="sizeOpt" items="${sizes}">
+                            <paw:filter-checkbox
+                                    text="${sizeOpt.displayName}"
+                                    name="size"
+                                    value="${sizeOpt.slug}"
+                                    checked="${criteria.sizes.contains(sizeOpt)}" />
+                        </c:forEach>
+                    </paw:filter-section>
+
+                    <paw:filter-section title="Género" sectionId="gender" expanded="false">
+                        <c:forEach var="genderOpt" items="${genders}">
+                            <paw:filter-checkbox
+                                    text="${genderOpt.displayName}"
+                                    name="gender"
+                                    value="${genderOpt.slug}"
+                                    checked="${criteria.genders.contains(genderOpt)}" />
+                        </c:forEach>
+                    </paw:filter-section>
+
+                    <paw:filter-section title="Condición" sectionId="condition" expanded="false">
+                        <c:forEach var="conditionOpt" items="${conditions}">
+                            <paw:filter-checkbox
+                                    text="${conditionOpt.displayName}"
+                                    name="condition"
+                                    value="${conditionOpt.slug}"
+                                    checked="${criteria.conditions.contains(conditionOpt)}" />
+                        </c:forEach>
+                    </paw:filter-section>
+                </paw:filter-panel>
+            </form>
+        </div>
+
+        <div class="col-12 col-lg-9">
 
     <c:choose>
         <c:when test="${empty publications}">
@@ -67,8 +142,23 @@
             </div>
         </c:otherwise>
     </c:choose>
+        </div>
+    </div>
     </div>
     </section>
+    <script>
+        (function () {
+            var form = document.getElementById('catalog-filter-form');
+            if (!form) return;
+
+            form.addEventListener('change', function (event) {
+                var target = event.target;
+                if (target && target.matches('input[type="checkbox"]')) {
+                    form.submit();
+                }
+            });
+        })();
+    </script>
     <paw:footer></paw:footer>
 </body>
 </html>

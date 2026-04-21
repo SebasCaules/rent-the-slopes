@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.config;
 
+import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.auth.RentAccessHandler;
+import ar.edu.itba.paw.webapp.controller.AuthSupport;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -8,6 +10,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,10 +19,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
+import org.springframework.web.servlet.LocaleResolver;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Configuration
@@ -30,14 +38,17 @@ public class WebAuthConfig {
 
     private final UserDetailsService userDetailsService;
     private final RentAccessHandler rentAccessHandler;
+    private final LocaleResolver localeResolver;
     private final String rememberMeKey;
 
     @Autowired
     public WebAuthConfig(final UserDetailsService userDetailsService,
                          final RentAccessHandler rentAccessHandler,
+                         final LocaleResolver localeResolver,
                          @Value("${rememberme.key}") final String rememberMeKey) {
         this.userDetailsService = userDetailsService;
         this.rentAccessHandler = rentAccessHandler;
+        this.localeResolver = localeResolver;
         this.rememberMeKey = rememberMeKey;
     }
 
@@ -56,6 +67,8 @@ public class WebAuthConfig {
                 .requestMatchers(HttpMethod.GET, "/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/login").permitAll()
                 .requestMatchers("/register").permitAll()
+                .requestMatchers("/forgot-password", "/reset-password").permitAll()
+                .requestMatchers("/verify-email", "/verify-email/sent", "/verify-email/resend").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/**").permitAll()
                 // Renter confirmation page (public; no sensitive data)
@@ -73,7 +86,7 @@ public class WebAuthConfig {
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
                 .successHandler(replaceHistorySuccessHandler())
-                .failureUrl("/login?error=true")
+                .failureHandler(loginFailureHandler())
             )
             .rememberMe(remember -> remember
                 .rememberMeParameter("rememberMe")
@@ -105,6 +118,10 @@ public class WebAuthConfig {
     private AuthenticationSuccessHandler replaceHistorySuccessHandler() {
         final HttpSessionRequestCache cache = new HttpSessionRequestCache();
         return (request, response, authentication) -> {
+            if (authentication != null && authentication.getPrincipal() instanceof AuthUser) {
+                AuthSupport.applyPreferredLocale(
+                        (AuthUser) authentication.getPrincipal(), localeResolver, request, response);
+            }
             final SavedRequest saved = cache.getRequest(request, response);
             String target = "/";
             if (saved != null) {
@@ -125,6 +142,15 @@ public class WebAuthConfig {
                     "</script></body></html>"
             );
         };
+    }
+
+    private AuthenticationFailureHandler loginFailureHandler() {
+        final Map<String, String> mappings = new HashMap<>();
+        mappings.put(DisabledException.class.getName(), "/login?error=unverified");
+        final ExceptionMappingAuthenticationFailureHandler handler = new ExceptionMappingAuthenticationFailureHandler();
+        handler.setExceptionMappings(mappings);
+        handler.setDefaultFailureUrl("/login?error=true");
+        return handler;
     }
 
     private static boolean isSafeInternalUrl(final String url, final javax.servlet.http.HttpServletRequest request) {

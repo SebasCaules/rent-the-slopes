@@ -17,9 +17,7 @@
 <spring:message code="auth.register.submit" var="submitLabel" />
 <spring:message code="auth.register.hasAccount" var="hasAccountLabel" />
 <spring:message code="auth.register.login" var="loginLabel" />
-<spring:message code="auth.register.success.title" var="successTitle" />
-<spring:message code="auth.register.success.description" var="successDescription" />
-<spring:message code="auth.register.success.redirect" var="successRedirect" />
+<spring:message code="auth.register.submitting" var="submittingLabel" />
 <spring:message code="auth.register.conflict.title" var="conflictTitle" />
 <spring:message code="auth.register.conflict.subtitle" var="conflictSubtitle" />
 <spring:message code="auth.register.conflict.existing" var="conflictExistingLabel" />
@@ -73,7 +71,13 @@
                         <paw:text-input path="confirmPassword" id="reg-confirm-password" label="${confirmPasswordLabel}" type="password" />
                     </div>
 
-                    <paw:button text="${submitLabel}" type="submit" cssClass="w-100 mb-3" />
+                    <button type="submit"
+                            id="register-submit-btn"
+                            class="btn btn-custom btn-primary-custom btn-md-custom w-100 mb-3"
+                            data-default-text="${submitLabel}"
+                            data-loading-text="${submittingLabel}">
+                        <c:out value="${submitLabel}" />
+                    </button>
 
                 </form:form>
 
@@ -87,42 +91,6 @@
             </div>
         </div>
     </div>
-
-    <c:if test="${registerSuccess}">
-        <div class="modal fade" id="registerSuccessModal" tabindex="-1" aria-labelledby="registerSuccessModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="modal-body text-center px-4 py-5">
-                        <div style="font-size: 3.5rem; color: var(--btn-cyan-500); margin-bottom: 1rem;">
-                            <i class="bi bi-check2-circle"></i>
-                        </div>
-                        <h2 class="fw-bold mb-2" id="registerSuccessModalLabel" style="color: var(--prussian-blue);">
-                            <c:out value="${successTitle}" />
-                        </h2>
-                        <p style="color: var(--slate-600); font-size: 0.95rem; line-height: 1.5;">
-                            <c:out value="${successDescription}" />
-                        </p>
-                        <p style="color: var(--slate-400); font-size: 0.85rem;">
-                            <c:out value="${successRedirect}" />
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <script>
-            (function () {
-                var target = '<c:out value="${successRedirectUrl}" escapeXml="false" />';
-                document.addEventListener('DOMContentLoaded', function () {
-                    var modal = new bootstrap.Modal(document.getElementById('registerSuccessModal'));
-                    modal.show();
-                    setTimeout(function () {
-                        window.location.replace(target);
-                    }, 1800);
-                });
-            }());
-        </script>
-    </c:if>
 
     <c:if test="${showIdentityModal}">
         <div class="modal fade" id="identityConflictModal" tabindex="-1" aria-labelledby="identityConflictModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
@@ -204,6 +172,20 @@
             });
         </script>
     </c:if>
+
+    <script>
+        (function () {
+            var form = document.querySelector('form.register-form');
+            if (!form) return;
+            form.addEventListener('submit', function () {
+                var btn = document.getElementById('register-submit-btn');
+                if (!btn) return;
+                var loadingText = btn.getAttribute('data-loading-text') || '';
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + loadingText;
+            });
+        }());
+    </script>
 
 </body>
 </html>

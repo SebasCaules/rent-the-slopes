@@ -8,8 +8,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import javax.sql.DataSource;
 import java.sql.ResultSet;
 import java.sql.Time;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -19,7 +22,9 @@ import ar.edu.itba.paw.models.User;
 public class UserJdbcDao implements UserDao {
 
     private static final String SELECT_USER_COLUMNS =
-            "SELECT id, name, surname, email, password, profile_picture_id, address, availability_time FROM users";
+            "SELECT id, name, surname, email, password, profile_picture_id, address, availability_time, " +
+            "verified, verification_token, verification_token_expiration, verification_token_issued_at, " +
+            "reset_token, reset_token_expiration, preferred_language FROM users";
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -27,6 +32,9 @@ public class UserJdbcDao implements UserDao {
     private static final RowMapper<User> USER_ROW_MAPPER = (ResultSet rs, int rowNum) -> {
         final Time availability = rs.getTime("availability_time");
         final Number picture = (Number) rs.getObject("profile_picture_id");
+        final Timestamp verifyExp = rs.getTimestamp("verification_token_expiration");
+        final Timestamp verifyIssuedAt = rs.getTimestamp("verification_token_issued_at");
+        final Timestamp resetExp = rs.getTimestamp("reset_token_expiration");
         return new User(
                 rs.getLong("id"),
                 rs.getString("name"),
@@ -35,7 +43,14 @@ public class UserJdbcDao implements UserDao {
                 rs.getString("password"),
                 picture == null ? null : picture.longValue(),
                 rs.getString("address"),
-                availability == null ? null : availability.toLocalTime()
+                availability == null ? null : availability.toLocalTime(),
+                rs.getBoolean("verified"),
+                rs.getString("verification_token"),
+                verifyExp == null ? null : verifyExp.toLocalDateTime(),
+                verifyIssuedAt == null ? null : verifyIssuedAt.toLocalDateTime(),
+                rs.getString("reset_token"),
+                resetExp == null ? null : resetExp.toLocalDateTime(),
+                rs.getString("preferred_language")
         );
     };
 
@@ -47,26 +62,25 @@ public class UserJdbcDao implements UserDao {
 
     @Override
     public User createUser(String name, String surname, String email, String hashedPassword, Long profilePictureId) {
-
         final Map<String, Object> values = new HashMap<>();
         values.put("name", name);
         values.put("surname", surname);
         values.put("email", email);
         values.put("password", hashedPassword);
         values.put("profile_picture_id", profilePictureId);
+        values.put("verified", false);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
-
-        return new User(id.longValue(), name, surname, email, hashedPassword, profilePictureId);
+        return new User(id.longValue(), name, surname, email, hashedPassword, profilePictureId, null, null, false);
     }
 
     @Override
-    public Optional<User> findByEmail(final String email){
+    public Optional<User> findByEmail(final String email) {
         return jdbcTemplate.query(SELECT_USER_COLUMNS + " WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
     }
 
     @Override
-    public Optional<User> findById(final Long id){
+    public Optional<User> findById(final Long id) {
         return jdbcTemplate.query(SELECT_USER_COLUMNS + " WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
     }
 
@@ -107,5 +121,75 @@ public class UserJdbcDao implements UserDao {
     @Override
     public void updateProfilePicture(final Long userId, final Long profilePictureId) {
         jdbcTemplate.update("UPDATE users SET profile_picture_id = ? WHERE id = ?", profilePictureId, userId);
+    }
+
+    @Override
+    public void markVerified(final long userId) {
+        jdbcTemplate.update(
+                "UPDATE users SET verified = TRUE, verification_token = NULL, " +
+                "verification_token_expiration = NULL, verification_token_issued_at = NULL WHERE id = ?",
+                userId);
+    }
+
+    @Override
+    public void setVerificationToken(final long userId, final String token,
+                                     final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
+        jdbcTemplate.update(
+                "UPDATE users SET verification_token = ?, verification_token_expiration = ?, " +
+                "verification_token_issued_at = ? WHERE id = ?",
+                token, Timestamp.valueOf(expiresAt), Timestamp.valueOf(issuedAt), userId);
+    }
+
+    @Override
+    public Optional<User> findByVerificationToken(final String token) {
+        final List<User> results = jdbcTemplate.query(
+                SELECT_USER_COLUMNS + " WHERE verification_token = ?", USER_ROW_MAPPER, token);
+        return results.stream().findAny();
+    }
+
+    @Override
+    public Optional<LocalDateTime> findVerificationTokenIssuedAt(final long userId) {
+        final List<Timestamp> results = jdbcTemplate.query(
+                "SELECT verification_token_issued_at FROM users WHERE id = ?",
+                (rs, rowNum) -> rs.getTimestamp("verification_token_issued_at"),
+                userId);
+        if (results.isEmpty() || results.get(0) == null) {
+            return Optional.empty();
+        }
+        return Optional.of(results.get(0).toLocalDateTime());
+    }
+
+    @Override
+    public void clearVerificationToken(final long userId) {
+        jdbcTemplate.update(
+                "UPDATE users SET verification_token = NULL, verification_token_expiration = NULL, " +
+                "verification_token_issued_at = NULL WHERE id = ?",
+                userId);
+    }
+
+    @Override
+    public void setResetToken(final long userId, final String token, final LocalDateTime expiresAt) {
+        jdbcTemplate.update(
+                "UPDATE users SET reset_token = ?, reset_token_expiration = ? WHERE id = ?",
+                token, Timestamp.valueOf(expiresAt), userId);
+    }
+
+    @Override
+    public Optional<User> findByResetToken(final String token) {
+        final List<User> results = jdbcTemplate.query(
+                SELECT_USER_COLUMNS + " WHERE reset_token = ?", USER_ROW_MAPPER, token);
+        return results.stream().findAny();
+    }
+
+    @Override
+    public void clearResetToken(final long userId) {
+        jdbcTemplate.update(
+                "UPDATE users SET reset_token = NULL, reset_token_expiration = NULL WHERE id = ?",
+                userId);
+    }
+
+    @Override
+    public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
+        jdbcTemplate.update("UPDATE users SET preferred_language = ? WHERE id = ?", bcp47Tag, userId);
     }
 }

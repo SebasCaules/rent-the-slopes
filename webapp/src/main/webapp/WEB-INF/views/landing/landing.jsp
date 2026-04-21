@@ -126,5 +126,47 @@
             </div>
         </section>
         <paw:footer></paw:footer>
+
+        <c:if test="${verifySuccess}">
+            <spring:message code="auth.verifySuccess.home.title" var="vsTitle" />
+            <spring:message code="auth.verifySuccess.home.desc" var="vsDesc" />
+            <div class="modal fade" id="verifySuccessModal" tabindex="-1" aria-hidden="true"
+                 data-bs-backdrop="static" data-bs-keyboard="false">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow-lg rounded-4">
+                        <div class="px-4 pt-4 pb-0 text-center">
+                            <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
+                                <i class="bi bi-check-circle-fill feedback-modal__icon-glyph"></i>
+                            </div>
+                            <h5 class="feedback-modal__title mb-0">
+                                <c:out value="${vsTitle}" />
+                            </h5>
+                        </div>
+                        <div class="px-4 pt-3 pb-2 text-center">
+                            <p class="feedback-modal__body mb-0">
+                                <c:out value="${vsDesc}" />
+                            </p>
+                        </div>
+                        <div class="d-flex justify-content-center px-4 pb-4 pt-2">
+                            <button type="button" class="btn btn-custom btn-primary-custom btn-md-custom px-4"
+                                    data-bs-dismiss="modal">
+                                <spring:message code="auth.verify.success.goHome" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <script>
+                (function () {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        var modalEl = document.getElementById('verifySuccessModal');
+                        if (modalEl && typeof bootstrap !== 'undefined') {
+                            new bootstrap.Modal(modalEl).show();
+                        }
+                    });
+                }());
+            </script>
+        </c:if>
+
     </body>
 </html>

@@ -29,11 +29,11 @@
     <c:set var="conditions" value="<%= Condition.values() %>" />
 
     <div class="mb-4">
-        <paw:h1 cssClass="publish-hero__title mb-2">
+        <paw:h1 cssClass="publish-hero__title mb-3">
             Catálogo de productos
         </paw:h1>
 
-        <div class="mb-3">
+        <div class="mt-4 mb-3">
             <paw:search-bar action="${pageContext.request.contextPath}/catalog" searchValue="${criteria.query}">
                 <c:forEach var="location" items="${criteria.locations}">
                     <input type="hidden" name="location" value="${location.slug}" />

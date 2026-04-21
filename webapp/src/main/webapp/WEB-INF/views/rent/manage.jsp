@@ -99,6 +99,7 @@
                                         cssClass="px-4"/>
                             <paw:button id="btn-aceptar"
                                         text="${acceptText}"
+                                        variant="primary"
                                         cssClass="px-4"/>
                         </div>
                         <p class="text-center mb-0 manage-action__hint">

@@ -863,17 +863,70 @@ textarea.form-control {
 .badge.product-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.2rem 0.55rem;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem;
   border-radius: 999px;
   background-color: var(--color-accent-soft);
   color: var(--color-text);
   border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.01em;
+  font-size: 0.63rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   vertical-align: middle;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.25);
+  transition: box-shadow 0.2s ease;
+}
+
+/* PENDING — warm amber */
+.badge.product-badge--pending {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  color: var(--color-warning);
+  border-color: #fcd34d;
+  box-shadow: 0 1px 3px rgba(120,85,18,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+/* APPROVED — success green */
+.badge.product-badge--approved {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+  box-shadow: 0 1px 3px rgba(17,97,73,0.1), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+/* REJECTED / CANCELLED — crimson */
+.badge.product-badge--rejected,
+.badge.product-badge--cancelled {
+  background: linear-gradient(135deg, #fff1f2 0%, var(--color-danger-soft) 100%);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
+  box-shadow: 0 1px 3px rgba(185,28,28,0.1), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+/* === DARK MODE === */
+:root[data-theme="dark"] .badge.product-badge {
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+:root[data-theme="dark"] .badge.product-badge--pending {
+  background: linear-gradient(135deg, #2a1d04 0%, #3b2605 100%);
+  color: var(--color-warning);
+  border-color: #78450a;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+:root[data-theme="dark"] .badge.product-badge--approved {
+  background: linear-gradient(135deg, #0a1f12 0%, var(--color-success-soft) 100%);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+:root[data-theme="dark"] .badge.product-badge--rejected,
+:root[data-theme="dark"] .badge.product-badge--cancelled {
+  background: linear-gradient(135deg, #2a0a0a 0%, var(--color-danger-soft) 100%);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
 }
 
 
@@ -1700,79 +1753,123 @@ textarea.form-control {
 .product-card__arrow--prev { left: 0.5rem; }
 .product-card__arrow--next { right: 0.5rem; }
 
-.product-card__condition {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.22rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 650;
-  line-height: 1.1;
-  text-transform: capitalize;
-  border: 1px solid transparent;
-  color: var(--color-text);
-  background-color: color-mix(in srgb, var(--color-surface) 86%, var(--color-accent-soft));
-}
-
-.product-card__condition--like-new {
-  color: #116149;
-  border-color: color-mix(in srgb, #116149 20%, transparent);
-  background-color: color-mix(in srgb, #116149 12%, var(--color-surface));
-}
-
-.product-card__condition--good {
-  color: #7a5a12;
-  border-color: color-mix(in srgb, #7a5a12 20%, transparent);
-  background-color: color-mix(in srgb, #7a5a12 12%, var(--color-surface));
-}
-
-.product-card__condition--new {
-  color: var(--color-accent);
-  border-color: color-mix(in srgb, var(--color-accent) 20%, transparent);
-  background-color: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
-}
-
-.product-card__condition--fair {
-  color: #8c5b28;
-  border-color: color-mix(in srgb, #8c5b28 20%, transparent);
-  background-color: color-mix(in srgb, #8c5b28 10%, var(--color-surface));
-}
-
-.product-card__condition--poor {
-  color: #7f1d1d;
-  border-color: color-mix(in srgb, #7f1d1d 20%, transparent);
-  background-color: color-mix(in srgb, #7f1d1d 10%, var(--color-surface));
-}
-
+/* base compartido para condition y status */
+.product-card__condition,
 .product-card__status {
   position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.18rem 0.55rem;
+  padding: 0.22rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 650;
-  line-height: 1.1;
+  font-size: 0.63rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   border: 1px solid transparent;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+
+.product-card__condition {
+  top: 0.75rem;
+  right: 0.75rem;
+  color: var(--color-text-muted);
+  background: var(--color-glass-opaque);
+  border-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.product-card__condition--new {
+  background: linear-gradient(135deg, var(--color-accent-soft) 0%, #daf4fb 100%);
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  box-shadow: 0 1px 3px rgba(66,122,161,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--like-new {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+  box-shadow: 0 1px 3px rgba(17,97,73,0.1), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--good {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  color: var(--color-warning);
+  border-color: #fcd34d;
+  box-shadow: 0 1px 3px rgba(120,85,18,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--fair {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  color: #8c5b28;
+  border-color: #fdba74;
+  box-shadow: 0 1px 3px rgba(140,91,40,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--poor {
+  background: linear-gradient(135deg, #fff1f2 0%, var(--color-danger-soft) 100%);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
+  box-shadow: 0 1px 3px rgba(185,28,28,0.1), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+.product-card__status {
+  top: 0.75rem;
+  left: 0.75rem;
 }
 
 .product-card__status--active {
-  color: #116149;
-  border-color: color-mix(in srgb, #116149 20%, transparent);
-  background-color: color-mix(in srgb, #116149 12%, var(--color-surface));
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+  box-shadow: 0 1px 3px rgba(17,97,73,0.1), inset 0 1px 0 rgba(255,255,255,0.4);
 }
 
+
 .product-card__status--paused {
-  color: #7a5a12;
-  border-color: color-mix(in srgb, #7a5a12 20%, transparent);
-  background-color: color-mix(in srgb, #7a5a12 12%, var(--color-surface));
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  color: var(--color-warning);
+  border-color: #fcd34d;
+  box-shadow: 0 1px 3px rgba(120,85,18,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+/* dark mode */
+:root[data-theme="dark"] .product-card__condition,
+:root[data-theme="dark"] .product-card__status {
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+:root[data-theme="dark"] .product-card__condition {
+  background: var(--color-glass);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .product-card__condition--new {
+  background: linear-gradient(135deg, var(--color-accent-soft) 0%, #1e3347 100%);
+  border-color: var(--color-accent-border);
+}
+
+:root[data-theme="dark"] .product-card__condition--like-new,
+:root[data-theme="dark"] .product-card__status--active {
+  background: linear-gradient(135deg, #0a1f12 0%, var(--color-success-soft) 100%);
+}
+
+:root[data-theme="dark"] .product-card__condition--good,
+:root[data-theme="dark"] .product-card__status--paused {
+  background: linear-gradient(135deg, #2a1d04 0%, #3b2605 100%);
+  border-color: #78450a;
+}
+
+:root[data-theme="dark"] .product-card__condition--fair {
+  background: linear-gradient(135deg, #2a1500 0%, #3b2000 100%);
+  border-color: #92400e;
+}
+
+:root[data-theme="dark"] .product-card__condition--poor {
+  background: linear-gradient(135deg, #2a0a0a 0%, var(--color-danger-soft) 100%);
 }
 
 .product-card__edit-btn {
@@ -1842,9 +1939,10 @@ textarea.form-control {
 
 .product-card__footer {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-top: auto;
   padding-top: 0.65rem;
   border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
@@ -1868,8 +1966,8 @@ textarea.form-control {
 }
 
 .product-card__footer .price {
-  align-self: flex-end;
   text-align: right;
+  flex-shrink: 0;
 }
 
 .calendar-picker__month-header {
@@ -3122,33 +3220,6 @@ textarea.publish-field__control {
   filter: invert(1) grayscale(100%) brightness(200%);
 }
 
-/* ---------------- DARK MODE OVERRIDES — CONDITION BADGES ---------------- */
-
-:root[data-theme="dark"] .product-card__condition--like-new,
-:root[data-theme="dark"] .product-card__status--active {
-  color: #86efac;
-  border-color: rgba(74, 222, 128, 0.25);
-  background-color: rgba(74, 222, 128, 0.12);
-}
-
-:root[data-theme="dark"] .product-card__condition--good,
-:root[data-theme="dark"] .product-card__status--paused {
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.25);
-  background-color: rgba(251, 191, 36, 0.12);
-}
-
-:root[data-theme="dark"] .product-card__condition--fair {
-  color: #fb923c;
-  border-color: rgba(251, 146, 60, 0.25);
-  background-color: rgba(251, 146, 60, 0.12);
-}
-
-:root[data-theme="dark"] .product-card__condition--poor {
-  color: #f87171;
-  border-color: rgba(248, 113, 113, 0.25);
-  background-color: rgba(248, 113, 113, 0.12);
-}
 
 /* ---------------- DARK MODE OVERRIDES — SELECT CHEVRON ---------------- */
 

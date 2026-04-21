@@ -1,28 +1,34 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="status" required="true" type="ar.edu.itba.paw.models.enums.RentStatus" %>
 
-<%-- Lógica para el color del Badge según el Status --%>
-<c:set var="badgeBgColor" value="#6c757d" /> <%-- gris por defecto --%>
-<c:set var="badgeTextColor" value="#ffffff" />
+<c:set var="badgeModifier" value="default" />
+<c:set var="badgeKey" value="rent.status.badge.pending" />
 <c:choose>
     <c:when test="${status.name() == 'PENDING'}">
-        <c:set var="badgeBgColor" value="#ffc107" /> <%-- amarillo --%>
-        <c:set var="badgeTextColor" value="#000000" />
+        <c:set var="badgeModifier" value="pending" />
+        <c:set var="badgeKey" value="rent.status.badge.pending" />
     </c:when>
     <c:when test="${status.name() == 'APPROVED'}">
-        <c:set var="badgeBgColor" value="#198754" /> <%-- verde --%>
+        <c:set var="badgeModifier" value="approved" />
+        <c:set var="badgeKey" value="rent.status.badge.approved" />
     </c:when>
-    <c:when test="${status.name() == 'REJECTED' || status.name() == 'CANCELLED'}">
-        <c:set var="badgeBgColor" value="#dc3545" /> <%-- rojo --%>
+    <c:when test="${status.name() == 'REJECTED'}">
+        <c:set var="badgeModifier" value="rejected" />
+        <c:set var="badgeKey" value="rent.status.badge.rejected" />
+    </c:when>
+    <c:when test="${status.name() == 'CANCELLED'}">
+        <c:set var="badgeModifier" value="cancelled" />
+        <c:set var="badgeKey" value="rent.status.badge.cancelled" />
     </c:when>
 </c:choose>
 
-<div style="position: absolute; top: 12px; left: 12px; z-index: 10; transform: scale(1.3); transform-origin: top left;">
-    <span class="badge product-badge" style="background-color: ${badgeBgColor}; color: ${badgeTextColor} !important;">
-        <c:out value="${status}" />
+<spring:message code="${badgeKey}" var="badgeLabel" />
+
+<div style="position: absolute; top: 12px; left: 12px; z-index: 10;">
+    <span class="badge product-badge product-badge--${badgeModifier}">
+        <c:out value="${badgeLabel}" />
     </span>
 </div>
-

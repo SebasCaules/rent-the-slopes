@@ -33,6 +33,27 @@
             Catálogo de productos
         </paw:h1>
 
+        <div class="mb-3">
+            <paw:search-bar action="${pageContext.request.contextPath}/catalog" searchValue="${criteria.query}">
+                <c:forEach var="location" items="${criteria.locations}">
+                    <input type="hidden" name="location" value="${location.slug}" />
+                </c:forEach>
+                <c:forEach var="category" items="${criteria.categories}">
+                    <input type="hidden" name="category" value="${category.slug}" />
+                </c:forEach>
+                <c:forEach var="gender" items="${criteria.genders}">
+                    <input type="hidden" name="gender" value="${gender.slug}" />
+                </c:forEach>
+                <c:forEach var="condition" items="${criteria.conditions}">
+                    <input type="hidden" name="condition" value="${condition.slug}" />
+                </c:forEach>
+                <c:forEach var="size" items="${criteria.sizes}">
+                    <input type="hidden" name="size" value="${size.slug}" />
+                </c:forEach>
+                <input type="hidden" name="pageSize" value="${page.pageSize}" />
+            </paw:search-bar>
+        </div>
+
         <c:set var="rangeStart" value="${(page.pageNumber - 1) * page.pageSize + 1}" />
         <c:set var="rangeEnd"   value="${page.pageNumber * page.pageSize}" />
         <c:if test="${rangeEnd > page.totalCount}">

@@ -1,14 +1,19 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <c:url var="homeUrl" value="/" />
 
+<spring:message code="error.403.title" var="err403Title"/>
+<spring:message code="error.403.desc"  var="err403Desc"/>
+<spring:message code="error.back"      var="errBack"/>
+
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Acceso restringido — Rent The Slopes</title>
+    <title><c:out value="${err403Title}"/> — Rent The Slopes</title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
 </head>
 
@@ -21,9 +26,9 @@
         <i class="bi bi-lock"></i>
     </div>
     <paw:h1 text="403" cssClass="mb-2 text-primary display-1 fw-bold" />
-    <paw:h2 text="Acceso restringido" cssClass="mb-3 fw-bold" />
-    <paw:p text="No tenés acceso a esta página o no existe." cssClass="mb-4 text-muted fs-5" />
-    <paw:button text="Volver al refugio" variant="primary" size="lg" href="${homeUrl}" />
+    <paw:h2 text="${err403Title}" cssClass="mb-3 fw-bold" />
+    <paw:p text="${err403Desc}" cssClass="mb-4 text-muted fs-5" />
+    <paw:button text="${errBack}" variant="primary" size="lg" href="${homeUrl}" />
 </div>
 </body>
 </html>

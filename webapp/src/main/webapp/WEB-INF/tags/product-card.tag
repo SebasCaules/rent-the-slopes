@@ -3,6 +3,14 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+
+<spring:message code="productCard.edit"     var="pcEditText"/>
+<spring:message code="productCard.prev"     var="pcPrevText"/>
+<spring:message code="productCard.next"     var="pcNextText"/>
+<spring:message code="productCard.pause"    var="pcPauseText"/>
+<spring:message code="productCard.activate" var="pcActivateText"/>
+<spring:message code="productCard.delete"   var="pcDeleteText"/>
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Publication" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
@@ -45,13 +53,13 @@
             <button class="product-card__arrow product-card__arrow--prev"
                     type="button"
                     onclick="pcNav(event,'${resolvedId}',-1)"
-                    aria-label="Foto anterior">
+                    aria-label="${pcPrevText}">
                 <i class="bi bi-chevron-left"></i>
             </button>
             <button class="product-card__arrow product-card__arrow--next"
                     type="button"
                     onclick="pcNav(event,'${resolvedId}',1)"
-                    aria-label="Foto siguiente">
+                    aria-label="${pcNextText}">
                 <i class="bi bi-chevron-right"></i>
             </button>
         </c:if>
@@ -104,7 +112,7 @@
 
 <c:if test="${not empty editUrl}">
     <a href="${editUrl}" class="product-card__edit-btn">
-        <i class="bi bi-pencil"></i> Editar producto
+        <i class="bi bi-pencil"></i> <c:out value="${pcEditText}"/>
     </a>
 
     <c:if test="${publication.status.name() != 'DELETED'}">
@@ -114,14 +122,14 @@
                     <form method="post" action="${pageContext.request.contextPath}/products/${publication.id}/status" class="flex-fill">
                         <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                         <input type="hidden" name="status" value="PAUSED" />
-                        <paw:button text="Pausar" variant="secondary" size="sm" type="submit" cssClass="w-100" />
+                        <paw:button text="${pcPauseText}" variant="secondary" size="sm" type="submit" cssClass="w-100" />
                     </form>
                 </c:when>
                 <c:when test="${publication.status.name() == 'PAUSED'}">
                     <form method="post" action="${pageContext.request.contextPath}/products/${publication.id}/status" class="flex-fill">
                         <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                         <input type="hidden" name="status" value="ACTIVE" />
-                        <paw:button text="Activar" variant="primary" size="sm" type="submit" cssClass="w-100" />
+                        <paw:button text="${pcActivateText}" variant="primary" size="sm" type="submit" cssClass="w-100" />
                     </form>
                 </c:when>
             </c:choose>
@@ -132,7 +140,7 @@
                   class="flex-fill">
                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                 <input type="hidden" name="status" value="DELETED" />
-                <paw:button text="Eliminar"
+                <paw:button text="${pcDeleteText}"
                             variant="danger"
                             size="sm"
                             type="button"

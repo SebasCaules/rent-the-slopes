@@ -3,10 +3,21 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%-- Atributos que el tag espera recibir --%>
 <%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.webapp.dto.RentData" %>
 <%@ attribute name="role" required="true" type="java.lang.String" %>
+
+<spring:message code="rentCard.from"      var="rcFrom"/>
+<spring:message code="rentCard.to"        var="rcTo"/>
+<spring:message code="rentCard.rentedBy"  var="rcRentedBy"/>
+<spring:message code="rentCard.owner"     var="rcOwner"/>
+<spring:message code="rentCard.reject"    var="rcReject"/>
+<spring:message code="rentCard.accept"    var="rcAccept"/>
+<spring:message code="rentCard.bookAgain" var="rcBookAgain"/>
+<spring:message code="productCard.prev"   var="rcPrevText"/>
+<spring:message code="productCard.next"   var="rcNextText"/>
 
 <%-- Formateadores de fecha y moneda --%>
 <fmt:setLocale value="es_AR"/>
@@ -44,13 +55,13 @@
             <button class="product-card__arrow product-card__arrow--prev"
                     type="button"
                     onclick="pcNav(event,'rent-${rentData.rentId}',-1)"
-                    aria-label="Foto anterior">
+                    aria-label="${rcPrevText}">
                 <i class="bi bi-chevron-left"></i>
             </button>
             <button class="product-card__arrow product-card__arrow--next"
                     type="button"
                     onclick="pcNav(event,'rent-${rentData.rentId}',1)"
-                    aria-label="Foto siguiente">
+                    aria-label="${rcNextText}">
                 <i class="bi bi-chevron-right"></i>
             </button>
         </c:if>
@@ -64,14 +75,14 @@
 
         <%-- Período de la reserva --%>
         <p class="product-card__subtitle">
-            Desde el <strong>${formattedFrom}</strong> al <strong>${formattedTo}</strong>
+            <c:out value="${rcFrom}"/> <strong>${formattedFrom}</strong> <c:out value="${rcTo}"/> <strong>${formattedTo}</strong>
             <br>
             <c:choose>
                 <c:when test="${role == 'provider'}">
-                    Reservado por: <strong>${rentData.otherUser}</strong>
+                    <c:out value="${rcRentedBy}"/> <strong>${rentData.otherUser}</strong>
                 </c:when>
                 <c:otherwise>
-                    Dueño: <strong>${rentData.otherUser}</strong>
+                    <c:out value="${rcOwner}"/> <strong>${rentData.otherUser}</strong>
                 </c:otherwise>
             </c:choose>
         </p>
@@ -96,10 +107,10 @@
                 <div class="rent-actions">
                     <div style="display: flex; gap: 1.5rem; margin-top: 1rem;">
                         <form action="<c:url value='/rents/${rentData.rentId}/reject'/>" method="post" style="flex: 1;">
-                            <paw:button text="Rechazar" variant="danger-soft"></paw:button>
+                            <paw:button text="${rcReject}" variant="danger-soft"></paw:button>
                         </form>
                         <form action="<c:url value='/rents/${rentData.rentId}/approve'/>" method="post" style="flex: 1;">
-                            <paw:button text="Aceptar" variant="primary"></paw:button>
+                            <paw:button text="${rcAccept}" variant="primary"></paw:button>
                         </form>
                     </div>
                 </div>
@@ -107,7 +118,7 @@
             <c:when test="${role == 'renter'}">
                 <div style="margin-top: 1rem;">
                     <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; display: block;">
-                        <paw:button text="Reservar de nuevo" cssClass="w-100"></paw:button>
+                        <paw:button text="${rcBookAgain}" cssClass="w-100"></paw:button>
                     </a>
                 </div>
             </c:when>

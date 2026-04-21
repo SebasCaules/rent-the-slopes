@@ -5,9 +5,15 @@
 <%@ attribute name="href" required="false" type="java.lang.String" %>
 <%-- c → JSTL, para usar <c:if>, <c:forEach>, etc. --%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%-- t → para poder usar <t:image-gallery> adentro --%>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<spring:message code="carousel.prev"        var="carouselPrevLabel"/>
+<spring:message code="carousel.next"        var="carouselNextLabel"/>
+<spring:message code="carousel.close"       var="carouselCloseLabel"/>
+<spring:message code="carousel.mainAlt"     var="carouselMainAlt"/>
+<spring:message code="carousel.expandedAlt" var="carouselExpandedAlt"/>
 
 <div class="image-carousel">
 
@@ -15,26 +21,26 @@
     <div class="image-carousel__main">
         <c:if test="${not empty images}">
             <c:if test="${images.size() > 1}">
-                <button class="image-carousel__arrow image-carousel__arrow--prev" onclick="event.stopPropagation();carouselPrev()" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
+                <button class="image-carousel__arrow image-carousel__arrow--prev" onclick="event.stopPropagation();carouselPrev()" aria-label="${carouselPrevLabel}"><i class="bi bi-chevron-left"></i></button>
             </c:if>
             <c:choose>
                 <c:when test="${noLightbox}">
                     <img id="carousel-main-img"
                          src="${ctx}/images/${images[0].id}"
-                         alt="Imagen principal"
+                         alt="${carouselMainAlt}"
                          class="image-carousel__main-img--clickable"
                          onclick="window.location.href='${href}'" />
                 </c:when>
                 <c:otherwise>
                     <img id="carousel-main-img"
                          src="${ctx}/images/${images[0].id}"
-                         alt="Imagen principal"
+                         alt="${carouselMainAlt}"
                          class="image-carousel__main-img--clickable"
                          onclick="openLightbox(this.src)" />
                 </c:otherwise>
             </c:choose>
             <c:if test="${images.size() > 1}">
-                <button class="image-carousel__arrow image-carousel__arrow--next" onclick="event.stopPropagation();carouselNext()" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
+                <button class="image-carousel__arrow image-carousel__arrow--next" onclick="event.stopPropagation();carouselNext()" aria-label="${carouselNextLabel}"><i class="bi bi-chevron-right"></i></button>
             </c:if>
         </c:if>
     </div>
@@ -47,13 +53,13 @@
 <%-- Lightbox overlay (omitido cuando noLightbox es true) --%>
 <c:if test="${not noLightbox}">
     <div id="carousel-lightbox" class="lightbox-overlay" onclick="closeLightbox()">
-        <button class="lightbox__close" onclick="closeLightbox()" aria-label="Cerrar">&times;</button>
+        <button class="lightbox__close" onclick="closeLightbox()" aria-label="${carouselCloseLabel}">&times;</button>
         <c:if test="${images.size() > 1}">
-            <button class="lightbox__arrow lightbox__arrow--prev" onclick="event.stopPropagation();lightboxPrev()" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
+            <button class="lightbox__arrow lightbox__arrow--prev" onclick="event.stopPropagation();lightboxPrev()" aria-label="${carouselPrevLabel}"><i class="bi bi-chevron-left"></i></button>
         </c:if>
-        <img id="carousel-lightbox-img" class="lightbox__img" src="" alt="Imagen ampliada" onclick="event.stopPropagation()" />
+        <img id="carousel-lightbox-img" class="lightbox__img" src="" alt="${carouselExpandedAlt}" onclick="event.stopPropagation()" />
         <c:if test="${images.size() > 1}">
-            <button class="lightbox__arrow lightbox__arrow--next" onclick="event.stopPropagation();lightboxNext()" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
+            <button class="lightbox__arrow lightbox__arrow--next" onclick="event.stopPropagation();lightboxNext()" aria-label="${carouselNextLabel}"><i class="bi bi-chevron-right"></i></button>
         </c:if>
     </div>
 </c:if>

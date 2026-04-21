@@ -30,7 +30,7 @@
     function navigate(lang) {
         var url = new URL(window.location.href);
         url.searchParams.set('lang', lang);
-        window.location.href = url.toString();
+        window.location.replace(url.toString());
     }
 
     var btn = document.getElementById('langToggleBtn');
@@ -51,10 +51,17 @@
         var curr = getCookie('lang') || 'es';
         var next = curr === 'es' ? 'en' : 'es';
         btn.classList.add('lang-toggle--animate');
+        var navigated = false;
+        function doNavigate() {
+            if (navigated) return;
+            navigated = true;
+            navigate(next);
+        }
         btn.addEventListener('animationend', function handler() {
             btn.removeEventListener('animationend', handler);
-            navigate(next);
+            doNavigate();
         });
+        setTimeout(doNavigate, 400);
     });
 }());
 </script>

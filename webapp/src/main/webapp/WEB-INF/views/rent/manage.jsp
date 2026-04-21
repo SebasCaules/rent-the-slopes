@@ -91,8 +91,21 @@
                             <spring:message code="manage.action.info"/>
                         </p>
                         <div class="d-flex justify-content-center gap-3 flex-wrap mb-2">
-                            <spring:message code="manage.action.reject" var="rejectText"/>
-                            <spring:message code="manage.action.accept" var="acceptText"/>
+                            <spring:message code="manage.action.reject"          var="rejectText"/>
+                            <spring:message code="manage.action.accept"          var="acceptText"/>
+                            <spring:message code="manage.confirm.accept.message" var="confirmAcceptMsg"/>
+                            <spring:message code="manage.confirm.reject.message" var="confirmRejectMsg"/>
+                            <spring:message code="manage.btn.accept"             var="ctaAccept"/>
+                            <spring:message code="manage.btn.reject"             var="ctaReject"/>
+                            <spring:message code="manage.sending"                var="manageSending"/>
+                            <spring:message code="manage.confirm.reset"          var="manageConfirmReset"/>
+                            <span id="manage-i18n" class="visually-hidden"
+                                  data-accept-msg="${confirmAcceptMsg}"
+                                  data-reject-msg="${confirmRejectMsg}"
+                                  data-accept-cta="${ctaAccept}"
+                                  data-reject-cta="${ctaReject}"
+                                  data-sending="${manageSending}"
+                                  data-reset="${manageConfirmReset}"></span>
                             <paw:button id="btn-rechazar"
                                         text="${rejectText}"
                                         variant="danger-soft"
@@ -265,6 +278,7 @@
     var modalIconBg      = document.getElementById("rent-response-confirm-modal-icon-bg");
     var modalIcon        = document.getElementById("rent-response-confirm-modal-icon");
     var bsModal          = new bootstrap.Modal(confirmModalEl);
+    var i18n             = document.getElementById("manage-i18n");
 
     function setConfirmAction(options) {
         acceptedInput.value = options.accepted;
@@ -285,8 +299,8 @@
         btnAceptar.addEventListener("click", function () {
             setConfirmAction({
                 accepted:     "true",
-                message:      "¿Confirmás que querés aceptar la reserva? El arrendatario recibirá un email de confirmación. Luego deberás contactarte con él para coordinar la entrega.",
-                cta:          "Aceptar reserva",
+                message:      i18n ? i18n.getAttribute("data-accept-msg") : "",
+                cta:          i18n ? i18n.getAttribute("data-accept-cta") : "",
                 confirmClass: "btn-primary-custom",
                 iconClass:    "bi bi-check-circle-fill",
                 iconTone:     "success"
@@ -298,8 +312,8 @@
         btnRechazar.addEventListener("click", function () {
             setConfirmAction({
                 accepted:     "false",
-                message:      "¿Confirmás que querés rechazar la solicitud? El arrendatario recibirá un aviso por email y podrá buscar otras opciones.",
-                cta:          "Rechazar solicitud",
+                message:      i18n ? i18n.getAttribute("data-reject-msg") : "",
+                cta:          i18n ? i18n.getAttribute("data-reject-cta") : "",
                 confirmClass: "btn-danger-soft-custom",
                 iconClass:    "bi bi-x-circle-fill",
                 iconTone:     "danger"
@@ -310,15 +324,16 @@
     if (confirmSubmitBtn) {
         confirmSubmitBtn.addEventListener("click", function () {
             confirmSubmitBtn.disabled = true;
+            var sending = i18n ? i18n.getAttribute("data-sending") : "\u2026";
             confirmSubmitBtn.innerHTML =
-                '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Enviando…';
+                '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + sending;
             form.submit();
         });
     }
 
     confirmModalEl.addEventListener("hidden.bs.modal", function () {
         confirmSubmitBtn.disabled = false;
-        confirmSubmitBtn.textContent = "Confirmar";
+        confirmSubmitBtn.textContent = i18n ? i18n.getAttribute("data-reset") : "";
         confirmSubmitBtn.classList.remove("btn-secondary-custom", "btn-danger-custom", "btn-danger-soft-custom");
         confirmSubmitBtn.classList.add("btn-primary-custom");
     });

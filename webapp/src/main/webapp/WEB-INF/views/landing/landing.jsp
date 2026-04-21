@@ -27,13 +27,18 @@
     <body class="page-bg">
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 
+        <spring:message code="landing.hero.title"         var="heroTitle"/>
+        <spring:message code="landing.hero.subtitle"      var="heroSubtitle"/>
+        <spring:message code="landing.locations.title"    var="locTitle"/>
+        <spring:message code="landing.locations.subtitle" var="locSubtitle"/>
+
         <paw:navbar></paw:navbar>
         <section class="hero position-relative">
             <img src="${heroImgUrl}" alt="Ski background" class="hero_image">
             <div class="hero_overlay"></div>
             <div class="hero_content text-center  text-white">
-                <paw:h1 text="Alquilá equipamiento para la nieve" color="#ffffff" cssClass="publish-hero__title mb-2" />
-                <paw:p text="Conectá con otros fanáticos de la nieve y encontrá el equipo perfecto para tu próxima aventura" variant="subtitle" color="cyan-100" cssClass="fw-bold mt-2 mb-0" />
+                <paw:h1 text="${heroTitle}" color="#ffffff" cssClass="publish-hero__title mb-2" />
+                <paw:p text="${heroSubtitle}" variant="subtitle" color="cyan-100" cssClass="fw-bold mt-2 mb-0" />
 <%--                <paw:search-bar></paw:search-bar>--%>
             </div>
         </section>
@@ -41,8 +46,8 @@
 
         <section class="section-secondary ">
             <div class="container text-center">
-                <paw:h2 text="Ubicaciones destacadas" />
-                <paw:p text="Descubrí las ubicaciones más populares de nuestra comunidad" cssClass="mb-4" />
+                <paw:h2 text="${locTitle}" />
+                <paw:p text="${locSubtitle}" cssClass="mb-4" />
                 <div class="location-card-grid">
 
                     <paw:location-card

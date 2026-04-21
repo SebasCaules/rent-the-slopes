@@ -3,12 +3,13 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <!DOCTYPE html>
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <title>Mis publicaciones</title>
+    <title><spring:message code="myListings.title"/> — Rent The Slopes</title>
 </head>
 
 <body class="page-bg">
@@ -24,16 +25,27 @@
             </div>
         </c:if>
 
+        <spring:message code="myListings.title"        var="myListingsTitle"/>
+        <spring:message code="catalog.count.single"   var="mlCountSingle"/>
+        <spring:message code="catalog.count.many"     var="mlCountMany" arguments="${fn:length(publications)}"/>
+        <spring:message code="myListings.empty.title"  var="mlEmptyTitle"/>
+        <spring:message code="myListings.empty.desc"   var="mlEmptyDesc"/>
+        <spring:message code="myListings.empty.publish" var="mlEmptyPublish"/>
+        <spring:message code="myListings.delete.title"  var="mlDeleteTitle"/>
+        <spring:message code="myListings.delete.confirm" var="mlDeleteConfirm"/>
+        <spring:message code="myListings.delete.cancel"  var="mlDeleteCancel"/>
+        <spring:message code="myListings.delete.body"   var="mlDeleteBody"/>
+
         <div class="mb-4">
-            <paw:h1 cssClass="publish-hero__title mb-2">Mis publicaciones</paw:h1>
+            <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${myListingsTitle}"/></paw:h1>
 
             <c:set var="productCount" value="${fn:length(publications)}" />
             <c:choose>
                 <c:when test="${productCount == 1}">
-                    <paw:p text="1 producto" />
+                    <paw:p text="${mlCountSingle}" />
                 </c:when>
                 <c:otherwise>
-                    <paw:p text="${productCount} productos" />
+                    <paw:p text="${mlCountMany}" />
                 </c:otherwise>
             </c:choose>
         </div>
@@ -45,9 +57,9 @@
                     <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
                         <i class="bi bi-bag-x"></i>
                     </div>
-                    <paw:h2 text="Todavía no publicaste ningún producto" cssClass="mb-3 fw-bold" />
-                    <paw:p text="¿Querés poner tu equipo a disposición de otros esquiadores?" cssClass="mb-4 text-muted fs-5" />
-                    <paw:button text="Publicar producto" variant="primary" size="lg" href="${publishUrl}" />
+                    <paw:h2 text="${mlEmptyTitle}" cssClass="mb-3 fw-bold" />
+                    <paw:p text="${mlEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
+                    <paw:button text="${mlEmptyPublish}" variant="primary" size="lg" href="${publishUrl}" />
                 </div>
             </c:when>
             <c:otherwise>
@@ -70,10 +82,11 @@
     </div>
 </section>
 
+<span id="delete-confirm-body-text" class="visually-hidden"><c:out value="${mlDeleteBody}"/></span>
 <paw:confirm-modal modalId="delete-product-confirm-modal"
-                   title="¿Eliminar publicación?"
-                   confirmText="Eliminar"
-                   cancelText="Cancelar" />
+                   title="${mlDeleteTitle}"
+                   confirmText="${mlDeleteConfirm}"
+                   cancelText="${mlDeleteCancel}" />
 
 <script>
 (function () {
@@ -88,7 +101,7 @@
     iconBg.style.background = '#fee2e2';
     iconEl.className        = 'bi bi-trash';
     iconEl.style.color      = '#dc2626';
-    bodyEl.textContent      = '¿Seguro que querés eliminar esta publicación? Esta acción no se puede deshacer.';
+    bodyEl.textContent      = document.getElementById('delete-confirm-body-text').textContent;
     confirmBtn.classList.remove('btn-primary-custom');
     confirmBtn.classList.add('btn-danger-custom');
 

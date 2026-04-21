@@ -1,13 +1,21 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html>
     <head>
         <%-- Head comun de la app (meta tags, favicons, fuentes, etc.). --%>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-        <title>Publicar equipamiento</title>
+        <spring:message code="publish.title"          var="publishTitle"/>
+        <spring:message code="publish.subtitle"       var="publishSubtitle"/>
+        <spring:message code="publish.btn.cancel"     var="publishBtnCancel"/>
+        <spring:message code="publish.btn.submit"     var="publishBtnSubmit"/>
+        <spring:message code="form.section.images"    var="imgSectionTitle"/>
+        <spring:message code="form.section.images.desc" var="imgSectionDesc"/>
+        <spring:message code="form.section.images.max"  var="imgHintText"/>
+        <title><c:out value="${publishTitle}"/> — Rent The Slopes</title>
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
     </head>
 
@@ -19,8 +27,8 @@
 
             <%-- Encabezado de la pagina: explica el objetivo del formulario. --%>
             <section class="section-secondary text-center">
-                <paw:h1 text="Publicar equipamiento" cssClass="publish-hero__title" />
-                <paw:p text="Completa la información de tu producto para publicarlo" color="slate-600" cssClass="mb-4" />
+                <paw:h1 text="${publishTitle}" cssClass="publish-hero__title" />
+                <paw:p text="${publishSubtitle}" color="slate-600" cssClass="mb-4" />
             </section>
 
             <main class="publish-layout">
@@ -39,17 +47,17 @@
 
                     <%-- Seccion de imagenes: usa un tag reutilizable con su propia UI de carga. --%>
                     <paw:product-images-section
-                        title="Imágenes"
-                        description="Añade hasta 7 fotos de tu equipamiento"
-                        hintText="Podés subir un máximo de 7 imágenes." />
+                        title="${imgSectionTitle}"
+                        description="${imgSectionDesc}"
+                        hintText="${imgHintText}" />
 
                     <%-- Campos del producto (titulo, descripcion, categoria, precio, etc.). --%>
                     <paw:product-details-fields />
 
                     <%-- Acciones finales del formulario. --%>
                     <div class="publish-actions">
-                        <paw:button text="Cancelar" variant="outline" size="lg" cssClass="publish-actions__button publish-actions__button--secondary" onclick="goBackOrHome(); return false;" />
-                        <paw:button text="Publicar producto" variant="primary" size="lg" cssClass="publish-actions__button publish-actions__button--primary" type="submit" />
+                        <paw:button text="${publishBtnCancel}" variant="outline" size="lg" cssClass="publish-actions__button publish-actions__button--secondary" onclick="goBackOrHome(); return false;" />
+                        <paw:button text="${publishBtnSubmit}" variant="primary" size="lg" cssClass="publish-actions__button publish-actions__button--primary" type="submit" />
                     </div>
                 </form:form>
             </main>

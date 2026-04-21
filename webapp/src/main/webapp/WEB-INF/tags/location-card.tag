@@ -1,6 +1,9 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+
+<spring:message code="location.viewCatalog" var="viewCatalogText"/>
 
 <%@ attribute name="name" required="true" type="java.lang.String" %>
 <%@ attribute name="imageUrl" required="true" type="java.lang.String" %>
@@ -40,7 +43,7 @@
 <%--            <a href="${href}" class="location-card__cta">--%>
 <%--                Ver catálogo--%>
 <%--            </a>--%>
-            <paw:button text="Ver catálogo" variant="primary" size="sm" cssClass="location-card__cta" href="${href}"/>
+            <paw:button text="${viewCatalogText}" variant="primary" size="sm" cssClass="location-card__cta" href="${href}"/>
 
         </div>
     </div>

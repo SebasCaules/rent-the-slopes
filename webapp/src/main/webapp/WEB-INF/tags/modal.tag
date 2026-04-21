@@ -9,11 +9,22 @@
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
+<spring:message code="modal.title"             var="modalTitle"/>
+<spring:message code="modal.subtitle"          var="modalSubtitle"/>
+<spring:message code="modal.rentDates"         var="modalRentDates"/>
+<spring:message code="modal.rentDates.placeholder" var="modalRentDatesPlaceholder"/>
+<spring:message code="modal.total"             var="modalTotal"/>
+<spring:message code="modal.perDay"            var="modalPerDay"/>
+<spring:message code="modal.totalDays"         var="modalTotalDays"/>
+<spring:message code="modal.btn.cancel"        var="modalBtnCancel"/>
+<spring:message code="modal.btn.confirm"       var="modalBtnConfirm"/>
+<spring:message code="modal.sending"           var="modalSending"/>
+
 <div class="modal-overlay" id="reservationModal">
     <div class="modal-box">
 
         <div class="modal-box__header">
-            <span class="modal-box__title">Reservar producto</span>
+            <span class="modal-box__title"><c:out value="${modalTitle}"/></span>
             <button class="modal-box__close" onclick="closeModal()">✕</button>
         </div>
 
@@ -21,7 +32,7 @@
 
         <div class="modal-box__body">
             <p class="modal-box__subtitle">
-                Completa tus datos para reservar:
+                <c:out value="${modalSubtitle}"/>
                 <c:url var="productUrl" value="/products/${productId}"/>
                 <a href="${productUrl}" class="modal-box__product-link">
                     <span class="modal-box__product-title"><c:out value="${productTitle}" /></span>
@@ -39,19 +50,19 @@
                                   startName="startDate"
                                   endName="endDate"
                                   blockedRanges="${blockedDates}"
-                                  label="Fechas de alquiler *"
-                                  placeholder="Seleccioná las fechas"
+                                  label="${modalRentDates}"
+                                  placeholder="${modalRentDatesPlaceholder}"
                                   cssClass="calendar-picker--modal" />
                     <p id="modal-dates-error" class="publish-field__error" style="display:none;"><spring:message code="NotEmpty.rentForm.startDate" /></p>
                 </div>
 
                 <paw:product-attribute-total
-                    label="Total"
+                    label="${modalTotal}"
                     pricePerDay="${not empty priceAmount ? priceAmount : '0'}"
                     totalDays="0"
                     totalPrice="0"
-                    perDayLabel="Precio por día"
-                    totalDaysLabel="Total días"
+                    perDayLabel="${modalPerDay}"
+                    totalDaysLabel="${modalTotalDays}"
                     iconClass="bi-currency-dollar"
                     containerId="modal-price-summary"
                     pricePerDayId="modal-summary-per-day"
@@ -62,11 +73,12 @@
                 <div class="modal-box__footer">
                     <button type="button"
                             class="btn btn-custom btn-secondary-custom btn-md-custom"
-                            onclick="closeModal()">Cancelar</button>
+                            onclick="closeModal()"><c:out value="${modalBtnCancel}"/></button>
                     <button type="submit"
                             id="rent-confirm-btn"
-                            class="btn btn-custom btn-primary-custom btn-md-custom">
-                        Confirmar solicitud
+                            class="btn btn-custom btn-primary-custom btn-md-custom"
+                            data-sending-text="${modalSending}">
+                        <c:out value="${modalBtnConfirm}"/>
                     </button>
                 </div>
 
@@ -208,9 +220,10 @@
                     return;
                 }
                 submitBtn.disabled = true;
+                var sendingText = submitBtn.getAttribute('data-sending-text') || 'Enviando\u2026';
                 submitBtn.innerHTML =
                     '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
-                    'Enviando\u2026';
+                    sendingText;
             });
         }
     });

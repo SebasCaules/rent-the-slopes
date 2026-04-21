@@ -81,7 +81,7 @@
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="${homeClass}" href="${homeUrl}">Inicio</a>
+                    <a class="${homeClass}" href="${homeUrl}"><spring:message code="navbar.home"/></a>
                 </li>
                 <li class="nav-item dropdown">
                     <a class="${catalogClass} dropdown-toggle"
@@ -89,7 +89,7 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false">
-                        Catálogo
+                        <spring:message code="navbar.catalog"/>
                     </a>
                     <ul class="dropdown-menu navbar-menu">
                         <li>
@@ -99,7 +99,7 @@
                         </li>
                         <li>
                             <a class="${sanMartinClass}" href="${sanMartinUrl}">
-                                <span>San Martín de los Andes</span>
+                                <span>San Mart&#237;n de los Andes</span>
                             </a>
                         </li>
                         <li>
@@ -115,10 +115,13 @@
                     </ul>
                 </li>
                 <li class="nav-item">
-                    <a class="${publishClass}" href="${publishUrl}">Publicar</a>
+                    <a class="${publishClass}" href="${publishUrl}"><spring:message code="navbar.publish"/></a>
                 </li>
             </ul>
             <ul class="navbar-nav ms-2 mb-2 mb-lg-0 align-items-center">
+                <li class="nav-item d-flex align-items-center">
+                    <t:lang-toggle />
+                </li>
                 <li class="nav-item d-flex align-items-center">
                     <t:theme-toggle />
                 </li>
@@ -169,25 +172,25 @@
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${profileUrl}">
                                         <i class="bi bi-person-circle"></i>
-                                        <span>Mi perfil</span>
+                                        <span><spring:message code="navbar.profile"/></span>
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myListingsUrl}">
                                         <i class="bi bi-bag-check"></i>
-                                        <span>Mis publicaciones</span>
+                                        <span><spring:message code="navbar.myListings"/></span>
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myRentsUrl}">
                                         <i class="bi bi-box-arrow-down"></i>
-                                        <span>Mis reservas</span>
+                                        <span><spring:message code="navbar.myRentals"/></span>
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myProductsRentsUrl}">
                                         <i class="bi bi-inbox"></i>
-                                        <span>Reservas recibidas</span>
+                                        <span><spring:message code="navbar.requests"/></span>
                                     </a>
                                 </li>
                                 <li><hr class="dropdown-divider" /></li>

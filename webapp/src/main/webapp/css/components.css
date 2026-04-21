@@ -783,7 +783,7 @@ textarea.form-control {
 
 .filter-section__chevron {
   flex: 0 0 auto;
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   line-height: 1;
   color: var(--color-text-muted);
   transition: transform 0.22s ease, color 0.22s ease;

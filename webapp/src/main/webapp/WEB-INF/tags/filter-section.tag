@@ -31,7 +31,7 @@
 		<span class="filter-section__title">
 			<c:out value="${title}" />
 		</span>
-		<span class="filter-section__chevron" aria-hidden="true">&#9662;</span>
+		<span class="filter-section__chevron" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
 	</button>
 
 	<div id="${collapseId}" class="${collapseClass}">

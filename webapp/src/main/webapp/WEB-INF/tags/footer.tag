@@ -39,10 +39,10 @@
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400" style="font-size: 0.75rem; letter-spacing: 1px;">
                             <c:out value="${destTitle}" />
                         </div>
-                        <a href="<c:url value='/catalog/bariloche'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">Bariloche</a>
-                        <a href="<c:url value='/catalog/san-martin'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">San Mart&iacute;n de los Andes</a>
-                        <a href="<c:url value='/catalog/mendoza'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">Mendoza</a>
-                        <a href="<c:url value='/catalog/ushuaia'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem;">Ushuaia</a>
+                        <a href="<c:url value='/catalog?location=bariloche'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">Bariloche</a>
+                        <a href="<c:url value='/catalog?location=san-martin'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">San Mart&iacute;n de los Andes</a>
+                        <a href="<c:url value='/catalog?location=mendoza'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">Mendoza</a>
+                        <a href="<c:url value='/catalog?location=ushuaia'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem;">Ushuaia</a>
                     </div>
                     <div class="col-6 col-md-4">
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400" style="font-size: 0.75rem; letter-spacing: 1px;">

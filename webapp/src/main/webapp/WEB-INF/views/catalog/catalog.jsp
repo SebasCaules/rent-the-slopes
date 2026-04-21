@@ -142,6 +142,16 @@
             </div>
         </c:otherwise>
     </c:choose>
+
+            <c:if test="${page.totalPages gt 1}">
+                <c:set var="paginationBaseUrl"
+                       value="${pageContext.request.contextPath}/catalog?${filterQueryString}" />
+                <paw:pagination
+                        currentPage="${page.pageNumber}"
+                        totalPages="${page.totalPages}"
+                        baseUrl="${paginationBaseUrl}" />
+            </c:if>
+
         </div>
     </div>
     </div>

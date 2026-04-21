@@ -1,0 +1,125 @@
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
+
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+
+<%@ attribute name="currentPage" required="true"  type="java.lang.Integer" %>
+<%@ attribute name="totalPages"  required="true"  type="java.lang.Integer" %>
+<%@ attribute name="baseUrl"     required="true"  type="java.lang.String"  %>
+
+<c:if test="${totalPages gt 1}">
+
+    <%-- Sliding-window bounds (always inside [2, totalPages-1]) --%>
+    <c:set var="winStart" value="${currentPage - 1 lt 2            ? 2            : currentPage - 1}" />
+    <c:set var="winEnd"   value="${currentPage + 1 gt totalPages-1 ? totalPages-1 : currentPage + 1}" />
+
+    <nav class="app-pagination d-flex justify-content-center my-4" aria-label="Paginación">
+        <ul class="pagination">
+
+            <%-- Previous --%>
+            <c:choose>
+                <c:when test="${currentPage eq 1}">
+                    <li class="page-item disabled">
+                        <span class="page-link" aria-hidden="true">&laquo;</span>
+                    </li>
+                </c:when>
+                <c:otherwise>
+                    <li class="page-item">
+                        <a class="page-link" href="${baseUrl}&page=${currentPage - 1}" aria-label="Página anterior">&laquo;</a>
+                    </li>
+                </c:otherwise>
+            </c:choose>
+
+            <c:choose>
+
+                <%-- Show all pages when total is small enough --%>
+                <c:when test="${totalPages le 7}">
+                    <c:forEach var="i" begin="1" end="${totalPages}">
+                        <li class="page-item${i eq currentPage ? ' active' : ''}">
+                            <c:choose>
+                                <c:when test="${i eq currentPage}">
+                                    <span class="page-link">${i}</span>
+                                </c:when>
+                                <c:otherwise>
+                                    <a class="page-link" href="${baseUrl}&page=${i}">${i}</a>
+                                </c:otherwise>
+                            </c:choose>
+                        </li>
+                    </c:forEach>
+                </c:when>
+
+                <%-- Truncated: 1 … [window] … totalPages --%>
+                <c:otherwise>
+
+                    <%-- First page --%>
+                    <li class="page-item${currentPage eq 1 ? ' active' : ''}">
+                        <c:choose>
+                            <c:when test="${currentPage eq 1}">
+                                <span class="page-link">1</span>
+                            </c:when>
+                            <c:otherwise>
+                                <a class="page-link" href="${baseUrl}&page=1">1</a>
+                            </c:otherwise>
+                        </c:choose>
+                    </li>
+
+                    <%-- Left ellipsis --%>
+                    <c:if test="${winStart gt 2}">
+                        <li class="page-item disabled" aria-hidden="true">
+                            <span class="page-link">&hellip;</span>
+                        </li>
+                    </c:if>
+
+                    <%-- Sliding window --%>
+                    <c:forEach var="i" begin="${winStart}" end="${winEnd}">
+                        <li class="page-item${i eq currentPage ? ' active' : ''}">
+                            <c:choose>
+                                <c:when test="${i eq currentPage}">
+                                    <span class="page-link">${i}</span>
+                                </c:when>
+                                <c:otherwise>
+                                    <a class="page-link" href="${baseUrl}&page=${i}">${i}</a>
+                                </c:otherwise>
+                            </c:choose>
+                        </li>
+                    </c:forEach>
+
+                    <%-- Right ellipsis --%>
+                    <c:if test="${winEnd lt totalPages - 1}">
+                        <li class="page-item disabled" aria-hidden="true">
+                            <span class="page-link">&hellip;</span>
+                        </li>
+                    </c:if>
+
+                    <%-- Last page --%>
+                    <li class="page-item${currentPage eq totalPages ? ' active' : ''}">
+                        <c:choose>
+                            <c:when test="${currentPage eq totalPages}">
+                                <span class="page-link">${totalPages}</span>
+                            </c:when>
+                            <c:otherwise>
+                                <a class="page-link" href="${baseUrl}&page=${totalPages}">${totalPages}</a>
+                            </c:otherwise>
+                        </c:choose>
+                    </li>
+
+                </c:otherwise>
+            </c:choose>
+
+            <%-- Next --%>
+            <c:choose>
+                <c:when test="${currentPage eq totalPages}">
+                    <li class="page-item disabled">
+                        <span class="page-link" aria-hidden="true">&raquo;</span>
+                    </li>
+                </c:when>
+                <c:otherwise>
+                    <li class="page-item">
+                        <a class="page-link" href="${baseUrl}&page=${currentPage + 1}" aria-label="Página siguiente">&raquo;</a>
+                    </li>
+                </c:otherwise>
+            </c:choose>
+
+        </ul>
+    </nav>
+
+</c:if>

@@ -57,10 +57,38 @@ public class CatalogController {
         final Page<Publication> resultPage = publicationService.searchCatalog(criteria);
 
         final ModelAndView mav = new ModelAndView("catalog/catalog");
-        mav.addObject("page",         resultPage);
-        mav.addObject("publications", resultPage.getContent());
-        mav.addObject("criteria",     criteria);
+        mav.addObject("page",              resultPage);
+        mav.addObject("publications",      resultPage.getContent());
+        mav.addObject("criteria",          criteria);
+        mav.addObject("filterQueryString", buildFilterQueryString(locationSlugs, categorySlugs,
+                genderSlugs, conditionSlugs, sizeSlugs, query, pageSize));
         return mav;
+    }
+
+    // Funciones para mantener los filtros cuando nave
+    private String buildFilterQueryString(final List<String> locations, final List<String> categories,
+                                          final List<String> genders,   final List<String> conditions,
+                                          final List<String> sizes,     final String query,
+                                          final int pageSize) {
+        final StringBuilder sb = new StringBuilder();
+        appendMulti(sb, "location",  locations);
+        appendMulti(sb, "category",  categories);
+        appendMulti(sb, "gender",    genders);
+        appendMulti(sb, "condition", conditions);
+        appendMulti(sb, "size",      sizes);
+        if (query != null && !query.isBlank()) appendParam(sb, "q", query);
+        appendParam(sb, "pageSize", String.valueOf(pageSize));
+        return sb.toString();
+    }
+
+    private void appendMulti(final StringBuilder sb, final String name, final List<String> values) {
+        if (values == null) return;
+        for (final String v : values) appendParam(sb, name, v);
+    }
+
+    private void appendParam(final StringBuilder sb, final String name, final String value) {
+        if (sb.length() > 0) sb.append('&');
+        sb.append(name).append('=').append(value);
     }
 
     private <E> List<E> parseSlugs(final List<String> slugs,

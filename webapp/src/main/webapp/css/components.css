@@ -1891,6 +1891,7 @@ textarea.form-control {
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.95rem 1rem 0.9rem 1rem;
+  min-height: 9.5rem;
 }
 
 .product-card__body--link {
@@ -1938,12 +1939,19 @@ textarea.form-control {
 
 .product-card__location {
   min-width: 0;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   font-size: 0.83rem;
   font-weight: 550;
   color: color-mix(in srgb, var(--prussian-blue) 64%, white);
+}
+
+.product-card__location-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .product-card__location-icon {
@@ -4894,6 +4902,7 @@ textarea.form-control {
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.95rem 1rem 0.9rem 1rem;
+  min-height: 9.5rem;
 }
 
 .product-card__body--link {
@@ -4942,12 +4951,19 @@ textarea.form-control {
 
 .product-card__location {
   min-width: 0;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   font-size: 0.83rem;
   font-weight: 550;
   color: var(--color-text-muted);
+}
+
+.product-card__location-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .product-card__location-icon {

@@ -103,7 +103,7 @@
                         <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
                     </svg>
                 </span>
-                <c:out value="${resolvedLocation}" />
+                <span class="product-card__location-text"><c:out value="${resolvedLocation}" /></span>
             </span>
 
             <paw:price amount="${price.amount}" currencySymbol="${price.currency.displayName}" />

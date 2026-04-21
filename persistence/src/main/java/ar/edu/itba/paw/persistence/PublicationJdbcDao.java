@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.enums.Category;
@@ -22,10 +24,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Repository
 public class PublicationJdbcDao implements PublicationDao {
@@ -206,6 +211,134 @@ public class PublicationJdbcDao implements PublicationDao {
                 "SELECT i.id, i.bytes, pi.position FROM product_images pi JOIN images i ON i.id = pi.image_id WHERE pi.product_id = ? ORDER BY pi.position",
                 (rs, rowNum) -> new Image(rs.getLong("id"), rs.getBytes("bytes"), rs.getInt("position")),
                 productId);
+    }
+
+    @Override
+    public Page<Publication> findByCriteria(final CatalogCriteria criteria) {
+        final List<Object> whereParams = new ArrayList<>();
+        final String where = buildWhereClause(criteria, whereParams);
+
+        // Query 1: count (no JOIN needed — WHERE only touches products columns)
+        final Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM products p" + where, Long.class, whereParams.toArray());
+
+        // Query 2: data + current price joined in one SELECT
+        final String dataSql =
+                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+                + " FROM products p"
+                + " INNER JOIN prices pr ON pr.product_id = p.id"
+                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + where + " ORDER BY p.title ASC LIMIT ? OFFSET ?";
+        final List<Object> dataParams = new ArrayList<>(whereParams);
+        dataParams.add(criteria.getPageSize());
+        dataParams.add((criteria.getPageNumber() - 1) * criteria.getPageSize());
+
+        final List<Publication> partial =
+                jdbcTemplate.query(dataSql, this::mapPublicationForCatalog, dataParams.toArray());
+
+        if (partial.isEmpty()) {
+            return new Page<>(Collections.emptyList(), criteria.getPageNumber(),
+                    criteria.getPageSize(), total != null ? total : 0L);
+        } // esto evita segundos queries innecesarios si la página solicitada no tiene resultados 
+
+        // Query 3: batch image refs — one IN query for the whole page
+        final List<Long> productIds = partial.stream()
+                .map(Publication::getId).collect(Collectors.toList()); // extraemos los product_id de la página para traer sus imágenes en batch
+        final Map<Long, List<Image>> imagesMap = queryImageRefsBatch(productIds); // mapea product_id -> lista de imágenes (sin bytes, solo id y posición)
+
+        // Reconstruct Publications with images (Publication is immutable)
+        final List<Publication> publications = partial.stream()
+                .map(p -> new Publication(
+                        p.getId(), p.getProviderId(), p.getTitle(), p.getDescription(),
+                        p.getLocation(), p.getCondition(), p.getSize(), p.getBrand(),
+                        p.getGender(), p.getCategory(), p.getStatus(),
+                        imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                        p.getPrices()))
+                .collect(Collectors.toList());
+
+        return new Page<>(publications, criteria.getPageNumber(),
+                criteria.getPageSize(), total != null ? total : 0L);
+    }
+
+    private Publication mapPublicationForCatalog(final ResultSet rs, final int rowNum) throws SQLException {
+        final long productId = rs.getLong("id");
+
+        final List<Price> prices; // Solo el precio actual, traído por el JOIN de la consulta
+        final long priceId = rs.getLong("price_id");
+        if (!rs.wasNull()) {
+            prices = List.of(new Price(
+                    priceId, productId,
+                    rs.getBigDecimal("amount"),
+                    Currency.valueOf(rs.getString("currency")),
+                    rs.getDate("price_from").toLocalDate(),
+                    rs.getDate("price_to").toLocalDate()
+            ));
+        } else {
+            prices = Collections.emptyList();
+        }
+
+        return new Publication(
+                productId,
+                rs.getLong("provider_id"),
+                rs.getString("title"),
+                rs.getString("description"),
+                Location.valueOf(rs.getString("location")),
+                Condition.valueOf(rs.getString("condition")),
+                mapSize(rs.getString("size")),
+                rs.getString("brand"),
+                Gender.valueOf(rs.getString("gender")),
+                Category.valueOf(rs.getString("category")),
+                ProductStatus.valueOf(rs.getString("status")),
+                Collections.emptyList(), // Inicialmente se crea sin imágenes, se asignarán luego con el map de imágenes batch
+                prices
+        );
+    }
+
+    private Map<Long, List<Image>> queryImageRefsBatch(final List<Long> productIds) {
+        final String sql = "SELECT product_id, image_id, position FROM product_images"
+                + " WHERE product_id IN (" + placeholders(productIds.size()) + ")"
+                + " ORDER BY product_id, position";
+        final Map<Long, List<Image>> result = new LinkedHashMap<>(); // agrupa por product_id manteniendo el orden de la consulta (que a su vez respeta el orden de los productIds)
+        jdbcTemplate.query(sql, (rs) -> {
+            final long productId = rs.getLong("product_id");
+            result.computeIfAbsent(productId, k -> new ArrayList<>())
+                  .add(new Image(rs.getLong("image_id"), null, rs.getInt("position")));
+        }, productIds.toArray());
+        return result;
+    }
+
+    private String buildWhereClause(final CatalogCriteria criteria, final List<Object> params) {
+        final StringBuilder where = new StringBuilder(" WHERE p.status = 'ACTIVE'"); // solo mostramos productos activos en el catálogo
+
+        if (!criteria.getLocations().isEmpty()) {
+            where.append(" AND p.location IN (").append(placeholders(criteria.getLocations().size())).append(")");
+            criteria.getLocations().forEach(l -> params.add(l.name()));
+        }
+        if (!criteria.getCategories().isEmpty()) {
+            where.append(" AND p.category IN (").append(placeholders(criteria.getCategories().size())).append(")");
+            criteria.getCategories().forEach(c -> params.add(c.name()));
+        }
+        if (!criteria.getGenders().isEmpty()) {
+            where.append(" AND p.gender IN (").append(placeholders(criteria.getGenders().size())).append(")");
+            criteria.getGenders().forEach(g -> params.add(g.name()));
+        }
+        if (!criteria.getConditions().isEmpty()) {
+            where.append(" AND p.condition IN (").append(placeholders(criteria.getConditions().size())).append(")");
+            criteria.getConditions().forEach(c -> params.add(c.name()));
+        }
+        if (!criteria.getSizes().isEmpty()) {
+            where.append(" AND p.size IN (").append(placeholders(criteria.getSizes().size())).append(")");
+            criteria.getSizes().forEach(s -> params.add(s.getDisplayName()));
+        }
+        if (criteria.getQuery() != null && !criteria.getQuery().isBlank()) {
+            where.append(" AND LOWER(p.title) LIKE LOWER(?)");
+            params.add("%" + criteria.getQuery().trim() + "%");
+        } // es case insensitive y busca coincidencias parciales en el título (porque usa %)
+        return where.toString();
+    }
+
+    private static String placeholders(final int count) {
+        return String.join(",", Collections.nCopies(count, "?"));
     }
 
     private static Size mapSize(final String displayName) {

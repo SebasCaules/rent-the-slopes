@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.enums.Category;
@@ -127,5 +129,40 @@ public class PublicationServiceImpl implements PublicationService {
     @Override
     public boolean existsById(final Long productId) {
         return publicationDao.existsById(productId);
+    }
+
+    private static final int DEFAULT_PAGE_SIZE = 12;
+    private static final int MAX_PAGE_SIZE = 100;
+
+    @Override
+    public Page<Publication> searchCatalog(final CatalogCriteria raw) {
+        final int pageSize = normalizePageSize(raw.getPageSize());
+        final int pageNumber = normalizePageNumber(raw.getPageNumber());
+        final String query = normalizeQuery(raw.getQuery());
+
+        final CatalogCriteria normalized = new CatalogCriteria(
+                raw.getLocations(), raw.getCategories(), raw.getGenders(),
+                raw.getConditions(), raw.getSizes(),
+                query, pageNumber, pageSize
+        );
+        return publicationDao.findByCriteria(normalized);
+    }
+
+    private int normalizePageSize(final int pageSize) {
+        if (pageSize <= 0) {
+            return DEFAULT_PAGE_SIZE;
+        }
+        return Math.min(pageSize, MAX_PAGE_SIZE);
+    }
+
+    private int normalizePageNumber(final int pageNumber) {
+        return pageNumber >= 1 ? pageNumber : 1;
+    }
+
+    private String normalizeQuery(final String query) {
+        if (query == null || query.isBlank()) {
+            return null;
+        }
+        return query.trim();
     }
 }

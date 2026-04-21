@@ -66,8 +66,7 @@ public class ProductController {
                                       @RequestParam(required = false) final String rentSent) {
         final Product product = productService.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-        final Price price = priceService.getCurrentPrice(id)
-                .orElseThrow(() -> new RuntimeException("Price not found"));
+        final Price price = priceService.getCurrentPrice(id).orElse(null);
 
         rentForm.setProductId(id);
 
@@ -93,8 +92,7 @@ public class ProductController {
         if (errors.hasErrors()) {
             final Product product = productService.findById(id)
                     .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-            final Price price = priceService.getCurrentPrice(id)
-                    .orElseThrow(() -> new RuntimeException("Price not found"));
+            final Price price = priceService.getCurrentPrice(id).orElse(null);
             final ModelAndView mav = new ModelAndView("products/detail");
             mav.addObject("product", product);
             mav.addObject("price", price);

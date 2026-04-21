@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
@@ -116,13 +119,12 @@ public class RentRequestController {
     }
 
     @GetMapping("/rents/{rentId}")
-    @GetMapping("/manage")
     public ModelAndView manage(
             @PathVariable final Long rentId,
             @RequestParam(required = false) final String responded,
-            @ModelAttribute("loggedUser") final User loggedUser) {
+            @AuthenticationPrincipal final AuthUser authUser) {
 
-        final Long userId = authUser.getUser().getId();
+        final Long userId = authUser.getUserId();
         final Rent rent = rentService.findById(rentId, userId);
         final boolean isProvider = rent.getProduct() != null
                 && rent.getProduct().getProviderId().equals(userId);

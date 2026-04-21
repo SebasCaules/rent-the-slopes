@@ -1,17 +1,11 @@
 package ar.edu.itba.paw.services;
-
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Optional;
-
 import java.util.List;
 
 @Service
@@ -39,7 +33,7 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional(readOnly = true)
-    public Rent findById(final Long id) {
+    public Rent findById(final Long id, final Long userId) {
         return requireParticipant(id, userId);
     }
 

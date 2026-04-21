@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.enums.RentStatus;
+import java.util.List;
 import java.util.Optional;
 
 public interface RentService {

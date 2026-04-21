@@ -96,11 +96,13 @@
                 <c:when test="${role == 'provider' && rentData.rentStatus.name() == 'PENDING'}">
                     <div class="rent-actions" style="margin-top: 0.75rem;">
                         <div style="display: flex; gap: 1.5rem;">
-                            <form action="<c:url value='/rents/${rentData.rentId}/reject'/>" method="post" style="flex: 1;">
-                                <paw:button text="Rechazar" variant="danger-soft"></paw:button>
+                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;">
+                                <input type="hidden" name="accepted" value="false"/>
+                                <paw:button text="Rechazar" variant="danger-soft" type="submit"></paw:button>
                             </form>
-                            <form action="<c:url value='/rents/${rentData.rentId}/approve'/>" method="post" style="flex: 1;">
-                                <paw:button text="Aceptar" variant="success-soft"></paw:button>
+                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;">
+                                <input type="hidden" name="accepted" value="true"/>
+                                <paw:button text="Aceptar" variant="success-soft" type="submit"></paw:button>
                             </form>
                         </div>
                     </div>

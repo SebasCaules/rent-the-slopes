@@ -31,7 +31,7 @@
         <div class="col-12 col-lg-5">
             <c:if test="${not empty product and not empty cardPrice}">
                 <paw:product-card
-                        product="${product}"
+                        publication="${product}"
                         price="${cardPrice}"/>
             </c:if>
         </div>

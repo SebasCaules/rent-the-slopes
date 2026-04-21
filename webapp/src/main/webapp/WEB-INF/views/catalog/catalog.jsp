@@ -1,14 +1,13 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
 <!DOCTYPE html>
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <title>Catálogo - ${location.displayName}</title>
+    <title>Catálogo — Rent The Slopes</title>
 </head>
 
 <body class="page-bg">
@@ -20,18 +19,27 @@
     <div class="container">
     <div class="mb-4">
         <paw:h1 cssClass="publish-hero__title mb-2">
-            <span class="text-muted fs-4 fw-normal me-1">Productos disponibles en</span>&nbsp;<c:out value="${location.displayName}"/>
+            Catálogo de productos
         </paw:h1>
 
-        <c:set var="productCount" value="${fn:length(publications)}" />
+        <c:set var="rangeStart" value="${(page.pageNumber - 1) * page.pageSize + 1}" />
+        <c:set var="rangeEnd"   value="${page.pageNumber * page.pageSize}" />
+        <c:if test="${rangeEnd > page.totalCount}">
+            <c:set var="rangeEnd" value="${page.totalCount}" />
+        </c:if>
+
         <c:choose>
-            <c:when test="${productCount == 1}">
-                <paw:p text="1 producto" />
+            <c:when test="${page.totalCount == 1}">
+                <paw:p text="1 producto encontrado" />
             </c:when>
             <c:otherwise>
-                <paw:p text="${productCount} productos" />
+                <paw:p text="${page.totalCount} productos encontrados" />
             </c:otherwise>
         </c:choose>
+        <c:if test="${page.totalCount > 0}">
+            <paw:p text="Mostrando ${rangeStart}–${rangeEnd} de ${page.totalCount}" cssClass="text-muted small mb-0" />
+            <paw:p text="Página ${page.pageNumber} de ${page.totalPages}" cssClass="text-muted small" />
+        </c:if>
     </div>
 
     <c:choose>

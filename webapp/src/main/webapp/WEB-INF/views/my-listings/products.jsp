@@ -18,6 +18,12 @@
 
 <section class="section-secondary">
     <div class="container">
+        <c:if test="${not empty successMessage}">
+            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+                <c:out value="${successMessage}" />
+            </div>
+        </c:if>
+
         <div class="mb-4">
             <paw:h1 cssClass="publish-hero__title mb-2">Mis publicaciones</paw:h1>
 

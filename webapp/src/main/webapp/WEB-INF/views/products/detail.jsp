@@ -19,6 +19,11 @@
 <section class="section-secondary section-secondary--compact">
 
     <div class="container">
+    <c:if test="${not empty successMessage}">
+        <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+            <c:out value="${successMessage}" />
+        </div>
+    </c:if>
     <a href="#" onclick="history.back(); return false;" class="product-detail__back" id="back-link">
         <i class="bi bi-arrow-left"></i> <span id="back-label">Volver al catálogo</span>
     </a>

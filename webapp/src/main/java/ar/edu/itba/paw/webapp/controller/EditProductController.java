@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
 import java.util.List;
@@ -47,7 +48,8 @@ public class EditProductController {
     public ModelAndView saveEdit(@PathVariable("id") final Long id,
                                  @Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                  final BindingResult errors,
-                                 @ModelAttribute("loggedUser") final User loggedUser) {
+                                 @ModelAttribute("loggedUser") final User loggedUser,
+                                 final RedirectAttributes redirectAttrs) {
         final Publication publication = publicationService.getOwnedPublication(id, loggedUser.getId());
         final List<byte[]> imageBytes = formInputHelper.extractImages(form.getProductImages(), errors);
 
@@ -72,15 +74,27 @@ public class EditProductController {
                 publication.getStatus()
         );
 
+        redirectAttrs.addFlashAttribute("successMessage", "Cambios guardados correctamente.");
         return new ModelAndView("redirect:/my-listings");
     }
 
     @RequestMapping(value = "/products/{id}/status", method = RequestMethod.POST)
     public ModelAndView updateStatus(@PathVariable("id") final Long id,
                                      @RequestParam("status") final ProductStatus status,
-                                     @ModelAttribute("loggedUser") final User loggedUser) {
+                                     @ModelAttribute("loggedUser") final User loggedUser,
+                                     final RedirectAttributes redirectAttrs) {
         publicationService.updateStatus(id, loggedUser.getId(), status);
+        redirectAttrs.addFlashAttribute("successMessage", messageForStatus(status));
         return new ModelAndView("redirect:/my-listings");
+    }
+
+    private String messageForStatus(final ProductStatus status) {
+        switch (status) {
+            case ACTIVE:  return "Publicación reactivada.";
+            case PAUSED:  return "Publicación pausada.";
+            case DELETED: return "Publicación eliminada.";
+            default:      return "Estado actualizado.";
+        }
     }
 
     private PublishProductForm buildFormFromPublication(final Publication publication) {

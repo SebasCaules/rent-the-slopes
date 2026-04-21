@@ -71,7 +71,6 @@
                             <paw:product-card
                                     publication="${publication}"
                                     price="${publication.currentPrice}"
-                                    showStatus="${true}"
                                     editUrl="${editUrl}"
                                     />
                         </div>

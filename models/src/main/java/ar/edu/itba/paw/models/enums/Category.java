@@ -1,32 +1,44 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Category implements HasDisplayName {
-    JACKET("Campera", CategoryGroup.CLOTHING),
-    PANTS("Pantalón", CategoryGroup.CLOTHING),
-    BASE_LAYER("Primera Capa", CategoryGroup.CLOTHING),
-    MID_LAYER("Capa Intermedia", CategoryGroup.CLOTHING),
-    SNOWSUIT("Traje de Nieve", CategoryGroup.CLOTHING),
-    VEST("Chaleco", CategoryGroup.CLOTHING),
+public enum Category implements HasDisplayName, HasSlug {
+    JACKET("jacket", "Campera", CategoryGroup.CLOTHING),
+    PANTS("pants", "Pantalón", CategoryGroup.CLOTHING),
+    BASE_LAYER("base-layer", "Primera Capa", CategoryGroup.CLOTHING),
+    MID_LAYER("mid-layer", "Capa Intermedia", CategoryGroup.CLOTHING),
+    SNOWSUIT("snowsuit", "Traje de Nieve", CategoryGroup.CLOTHING),
+    VEST("vest", "Chaleco", CategoryGroup.CLOTHING),
 
-    SKIS("Esquís", CategoryGroup.EQUIPMENT),
-    SKI_POLES("Bastones de Esquí", CategoryGroup.EQUIPMENT),
-    SNOWBOARD("Snowboard", CategoryGroup.EQUIPMENT),
+    SKIS("skis", "Esquís", CategoryGroup.EQUIPMENT),
+    SKI_POLES("ski-poles", "Bastones de Esquí", CategoryGroup.EQUIPMENT),
+    SNOWBOARD("snowboard", "Snowboard", CategoryGroup.EQUIPMENT),
 
-    SKI_BOOTS("Botas de Esquí", CategoryGroup.FOOTWEAR),
-    SNOWBOARD_BOOTS("Botas de Snowboard", CategoryGroup.FOOTWEAR),
+    SKI_BOOTS("ski-boots", "Botas de Esquí", CategoryGroup.FOOTWEAR),
+    SNOWBOARD_BOOTS("snowboard-boots", "Botas de Snowboard", CategoryGroup.FOOTWEAR),
 
-    GLOVES("Guantes", CategoryGroup.ACCESSORIES),
-    HELMET("Casco", CategoryGroup.ACCESSORIES),
-    GOGGLES("Antiparras", CategoryGroup.ACCESSORIES);
+    GLOVES("gloves", "Guantes", CategoryGroup.ACCESSORIES),
+    HELMET("helmet", "Casco", CategoryGroup.ACCESSORIES),
+    GOGGLES("goggles", "Antiparras", CategoryGroup.ACCESSORIES);
 
+    private final String slug;
     private final String displayName;
     private final CategoryGroup group;
 
-    Category(final String displayName, final CategoryGroup group) {
+    Category(final String slug, final String displayName, final CategoryGroup group) {
+        this.slug = slug;
         this.displayName = displayName;
         this.group = group;
     }
 
+    @Override
+    public String getSlug() {
+        return slug;
+    }
+
+    public static Category fromSlug(final String slug) {
+        return HasSlug.fromSlug(slug, values(), "category");
+    }
+
+    @Override
     public String getDisplayName() {
          return displayName;
     }

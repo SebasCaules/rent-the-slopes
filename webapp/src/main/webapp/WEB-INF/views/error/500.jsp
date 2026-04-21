@@ -1,14 +1,19 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <c:url var="homeUrl" value="/" />
+<spring:message code="error.500.pageTitle" var="pageTitle" />
+<spring:message code="error.500.heading" var="heading" />
+<spring:message code="error.500.description" var="description" />
+<spring:message code="error.500.goHome" var="goHome" />
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Error del servidor — Rent The Slopes</title>
+    <title>${pageTitle}</title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
 </head>
 
@@ -21,9 +26,9 @@
         <i class="bi bi-snow"></i>
     </div>
     <paw:h1 text="500" cssClass="mb-2 text-danger display-1 fw-bold" />
-    <paw:h2 text="Avalancha en el servidor" cssClass="mb-3 fw-bold" />
-    <paw:p text="Tuvimos un contratiempo técnico en la montaña. Volvé a intentarlo en un rato." cssClass="mb-4 text-muted fs-5" />
-    <paw:button text="Volver al refugio" variant="primary" size="lg" href="${homeUrl}"  />
+    <paw:h2 text="${heading}" cssClass="mb-3 fw-bold" />
+    <paw:p text="${description}" cssClass="mb-4 text-muted fs-5" />
+    <paw:button text="${goHome}" variant="primary" size="lg" href="${homeUrl}"  />
 </div>
 </body>
 </html>

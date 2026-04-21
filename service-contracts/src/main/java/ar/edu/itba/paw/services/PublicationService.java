@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.CatalogCriteria;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -38,4 +40,6 @@ public interface PublicationService {
     void validateSizeForCategory(Size size, Category category);
 
     boolean existsById(Long productId);
+
+    Page<Publication> searchCatalog(CatalogCriteria criteria);
 }

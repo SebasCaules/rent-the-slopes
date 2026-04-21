@@ -39,7 +39,7 @@ public class CatalogController {
             @RequestParam(value = "gender",    required = false) final List<String> genderSlugs,
             @RequestParam(value = "condition", required = false) final List<String> conditionSlugs,
             @RequestParam(value = "size",      required = false) final List<String> sizeSlugs,
-            @RequestParam(value = "q",         required = false) final String query,
+            @RequestParam(value = "search",    required = false) final String query,
             @RequestParam(value = "page",      defaultValue = "1")  final int pageNumber,
             @RequestParam(value = "pageSize",  defaultValue = "12") final int pageSize) {
 
@@ -76,7 +76,7 @@ public class CatalogController {
         appendMulti(sb, "gender",    genders);
         appendMulti(sb, "condition", conditions);
         appendMulti(sb, "size",      sizes);
-        if (query != null && !query.isBlank()) appendParam(sb, "q", query);
+        if (query != null && !query.isBlank()) appendParam(sb, "search", query);
         appendParam(sb, "pageSize", String.valueOf(pageSize));
         return sb.toString();
     }

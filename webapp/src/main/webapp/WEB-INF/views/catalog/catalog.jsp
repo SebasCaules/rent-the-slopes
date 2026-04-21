@@ -58,7 +58,7 @@
             <form method="get" action="${pageContext.request.contextPath}/catalog" id="catalog-filter-form">
                 <paw:filter-panel sticky="true" title="Filtros">
                     <c:if test="${not empty criteria.query}">
-                        <input type="hidden" name="q" value="${criteria.query}" />
+                        <input type="hidden" name="search" value="${criteria.query}" />
                     </c:if>
                     <input type="hidden" name="pageSize" value="${page.pageSize}" />
 

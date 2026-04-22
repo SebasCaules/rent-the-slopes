@@ -327,7 +327,7 @@
 
             <%-- Terminal states --%>
             <c:otherwise>
-                <div class="d-flex justify-content-center">
+                <div class="d-flex justify-content-center w-100">
                     <c:choose>
                         <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
                             <div class="d-flex flex-column align-items-center gap-3 w-100">
@@ -344,6 +344,26 @@
                                                            value="${providerAvailability}"
                                                            iconClass="bi-clock"
                                                            cssClass="w-100"/>
+                                </c:if>
+                                <c:if test="${empty providerAvailability}">
+                                    <div class="status-card status-card--approved w-100" style="max-width:none;flex-direction:column;align-items:center;text-align:center;">
+                                        <div class="status-card__icon"><i class="bi bi-envelope-fill"></i></div>
+                                        <p class="status-card__title mb-0">
+                                            <spring:message code="manage.status.payment_accepted.no_delivery.contact"/>
+                                        </p>
+                                        <div class="d-flex justify-content-center mt-2">
+                                            <div class="renter-email-chip">
+                                                <a href="mailto:${fn:escapeXml(providerEmail)}" class="renter-email-chip__link renter-email-chip__link--sm">
+                                                    <c:out value="${providerEmail}"/>
+                                                </a>
+                                                <button type="button" class="btn-copy-email renter-email-chip__copy"
+                                                        data-email="<c:out value='${providerEmail}'/>"
+                                                        title="<spring:message code='manage.copy.email'/>">
+                                                    <i class="bi bi-clipboard"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </c:if>
                             </div>
                         </c:when>

@@ -197,6 +197,18 @@ Every test must follow this exact three-step comment structure:
 - Mocks that should return a specific value use `thenReturn(value)`; mocks that should return empty use `thenReturn(Optional.empty())`
 
 
+## Domain Invariants
+
+These business rules are enforced **once**, at the publish/edit form level. Every layer above (services, DAOs, controllers) trusts them and must NOT re-check or write defensive code for the cases they rule out. When writing tests, do not construct fixtures that violate these invariants — they cannot occur in production.
+
+| Invariant | Where it's enforced | Implication |
+|---|---|---|
+| Every `Publication` always has a current `Price`. | Publish/edit forms always create a price row. | DAO/service/test code never has to handle a publication without a price. Don't write tests for "publication without price" — it's an impossible state. |
+| If a `Category` admits size (`Category.usesSize()` → `CLOTHING` or `FOOTWEAR`), the size is **mandatory** and never `null`. | `validateSizeForCategory` in `PublicationServiceImpl`, called from the form. | DAO/test fixtures for clothing/footwear products must always include a non-null size. `JACKET` with `size=null` is an impossible state. |
+| If a `Category` does NOT admit size (`ACCESSORIES`, `EQUIPMENT`), the size is **always** `null`. | Same validation as above. | Helmet/goggles/skis with a non-null size is an impossible state. |
+
+Rule of thumb: if the publish form rejects it, no other layer needs to handle it. Do not add fallbacks, null checks, or test cases for states that the form makes unreachable.
+
 ## Forms & Validation
 
 ### Where to validate

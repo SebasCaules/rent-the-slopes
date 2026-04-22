@@ -268,6 +268,8 @@ public class PublicationJdbcDaoTest {
         Assertions.assertFalse(result);
     }
 
+
+    // Helper method to insert an active product with a price, for testing purposes. Returns the generated product ID.
     private Long insertActiveProductWithPrice(final Long providerId,
                                               final Category category,
                                               final String sizeDisplayNameOrNull) {
@@ -279,5 +281,15 @@ public class PublicationJdbcDaoTest {
         insertPrice(productId, BigDecimal.valueOf(50), "ARS");
         return productId;
     }
+
+    // Helper method to create criteria with category filters for testing. 
+    // The actual values of other criteria are not relevant for the tests that use this method, so they are set to empty or null.
+    private CatalogCriteria criteriaWithCategoryFilters(final Map<Category, Set<Size>> filters) {
+        return new CatalogCriteria(
+                Collections.emptyList(), filters,
+                Collections.emptyList(), Collections.emptyList(),
+                null, 1, 50);
+    }
+
 
 }

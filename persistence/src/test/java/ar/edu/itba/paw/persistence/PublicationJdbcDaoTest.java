@@ -291,7 +291,6 @@ public class PublicationJdbcDaoTest {
                 null, 1, 50);
     }
 
-
     @Test
     public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
         // 1. Arrange — JACKET products with various sizes; also a non-jacket product to filter out
@@ -307,6 +306,28 @@ public class PublicationJdbcDaoTest {
         final Page<Publication> result = publicationDao.findByCriteria(criteria);
 
         // 3. Assert — every JACKET row, PANTS excluded
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(jacketS, jacketM), ids);
+    }
+
+    
+    @Test
+    public void testFindByCriteriaWhenCategoryWithSpecificSizes() {
+        // 1. Arrange — JACKET S, M, L; chosen sizes = {S, M}
+        final Long userId = insertUser();
+        final Long jacketS    = insertActiveProductWithPrice(userId, Category.JACKET, "S");
+        final Long jacketM    = insertActiveProductWithPrice(userId, Category.JACKET, "M");
+        insertActiveProductWithPrice(userId, Category.JACKET, "L");
+
+        final CatalogCriteria criteria = criteriaWithCategoryFilters(
+                Map.of(Category.JACKET, Set.of(Size.S, Size.M)));
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — only S and M; L excluded
         final Set<Long> ids = result.getContent().stream()
                 .map(Publication::getId).collect(Collectors.toSet());
         Assertions.assertEquals(2L, result.getTotalCount());

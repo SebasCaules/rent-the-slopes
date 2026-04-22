@@ -13,7 +13,7 @@
     height: 120px;
     border-radius: 50%;
     overflow: hidden;
-    background: linear-gradient(135deg, var(--btn-cyan-100) 0%, var(--btn-cyan-500) 100%);
+    background: var(--btn-cyan-400);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -481,7 +481,7 @@
     border-radius: 50%;
     overflow: hidden;
     margin: 0 auto 1.5rem;
-    background: linear-gradient(135deg, var(--btn-cyan-100), var(--color-surface-muted));
+    background: var(--btn-cyan-400);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -595,7 +595,7 @@
 .profile-upload-progress__bar {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, var(--btn-cyan-400), var(--btn-cyan-600));
+    background: var(--btn-cyan-400);
     border-radius: 999px;
     transition: width 0.2s ease;
 }

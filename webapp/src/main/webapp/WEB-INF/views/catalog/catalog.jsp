@@ -1,7 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="ar.edu.itba.paw.models.enums.Location" %>
 <%@ page import="ar.edu.itba.paw.models.enums.Category" %>
-<%@ page import="ar.edu.itba.paw.models.enums.Size" %>
 <%@ page import="ar.edu.itba.paw.models.enums.Gender" %>
 <%@ page import="ar.edu.itba.paw.models.enums.Condition" %>
 
@@ -25,7 +24,6 @@
     <div class="container">
     <c:set var="locations" value="<%= Location.values() %>" />
     <c:set var="categories" value="<%= Category.values() %>" />
-    <c:set var="sizes" value="<%= Size.values() %>" />
     <c:set var="genders" value="<%= Gender.values() %>" />
     <c:set var="conditions" value="<%= Condition.values() %>" />
 
@@ -54,11 +52,6 @@
                 <c:forEach var="condition" items="${criteria.conditions}">
                     <input type="hidden" name="condition" value="${condition.slug}" />
                 </c:forEach>
-                <%-- Filtro por talle deshabilitado temporalmente.
-                <c:forEach var="size" items="${criteria.sizes}">
-                    <input type="hidden" name="size" value="${size.slug}" />
-                </c:forEach>
-                --%>
                 <input type="hidden" name="pageSize" value="${page.pageSize}" />
             </paw:search-bar>
         </div>
@@ -90,7 +83,6 @@
 
                     <spring:message code="form.label.location" var="filterLabelLocation"/>
                     <spring:message code="form.label.category" var="filterLabelCategory"/>
-                    <spring:message code="form.label.size"     var="filterLabelSize"/>
                     <spring:message code="form.label.gender"   var="filterLabelGender"/>
                     <spring:message code="form.label.condition" var="filterLabelCondition"/>
                     <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="true">
@@ -112,17 +104,6 @@
                                     checked="${criteria.categories.contains(categoryOpt)}" />
                         </c:forEach>
                     </paw:filter-section>
-
-                    <paw:filter-section title="${filterLabelSize}" sectionId="size" expanded="false">
-                        <c:forEach var="sizeOpt" items="${sizes}">
-                            <paw:filter-checkbox
-                                    text="${sizeOpt.displayName}"
-                                    name="size"
-                                    value="${sizeOpt.slug}"
-                                    checked="${criteria.sizes.contains(sizeOpt)}" />
-                        </c:forEach>
-                    </paw:filter-section>
-                    
 
                     <paw:filter-section title="${filterLabelGender}" sectionId="gender" expanded="false">
                         <c:forEach var="genderOpt" items="${genders}">

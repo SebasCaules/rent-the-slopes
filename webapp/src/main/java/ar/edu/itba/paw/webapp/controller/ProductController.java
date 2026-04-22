@@ -13,8 +13,10 @@ import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -81,6 +83,9 @@ public class ProductController {
             final ModelAndView mav = new ModelAndView("products/detail");
             mav.addObject("publication", publication);
             mav.addObject("blockedDatesJson", buildBlockedDatesJson(id));
+            if (hasSelfProviderError(errors)) {
+                mav.addObject("selfProviderError", true);
+            }
             return mav;
         }
 
@@ -90,7 +95,16 @@ public class ProductController {
         final LocalDate startDate = rentForm.getStartDate();
         final LocalDate endDate = rentForm.getEndDate();
 
-        final Rent rent = rentService.createRent(startDate, endDate, id, renter.getId());
+        final Rent rent;
+        try {
+            rent = rentService.createRent(startDate, endDate, id, renter.getId());
+        } catch (AccessDeniedException e) {
+            final ModelAndView mav = new ModelAndView("products/detail");
+            mav.addObject("publication", publication);
+            mav.addObject("blockedDatesJson", buildBlockedDatesJson(id));
+            mav.addObject("selfProviderError", true);
+            return mav;
+        }
 
         boolean emailOk = true;
         try {
@@ -112,6 +126,19 @@ public class ProductController {
         }
 
         return new ModelAndView("redirect:/products/" + id + "?rentSent=" + (emailOk ? "true" : "error"));
+    }
+
+    private boolean hasSelfProviderError(final BindingResult errors) {
+        for (final ObjectError error : errors.getAllErrors()) {
+            final String[] codes = error.getCodes();
+            if (codes == null) continue;
+            for (final String code : codes) {
+                if (code != null && code.startsWith("NotSelfProvider")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private String buildBlockedDatesJson(final Long productId) {

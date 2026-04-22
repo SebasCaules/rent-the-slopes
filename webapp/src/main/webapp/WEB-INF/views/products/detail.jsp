@@ -24,6 +24,10 @@
     <spring:message code="product.sent.error.title"   var="prodSentErrorTitle"/>
     <spring:message code="product.sent.error.desc"    var="prodSentErrorDesc"/>
     <spring:message code="product.sent.understood"    var="prodSentUnderstood"/>
+    <spring:message code="product.selfProvider.disabled"    var="prodSelfProviderDisabled"/>
+    <spring:message code="product.selfProvider.modal.title" var="prodSelfProviderModalTitle"/>
+    <spring:message code="product.selfProvider.modal.desc"  var="prodSelfProviderModalDesc"/>
+    <spring:message code="product.selfProvider.modal.cta"   var="prodSelfProviderModalCta"/>
     <title><c:out value="${publication.title}" /> — Rent The Slopes</title>
 </head>
 
@@ -80,40 +84,57 @@
                     cssClass="price--detail" />
             </div>
 
+            <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
+
             <%--
                 Call to action: calendario, total estimado y botón de reserva.
                 Va envuelto en una tarjeta sutil para que se lea como la acción
                 principal de la página y separarlo de la información secundaria.
             --%>
             <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
-                <paw:calendar
-                    id="rentDateRange"
-                    label="${prodRentDates}"
-                    startName="startDate"
-                    endName="endDate"
-                    placeholder="${prodRentDatesPlaceholder}"
-                    blockedRanges="${blockedDatesJson}"
-                    cssClass="mb-3" />
+                <c:choose>
+                    <c:when test="${isOwner}">
+                        <paw:button text="${prodRequestBooking}"
+                            variant="secondary"
+                            size="lg"
+                            cssClass="w-100 mb-2"
+                            disabled="true" />
 
-                <paw:product-attribute-total
-                    label="${prodTotal}"
-                    pricePerDay="${not empty publication.currentPrice.amount ? publication.currentPrice.amount : '0'}"
-                    totalDays="0"
-                    totalPrice="0"
-                    perDayLabel="${prodPerDay}"
-                    totalDaysLabel="${prodTotalDays}"
-                    iconClass="bi-currency-dollar"
-                    cssClass="d-none mb-3" />
+                        <paw:p text="${prodSelfProviderDisabled}"
+                            variant="meta"
+                            cssClass="text-center mb-0" />
+                    </c:when>
+                    <c:otherwise>
+                        <paw:calendar
+                            id="rentDateRange"
+                            label="${prodRentDates}"
+                            startName="startDate"
+                            endName="endDate"
+                            placeholder="${prodRentDatesPlaceholder}"
+                            blockedRanges="${blockedDatesJson}"
+                            cssClass="mb-3" />
 
-                <paw:button text="${prodRequestBooking}"
-                    variant="primary"
-                    size="lg"
-                    cssClass="w-100 mb-2"
-                    onclick="openModal()" />
+                        <paw:product-attribute-total
+                            label="${prodTotal}"
+                            pricePerDay="${not empty publication.currentPrice.amount ? publication.currentPrice.amount : '0'}"
+                            totalDays="0"
+                            totalPrice="0"
+                            perDayLabel="${prodPerDay}"
+                            totalDaysLabel="${prodTotalDays}"
+                            iconClass="bi-currency-dollar"
+                            cssClass="d-none mb-3" />
 
-                <paw:p text="${prodAvailabilityNote}"
-                    variant="meta"
-                    cssClass="text-center mb-0" />
+                        <paw:button text="${prodRequestBooking}"
+                            variant="primary"
+                            size="lg"
+                            cssClass="w-100 mb-2"
+                            onclick="openModal()" />
+
+                        <paw:p text="${prodAvailabilityNote}"
+                            variant="meta"
+                            cssClass="text-center mb-0" />
+                    </c:otherwise>
+                </c:choose>
             </div>
 
             <hr class="product-detail__divider" />
@@ -135,8 +156,42 @@
     </div>
 </section>
 
-<paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-           priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.displayName}" />
+<c:if test="${not isOwner}">
+    <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
+               priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.displayName}" />
+</c:if>
+
+<div class="modal fade" id="selfRentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+
+            <button type="button" class="btn-close position-absolute"
+                    style="top:1rem;right:1rem;z-index:1;"
+                    data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
+
+            <div class="px-4 pt-4 pb-0 text-center">
+                <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
+                    <i class="bi bi-x-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
+                </div>
+                <h5 class="feedback-modal__title mb-0"><c:out value="${prodSelfProviderModalTitle}"/></h5>
+            </div>
+            <div class="px-4 pt-3 pb-2 text-center">
+                <p class="feedback-modal__body">
+                    <c:out value="${prodSelfProviderModalDesc}"/>
+                </p>
+            </div>
+
+            <div class="d-flex justify-content-center px-4 pb-4 pt-2">
+                <c:url var="myListingsUrl" value="/my-listings" />
+                <a href="${myListingsUrl}"
+                   class="btn btn-custom btn-primary-custom btn-md-custom px-4">
+                    <c:out value="${prodSelfProviderModalCta}"/>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
 
 <div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -187,14 +242,26 @@
     </div>
 </div>
 
-<spring:hasBindErrors name="rentForm">
-    <script>
-        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
-        document.addEventListener('DOMContentLoaded', function() {
-            openModal();
-        });
-    </script>
-</spring:hasBindErrors>
+<c:choose>
+    <c:when test="${selfProviderError eq true}">
+        <script>
+            history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
+            document.addEventListener('DOMContentLoaded', function() {
+                new bootstrap.Modal(document.getElementById('selfRentModal')).show();
+            });
+        </script>
+    </c:when>
+    <c:otherwise>
+        <spring:hasBindErrors name="rentForm">
+            <script>
+                history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
+                document.addEventListener('DOMContentLoaded', function() {
+                    openModal();
+                });
+            </script>
+        </spring:hasBindErrors>
+    </c:otherwise>
+</c:choose>
 
 <c:if test="${not empty rentSent}">
     <script>

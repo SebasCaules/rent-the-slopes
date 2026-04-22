@@ -6,6 +6,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <spring:message code="productCard.edit"     var="pcEditText"/>
+<spring:message code="productCard.view"     var="pcViewText"/>
 <spring:message code="productCard.prev"     var="pcPrevText"/>
 <spring:message code="productCard.next"     var="pcNextText"/>
 <spring:message code="productCard.pause"    var="pcPauseText"/>
@@ -27,7 +28,15 @@
 <spring:message code="enum.gender.${publication.gender.slug}" var="resolvedGender" text="${publication.gender.displayName}"/>
 <spring:message code="enum.status.${publication.status.slug}" var="resolvedStatus" text="${publication.status.displayName}"/>
 <c:set var="resolvedImages" value="${publication.images}" />
-<c:url var="resolvedHref" value="/products/${resolvedId}" />
+<c:url var="viewUrl" value="/products/${resolvedId}" />
+<c:choose>
+    <c:when test="${not empty editUrl}">
+        <c:set var="resolvedHref" value="${editUrl}" />
+    </c:when>
+    <c:otherwise>
+        <c:set var="resolvedHref" value="${viewUrl}" />
+    </c:otherwise>
+</c:choose>
 
 <c:set var="hasMultiple" value="${not empty resolvedImages and fn:length(resolvedImages) gt 1}" />
 
@@ -176,15 +185,15 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li>
-                    <a class="dropdown-item" href="${editUrl}">
-                        <i class="bi bi-pencil me-2"></i>Editar publicación
+                    <a class="dropdown-item" href="${viewUrl}">
+                        <i class="bi bi-eye me-2"></i><c:out value="${pcViewText}"/>
                     </a>
                 </li>
                 <c:if test="${publication.status.name() != 'DELETED'}">
                     <li>
                         <button class="dropdown-item text-danger" type="button"
                                 onclick="window.confirmDeleteProduct('${resolvedId}')">
-                            <i class="bi bi-trash me-2"></i>Eliminar publicación
+                            <i class="bi bi-trash me-2"></i><c:out value="${pcDeleteText}"/>
                         </button>
                     </li>
                 </c:if>

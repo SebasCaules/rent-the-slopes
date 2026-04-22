@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.webapp.validation.annotations.ExistingProductId;
+import ar.edu.itba.paw.webapp.validation.annotations.NotSelfProvider;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidRentDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.FutureOrPresentDate;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -8,6 +9,7 @@ import javax.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 @ValidRentDateRange
+@NotSelfProvider
 public class RentForm {
 
     @ExistingProductId

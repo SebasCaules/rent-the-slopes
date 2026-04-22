@@ -339,6 +339,26 @@ public class PublicationJdbcDaoTest {
     }
 
     @Test
+    public void testFindByCriteriaExcludesNonActiveProducts() {
+        // 1. Arrange — one ACTIVE + one PAUSED + one DELETED, all otherwise identical
+        final Long userId = insertUser();
+        final Long active = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
+        insertDefaultProductWithStatus(userId, ProductStatus.PAUSED);
+        insertDefaultProductWithStatus(userId, ProductStatus.DELETED);
+
+        final CatalogCriteria criteria = criteriaWithCategoryFilters(Collections.emptyMap());
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — catalog only shows ACTIVE
+        Assertions.assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "products"));
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(active, result.getContent().get(0).getId());
+    }
+
+
+    @Test
     public void testFindByCriteriaWhenLocationFilterMatches() {
         // 1. Arrange — same product type in three locations; pick {BARILOCHE, USHUAIA}
         final Long userId = insertUser();

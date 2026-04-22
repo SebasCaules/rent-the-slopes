@@ -511,7 +511,28 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(rossi, result.getContent().get(0).getId());
     }
 
+    @Test
+    public void testFindByCriteriaWhenSearchQueryIsBlank() {
+        // 1. Arrange — blank query should not add title filter
+        final Long userId = insertUser();
+        final Long jacket = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
+        final Long pants = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
+        final Long helmet = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
 
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                "   ", 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — behaves like no query filter
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(jacket, pants, helmet), ids);
+    }
 
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============
 

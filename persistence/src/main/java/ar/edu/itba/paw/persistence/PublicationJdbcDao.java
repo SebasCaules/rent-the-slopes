@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Repository
@@ -314,10 +315,7 @@ public class PublicationJdbcDao implements PublicationDao {
             where.append(" AND p.location IN (").append(placeholders(criteria.getLocations().size())).append(")");
             criteria.getLocations().forEach(l -> params.add(l.name()));
         }
-        if (!criteria.getCategories().isEmpty()) {
-            where.append(" AND p.category IN (").append(placeholders(criteria.getCategories().size())).append(")");
-            criteria.getCategories().forEach(c -> params.add(c.name()));
-        }
+        appendCategoryFiltersClause(where, params, criteria.getCategoryFilters());
         if (!criteria.getGenders().isEmpty()) {
             where.append(" AND p.gender IN (").append(placeholders(criteria.getGenders().size())).append(")");
             criteria.getGenders().forEach(g -> params.add(g.name()));
@@ -326,15 +324,42 @@ public class PublicationJdbcDao implements PublicationDao {
             where.append(" AND p.condition IN (").append(placeholders(criteria.getConditions().size())).append(")");
             criteria.getConditions().forEach(c -> params.add(c.name()));
         }
-        if (!criteria.getSizes().isEmpty()) {
-            where.append(" AND p.size IN (").append(placeholders(criteria.getSizes().size())).append(")");
-            criteria.getSizes().forEach(s -> params.add(s.getDisplayName()));
-        }
         if (criteria.getQuery() != null && !criteria.getQuery().isBlank()) {
             where.append(" AND LOWER(p.title) LIKE LOWER(?)");
             params.add("%" + criteria.getQuery().trim() + "%");
         } // es case insensitive y busca coincidencias parciales en el título (porque usa %)
         return where.toString();
+    }
+
+    private static void appendCategoryFiltersClause(final StringBuilder where, final List<Object> params,
+                                                    final Map<Category, Set<Size>> categoryFilters) {
+        if (categoryFilters == null || categoryFilters.isEmpty()) {
+            return;
+        }
+        where.append(" AND (");
+        boolean first = true;
+        for (final Map.Entry<Category, Set<Size>> entry : categoryFilters.entrySet()) {
+            if (!first) {
+                where.append(" OR ");
+            }
+            first = false;
+            final Category category = entry.getKey();
+            final Set<Size> sizes = entry.getValue();
+            // sizes empty covers both "category uses size but none selected" and "category has no sizes":
+            // both reduce to a plain category match. NULL sizes are included naturally because no size
+            // restriction is added; this matches the "any size" semantic.
+            if (sizes == null || sizes.isEmpty()) {
+                where.append("p.category = ?");
+                params.add(category.name());
+            } else {
+                where.append("(p.category = ? AND p.size IN (")
+                     .append(placeholders(sizes.size()))
+                     .append("))");
+                params.add(category.name());
+                sizes.forEach(s -> params.add(s.getDisplayName()));
+            }
+        }
+        where.append(")");
     }
 
     private static String placeholders(final int count) {

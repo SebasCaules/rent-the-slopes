@@ -7,39 +7,60 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class CatalogCriteria {
 
-    private final List<Location>  locations;
-    private final List<Category>  categories;
-    private final List<Gender>    genders;
-    private final List<Condition> conditions;
-    private final List<Size>      sizes;
-    private final String          query;
-    private final int             pageNumber;
-    private final int             pageSize;
+    private final List<Location>              locations;
+    private final Map<Category, Set<Size>>    categoryFilters;
+    private final List<Gender>                genders;
+    private final List<Condition>             conditions;
+    private final String                      query;
+    private final int                         pageNumber;
+    private final int                         pageSize;
 
-    public CatalogCriteria(final List<Location> locations, final List<Category> categories,
+    public CatalogCriteria(final List<Location> locations,
+                           final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
-                           final List<Size> sizes, final String query,
+                           final String query,
                            final int pageNumber, final int pageSize) {
         this.locations  = locations  != null ? List.copyOf(locations)  : Collections.emptyList();
-        this.categories = categories != null ? List.copyOf(categories) : Collections.emptyList();
         this.genders    = genders    != null ? List.copyOf(genders)    : Collections.emptyList();
         this.conditions = conditions != null ? List.copyOf(conditions) : Collections.emptyList();
-        this.sizes      = sizes      != null ? List.copyOf(sizes)      : Collections.emptyList();
+        this.categoryFilters = copyCategoryFilters(categoryFilters);
         this.query      = query;
         this.pageNumber = pageNumber;
         this.pageSize   = pageSize;
     }
 
-    public List<Location>  getLocations()  { return locations; }
-    public List<Category>  getCategories() { return categories; }
-    public List<Gender>    getGenders()    { return genders; }
-    public List<Condition> getConditions() { return conditions; }
-    public List<Size>      getSizes()      { return sizes; }
-    public String          getQuery()      { return query; }
-    public int             getPageNumber() { return pageNumber; }
-    public int             getPageSize()   { return pageSize; }
+    private static Map<Category, Set<Size>> copyCategoryFilters(final Map<Category, Set<Size>> source) {
+        if (source == null || source.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final Map<Category, Set<Size>> copy = new LinkedHashMap<>();
+        for (final Map.Entry<Category, Set<Size>> entry : source.entrySet()) {
+            final Set<Size> sizes = entry.getValue();
+            copy.put(entry.getKey(),
+                    sizes == null || sizes.isEmpty()
+                            ? Collections.emptySet()
+                            : Collections.unmodifiableSet(new LinkedHashSet<>(sizes)));
+        }
+        return Collections.unmodifiableMap(copy);
+    }
+
+    public List<Location>              getLocations()       { return locations; }
+    public Map<Category, Set<Size>>    getCategoryFilters() { return categoryFilters; }
+    public List<Gender>                getGenders()         { return genders; }
+    public List<Condition>             getConditions()      { return conditions; }
+    public String                      getQuery()           { return query; }
+    public int                         getPageNumber()      { return pageNumber; }
+    public int                         getPageSize()        { return pageSize; }
+
+    public Set<Category> getCategories() {
+        return categoryFilters.keySet();
+    }
 }

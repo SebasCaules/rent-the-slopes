@@ -13,11 +13,13 @@
 <c:url var="surnameActionUrl" value="/profile/surname" />
 <c:url var="addressActionUrl" value="/profile/address" />
 <c:url var="availabilityActionUrl" value="/profile/availability" />
+<c:url var="cbuActionUrl" value="/profile/cbu" />
 
 <spring:message code="profile.title" var="pageTitle" />
 <spring:message code="profile.subtitle" var="pageSubtitle" />
 <spring:message code="profile.photo.change" var="photoChangeLabel" />
 <spring:message code="profile.address.placeholder" var="addressPlaceholder" />
+<spring:message code="profile.cbu.placeholder" var="cbuPlaceholder" />
 <spring:message code="profile.password.current" var="cpwCurrentLabel" />
 <spring:message code="profile.password.new" var="cpwNewLabel" />
 <spring:message code="profile.password.confirm" var="cpwConfirmLabel" />
@@ -67,6 +69,9 @@
         </c:if>
         <c:if test="${availabilitySuccess}">
             <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.availabilityUpdated" /></div>
+        </c:if>
+        <c:if test="${cbuSuccess}">
+            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.cbuUpdated" /></div>
         </c:if>
 
         <div class="publish-form">
@@ -119,6 +124,7 @@
             <c:set var="surnameHasErrors"      value="${requestScope['org.springframework.validation.BindingResult.updateSurnameForm'].errorCount > 0}" />
             <c:set var="addressHasErrors"      value="${requestScope['org.springframework.validation.BindingResult.updateAddressForm'].errorCount > 0}" />
             <c:set var="availabilityHasErrors" value="${requestScope['org.springframework.validation.BindingResult.updateAvailabilityForm'].errorCount > 0}" />
+            <c:set var="cbuHasErrors"          value="${requestScope['org.springframework.validation.BindingResult.updateCbuForm'].errorCount > 0}" />
 
             <spring:message code="profile.personal.title"       var="personalTitle" />
             <spring:message code="profile.personal.description" var="personalDescription" />
@@ -126,6 +132,8 @@
             <spring:message code="profile.address.description"  var="addressDescription" />
             <spring:message code="profile.availability.title"   var="availabilityTitle" />
             <spring:message code="profile.availability.description" var="availabilityDescription" />
+            <spring:message code="profile.cbu.title"            var="cbuTitle" />
+            <spring:message code="profile.cbu.description"      var="cbuDescription" />
 
             <%-- ===== INFO PERSONAL ===== --%>
             <paw:form-section title="${personalTitle}" description="${personalDescription}">
@@ -273,6 +281,30 @@
                     </form:form>
                 </div>
             </div>
+            </paw:form-section>
+
+            <%-- ===== CBU ===== --%>
+            <paw:form-section title="${cbuTitle}" description="${cbuDescription}">
+                <div class="profile-field">
+                    <div class="profile-field__body">
+                        <div class="profile-field__label"><spring:message code="profile.cbu.label" /></div>
+                        <form:form modelAttribute="updateCbuForm" action="${cbuActionUrl}" method="post"
+                                   cssClass="profile-inline-form${cbuHasErrors ? ' is-editing' : ''}"
+                                   data-inline-form="cbu">
+                            <div class="profile-inline-field">
+                                <form:input path="cbu" cssClass="form-control publish-field__control" readonly="${not cbuHasErrors}"
+                                            data-original-value="${fn:escapeXml(loggedUser.cbu)}"
+                                            placeholder="${cbuPlaceholder}" />
+                                <div class="profile-inline-form__actions">
+                                    <button type="button" class="profile-icon-btn profile-icon-btn--edit" data-inline-action="edit" aria-label="${actionEdit}"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="profile-icon-btn profile-icon-btn--cancel" data-inline-action="cancel" aria-label="${actionCancel}"><i class="bi bi-x-lg"></i></button>
+                                    <button type="submit" class="profile-icon-btn profile-icon-btn--confirm" aria-label="${actionConfirm}"><i class="bi bi-check-lg"></i></button>
+                                </div>
+                            </div>
+                            <form:errors path="cbu" cssClass="profile-field__error" element="p" />
+                        </form:form>
+                    </div>
+                </div>
             </paw:form-section>
 
         </div>

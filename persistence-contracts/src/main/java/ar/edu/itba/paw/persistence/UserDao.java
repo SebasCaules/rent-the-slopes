@@ -48,4 +48,7 @@ public interface UserDao {
 
     // --- Preferred language ---
     void updatePreferredLanguage(long userId, String bcp47Tag);
+
+    // --- CBU ---
+    void updateCbu(Long userId, String cbu);
 }

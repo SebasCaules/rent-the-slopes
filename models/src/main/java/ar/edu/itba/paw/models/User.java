@@ -20,12 +20,13 @@ public class User {
     private final String resetToken;
     private final LocalDateTime resetTokenExpiration;
     private final String preferredLanguage;
+    private final String cbu;
 
     public User(Long id, String name, String surname, String email, String password,
                 Long profilePictureId, String address, LocalTime availabilityTime,
                 boolean verified, String verificationToken, LocalDateTime verificationTokenExpiration,
                 LocalDateTime verificationTokenIssuedAt, String resetToken,
-                LocalDateTime resetTokenExpiration, String preferredLanguage) {
+                LocalDateTime resetTokenExpiration, String preferredLanguage, String cbu) {
         this.id = id;
         this.name = name;
         this.surname = surname;
@@ -41,6 +42,17 @@ public class User {
         this.resetToken = resetToken;
         this.resetTokenExpiration = resetTokenExpiration;
         this.preferredLanguage = preferredLanguage;
+        this.cbu = cbu;
+    }
+
+    public User(Long id, String name, String surname, String email, String password,
+                Long profilePictureId, String address, LocalTime availabilityTime,
+                boolean verified, String verificationToken, LocalDateTime verificationTokenExpiration,
+                LocalDateTime verificationTokenIssuedAt, String resetToken,
+                LocalDateTime resetTokenExpiration, String preferredLanguage) {
+        this(id, name, surname, email, password, profilePictureId, address, availabilityTime,
+                verified, verificationToken, verificationTokenExpiration, verificationTokenIssuedAt,
+                resetToken, resetTokenExpiration, preferredLanguage, null);
     }
 
     public User(Long id, String name, String surname, String email, String password,
@@ -73,6 +85,7 @@ public class User {
     public String getResetToken() { return resetToken; }
     public LocalDateTime getResetTokenExpiration() { return resetTokenExpiration; }
     public String getPreferredLanguage() { return preferredLanguage; }
+    public String getCbu() { return cbu; }
 
     public boolean hasValidVerificationToken() {
         return verificationToken != null

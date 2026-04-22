@@ -296,4 +296,14 @@ public class UserServiceImplTest {
                 () -> userService.updateProfilePicture(11L, new byte[0]));
         Mockito.verifyNoInteractions(imageDao);
     }
+
+    @Test
+    public void testUpdateCbuWhenUserExists() {
+        // 1. Arrange
+        final Long userId = 1L;
+        final String cbu = "1234567890123456789012";
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> userService.updateCbu(userId, cbu));
+    }
 }

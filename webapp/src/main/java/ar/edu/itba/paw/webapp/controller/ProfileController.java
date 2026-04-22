@@ -5,6 +5,7 @@ import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.ChangePasswordForm;
 import ar.edu.itba.paw.webapp.form.UpdateAddressForm;
 import ar.edu.itba.paw.webapp.form.UpdateAvailabilityForm;
+import ar.edu.itba.paw.webapp.form.UpdateCbuForm;
 import ar.edu.itba.paw.webapp.form.UpdateNameForm;
 import ar.edu.itba.paw.webapp.form.UpdateProfilePictureForm;
 import ar.edu.itba.paw.webapp.form.UpdateSurnameForm;
@@ -60,13 +61,19 @@ public class ProfileController {
         return new UpdateAvailabilityForm();
     }
 
+    @ModelAttribute("updateCbuForm")
+    public UpdateCbuForm updateCbuForm() {
+        return new UpdateCbuForm();
+    }
+
     @RequestMapping(value = "/profile", method = RequestMethod.GET)
     public ModelAndView profile(@ModelAttribute("loggedUser") final User loggedUser,
                                 @ModelAttribute("updateNameForm") final UpdateNameForm nameForm,
                                 @ModelAttribute("updateSurnameForm") final UpdateSurnameForm surnameForm,
                                 @ModelAttribute("updateAddressForm") final UpdateAddressForm addressForm,
-                                @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm) {
-        return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, availabilityForm);
+                                @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm,
+                                @ModelAttribute("updateCbuForm") final UpdateCbuForm cbuForm) {
+        return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, availabilityForm, cbuForm);
     }
 
     @RequestMapping(value = "/profile/photo", method = RequestMethod.POST)
@@ -77,9 +84,10 @@ public class ProfileController {
                                     @ModelAttribute("updateSurnameForm") final UpdateSurnameForm surnameForm,
                                     @ModelAttribute("updateAddressForm") final UpdateAddressForm addressForm,
                                     @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm,
+                                    @ModelAttribute("updateCbuForm") final UpdateCbuForm cbuForm,
                                     final RedirectAttributes ra) throws IOException {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, availabilityForm);
+            return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, availabilityForm, cbuForm);
         }
         userService.updateProfilePicture(loggedUser.getId(), form.getPicture().getBytes());
         ra.addFlashAttribute("photoSuccess", true);
@@ -94,9 +102,10 @@ public class ProfileController {
                                        @ModelAttribute("updateSurnameForm") final UpdateSurnameForm surnameForm,
                                        @ModelAttribute("updateAddressForm") final UpdateAddressForm addressForm,
                                        @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm,
+                                       @ModelAttribute("updateCbuForm") final UpdateCbuForm cbuForm,
                                        final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, availabilityForm);
+            return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, availabilityForm, cbuForm);
         }
         userService.changePassword(loggedUser.getId(), form.getNewPassword());
         ra.addFlashAttribute("passwordSuccess", true);
@@ -110,9 +119,10 @@ public class ProfileController {
                                    @ModelAttribute("updateSurnameForm") final UpdateSurnameForm surnameForm,
                                    @ModelAttribute("updateAddressForm") final UpdateAddressForm addressForm,
                                    @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm,
+                                   @ModelAttribute("updateCbuForm") final UpdateCbuForm cbuForm,
                                    final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, form, surnameForm, addressForm, availabilityForm);
+            return renderProfileView(loggedUser, form, surnameForm, addressForm, availabilityForm, cbuForm);
         }
         userService.updateName(loggedUser.getId(), form.getName());
         ra.addFlashAttribute("nameSuccess", true);
@@ -126,9 +136,10 @@ public class ProfileController {
                                       @ModelAttribute("updateNameForm") final UpdateNameForm nameForm,
                                       @ModelAttribute("updateAddressForm") final UpdateAddressForm addressForm,
                                       @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm,
+                                      @ModelAttribute("updateCbuForm") final UpdateCbuForm cbuForm,
                                       final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, nameForm, form, addressForm, availabilityForm);
+            return renderProfileView(loggedUser, nameForm, form, addressForm, availabilityForm, cbuForm);
         }
         userService.updateSurname(loggedUser.getId(), form.getSurname());
         ra.addFlashAttribute("surnameSuccess", true);
@@ -142,9 +153,10 @@ public class ProfileController {
                                       @ModelAttribute("updateNameForm") final UpdateNameForm nameForm,
                                       @ModelAttribute("updateSurnameForm") final UpdateSurnameForm surnameForm,
                                       @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm,
+                                      @ModelAttribute("updateCbuForm") final UpdateCbuForm cbuForm,
                                       final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, nameForm, surnameForm, form, availabilityForm);
+            return renderProfileView(loggedUser, nameForm, surnameForm, form, availabilityForm, cbuForm);
         }
         userService.updateAddress(loggedUser.getId(), form.getAddress());
         ra.addFlashAttribute("addressSuccess", true);
@@ -158,12 +170,30 @@ public class ProfileController {
                                            @ModelAttribute("updateNameForm") final UpdateNameForm nameForm,
                                            @ModelAttribute("updateSurnameForm") final UpdateSurnameForm surnameForm,
                                            @ModelAttribute("updateAddressForm") final UpdateAddressForm addressForm,
+                                           @ModelAttribute("updateCbuForm") final UpdateCbuForm cbuForm,
                                            final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, form);
+            return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, form, cbuForm);
         }
         userService.updateAvailability(loggedUser.getId(), form.toLocalTime());
         ra.addFlashAttribute("availabilitySuccess", true);
+        return new ModelAndView("redirect:/profile");
+    }
+
+    @RequestMapping(value = "/profile/cbu", method = RequestMethod.POST)
+    public ModelAndView updateCbu(@Valid @ModelAttribute("updateCbuForm") final UpdateCbuForm form,
+                                  final BindingResult errors,
+                                  @ModelAttribute("loggedUser") final User loggedUser,
+                                  @ModelAttribute("updateNameForm") final UpdateNameForm nameForm,
+                                  @ModelAttribute("updateSurnameForm") final UpdateSurnameForm surnameForm,
+                                  @ModelAttribute("updateAddressForm") final UpdateAddressForm addressForm,
+                                  @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm availabilityForm,
+                                  final RedirectAttributes ra) {
+        if (errors.hasErrors()) {
+            return renderProfileView(loggedUser, nameForm, surnameForm, addressForm, availabilityForm, form);
+        }
+        userService.updateCbu(loggedUser.getId(), form.getCbu());
+        ra.addFlashAttribute("cbuSuccess", true);
         return new ModelAndView("redirect:/profile");
     }
 
@@ -171,7 +201,8 @@ public class ProfileController {
                                            final UpdateNameForm nameForm,
                                            final UpdateSurnameForm surnameForm,
                                            final UpdateAddressForm addressForm,
-                                           final UpdateAvailabilityForm availabilityForm) {
+                                           final UpdateAvailabilityForm availabilityForm,
+                                           final UpdateCbuForm cbuForm) {
         final ModelAndView mav = new ModelAndView("profile/index");
         if (nameForm.getName() == null) {
             nameForm.setName(loggedUser.getName());
@@ -187,6 +218,9 @@ public class ProfileController {
             availabilityForm.setHour(prepopulated.getHour() != null ? prepopulated.getHour() : 9);
             availabilityForm.setMinute(prepopulated.getMinute() != null ? prepopulated.getMinute() : 0);
             availabilityForm.setPeriod(prepopulated.getPeriod() != null ? prepopulated.getPeriod() : "AM");
+        }
+        if (cbuForm.getCbu() == null) {
+            cbuForm.setCbu(loggedUser.getCbu());
         }
         return mav;
     }

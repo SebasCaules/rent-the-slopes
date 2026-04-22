@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS users (
     verification_token_issued_at TIMESTAMP,
     reset_token VARCHAR(64),
     reset_token_expiration TIMESTAMP,
-    preferred_language VARCHAR(10)
+    preferred_language VARCHAR(10),
+    cbu VARCHAR(64)
 );
 
 CREATE TABLE IF NOT EXISTS products (

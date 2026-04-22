@@ -308,7 +308,7 @@ public class RentRequestController {
         final boolean isProvider = rent.getProduct() != null
                 && rent.getProduct().getProviderId().equals(userId);
 
-        final ModelAndView mav = new ModelAndView("rents/{rentId}");
+        final ModelAndView mav = new ModelAndView("rent/manage");
         mav.addObject("rentId",          rent.getId());
         mav.addObject("rentStatus",      rent.getStatus());
         mav.addObject("isProvider",      isProvider);
@@ -325,6 +325,12 @@ public class RentRequestController {
                 mav.addObject("providerName",    provider.getName());
                 mav.addObject("providerSurname", provider.getSurname());
                 mav.addObject("providerEmail",   provider.getEmail());
+                mav.addObject("providerCbu",     provider.getCbu());
+                mav.addObject("providerAddress", provider.getAddress());
+                if (provider.getAvailabilityTime() != null) {
+                    mav.addObject("providerAvailability",
+                            provider.getAvailabilityTime().format(DateTimeFormatter.ofPattern("hh:mm a")));
+                }
             });
         }
 

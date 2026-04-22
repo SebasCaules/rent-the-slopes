@@ -50,6 +50,9 @@
                         rentStatus="${rentStatus}"
                         paymentImageId="${paymentImageId}"
                         renterEmail="${renterEmail}"
+                        providerEmail="${providerEmail}"
+                        providerCbu="${providerCbu}"
+                        providerAvailability="${providerAvailability}"
                         responded="${responded}"/>
 
                 <hr class="product-detail__divider my-4"/>
@@ -92,6 +95,7 @@
                         <spring:message code="manage.provider.section"  var="personSection"/>
                         <spring:message code="manage.provider.fullName" var="fullNameLabel"/>
                         <spring:message code="manage.provider.email"    var="emailLabel"/>
+                        <spring:message code="manage.provider.address"  var="addressLabel"/>
                         <paw:h4 text="${personSection}" cssClass="mb-2"/>
                         <div class="row g-2 product-attributes-grid mb-3">
                             <div class="col-6">
@@ -104,6 +108,13 @@
                                                        value="${providerEmail}"
                                                        iconClass="bi-envelope"/>
                             </div>
+                            <c:if test="${not empty providerAddress}">
+                                <div class="col-12">
+                                    <paw:product-attribute label="${addressLabel}"
+                                                           value="${providerAddress}"
+                                                           iconClass="bi-geo-alt"/>
+                                </div>
+                            </c:if>
                         </div>
                     </c:otherwise>
                 </c:choose>

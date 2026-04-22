@@ -230,6 +230,24 @@ public class UserJdbcDaoTest {
     }
 
     @Test
+    public void testUpdateCbuWhenUserExists() {
+        // 1. Arrange
+        final User user = userDao.createUser("[NAME]", "[SURNAME]", "[cbu@test.com]", "[PW]", null);
+
+        // 2. Exercise
+        userDao.updateCbu(user.getId(), "1234567890123456789012");
+
+        // 3. Assert
+        final String cbu = jdbcTemplate.queryForObject(
+                "SELECT cbu FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertEquals("1234567890123456789012", cbu);
+
+        final Optional<User> reloaded = userDao.findById(user.getId());
+        Assertions.assertTrue(reloaded.isPresent());
+        Assertions.assertEquals("1234567890123456789012", reloaded.get().getCbu());
+    }
+
+    @Test
     public void testUpdateProfilePicture() {
         // 1. Arrange
         final User user = userDao.createUser("Name", "Surname", "person@test.com", "pw", null);

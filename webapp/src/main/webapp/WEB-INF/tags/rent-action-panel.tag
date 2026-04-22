@@ -11,6 +11,9 @@
 <%@ attribute name="paymentImageId" required="false" type="java.lang.Long" %>
 <%@ attribute name="renterEmail"    required="true"  type="java.lang.String" %>
 <%@ attribute name="responded"      required="false" type="java.lang.String" %>
+<%@ attribute name="providerCbu"    required="false" type="java.lang.String" %>
+<%@ attribute name="providerEmail"  required="false" type="java.lang.String" %>
+<%@ attribute name="providerAvailability" required="false" type="java.lang.String" %>
 
 <%-- ======================================================================
      ACTION AREA: depends on isProvider + rentStatus
@@ -26,7 +29,7 @@
                 <p class="text-center mb-3 manage-action__info">
                     <spring:message code="manage.action.info"/>
                 </p>
-                <div class="d-flex justify-content-center gap-3 flex-wrap mb-2">
+                <div class="d-flex justify-content-center gap-3 mb-2">
                     <spring:message code="manage.action.reject"          var="rejectText"/>
                     <spring:message code="manage.action.accept"          var="acceptText"/>
                     <spring:message code="manage.confirm.accept.message" var="confirmAcceptMsg"/>
@@ -124,7 +127,7 @@
                              onclick="openPaymentLightbox(this.src)"/>
                     </div>
                 </c:if>
-                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <div class="d-flex justify-content-center gap-3">
                     <spring:message code="manage.action.cancelPayment"          var="cancelPaymentText"/>
                     <spring:message code="manage.action.acceptPayment"          var="acceptPaymentText"/>
                     <spring:message code="manage.confirm.cancelPayment.message" var="confirmCancelPaymentMsg"/>
@@ -216,6 +219,39 @@
                 <p class="text-center mb-3 manage-action__info">
                     <spring:message code="manage.renter.status.approved.body"/>
                 </p>
+                <c:choose>
+                    <c:when test="${not empty providerCbu}">
+                        <div class="d-flex flex-column align-items-center mb-3">
+                            <spring:message code="manage.payment.cbu.label" var="cbuLabel"/>
+                            <p class="text-muted small mb-1">${cbuLabel}</p>
+                            <div class="renter-email-chip">
+                                <span class="renter-email-chip__link renter-email-chip__link--sm">
+                                    <c:out value="${providerCbu}"/>
+                                </span>
+                                <button type="button" class="btn-copy-email renter-email-chip__copy"
+                                        data-email="<c:out value='${providerCbu}'/>"
+                                        title="<spring:message code='manage.copy.cbu'/>">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="d-flex flex-column align-items-center mb-3">
+                            <p class="text-muted small mb-1"><spring:message code="manage.payment.no_cbu.contact"/></p>
+                            <div class="renter-email-chip">
+                                <a href="mailto:${fn:escapeXml(providerEmail)}" class="renter-email-chip__link renter-email-chip__link--sm">
+                                    <c:out value="${providerEmail}"/>
+                                </a>
+                                <button type="button" class="btn-copy-email renter-email-chip__copy"
+                                        data-email="<c:out value='${providerEmail}'/>"
+                                        title="<spring:message code='manage.copy.email'/>">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
                 <c:url var="initiatePaymentUrl" value="/rents/${rentId}/initiate-payment"/>
                 <form:form modelAttribute="initiatePaymentForm"
                            action="${initiatePaymentUrl}"
@@ -231,26 +267,24 @@
                         ctaText="${proofCta}"
                         hintText="${proofHint}"
                         multiple="false"/>
-                    <div class="d-flex justify-content-center mt-3">
-                        <spring:message code="manage.action.initiatePayment" var="initiatePaymentText"/>
-                        <paw:button type="submit"
-                                    text="${initiatePaymentText}"
-                                    variant="primary"
-                                    cssClass="px-4"/>
-                    </div>
-                </form:form>
-                <div class="d-flex justify-content-center mt-2">
+                    <spring:message code="manage.action.initiatePayment" var="initiatePaymentText"/>
                     <spring:message code="manage.action.cancel"          var="cancelText"/>
                     <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
                     <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
                     <span id="manage-cancel-i18n" class="visually-hidden"
                           data-msg="${confirmCancelMsg}"
                           data-cta="${ctaCancel}"></span>
-                    <paw:button id="btn-cancel"
-                                text="${cancelText}"
-                                variant="danger-soft"
-                                cssClass="px-4"/>
-                </div>
+                    <div class="d-flex justify-content-center gap-3 mt-3">
+                        <paw:button id="btn-cancel"
+                                    text="${cancelText}"
+                                    variant="danger-soft"
+                                    cssClass="px-4"/>
+                        <paw:button type="submit"
+                                    text="${initiatePaymentText}"
+                                    variant="primary"
+                                    cssClass="px-4"/>
+                    </div>
+                </form:form>
             </c:when>
 
             <%-- REJECTED: request rejected --%>
@@ -308,12 +342,21 @@
                 <div class="d-flex justify-content-center">
                     <c:choose>
                         <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
-                            <div class="status-card status-card--approved">
-                                <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
-                                <div>
-                                    <p class="status-card__title"><spring:message code="manage.status.payment_accepted.title"/></p>
-                                    <p class="status-card__body mb-0"><spring:message code="manage.status.payment_accepted.body"/></p>
+                            <div class="d-flex flex-column align-items-center gap-3 w-100">
+                                <div class="status-card status-card--approved">
+                                    <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
+                                    <div>
+                                        <p class="status-card__title"><spring:message code="manage.status.payment_accepted.title"/></p>
+                                        <p class="status-card__body mb-0"><spring:message code="manage.status.payment_accepted.body"/></p>
+                                    </div>
                                 </div>
+                                <c:if test="${not empty providerAvailability}">
+                                    <spring:message code="manage.status.payment_accepted.availability" var="availabilityLabel"/>
+                                    <paw:product-attribute label="${availabilityLabel}"
+                                                           value="${providerAvailability}"
+                                                           iconClass="bi-clock"
+                                                           cssClass="w-100"/>
+                                </c:if>
                             </div>
                         </c:when>
                         <c:when test="${rentStatus == 'EXPIRED'}">

@@ -131,6 +131,19 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    public void updateCbu(final Long userId, final String cbu) {
+        final String normalized;
+        if (cbu == null) {
+            normalized = null;
+        } else {
+            final String trimmed = cbu.trim();
+            normalized = trimmed.isEmpty() ? null : trimmed;
+        }
+        userDao.updateCbu(userId, normalized);
+    }
+
+    @Override
+    @Transactional
     public RegistrationResult registerOrLinkGuest(final String name, final String surname, final String email,
                                                   final String rawPassword, final String identityChoice) {
         final String trimmedName = name == null ? "" : name.trim();

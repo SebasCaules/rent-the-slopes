@@ -24,7 +24,7 @@ public class UserJdbcDao implements UserDao {
     private static final String SELECT_USER_COLUMNS =
             "SELECT id, name, surname, email, password, profile_picture_id, address, availability_time, " +
             "verified, verification_token, verification_token_expiration, verification_token_issued_at, " +
-            "reset_token, reset_token_expiration, preferred_language FROM users";
+            "reset_token, reset_token_expiration, preferred_language, cbu FROM users";
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -50,7 +50,8 @@ public class UserJdbcDao implements UserDao {
                 verifyIssuedAt == null ? null : verifyIssuedAt.toLocalDateTime(),
                 rs.getString("reset_token"),
                 resetExp == null ? null : resetExp.toLocalDateTime(),
-                rs.getString("preferred_language")
+                rs.getString("preferred_language"),
+                rs.getString("cbu")
         );
     };
 
@@ -191,5 +192,10 @@ public class UserJdbcDao implements UserDao {
     @Override
     public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
         jdbcTemplate.update("UPDATE users SET preferred_language = ? WHERE id = ?", bcp47Tag, userId);
+    }
+
+    @Override
+    public void updateCbu(final Long userId, final String cbu) {
+        jdbcTemplate.update("UPDATE users SET cbu = ? WHERE id = ?", cbu, userId);
     }
 }

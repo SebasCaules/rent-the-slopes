@@ -30,4 +30,6 @@ public interface UserService {
     Long updateProfilePicture(final Long userId, final byte[] imageBytes);
 
     void updatePreferredLanguage(long userId, String bcp47Tag);
+
+    void updateCbu(Long userId, String cbu);
 }

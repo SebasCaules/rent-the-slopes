@@ -120,7 +120,8 @@
                         <img src="<c:url value='/images/${paymentImageId}'/>"
                              alt="${fn:escapeXml(proofLabel)}"
                              class="img-fluid rounded-3 border"
-                             style="max-height:320px;object-fit:contain;"/>
+                             style="max-height:320px;object-fit:contain;cursor:pointer;"
+                             onclick="openPaymentLightbox(this.src)"/>
                     </div>
                 </c:if>
                 <div class="d-flex justify-content-center gap-3 flex-wrap">
@@ -593,5 +594,34 @@
     // --- Result modal ---
     var resultModalEl = document.getElementById("rent-result-modal");
     if (resultModalEl) { new bootstrap.Modal(resultModalEl).show(); }
+
+    // --- Payment proof lightbox ---
+    window.openPaymentLightbox = function(src) {
+        var overlay = document.getElementById("payment-proof-lightbox");
+        var img     = document.getElementById("payment-proof-lightbox-img");
+        if (!overlay || !img) return;
+        img.src = src;
+        overlay.classList.add("lightbox-overlay--visible");
+        document.body.style.overflow = "hidden";
+    };
+    window.closePaymentLightbox = function() {
+        var overlay = document.getElementById("payment-proof-lightbox");
+        if (!overlay) return;
+        overlay.classList.remove("lightbox-overlay--visible");
+        document.body.style.overflow = "";
+    };
+    document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape") { window.closePaymentLightbox(); }
+    });
 }());
 </script>
+
+<%-- Payment proof lightbox overlay (only rendered when there is a proof image) --%>
+<c:if test="${not empty paymentImageId}">
+    <spring:message code="manage.provider.proof.label" var="proofLightboxAlt"/>
+    <spring:message code="carousel.close"              var="proofCloseLabel"/>
+    <div id="payment-proof-lightbox" class="lightbox-overlay" onclick="closePaymentLightbox()">
+        <button class="lightbox__close" onclick="closePaymentLightbox()" aria-label="${fn:escapeXml(proofCloseLabel)}">&times;</button>
+        <img id="payment-proof-lightbox-img" class="lightbox__img" src="" alt="${fn:escapeXml(proofLightboxAlt)}" onclick="event.stopPropagation()"/>
+    </div>
+</c:if>

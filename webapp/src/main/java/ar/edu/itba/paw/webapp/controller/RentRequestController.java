@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.EmailService;
 import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.RentService;
@@ -43,7 +42,6 @@ public class RentRequestController {
     private final PublicationService publicationService;
     private final UserService userService;
     private final RentService rentService;
-    private final BlockService blockService;
 
     @Value("${app.base-url}")
     private String baseUrl;
@@ -52,13 +50,11 @@ public class RentRequestController {
     public RentRequestController(final EmailService emailService,
                                  final PublicationService publicationService,
                                  final UserService userService,
-                                 final RentService rentService,
-                                 final BlockService blockService) {
+                                 final RentService rentService) {
         this.emailService = emailService;
         this.publicationService = publicationService;
         this.userService = userService;
         this.rentService = rentService;
-        this.blockService = blockService;
     }
 
     @ModelAttribute("initiatePaymentForm")
@@ -147,11 +143,10 @@ public class RentRequestController {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
         final Optional<User> renterOpt = userService.findById(rent.getRenterId());
-        final Optional<Block> blockOpt = blockService.findById(rent.getBlockId());
+        final Block block = rent.getBlock();
 
-        if (renterOpt.isPresent() && blockOpt.isPresent()) {
+        if (renterOpt.isPresent() && block != null) {
             final User renter = renterOpt.get();
-            final Block block = blockOpt.get();
             final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
             final String dateFrom = block.getBlockFrom().format(DATE_FMT);
             final String dateTo = block.getBlockTo().format(DATE_FMT);
@@ -162,7 +157,8 @@ public class RentRequestController {
             final String productTitle = Optional.ofNullable(rent.getProduct()).map(Publication::getTitle).orElse("");
             emailService.sendRentDecisionToRenter(
                     accepted, renter.getEmail(), renter.getName(), productTitle,
-                    dateFrom, dateTo, totalDays, pricePerDay, totalPrice);
+                    dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
+                    baseUrl + "/rents/" + rentId);
         }
 
         redirectAttrs.addFlashAttribute("responded", accepted ? "accepted" : "rejected");
@@ -184,6 +180,26 @@ public class RentRequestController {
         }
 
         rentService.initiatePayment(rentId, form.getPaymentProof().getBytes());
+
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
+        final Block block = rent.getBlock();
+        if (block != null && rent.getProduct() != null) {
+            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
+            final String dateFrom = block.getBlockFrom().format(DATE_FMT);
+            final String dateTo   = block.getBlockTo().format(DATE_FMT);
+            final Optional<Price> priceOpt = Optional.ofNullable(rent.getProduct().getCurrentPrice());
+            final String pricePerDay = priceOpt.map(p -> p.getAmount().toPlainString()).orElse("0");
+            final String totalPrice  = priceOpt.map(p -> p.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()).orElse("0");
+            final String productTitle = rent.getProduct().getTitle();
+            userService.findById(rent.getProduct().getProviderId()).ifPresent(provider ->
+                emailService.sendPaymentInitiated(
+                        provider.getEmail(), provider.getName(),
+                        loggedUser.getName(), productTitle,
+                        dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
+                        baseUrl + "/rents/" + rentId));
+        }
+
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
@@ -193,6 +209,25 @@ public class RentRequestController {
             @AuthenticationPrincipal final AuthUser authUser) {
 
         rentService.acceptPayment(rentId);
+
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
+        final Block block = rent.getBlock();
+        if (block != null && rent.getProduct() != null) {
+            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
+            final String dateFrom = block.getBlockFrom().format(DATE_FMT);
+            final String dateTo   = block.getBlockTo().format(DATE_FMT);
+            final Optional<Price> priceOpt = Optional.ofNullable(rent.getProduct().getCurrentPrice());
+            final String pricePerDay = priceOpt.map(p -> p.getAmount().toPlainString()).orElse("0");
+            final String totalPrice  = priceOpt.map(p -> p.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()).orElse("0");
+            final String productTitle = rent.getProduct().getTitle();
+            userService.findById(rent.getRenterId()).ifPresent(renter ->
+                emailService.sendPaymentAccepted(
+                        renter.getEmail(), renter.getName(), productTitle,
+                        dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
+                        baseUrl + "/rents/" + rentId));
+        }
+
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
@@ -201,7 +236,40 @@ public class RentRequestController {
             @PathVariable final Long rentId,
             @AuthenticationPrincipal final AuthUser authUser) {
 
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
+
+        final boolean isProvider = rent.getProduct() != null
+                && rent.getProduct().getProviderId().equals(authUser.getUser().getId());
+
         rentService.cancelRent(rentId);
+
+        final Block block = rent.getBlock();
+        if (block != null && rent.getProduct() != null) {
+            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
+            final String dateFrom = block.getBlockFrom().format(DATE_FMT);
+            final String dateTo   = block.getBlockTo().format(DATE_FMT);
+            final Optional<Price> priceOpt = Optional.ofNullable(rent.getProduct().getCurrentPrice());
+            final String pricePerDay = priceOpt.map(p -> p.getAmount().toPlainString()).orElse("0");
+            final String totalPrice  = priceOpt.map(p -> p.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()).orElse("0");
+            final String productTitle = rent.getProduct().getTitle();
+            final String manageUrl = baseUrl + "/rents/" + rentId;
+
+            if (isProvider) {
+                userService.findById(rent.getRenterId()).ifPresent(renter ->
+                    emailService.sendRentCancelled(
+                            renter.getEmail(), renter.getName(), true,
+                            productTitle, dateFrom, dateTo, totalDays,
+                            pricePerDay, totalPrice, manageUrl));
+            } else {
+                userService.findById(rent.getProduct().getProviderId()).ifPresent(provider ->
+                    emailService.sendRentCancelled(
+                            provider.getEmail(), provider.getName(), false,
+                            productTitle, dateFrom, dateTo, totalDays,
+                            pricePerDay, totalPrice, manageUrl));
+            }
+        }
+
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
@@ -210,7 +278,30 @@ public class RentRequestController {
             @PathVariable final Long rentId,
             @AuthenticationPrincipal final AuthUser authUser) {
 
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
+
         rentService.cancelPayment(rentId);
+
+        final Block block = rent.getBlock();
+        if (block != null && rent.getProduct() != null) {
+            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
+            final String dateFrom = block.getBlockFrom().format(DATE_FMT);
+            final String dateTo   = block.getBlockTo().format(DATE_FMT);
+            final Optional<Price> priceOpt = Optional.ofNullable(rent.getProduct().getCurrentPrice());
+            final String pricePerDay = priceOpt.map(p -> p.getAmount().toPlainString()).orElse("0");
+            final String totalPrice  = priceOpt.map(p -> p.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString()).orElse("0");
+            final String productTitle = rent.getProduct().getTitle();
+            final String renterName = userService.findById(rent.getRenterId())
+                    .map(User::getName).orElse("");
+            userService.findById(rent.getProduct().getProviderId()).ifPresent(provider ->
+                emailService.sendPaymentCancelled(
+                        provider.getEmail(), provider.getName(),
+                        renterName, productTitle,
+                        dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
+                        baseUrl + "/rents/" + rentId));
+        }
+
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
@@ -238,9 +329,8 @@ public class RentRequestController {
             });
         }
 
-        final Optional<Block> blockOpt = blockService.findById(rent.getBlockId());
-        if (blockOpt.isPresent()) {
-            final Block block = blockOpt.get();
+        final Block block = rent.getBlock();
+        if (block != null) {
             final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
             mav.addObject("dateFrom",  block.getBlockFrom().format(DATE_FMT));
             mav.addObject("dateTo",    block.getBlockTo().format(DATE_FMT));

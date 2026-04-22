@@ -10,6 +10,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS verification_token_issued_at TIMESTAM
 -- Inline reset token
 ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token VARCHAR(64);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_expiration TIMESTAMP;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cbu VARCHAR(64);
 
 -- Preferred language (BCP-47 tag, e.g. "es", "en")
 ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(10);

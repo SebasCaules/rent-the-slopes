@@ -306,7 +306,7 @@
                 </div>
             </c:when>
 
-            <%-- PAYMENT_PENDING: waiting for provider confirmation + cancel payment --%>
+            <%-- PAYMENT_PENDING: waiting for provider confirmation (no cancel: renter already sent proof) --%>
             <c:when test="${rentStatus == 'PAYMENT_PENDING'}">
                 <div class="d-flex justify-content-center mb-2">
                     <div class="status-card status-card--approved">
@@ -322,18 +322,6 @@
                             </p>
                         </div>
                     </div>
-                </div>
-                <div class="d-flex justify-content-center mt-3">
-                    <spring:message code="manage.action.cancelPayment"          var="cancelPaymentText"/>
-                    <spring:message code="manage.confirm.cancelPayment.message" var="confirmCancelPaymentMsg"/>
-                    <spring:message code="manage.confirm.cancelPayment.cta"     var="ctaCancelPayment"/>
-                    <span id="manage-cancel-payment-i18n" class="visually-hidden"
-                          data-msg="${confirmCancelPaymentMsg}"
-                          data-cta="${ctaCancelPayment}"></span>
-                    <paw:button id="btn-cancel-payment"
-                                text="${cancelPaymentText}"
-                                variant="danger-soft"
-                                cssClass="px-4"/>
                 </div>
             </c:when>
 

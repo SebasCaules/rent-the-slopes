@@ -125,7 +125,7 @@ public class ProductController {
             emailOk = false;
         }
 
-        return new ModelAndView("redirect:/products/" + id + "?rentSent=" + (emailOk ? "true" : "error"));
+        return new ModelAndView("redirect:/dashboard/my-rents");
     }
 
     private boolean hasSelfProviderError(final BindingResult errors) {

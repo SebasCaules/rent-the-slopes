@@ -38,7 +38,7 @@
                 </div>
 
                 <c:if test="${resendSent}">
-                    <div class="alert alert-success border-0 mb-3" role="alert" style="border-radius: 1rem;">
+                    <div class="alert alert-success border-0 mb-3" role="alert" style="border-radius: 1rem; font-size: 0.9rem;">
                         <c:out value="${resendSentMsg}" />
                     </div>
                 </c:if>

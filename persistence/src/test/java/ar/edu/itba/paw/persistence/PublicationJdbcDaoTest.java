@@ -534,6 +534,28 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(Set.of(jacket, pants, helmet), ids);
     }
 
+    @Test
+    public void testFindByCriteriaWhenSearchQueryHasNoMatches() {
+        // 1. Arrange — dataset present, but title query should match none
+        final Long userId = insertUser();
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                "[UNMATCHED_QUERY]", 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — zero results when no title matches the query
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+
+
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============
 
     @Test

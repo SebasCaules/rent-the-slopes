@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.enums.Category;
@@ -25,8 +27,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
 public class PublicationServiceImplTest {
@@ -238,5 +243,37 @@ public class PublicationServiceImplTest {
         // 2. Exercise + Assert (no exception)
         Assertions.assertDoesNotThrow(
                 () -> publicationService.validateSizeForCategory(null, Category.GOGGLES));
+    }
+
+    @Test
+    public void testSearchCatalogPassesCategoryFiltersThrough() {
+        // 1. Arrange
+        final Map<Category, Set<Size>> categoryFilters = new LinkedHashMap<>();
+        categoryFilters.put(Category.JACKET, Set.of(Size.S, Size.M));
+        categoryFilters.put(Category.HELMET, Collections.emptySet());
+
+        final CatalogCriteria input = new CatalogCriteria(
+                Collections.emptyList(), categoryFilters,
+                Collections.emptyList(), Collections.emptyList(),
+                "  scarpa  ", 2, 24);
+
+        final Page<Publication> emptyPage = new Page<>(Collections.emptyList(), 2, 24, 0);
+        final CatalogCriteria[] forwarded = new CatalogCriteria[1];
+        Mockito.when(publicationDao.findByCriteria(Mockito.any(CatalogCriteria.class)))
+                .thenAnswer(invocation -> {
+                    forwarded[0] = invocation.getArgument(0);
+                    return emptyPage;
+                });
+
+        // 2. Exercise
+        final Page<Publication> result = publicationService.searchCatalog(input);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertNotNull(forwarded[0]);
+        Assertions.assertEquals(categoryFilters, forwarded[0].getCategoryFilters());
+        Assertions.assertEquals("scarpa", forwarded[0].getQuery());
+        Assertions.assertEquals(2, forwarded[0].getPageNumber());
+        Assertions.assertEquals(24, forwarded[0].getPageSize());
     }
 }

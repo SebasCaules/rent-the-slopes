@@ -7,6 +7,8 @@
     var categoryGroupMap = config.categoryGroupMap || {};
     var sizeGroupMap = config.sizeGroupMap || {};
     var SIZELESS_GROUPS = ['EQUIPMENT', 'ACCESSORIES'];
+    var orderedFiles = [];
+    var onFilesChanged = function () {};
 
     initImageUpload();
     initFieldErrorClearing();
@@ -29,7 +31,6 @@
             : null;
         var form = input.closest('form');
 
-        var orderedFiles = [];
         var dragSrc = null;
 
         function fileKey(f) { return f.name + '|' + f.size + '|' + f.lastModified; }
@@ -68,6 +69,7 @@
             syncInput();
             renderPreview();
             updateSummary();
+            onFilesChanged();
         }
 
         function moveTo(fromIndex, toIndex) {
@@ -196,6 +198,7 @@
             syncInput();
             renderPreview();
             updateSummary();
+            onFilesChanged();
         });
 
         updateSummary();
@@ -339,21 +342,24 @@
             var condition   = document.getElementById('condition');
             var size        = document.getElementById('size');
 
-            if (!title       || !title.value.trim())                         return false;
-            if (!description || !description.value.trim())                   return false;
+            if (orderedFiles.length === 0)                                    return false;
+            if (!title       || !title.value.trim())                          return false;
+            if (!description || !description.value.trim())                    return false;
             if (!price       || !price.value || parseFloat(price.value) <= 0) return false;
-            if (!currency    || !currency.value)                             return false;
-            if (!location    || !location.value)                             return false;
-            if (!category    || !category.value)                             return false;
-            if (!gender      || !gender.value)                               return false;
-            if (!condition   || !condition.value)                            return false;
-            if (isSizeRequired() && (!size || !size.value))                  return false;
+            if (!currency    || !currency.value)                              return false;
+            if (!location    || !location.value)                              return false;
+            if (!category    || !category.value)                              return false;
+            if (!gender      || !gender.value)                                return false;
+            if (!condition   || !condition.value)                             return false;
+            if (isSizeRequired() && (!size || !size.value))                   return false;
             return true;
         }
 
         function update() {
             submitBtn.disabled = !allRequiredFilled();
         }
+
+        onFilesChanged = update;
 
         ['title', 'description', 'price', 'currency', 'location', 'category', 'gender', 'condition', 'size']
             .forEach(function (id) {

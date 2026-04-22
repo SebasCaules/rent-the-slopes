@@ -54,6 +54,8 @@
                                   placeholder="${modalRentDatesPlaceholder}"
                                   cssClass="calendar-picker--modal" />
                     <p id="modal-dates-error" class="publish-field__error" style="display:none;"><spring:message code="NotEmpty.rentForm.startDate" /></p>
+                    <form:errors path="startDate" cssClass="publish-field__error" element="p" />
+                    <form:errors path="endDate" cssClass="publish-field__error" element="p" />
                 </div>
 
                 <paw:product-attribute-total

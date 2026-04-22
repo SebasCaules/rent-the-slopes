@@ -1,0 +1,597 @@
+<%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
+<%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
+
+<%@ attribute name="rentId"         required="true"  type="java.lang.Long" %>
+<%@ attribute name="isProvider"     required="true"  type="java.lang.Boolean" %>
+<%@ attribute name="rentStatus"     required="true"  type="java.lang.String" %>
+<%@ attribute name="paymentImageId" required="false" type="java.lang.Long" %>
+<%@ attribute name="renterEmail"    required="true"  type="java.lang.String" %>
+<%@ attribute name="responded"      required="false" type="java.lang.String" %>
+
+<%-- ======================================================================
+     ACTION AREA: depends on isProvider + rentStatus
+     ====================================================================== --%>
+<c:choose>
+
+    <%-- ==================== PROVIDER VIEW ==================== --%>
+    <c:when test="${isProvider}">
+        <c:choose>
+
+            <%-- PENDING: approve or reject --%>
+            <c:when test="${rentStatus == 'PENDING'}">
+                <p class="text-center mb-3 manage-action__info">
+                    <spring:message code="manage.action.info"/>
+                </p>
+                <div class="d-flex justify-content-center gap-3 flex-wrap mb-2">
+                    <spring:message code="manage.action.reject"          var="rejectText"/>
+                    <spring:message code="manage.action.accept"          var="acceptText"/>
+                    <spring:message code="manage.confirm.accept.message" var="confirmAcceptMsg"/>
+                    <spring:message code="manage.confirm.reject.message" var="confirmRejectMsg"/>
+                    <spring:message code="manage.btn.accept"             var="ctaAccept"/>
+                    <spring:message code="manage.btn.reject"             var="ctaReject"/>
+                    <spring:message code="manage.sending"                var="manageSending"/>
+                    <spring:message code="manage.confirm.reset"          var="manageConfirmReset"/>
+                    <span id="manage-i18n" class="visually-hidden"
+                          data-accept-msg="${confirmAcceptMsg}"
+                          data-reject-msg="${confirmRejectMsg}"
+                          data-accept-cta="${ctaAccept}"
+                          data-reject-cta="${ctaReject}"
+                          data-sending="${manageSending}"
+                          data-reset="${manageConfirmReset}"></span>
+                    <paw:button id="btn-rechazar"
+                                text="${rejectText}"
+                                variant="danger-soft"
+                                cssClass="px-4"/>
+                    <paw:button id="btn-aceptar"
+                                text="${acceptText}"
+                                variant="primary"
+                                cssClass="px-4"/>
+                </div>
+                <p class="text-center mb-0 manage-action__hint">
+                    <spring:message code="manage.action.irreversible"/>
+                </p>
+            </c:when>
+
+            <%-- APPROVED: waiting for renter to pay + cancel option --%>
+            <c:when test="${rentStatus == 'APPROVED'}">
+                <div class="d-flex justify-content-center mb-2">
+                    <div class="status-card status-card--approved">
+                        <div class="status-card__icon">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div>
+                            <p class="status-card__title">
+                                <spring:message code="manage.provider.status.approved.title"/>
+                            </p>
+                            <p class="status-card__body mb-0">
+                                <spring:message code="manage.provider.status.approved.body"/>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-center mt-3">
+                    <spring:message code="manage.action.cancel"          var="cancelText"/>
+                    <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
+                    <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
+                    <span id="manage-cancel-i18n" class="visually-hidden"
+                          data-msg="${confirmCancelMsg}"
+                          data-cta="${ctaCancel}"></span>
+                    <paw:button id="btn-cancel"
+                                text="${cancelText}"
+                                variant="danger-soft"
+                                cssClass="px-4"/>
+                </div>
+            </c:when>
+
+            <%-- REJECTED: terminal --%>
+            <c:when test="${rentStatus == 'REJECTED'}">
+                <div class="d-flex justify-content-center">
+                    <div class="status-card status-card--rejected">
+                        <div class="status-card__icon">
+                            <i class="bi bi-x-circle-fill"></i>
+                        </div>
+                        <div>
+                            <p class="status-card__title">
+                                <spring:message code="manage.status.rejected.title"/>
+                            </p>
+                            <p class="status-card__body mb-0">
+                                <spring:message code="manage.status.rejected.body"/>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </c:when>
+
+            <%-- PAYMENT_PENDING: show proof image + accept or cancel payment --%>
+            <c:when test="${rentStatus == 'PAYMENT_PENDING'}">
+                <p class="text-center fw-semibold mb-2">
+                    <spring:message code="manage.provider.status.payment_pending.title"/>
+                </p>
+                <p class="text-center mb-3 manage-action__info">
+                    <spring:message code="manage.provider.status.payment_pending.body"/>
+                </p>
+                <c:if test="${not empty paymentImageId}">
+                    <div class="d-flex justify-content-center mb-3">
+                        <spring:message code="manage.provider.proof.label" var="proofLabel"/>
+                        <img src="<c:url value='/images/${paymentImageId}'/>"
+                             alt="${fn:escapeXml(proofLabel)}"
+                             class="img-fluid rounded-3 border"
+                             style="max-height:320px;object-fit:contain;"/>
+                    </div>
+                </c:if>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <spring:message code="manage.action.cancelPayment"          var="cancelPaymentText"/>
+                    <spring:message code="manage.action.acceptPayment"          var="acceptPaymentText"/>
+                    <spring:message code="manage.confirm.cancelPayment.message" var="confirmCancelPaymentMsg"/>
+                    <spring:message code="manage.confirm.cancelPayment.cta"     var="ctaCancelPayment"/>
+                    <spring:message code="manage.confirm.acceptPayment.message" var="confirmAcceptPaymentMsg"/>
+                    <spring:message code="manage.confirm.acceptPayment.cta"     var="ctaAcceptPayment"/>
+                    <span id="manage-payment-i18n" class="visually-hidden"
+                          data-cancel-msg="${confirmCancelPaymentMsg}"
+                          data-cancel-cta="${ctaCancelPayment}"
+                          data-accept-msg="${confirmAcceptPaymentMsg}"
+                          data-accept-cta="${ctaAcceptPayment}"></span>
+                    <paw:button id="btn-cancel-payment"
+                                text="${cancelPaymentText}"
+                                variant="danger-soft"
+                                cssClass="px-4"/>
+                    <paw:button id="btn-accept-payment"
+                                text="${acceptPaymentText}"
+                                variant="primary"
+                                cssClass="px-4"/>
+                </div>
+            </c:when>
+
+            <%-- All other terminal states --%>
+            <c:otherwise>
+                <div class="d-flex justify-content-center">
+                    <c:choose>
+                        <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
+                            <div class="status-card status-card--approved">
+                                <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.payment_accepted.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.payment_accepted.body"/></p>
+                                </div>
+                            </div>
+                        </c:when>
+                        <c:when test="${rentStatus == 'EXPIRED'}">
+                            <div class="status-card status-card--approved">
+                                <div class="status-card__icon"><i class="bi bi-calendar-check"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.expired.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.expired.body"/></p>
+                                </div>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <div class="status-card status-card--rejected">
+                                <div class="status-card__icon"><i class="bi bi-x-circle-fill"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.cancelled.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.cancelled.body"/></p>
+                                </div>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+            </c:otherwise>
+
+        </c:choose>
+    </c:when>
+
+    <%-- ==================== RENTER VIEW ==================== --%>
+    <c:otherwise>
+        <c:choose>
+
+            <%-- PENDING: under review --%>
+            <c:when test="${rentStatus == 'PENDING'}">
+                <div class="d-flex justify-content-center">
+                    <div class="status-card status-card--approved">
+                        <div class="status-card__icon">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div>
+                            <p class="status-card__title">
+                                <spring:message code="manage.renter.status.pending.title"/>
+                            </p>
+                            <p class="status-card__body mb-0">
+                                <spring:message code="manage.renter.status.pending.body"/>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </c:when>
+
+            <%-- APPROVED: upload payment proof + cancel --%>
+            <c:when test="${rentStatus == 'APPROVED'}">
+                <p class="text-center fw-semibold mb-1">
+                    <spring:message code="manage.renter.status.approved.title"/>
+                </p>
+                <p class="text-center mb-3 manage-action__info">
+                    <spring:message code="manage.renter.status.approved.body"/>
+                </p>
+                <c:url var="initiatePaymentUrl" value="/rents/${rentId}/initiate-payment"/>
+                <form:form modelAttribute="initiatePaymentForm"
+                           action="${initiatePaymentUrl}"
+                           method="post"
+                           enctype="multipart/form-data">
+                    <spring:message code="manage.payment.proof.label" var="proofLabel"/>
+                    <spring:message code="manage.payment.proof.cta"   var="proofCta"/>
+                    <spring:message code="manage.payment.proof.hint"  var="proofHint"/>
+                    <paw:image-upload
+                        id="payment-proof-upload"
+                        path="paymentProof"
+                        title="${proofLabel}"
+                        ctaText="${proofCta}"
+                        hintText="${proofHint}"
+                        multiple="false"/>
+                    <div class="d-flex justify-content-center mt-3">
+                        <spring:message code="manage.action.initiatePayment" var="initiatePaymentText"/>
+                        <paw:button type="submit"
+                                    text="${initiatePaymentText}"
+                                    variant="primary"
+                                    cssClass="px-4"/>
+                    </div>
+                </form:form>
+                <div class="d-flex justify-content-center mt-2">
+                    <spring:message code="manage.action.cancel"          var="cancelText"/>
+                    <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
+                    <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
+                    <span id="manage-cancel-i18n" class="visually-hidden"
+                          data-msg="${confirmCancelMsg}"
+                          data-cta="${ctaCancel}"></span>
+                    <paw:button id="btn-cancel"
+                                text="${cancelText}"
+                                variant="danger-soft"
+                                cssClass="px-4"/>
+                </div>
+            </c:when>
+
+            <%-- REJECTED: request rejected --%>
+            <c:when test="${rentStatus == 'REJECTED'}">
+                <div class="d-flex justify-content-center">
+                    <div class="status-card status-card--rejected">
+                        <div class="status-card__icon">
+                            <i class="bi bi-x-circle-fill"></i>
+                        </div>
+                        <div>
+                            <p class="status-card__title">
+                                <spring:message code="manage.status.rejected.renter.title"/>
+                            </p>
+                            <p class="status-card__body mb-0">
+                                <spring:message code="manage.status.rejected.renter.body"/>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </c:when>
+
+            <%-- PAYMENT_PENDING: waiting for provider confirmation + cancel payment --%>
+            <c:when test="${rentStatus == 'PAYMENT_PENDING'}">
+                <div class="d-flex justify-content-center mb-2">
+                    <div class="status-card status-card--approved">
+                        <div class="status-card__icon">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div>
+                            <p class="status-card__title">
+                                <spring:message code="manage.renter.status.payment_pending.title"/>
+                            </p>
+                            <p class="status-card__body mb-0">
+                                <spring:message code="manage.renter.status.payment_pending.body"/>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-center mt-3">
+                    <spring:message code="manage.action.cancelPayment"          var="cancelPaymentText"/>
+                    <spring:message code="manage.confirm.cancelPayment.message" var="confirmCancelPaymentMsg"/>
+                    <spring:message code="manage.confirm.cancelPayment.cta"     var="ctaCancelPayment"/>
+                    <span id="manage-cancel-payment-i18n" class="visually-hidden"
+                          data-msg="${confirmCancelPaymentMsg}"
+                          data-cta="${ctaCancelPayment}"></span>
+                    <paw:button id="btn-cancel-payment"
+                                text="${cancelPaymentText}"
+                                variant="danger-soft"
+                                cssClass="px-4"/>
+                </div>
+            </c:when>
+
+            <%-- Terminal states --%>
+            <c:otherwise>
+                <div class="d-flex justify-content-center">
+                    <c:choose>
+                        <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
+                            <div class="status-card status-card--approved">
+                                <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.payment_accepted.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.payment_accepted.body"/></p>
+                                </div>
+                            </div>
+                        </c:when>
+                        <c:when test="${rentStatus == 'EXPIRED'}">
+                            <div class="status-card status-card--approved">
+                                <div class="status-card__icon"><i class="bi bi-calendar-check"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.expired.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.expired.body"/></p>
+                                </div>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <div class="status-card status-card--rejected">
+                                <div class="status-card__icon"><i class="bi bi-x-circle-fill"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.cancelled.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.cancelled.body"/></p>
+                                </div>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+            </c:otherwise>
+
+        </c:choose>
+    </c:otherwise>
+</c:choose>
+
+<%-- Hidden forms for confirmation-modal-triggered actions --%>
+<c:url var="respondUrl"       value="/rents/${rentId}/respond"/>
+<c:url var="cancelUrl"        value="/rents/${rentId}/cancel"/>
+<c:url var="cancelPaymentUrl" value="/rents/${rentId}/cancel-payment"/>
+<c:url var="acceptPaymentUrl" value="/rents/${rentId}/accept-payment"/>
+
+<form id="respond-form" method="post" action="${respondUrl}">
+    <input type="hidden" name="accepted" id="respond-accepted">
+</form>
+<form id="cancel-form" method="post" action="${cancelUrl}"></form>
+<form id="cancel-payment-form" method="post" action="${cancelPaymentUrl}"></form>
+<form id="accept-payment-form" method="post" action="${acceptPaymentUrl}"></form>
+
+<%-- Modals --%>
+<spring:message code="manage.confirm.title"  var="confirmTitle"/>
+<spring:message code="manage.confirm.btn"    var="confirmBtn"/>
+<spring:message code="manage.confirm.cancel" var="confirmCancel"/>
+
+<paw:confirm-modal modalId="rent-response-confirm-modal"
+                   title="${confirmTitle}"
+                   confirmText="${confirmBtn}"
+                   cancelText="${confirmCancel}"/>
+
+<paw:confirm-modal modalId="rent-cancel-confirm-modal"
+                   cancelText="${confirmCancel}"/>
+
+<paw:confirm-modal modalId="rent-accept-payment-confirm-modal"
+                   cancelText="${confirmCancel}"/>
+
+<paw:confirm-modal modalId="rent-cancel-payment-confirm-modal"
+                   cancelText="${confirmCancel}"/>
+
+<%-- Result modal after approve/reject --%>
+<c:if test="${responded == 'accepted' or responded == 'rejected'}">
+<div class="modal fade" id="rent-result-modal" tabindex="-1"
+     aria-labelledby="rent-result-modal-label" aria-hidden="true"
+     data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+            <c:choose>
+                <c:when test="${responded == 'accepted'}">
+                    <div class="px-4 pt-4 pb-0 text-center">
+                        <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
+                            <i class="bi bi-check-circle-fill feedback-modal__icon-glyph"></i>
+                        </div>
+                        <h5 class="fw-bold mb-0 feedback-modal__title" id="rent-result-modal-label">
+                            <spring:message code="manage.result.accepted.title"/>
+                        </h5>
+                    </div>
+                    <div class="px-4 pt-3 pb-2 text-center">
+                        <p class="feedback-modal__body" style="margin:0 0 10px;">
+                            <spring:message code="manage.result.accepted.contact"/>
+                        </p>
+                        <div class="renter-email-chip mx-auto">
+                            <a href="mailto:${fn:escapeXml(renterEmail)}" class="renter-email-chip__link">
+                                <c:out value="${renterEmail}"/>
+                            </a>
+                            <button type="button" class="btn-copy-email renter-email-chip__copy"
+                                    data-email="<c:out value='${renterEmail}'/>"
+                                    title="<spring:message code='manage.copy.email'/>">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <div class="px-4 pt-4 pb-0 text-center">
+                        <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
+                            <i class="bi bi-x-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
+                        </div>
+                        <h5 class="fw-bold mb-0 feedback-modal__title" id="rent-result-modal-label">
+                            <spring:message code="manage.result.rejected.title"/>
+                        </h5>
+                    </div>
+                    <div class="px-4 pt-3 pb-2 text-center">
+                        <p class="feedback-modal__body">
+                            <spring:message code="manage.result.rejected.body"/>
+                        </p>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+            <div class="d-flex justify-content-center px-4 pb-4 pt-2">
+                <button type="button" class="btn btn-custom btn-primary-custom btn-md-custom" data-bs-dismiss="modal">
+                    <spring:message code="manage.confirm.understand"/>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+</c:if>
+
+<script>
+(function () {
+    "use strict";
+
+    function wireConfirmModal(modalId, triggerId, formId, getMsg, getCta, iconClass, iconTone) {
+        var modalEl   = document.getElementById(modalId);
+        if (!modalEl) return;
+        var trigger   = document.getElementById(triggerId);
+        if (!trigger) return;
+        var form      = document.getElementById(formId);
+        var bodyEl    = document.getElementById(modalId + "-body");
+        var submitBtn = document.getElementById(modalId + "-confirm-btn");
+        var iconBgEl  = document.getElementById(modalId + "-icon-bg");
+        var iconEl    = document.getElementById(modalId + "-icon");
+        var bsModal   = new bootstrap.Modal(modalEl);
+
+        trigger.addEventListener("click", function () {
+            if (bodyEl)    bodyEl.textContent = getMsg();
+            if (submitBtn) submitBtn.textContent = getCta();
+            if (iconBgEl) {
+                iconBgEl.classList.remove("feedback-modal__icon--success", "feedback-modal__icon--danger");
+                iconBgEl.classList.add(iconTone === "danger" ? "feedback-modal__icon--danger" : "feedback-modal__icon--success");
+            }
+            if (iconEl) {
+                iconEl.className = iconClass + " feedback-modal__icon-glyph" + (iconTone === "danger" ? " feedback-modal__icon-glyph--danger" : "");
+            }
+            bsModal.show();
+        });
+
+        if (submitBtn && form) {
+            submitBtn.addEventListener("click", function () {
+                submitBtn.disabled = true;
+                form.submit();
+            });
+        }
+    }
+
+    // --- Approve / Reject (PENDING, provider) ---
+    var respondForm    = document.getElementById("respond-form");
+    var acceptedInput  = document.getElementById("respond-accepted");
+    var confirmModalEl = document.getElementById("rent-response-confirm-modal");
+    if (confirmModalEl && respondForm) {
+        var confirmBody    = document.getElementById("rent-response-confirm-modal-body");
+        var confirmSubmit  = document.getElementById("rent-response-confirm-modal-confirm-btn");
+        var confirmIconBg  = document.getElementById("rent-response-confirm-modal-icon-bg");
+        var confirmIcon    = document.getElementById("rent-response-confirm-modal-icon");
+        var bsConfirm      = new bootstrap.Modal(confirmModalEl);
+        var i18n           = document.getElementById("manage-i18n");
+
+        function setRespondAction(options) {
+            acceptedInput.value = options.accepted;
+            if (confirmBody)   confirmBody.textContent = options.message;
+            if (confirmSubmit) {
+                confirmSubmit.textContent = options.cta;
+                confirmSubmit.classList.remove("btn-primary-custom", "btn-secondary-custom", "btn-danger-custom", "btn-danger-soft-custom");
+                confirmSubmit.classList.add(options.confirmClass);
+            }
+            if (confirmIconBg) {
+                confirmIconBg.classList.remove("feedback-modal__icon--success", "feedback-modal__icon--danger");
+                confirmIconBg.classList.add(options.iconTone === "danger" ? "feedback-modal__icon--danger" : "feedback-modal__icon--success");
+            }
+            if (confirmIcon) {
+                confirmIcon.className = options.iconClass + " feedback-modal__icon-glyph" + (options.iconTone === "danger" ? " feedback-modal__icon-glyph--danger" : "");
+            }
+            bsConfirm.show();
+        }
+
+        var btnAceptar  = document.getElementById("btn-aceptar");
+        var btnRechazar = document.getElementById("btn-rechazar");
+
+        if (btnAceptar) {
+            btnAceptar.addEventListener("click", function () {
+                setRespondAction({ accepted: "true",  message: i18n ? i18n.getAttribute("data-accept-msg") : "", cta: i18n ? i18n.getAttribute("data-accept-cta") : "", confirmClass: "btn-primary-custom",    iconClass: "bi bi-check-circle-fill", iconTone: "success" });
+            });
+        }
+        if (btnRechazar) {
+            btnRechazar.addEventListener("click", function () {
+                setRespondAction({ accepted: "false", message: i18n ? i18n.getAttribute("data-reject-msg") : "", cta: i18n ? i18n.getAttribute("data-reject-cta") : "", confirmClass: "btn-danger-soft-custom", iconClass: "bi bi-x-circle-fill",     iconTone: "danger"  });
+            });
+        }
+        if (confirmSubmit) {
+            confirmSubmit.addEventListener("click", function () {
+                confirmSubmit.disabled = true;
+                confirmSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + (i18n ? i18n.getAttribute("data-sending") : "");
+                respondForm.submit();
+            });
+        }
+        confirmModalEl.addEventListener("hidden.bs.modal", function () {
+            if (confirmSubmit) {
+                confirmSubmit.disabled = false;
+                confirmSubmit.textContent = i18n ? i18n.getAttribute("data-reset") : "";
+                confirmSubmit.classList.remove("btn-secondary-custom", "btn-danger-custom", "btn-danger-soft-custom");
+                confirmSubmit.classList.add("btn-primary-custom");
+            }
+        });
+    }
+
+    // --- Cancel booking ---
+    (function () {
+        var i18n = document.getElementById("manage-cancel-i18n");
+        if (!i18n) return;
+        wireConfirmModal("rent-cancel-confirm-modal", "btn-cancel", "cancel-form",
+            function() { return i18n.getAttribute("data-msg"); },
+            function() { return i18n.getAttribute("data-cta"); },
+            "bi bi-exclamation-circle-fill", "danger");
+    }());
+
+    // --- Accept/cancel payment (provider, PAYMENT_PENDING) ---
+    (function () {
+        var i18n = document.getElementById("manage-payment-i18n");
+        if (!i18n) return;
+        wireConfirmModal("rent-accept-payment-confirm-modal", "btn-accept-payment", "accept-payment-form",
+            function() { return i18n.getAttribute("data-accept-msg"); },
+            function() { return i18n.getAttribute("data-accept-cta"); },
+            "bi bi-check-circle-fill", "success");
+        wireConfirmModal("rent-cancel-payment-confirm-modal", "btn-cancel-payment", "cancel-payment-form",
+            function() { return i18n.getAttribute("data-cancel-msg"); },
+            function() { return i18n.getAttribute("data-cancel-cta"); },
+            "bi bi-x-circle-fill", "danger");
+    }());
+
+    // --- Cancel payment (renter, PAYMENT_PENDING) ---
+    (function () {
+        var i18n = document.getElementById("manage-cancel-payment-i18n");
+        if (!i18n) return;
+        wireConfirmModal("rent-cancel-payment-confirm-modal", "btn-cancel-payment", "cancel-payment-form",
+            function() { return i18n.getAttribute("data-msg"); },
+            function() { return i18n.getAttribute("data-cta"); },
+            "bi bi-x-circle-fill", "danger");
+    }());
+
+    // --- Payment proof upload feedback (Bug 2 fix) ---
+    (function () {
+        var proofInput = document.getElementById("payment-proof-upload");
+        if (!proofInput) return;
+        proofInput.addEventListener("change", function () {
+            var root    = proofInput.closest("[data-upload-root=\"true\"]");
+            var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
+            if (summary) {
+                summary.textContent = (proofInput.files && proofInput.files.length > 0)
+                    ? proofInput.files[0].name
+                    : "No seleccionaste imágenes todavía.";
+            }
+        });
+    }());
+
+    // --- Copy-to-clipboard ---
+    document.addEventListener("click", function (e) {
+        var btn = e.target.closest(".btn-copy-email");
+        if (!btn) return;
+        navigator.clipboard.writeText(btn.dataset.email).then(function () {
+            var icon = btn.querySelector("i");
+            icon.className = "bi bi-check2";
+            icon.style.color = "var(--color-success)";
+            setTimeout(function () { icon.className = "bi bi-clipboard"; icon.style.color = ""; }, 1500);
+        });
+    });
+
+    // --- Result modal ---
+    var resultModalEl = document.getElementById("rent-result-modal");
+    if (resultModalEl) { new bootstrap.Modal(resultModalEl).show(); }
+}());
+</script>

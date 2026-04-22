@@ -374,7 +374,7 @@ public class PublicationJdbcDaoTest {
     @Test
     public void testFindByCriteriaWhenGenderFilterMatches() {
         // 1. Arrange — three jackets, one per gender; pick {WOMEN, UNISEX}
-                final Long userId = insertUser();
+        final Long userId = insertUser();
         final Location location = Location.BARILOCHE;
         final Condition condition = Condition.NEW;
         final Category category = Category.JACKET;
@@ -401,6 +401,40 @@ public class PublicationJdbcDaoTest {
                 .map(Publication::getId).collect(Collectors.toSet());
         Assertions.assertEquals(2L, result.getTotalCount());
         Assertions.assertEquals(Set.of(women, unisex), ids);
+    }
+
+    @Test
+    public void testFindByCriteriaWhenConditionFilterMatches() {
+        // 1. Arrange — four jackets, one per condition; pick {NEW, LIKE_NEW}
+        final Long userId = insertUser();
+        final Location location = Location.BARILOCHE;
+        final Gender gender = Gender.MEN;
+        final Category category = Category.JACKET;
+        final String size = "S";
+        final String title = "[TITLE]";
+
+        final Long brandNew = insertActiveProduct(userId, location, Condition.NEW, gender,
+                category, size, title);
+        final Long likeNew  = insertActiveProduct(userId, location, Condition.LIKE_NEW, gender,
+                category, size, title);
+        insertActiveProduct(userId, location, Condition.GOOD, gender,
+                category, size, title);
+        insertActiveProduct(userId, location, Condition.FAIR, gender,
+                category, size, title);
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), List.of(Condition.NEW, Condition.LIKE_NEW),
+                null, 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — GOOD and FAIR excluded
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(brandNew, likeNew), ids);
     }
 
 

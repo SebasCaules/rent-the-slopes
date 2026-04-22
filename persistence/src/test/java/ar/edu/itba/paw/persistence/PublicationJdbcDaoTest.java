@@ -288,8 +288,12 @@ public class PublicationJdbcDaoTest {
     private Long insertActiveDefaultProductWithCategoryAndSize(final Long providerId,
                                               final Category category,
                                               final String sizeDisplayNameOrNull) {
-        return insertActiveProduct(providerId, Location.BARILOCHE, Condition.NEW,
-                Gender.MEN, category, sizeDisplayNameOrNull, "[TITLE]");
+        final Location location = Location.BARILOCHE;
+        final Condition condition = Condition.NEW;
+        final Gender gender = Gender.MEN;
+        final String title = "[TITLE]";
+        return insertActiveProduct(providerId, location, condition,
+                gender, category, sizeDisplayNameOrNull, title);
     }
 
     // Inserts a product (with a price) in a non-ACTIVE status. Used to verify the status guard.
@@ -345,11 +349,11 @@ public class PublicationJdbcDaoTest {
         final String title = "[TITLE]";
 
         final Long bari = insertActiveProduct(userId, Location.BARILOCHE, condition, gender,
-            category, size, title);
+                category, size, title);
         final Long ush  = insertActiveProduct(userId, Location.USHUAIA, condition, gender,
-            category, size, title);
+                category, size, title);
         insertActiveProduct(userId, Location.MENDOZA, condition, gender,
-            category, size, title);
+                category, size, title);
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 List.of(Location.BARILOCHE, Location.USHUAIA), Collections.emptyMap(),
@@ -367,6 +371,37 @@ public class PublicationJdbcDaoTest {
     }
 
 
+    @Test
+    public void testFindByCriteriaWhenGenderFilterMatches() {
+        // 1. Arrange — three jackets, one per gender; pick {WOMEN, UNISEX}
+                final Long userId = insertUser();
+        final Location location = Location.BARILOCHE;
+        final Condition condition = Condition.NEW;
+        final Category category = Category.JACKET;
+        final String size = "S";
+        final String title = "[TITLE]";
+
+        insertActiveProduct(userId, location, condition, Gender.MEN,
+                category, size, title);
+        final Long women  = insertActiveProduct(userId, location, condition, Gender.WOMEN,
+                category, size, title);
+        final Long unisex = insertActiveProduct(userId, location, condition, Gender.UNISEX,
+                category, size, title);
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                List.of(Gender.WOMEN, Gender.UNISEX), Collections.emptyList(),
+                null, 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — MEN excluded
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(women, unisex), ids);
+    }
 
 
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============
@@ -375,12 +410,13 @@ public class PublicationJdbcDaoTest {
     public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
         // 1. Arrange — JACKET products with various sizes; also a non-jacket product to filter out
         final Long userId = insertUser();
-        final Long jacketS    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
-        final Long jacketM    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
+        final Category jacketCategory = Category.JACKET;
+        final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "S");
+        final Long jacketM = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "M");
         insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
 
         final CatalogCriteria criteria = criteriaWithCategoryFilters(
-                Map.of(Category.JACKET, Collections.emptySet()));
+                Map.of(jacketCategory, Collections.emptySet()));
 
         // 2. Exercise
         final Page<Publication> result = publicationDao.findByCriteria(criteria);
@@ -420,18 +456,20 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange — 4 JACKETs and 4 PANTS across S/M/L/XL; pick {JACKET:{S,M}, PANTS:{L,XL}}
         // central guard against the cross-contamination bug that motivated the refactor
         final Long userId = insertUser();
-        final Long jacketS  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
-        final Long jacketM  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "L");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "XL");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "S");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "M");
-        final Long pantsL  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
-        final Long pantsXL = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "XL");
+        final Category jacketCategory = Category.JACKET;
+        final Category pantsCategory = Category.PANTS;
+        final Long jacketS  = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "S");
+        final Long jacketM  = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "M");
+        insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "L");
+        insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "XL");
+        insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "S");
+        insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "M");
+        final Long pantsL  = insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "L");
+        final Long pantsXL = insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "XL");
 
         final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
-        filters.put(Category.JACKET, Set.of(Size.S, Size.M));
-        filters.put(Category.PANTS,  Set.of(Size.L, Size.XL));
+        filters.put(jacketCategory, Set.of(Size.S, Size.M));
+        filters.put(pantsCategory, Set.of(Size.L, Size.XL));
         final CatalogCriteria criteria = criteriaWithCategoryFilters(filters);
 
         // 2. Exercise
@@ -448,15 +486,17 @@ public class PublicationJdbcDaoTest {
     public void testFindByCriteriaWhenMixedWithAndWithoutSizeCategories() {
         // 1. Arrange — JACKET S/M and two HELMETs (size NULL); pick {JACKET:{S}, HELMET:{}}
         final Long userId = insertUser();
-        final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
-        final Long helmet1 = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
-        final Long helmet2 = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
+                final Category jacketCategory = Category.JACKET;
+                final Category helmetCategory = Category.HELMET;
+                final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "S");
+                insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "M");
+                final Long helmet1 = insertActiveDefaultProductWithCategoryAndSize(userId, helmetCategory, null);
+                final Long helmet2 = insertActiveDefaultProductWithCategoryAndSize(userId, helmetCategory, null);
+                insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
 
         final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
-        filters.put(Category.JACKET, Set.of(Size.S));
-        filters.put(Category.HELMET, Collections.emptySet());
+                filters.put(jacketCategory, Set.of(Size.S));
+                filters.put(helmetCategory, Collections.emptySet());
         final CatalogCriteria criteria = criteriaWithCategoryFilters(filters);
 
         // 2. Exercise

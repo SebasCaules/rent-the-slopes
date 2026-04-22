@@ -75,14 +75,14 @@
 
         <%-- Período de la reserva --%>
         <p class="product-card__subtitle">
-            <c:out value="${rcFrom}"/> <strong>${formattedFrom}</strong> <c:out value="${rcTo}"/> <strong>${formattedTo}</strong>
+            <c:out value="${rcFrom}"/>&nbsp;<strong>${formattedFrom}</strong>&nbsp;<c:out value="${rcTo}"/>&nbsp;<strong>${formattedTo}</strong>
             <br>
             <c:choose>
                 <c:when test="${role == 'provider'}">
-                    <c:out value="${rcRentedBy}"/> <strong>${rentData.otherUser}</strong>
+                    <c:out value="${rcRentedBy}"/>&nbsp;<strong>${rentData.otherUser}</strong>
                 </c:when>
                 <c:otherwise>
-                    <c:out value="${rcOwner}"/> <strong>${rentData.otherUser}</strong>
+                    <c:out value="${rcOwner}"/>&nbsp;<strong>${rentData.otherUser}</strong>
                 </c:otherwise>
             </c:choose>
         </p>

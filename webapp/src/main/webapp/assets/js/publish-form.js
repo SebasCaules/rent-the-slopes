@@ -232,7 +232,6 @@
         if (!categorySelect || !sizeSelect) return;
 
         var sizeField = sizeSelect.closest('.publish-field');
-        var sizeLabel = sizeField ? sizeField.querySelector('.publish-field__label') : null;
 
         var allSizeOptions = Array.prototype.slice.call(sizeSelect.options).map(function (opt) {
             return { value: opt.value, text: opt.text };
@@ -246,24 +245,17 @@
             sizeSelect.add(opt);
         }
 
-        function updateSizeLabel() {
-            if (!sizeLabel) return;
-            sizeLabel.textContent = sizeSelect.disabled ? 'Talla' : 'Talla *';
-        }
-
         function rebuildSizeOptions(selectedCategory) {
             while (sizeSelect.options.length) sizeSelect.remove(0);
             var placeholder = allSizeOptions.filter(function (o) { return o.value === ''; })[0];
             if (!selectedCategory || SIZELESS_GROUPS.indexOf(categoryGroupMap[selectedCategory]) !== -1) {
-                sizeSelect.disabled = true;
-                updateSizeLabel();
+                if (sizeField) sizeField.style.display = 'none';
                 if (placeholder) addOption(placeholder);
                 sizeSelect.value = '';
                 return;
             }
             var group = categoryGroupMap[selectedCategory];
-            sizeSelect.disabled = false;
-            updateSizeLabel();
+            if (sizeField) sizeField.style.display = '';
             if (placeholder) addOption(placeholder);
             allSizeOptions.forEach(function (item) {
                 if (item.value !== '' && sizeGroupMap[item.value] === group) addOption(item);

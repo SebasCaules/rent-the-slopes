@@ -35,9 +35,9 @@
 <section class="section-secondary section-secondary--compact">
 
     <div class="container">
-    <c:if test="${not empty successMessage}">
+    <c:if test="${publishSuccess}">
         <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-            <c:out value="${successMessage}" />
+            <spring:message code="publish.flash.success"/>
         </div>
     </c:if>
     <a href="#" onclick="history.back(); return false;" class="product-detail__back" id="back-link"

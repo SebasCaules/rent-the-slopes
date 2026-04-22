@@ -89,8 +89,7 @@ public class EditProductController {
                 publication.getStatus()
         );
 
-        // Mensaje de exito para mostrar luego del redirect (PRG pattern).
-        redirectAttrs.addFlashAttribute("successMessage", "Cambios guardados correctamente.");
+        redirectAttrs.addFlashAttribute("editSuccess", true);
         return new ModelAndView("redirect:/my-listings");
     }
 
@@ -101,18 +100,13 @@ public class EditProductController {
                                      @ModelAttribute("loggedUser") final User loggedUser,
                                      final RedirectAttributes redirectAttrs) {
         publicationService.updateStatus(id, loggedUser.getId(), status);
-        redirectAttrs.addFlashAttribute("successMessage", messageForStatus(status));
-        return new ModelAndView("redirect:/my-listings");
-    }
-
-    // Traduce cada estado a un mensaje amigable para la UI.
-    private String messageForStatus(final ProductStatus status) {
         switch (status) {
-            case ACTIVE:  return "Publicación reactivada.";
-            case PAUSED:  return "Publicación pausada.";
-            case DELETED: return "Publicación eliminada.";
-            default:      return "Estado actualizado.";
+            case ACTIVE:  redirectAttrs.addFlashAttribute("statusActivated", true); break;
+            case PAUSED:  redirectAttrs.addFlashAttribute("statusPaused",    true); break;
+            case DELETED: redirectAttrs.addFlashAttribute("statusDeleted",   true); break;
+            default:      redirectAttrs.addFlashAttribute("editSuccess",     true); break;
         }
+        return new ModelAndView("redirect:/my-listings");
     }
 
     // Mapea Publication -> PublishProductForm para precargar la pantalla de edicion.

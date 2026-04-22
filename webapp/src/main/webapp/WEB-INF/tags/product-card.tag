@@ -14,7 +14,6 @@
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Publication" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
-<%@ attribute name="showStatus" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 
 <c:set var="resolvedId" value="${publication.id}" />
@@ -65,12 +64,6 @@
             </button>
         </c:if>
 
-        <c:if test="${showStatus}">
-            <span class="product-card__status product-card__status--${fn:toLowerCase(publication.status.name())}">
-                <c:out value="${resolvedStatus}" />
-            </span>
-        </c:if>
-
         <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(fn:toLowerCase(resolvedConditionCode), '_', '-'), ' ', '-')}">
             <c:out value="${resolvedCondition}" />
         </span>
@@ -103,7 +96,7 @@
                         <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
                     </svg>
                 </span>
-                <c:out value="${resolvedLocation}" />
+                <span class="product-card__location-text"><c:out value="${resolvedLocation}" /></span>
             </span>
 
             <paw:price amount="${price.amount}" currencySymbol="${price.currency.displayName}" />
@@ -112,44 +105,92 @@
 </a>
 
 <c:if test="${not empty editUrl}">
-    <a href="${editUrl}" class="product-card__edit-btn">
-        <i class="bi bi-pencil"></i> <c:out value="${pcEditText}"/>
-    </a>
-
+    <%-- Hidden toggle form: submits opposite status on switch change --%>
     <c:if test="${publication.status.name() != 'DELETED'}">
-        <div class="d-flex gap-2 mt-2">
+        <form id="toggle-status-form-${resolvedId}" method="post"
+              action="${pageContext.request.contextPath}/products/${resolvedId}/status"
+              style="display:none;">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
             <c:choose>
                 <c:when test="${publication.status.name() == 'ACTIVE'}">
-                    <form method="post" action="${pageContext.request.contextPath}/products/${publication.id}/status" class="flex-fill">
-                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
-                        <input type="hidden" name="status" value="PAUSED" />
-                        <paw:button text="${pcPauseText}" variant="secondary" size="sm" type="submit" cssClass="w-100" />
-                    </form>
+                    <input type="hidden" name="status" value="PAUSED" />
                 </c:when>
-                <c:when test="${publication.status.name() == 'PAUSED'}">
-                    <form method="post" action="${pageContext.request.contextPath}/products/${publication.id}/status" class="flex-fill">
-                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
-                        <input type="hidden" name="status" value="ACTIVE" />
-                        <paw:button text="${pcActivateText}" variant="primary" size="sm" type="submit" cssClass="w-100" />
-                    </form>
-                </c:when>
+                <c:otherwise>
+                    <input type="hidden" name="status" value="ACTIVE" />
+                </c:otherwise>
             </c:choose>
-
-            <form id="delete-product-form-${publication.id}"
-                  method="post"
-                  action="${pageContext.request.contextPath}/products/${publication.id}/status"
-                  class="flex-fill">
-                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
-                <input type="hidden" name="status" value="DELETED" />
-                <paw:button text="${pcDeleteText}"
-                            variant="danger"
-                            size="sm"
-                            type="button"
-                            cssClass="w-100"
-                            onclick="window.confirmDeleteProduct('${publication.id}')" />
-            </form>
-        </div>
+        </form>
     </c:if>
+
+    <%-- Hidden delete form: submitted by confirmDeleteProduct --%>
+    <c:if test="${publication.status.name() != 'DELETED'}">
+        <form id="delete-product-form-${resolvedId}" method="post"
+              action="${pageContext.request.contextPath}/products/${resolvedId}/status"
+              style="display:none;">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+            <input type="hidden" name="status" value="DELETED" />
+        </form>
+    </c:if>
+
+    <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.65rem;">
+
+        <%-- Toggle switch (hidden for DELETED) --%>
+        <c:choose>
+            <c:when test="${publication.status.name() == 'ACTIVE'}">
+                <div class="form-check form-switch" style="flex:1;margin:0;display:flex;align-items:center;gap:0.45rem;padding-left:0;">
+                    <input class="form-check-input" type="checkbox" role="switch"
+                           id="status-toggle-${resolvedId}"
+                           checked
+                           onchange="document.getElementById('toggle-status-form-${resolvedId}').submit();"
+                           style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
+                    <label class="form-check-label" for="status-toggle-${resolvedId}"
+                           style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
+                        Publicación activa
+                    </label>
+                </div>
+            </c:when>
+            <c:when test="${publication.status.name() == 'PAUSED'}">
+                <div class="form-check form-switch" style="flex:1;margin:0;display:flex;align-items:center;gap:0.45rem;padding-left:0;">
+                    <input class="form-check-input" type="checkbox" role="switch"
+                           id="status-toggle-${resolvedId}"
+                           onchange="document.getElementById('toggle-status-form-${resolvedId}').submit();"
+                           style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
+                    <label class="form-check-label" for="status-toggle-${resolvedId}"
+                           style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
+                        Publicación pausada
+                    </label>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <%-- DELETED: spacer so dropdown stays right-aligned --%>
+                <span style="flex:1;"></span>
+            </c:otherwise>
+        </c:choose>
+
+        <%-- Three-dots dropdown --%>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false"
+                    style="border-radius:9999px;padding:0.28rem 0.52rem;line-height:1;">
+                <i class="bi bi-three-dots-vertical"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" href="${editUrl}">
+                        <i class="bi bi-pencil me-2"></i>Editar publicación
+                    </a>
+                </li>
+                <c:if test="${publication.status.name() != 'DELETED'}">
+                    <li>
+                        <button class="dropdown-item text-danger" type="button"
+                                onclick="window.confirmDeleteProduct('${resolvedId}')">
+                            <i class="bi bi-trash me-2"></i>Eliminar publicación
+                        </button>
+                    </li>
+                </c:if>
+            </ul>
+        </div>
+    </div>
 </c:if>
 
 <script>

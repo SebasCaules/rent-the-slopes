@@ -10,6 +10,7 @@ public interface RentDao {
     Rent createRent(final Long productId, final Long blockId, final Long renterId);
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
+    void updatePaymentImageId(final Long rentId, final Long imageId);
     public List<Rent> getRentsAsRenter(final Long renterId);
     public List<Rent> getRentsAsProvider(final Long providerId);
 }

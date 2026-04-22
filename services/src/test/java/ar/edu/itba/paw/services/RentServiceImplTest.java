@@ -1,9 +1,11 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
+import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,9 @@ public class RentServiceImplTest {
 
     @Mock
     private BlockDao blockDao;
+
+    @Mock
+    private PublicationDao publicationDao;
 
     @Test
     public void testFindByIdWhenRentExists() {
@@ -62,7 +67,8 @@ public class RentServiceImplTest {
         final Block block = new Block(2L, startDate, endDate, 1L);
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
         Mockito.when(blockDao.createBlock(startDate, endDate, 1L)).thenReturn(block);
-        Mockito.when(rentDao.createRent(1L, 2L, 3L)).thenReturn(rent);
+        Mockito.when(publicationDao.findByProductId(1L)).thenReturn(Optional.empty());
+        Mockito.when(rentDao.createRent(1L, 2L, 3L, null)).thenReturn(rent);
 
         // 2. Exercise
         final Rent result = rentService.createRent(startDate, endDate, 1L, 3L);

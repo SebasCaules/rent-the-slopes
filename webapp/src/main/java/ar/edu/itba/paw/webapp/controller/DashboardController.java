@@ -83,7 +83,7 @@ public class DashboardController {
             final LocalDate startDate = rent.getBlock().getBlockFrom();
             final LocalDate endDate = rent.getBlock().getBlockTo();
 
-            final BigDecimal totalPrice = calculateTotalPrice(product, startDate, endDate);
+            final BigDecimal totalPrice = calculateTotalPrice(rent);
 
             return new RentData(
                     rent.getId(),
@@ -110,17 +110,15 @@ public class DashboardController {
         return list.stream().filter(r -> !set.contains(r.getRentStatus())).collect(Collectors.toList());
     }
 
-    private BigDecimal calculateTotalPrice(final Publication publication, final LocalDate startDate, final LocalDate endDate) {
-        final Price priceAtStart = publication.getPrices().stream()
-                .filter(p -> !startDate.isBefore(p.getPriceFrom()) && !startDate.isAfter(p.getPriceTo()))
+    private BigDecimal calculateTotalPrice(final Rent rent) {
+        if (rent.getPriceId() == null) return null;
+        final Price price = rent.getProduct().getPrices().stream()
+                .filter(p -> p.getId().equals(rent.getPriceId()))
                 .findFirst()
                 .orElse(null);
-        if (priceAtStart == null) {
-            return null;
-        }
-
-        final long totalDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
-
-        return priceAtStart.getAmount().multiply(new BigDecimal(totalDays));
+        if (price == null) return null;
+        final long totalDays = ChronoUnit.DAYS.between(
+                rent.getBlock().getBlockFrom(), rent.getBlock().getBlockTo());
+        return price.getAmount().multiply(new BigDecimal(totalDays));
     }
 }

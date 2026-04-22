@@ -96,8 +96,9 @@ public class WebConfig implements WebMvcConfigurer{
     public Flyway flyway(final DataSource ds) {
         return Flyway.configure()
                 .dataSource(ds)
-                .locations("classpath:db/migration")  // donde van los .sql
-                .baselineOnMigrate(true)              // útil si la DB ya existe
+                .locations("classpath:db/migration")
+                .baselineOnMigrate(true)
+                .baselineVersion("0")
                 .load();
     }
 

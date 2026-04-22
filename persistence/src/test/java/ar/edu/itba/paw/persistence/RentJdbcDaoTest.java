@@ -64,7 +64,7 @@ public class RentJdbcDaoTest {
         final Long blockId = insertBlock(productId);
 
         // 2. Exercise
-        final Rent result = rentDao.createRent(productId, blockId, userId);
+        final Rent result = rentDao.createRent(productId, blockId, userId, null);
 
         // 3. Assert
         Assertions.assertNotNull(result);

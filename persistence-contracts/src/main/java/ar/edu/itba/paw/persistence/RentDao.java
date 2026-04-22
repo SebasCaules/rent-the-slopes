@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface RentDao {
-    Rent createRent(final Long productId, final Long blockId, final Long renterId);
+    public Rent createRent(final Long productId, final Long blockId, final Long renterId, final Long priceId);
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
     public List<Rent> getRentsAsRenter(final Long renterId);

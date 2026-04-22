@@ -457,6 +457,35 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(Set.of(brandNew, likeNew), ids);
     }
 
+    @Test
+    public void testFindByCriteriaWhenSearchQueryMatchesTitleCaseInsensitive() {
+        // 1. Arrange — three products with distinct titles; query matches one regardless of case
+        final Long userId = insertUser();
+        final Location location = Location.BARILOCHE;
+        final Condition condition = Condition.NEW;
+        final Gender gender = Gender.MEN;
+
+        final Long rossi = insertActiveProduct(userId, location, condition, gender,
+                Category.JACKET, "S", "Campera Rossignol Hero");
+        insertActiveProduct(userId, location, condition, gender,
+                Category.PANTS, "L", "Pantalon Burton Cargo");
+        insertActiveProduct(userId, location, condition, gender,
+                Category.HELMET, null, "Casco Smith");
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                "ROSSIGNOL", 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — case-insensitive partial match on title
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(rossi, result.getContent().get(0).getId());
+    }
+
+
 
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============
 

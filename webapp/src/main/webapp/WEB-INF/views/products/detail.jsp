@@ -62,7 +62,7 @@
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <div class="product-detail__location">
                     <i class="bi bi-geo-alt-fill"></i>
-                    <span>${publication.location.displayName}</span>
+                    <span><c:out value="${publication.location.displayName}" /></span>
                 </div>
                 <paw:price amount="${publication.currentPrice.amount}"
                     currencySymbol="${publication.currentPrice.currency.displayName}"

@@ -37,10 +37,10 @@
                         <li class="page-item${i eq currentPage ? ' active' : ''}">
                             <c:choose>
                                 <c:when test="${i eq currentPage}">
-                                    <span class="page-link">${i}</span>
+                                    <span class="page-link"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="page-link" href="${baseUrl}&page=${i}">${i}</a>
+                                    <a class="page-link" href="${baseUrl}&page=${i}"><c:out value="${i}" /></a>
                                 </c:otherwise>
                             </c:choose>
                         </li>
@@ -74,10 +74,10 @@
                         <li class="page-item${i eq currentPage ? ' active' : ''}">
                             <c:choose>
                                 <c:when test="${i eq currentPage}">
-                                    <span class="page-link">${i}</span>
+                                    <span class="page-link"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="page-link" href="${baseUrl}&page=${i}">${i}</a>
+                                    <a class="page-link" href="${baseUrl}&page=${i}"><c:out value="${i}" /></a>
                                 </c:otherwise>
                             </c:choose>
                         </li>
@@ -94,10 +94,10 @@
                     <li class="page-item${currentPage eq totalPages ? ' active' : ''}">
                         <c:choose>
                             <c:when test="${currentPage eq totalPages}">
-                                <span class="page-link">${totalPages}</span>
+                                <span class="page-link"><c:out value="${totalPages}" /></span>
                             </c:when>
                             <c:otherwise>
-                                <a class="page-link" href="${baseUrl}&page=${totalPages}">${totalPages}</a>
+                                <a class="page-link" href="${baseUrl}&page=${totalPages}"><c:out value="${totalPages}" /></a>
                             </c:otherwise>
                         </c:choose>
                     </li>

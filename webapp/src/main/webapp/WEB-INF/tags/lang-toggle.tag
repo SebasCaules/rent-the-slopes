@@ -31,7 +31,7 @@
                         class="lang-menu__item"
                         role="option"
                         data-lang="${code}">
-                    <span class="lang-menu__code">${fn:toUpperCase(code)}</span>
+                    <span class="lang-menu__code"><c:out value="${fn:toUpperCase(code)}" /></span>
                     <span class="lang-menu__native"><c:out value="${nativeName}"/></span>
                     <i class="bi bi-check2 lang-menu__check" aria-hidden="true"></i>
                 </button>

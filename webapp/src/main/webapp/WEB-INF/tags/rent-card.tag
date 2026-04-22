@@ -70,19 +70,19 @@
     <div class="product-card__body">
         <%-- Título del Producto --%>
         <h3 class="product-card__title">
-            <a href="<c:url value='/rents/${rentData.rentId}'/>" style="text-decoration: none; color: inherit;">${rentData.productTitle}</a>
+            <a href="<c:url value='/rents/${rentData.rentId}'/>" style="text-decoration: none; color: inherit;"><c:out value="${rentData.productTitle}" /></a>
         </h3>
 
         <%-- Período de la reserva --%>
         <p class="product-card__subtitle">
-            <c:out value="${rcFrom}"/>&nbsp;<strong>${formattedFrom}</strong>&nbsp;<c:out value="${rcTo}"/>&nbsp;<strong>${formattedTo}</strong>
+            <c:out value="${rcFrom}"/>&nbsp;<strong><c:out value="${formattedFrom}" /></strong>&nbsp;<c:out value="${rcTo}"/>&nbsp;<strong><c:out value="${formattedTo}" /></strong>
             <br>
             <c:choose>
                 <c:when test="${role == 'provider'}">
-                    <c:out value="${rcRentedBy}"/>&nbsp;<strong>${rentData.otherUser}</strong>
+                    <c:out value="${rcRentedBy}"/>&nbsp;<strong><c:out value="${rentData.otherUser}" /></strong>
                 </c:when>
                 <c:otherwise>
-                    <c:out value="${rcOwner}"/>&nbsp;<strong>${rentData.otherUser}</strong>
+                    <c:out value="${rcOwner}"/>&nbsp;<strong><c:out value="${rentData.otherUser}" /></strong>
                 </c:otherwise>
             </c:choose>
         </p>

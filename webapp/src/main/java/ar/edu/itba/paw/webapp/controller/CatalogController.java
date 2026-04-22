@@ -94,15 +94,11 @@ public class CatalogController {
             try {
                 category = Category.fromSlug(catSlug);
             } catch (final IllegalArgumentException e) {
-                throw new InvalidFilterException("Invalid size filter category: " + catSlug);
+                continue;
             }
 
-            if (!filters.containsKey(category)) {
-                throw new InvalidFilterException("Size filter for unselected category: " + catSlug);
-            }
-            if (!category.usesSize()) {
-                throw new InvalidFilterException("Category does not support size filter: " + catSlug);
-            }
+            if (!filters.containsKey(category)) continue;
+            if (!category.usesSize()) continue;
 
             final Set<Size> sizes = filters.get(category);
             for (final String sizeSlug : entry.getValue()) {
@@ -111,11 +107,9 @@ public class CatalogController {
                 try {
                     size = Size.fromSlug(sizeSlug);
                 } catch (final IllegalArgumentException e) {
-                    throw new InvalidFilterException("Invalid size value: " + sizeSlug);
+                    continue;
                 }
-                if (!size.isValidForCategory(category)) {
-                    throw new InvalidFilterException("Size " + sizeSlug + " is not valid for category " + catSlug);
-                }
+                if (!size.isValidForCategory(category)) continue;
                 sizes.add(size);
             }
         }

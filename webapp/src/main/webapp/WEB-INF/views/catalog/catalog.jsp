@@ -199,6 +199,10 @@
             form.addEventListener('change', function (event) {
                 var target = event.target;
                 if (target && target.matches('input[type="checkbox"]')) {
+                    if (target.name === 'category' && !target.checked) {
+                        form.querySelectorAll('input[name="size.' + target.value + '"]')
+                            .forEach(function(cb) { cb.checked = false; });
+                    }
                     form.submit();
                 }
             });

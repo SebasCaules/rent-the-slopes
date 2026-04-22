@@ -334,6 +334,39 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(Set.of(jacket, pants, helmet), ids);
     }
 
+    @Test
+    public void testFindByCriteriaWhenLocationFilterMatches() {
+        // 1. Arrange — same product type in three locations; pick {BARILOCHE, USHUAIA}
+        final Long userId = insertUser();
+        final Condition condition = Condition.NEW;
+        final Gender gender = Gender.MEN;
+        final Category category = Category.JACKET;
+        final String size = "S";
+        final String title = "[TITLE]";
+
+        final Long bari = insertActiveProduct(userId, Location.BARILOCHE, condition, gender,
+            category, size, title);
+        final Long ush  = insertActiveProduct(userId, Location.USHUAIA, condition, gender,
+            category, size, title);
+        insertActiveProduct(userId, Location.MENDOZA, condition, gender,
+            category, size, title);
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                List.of(Location.BARILOCHE, Location.USHUAIA), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — only BARILOCHE and USHUAIA returned; MENDOZA excluded
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(bari, ush), ids);
+    }
+
+
 
 
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============
@@ -363,13 +396,14 @@ public class PublicationJdbcDaoTest {
     @Test
     public void testFindByCriteriaWhenCategoryWithSpecificSizes() {
         // 1. Arrange — JACKET S, M, L; chosen sizes = {S, M}
-        final Long userId       = insertUser();
-        final Long jacketS    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
-        final Long jacketM    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "L");
+        final Long userId = insertUser();
+        final Category category = Category.JACKET;
+        final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, category, "S");
+        final Long jacketM = insertActiveDefaultProductWithCategoryAndSize(userId, category, "M");
+        insertActiveDefaultProductWithCategoryAndSize(userId, category, "L");
 
         final CatalogCriteria criteria = criteriaWithCategoryFilters(
-                Map.of(Category.JACKET, Set.of(Size.S, Size.M)));
+            Map.of(category, Set.of(Size.S, Size.M)));
 
         // 2. Exercise
         final Page<Publication> result = publicationDao.findByCriteria(criteria);

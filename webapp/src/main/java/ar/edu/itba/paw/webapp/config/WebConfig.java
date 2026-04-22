@@ -98,6 +98,7 @@ public class WebConfig implements WebMvcConfigurer{
                 .dataSource(ds)
                 .locations("classpath:db/migration")
                 .baselineOnMigrate(true)
+                .baselineVersion("0")
                 .load();
     }
 

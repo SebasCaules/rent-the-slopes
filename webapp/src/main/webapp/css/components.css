@@ -902,6 +902,16 @@ textarea.form-control {
   margin-top: 0.5rem;
 }
 
+.filter-subblock {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.filter-subblock__title {
+  grid-column: 1 / -1;
+}
+
 
 /* ---------------- FILTER PANEL ---------------- */
 

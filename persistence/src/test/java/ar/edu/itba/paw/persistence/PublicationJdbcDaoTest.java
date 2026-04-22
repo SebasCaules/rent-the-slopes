@@ -292,4 +292,25 @@ public class PublicationJdbcDaoTest {
     }
 
 
+    @Test
+    public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
+        // 1. Arrange — JACKET products with various sizes; also a non-jacket product to filter out
+        final Long userId = insertUser();
+        final Long jacketS    = insertActiveProductWithPrice(userId, Category.JACKET, "S");
+        final Long jacketM    = insertActiveProductWithPrice(userId, Category.JACKET, "M");
+        insertActiveProductWithPrice(userId, Category.PANTS, "L");
+
+        final CatalogCriteria criteria = criteriaWithCategoryFilters(
+                Map.of(Category.JACKET, Collections.emptySet()));
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — every JACKET row, PANTS excluded
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(jacketS, jacketM), ids);
+    }
+
 }

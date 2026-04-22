@@ -312,6 +312,32 @@ public class PublicationJdbcDaoTest {
                 null, 1, 50);
     }
 
+    // ============== FIND BY CRITERIA TESTS ==============
+
+    @Test
+    public void testFindByCriteriaWhenNoFilters() {
+        // 1. Arrange — three active products of mixed categories
+        final Long userId = insertUser();
+        final Long jacket = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
+        final Long pants  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
+        final Long helmet = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
+
+        final CatalogCriteria criteria = criteriaWithCategoryFilters(Collections.emptyMap());
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — all three returned; no category restriction applied
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(jacket, pants, helmet), ids);
+    }
+
+
+
+    // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============
+
     @Test
     public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
         // 1. Arrange — JACKET products with various sizes; also a non-jacket product to filter out

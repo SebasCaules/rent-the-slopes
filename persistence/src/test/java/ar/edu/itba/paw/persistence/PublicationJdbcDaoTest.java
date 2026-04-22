@@ -554,6 +554,42 @@ public class PublicationJdbcDaoTest {
         Assertions.assertTrue(result.getContent().isEmpty());
     }
 
+    @Test
+    public void testFindByCriteriaCombinesMultipleParameters() {
+        // 1. Arrange — products that vary across every parameter; the criteria must AND them all
+        final Long userId = insertUser();
+        final String title = "[TITLE]";
+        final Long match = insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.WOMEN,
+                Category.JACKET, "S", title);
+        // wrong location
+        insertActiveProduct(userId, Location.MENDOZA, Condition.NEW, Gender.WOMEN,
+                Category.JACKET, "S", title);
+        // wrong condition
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.GOOD, Gender.WOMEN,
+                Category.JACKET, "S", title);
+        // wrong gender
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.MEN,
+                Category.JACKET, "S", title);
+        // wrong category
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.WOMEN,
+                Category.PANTS, "S", title);
+        // wrong size for the right category
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.WOMEN,
+                Category.JACKET, "L", title);
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                List.of(Location.BARILOCHE), Map.of(Category.JACKET, Set.of(Size.S)),
+                List.of(Gender.WOMEN), List.of(Condition.NEW),
+                null, 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — only the row that matches every dimension survives
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(match, result.getContent().get(0).getId());
+    }
+
 
 
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============

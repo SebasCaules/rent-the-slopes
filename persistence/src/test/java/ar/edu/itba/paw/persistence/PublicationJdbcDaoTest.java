@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.CatalogCriteria;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -23,8 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Rollback
 @Transactional
@@ -261,4 +267,17 @@ public class PublicationJdbcDaoTest {
         // 3. Assert
         Assertions.assertFalse(result);
     }
+
+    private Long insertActiveProductWithPrice(final Long providerId,
+                                              final Category category,
+                                              final String sizeDisplayNameOrNull) {
+        jdbcTemplate.update(
+                "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                providerId, "[TITLE]", "[DESC]", "BARILOCHE", "NEW",
+                sizeDisplayNameOrNull, "[BRAND]", "MEN", category.name(), "ACTIVE");
+        final Long productId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
+        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        return productId;
+    }
+
 }

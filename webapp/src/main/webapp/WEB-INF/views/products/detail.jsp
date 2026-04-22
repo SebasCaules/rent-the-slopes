@@ -8,8 +8,6 @@
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <spring:message code="product.back.catalog"       var="prodBackCatalog"/>
-    <spring:message code="product.back.listings"      var="prodBackListings"/>
     <spring:message code="product.rentDates"          var="prodRentDates"/>
     <spring:message code="product.rentDates.placeholder" var="prodRentDatesPlaceholder"/>
     <spring:message code="product.total"              var="prodTotal"/>
@@ -44,19 +42,6 @@
             <spring:message code="publish.flash.success"/>
         </div>
     </c:if>
-    <a href="#" onclick="history.back(); return false;" class="product-detail__back" id="back-link"
-       data-back-catalog="${prodBackCatalog}" data-back-listings="${prodBackListings}">
-        <i class="bi bi-arrow-left"></i> <span id="back-label"><c:out value="${prodBackCatalog}"/></span>
-    </a>
-    <script>
-        (function () {
-            var link = document.getElementById('back-link');
-            var ref  = document.referrer;
-            if (ref && ref.indexOf('/my-listings') !== -1) {
-                document.getElementById('back-label').textContent = link.getAttribute('data-back-listings');
-            }
-        }());
-    </script>
 
     <div class="row g-4">
 

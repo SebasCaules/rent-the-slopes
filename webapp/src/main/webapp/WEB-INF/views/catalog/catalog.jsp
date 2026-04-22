@@ -5,6 +5,7 @@
 <%@ page import="ar.edu.itba.paw.models.enums.Condition" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
@@ -42,7 +43,7 @@
             <form method="get" action="${pageContext.request.contextPath}/catalog" id="catalog-filter-form">
                 <paw:filter-panel sticky="true" title="Filtros">
                     <c:if test="${not empty criteria.query}">
-                        <input type="hidden" name="search" value="${criteria.query}" />
+                        <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />
                     </c:if>
                     <input type="hidden" name="pageSize" value="${page.pageSize}" />
 

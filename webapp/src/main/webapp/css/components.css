@@ -6042,6 +6042,7 @@ textarea.publish-field__control {
   height: 1.75rem;
   border-radius: 9999px;
   background: var(--color-surface-muted);
+  border: 1.5px solid rgba(100, 116, 139, 0.4);
   transition:
     background 0.45s cubic-bezier(0.4, 0, 0.2, 1),
     box-shadow 0.3s ease;
@@ -6158,8 +6159,9 @@ textarea.publish-field__control {
 /* The sliding thumb */
 .theme-toggle__thumb {
   position: absolute;
-  top: 2px;
+  top: 50%;
   left: 2px;
+  transform: translateY(-50%);
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
@@ -6199,12 +6201,16 @@ textarea.publish-field__control {
   box-shadow: 0 0 0 3px rgba(106, 169, 214, 0.18);
 }
 
+:root[data-theme="dark"] .theme-toggle__track {
+  border-color: rgba(139, 201, 232, 0.35);
+}
+
 :root[data-theme="dark"] .theme-toggle__stars {
   opacity: 1;
 }
 
 :root[data-theme="dark"] .theme-toggle__thumb {
-  transform: translateX(1.5rem);
+  transform: translateX(1.5rem) translateY(-50%);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(139, 201, 232, 0.3);
 }
 
@@ -6254,11 +6260,12 @@ textarea.publish-field__control {
   align-items: center;
   justify-content: center;
   gap: 0.28rem;
-  padding: 0 0.55rem;
+  padding: 0 0.45rem;
   height: 1.75rem;
-  min-width: 3.5rem;
+  width: 3.25rem;
   border-radius: 999px;
   background: var(--color-surface-muted);
+  border: 1.5px solid rgba(100, 116, 139, 0.4);
   transition: background 250ms ease, box-shadow 200ms ease;
 }
 
@@ -6371,6 +6378,10 @@ textarea.publish-field__control {
 }
 
 /* Dark mode */
+:root[data-theme="dark"] .lang-toggle__track {
+  border-color: rgba(139, 201, 232, 0.35);
+}
+
 :root[data-theme="dark"] .lang-toggle__trigger:hover .lang-toggle__track {
   box-shadow: 0 0 0 3px rgba(106, 169, 214, 0.18);
 }

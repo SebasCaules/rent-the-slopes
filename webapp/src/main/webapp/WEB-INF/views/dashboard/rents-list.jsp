@@ -20,7 +20,24 @@
     <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
 
     <c:if test="${empty pendingRents and empty activeRents and empty closedRents}">
-        <p><c:out value="${emptyMessage}" /></p>
+        <c:choose>
+            <c:when test="${role eq 'provider'}">
+                <c:url var="actionUrl" value="/publish" />
+                <c:set var="actionText" value="Publicar producto" />
+            </c:when>
+            <c:otherwise>
+                <c:url var="actionUrl" value="/catalog" />
+                <c:set var="actionText" value="Ver catálogo" />
+            </c:otherwise>
+        </c:choose>
+        <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
+            <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
+                <i class="bi bi-inbox"></i>
+            </div>
+            <paw:h2 text="No hay reservas" cssClass="mb-3 fw-bold" />
+            <paw:p text="${emptyMessage}" cssClass="mb-4 text-muted fs-5" />
+            <paw:button text="${actionText}" variant="primary" size="lg" href="${actionUrl}" />
+        </div>
     </c:if>
 
     <c:if test="${not empty pendingRents}">

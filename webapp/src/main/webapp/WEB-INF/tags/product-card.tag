@@ -79,7 +79,7 @@
     </div>
 
     <div class="product-card__body">
-        <h3 class="product-card__title">
+        <h3 class="product-card__title" title="${fn:escapeXml(resolvedTitle)}">
             <c:out value="${resolvedTitle}" />
         </h3>
 
@@ -105,10 +105,11 @@
                         <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
                     </svg>
                 </span>
-                <span class="product-card__location-text"><c:out value="${resolvedLocation}" /></span>
+                <span class="product-card__location-text" title="${fn:escapeXml(resolvedLocation)}"><c:out value="${resolvedLocation}" /></span>
             </span>
 
-            <paw:price amount="${price.amount}" currencySymbol="${price.currency.displayName}" />
+<c:set var="resolvedPriceTitle" value="${price.currency.displayName}${price.amount}" />
+            <paw:price amount="${price.amount}" currencySymbol="${price.currency.displayName}" title="${fn:escapeXml(resolvedPriceTitle)}" />
         </div>
     </div>
 </a>

@@ -12,10 +12,12 @@ import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
+import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
 import java.math.BigDecimal;
@@ -56,6 +59,11 @@ public class RentRequestController {
         this.userService = userService;
         this.rentService = rentService;
         this.blockService = blockService;
+    }
+
+    @ModelAttribute("initiatePaymentForm")
+    public InitiatePaymentForm initiatePaymentForm() {
+        return new InitiatePaymentForm();
     }
 
     @PostMapping("/rent/request")
@@ -115,54 +123,19 @@ public class RentRequestController {
     @GetMapping("/rents/{rentId}")
     public ModelAndView manage(
             @PathVariable final Long rentId,
-            @RequestParam(required = false) final String responded,
             @ModelAttribute("loggedUser") final User loggedUser,
             @AuthenticationPrincipal final AuthUser authUser) {
 
-        final Long userId = authUser.getUser().getId();
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
-        final boolean isProvider = rent.getProduct() != null
-                && rent.getProduct().getProviderId().equals(userId);
-
-        final ModelAndView mav = new ModelAndView("rent/manage");
-        mav.addObject("rentId",     rentId);
-        mav.addObject("rentStatus",  rent.getStatus());
-        mav.addObject("responded",   responded);
-        mav.addObject("isProvider",  isProvider);
-
-        userService.findById(rent.getRenterId()).ifPresent(renter -> {
-            mav.addObject("renterName",    renter.getName());
-            mav.addObject("renterSurname", renter.getSurname());
-            mav.addObject("renterEmail",   renter.getEmail());
-        });
-
-        final Optional<Block> blockOpt = blockService.findById(rent.getBlockId());
-        if (blockOpt.isPresent()) {
-            final Block block = blockOpt.get();
-            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
-            mav.addObject("dateFrom",  block.getBlockFrom().format(DATE_FMT));
-            mav.addObject("dateTo",    block.getBlockTo().format(DATE_FMT));
-            mav.addObject("totalDays", totalDays);
-
-            try {
-                final Publication pub = publicationService.getPublicationByProductId(rent.getProductId());
-                mav.addObject("pricePerDay", pub.getCurrentPrice().getAmount().toPlainString());
-                mav.addObject("totalPrice", pub.getCurrentPrice().getAmount()
-                        .multiply(BigDecimal.valueOf(totalDays)).toPlainString());
-                mav.addObject("product", pub);
-                mav.addObject("cardPrice", pub.getCurrentPrice());
-            } catch (Exception ignored) {
-            }
-        }
-
-        return mav;
+        return buildManageModel(rent, authUser.getUser().getId());
     }
 
     @PostMapping("/rents/{rentId}/respond")
     public ModelAndView respond(
             @PathVariable final Long rentId,
             @RequestParam final boolean accepted,
+            final RedirectAttributes redirectAttrs,
             @AuthenticationPrincipal final AuthUser authUser) {
 
         if (accepted) {
@@ -192,8 +165,99 @@ public class RentRequestController {
                     dateFrom, dateTo, totalDays, pricePerDay, totalPrice);
         }
 
-        return new ModelAndView("redirect:/rents/" + rentId
-                + "?responded=" + (accepted ? "accepted" : "rejected"));
+        redirectAttrs.addFlashAttribute("responded", accepted ? "accepted" : "rejected");
+        return new ModelAndView("redirect:/rents/" + rentId);
+    }
+
+    @PostMapping("/rents/{rentId}/initiate-payment")
+    public ModelAndView initiatePayment(
+            @PathVariable final Long rentId,
+            @Valid @ModelAttribute("initiatePaymentForm") final InitiatePaymentForm form,
+            final BindingResult errors,
+            @ModelAttribute("loggedUser") final User loggedUser,
+            @AuthenticationPrincipal final AuthUser authUser) throws java.io.IOException {
+
+        if (errors.hasErrors()) {
+            final Rent rent = rentService.findById(rentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
+            return buildManageModel(rent, authUser.getUser().getId());
+        }
+
+        rentService.initiatePayment(rentId, form.getPaymentProof().getBytes());
+        return new ModelAndView("redirect:/rents/" + rentId);
+    }
+
+    @PostMapping("/rents/{rentId}/accept-payment")
+    public ModelAndView acceptPayment(
+            @PathVariable final Long rentId,
+            @AuthenticationPrincipal final AuthUser authUser) {
+
+        rentService.acceptPayment(rentId);
+        return new ModelAndView("redirect:/rents/" + rentId);
+    }
+
+    @PostMapping("/rents/{rentId}/cancel")
+    public ModelAndView cancel(
+            @PathVariable final Long rentId,
+            @AuthenticationPrincipal final AuthUser authUser) {
+
+        rentService.cancelRent(rentId);
+        return new ModelAndView("redirect:/rents/" + rentId);
+    }
+
+    @PostMapping("/rents/{rentId}/cancel-payment")
+    public ModelAndView cancelPayment(
+            @PathVariable final Long rentId,
+            @AuthenticationPrincipal final AuthUser authUser) {
+
+        rentService.cancelPayment(rentId);
+        return new ModelAndView("redirect:/rents/" + rentId);
+    }
+
+    private ModelAndView buildManageModel(final Rent rent, final Long userId) {
+        final boolean isProvider = rent.getProduct() != null
+                && rent.getProduct().getProviderId().equals(userId);
+
+        final ModelAndView mav = new ModelAndView("rent/manage");
+        mav.addObject("rentId",          rent.getId());
+        mav.addObject("rentStatus",      rent.getStatus());
+        mav.addObject("isProvider",      isProvider);
+        mav.addObject("paymentImageId",  rent.getPaymentImageId());
+
+        userService.findById(rent.getRenterId()).ifPresent(renter -> {
+            mav.addObject("renterName",    renter.getName());
+            mav.addObject("renterSurname", renter.getSurname());
+            mav.addObject("renterEmail",   renter.getEmail());
+        });
+
+        if (!isProvider && rent.getProduct() != null) {
+            userService.findById(rent.getProduct().getProviderId()).ifPresent(provider -> {
+                mav.addObject("providerName",    provider.getName());
+                mav.addObject("providerSurname", provider.getSurname());
+                mav.addObject("providerEmail",   provider.getEmail());
+            });
+        }
+
+        final Optional<Block> blockOpt = blockService.findById(rent.getBlockId());
+        if (blockOpt.isPresent()) {
+            final Block block = blockOpt.get();
+            final long totalDays = Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()));
+            mav.addObject("dateFrom",  block.getBlockFrom().format(DATE_FMT));
+            mav.addObject("dateTo",    block.getBlockTo().format(DATE_FMT));
+            mav.addObject("totalDays", totalDays);
+
+            try {
+                final Publication pub = publicationService.getPublicationByProductId(rent.getProductId());
+                mav.addObject("pricePerDay", pub.getCurrentPrice().getAmount().toPlainString());
+                mav.addObject("totalPrice", pub.getCurrentPrice().getAmount()
+                        .multiply(BigDecimal.valueOf(totalDays)).toPlainString());
+                mav.addObject("product",   pub);
+                mav.addObject("cardPrice", pub.getCurrentPrice());
+            } catch (Exception ignored) {
+            }
+        }
+
+        return mav;
     }
 
     private Optional<String> resolveSellerEmail(final String productId) {

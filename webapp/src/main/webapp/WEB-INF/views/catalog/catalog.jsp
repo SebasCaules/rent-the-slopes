@@ -52,6 +52,11 @@
                 <c:forEach var="condition" items="${criteria.conditions}">
                     <input type="hidden" name="condition" value="${condition.slug}" />
                 </c:forEach>
+                <c:forEach var="catEntry" items="${criteria.categoryFilters}">
+                    <c:forEach var="sizeOpt" items="${catEntry.value}">
+                        <input type="hidden" name="size.${catEntry.key.slug}" value="${sizeOpt.slug}" />
+                    </c:forEach>
+                </c:forEach>
                 <input type="hidden" name="pageSize" value="${page.pageSize}" />
             </paw:search-bar>
         </div>
@@ -85,6 +90,7 @@
                     <spring:message code="form.label.category" var="filterLabelCategory"/>
                     <spring:message code="form.label.gender"   var="filterLabelGender"/>
                     <spring:message code="form.label.condition" var="filterLabelCondition"/>
+                    <spring:message code="filter.sizes.nested.title" var="filterSizesNestedTitle"/>
                     <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="true">
                         <c:forEach var="locationOpt" items="${locations}">
                             <paw:filter-checkbox
@@ -102,6 +108,22 @@
                                     name="category"
                                     value="${categoryOpt.slug}"
                                     checked="${criteria.categories.contains(categoryOpt)}" />
+
+                            <c:set var="catSizes" value="${applicableSizesByCategory[categoryOpt]}" />
+                            <c:if test="${not empty catSizes and criteria.categories.contains(categoryOpt)}">
+                                <div class="filter-subblock ms-3 mt-1 mb-2">
+                                    <div class="filter-subblock__title small text-muted mb-1">
+                                        <c:out value="${filterSizesNestedTitle}" />
+                                    </div>
+                                    <c:forEach var="sizeOpt" items="${catSizes}">
+                                        <paw:filter-checkbox
+                                                text="${sizeOpt.displayName}"
+                                                name="size.${categoryOpt.slug}"
+                                                value="${sizeOpt.slug}"
+                                                checked="${criteria.categoryFilters[categoryOpt].contains(sizeOpt)}" />
+                                    </c:forEach>
+                                </div>
+                            </c:if>
                         </c:forEach>
                     </paw:filter-section>
 

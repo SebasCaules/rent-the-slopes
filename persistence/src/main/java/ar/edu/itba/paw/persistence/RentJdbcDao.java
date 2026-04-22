@@ -31,7 +31,7 @@ public class RentJdbcDao implements RentDao {
 
     private static final String BASE_SELECT =
         "SELECT r.id AS rent_id, r.product_id AS rent_product_id, r.block_id, " +
-        "r.renter_id, r.status AS rent_status, r.payment_image_id, " +
+        "r.renter_id, r.status AS rent_status, r.payment_image_id, r.price_id, " +
         "p.id AS product_id, p.provider_id, p.title, p.description, p.location, p.condition, p.size, " +
         "p.brand, p.gender, p.category, p.status AS product_status, " +
         "b.id AS b_id, b.block_from, b.block_to, b.product_id AS b_product_id, " +
@@ -58,17 +58,18 @@ public class RentJdbcDao implements RentDao {
     }
 
     @Override
-    public Rent createRent(final Long productId, final Long blockId, final Long renterId) {
+    public Rent createRent(final Long productId, final Long blockId, final Long renterId, final Long priceId) {
 
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("block_id", blockId);
         values.put("renter_id", renterId);
         values.put("status", RentStatus.PENDING.name());
+        values.put("price_id", priceId);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Rent(id.longValue(), productId, blockId, renterId, RentStatus.PENDING);
+        return new Rent(id.longValue(), productId, blockId, renterId, RentStatus.PENDING, priceId);
     }
 
     @Override
@@ -109,6 +110,12 @@ public class RentJdbcDao implements RentDao {
                 final long productId = rs.getLong("product_id");
                 rentToProductId.put(rentId, productId);
 
+                long priceIdVal = rs.getLong("price_id");
+                Long priceId = rs.wasNull() ? null : priceIdVal;
+
+
+
+
                 final Publication product = new Publication(
                     productId,
                     rs.getLong("provider_id"),
@@ -142,7 +149,8 @@ public class RentJdbcDao implements RentDao {
                     block,
                     rs.getLong("renter_id"),
                     RentStatus.valueOf(rs.getString("rent_status")),
-                    paymentImageId
+                    paymentImageId,
+                        priceId
                 ));
             }
 

@@ -1,9 +1,11 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
+import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,11 +21,13 @@ import java.util.List;
 public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
     private final BlockDao blockDao;
+    private final PublicationDao publicationDao;
 
     @Autowired
-    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao) {
+    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao, final PublicationDao publicationDao) {
         this.rentDao = rentDao;
         this.blockDao = blockDao;
+        this.publicationDao = publicationDao;
     }
 
     @Override
@@ -31,7 +35,13 @@ public class RentServiceImpl implements RentService{
     @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
         final Block block = blockDao.createBlock(startDate, endDate, productId);
-        return rentDao.createRent(productId, block.getId(), renterId);
+        final Long priceId = publicationDao.findByProductId(productId)
+                .flatMap(pub -> pub.getPrices().stream()
+                        .filter(p -> !startDate.isBefore(p.getPriceFrom()) && !startDate.isAfter(p.getPriceTo()))
+                        .findFirst()
+                        .map(Price::getId))
+                .orElse(null);
+        return rentDao.createRent(productId, block.getId(), renterId, priceId);
     }
 
     @Override

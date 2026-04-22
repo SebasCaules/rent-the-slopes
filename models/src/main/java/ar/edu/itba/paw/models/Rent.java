@@ -12,6 +12,7 @@ public class Rent {
     private final Long renterId;
     private final RentStatus status;
     private final Long paymentImageId;
+    private final Long priceId;
 
     public Rent(final Long id, final Long productId, final Long blockId, final Long renterId) {
         this(id, productId, null, blockId, renterId, RentStatus.PENDING, null);
@@ -27,11 +28,11 @@ public class Rent {
 
     public Rent(final Long id, final Long productId, final Publication product, final Long blockId,
                 final Long renterId, final RentStatus status, final Long paymentImageId) {
-        this(id, productId, product, blockId, null, renterId, status, paymentImageId);
+        this(id, productId, product, blockId, null, renterId, status, paymentImageId, null);
     }
 
     public Rent(final Long id, final Long productId, final Publication product, final Long blockId,
-                final Block block, final Long renterId, final RentStatus status, final Long paymentImageId) {
+                final Block block, final Long renterId, final RentStatus status, final Long paymentImageId, final Long priceId) {
         this.id = id;
         this.productId = productId;
         this.product = product;
@@ -40,6 +41,7 @@ public class Rent {
         this.renterId = renterId;
         this.status = status;
         this.paymentImageId = paymentImageId;
+        this.priceId = priceId;
     }
 
     public Long getId() { return id; }
@@ -50,4 +52,5 @@ public class Rent {
     public Long getRenterId() { return renterId; }
     public RentStatus getStatus() { return status; }
     public Long getPaymentImageId() { return paymentImageId; }
+    public Long getPriceId() { return priceId; }
 }

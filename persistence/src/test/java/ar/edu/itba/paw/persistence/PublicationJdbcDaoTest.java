@@ -485,6 +485,32 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(rossi, result.getContent().get(0).getId());
     }
 
+    @Test
+    public void testFindByCriteriaWhenSearchQueryHasSurroundingSpaces() {
+        // 1. Arrange — query should be trimmed before applying LIKE
+        final Long userId = insertUser();
+        final Location location = Location.BARILOCHE;
+        final Condition condition = Condition.NEW;
+        final Gender gender = Gender.MEN;
+
+        final Long rossi = insertActiveProduct(userId, location, condition, gender,
+                Category.JACKET, "S", "Campera Rossignol Hero");
+        insertActiveProduct(userId, location, condition, gender,
+                Category.PANTS, "L", "Pantalon Burton Cargo");
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                "   rossiGNOL   ", 1, 50);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — same match even with extra spaces and mixed case
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(rossi, result.getContent().get(0).getId());
+    }
+
 
 
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============

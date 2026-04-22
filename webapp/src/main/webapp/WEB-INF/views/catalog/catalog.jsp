@@ -86,10 +86,10 @@
                     </c:if>
                     <input type="hidden" name="pageSize" value="${page.pageSize}" />
 
-                    <spring:message code="form.label.location" var="filterLabelLocation"/>
-                    <spring:message code="form.label.category" var="filterLabelCategory"/>
-                    <spring:message code="form.label.gender"   var="filterLabelGender"/>
-                    <spring:message code="form.label.condition" var="filterLabelCondition"/>
+                    <spring:message code="filter.label.location" var="filterLabelLocation"/>
+                    <spring:message code="filter.label.category" var="filterLabelCategory"/>
+                    <spring:message code="filter.label.gender"   var="filterLabelGender"/>
+                    <spring:message code="filter.label.condition" var="filterLabelCondition"/>
                     <spring:message code="filter.sizes.nested.title" var="filterSizesNestedTitle"/>
                     <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="true">
                         <c:forEach var="locationOpt" items="${locations}">

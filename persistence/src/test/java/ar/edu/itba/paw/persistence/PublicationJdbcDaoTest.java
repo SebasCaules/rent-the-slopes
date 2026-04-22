@@ -590,6 +590,38 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(match, result.getContent().get(0).getId());
     }
 
+    
+    @Test
+    public void testFindByCriteriaPaginationReturnsCorrectSlice() {
+        // 1. Arrange — five jackets with predictable titles "AAA"..."EEE" (ORDER BY title ASC)
+        // TODO: cuando se refactorice el ordenamiento, agregar un ORDER BY explícito 
+        final Long userId = insertUser();
+                final Location location = Location.BARILOCHE;
+                final Condition condition = Condition.NEW;
+                final Gender gender = Gender.MEN;
+                final Category category = Category.JACKET;
+                final String size = "S";
+        final String[] titles = {"AAA", "BBB", "CCC", "DDD", "EEE"};
+        final Map<String, Long> byTitle = new LinkedHashMap<>();
+        for (final String title : titles) {
+                        byTitle.put(title, insertActiveProduct(userId, location, condition, gender,
+                                        category, size, title));
+        }
+
+        final CatalogCriteria pageTwo = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, 2, 2);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(pageTwo);
+
+        // 3. Assert — page 2 of size 2 returns CCC and DDD; totalCount stays 5
+        Assertions.assertEquals(5L, result.getTotalCount());
+        Assertions.assertEquals(2, result.getContent().size());
+        Assertions.assertEquals(byTitle.get("CCC"), result.getContent().get(0).getId());
+        Assertions.assertEquals(byTitle.get("DDD"), result.getContent().get(1).getId());
+    }
 
 
     // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============

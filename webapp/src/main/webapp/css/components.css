@@ -6031,11 +6031,9 @@ textarea.publish-field__control {
   width: 3.25rem;
   height: 1.75rem;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #dde3ec 0%, #b8c5d6 100%);
-  border: 1.5px solid rgba(148, 163, 184, 0.6);
+  background: var(--color-surface-muted);
   transition:
     background 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.45s ease,
     box-shadow 0.3s ease;
   overflow: hidden;
 }
@@ -6155,7 +6153,7 @@ textarea.publish-field__control {
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--color-surface-elev);
   box-shadow: 0 1px 4px rgba(11, 19, 43, 0.2), 0 0 0 1px rgba(148, 163, 184, 0.3);
   display: flex;
   align-items: center;
@@ -6187,13 +6185,6 @@ textarea.publish-field__control {
 }
 
 /* ---- DARK STATE ---- */
-:root[data-theme="dark"] .theme-toggle__track {
-  /* Mid-navy: clearly above the #10161f bg, not flashy */
-  background: linear-gradient(135deg, #2d3a52 0%, #1e2a3d 100%);
-  /* Crisp cerulean border gives definition without glow */
-  border-color: #3a5478;
-}
-
 :root[data-theme="dark"] .theme-toggle:hover .theme-toggle__track {
   box-shadow: 0 0 0 3px rgba(106, 169, 214, 0.18);
 }
@@ -6204,8 +6195,6 @@ textarea.publish-field__control {
 
 :root[data-theme="dark"] .theme-toggle__thumb {
   transform: translateX(1.5rem);
-  /* Slightly elevated surface — distinct from the track */
-  background: #4a6a94;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(139, 201, 232, 0.3);
 }
 
@@ -6259,7 +6248,7 @@ textarea.publish-field__control {
   height: 1.75rem;
   min-width: 3.5rem;
   border-radius: 999px;
-  background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+  background: var(--color-surface-muted);
   transition: background 250ms ease, box-shadow 200ms ease;
 }
 
@@ -6372,10 +6361,6 @@ textarea.publish-field__control {
 }
 
 /* Dark mode */
-:root[data-theme="dark"] .lang-toggle__track {
-  background: linear-gradient(135deg, #2d3a52 0%, #1e2a3d 100%);
-}
-
 :root[data-theme="dark"] .lang-toggle__trigger:hover .lang-toggle__track {
   box-shadow: 0 0 0 3px rgba(106, 169, 214, 0.18);
 }

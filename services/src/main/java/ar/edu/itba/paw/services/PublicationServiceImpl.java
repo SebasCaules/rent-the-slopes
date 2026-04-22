@@ -19,6 +19,7 @@ import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -56,6 +57,7 @@ public class PublicationServiceImpl implements PublicationService {
         return publicationDao.findByProvider(userId);
     }
 
+    @Transactional
     @Override
     public Publication createPublication(final Long userId, final String title, final String description,
                                          final Location location, final Condition condition, final Size size,
@@ -74,6 +76,7 @@ public class PublicationServiceImpl implements PublicationService {
                 brand, gender, category, images, price, currency);
     }
 
+    @Transactional
     @Override
     public Publication updateProduct(final Long productId, final Long userId, final String title, final String description,
                                          final Location location, final Condition condition, final Size size,

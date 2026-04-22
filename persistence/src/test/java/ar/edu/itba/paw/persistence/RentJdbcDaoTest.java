@@ -130,4 +130,25 @@ public class RentJdbcDaoTest {
                 "SELECT status FROM rents WHERE id = ?", String.class, rentId);
         Assertions.assertEquals(RentStatus.APPROVED.name(), status);
     }
+
+    @Test
+    public void testUpdatePaymentImageId() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "APPROVED");
+        final Long rentId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM rents", Long.class);
+        jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", new byte[]{1, 2, 3});
+        final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
+
+        // 2. Exercise
+        rentDao.updatePaymentImageId(rentId, imageId);
+
+        // 3. Assert
+        final Long storedImageId = jdbcTemplate.queryForObject(
+                "SELECT payment_image_id FROM rents WHERE id = ?", Long.class, rentId);
+        Assertions.assertEquals(imageId, storedImageId);
+    }
 }

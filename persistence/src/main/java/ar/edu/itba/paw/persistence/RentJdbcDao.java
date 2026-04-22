@@ -84,6 +84,11 @@ public class RentJdbcDao implements RentDao {
     }
 
     @Override
+    public void updatePaymentImageId(final Long rentId, final Long imageId) {
+        jdbcTemplate.update("UPDATE rents SET payment_image_id = ? WHERE id = ?", imageId, rentId);
+    }
+
+    @Override
     public List<Rent> getRentsAsRenter(final Long renterId) {
         return queryRents(FIND_BY_RENTER_QUERY, renterId);
     }

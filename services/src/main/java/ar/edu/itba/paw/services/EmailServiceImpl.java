@@ -223,6 +223,22 @@ public class EmailServiceImpl implements EmailService {
                     </td>
                   </tr>
 
+                  <!-- CTA Button -->
+                  <tr>
+                    <td style="background:#ffffff;padding:0 40px 36px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="border-radius:9999px;background:linear-gradient(90deg,#06b6d4 0%,#2563eb 100%);">
+                            <a href="{MANAGE_URL}" target="_blank"
+                               style="display:inline-block;padding:14px 32px;font-size:1rem;font-weight:700;color:#ffffff;text-decoration:none;border-radius:9999px;letter-spacing:0.01em;">
+                              Ver solicitud &rarr;
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
                   <!-- Footer -->
                   <tr>
                     <td style="background:#0b132b;border-radius:0 0 16px 16px;padding:24px 40px;">
@@ -243,6 +259,341 @@ public class EmailServiceImpl implements EmailService {
         </html>
         """;
 
+    private static final String PAYMENT_INITIATED_TEMPLATE = """
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <title>Comprobante de pago recibido</title>
+          <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        </head>
+        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Manrope','Avenir Next','Segoe UI',sans-serif;">
+          <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
+            {RENTER_NAME} subió un comprobante de pago — Rent The Slopes
+          </div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td align="center" style="padding:40px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+                  <tr>
+                    <td style="background:linear-gradient(120deg,#164e63 0%,#0e7490 45%,#2563eb 100%);border-radius:16px 16px 0 0;padding:36px 40px;">
+                      <p style="margin:0;font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#a5f3fc;">Rent The Slopes</p>
+                      <h1 style="margin:10px 0 0;font-size:1.75rem;font-weight:800;color:#ffffff;line-height:1.2;letter-spacing:-0.01em;">
+                        Comprobante de<br>pago recibido
+                      </h1>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:36px 40px 28px;">
+                      <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
+                        Hola {PROVIDER_NAME}, {RENTER_NAME} subió un comprobante de pago para la siguiente reserva. Revisá la imagen y confirmá el pago si es correcto.
+                      </p>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                             style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Producto</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{PRODUCT_TITLE}</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Período</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{DATE_FROM} &rarr; {DATE_TO} ({TOTAL_DAYS} días)</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Precio total</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">${TOTAL_PRICE} <span style="font-weight:400;color:#64748b;font-size:0.85rem;">(${PRICE_PER_DAY}/día)</span></p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:0 40px 36px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="border-radius:9999px;background:linear-gradient(90deg,#06b6d4 0%,#2563eb 100%);">
+                            <a href="{MANAGE_URL}" target="_blank"
+                               style="display:inline-block;padding:14px 32px;font-size:1rem;font-weight:700;color:#ffffff;text-decoration:none;border-radius:9999px;letter-spacing:0.01em;">
+                              Ver comprobante &rarr;
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#0b132b;border-radius:0 0 16px 16px;padding:24px 40px;">
+                      <p style="margin:0 0 6px;font-size:0.875rem;font-weight:700;color:#ecfeff;letter-spacing:0.01em;">Rent The Slopes</p>
+                      <p style="margin:0;font-size:0.75rem;font-weight:400;color:#64748b;line-height:1.6;">
+                        Este mensaje fue generado automáticamente porque un usuario subió un comprobante de pago.<br>
+                        Si tenés dudas, contactá a soporte.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+    private static final String PAYMENT_ACCEPTED_TEMPLATE = """
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <title>Pago confirmado</title>
+          <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        </head>
+        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Manrope','Avenir Next','Segoe UI',sans-serif;">
+          <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
+            Tu pago fue confirmado — Rent The Slopes
+          </div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td align="center" style="padding:40px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+                  <tr>
+                    <td style="background:linear-gradient(120deg,#14532d 0%,#15803d 45%,#2563eb 100%);border-radius:16px 16px 0 0;padding:36px 40px;">
+                      <p style="margin:0;font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#bbf7d0;">Rent The Slopes</p>
+                      <h1 style="margin:10px 0 0;font-size:1.75rem;font-weight:800;color:#ffffff;line-height:1.2;letter-spacing:-0.01em;">
+                        ¡Pago confirmado!
+                      </h1>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:36px 40px 28px;">
+                      <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
+                        Hola {RENTER_NAME}, el/la vendedor/a confirmó tu pago. La reserva quedó completada exitosamente.
+                      </p>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                             style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Producto</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{PRODUCT_TITLE}</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Período</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{DATE_FROM} &rarr; {DATE_TO} ({TOTAL_DAYS} días)</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Precio total</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">${TOTAL_PRICE} <span style="font-weight:400;color:#64748b;font-size:0.85rem;">(${PRICE_PER_DAY}/día)</span></p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:0 40px 36px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="border-radius:9999px;background:linear-gradient(90deg,#16a34a 0%,#2563eb 100%);">
+                            <a href="{MANAGE_URL}" target="_blank"
+                               style="display:inline-block;padding:14px 32px;font-size:1rem;font-weight:700;color:#ffffff;text-decoration:none;border-radius:9999px;letter-spacing:0.01em;">
+                              Ver reserva &rarr;
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#0b132b;border-radius:0 0 16px 16px;padding:24px 40px;">
+                      <p style="margin:0 0 6px;font-size:0.875rem;font-weight:700;color:#ecfeff;letter-spacing:0.01em;">Rent The Slopes</p>
+                      <p style="margin:0;font-size:0.75rem;font-weight:400;color:#64748b;line-height:1.6;">
+                        Este mensaje fue generado automáticamente porque el/la vendedor/a confirmó tu pago.<br>
+                        Si tenés dudas, contactá a soporte.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+    private static final String RENT_CANCELLED_TEMPLATE = """
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <title>Reserva cancelada</title>
+          <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        </head>
+        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Manrope','Avenir Next','Segoe UI',sans-serif;">
+          <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
+            La reserva de {PRODUCT_TITLE} fue cancelada — Rent The Slopes
+          </div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td align="center" style="padding:40px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+                  <tr>
+                    <td style="background:linear-gradient(120deg,#7f1d1d 0%,#b91c1c 45%,#1e40af 100%);border-radius:16px 16px 0 0;padding:36px 40px;">
+                      <p style="margin:0;font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#fecaca;">Rent The Slopes</p>
+                      <h1 style="margin:10px 0 0;font-size:1.75rem;font-weight:800;color:#ffffff;line-height:1.2;letter-spacing:-0.01em;">
+                        Reserva cancelada
+                      </h1>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:36px 40px 28px;">
+                      <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
+                        Hola {RECIPIENT_NAME}, {ACTOR} canceló la reserva del siguiente producto.
+                      </p>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                             style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Producto</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{PRODUCT_TITLE}</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Período</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{DATE_FROM} &rarr; {DATE_TO} ({TOTAL_DAYS} días)</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Precio total</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">${TOTAL_PRICE} <span style="font-weight:400;color:#64748b;font-size:0.85rem;">(${PRICE_PER_DAY}/día)</span></p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:0 40px 36px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="border-radius:9999px;background:linear-gradient(90deg,#06b6d4 0%,#2563eb 100%);">
+                            <a href="{MANAGE_URL}" target="_blank"
+                               style="display:inline-block;padding:14px 32px;font-size:1rem;font-weight:700;color:#ffffff;text-decoration:none;border-radius:9999px;letter-spacing:0.01em;">
+                              Ver reserva &rarr;
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#0b132b;border-radius:0 0 16px 16px;padding:24px 40px;">
+                      <p style="margin:0 0 6px;font-size:0.875rem;font-weight:700;color:#ecfeff;letter-spacing:0.01em;">Rent The Slopes</p>
+                      <p style="margin:0;font-size:0.75rem;font-weight:400;color:#64748b;line-height:1.6;">
+                        Este mensaje fue generado automáticamente porque la reserva fue cancelada.<br>
+                        Si tenés dudas, contactá a soporte.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+    private static final String PAYMENT_CANCELLED_TEMPLATE = """
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <title>Comprobante de pago retirado</title>
+          <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        </head>
+        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Manrope','Avenir Next','Segoe UI',sans-serif;">
+          <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
+            {RENTER_NAME} retiró el comprobante de pago — Rent The Slopes
+          </div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td align="center" style="padding:40px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+                  <tr>
+                    <td style="background:linear-gradient(120deg,#164e63 0%,#0e7490 45%,#2563eb 100%);border-radius:16px 16px 0 0;padding:36px 40px;">
+                      <p style="margin:0;font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#a5f3fc;">Rent The Slopes</p>
+                      <h1 style="margin:10px 0 0;font-size:1.75rem;font-weight:800;color:#ffffff;line-height:1.2;letter-spacing:-0.01em;">
+                        Comprobante<br>retirado
+                      </h1>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:36px 40px 28px;">
+                      <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
+                        Hola {PROVIDER_NAME}, {RENTER_NAME} retiró el comprobante de pago. La reserva volvió al estado &ldquo;Aprobada&rdquo;, esperando un nuevo comprobante.
+                      </p>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                             style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Producto</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{PRODUCT_TITLE}</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;border-bottom:1px solid #e2e8f0;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Período</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">{DATE_FROM} &rarr; {DATE_TO} ({TOTAL_DAYS} días)</p>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="background:#ebf2fa;padding:18px 24px;">
+                            <p style="margin:0 0 3px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#64748b;">Precio total</p>
+                            <p style="margin:0;font-size:1rem;font-weight:700;color:#0b132b;">${TOTAL_PRICE} <span style="font-weight:400;color:#64748b;font-size:0.85rem;">(${PRICE_PER_DAY}/día)</span></p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:0 40px 36px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="border-radius:9999px;background:linear-gradient(90deg,#06b6d4 0%,#2563eb 100%);">
+                            <a href="{MANAGE_URL}" target="_blank"
+                               style="display:inline-block;padding:14px 32px;font-size:1rem;font-weight:700;color:#ffffff;text-decoration:none;border-radius:9999px;letter-spacing:0.01em;">
+                              Ver reserva &rarr;
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#0b132b;border-radius:0 0 16px 16px;padding:24px 40px;">
+                      <p style="margin:0 0 6px;font-size:0.875rem;font-weight:700;color:#ecfeff;letter-spacing:0.01em;">Rent The Slopes</p>
+                      <p style="margin:0;font-size:0.75rem;font-weight:400;color:#64748b;line-height:1.6;">
+                        Este mensaje fue generado automáticamente porque el/la interesado/a retiró el comprobante de pago.<br>
+                        Si tenés dudas, contactá a soporte.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
 
     private final JavaMailSender mailSender;
 
@@ -310,7 +661,8 @@ public class EmailServiceImpl implements EmailService {
                                          final String renterEmail, final String renterName,
                                          final String productTitle,
                                          final String dateFrom, final String dateTo, final long totalDays,
-                                         final String pricePerDay, final String totalPrice) {
+                                         final String pricePerDay, final String totalPrice,
+                                         final String manageUrl) {
         final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
         final String cleanRenterName = requireText(renterName, "renterName");
         final String cleanProductTitle = requireText(productTitle, "productTitle");
@@ -320,6 +672,7 @@ public class EmailServiceImpl implements EmailService {
         validateDateFormat(cleanDateTo, "dateTo");
         final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
         final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
+        final String cleanManageUrl = requireText(manageUrl, "manageUrl");
 
         final String rejectedNextSteps = REJECTED_NEXT_STEPS_TEMPLATE
                 .replace("{HOME_URL}", escapeHtml(requireText(baseUrl, "baseUrl")));
@@ -330,20 +683,146 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{DATE_FROM}",       escapeHtml(cleanDateFrom))
                 .replace("{DATE_TO}",         escapeHtml(cleanDateTo))
                 .replace("{TOTAL_DAYS}",      String.valueOf(totalDays))
-                .replace("{PRICE_PER_DAY}",    escapeHtml(cleanPricePerDay))
-                .replace("{TOTAL_PRICE}",      escapeHtml(cleanTotalPrice))
-                .replace("{DECISION_TEXT}",  accepted ? "aceptada" : REJECTED_DECISION_TEXT)
-                .replace("{DECISION_LABEL}", accepted ? "Aceptada" : "Rechazada")
-                .replace("{DECISION_MSG}",   accepted ? "aceptó" : "rechazó")
+                .replace("{PRICE_PER_DAY}",   escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",     escapeHtml(cleanTotalPrice))
+                .replace("{DECISION_TEXT}",   accepted ? "aceptada" : REJECTED_DECISION_TEXT)
+                .replace("{DECISION_LABEL}",  accepted ? "Aceptada" : "Rechazada")
+                .replace("{DECISION_MSG}",    accepted ? "aceptó" : "rechazó")
                 .replace("{SELLER_INCLUSIVE}", INCLUSIVE_SELLER)
-                .replace("{NEXT_STEPS}", accepted
-                        ? ACCEPTED_NEXT_STEPS
-                        : rejectedNextSteps);
+                .replace("{NEXT_STEPS}", accepted ? ACCEPTED_NEXT_STEPS : rejectedNextSteps)
+                .replace("{MANAGE_URL}",      escapeHtml(cleanManageUrl));
 
         final String subject = accepted
                 ? "Tu solicitud fue aceptada - " + cleanProductTitle
                 : "Tu solicitud fue rechazada - " + cleanProductTitle;
         send(cleanRenterEmail, subject, body);
+    }
+
+    @Override
+    public void sendPaymentInitiated(final String providerEmail, final String providerName,
+                                     final String renterName, final String productTitle,
+                                     final String dateFrom, final String dateTo, final long totalDays,
+                                     final String pricePerDay, final String totalPrice,
+                                     final String manageUrl) {
+        final String cleanProviderEmail = requireText(providerEmail, "providerEmail");
+        final String cleanProviderName = requireText(providerName, "providerName");
+        final String cleanRenterName = requireText(renterName, "renterName");
+        final String cleanProductTitle = requireText(productTitle, "productTitle");
+        final String cleanDateFrom = requireText(dateFrom, "dateFrom");
+        final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
+        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
+        final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
+        final String cleanManageUrl = requireText(manageUrl, "manageUrl");
+
+        final String body = PAYMENT_INITIATED_TEMPLATE
+                .replace("{PROVIDER_NAME}",  escapeHtml(cleanProviderName))
+                .replace("{RENTER_NAME}",    escapeHtml(cleanRenterName))
+                .replace("{PRODUCT_TITLE}",  escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",      escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",        escapeHtml(cleanDateTo))
+                .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
+                .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+
+        send(cleanProviderEmail, "Nuevo comprobante de pago - " + cleanProductTitle, body);
+    }
+
+    @Override
+    public void sendPaymentAccepted(final String renterEmail, final String renterName,
+                                    final String productTitle,
+                                    final String dateFrom, final String dateTo, final long totalDays,
+                                    final String pricePerDay, final String totalPrice,
+                                    final String manageUrl) {
+        final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
+        final String cleanRenterName = requireText(renterName, "renterName");
+        final String cleanProductTitle = requireText(productTitle, "productTitle");
+        final String cleanDateFrom = requireText(dateFrom, "dateFrom");
+        final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
+        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
+        final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
+        final String cleanManageUrl = requireText(manageUrl, "manageUrl");
+
+        final String body = PAYMENT_ACCEPTED_TEMPLATE
+                .replace("{RENTER_NAME}",    escapeHtml(cleanRenterName))
+                .replace("{PRODUCT_TITLE}",  escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",      escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",        escapeHtml(cleanDateTo))
+                .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
+                .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+
+        send(cleanRenterEmail, "Tu pago fue confirmado - " + cleanProductTitle, body);
+    }
+
+    @Override
+    public void sendRentCancelled(final String recipientEmail, final String recipientName,
+                                  final boolean cancelledByProvider, final String productTitle,
+                                  final String dateFrom, final String dateTo, final long totalDays,
+                                  final String pricePerDay, final String totalPrice,
+                                  final String manageUrl) {
+        final String cleanRecipientEmail = requireText(recipientEmail, "recipientEmail");
+        final String cleanRecipientName = requireText(recipientName, "recipientName");
+        final String cleanProductTitle = requireText(productTitle, "productTitle");
+        final String cleanDateFrom = requireText(dateFrom, "dateFrom");
+        final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
+        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
+        final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
+        final String cleanManageUrl = requireText(manageUrl, "manageUrl");
+
+        final String actor = cancelledByProvider ? "El/la vendedor/a" : "El/la interesado/a";
+
+        final String body = RENT_CANCELLED_TEMPLATE
+                .replace("{RECIPIENT_NAME}", escapeHtml(cleanRecipientName))
+                .replace("{ACTOR}",          actor)
+                .replace("{PRODUCT_TITLE}",  escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",      escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",        escapeHtml(cleanDateTo))
+                .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
+                .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+
+        send(cleanRecipientEmail, "Reserva cancelada - " + cleanProductTitle, body);
+    }
+
+    @Override
+    public void sendPaymentCancelled(final String providerEmail, final String providerName,
+                                     final String renterName, final String productTitle,
+                                     final String dateFrom, final String dateTo, final long totalDays,
+                                     final String pricePerDay, final String totalPrice,
+                                     final String manageUrl) {
+        final String cleanProviderEmail = requireText(providerEmail, "providerEmail");
+        final String cleanProviderName = requireText(providerName, "providerName");
+        final String cleanRenterName = requireText(renterName, "renterName");
+        final String cleanProductTitle = requireText(productTitle, "productTitle");
+        final String cleanDateFrom = requireText(dateFrom, "dateFrom");
+        final String cleanDateTo = requireText(dateTo, "dateTo");
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo, "dateTo");
+        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
+        final String cleanTotalPrice = requireText(totalPrice, "totalPrice");
+        final String cleanManageUrl = requireText(manageUrl, "manageUrl");
+
+        final String body = PAYMENT_CANCELLED_TEMPLATE
+                .replace("{PROVIDER_NAME}",  escapeHtml(cleanProviderName))
+                .replace("{RENTER_NAME}",    escapeHtml(cleanRenterName))
+                .replace("{PRODUCT_TITLE}",  escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",      escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",        escapeHtml(cleanDateTo))
+                .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
+                .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+
+        send(cleanProviderEmail, "Comprobante retirado - " + cleanProductTitle, body);
     }
 
     private void send(final String to, final String subject, final String htmlBody) {

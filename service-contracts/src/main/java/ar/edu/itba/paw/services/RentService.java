@@ -17,7 +17,7 @@ public interface RentService {
     void acceptPayment(final Long rentId);
 
     // Renter actions
-    void initiatePayment(final Long rentId);
+    void initiatePayment(final Long rentId, final byte[] paymentProofBytes);
 
     // Either participant
     void cancelRent(final Long rentId);

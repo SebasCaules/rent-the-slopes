@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
@@ -29,6 +30,9 @@ public class RentServiceImplTest {
 
     @Mock
     private BlockDao blockDao;
+
+    @Mock
+    private ImageService imageService;
 
     @Mock
     private PublicationDao publicationDao;
@@ -159,24 +163,38 @@ public class RentServiceImplTest {
     @Test
     public void testInitiatePaymentHappyPath() {
         // 1. Arrange
+        final byte[] proofBytes = new byte[]{1, 2, 3};
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Image image = new Image(99L, proofBytes);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        Mockito.when(imageService.createImage(proofBytes)).thenReturn(image);
 
         // 2. Exercise
-        rentService.initiatePayment(1L);
+        Assertions.assertDoesNotThrow(() -> rentService.initiatePayment(1L, proofBytes));
 
         // 3. Assert
+        Mockito.verify(rentDao).updatePaymentImageId(1L, 99L);
         Mockito.verify(rentDao).updateStatus(1L, RentStatus.PAYMENT_PENDING);
     }
 
     @Test
     public void testInitiatePaymentWhenInvalidState() {
         // 1. Arrange
+        final byte[] proofBytes = new byte[]{1, 2, 3};
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
-        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.initiatePayment(1L));
+        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.initiatePayment(1L, proofBytes));
+    }
+
+    @Test
+    public void testInitiatePaymentWhenNotFound() {
+        // 1. Arrange
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(RentNotFoundException.class, () -> rentService.initiatePayment(1L, new byte[0]));
     }
 
     @Test

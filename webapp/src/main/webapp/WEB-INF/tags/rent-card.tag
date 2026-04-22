@@ -32,7 +32,7 @@
 
 <div class="product-card">
     <%-- Imagen del Producto --%>
-    <a href="<c:url value='/products/${rentData.productId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
+    <a href="<c:url value='/rents/${rentData.rentId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
 
         <%-- Badge del estado sobre la imagen (arriba a la izquierda) --%>
         <paw:rent-status-badge status="${rentData.rentStatus}" />
@@ -70,7 +70,7 @@
     <div class="product-card__body">
         <%-- Título del Producto --%>
         <h3 class="product-card__title">
-            <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; color: inherit;">${rentData.productTitle}</a>
+            <a href="<c:url value='/rents/${rentData.rentId}'/>" style="text-decoration: none; color: inherit;">${rentData.productTitle}</a>
         </h3>
 
         <%-- Período de la reserva --%>

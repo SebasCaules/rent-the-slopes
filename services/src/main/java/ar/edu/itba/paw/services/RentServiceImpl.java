@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
@@ -22,12 +23,14 @@ public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
     private final BlockDao blockDao;
     private final PublicationDao publicationDao;
+    private final ImageService imageService;
 
     @Autowired
-    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao, final PublicationDao publicationDao) {
+    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao, final PublicationDao publicationDao,final ImageService imageService) {
         this.rentDao = rentDao;
         this.blockDao = blockDao;
         this.publicationDao = publicationDao;
+        this.imageService = imageService;
     }
 
     @Override
@@ -90,11 +93,13 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     @PreAuthorize("@rentAccessHandler.isRenter(authentication, #rentId.toString())")
-    public void initiatePayment(final Long rentId) {
+    public void initiatePayment(final Long rentId, final byte[] paymentProofBytes) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.APPROVED) {
             throw new InvalidRentStateException(rent.getStatus());
         }
+        final Image image = imageService.createImage(paymentProofBytes);
+        rentDao.updatePaymentImageId(rentId, image.getId());
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
     }
 

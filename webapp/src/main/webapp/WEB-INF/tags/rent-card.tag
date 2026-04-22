@@ -113,7 +113,7 @@
                             </form>
                             <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;">
                                 <input type="hidden" name="accepted" value="true"/>
-                                <paw:button text="${rcAccept}" variant="success-soft" type="submit"></paw:button>
+                                <paw:button text="${rcAccept}" variant="primary" type="submit"></paw:button>
                             </form>
                         </div>
                     </div>

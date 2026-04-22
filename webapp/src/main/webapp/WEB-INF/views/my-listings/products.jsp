@@ -127,7 +127,10 @@
     confirmBtn.addEventListener('click', function () {
         if (!pendingFormId) return;
         var form = document.getElementById(pendingFormId);
-        if (form) form.submit();
+        if (form) {
+            confirmBtn.disabled = true;
+            form.submit();
+        }
     });
 }());
 </script>

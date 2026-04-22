@@ -13,6 +13,7 @@
     initCategorySizeSync();
     initNumberInputs();
     initDoubleSubmitGuard();
+    initRequiredFieldsGuard();
 
     function initImageUpload() {
         var input = document.getElementById('product-images');
@@ -314,6 +315,55 @@
                 if (document.activeElement === input) { e.preventDefault(); input.blur(); }
             }, { passive: false });
         });
+    }
+
+    function initRequiredFieldsGuard() {
+        var form = document.querySelector('.publish-form');
+        if (!form) return;
+        var submitBtn = form.querySelector('[type="submit"]');
+        if (!submitBtn) return;
+
+        function isSizeRequired() {
+            var cat = document.getElementById('category');
+            return cat && cat.value && SIZELESS_GROUPS.indexOf(categoryGroupMap[cat.value]) === -1;
+        }
+
+        function allRequiredFilled() {
+            var title       = document.getElementById('title');
+            var description = document.getElementById('description');
+            var price       = document.getElementById('price');
+            var currency    = document.getElementById('currency');
+            var location    = document.getElementById('location');
+            var category    = document.getElementById('category');
+            var gender      = document.getElementById('gender');
+            var condition   = document.getElementById('condition');
+            var size        = document.getElementById('size');
+
+            if (!title       || !title.value.trim())                         return false;
+            if (!description || !description.value.trim())                   return false;
+            if (!price       || !price.value || parseFloat(price.value) <= 0) return false;
+            if (!currency    || !currency.value)                             return false;
+            if (!location    || !location.value)                             return false;
+            if (!category    || !category.value)                             return false;
+            if (!gender      || !gender.value)                               return false;
+            if (!condition   || !condition.value)                            return false;
+            if (isSizeRequired() && (!size || !size.value))                  return false;
+            return true;
+        }
+
+        function update() {
+            submitBtn.disabled = !allRequiredFilled();
+        }
+
+        ['title', 'description', 'price', 'currency', 'location', 'category', 'gender', 'condition', 'size']
+            .forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', update);
+                el.addEventListener('change', update);
+            });
+
+        update();
     }
 
     function initDoubleSubmitGuard() {

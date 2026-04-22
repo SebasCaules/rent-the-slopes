@@ -334,4 +334,33 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(Set.of(jacketS, jacketM), ids);
     }
 
+     @Test
+    public void testFindByCriteriaWhenMultipleCategoriesWithDistinctSizes() {
+        // 1. Arrange — 4 JACKETs and 4 PANTS across S/M/L/XL; pick {JACKET:{S,M}, PANTS:{L,XL}}
+        // central guard against the cross-contamination bug that motivated the refactor
+        final Long userId = insertUser();
+        final Long jacketS  = insertActiveProductWithPrice(userId, Category.JACKET, "S");
+        final Long jacketM  = insertActiveProductWithPrice(userId, Category.JACKET, "M");
+        insertActiveProductWithPrice(userId, Category.JACKET, "L");
+        insertActiveProductWithPrice(userId, Category.JACKET, "XL");
+        insertActiveProductWithPrice(userId, Category.PANTS, "S");
+        insertActiveProductWithPrice(userId, Category.PANTS, "M");
+        final Long pantsL  = insertActiveProductWithPrice(userId, Category.PANTS, "L");
+        final Long pantsXL = insertActiveProductWithPrice(userId, Category.PANTS, "XL");
+
+        final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
+        filters.put(Category.JACKET, Set.of(Size.S, Size.M));
+        filters.put(Category.PANTS,  Set.of(Size.L, Size.XL));
+        final CatalogCriteria criteria = criteriaWithCategoryFilters(filters);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — only the 4 matching combinations; no JACKET-L, no PANTS-S, etc.
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(4L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(jacketS, jacketM, pantsL, pantsXL), ids);
+    }
+
 }

@@ -81,8 +81,7 @@ public class PublishProductController {
                 form.getCurrency()
         );
 
-        // PRG pattern: se envia mensaje flash y se redirige al detalle para evitar reenvio del POST.
-        redirectAttrs.addFlashAttribute("successMessage", "Tu producto fue publicado correctamente.");
+        redirectAttrs.addFlashAttribute("publishSuccess", true);
         return new ModelAndView("redirect:/products/" + publication.getId());
     }
 

@@ -19,9 +19,24 @@
 
 <section class="section-secondary">
     <div class="container">
-        <c:if test="${not empty successMessage}">
+        <c:if test="${editSuccess}">
             <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-                <c:out value="${successMessage}" />
+                <spring:message code="myListings.flash.editSaved"/>
+            </div>
+        </c:if>
+        <c:if test="${statusActivated}">
+            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+                <spring:message code="myListings.flash.statusActivated"/>
+            </div>
+        </c:if>
+        <c:if test="${statusPaused}">
+            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+                <spring:message code="myListings.flash.statusPaused"/>
+            </div>
+        </c:if>
+        <c:if test="${statusDeleted}">
+            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
+                <spring:message code="myListings.flash.statusDeleted"/>
             </div>
         </c:if>
 

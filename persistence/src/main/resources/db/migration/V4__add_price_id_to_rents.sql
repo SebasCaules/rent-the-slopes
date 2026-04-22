@@ -6,8 +6,8 @@ SET price_id = (
     FROM prices p
     JOIN blocks b ON b.id = r.block_id
     WHERE p.product_id = r.product_id
-      AND b.start_date >= p.price_from
-      AND b.start_date <= p.price_to
+      AND b.block_from >= p.price_from
+      AND b.block_from <= p.price_to
     ORDER BY p.price_from DESC
     LIMIT 1
 )

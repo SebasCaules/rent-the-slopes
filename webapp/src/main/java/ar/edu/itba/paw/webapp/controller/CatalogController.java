@@ -12,6 +12,7 @@ import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.exceptions.InvalidFilterException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,11 +20,21 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 @Controller
 public class CatalogController {
+
+    private static final String SIZE_PREFIX = "size.";
+
+    private static final Map<Category, List<Size>> APPLICABLE_SIZES_BY_CATEGORY =
+            buildApplicableSizesByCategory();
 
     private final PublicationService publicationService;
 
@@ -38,44 +49,88 @@ public class CatalogController {
             @RequestParam(value = "category",  required = false) final List<String> categorySlugs,
             @RequestParam(value = "gender",    required = false) final List<String> genderSlugs,
             @RequestParam(value = "condition", required = false) final List<String> conditionSlugs,
-            @RequestParam(value = "size",      required = false) final List<String> sizeSlugs,
             @RequestParam(value = "search",    required = false) final String query,
             @RequestParam(value = "page",      defaultValue = "1")  final int pageNumber,
-            @RequestParam(value = "pageSize",  defaultValue = "12") final int pageSize) {
+            @RequestParam(value = "pageSize",  defaultValue = "12") final int pageSize,
+            @RequestParam                                            final MultiValueMap<String, String> allParams) {
 
         final List<Location>  locations  = parseSlugs(locationSlugs,  Location::fromSlug,  "location");
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::fromSlug,  "category");
         final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::fromSlug,    "gender");
         final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::fromSlug, "condition");
-        final List<Size>      sizes      = parseSlugs(sizeSlugs,      Size::fromSlug,      "size");
+
+        final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
         final CatalogCriteria criteria = new CatalogCriteria(
-                locations, categories, genders, conditions, sizes,
+                locations, categoryFilters, genders, conditions,
                 query, pageNumber, pageSize
         );
 
         final Page<Publication> resultPage = publicationService.searchCatalog(criteria);
 
         final ModelAndView mav = new ModelAndView("catalog/catalog");
-        mav.addObject("page",              resultPage);
-        mav.addObject("publications",      resultPage.getContent());
-        mav.addObject("criteria",          criteria);
-        mav.addObject("filterQueryString", buildFilterQueryString(locationSlugs, categorySlugs,
-                genderSlugs, conditionSlugs, sizeSlugs, query, pageSize));
+        mav.addObject("page",                       resultPage);
+        mav.addObject("publications",               resultPage.getContent());
+        mav.addObject("criteria",                   criteria);
+        mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
+        mav.addObject("filterQueryString",          buildFilterQueryString(locationSlugs, categorySlugs,
+                genderSlugs, conditionSlugs, categoryFilters, query, pageSize));
         return mav;
     }
 
-    // Funciones para mantener los filtros cuando nave
+    private static Map<Category, Set<Size>> parseCategoryFilters(final List<Category> selectedCategories,
+                                                                 final MultiValueMap<String, String> allParams) {
+        final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
+        for (final Category category : selectedCategories) {
+            filters.put(category, new LinkedHashSet<>());
+        }
+
+        for (final Map.Entry<String, List<String>> entry : allParams.entrySet()) {
+            final String key = entry.getKey();
+            if (key == null || !key.startsWith(SIZE_PREFIX)) continue;
+
+            final String catSlug = key.substring(SIZE_PREFIX.length());
+            final Category category;
+            try {
+                category = Category.fromSlug(catSlug);
+            } catch (final IllegalArgumentException e) {
+                continue;
+            }
+
+            if (!filters.containsKey(category)) continue;
+            if (!category.usesSize()) continue;
+
+            final Set<Size> sizes = filters.get(category);
+            for (final String sizeSlug : entry.getValue()) {
+                if (sizeSlug == null || sizeSlug.isEmpty()) continue;
+                final Size size;
+                try {
+                    size = Size.fromSlug(sizeSlug);
+                } catch (final IllegalArgumentException e) {
+                    continue;
+                }
+                if (!size.isValidForCategory(category)) continue;
+                sizes.add(size);
+            }
+        }
+        return filters;
+    }
+
     private String buildFilterQueryString(final List<String> locations, final List<String> categories,
                                           final List<String> genders,   final List<String> conditions,
-                                          final List<String> sizes,     final String query,
-                                          final int pageSize) {
+                                          final Map<Category, Set<Size>> categoryFilters,
+                                          final String query,           final int pageSize) {
         final StringBuilder sb = new StringBuilder();
         appendMulti(sb, "location",  locations);
         appendMulti(sb, "category",  categories);
         appendMulti(sb, "gender",    genders);
         appendMulti(sb, "condition", conditions);
-        appendMulti(sb, "size",      sizes);
+        for (final Map.Entry<Category, Set<Size>> entry : categoryFilters.entrySet()) {
+            final String paramName = SIZE_PREFIX + entry.getKey().getSlug();
+            for (final Size size : entry.getValue()) {
+                appendParam(sb, paramName, size.getSlug());
+            }
+        }
         if (query != null && !query.isBlank()) appendParam(sb, "search", query);
         appendParam(sb, "pageSize", String.valueOf(pageSize));
         return sb.toString();
@@ -89,6 +144,21 @@ public class CatalogController {
     private void appendParam(final StringBuilder sb, final String name, final String value) {
         if (sb.length() > 0) sb.append('&');
         sb.append(name).append('=').append(value);
+    }
+
+    private static Map<Category, List<Size>> buildApplicableSizesByCategory() {
+        final Map<Category, List<Size>> result = new EnumMap<>(Category.class);
+        for (final Category category : Category.values()) {
+            if (!category.usesSize()) continue;
+            final List<Size> sizes = new ArrayList<>();
+            for (final Size size : Size.values()) {
+                if (size.isValidForCategory(category)) {
+                    sizes.add(size);
+                }
+            }
+            result.put(category, Collections.unmodifiableList(sizes));
+        }
+        return Collections.unmodifiableMap(result);
     }
 
     private <E> List<E> parseSlugs(final List<String> slugs,

@@ -46,4 +46,8 @@ public enum Category implements HasDisplayName, HasSlug {
     public CategoryGroup getCategoryGroup() {
         return group;
     }
+
+    public boolean usesSize() {
+        return group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR;
+    }
 }

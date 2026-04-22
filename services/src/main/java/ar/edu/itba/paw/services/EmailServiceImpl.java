@@ -1,26 +1,32 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.exception.InvalidEmailException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
-import java.io.UnsupportedEncodingException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.Locale;
 
 @Service
 public class EmailServiceImpl implements EmailService {
 
-  private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter
-      .ofPattern("dd/MM/uuuu")
-      .withResolverStyle(ResolverStyle.STRICT);
+    private static final Logger LOGGER = LoggerFactory.getLogger(EmailServiceImpl.class);
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter
+            .ofPattern("dd/MM/uuuu")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     private static final String INCLUSIVE_SELLER = "el/la vendedor/a";
     private static final String INCLUSIVE_INTERESTED = "el/la interesado/a";
@@ -507,6 +513,119 @@ public class EmailServiceImpl implements EmailService {
               </td>
             </tr>
           </table>
+
+        </body>
+        </html>
+        """;
+
+    private static final String EMAIL_VERIFICATION_TEMPLATE = """
+        <!DOCTYPE html>
+        <html lang="{LANG}">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <title>{T_TITLE}</title>
+          <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        </head>
+        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Manrope','Avenir Next','Segoe UI',sans-serif;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td align="center" style="padding:40px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+                  <tr>
+                    <td style="background:linear-gradient(120deg,#164e63 0%,#0e7490 45%,#2563eb 100%);border-radius:16px 16px 0 0;padding:36px 40px;">
+                      <p style="margin:0;font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#a5f3fc;">Rent The Slopes</p>
+                      <h1 style="margin:10px 0 0;font-size:1.75rem;font-weight:800;color:#ffffff;line-height:1.2;letter-spacing:-0.01em;">{T_TITLE}</h1>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:36px 40px;">
+                      <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
+                        {T_INTRO}
+                      </p>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                        <tr>
+                          <td align="center">
+                            <a href="{VERIFY_URL}" target="_blank"
+                               style="display:inline-block;padding:14px 32px;background:linear-gradient(90deg,#0e7490,#2563eb);color:#ffffff;font-size:1rem;font-weight:700;text-decoration:none;border-radius:10px;letter-spacing:0.02em;">
+                              {T_CTA}
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                      <p style="margin:0 0 12px;font-size:0.875rem;color:#64748b;line-height:1.6;">
+                        {T_EXPIRES}
+                      </p>
+                      <p style="margin:0;font-size:0.875rem;color:#64748b;line-height:1.6;">
+                        {T_IGNORE}
+                      </p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#0f172a;border-radius:0 0 16px 16px;padding:24px 40px;text-align:center;">
+                      <p style="margin:0;font-size:0.75rem;color:#94a3b8;">{T_COPYRIGHT}</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </body>
+        </html>
+        """;
+
+    private static final String PASSWORD_RESET_TEMPLATE = """
+        <!DOCTYPE html>
+        <html lang="{LANG}">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <title>{T_TITLE}</title>
+          <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        </head>
+        <body style="margin:0;padding:0;background-color:#f8fafc;font-family:'Manrope','Avenir Next','Segoe UI',sans-serif;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td align="center" style="padding:40px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+                  <tr>
+                    <td style="background:linear-gradient(120deg,#164e63 0%,#0e7490 45%,#2563eb 100%);border-radius:16px 16px 0 0;padding:36px 40px;">
+                      <p style="margin:0;font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#a5f3fc;">Rent The Slopes</p>
+                      <h1 style="margin:10px 0 0;font-size:1.75rem;font-weight:800;color:#ffffff;line-height:1.2;letter-spacing:-0.01em;">{T_TITLE}</h1>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#ffffff;padding:36px 40px;">
+                      <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
+                        {T_GREETING}
+                      </p>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                        <tr>
+                          <td align="center">
+                            <a href="{RESET_URL}" target="_blank"
+                               style="display:inline-block;padding:14px 32px;background:linear-gradient(90deg,#0e7490,#2563eb);color:#ffffff;font-size:1rem;font-weight:700;text-decoration:none;border-radius:10px;letter-spacing:0.02em;">
+                              {T_CTA}
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                      <p style="margin:0 0 12px;font-size:0.875rem;color:#64748b;line-height:1.6;">
+                        {T_VALIDITY}
+                      </p>
+                      <p style="margin:0;font-size:0.875rem;color:#64748b;line-height:1.6;">
+                        {T_IGNORE}
+                      </p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="background:#0f172a;border-radius:0 0 16px 16px;padding:24px 40px;text-align:center;">
+                      <p style="margin:0;font-size:0.75rem;color:#94a3b8;">{T_COPYRIGHT}</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
         </body>
         </html>
         """;
@@ -596,29 +715,25 @@ public class EmailServiceImpl implements EmailService {
         """;
 
     private final JavaMailSender mailSender;
-
-    @Value("${app.base-url}")
-    private String baseUrl;
-
-    @Value("${app.mail.from}")
-    private String mailFrom;
+    private final MessageSource messageSource;
+    private final String baseUrl;
+    private final String mailFrom;
 
     @Autowired
-    public EmailServiceImpl(final JavaMailSender mailSender) {
+    public EmailServiceImpl(final JavaMailSender mailSender,
+                            final MessageSource messageSource,
+                            @Value("${app.base-url}") final String baseUrl,
+                            @Value("${app.mail.from}") final String mailFrom) {
         if (mailSender == null) {
-        throw new InvalidEmailException("mailSender is required");
+            throw new InvalidEmailException("mailSender is required");
         }
         this.mailSender = mailSender;
+        this.messageSource = messageSource;
+        this.baseUrl = baseUrl;
+        this.mailFrom = mailFrom;
     }
 
-    public void setBaseUrl(final String baseUrl) {
-      this.baseUrl = baseUrl;
-    }
-
-    public void setMailFrom(final String mailFrom) {
-      this.mailFrom = mailFrom;
-    }
-
+    @Async
     @Override
     public void sendRentRequest(final String renterName, final String renterSurname, final String renterEmail,
                                 final String sellerEmail, final String productTitle,
@@ -627,8 +742,8 @@ public class EmailServiceImpl implements EmailService {
 
         final String cleanRenterName = requireText(renterName, "renterName");
         final String cleanRenterSurname = requireText(renterSurname, "renterSurname");
-      final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
-      final String cleanSellerEmail = requireText(sellerEmail, "sellerEmail");
+        final String cleanRenterEmail = requireText(renterEmail, "renterEmail");
+        final String cleanSellerEmail = requireText(sellerEmail, "sellerEmail");
         final String cleanProductTitle = requireText(productTitle, "productTitle");
         final String cleanDateFrom = requireText(dateFrom, "dateFrom");
         final String cleanDateTo = requireText(dateTo, "dateTo");
@@ -656,6 +771,7 @@ public class EmailServiceImpl implements EmailService {
         send(cleanSellerEmail, "Nueva reserva - " + cleanDisplayName + " " + cleanRenterSurname, body);
     }
 
+    @Async
     @Override
     public void sendRentDecisionToRenter(final boolean accepted,
                                          final String renterEmail, final String renterName,
@@ -825,6 +941,52 @@ public class EmailServiceImpl implements EmailService {
         send(cleanProviderEmail, "Comprobante retirado - " + cleanProductTitle, body);
     }
 
+    @Async
+    @Override
+    public void sendEmailVerification(final String toEmail, final String name, final String verifyUrl, final Locale locale, final int ttlHours) {
+        final String cleanTo = requireText(toEmail, "toEmail");
+        final String cleanName = requireText(name, "name");
+        final String cleanUrl = requireText(verifyUrl, "verifyUrl");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+
+        final String body = EMAIL_VERIFICATION_TEMPLATE
+                .replace("{LANG}", resolvedLocale.getLanguage())
+                .replace("{T_TITLE}", escapeHtml(t("email.verify.title", resolvedLocale)))
+                .replace("{T_INTRO}", t("email.verify.body.intro", resolvedLocale, escapeHtml(cleanName)))
+                .replace("{T_CTA}", escapeHtml(t("email.verify.cta", resolvedLocale)))
+                .replace("{T_EXPIRES}", escapeHtml(t("email.verify.body.expires", resolvedLocale, ttlHours)))
+                .replace("{T_IGNORE}", escapeHtml(t("email.verify.body.ignore", resolvedLocale)))
+                .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
+                .replace("{VERIFY_URL}", cleanUrl);
+
+        send(cleanTo, t("email.verify.subject", resolvedLocale), body);
+    }
+
+    @Async
+    @Override
+    public void sendPasswordResetLink(final String toEmail, final String name, final String resetUrl, final Locale locale) {
+        final String cleanTo = requireText(toEmail, "toEmail");
+        final String cleanName = requireText(name, "name");
+        final String cleanUrl = requireText(resetUrl, "resetUrl");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+
+        final String body = PASSWORD_RESET_TEMPLATE
+                .replace("{LANG}", resolvedLocale.getLanguage())
+                .replace("{T_TITLE}", escapeHtml(t("email.reset.title", resolvedLocale)))
+                .replace("{T_GREETING}", t("email.reset.greeting", resolvedLocale, escapeHtml(cleanName)))
+                .replace("{T_CTA}", escapeHtml(t("email.reset.cta", resolvedLocale)))
+                .replace("{T_VALIDITY}", escapeHtml(t("email.reset.validity", resolvedLocale)))
+                .replace("{T_IGNORE}", escapeHtml(t("email.reset.ignore", resolvedLocale)))
+                .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
+                .replace("{RESET_URL}", cleanUrl);
+
+        send(cleanTo, t("email.reset.subject", resolvedLocale), body);
+    }
+
+    private String t(final String code, final Locale locale, final Object... args) {
+        return messageSource.getMessage(code, args, locale);
+    }
+
     private void send(final String to, final String subject, final String htmlBody) {
         final String cleanTo = requireText(to, "to");
         final String cleanSubject = requireText(subject, "subject");
@@ -837,7 +999,8 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(cleanSubject);
             helper.setText(cleanHtmlBody, true);
         } catch (MessagingException e) {
-            throw new RuntimeException("Error al construir el mail: " + cleanSubject, e);
+            LOGGER.warn("Failed to build mail message for subject={}", cleanSubject, e);
+            return;
         }
         mailSender.send(message);
     }
@@ -853,22 +1016,19 @@ public class EmailServiceImpl implements EmailService {
 
     private static String requireText(final String value, final String fieldName) {
         if (value == null || value.trim().isEmpty()) {
-        throw new InvalidEmailException(fieldName + " is required");
+            throw new InvalidEmailException(fieldName + " is required");
         }
         return value.trim();
     }
 
     private static void validateDateFormat(final String value, final String fieldName) {
-      try {
-        LocalDate.parse(value, DATE_FORMATTER);
-      } catch (final DateTimeParseException e) {
-        throw new InvalidEmailException(fieldName + " must have format dd/MM/yyyy");
-      }
+        try {
+            LocalDate.parse(value, DATE_FORMATTER);
+        } catch (final DateTimeParseException e) {
+            throw new InvalidEmailException(fieldName + " must have format dd/MM/yyyy");
+        }
     }
 
-    /**
-     * Escapa los 5 caracteres peligrosos para evitar HTML injection en el cuerpo del mail.
-     */
     private static String escapeHtml(final String input) {
         if (input == null) {
             return "";

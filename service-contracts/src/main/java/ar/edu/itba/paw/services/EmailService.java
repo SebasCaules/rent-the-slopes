@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.services;
 
+import java.util.Locale;
+
 public interface EmailService {
 
     void sendRentRequest(String renterName, String renterSurname, String renterEmail,
@@ -32,4 +34,7 @@ public interface EmailService {
                               String dateFrom, String dateTo, long totalDays,
                               String pricePerDay, String totalPrice, String manageUrl);
 
+    void sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);
+
+    void sendPasswordResetLink(String toEmail, String name, String resetUrl, Locale locale);
 }

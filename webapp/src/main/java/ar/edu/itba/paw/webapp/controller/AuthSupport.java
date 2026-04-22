@@ -1,0 +1,77 @@
+package ar.edu.itba.paw.webapp.controller;
+
+import ar.edu.itba.paw.webapp.auth.AuthUser;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.servlet.support.RequestContextUtils;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.net.URI;
+import java.util.Locale;
+
+public final class AuthSupport {
+
+    private AuthSupport() {}
+
+    public static void applyPreferredLocale(final UserDetails userDetails,
+                                            final LocaleResolver resolver,
+                                            final HttpServletRequest request,
+                                            final HttpServletResponse response) {
+        if (resolver == null || !(userDetails instanceof AuthUser)) {
+            return;
+        }
+        final String preferred = ((AuthUser) userDetails).getUser().getPreferredLanguage();
+        if (preferred == null || preferred.isEmpty()) {
+            return;
+        }
+        resolver.setLocale(request, response, Locale.forLanguageTag(preferred));
+    }
+
+    static void autoLogin(final UserDetailsService userDetailsService,
+                          final String email,
+                          final HttpServletRequest request,
+                          final HttpServletResponse response) {
+        final UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+        final Authentication auth = new UsernamePasswordAuthenticationToken(
+                userDetails, null, userDetails.getAuthorities());
+        final SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
+        request.getSession().setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+
+        applyPreferredLocale(userDetails, RequestContextUtils.getLocaleResolver(request), request, response);
+    }
+
+    static String sanitizeInternalUrl(final String url, final HttpServletRequest request) {
+        if (url == null || url.isEmpty()) return null;
+        final String contextPath = request.getContextPath();
+        String path;
+        if (url.startsWith("/")) {
+            path = url;
+        } else {
+            try {
+                final URI uri = URI.create(url);
+                final String host = uri.getHost();
+                if (host != null && !host.equalsIgnoreCase(request.getServerName())) return null;
+                path = uri.getRawPath() == null ? "" : uri.getRawPath();
+                if (uri.getRawQuery() != null) path += "?" + uri.getRawQuery();
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+        if (path.isEmpty()) return null;
+        final String withoutCtx = contextPath.isEmpty() || !path.startsWith(contextPath)
+                ? path : path.substring(contextPath.length());
+        if (withoutCtx.startsWith("/login") || withoutCtx.startsWith("/register")) return null;
+        if (withoutCtx.startsWith("/.well-known/")) return null;
+        return path.startsWith(contextPath) ? path : contextPath + path;
+    }
+}

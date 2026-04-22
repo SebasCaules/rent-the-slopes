@@ -10,7 +10,7 @@ public class AuthUser extends org.springframework.security.core.userdetails.User
     private final User user;
 
     public AuthUser(final User user, final Collection<? extends GrantedAuthority> authorities) {
-        super(user.getEmail(), user.getPassword(), true, true, true, true, authorities);
+        super(user.getEmail(), user.getPassword(), user.isVerified(), true, true, true, authorities);
         this.user = user;
     }
 

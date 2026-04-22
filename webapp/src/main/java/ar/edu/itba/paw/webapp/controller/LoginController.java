@@ -1,19 +1,14 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.EmailVerificationService;
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.webapp.form.ForgotPasswordForm;
 import ar.edu.itba.paw.webapp.form.LoginForm;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
-import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -24,24 +19,29 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
-import java.net.URI;
-import java.util.Optional;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 @Controller
 public class LoginController {
 
     private final UserService userService;
+    private final EmailVerificationService emailVerificationService;
     private final UserDetailsService userDetailsService;
 
     @Autowired
     public LoginController(final UserService userService,
+                           final EmailVerificationService emailVerificationService,
                            final UserDetailsService userDetailsService) {
         this.userService = userService;
+        this.emailVerificationService = emailVerificationService;
         this.userDetailsService = userDetailsService;
     }
 
     @RequestMapping(value = "/login", method = RequestMethod.GET)
     public ModelAndView login(@ModelAttribute("loginForm") final LoginForm form,
+                              @ModelAttribute("forgotPasswordForm") final ForgotPasswordForm forgotForm,
                               @ModelAttribute("loggedUser") final User loggedUser) {
         if (loggedUser != null) {
             return new ModelAndView("redirect:/");
@@ -56,136 +56,56 @@ public class LoginController {
         if (loggedUser != null) {
             return new ModelAndView("redirect:/");
         }
-        if (form.getReturnUrl() == null || form.getReturnUrl().isEmpty()) {
-            form.setReturnUrl(safeRefererPath(request.getHeader("Referer"), request));
-        }
-        return new ModelAndView("auth/register");
+        return showRegister(form, request);
     }
 
     @RequestMapping(value = "/register", method = RequestMethod.POST)
     public ModelAndView register(@Valid @ModelAttribute("registerForm") final RegisterForm form,
                                  final BindingResult errors,
                                  final HttpServletRequest request,
-                                 final HttpServletResponse response) {
+                                 final HttpServletResponse response,
+                                 final Locale locale) {
         if (errors.hasErrors()) {
-            return new ModelAndView("auth/register");
+            return showRegister(form, request);
         }
 
-        final Optional<User> existingUser = userService.findByEmail(form.getEmail());
+        final RegistrationResult result = userService.registerOrLinkGuest(
+                form.getName(), form.getSurname(), form.getEmail(),
+                form.getPassword(), form.getIdentityChoice());
 
-        if (existingUser.isEmpty()) {
-            userService.createUser(
-                    form.getName(),
-                    form.getSurname(),
-                    form.getEmail(),
-                    form.getPassword(),
-                    null
-            );
-            autoLogin(form.getEmail(), request);
-            return successView(form, request, response);
-        }
-
-        final User user = existingUser.get();
-        final String formName = form.getName().trim();
-        final String formSurname = form.getSurname().trim();
-        final boolean nameDiffers = !formName.equals(user.getName()) || !formSurname.equals(user.getSurname());
-
-        final String choice = form.getIdentityChoice();
-        if (nameDiffers && (choice == null || choice.isEmpty())) {
-            final ModelAndView mav = new ModelAndView("auth/register");
+        if (result.getStatus() == RegistrationResult.Status.IDENTITY_CONFLICT) {
+            final ModelAndView mav = showRegister(form, request);
             mav.addObject("showIdentityModal", true);
-            mav.addObject("existingName", user.getName());
-            mav.addObject("existingSurname", user.getSurname());
-            mav.addObject("newName", formName);
-            mav.addObject("newSurname", formSurname);
+            mav.addObject("existingName", result.getExistingName());
+            mav.addObject("existingSurname", result.getExistingSurname());
+            mav.addObject("newName", result.getNewName());
+            mav.addObject("newSurname", result.getNewSurname());
             return mav;
         }
 
-        final String finalName;
-        final String finalSurname;
-        if (!nameDiffers || "EXISTING".equals(choice)) {
-            finalName = user.getName();
-            finalSurname = user.getSurname();
-        } else {
-            finalName = formName;
-            finalSurname = formSurname;
+        final User user = result.getUser();
+
+        if (result.getStatus() == RegistrationResult.Status.CREATED) {
+            userService.updatePreferredLanguage(user.getId(), locale.toLanguageTag());
+            emailVerificationService.issueToken(user.getId());
+            return new ModelAndView("redirect:/verify-email/sent?email=" +
+                    URLEncoder.encode(user.getEmail(), StandardCharsets.UTF_8));
         }
 
-        userService.completeGuestRegistration(user.getId(), finalName, finalSurname, form.getPassword());
-        autoLogin(form.getEmail(), request);
-        return successView(form, request, response);
+        // Guest completion: verified=true, auto-login, go home
+        AuthSupport.autoLogin(userDetailsService, user.getEmail(), request, response);
+        return new ModelAndView("redirect:/");
     }
 
-    private ModelAndView successView(final RegisterForm form,
-                                     final HttpServletRequest request,
-                                     final HttpServletResponse response) {
-        final String target = determineRedirectTarget(form, request, response);
-        final ModelAndView mav = new ModelAndView("auth/register");
-        mav.addObject("registerSuccess", true);
-        mav.addObject("successRedirectUrl", target);
-        mav.addObject("registerForm", new RegisterForm());
-        return mav;
-    }
-
-    private String determineRedirectTarget(final RegisterForm form,
-                                           final HttpServletRequest request,
-                                           final HttpServletResponse response) {
-        final HttpSessionRequestCache cache = new HttpSessionRequestCache();
-        final SavedRequest saved = cache.getRequest(request, response);
-        if (saved != null) {
-            cache.removeRequest(request, response);
-            final String savedUrl = saved.getRedirectUrl();
-            final String safe = sanitizeInternalUrl(savedUrl, request);
-            if (safe != null) return safe;
+    private ModelAndView showRegister(final RegisterForm form, final HttpServletRequest request) {
+        if (form.getReturnUrl() == null || form.getReturnUrl().isEmpty()) {
+            form.setReturnUrl(safeRefererPath(request.getHeader("Referer"), request));
         }
-        final String fromForm = sanitizeInternalUrl(form.getReturnUrl(), request);
-        if (fromForm != null) return fromForm;
-        return request.getContextPath() + "/";
+        return new ModelAndView("auth/register");
     }
 
     private String safeRefererPath(final String referer, final HttpServletRequest request) {
-        final String safe = sanitizeInternalUrl(referer, request);
+        final String safe = AuthSupport.sanitizeInternalUrl(referer, request);
         return safe != null ? safe : request.getContextPath() + "/";
     }
-
-    private String sanitizeInternalUrl(final String url, final HttpServletRequest request) {
-        if (url == null || url.isEmpty()) return null;
-        final String contextPath = request.getContextPath();
-        String path;
-        if (url.startsWith("/")) {
-            path = url;
-        } else {
-            try {
-                final URI uri = URI.create(url);
-                final String host = uri.getHost();
-                if (host != null && !host.equalsIgnoreCase(request.getServerName())) return null;
-                path = uri.getRawPath() == null ? "" : uri.getRawPath();
-                if (uri.getRawQuery() != null) path += "?" + uri.getRawQuery();
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
-        }
-        if (path.isEmpty()) return null;
-        final String withoutCtx = contextPath.isEmpty() || !path.startsWith(contextPath)
-                ? path
-                : path.substring(contextPath.length());
-        if (withoutCtx.startsWith("/login") || withoutCtx.startsWith("/register")) return null;
-        if (withoutCtx.startsWith("/.well-known/")) return null;
-        return path.startsWith(contextPath) ? path : contextPath + path;
-    }
-
-    private void autoLogin(final String email, final HttpServletRequest request) {
-        final UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-        final Authentication auth = new UsernamePasswordAuthenticationToken(
-                userDetails, null, userDetails.getAuthorities()
-        );
-        final SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(auth);
-        SecurityContextHolder.setContext(context);
-        request.getSession().setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                context
-        );
-    }
-
 }

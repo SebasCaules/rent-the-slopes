@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.sql.Time;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Optional;
 
@@ -56,6 +58,23 @@ public class UserJdbcDaoTest {
         Assertions.assertEquals(password, result.getPassword());
         Assertions.assertNull(result.getProfilePictureId());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
+        final Boolean verified = jdbcTemplate.queryForObject(
+                "SELECT verified FROM users WHERE email = ?", Boolean.class, email);
+        Assertions.assertFalse(Boolean.TRUE.equals(verified));
+    }
+
+    @Test
+    public void testMarkVerified() {
+        // 1. Arrange
+        final User user = userDao.createUser("Vera", "Fied", "vera@example.com", "pw", null);
+
+        // 2. Exercise
+        userDao.markVerified(user.getId());
+
+        // 3. Assert
+        final Boolean verified = jdbcTemplate.queryForObject(
+                "SELECT verified FROM users WHERE id = ?", Boolean.class, user.getId());
+        Assertions.assertTrue(Boolean.TRUE.equals(verified));
     }
 
     @Test
@@ -76,7 +95,7 @@ public class UserJdbcDaoTest {
 
     @Test
     public void testFindByEmailWhenNotExists() {
-        // 1. Arrange — tabla vacía
+        // 1. Arrange — empty table
 
         // 2. Exercise
         final Optional<User> result = userDao.findByEmail("nonexistent@example.com");
@@ -105,7 +124,7 @@ public class UserJdbcDaoTest {
 
     @Test
     public void testFindByIdWhenNotExists() {
-        // 1. Arrange — tabla vacía
+        // 1. Arrange — empty table
 
         // 2. Exercise
         final Optional<User> result = userDao.findById(999L);
@@ -222,5 +241,179 @@ public class UserJdbcDaoTest {
         final Long pictureId = jdbcTemplate.queryForObject(
                 "SELECT profile_picture_id FROM users WHERE id = ?", Long.class, user.getId());
         Assertions.assertEquals(99L, pictureId);
+    }
+
+    @Test
+    public void testSetVerificationTokenPersistsColumns() {
+        // 1. Arrange
+        final User user = userDao.createUser("Token", "User", "token@test.com", "pw", null);
+        final String token = "test-verification-token";
+        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
+        final LocalDateTime issuedAt = LocalDateTime.now();
+
+        // 2. Exercise
+        userDao.setVerificationToken(user.getId(), token, expiresAt, issuedAt);
+
+        // 3. Assert
+        final String stored = jdbcTemplate.queryForObject(
+                "SELECT verification_token FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertEquals(token, stored);
+    }
+
+    @Test
+    public void testFindByVerificationTokenWhenPresent() {
+        // 1. Arrange
+        final User user = userDao.createUser("Find", "ByToken", "findtoken@test.com", "pw", null);
+        final String token = "find-by-token-test";
+        userDao.setVerificationToken(user.getId(), token, LocalDateTime.now().plusHours(1), LocalDateTime.now());
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByVerificationToken(token);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(user.getId(), result.get().getId());
+    }
+
+    @Test
+    public void testFindVerificationTokenIssuedAtReturnsStoredTimestamp() {
+        // 1. Arrange
+        final User user = userDao.createUser("Issued", "At", "issuedat@test.com", "pw", null);
+        final LocalDateTime issuedAt = LocalDateTime.of(2026, 4, 20, 10, 30);
+        userDao.setVerificationToken(user.getId(), "issued-at-token", issuedAt.plusHours(24), issuedAt);
+
+        // 2. Exercise
+        final Optional<LocalDateTime> result = userDao.findVerificationTokenIssuedAt(user.getId());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(issuedAt, result.get());
+    }
+
+    @Test
+    public void testFindVerificationTokenIssuedAtWhenNoTokenReturnsEmpty() {
+        // 1. Arrange
+        final User user = userDao.createUser("No", "Token", "notoken@test.com", "pw", null);
+
+        // 2. Exercise
+        final Optional<LocalDateTime> result = userDao.findVerificationTokenIssuedAt(user.getId());
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindByVerificationTokenWhenMissingReturnsEmpty() {
+        // 1. Arrange — no user with this token
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByVerificationToken("nonexistent-token");
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testMarkVerifiedClearsToken() {
+        // 1. Arrange
+        final User user = userDao.createUser("Mark", "Verified", "markverified@test.com", "pw", null);
+        userDao.setVerificationToken(user.getId(), "some-token", LocalDateTime.now().plusHours(1), LocalDateTime.now());
+
+        // 2. Exercise
+        userDao.markVerified(user.getId());
+
+        // 3. Assert
+        final Boolean verified = jdbcTemplate.queryForObject(
+                "SELECT verified FROM users WHERE id = ?", Boolean.class, user.getId());
+        Assertions.assertTrue(Boolean.TRUE.equals(verified));
+        final String token = jdbcTemplate.queryForObject(
+                "SELECT verification_token FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertNull(token);
+    }
+
+    @Test
+    public void testClearVerificationTokenSetsColumnsToNull() {
+        // 1. Arrange
+        final User user = userDao.createUser("Clear", "Token", "cleartoken@test.com", "pw", null);
+        userDao.setVerificationToken(user.getId(), "to-be-cleared", LocalDateTime.now().plusHours(1), LocalDateTime.now());
+
+        // 2. Exercise
+        userDao.clearVerificationToken(user.getId());
+
+        // 3. Assert
+        final String token = jdbcTemplate.queryForObject(
+                "SELECT verification_token FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertNull(token);
+    }
+
+    @Test
+    public void testSetResetTokenPersistsColumns() {
+        // 1. Arrange
+        final User user = userDao.createUser("Reset", "Token", "resettoken@test.com", "pw", null);
+        final String token = "reset-token-test";
+        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(1);
+
+        // 2. Exercise
+        userDao.setResetToken(user.getId(), token, expiresAt);
+
+        // 3. Assert
+        final String stored = jdbcTemplate.queryForObject(
+                "SELECT reset_token FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertEquals(token, stored);
+    }
+
+    @Test
+    public void testFindByResetTokenWhenPresent() {
+        // 1. Arrange
+        final User user = userDao.createUser("Find", "ByReset", "findreset@test.com", "pw", null);
+        final String token = "find-reset-token";
+        userDao.setResetToken(user.getId(), token, LocalDateTime.now().plusHours(1));
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByResetToken(token);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(user.getId(), result.get().getId());
+    }
+
+    @Test
+    public void testFindByResetTokenWhenMissingReturnsEmpty() {
+        // 1. Arrange — no user with this token
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByResetToken("nonexistent-reset-token");
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testClearResetToken() {
+        // 1. Arrange
+        final User user = userDao.createUser("Clear", "Reset", "clearreset@test.com", "pw", null);
+        userDao.setResetToken(user.getId(), "to-clear", LocalDateTime.now().plusHours(1));
+
+        // 2. Exercise
+        userDao.clearResetToken(user.getId());
+
+        // 3. Assert
+        final String token = jdbcTemplate.queryForObject(
+                "SELECT reset_token FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertNull(token);
+    }
+
+    @Test
+    public void testUpdatePreferredLanguagePersists() {
+        // 1. Arrange
+        final User user = userDao.createUser("Lang", "User", "lang@test.com", "pw", null);
+
+        // 2. Exercise
+        userDao.updatePreferredLanguage(user.getId(), "en");
+
+        // 3. Assert
+        final String lang = jdbcTemplate.queryForObject(
+                "SELECT preferred_language FROM users WHERE id = ?", String.class, user.getId());
+        Assertions.assertEquals("en", lang);
     }
 }

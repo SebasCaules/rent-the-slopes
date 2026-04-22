@@ -83,6 +83,34 @@ public class RentServiceImplTest {
     }
 
     @Test
+    public void testHasConflictingRentWhenConflictExists() {
+        // 1. Arrange
+        final LocalDate startDate = LocalDate.of(2026, 6, 1);
+        final LocalDate endDate = LocalDate.of(2026, 6, 7);
+        Mockito.when(rentDao.hasConflictingRent(1L, startDate, endDate)).thenReturn(true);
+
+        // 2. Exercise
+        final boolean result = rentService.hasConflictingRent(1L, startDate, endDate);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testHasConflictingRentWhenNoConflictExists() {
+        // 1. Arrange
+        final LocalDate startDate = LocalDate.of(2026, 6, 1);
+        final LocalDate endDate = LocalDate.of(2026, 6, 7);
+        Mockito.when(rentDao.hasConflictingRent(1L, startDate, endDate)).thenReturn(false);
+
+        // 2. Exercise
+        final boolean result = rentService.hasConflictingRent(1L, startDate, endDate);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
     public void testApproveRentHappyPath() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);

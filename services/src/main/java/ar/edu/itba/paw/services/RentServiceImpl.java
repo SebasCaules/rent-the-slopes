@@ -49,6 +49,12 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate) {
+        return rentDao.hasConflictingRent(productId, startDate, endDate);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Rent> findById(final Long id) {
         return rentDao.findById(id);
     }

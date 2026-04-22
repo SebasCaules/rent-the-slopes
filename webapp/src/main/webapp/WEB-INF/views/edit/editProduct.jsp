@@ -77,6 +77,7 @@
                 maxMb: 10,
                 maxFiles: 7,
                 showCoverBadge: false,
+                requirePhotos: false,
                 categoryGroupMap: {
                     <c:forEach items="${categoryGroupMap}" var="entry" varStatus="vs">"${entry.key}": "${entry.value}"<c:if test="${!vs.last}">, </c:if></c:forEach>
                 },

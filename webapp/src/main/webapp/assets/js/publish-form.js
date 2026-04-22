@@ -4,6 +4,7 @@
     var MAX_SIZE_MB = config.maxMb || 10;
     var MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
     var SHOW_COVER_BADGE = !!config.showCoverBadge;
+    var REQUIRE_PHOTOS = config.requirePhotos !== false;
     var categoryGroupMap = config.categoryGroupMap || {};
     var sizeGroupMap = config.sizeGroupMap || {};
     var SIZELESS_GROUPS = ['EQUIPMENT', 'ACCESSORIES'];
@@ -334,7 +335,7 @@
             var condition   = document.getElementById('condition');
             var size        = document.getElementById('size');
 
-            if (orderedFiles.length === 0)                                    return false;
+            if (REQUIRE_PHOTOS && orderedFiles.length === 0)                  return false;
             if (!title       || !title.value.trim())                          return false;
             if (!description || !description.value.trim())                    return false;
             if (!price       || !price.value || parseFloat(price.value) <= 0) return false;

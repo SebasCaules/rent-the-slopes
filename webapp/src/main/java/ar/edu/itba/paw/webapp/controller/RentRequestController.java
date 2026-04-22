@@ -275,8 +275,7 @@ public class RentRequestController {
 
     @PostMapping("/rents/{rentId}/cancel-payment")
     public ModelAndView cancelPayment(
-            @PathVariable final Long rentId,
-            @AuthenticationPrincipal final AuthUser authUser) {
+            @PathVariable final Long rentId) {
 
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new ResourceNotFoundException("rent not found"));
@@ -309,7 +308,7 @@ public class RentRequestController {
         final boolean isProvider = rent.getProduct() != null
                 && rent.getProduct().getProviderId().equals(userId);
 
-        final ModelAndView mav = new ModelAndView("rent/manage");
+        final ModelAndView mav = new ModelAndView("rents/{rentId}");
         mav.addObject("rentId",          rent.getId());
         mav.addObject("rentStatus",      rent.getStatus());
         mav.addObject("isProvider",      isProvider);

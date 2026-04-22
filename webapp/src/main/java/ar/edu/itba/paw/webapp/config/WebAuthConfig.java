@@ -123,12 +123,13 @@ public class WebAuthConfig {
                         (AuthUser) authentication.getPrincipal(), localeResolver, request, response);
             }
             final SavedRequest saved = cache.getRequest(request, response);
-            String target = "/";
+            final String home = request.getContextPath() + "/";
+            String target = home;
             if (saved != null) {
                 target = saved.getRedirectUrl();
                 cache.removeRequest(request, response);
                 if (!isSafeInternalUrl(target, request)) {
-                    target = "/";
+                    target = home;
                 }
             }
             final String escaped = target

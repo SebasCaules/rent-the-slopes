@@ -3,11 +3,13 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 public interface RentDao {
     public Rent createRent(final Long productId, final Long blockId, final Long renterId, final Long priceId);
+    boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
     void updatePaymentImageId(final Long rentId, final Long imageId);

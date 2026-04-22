@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.LocalDate;
 
 @Repository
 public class RentJdbcDao implements RentDao {
@@ -70,6 +71,23 @@ public class RentJdbcDao implements RentDao {
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
         return new Rent(id.longValue(), productId, blockId, renterId, RentStatus.PENDING, priceId);
+    }
+
+    @Override
+    public boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate) {
+        final Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM rents r " +
+                "JOIN blocks b ON b.id = r.block_id " +
+                "WHERE r.product_id = ? " +
+                "AND r.status NOT IN ('CANCELLED', 'PAYMENT_CANCELLED') " +
+                "AND b.block_from <= ? " +
+                "AND b.block_to >= ?",
+                Integer.class,
+                productId,
+                java.sql.Date.valueOf(endDate),
+                java.sql.Date.valueOf(startDate)
+        );
+        return count != null && count > 0;
     }
 
     @Override

@@ -151,4 +151,42 @@ public class RentJdbcDaoTest {
                 "SELECT payment_image_id FROM rents WHERE id = ?", Long.class, rentId);
         Assertions.assertEquals(imageId, storedImageId);
     }
+
+        @Test
+        public void testHasConflictingRentWhenActiveRentOverlaps() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+            productId, blockId, userId, "PENDING");
+
+        // 2. Exercise
+        final boolean result = rentDao.hasConflictingRent(
+            productId,
+            java.time.LocalDate.of(2026, 6, 2),
+            java.time.LocalDate.of(2026, 6, 6));
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+        }
+
+        @Test
+        public void testHasConflictingRentWhenOnlyCancelledRentOverlaps() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+            productId, blockId, userId, "CANCELLED");
+
+        // 2. Exercise
+        final boolean result = rentDao.hasConflictingRent(
+            productId,
+            java.time.LocalDate.of(2026, 6, 2),
+            java.time.LocalDate.of(2026, 6, 6));
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+        }
 }

@@ -7,7 +7,8 @@
 <%@ attribute name="action" required="false" type="java.lang.String" %>
 <%@ attribute name="searchValue" required="false" type="java.lang.String" %>
 
-<c:set var="resolvedAction" value="${empty action ? '/catalog' : action}" />
+<c:url var="defaultCatalogUrl" value="/catalog" />
+<c:set var="resolvedAction" value="${empty action ? defaultCatalogUrl : action}" />
 <spring:message code="search.placeholder" var="searchPlaceholder" />
 <spring:message code="search.btn" var="searchBtnText" />
 

@@ -140,4 +140,57 @@ public class BlockJdbcDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEmpty());
     }
+
+    @Test
+    public void testGetBlocksByProductIdWhenBlockHasPaymentPendingRent() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "PAYMENT_PENDING");
+
+        // 2. Exercise
+        final List<Block> result = blockDao.getBlocksByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(blockId, result.get(0).getId());
+    }
+
+    @Test
+    public void testGetBlocksByProductIdWhenBlockHasPaymentAcceptedRent() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "PAYMENT_ACCEPTED");
+
+        // 2. Exercise
+        final List<Block> result = blockDao.getBlocksByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(blockId, result.get(0).getId());
+    }
+
+    @Test
+    public void testGetBlocksByProductIdWhenBlockHasCancelledRent() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "CANCELLED");
+
+        // 2. Exercise
+        final List<Block> result = blockDao.getBlocksByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEmpty());
+    }
 }

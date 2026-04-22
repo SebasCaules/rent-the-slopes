@@ -61,7 +61,8 @@ public class BlockJdbcDao implements BlockDao {
         return jdbcTemplate.query(
                 "SELECT b.* FROM blocks b " +
                 "JOIN rents r ON r.block_id = b.id " +
-                "WHERE b.product_id = ? AND r.status IN ('PENDING', 'APPROVED')",
+                "WHERE b.product_id = ? " +
+                "AND r.status IN ('PENDING', 'APPROVED', 'PAYMENT_PENDING', 'PAYMENT_ACCEPTED')",
                 BLOCK_ROW_MAPPER, productId);
     }
 }

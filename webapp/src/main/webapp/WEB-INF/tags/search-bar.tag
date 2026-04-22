@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="scriptless" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="action" required="false" type="java.lang.String" %>
@@ -21,7 +22,7 @@
             class="search-bar__input border-0 bg-transparent search-bar__input"
             type="search"
             name="search"
-            value="${searchValue}"
+            value="${fn:escapeXml(searchValue)}"
             placeholder="${searchPlaceholder}"
             aria-label="${searchPlaceholder}"
     />

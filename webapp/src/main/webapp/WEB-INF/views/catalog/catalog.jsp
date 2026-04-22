@@ -91,7 +91,7 @@
                     <spring:message code="filter.label.gender"   var="filterLabelGender"/>
                     <spring:message code="filter.label.condition" var="filterLabelCondition"/>
                     <spring:message code="filter.sizes.nested.title" var="filterSizesNestedTitle"/>
-                    <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="true">
+                    <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="${not empty criteria.locations}">
                         <c:forEach var="locationOpt" items="${locations}">
                             <paw:filter-checkbox
                                     text="${locationOpt.displayName}"
@@ -101,7 +101,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <paw:filter-section title="${filterLabelCategory}" sectionId="category" expanded="true">
+                    <paw:filter-section title="${filterLabelCategory}" sectionId="category" expanded="${not empty criteria.categories}">
                         <c:forEach var="categoryOpt" items="${categories}">
                             <spring:message code="enum.category.${categoryOpt.slug}" var="catText" text="${categoryOpt.displayName}"/>
                             <paw:filter-checkbox
@@ -128,7 +128,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <paw:filter-section title="${filterLabelGender}" sectionId="gender" expanded="false">
+                    <paw:filter-section title="${filterLabelGender}" sectionId="gender" expanded="${not empty criteria.genders}">
                         <c:forEach var="genderOpt" items="${genders}">
                             <spring:message code="enum.gender.${genderOpt.slug}" var="genText" text="${genderOpt.displayName}"/>
                             <paw:filter-checkbox
@@ -139,7 +139,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <paw:filter-section title="${filterLabelCondition}" sectionId="condition" expanded="false">
+                    <paw:filter-section title="${filterLabelCondition}" sectionId="condition" expanded="${not empty criteria.conditions}">
                         <c:forEach var="conditionOpt" items="${conditions}">
                             <spring:message code="enum.condition.${conditionOpt.slug}" var="condText" text="${conditionOpt.displayName}"/>
                             <paw:filter-checkbox

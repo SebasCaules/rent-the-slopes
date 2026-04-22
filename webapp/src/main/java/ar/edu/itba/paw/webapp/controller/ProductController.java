@@ -112,7 +112,7 @@ public class ProductController {
             final String pricePerDay = publication.getCurrentPrice().getAmount().toPlainString();
             final String totalPrice = publication.getCurrentPrice().getAmount()
                     .multiply(BigDecimal.valueOf(totalDays)).toPlainString();
-            final String manageUrl = baseUrl + "/rent/manage?rentId=" + rent.getId();
+            final String manageUrl = baseUrl + "/rents/" + rent.getId();
             final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
             userService.findById(publication.getProviderId()).ifPresent(seller ->
                     emailService.sendRentRequest(

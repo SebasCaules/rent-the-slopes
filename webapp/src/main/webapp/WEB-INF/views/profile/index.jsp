@@ -294,7 +294,9 @@
                             <div class="profile-inline-field">
                                 <form:input path="cbu" cssClass="form-control publish-field__control" readonly="${not cbuHasErrors}"
                                             data-original-value="${fn:escapeXml(loggedUser.cbu)}"
-                                            placeholder="${cbuPlaceholder}" />
+                                            placeholder="${cbuPlaceholder}"
+                                            inputmode="numeric" maxlength="22" pattern="\d{22}"
+                                            oninput="this.value=this.value.replace(/\D/g,'')" />
                                 <div class="profile-inline-form__actions">
                                     <button type="button" class="profile-icon-btn profile-icon-btn--edit" data-inline-action="edit" aria-label="${actionEdit}"><i class="bi bi-pencil"></i></button>
                                     <button type="button" class="profile-icon-btn profile-icon-btn--cancel" data-inline-action="cancel" aria-label="${actionCancel}"><i class="bi bi-x-lg"></i></button>

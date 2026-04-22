@@ -6048,9 +6048,9 @@ textarea.publish-field__control {
 /* The pill-shaped track — light mode: soft slate, clearly "daytime" */
 .theme-toggle__track {
   position: relative;
-  width: 3.25rem;
-  height: 1.75rem;
-  border-radius: 9999px;
+  width: 4.5rem;
+  height: 1.85rem;
+  border-radius: 999px;
   background: var(--color-surface-muted);
   border: 1.5px solid rgba(100, 116, 139, 0.4);
   transition:
@@ -6220,7 +6220,7 @@ textarea.publish-field__control {
 }
 
 :root[data-theme="dark"] .theme-toggle__thumb {
-  transform: translateX(1.5rem) translateY(-50%);
+  transform: translateX(2.75rem) translateY(-50%);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(139, 201, 232, 0.3);
 }
 
@@ -6269,10 +6269,10 @@ textarea.publish-field__control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.28rem;
+  gap: 0.3rem;
   padding: 0 0.45rem;
-  height: 1.75rem;
-  width: 3.25rem;
+  width: 4.5rem;
+  height: 1.85rem;
   border-radius: 999px;
   background: var(--color-surface-muted);
   border: 1.5px solid rgba(100, 116, 139, 0.4);
@@ -6284,7 +6284,7 @@ textarea.publish-field__control {
 }
 
 .lang-toggle__globe {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   color: var(--color-accent);
   flex-shrink: 0;
   display: inline-flex;
@@ -6292,7 +6292,7 @@ textarea.publish-field__control {
 }
 
 .lang-toggle__label {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--color-text);
@@ -6300,7 +6300,7 @@ textarea.publish-field__control {
 }
 
 .lang-toggle__chevron {
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   color: var(--color-text);
   opacity: 0.55;
   transition: transform 200ms ease;

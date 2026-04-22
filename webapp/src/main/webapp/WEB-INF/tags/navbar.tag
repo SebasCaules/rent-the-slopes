@@ -24,36 +24,7 @@
 </c:if>
 
 <c:url var="homeUrl" value="/" />
-<c:url var="mendozaUrl" value="/catalog?location=mendoza" />
-<c:url var="ushuaiaUrl" value="/catalog?location=ushuaia" />
-<c:url var="sanMartinUrl" value="/catalog?location=san-martin" />
-<c:url var="barilocheUrl" value="/catalog?location=bariloche" />
-
-<c:set var="mendozaClass" value="dropdown-item navbar-menu__item" />
-<c:set var="ushuaiaClass" value="dropdown-item navbar-menu__item" />
-<c:set var="sanMartinClass" value="dropdown-item navbar-menu__item" />
-<c:set var="barilocheClass" value="dropdown-item navbar-menu__item" />
-
-<c:if test="${param.location eq 'mendoza'}">
-    <c:set var="mendozaClass"
-           value="dropdown-item navbar-menu__item active" />
-</c:if>
-
-<c:if test="${param.location eq 'ushuaia'}">
-    <c:set var="ushuaiaClass"
-           value="dropdown-item navbar-menu__item active" />
-</c:if>
-
-<c:if test="${param.location eq 'san-martin'}">
-    <c:set var="sanMartinClass"
-           value="dropdown-item navbar-menu__item active" />
-</c:if>
-
-<c:if test="${param.location eq 'bariloche'}">
-    <c:set var="barilocheClass"
-           value="dropdown-item navbar-menu__item active" />
-</c:if>
-
+<c:url var="catalogUrl" value="/catalog" />
 <c:url var="logoUrl" value="/assets/images/logo.png" />
 <c:url var="publishUrl" value="/publish"/>
 
@@ -83,36 +54,8 @@
                 <li class="nav-item">
                     <a class="${homeClass}" href="${homeUrl}"><spring:message code="navbar.home"/></a>
                 </li>
-                <li class="nav-item dropdown">
-                    <a class="${catalogClass} dropdown-toggle"
-                       href="#"
-                       role="button"
-                       data-bs-toggle="dropdown"
-                       aria-expanded="false">
-                        <spring:message code="navbar.catalog"/>
-                    </a>
-                    <ul class="dropdown-menu navbar-menu">
-                        <li>
-                            <a class="${barilocheClass}" href="${barilocheUrl}">
-                                <span>Bariloche</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="${sanMartinClass}" href="${sanMartinUrl}">
-                                <span>San Mart&#237;n de los Andes</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="${mendozaClass}" href="${mendozaUrl}">
-                                <span>Mendoza</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="${ushuaiaClass}" href="${ushuaiaUrl}">
-                                <span>Ushuaia</span>
-                            </a>
-                        </li>
-                    </ul>
+                <li class="nav-item">
+                    <a class="${catalogClass}" href="${catalogUrl}"><spring:message code="navbar.catalog"/></a>
                 </li>
                 <li class="nav-item">
                     <a class="${publishClass}" href="${publishUrl}"><spring:message code="navbar.publish"/></a>

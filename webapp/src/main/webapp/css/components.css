@@ -1500,12 +1500,10 @@ textarea.form-control {
   font-weight: 600;
 }
 
-.navbar-profile-menu__item--danger {
-  color: #b3261e;
-}
-
+.navbar-profile-menu__item--danger,
+.navbar-profile-menu__item--danger span,
 .navbar-profile-menu__item--danger i {
-  color: #b3261e;
+  color: #b3261e !important;
 }
 
 .navbar-profile-menu__item--danger:hover,
@@ -1516,7 +1514,7 @@ textarea.form-control {
 
 .navbar-profile-menu__item--danger:hover i,
 .navbar-profile-menu__item--danger:focus i {
-  color: #b3261e;
+  color: #b3261e !important;
 }
 
 .navbar-profile-menu__logout-form {
@@ -4479,12 +4477,10 @@ textarea.form-control {
   font-weight: 600;
 }
 
-.navbar-profile-menu__item--danger {
-  color: var(--color-danger);
-}
-
+.navbar-profile-menu__item--danger,
+.navbar-profile-menu__item--danger span,
 .navbar-profile-menu__item--danger i {
-  color: var(--color-danger);
+  color: var(--color-danger) !important;
 }
 
 .navbar-profile-menu__item--danger:hover,
@@ -4495,7 +4491,7 @@ textarea.form-control {
 
 .navbar-profile-menu__item--danger:hover i,
 .navbar-profile-menu__item--danger:focus i {
-  color: var(--color-danger);
+  color: var(--color-danger) !important;
 }
 
 .navbar-profile-menu__logout-form {

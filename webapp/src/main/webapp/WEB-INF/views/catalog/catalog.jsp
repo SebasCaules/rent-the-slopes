@@ -33,49 +33,9 @@
     <spring:message code="catalog.empty.desc"    var="catalogEmptyDesc"/>
     <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
-    <div class="mb-4">
-        <paw:h1 cssClass="publish-hero__title mb-3">
-            Catálogo de productos
-        </paw:h1>
-
-        <div class="mt-4 mb-3">
-            <paw:search-bar action="${pageContext.request.contextPath}/catalog" searchValue="${criteria.query}">
-                <c:forEach var="location" items="${criteria.locations}">
-                    <input type="hidden" name="location" value="${location.slug}" />
-                </c:forEach>
-                <c:forEach var="category" items="${criteria.categories}">
-                    <input type="hidden" name="category" value="${category.slug}" />
-                </c:forEach>
-                <c:forEach var="gender" items="${criteria.genders}">
-                    <input type="hidden" name="gender" value="${gender.slug}" />
-                </c:forEach>
-                <c:forEach var="condition" items="${criteria.conditions}">
-                    <input type="hidden" name="condition" value="${condition.slug}" />
-                </c:forEach>
-                <c:forEach var="catEntry" items="${criteria.categoryFilters}">
-                    <c:forEach var="sizeOpt" items="${catEntry.value}">
-                        <input type="hidden" name="size.${catEntry.key.slug}" value="${sizeOpt.slug}" />
-                    </c:forEach>
-                </c:forEach>
-                <input type="hidden" name="pageSize" value="${page.pageSize}" />
-            </paw:search-bar>
-        </div>
-
-        <c:set var="rangeStart" value="${(page.pageNumber - 1) * page.pageSize + 1}" />
-        <c:set var="rangeEnd"   value="${page.pageNumber * page.pageSize}" />
-        <c:if test="${rangeEnd > page.totalCount}">
-            <c:set var="rangeEnd" value="${page.totalCount}" />
-        </c:if>
-
-        <c:choose>
-            <c:when test="${page.totalCount == 1}">
-                <paw:p text="${catalogCountSingle}" />
-            </c:when>
-            <c:otherwise>
-                <paw:p text="${catalogCountMany}" />
-            </c:otherwise>
-        </c:choose>
-    </div>
+    <paw:h1 cssClass="publish-hero__title mb-4">
+        Catálogo de productos
+    </paw:h1>
 
     <div class="row g-4 align-items-start">
         <div class="col-12 col-lg-3">
@@ -154,6 +114,38 @@
         </div>
 
         <div class="col-12 col-lg-9">
+
+            <div class="mb-3">
+                <paw:search-bar action="${pageContext.request.contextPath}/catalog" searchValue="${criteria.query}">
+                    <c:forEach var="location" items="${criteria.locations}">
+                        <input type="hidden" name="location" value="${location.slug}" />
+                    </c:forEach>
+                    <c:forEach var="category" items="${criteria.categories}">
+                        <input type="hidden" name="category" value="${category.slug}" />
+                    </c:forEach>
+                    <c:forEach var="gender" items="${criteria.genders}">
+                        <input type="hidden" name="gender" value="${gender.slug}" />
+                    </c:forEach>
+                    <c:forEach var="condition" items="${criteria.conditions}">
+                        <input type="hidden" name="condition" value="${condition.slug}" />
+                    </c:forEach>
+                    <c:forEach var="catEntry" items="${criteria.categoryFilters}">
+                        <c:forEach var="sizeOpt" items="${catEntry.value}">
+                            <input type="hidden" name="size.${catEntry.key.slug}" value="${sizeOpt.slug}" />
+                        </c:forEach>
+                    </c:forEach>
+                    <input type="hidden" name="pageSize" value="${page.pageSize}" />
+                </paw:search-bar>
+            </div>
+
+            <c:choose>
+                <c:when test="${page.totalCount == 1}">
+                    <paw:p text="${catalogCountSingle}" cssClass="mb-3" />
+                </c:when>
+                <c:otherwise>
+                    <paw:p text="${catalogCountMany}" cssClass="mb-3" />
+                </c:otherwise>
+            </c:choose>
 
     <c:choose>
         <c:when test="${empty publications}">

@@ -64,7 +64,7 @@ public class PublicationJdbcDaoTest {
         return jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
     }
 
-    private void insertPrice(final Long productId, final BigDecimal amount, final String currency) {
+    private void insertCurrentPrice(final Long productId, final BigDecimal amount, final String currency) {
         jdbcTemplate.update(
                 "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2020-01-01', '9999-12-31')",
                 productId, amount, currency);
@@ -99,7 +99,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
         final Optional<Publication> result = publicationDao.findByProductId(productId);
@@ -127,7 +127,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
         final List<Publication> result = publicationDao.findByProvider(userId);
@@ -143,7 +143,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
         final List<Publication> result = publicationDao.findByLocation(Location.BARILOCHE);
@@ -159,7 +159,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
         final List<Publication> result = publicationDao.findByLocation(Location.USHUAIA);
@@ -174,7 +174,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
         final Optional<Publication> result = publicationDao.updateProduct(
@@ -195,7 +195,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
         publicationDao.updatePrice(productId, BigDecimal.valueOf(99), Currency.USD);
@@ -213,7 +213,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
         jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", new byte[]{1, 2, 3});
         final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
 
@@ -233,7 +233,7 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
         publicationDao.updateStatus(productId, ProductStatus.PAUSED);
@@ -268,17 +268,38 @@ public class PublicationJdbcDaoTest {
         Assertions.assertFalse(result);
     }
 
+    // ============================ HELPER METHODS FOR TEST SETUP ============================
 
-    // Helper method to insert an active product with a price, for testing purposes. Returns the generated product ID.
-    private Long insertActiveProductWithPrice(final Long providerId,
-                                              final Category category,
-                                              final String sizeDisplayNameOrNull) {
+   
+    private Long insertActiveProduct(final Long providerId, final Location location,
+                                     final Condition condition, final Gender gender,
+                                     final Category category, final String sizeDisplayNameOrNull,
+                                     final String title) {
         jdbcTemplate.update(
                 "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, "[TITLE]", "[DESC]", "BARILOCHE", "NEW",
-                sizeDisplayNameOrNull, "[BRAND]", "MEN", category.name(), "ACTIVE");
+                providerId, title, "[DESC]", location.name(), condition.name(),
+                sizeDisplayNameOrNull, "[BRAND]", gender.name(), category.name(), "ACTIVE");
         final Long productId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
-        insertPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        return productId;
+    }
+
+
+    private Long insertActiveDefaultProductWithCategoryAndSize(final Long providerId,
+                                              final Category category,
+                                              final String sizeDisplayNameOrNull) {
+        return insertActiveProduct(providerId, Location.BARILOCHE, Condition.NEW,
+                Gender.MEN, category, sizeDisplayNameOrNull, "[TITLE]");
+    }
+
+    // Inserts a product (with a price) in a non-ACTIVE status. Used to verify the status guard.
+    private Long insertDefaultProductWithStatus(final Long providerId, final ProductStatus status) {
+        jdbcTemplate.update(
+                "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                providerId, "[TITLE]", "[DESC]", "BARILOCHE", "NEW", "M",
+                "[BRAND]", "MEN", "JACKET", status.name());
+        final Long productId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
+        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
         return productId;
     }
 
@@ -295,9 +316,9 @@ public class PublicationJdbcDaoTest {
     public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
         // 1. Arrange — JACKET products with various sizes; also a non-jacket product to filter out
         final Long userId = insertUser();
-        final Long jacketS    = insertActiveProductWithPrice(userId, Category.JACKET, "S");
-        final Long jacketM    = insertActiveProductWithPrice(userId, Category.JACKET, "M");
-        insertActiveProductWithPrice(userId, Category.PANTS, "L");
+        final Long jacketS    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
+        final Long jacketM    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
 
         final CatalogCriteria criteria = criteriaWithCategoryFilters(
                 Map.of(Category.JACKET, Collections.emptySet()));
@@ -316,10 +337,10 @@ public class PublicationJdbcDaoTest {
     @Test
     public void testFindByCriteriaWhenCategoryWithSpecificSizes() {
         // 1. Arrange — JACKET S, M, L; chosen sizes = {S, M}
-        final Long userId = insertUser();
-        final Long jacketS    = insertActiveProductWithPrice(userId, Category.JACKET, "S");
-        final Long jacketM    = insertActiveProductWithPrice(userId, Category.JACKET, "M");
-        insertActiveProductWithPrice(userId, Category.JACKET, "L");
+        final Long userId       = insertUser();
+        final Long jacketS    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
+        final Long jacketM    = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "L");
 
         final CatalogCriteria criteria = criteriaWithCategoryFilters(
                 Map.of(Category.JACKET, Set.of(Size.S, Size.M)));
@@ -339,14 +360,14 @@ public class PublicationJdbcDaoTest {
         // 1. Arrange — 4 JACKETs and 4 PANTS across S/M/L/XL; pick {JACKET:{S,M}, PANTS:{L,XL}}
         // central guard against the cross-contamination bug that motivated the refactor
         final Long userId = insertUser();
-        final Long jacketS  = insertActiveProductWithPrice(userId, Category.JACKET, "S");
-        final Long jacketM  = insertActiveProductWithPrice(userId, Category.JACKET, "M");
-        insertActiveProductWithPrice(userId, Category.JACKET, "L");
-        insertActiveProductWithPrice(userId, Category.JACKET, "XL");
-        insertActiveProductWithPrice(userId, Category.PANTS, "S");
-        insertActiveProductWithPrice(userId, Category.PANTS, "M");
-        final Long pantsL  = insertActiveProductWithPrice(userId, Category.PANTS, "L");
-        final Long pantsXL = insertActiveProductWithPrice(userId, Category.PANTS, "XL");
+        final Long jacketS  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
+        final Long jacketM  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "L");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "XL");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "S");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "M");
+        final Long pantsL  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
+        final Long pantsXL = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "XL");
 
         final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
         filters.put(Category.JACKET, Set.of(Size.S, Size.M));
@@ -367,11 +388,11 @@ public class PublicationJdbcDaoTest {
     public void testFindByCriteriaWhenMixedWithAndWithoutSizeCategories() {
         // 1. Arrange — JACKET S/M and two HELMETs (size NULL); pick {JACKET:{S}, HELMET:{}}
         final Long userId = insertUser();
-        final Long jacketS = insertActiveProductWithPrice(userId, Category.JACKET, "S");
-        insertActiveProductWithPrice(userId, Category.JACKET, "M");
-        final Long helmet1 = insertActiveProductWithPrice(userId, Category.HELMET, null);
-        final Long helmet2 = insertActiveProductWithPrice(userId, Category.HELMET, null);
-        insertActiveProductWithPrice(userId, Category.PANTS, "L");
+        final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
+        final Long helmet1 = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
+        final Long helmet2 = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
+        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
 
         final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
         filters.put(Category.JACKET, Set.of(Size.S));
@@ -387,5 +408,5 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(3L, result.getTotalCount());
         Assertions.assertEquals(Set.of(jacketS, helmet1, helmet2), ids);
     }
-
+    
 }

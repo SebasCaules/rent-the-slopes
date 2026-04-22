@@ -363,4 +363,29 @@ public class PublicationJdbcDaoTest {
         Assertions.assertEquals(Set.of(jacketS, jacketM, pantsL, pantsXL), ids);
     }
 
+    @Test
+    public void testFindByCriteriaWhenMixedWithAndWithoutSizeCategories() {
+        // 1. Arrange — JACKET S/M and two HELMETs (size NULL); pick {JACKET:{S}, HELMET:{}}
+        final Long userId = insertUser();
+        final Long jacketS = insertActiveProductWithPrice(userId, Category.JACKET, "S");
+        insertActiveProductWithPrice(userId, Category.JACKET, "M");
+        final Long helmet1 = insertActiveProductWithPrice(userId, Category.HELMET, null);
+        final Long helmet2 = insertActiveProductWithPrice(userId, Category.HELMET, null);
+        insertActiveProductWithPrice(userId, Category.PANTS, "L");
+
+        final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
+        filters.put(Category.JACKET, Set.of(Size.S));
+        filters.put(Category.HELMET, Collections.emptySet());
+        final CatalogCriteria criteria = criteriaWithCategoryFilters(filters);
+
+        // 2. Exercise
+        final Page<Publication> result = publicationDao.findByCriteria(criteria);
+
+        // 3. Assert — JACKET-S + both HELMETs; JACKET-M and PANTS-L excluded
+        final Set<Long> ids = result.getContent().stream()
+                .map(Publication::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(jacketS, helmet1, helmet2), ids);
+    }
+
 }

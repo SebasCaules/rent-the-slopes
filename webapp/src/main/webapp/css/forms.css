@@ -1,0 +1,158 @@
+/* ============================================================
+   FORMS — form controls, labels, textareas, dark mode overrides
+   ============================================================ */
+
+/* ---------------- FORM FIELDS ---------------- */
+
+.form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--slate-600);
+  margin-bottom: 0.4rem;
+}
+
+.form-control,
+.form-select {
+  min-height: 3.1rem;
+  border: 1.5px solid color-mix(in srgb, var(--btn-cyan-200) 72%, var(--prussian-blue));
+  border-radius: 1rem;
+  background-color: rgba(255, 255, 255, 0.98);
+  color: var(--prussian-blue);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control::placeholder {
+  color: color-mix(in srgb, var(--prussian-blue) 42%, white);
+}
+
+.form-select {
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236D84A1' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-size: 0.95rem 0.95rem;
+}
+
+textarea.form-control {
+  min-height: 7.5rem;
+  resize: vertical;
+}
+
+.form-control:hover,
+.form-select:hover {
+  border-color: var(--btn-cyan-300);
+  background-color: #ffffff;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--btn-cyan-500);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--btn-cyan-200) 40%, transparent);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+  background-color: color-mix(in srgb, var(--btn-cyan-50) 70%, #ffffff);
+}
+
+/* ============================================================
+   FORMS — DARK MODE / THEMING LAYER
+   ============================================================ */
+
+.form-label {
+  color: var(--color-text-muted);
+}
+
+.form-control,
+.form-select {
+  border: 1.5px solid color-mix(in srgb, var(--btn-cyan-200) 72%, var(--color-text));
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.form-control::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.form-control:hover,
+.form-select:hover {
+  background-color: var(--color-surface);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--color-surface);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  background-color: color-mix(in srgb, var(--btn-cyan-50) 70%, var(--color-surface));
+}
+
+/* ---------------- DARK MODE OVERRIDES — SELECT CHEVRON ---------------- */
+
+:root[data-theme="dark"] .form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%238fa1bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* ---------------- BOOTSTRAP FORM OVERRIDES ---------------- */
+/* Re-route Bootstrap's hardcoded color utilities through our tokens */
+
+.form-control,
+.form-select,
+textarea.form-control {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.form-control::placeholder,
+textarea.form-control::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}
+
+.form-control:focus,
+.form-select:focus,
+textarea.form-control:focus {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.form-control:disabled,
+.form-control[readonly],
+.form-select:disabled {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.form-label,
+.form-check-label,
+.col-form-label {
+  color: var(--color-text);
+}
+
+.form-text {
+  color: var(--color-text-muted);
+}
+
+.form-check-input {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.form-check-input:checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.input-group-text {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}

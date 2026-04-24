@@ -1,0 +1,175 @@
+/* ============================================================
+   BASE — html/body rules, page layout utilities, design tokens
+   ============================================================ */
+
+html, body {
+  height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-top: 65px;
+}
+
+
+/* ---------------- DESIGN TOKENS + DEMO PAGE LAYOUT ---------------- */
+
+:root {
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-900: #0f172a;
+  --cyan-50: #ecfeff;
+  --cyan-600: #0891b2;
+}
+
+.page-bg {
+  background-color: var(--slate-50);
+}
+
+.page-shell {
+  width: 100%;
+  padding: 1.5rem;
+}
+
+.demo-hero {
+  background: linear-gradient(120deg, #164e63 0%, #0e7490 45%, #2563eb 100%);
+  border: 1px solid var(--btn-cyan-200);
+}
+
+.demo-card {
+  border: 1px solid var(--slate-200);
+}
+
+.demo-divider {
+  border-bottom: 1px solid var(--slate-200);
+}
+
+.demo-truncate-sample {
+  background-color: var(--slate-50);
+  max-width: 350px;
+}
+
+.demo-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--slate-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 1rem;
+}
+
+.demo-label--tight {
+  margin-bottom: 0.75rem;
+}
+
+.demo-chip-dark {
+  background: #164e63;
+}
+
+/* ---------------- SECONDARY SECTION ------------------ */
+
+.section-secondary {
+  flex: 1;
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+  background-color: var(--slate-50);
+}
+
+/* Variante blanca */
+.section-secondary--white {
+  background-color: #ffffff;
+}
+
+/* Variante sin fondo */
+.section-secondary--transparent {
+  background-color: transparent;
+}
+
+/* Variante compacta: menor padding vertical para páginas con CTA
+   visible sin tener que scrollear (detalle de producto, gestionar reserva). */
+.section-secondary--compact {
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+/* ---------------- SURFACE CARD (base, duplicated in filters too) ---------------- */
+
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--rich-cerulean) 22%, white);
+  border-radius: 1.1rem;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--prussian-blue) 8%, transparent);
+}
+
+/* ============================================================
+   BASE — DARK MODE / THEMING LAYER
+   ============================================================ */
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.page-bg {
+  background-color: var(--color-bg);
+}
+
+.demo-hero {
+  background: linear-gradient(120deg, #164e63 0%, #0e7490 45%, #2563eb 100%);
+  border: 1px solid var(--color-border);
+}
+
+.demo-card {
+  border: 1px solid var(--color-border);
+}
+
+.demo-divider {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.demo-truncate-sample {
+  background-color: var(--color-bg);
+  max-width: 350px;
+}
+
+.demo-label {
+  color: var(--color-text-subtle);
+}
+
+.demo-chip-dark {
+  background: var(--color-text);
+}
+
+.section-secondary {
+  background-color: var(--color-bg);
+}
+
+.section-secondary--white {
+  background-color: var(--color-surface);
+}
+
+.surface-card {
+  background-color: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------------- PRODUCT DETAIL — RESERVE CARD ---------------- */
+
+.reserve-card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+/* ---------------- DARK MODE OVERRIDES — DEMO HERO ---------------- */
+
+:root[data-theme="dark"] .demo-hero {
+  background: linear-gradient(120deg, #1e2a3d 0%, #243447 45%, #1e3a5f 100%);
+}

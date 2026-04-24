@@ -1,8 +1,23 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 
-<c:url var="colorsCssUrl" value="/css/colors.css" />
-<c:url var="componentsCssUrl" value="/css/components.css" />
-<c:url var="faviconUrl" value="/assets/favicon.ico" />
+<c:url var="colorsCssUrl"      value="/css/colors.css" />
+<c:url var="baseCssUrl"        value="/css/base.css" />
+<c:url var="typographyCssUrl"  value="/css/typography.css" />
+<c:url var="buttonsCssUrl"     value="/css/buttons.css" />
+<c:url var="formsCssUrl"       value="/css/forms.css" />
+<c:url var="calendarCssUrl"    value="/css/calendar.css" />
+<c:url var="filtersCssUrl"     value="/css/filters.css" />
+<c:url var="navbarCssUrl"      value="/css/navbar.css" />
+<c:url var="cardsCssUrl"       value="/css/cards.css" />
+<c:url var="modalsCssUrl"      value="/css/modals.css" />
+<c:url var="badgesCssUrl"      value="/css/badges.css" />
+<c:url var="paginationCssUrl"  value="/css/pagination.css" />
+<c:url var="carouselCssUrl"    value="/css/carousel.css" />
+<c:url var="landingCssUrl"     value="/css/landing.css" />
+<c:url var="publishCssUrl"     value="/css/publish.css" />
+<c:url var="dashboardCssUrl"   value="/css/dashboard.css" />
+<c:url var="footerCssUrl"      value="/css/footer.css" />
+<c:url var="faviconUrl"        value="/assets/favicon.ico" />
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,7 +35,22 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" ...>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <link rel="stylesheet" href="${colorsCssUrl}" />
-<link rel="stylesheet" href="${componentsCssUrl}" />
+<link rel="stylesheet" href="${baseCssUrl}" />
+<link rel="stylesheet" href="${typographyCssUrl}" />
+<link rel="stylesheet" href="${buttonsCssUrl}" />
+<link rel="stylesheet" href="${formsCssUrl}" />
+<link rel="stylesheet" href="${calendarCssUrl}" />
+<link rel="stylesheet" href="${filtersCssUrl}" />
+<link rel="stylesheet" href="${navbarCssUrl}" />
+<link rel="stylesheet" href="${cardsCssUrl}" />
+<link rel="stylesheet" href="${modalsCssUrl}" />
+<link rel="stylesheet" href="${badgesCssUrl}" />
+<link rel="stylesheet" href="${paginationCssUrl}" />
+<link rel="stylesheet" href="${carouselCssUrl}" />
+<link rel="stylesheet" href="${landingCssUrl}" />
+<link rel="stylesheet" href="${publishCssUrl}" />
+<link rel="stylesheet" href="${dashboardCssUrl}" />
+<link rel="stylesheet" href="${footerCssUrl}" />
 <link rel="icon" href="${faviconUrl}">
 <script defer>
     (function () {

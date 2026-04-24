@@ -1,0 +1,455 @@
+/* ============================================================
+   DASHBOARD — rent management, rent progress bar, renter email chip,
+               date range connector, toast notifications,
+               bootstrap utility overrides, dropdown overrides
+   ============================================================ */
+
+/* ============================================================
+   RENT PROGRESS BAR
+   ============================================================ */
+
+.rent-progress {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  padding: 1rem 0 0.5rem;
+}
+
+.rent-progress__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.rent-progress__node {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.rent-progress__step--done .rent-progress__node {
+  background: var(--color-accent, #0891b2);
+  border-color: var(--color-accent, #0891b2);
+  color: #ffffff;
+}
+
+.rent-progress__step--active .rent-progress__node {
+  background: var(--color-accent-soft, #cffafe);
+  border-color: var(--color-accent, #0891b2);
+  color: var(--color-accent, #0891b2);
+  box-shadow: 0 0 0 4px var(--color-accent-soft, #cffafe);
+}
+
+.rent-progress__step--error .rent-progress__node {
+  background: #fee2e2;
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.rent-progress__step--future .rent-progress__node {
+  background: var(--color-surface-muted, #f1f5f9);
+  border-color: var(--color-border, #e2e8f0);
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+.rent-progress__label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: center;
+  margin-top: 0.4rem;
+  color: var(--color-text-muted, #64748b);
+  max-width: 4.5rem;
+  line-height: 1.2;
+}
+
+.rent-progress__step--active .rent-progress__label {
+  color: var(--color-accent, #0891b2);
+  font-weight: 700;
+}
+
+.rent-progress__step--error .rent-progress__label {
+  color: #dc2626;
+}
+
+.rent-progress__connector {
+  flex: 1;
+  height: 2px;
+  background: var(--color-border, #e2e8f0);
+  margin-top: 0.95rem;
+  transition: background 0.2s;
+}
+
+.rent-progress__connector--done {
+  background: var(--color-accent, #0891b2);
+}
+
+.rent-progress__node[data-bs-toggle="tooltip"] {
+  cursor: help;
+}
+
+/* ---- Progress bar entrance animation ---- */
+@keyframes rp-node-in {
+  from { opacity: 0; transform: scale(.45); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rp-line-in {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.rent-progress__step {
+  animation: rp-node-in .3s ease-out both;
+}
+
+.rent-progress__connector {
+  transform-origin: left center;
+  animation: rp-line-in .25s ease-out both;
+}
+
+/* Stagger: step connector step connector step connector step */
+.rent-progress__step:nth-child(1)     { animation-delay:    0ms; }
+.rent-progress__connector:nth-child(2){ animation-delay:  220ms; }
+.rent-progress__step:nth-child(3)     { animation-delay:  420ms; }
+.rent-progress__connector:nth-child(4){ animation-delay:  640ms; }
+.rent-progress__step:nth-child(5)     { animation-delay:  840ms; }
+.rent-progress__connector:nth-child(6){ animation-delay: 1060ms; }
+.rent-progress__step:nth-child(7)     { animation-delay: 1260ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rent-progress__step,
+  .rent-progress__connector { animation: none; }
+}
+
+:root[data-theme="dark"] .rent-progress__step--active .rent-progress__node {
+  background: #083344;
+  border-color: #0891b2;
+  color: #a5f3fc;
+  box-shadow: 0 0 0 4px #083344;
+}
+
+:root[data-theme="dark"] .rent-progress__step--error .rent-progress__node {
+  background: #450a0a;
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .rent-progress__step--future .rent-progress__node {
+  background: #1e293b;
+  border-color: #334155;
+  color: #64748b;
+}
+
+@media (max-width: 480px) {
+  .rent-progress__node {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.7rem;
+  }
+  .rent-progress__label {
+    font-size: 0.58rem;
+    max-width: 3.5rem;
+  }
+  .rent-progress__connector {
+    margin-top: 0.75rem;
+  }
+}
+
+/* ---------------- RENTER EMAIL CHIP (mailto pill with copy button) ---------------- */
+
+.renter-email-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  border: 1px solid var(--color-accent-border);
+  max-width: 100%;
+  width: fit-content;
+}
+
+.renter-email-chip__link {
+  color: var(--color-accent-hover);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.renter-email-chip__link--sm {
+  font-size: 0.85rem;
+}
+
+.renter-email-chip__link:hover {
+  text-decoration: underline;
+}
+
+.renter-email-chip__copy {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text-subtle);
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 0.9rem;
+  transition: color 0.15s ease;
+}
+
+.renter-email-chip__copy:hover {
+  color: var(--color-text);
+}
+
+/* ---------------- DATE RANGE CONNECTOR ---------------- */
+
+.date-range-connector__line {
+  flex: 1;
+  height: 1px;
+  background-color: var(--color-border);
+}
+
+.date-range-connector__badge {
+  font-size: 0.78rem;
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+/* ============================================================
+   TOAST NOTIFICATIONS (rts-flash system)
+   ============================================================ */
+
+#rts-toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 320px;
+  pointer-events: none;
+}
+
+.rts-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  box-shadow: 0 4px 20px rgba(0,0,0,.14), 0 1px 4px rgba(0,0,0,.08);
+  pointer-events: auto;
+  animation: rts-toast-in .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+.rts-toast--out {
+  animation: rts-toast-out .25s ease forwards;
+}
+
+.rts-toast--success {
+  background: var(--color-success-soft, #f0fdf4);
+  color: var(--color-success-text, #14532d);
+  border-color: color-mix(in srgb, var(--color-success, #116149) 25%, transparent);
+}
+
+.rts-toast--info {
+  background: var(--color-accent-soft, #cffafe);
+  color: var(--color-accent, #0891b2);
+  border-color: var(--color-accent-border, #a5f3fc);
+}
+
+.rts-toast--error {
+  background: var(--color-danger-soft, #fee2e2);
+  color: var(--color-danger-text, #991b1b);
+  border-color: color-mix(in srgb, var(--color-danger-text, #991b1b) 25%, transparent);
+}
+
+.rts-toast--warning {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.rts-toast__icon {
+  flex-shrink: 0;
+  font-size: 1rem;
+}
+
+.rts-toast__msg {
+  flex: 1;
+}
+
+.rts-toast__close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0 0 0 0.25rem;
+  cursor: pointer;
+  color: currentColor;
+  opacity: .55;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition: opacity .15s;
+}
+
+.rts-toast__close:hover { opacity: 1; }
+
+@keyframes rts-toast-in {
+  from { opacity: 0; transform: translateY(.75rem) scale(.95); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes rts-toast-out {
+  to { opacity: 0; transform: translateY(.5rem) scale(.95); }
+}
+
+@media (max-width: 480px) {
+  #rts-toast-container {
+    left: 1rem;
+    right: 1rem;
+    max-width: 100%;
+    bottom: 1rem;
+  }
+}
+
+/* ============================================================
+   BOOTSTRAP UTILITY OVERRIDES
+   Re-route Bootstrap's hardcoded color utilities through our tokens so
+   modals, forms, dropdowns and utility classes follow the active theme.
+   ============================================================ */
+
+.bg-white {
+  background-color: var(--color-surface) !important;
+}
+
+.bg-light {
+  background-color: var(--color-surface-muted) !important;
+}
+
+.bg-body {
+  background-color: var(--color-bg) !important;
+}
+
+.text-muted,
+.text-body-secondary {
+  color: var(--color-text-muted) !important;
+}
+
+.text-dark,
+.text-body {
+  color: var(--color-text) !important;
+}
+
+.text-black {
+  color: var(--color-text) !important;
+}
+
+.text-secondary {
+  color: var(--color-text-subtle) !important;
+}
+
+.border {
+  border-color: var(--color-border) !important;
+}
+
+/* Bootstrap dropdowns (generic — navbar already has its own treatment) */
+.dropdown-menu {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+.dropdown-item {
+  color: var(--color-text);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.dropdown-divider {
+  border-color: var(--color-border);
+}
+
+.dropdown-header {
+  color: var(--color-text-subtle);
+}
+
+/* Bootstrap cards & list groups */
+.card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.card-header,
+.card-footer {
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.list-group-item {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Bootstrap tables */
+.table {
+  --bs-table-bg: var(--color-surface);
+  --bs-table-color: var(--color-text);
+  --bs-table-border-color: var(--color-border);
+  --bs-table-striped-bg: var(--color-surface-muted);
+  --bs-table-striped-color: var(--color-text);
+  --bs-table-hover-bg: var(--color-accent-soft);
+  --bs-table-hover-color: var(--color-text);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Bootstrap popovers & tooltips */
+.popover {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+.popover-header {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.popover-body {
+  color: var(--color-text);
+}
+
+/* Borders using Bootstrap's border utility need the token too */
+.border-top,
+.border-bottom,
+.border-start,
+.border-end {
+  border-color: var(--color-border) !important;
+}

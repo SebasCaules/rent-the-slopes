@@ -1,0 +1,261 @@
+/* ============================================================
+   MODALS — modal overlay, modal box, bootstrap modal overrides,
+            feedback modal, publish success modal
+   ============================================================ */
+
+/* ---------------- MODAL (legacy) ---------------- */
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: 1050;  /* mayor que 1020 de Bootstrap */
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-overlay--visible {
+    display: flex;
+}
+
+.modal-box {
+    background: white;
+    border-radius: 1rem;
+    width: 100%;
+    max-width: 520px;
+    padding: 1.5rem;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+
+.modal-box__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.modal-box__title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--slate-900);
+}
+
+.modal-box__close {
+    background: none;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    color: var(--slate-500);
+}
+
+.modal-box__divider {
+    border-color: var(--slate-200);
+    margin-bottom: 1rem;
+}
+
+.modal-box__subtitle {
+    font-size: 0.875rem;
+    color: var(--slate-600);
+    margin-bottom: 1.25rem;
+}
+
+.modal-box__product-link {
+    color: var(--cyan-600);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.modal-box__name-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.modal-box__field {
+    margin-bottom: 1rem;
+}
+
+.modal-box__label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--slate-600);
+    margin-bottom: 0.4rem;
+}
+
+.modal-box__input {
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--slate-200);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--slate-900);
+    outline: none;
+    transition: border-color 150ms ease;
+}
+
+.modal-box__input:focus {
+    border-color: var(--cyan-600);
+}
+
+.modal-box__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--slate-200);
+}
+
+.modal-box__btn-cancel {
+    background: none;
+    border: 1px solid var(--slate-200);
+    border-radius: 999px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--slate-600);
+    cursor: pointer;
+}
+
+.modal-box__btn-confirm {
+    background: var(--cyan-600);
+    border: none;
+    border-radius: 999px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+}
+
+/* ============================================================
+   MODALS — DARK MODE / THEMING LAYER
+   ============================================================ */
+
+.modal-overlay {
+    background-color: var(--color-overlay);
+}
+
+.modal-box {
+    background: var(--color-surface);
+    box-shadow: var(--shadow-modal);
+}
+
+.modal-box__title {
+    color: var(--color-text);
+}
+
+.modal-box__close {
+    color: var(--color-text-subtle);
+}
+
+.modal-box__divider {
+    border-color: var(--color-border);
+}
+
+.modal-box__subtitle {
+    color: var(--color-text-muted);
+}
+
+.modal-box__product-link {
+    color: var(--color-accent-hover);
+}
+
+.modal-box__label {
+    color: var(--color-text-muted);
+}
+
+.modal-box__input {
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    background-color: var(--color-surface);
+}
+
+.modal-box__input:focus {
+    border-color: var(--color-accent-hover);
+}
+
+.modal-box__footer {
+    border-top: 1px solid var(--color-border);
+}
+
+.modal-box__btn-cancel {
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.modal-box__btn-confirm {
+    background: var(--color-accent-hover);
+    color: var(--color-text-on-accent);
+}
+
+/* Bootstrap modals */
+.modal-content {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--color-border);
+}
+
+.modal-title {
+  color: var(--color-text);
+}
+
+.modal-backdrop {
+  background-color: var(--color-overlay-strong);
+}
+
+/* Bootstrap close button — invert in dark so the × stays visible on dark surfaces */
+:root[data-theme="dark"] .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ---------------- FEEDBACK MODAL (shared success / error layout) ---------------- */
+
+.feedback-modal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.feedback-modal__icon--success {
+  background-color: var(--color-accent-soft);
+}
+
+.feedback-modal__icon--danger {
+  background-color: var(--color-danger-soft);
+}
+
+.feedback-modal__icon-glyph {
+  font-size: 2rem;
+  color: var(--color-accent-hover);
+}
+
+.feedback-modal__icon-glyph--danger {
+  color: var(--color-danger);
+}
+
+.feedback-modal__title {
+  font-size: 1.2rem;
+  color: var(--color-text);
+}
+
+.feedback-modal__body {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  margin: 0;
+  line-height: 1.6;
+}

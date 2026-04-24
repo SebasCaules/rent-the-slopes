@@ -18,6 +18,7 @@
         <spring:message code="edit.btn.discard"           var="editBtnDiscard"/>
         <spring:message code="edit.btn.save"              var="editBtnSave"/>
         <title><c:out value="${editTitle}"/> — Rent The Slopes</title>
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
     </head>
 
     <body class="page-bg publish-page">

@@ -16,6 +16,7 @@
         <spring:message code="form.section.images.desc" var="imgSectionDesc"/>
         <spring:message code="form.section.images.max"  var="imgHintText"/>
         <title><c:out value="${publishTitle}"/> — Rent The Slopes</title>
+        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
     </head>
 
     <body class="page-bg publish-page">

@@ -20,24 +20,16 @@
 <section class="section-secondary">
     <div class="container">
         <c:if test="${editSuccess}">
-            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-                <spring:message code="myListings.flash.editSaved"/>
-            </div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="myListings.flash.editSaved"/></span>
         </c:if>
         <c:if test="${statusActivated}">
-            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-                <spring:message code="myListings.flash.statusActivated"/>
-            </div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="myListings.flash.statusActivated"/></span>
         </c:if>
         <c:if test="${statusPaused}">
-            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-                <spring:message code="myListings.flash.statusPaused"/>
-            </div>
+            <span class="d-none rts-flash" data-type="info"><spring:message code="myListings.flash.statusPaused"/></span>
         </c:if>
         <c:if test="${statusDeleted}">
-            <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-                <spring:message code="myListings.flash.statusDeleted"/>
-            </div>
+            <span class="d-none rts-flash" data-type="warning"><spring:message code="myListings.flash.statusDeleted"/></span>
         </c:if>
 
         <spring:message code="myListings.title"        var="myListingsTitle"/>
@@ -50,6 +42,10 @@
         <spring:message code="myListings.delete.confirm" var="mlDeleteConfirm"/>
         <spring:message code="myListings.delete.cancel"  var="mlDeleteCancel"/>
         <spring:message code="myListings.delete.body"   var="mlDeleteBody"/>
+        <spring:message code="myListings.pause.title"   var="mlPauseTitle"/>
+        <spring:message code="myListings.pause.body"    var="mlPauseBody"/>
+        <spring:message code="myListings.pause.confirm" var="mlPauseConfirm"/>
+        <spring:message code="myListings.pause.cancel"  var="mlPauseCancel"/>
 
         <div class="mb-4">
             <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${myListingsTitle}"/></paw:h1>
@@ -102,6 +98,12 @@
                    confirmText="${mlDeleteConfirm}"
                    cancelText="${mlDeleteCancel}" />
 
+<span id="pause-confirm-body-text" class="visually-hidden"><c:out value="${mlPauseBody}"/></span>
+<paw:confirm-modal modalId="pause-product-confirm-modal"
+                   title="${mlPauseTitle}"
+                   confirmText="${mlPauseConfirm}"
+                   cancelText="${mlPauseCancel}" />
+
 <script>
 (function () {
     var modalEl    = document.getElementById('delete-product-confirm-modal');
@@ -124,6 +126,47 @@
         pendingFormId = 'delete-product-form-' + productId;
         bsModal.show();
     };
+    confirmBtn.addEventListener('click', function () {
+        if (!pendingFormId) return;
+        var form = document.getElementById(pendingFormId);
+        if (form) {
+            confirmBtn.disabled = true;
+            form.submit();
+        }
+    });
+}());
+</script>
+
+<script>
+(function () {
+    var modalEl    = document.getElementById('pause-product-confirm-modal');
+    if (!modalEl) return;
+    var bodyEl     = document.getElementById('pause-product-confirm-modal-body');
+    var confirmBtn = document.getElementById('pause-product-confirm-modal-confirm-btn');
+    var iconBg     = document.getElementById('pause-product-confirm-modal-icon-bg');
+    var iconEl     = document.getElementById('pause-product-confirm-modal-icon');
+    var bsModal    = new bootstrap.Modal(modalEl);
+
+    iconBg.style.background = '#fef3c7';
+    iconEl.className        = 'bi bi-pause-circle';
+    iconEl.style.color      = '#d97706';
+    iconEl.style.fontSize   = '2.5rem';
+    bodyEl.textContent      = document.getElementById('pause-confirm-body-text').textContent;
+
+    var pendingFormId = null;
+    window.confirmPauseProduct = function (productId) {
+        var toggle = document.getElementById('status-toggle-' + productId);
+        if (toggle) toggle.checked = true;
+        pendingFormId = 'toggle-status-form-' + productId;
+        bsModal.show();
+    };
+    modalEl.addEventListener('hidden.bs.modal', function () {
+        if (pendingFormId) {
+            var toggle = document.getElementById(pendingFormId.replace('toggle-status-form-', 'status-toggle-'));
+            if (toggle) toggle.checked = true;
+        }
+        pendingFormId = null;
+    });
     confirmBtn.addEventListener('click', function () {
         if (!pendingFormId) return;
         var form = document.getElementById(pendingFormId);

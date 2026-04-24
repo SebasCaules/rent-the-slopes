@@ -2,6 +2,7 @@
 <%@ attribute name="images" required="true" type="java.util.List" %>
 <%-- Importa JSTL para poder usar <c:forEach>. --%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 
 <%--
@@ -16,7 +17,8 @@
         <%-- Cada thumbnail es un div con clase "image-gallery__thumb". Al hacer click, llama a showImage() con el ID de la imagen. --%>
         <div class="image-gallery__thumb" onclick="showImage(${image.id})">
             <%-- src="/images/${image.id}" → construye la URL para que el browser pida la imagen al ImageController. alt="Foto ${image.position}" → texto alternativo para accesibilidad, muestra la posición de la imagen en la galería --%>
-            <img src="${ctx}/images/${image.id}" alt="Foto ${image.position}" />
+            <spring:message code="imageGallery.thumb.alt" arguments="${image.position}" var="thumbAlt"/>
+            <img src="${ctx}/images/${image.id}" alt="<c:out value='${thumbAlt}'/>" />
         </div>
     </c:forEach>
 </div>

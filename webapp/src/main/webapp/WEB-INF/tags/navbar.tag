@@ -36,7 +36,8 @@
                  alt="Logo">
             <div class="navbar-text">
                 <span class="navbar-title">RENT THE SLOPES</span>
-                <span class="navbar-subtitle">NO GEAR? NO PROBLEM</span>
+                <spring:message code="navbar.tagline" var="navTagline"/>
+                <span class="navbar-subtitle"><c:out value="${navTagline}"/></span>
             </div>
         </a>
 

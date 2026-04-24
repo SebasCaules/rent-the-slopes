@@ -9,7 +9,7 @@
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 
-<c:set var="resolvedCurrencySymbol" value="${empty currencySymbol ? '€' : currencySymbol}" />
+<c:set var="resolvedCurrencySymbol" value="${empty currencySymbol ? '$' : currencySymbol}" />
 <c:set var="resolvedPeriod" value="${empty period ? '/día' : period}" />
 
 <c:set var="priceClass" value="price" />

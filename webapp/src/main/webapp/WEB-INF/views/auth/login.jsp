@@ -68,15 +68,10 @@
                 </c:if>
 
                 <c:if test="${param.logout != null}">
-                    <div class="alert alert-info border-0" role="alert" style="border-radius: 1rem; background-color: var(--btn-cyan-50); color: var(--btn-cyan-900);">
-                        <c:out value="${loggedOutMsg}" />
-                    </div>
+                    <span class="d-none rts-flash" data-type="info"><c:out value="${loggedOutMsg}" /></span>
                 </c:if>
-
                 <c:if test="${param.registered != null}">
-                    <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-                        <c:out value="${registeredMsg}" />
-                    </div>
+                    <span class="d-none rts-flash" data-type="success"><c:out value="${registeredMsg}" /></span>
                 </c:if>
 
                 <form:form modelAttribute="loginForm" action="${loginUrl}" method="post">
@@ -150,6 +145,7 @@
                         <button type="submit"
                                 id="forgot-submit-btn"
                                 class="btn btn-custom btn-primary-custom btn-md-custom px-4"
+                                data-no-spinner
                                 data-default-text="${forgotSubmitLabel}"
                                 data-loading-text="${forgotSendingLabel}">
                             <c:out value="${forgotSubmitLabel}" />

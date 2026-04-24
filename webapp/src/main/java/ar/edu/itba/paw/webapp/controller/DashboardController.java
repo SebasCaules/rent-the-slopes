@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
@@ -84,6 +85,7 @@ public class DashboardController {
             final LocalDate endDate = rent.getBlock().getBlockTo();
 
             final BigDecimal totalPrice = calculateTotalPrice(rent);
+            final Currency currency = resolveCurrency(product);
 
             return new RentData(
                     rent.getId(),
@@ -95,7 +97,8 @@ public class DashboardController {
                     otherUser.getName() + " " + otherUser.getSurname(),
                     startDate,
                     endDate,
-                    totalPrice
+                    totalPrice,
+                    currency
             );
         }).collect(Collectors.toList());
     }
@@ -108,6 +111,11 @@ public class DashboardController {
     private List<RentData> filterExcluding(final List<RentData> list, final RentStatus... statuses) {
         final java.util.EnumSet<RentStatus> set = java.util.EnumSet.copyOf(java.util.Arrays.asList(statuses));
         return list.stream().filter(r -> !set.contains(r.getRentStatus())).collect(Collectors.toList());
+    }
+
+    private Currency resolveCurrency(final Publication product) {
+        final Price price = product.getCurrentPrice();
+        return price != null ? price.getCurrency() : Currency.ARS;
     }
 
     private BigDecimal calculateTotalPrice(final Rent rent) {

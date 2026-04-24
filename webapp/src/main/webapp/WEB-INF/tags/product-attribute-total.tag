@@ -2,12 +2,13 @@
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 
-<%@ attribute name="label"       required="true"  type="java.lang.String" %>
-<%@ attribute name="pricePerDay" required="true"  type="java.lang.String" %>
-<%@ attribute name="totalDays"   required="true"  type="java.lang.String" %>
-<%@ attribute name="totalPrice"  required="true"  type="java.lang.String" %>
-<%@ attribute name="iconClass"   required="false" type="java.lang.String" %>
-<%@ attribute name="cssClass"    required="false" type="java.lang.String" %>
+<%@ attribute name="label"          required="true"  type="java.lang.String" %>
+<%@ attribute name="pricePerDay"    required="true"  type="java.lang.String" %>
+<%@ attribute name="totalDays"      required="true"  type="java.lang.String" %>
+<%@ attribute name="totalPrice"     required="true"  type="java.lang.String" %>
+<%@ attribute name="iconClass"      required="false" type="java.lang.String" %>
+<%@ attribute name="cssClass"       required="false" type="java.lang.String" %>
+<%@ attribute name="currencySymbol" required="false" type="java.lang.String" %>
 <%@ attribute name="perDayLabel" required="false" type="java.lang.String" %>
 <%@ attribute name="totalDaysLabel" required="false" type="java.lang.String" %>
 <%@ attribute name="containerId" required="false" type="java.lang.String" %>
@@ -16,7 +17,8 @@
 <%@ attribute name="totalPriceId" required="false" type="java.lang.String" %>
 
 <c:set var="containerClass" value="product-attribute-total"/>
-<c:set var="resolvedIconClass" value="${empty iconClass ? 'bi-currency-dollar' : iconClass}"/>
+<c:set var="resolvedIconClass"      value="${empty iconClass      ? 'bi-currency-dollar' : iconClass}"/>
+<c:set var="resolvedCurrencySymbol" value="${empty currencySymbol ? '$'               : currencySymbol}"/>
 <c:set var="resolvedPerDayLabel" value="${empty perDayLabel ? 'Precio por día' : perDayLabel}"/>
 <c:set var="resolvedTotalDaysLabel" value="${empty totalDaysLabel ? 'Total días' : totalDaysLabel}"/>
 <c:set var="resolvedContainerId" value="${empty containerId ? 'price-summary' : containerId}"/>
@@ -31,7 +33,7 @@
     <div class="product-attribute-total__row">
         <span class="product-attribute-total__meta-label"><c:out value="${resolvedPerDayLabel}"/></span>
         <span id="${resolvedPricePerDayId}" class="product-attribute-total__meta-value">
-            $ <c:out value="${pricePerDay}"/>
+            <c:out value="${resolvedCurrencySymbol}"/> <c:out value="${pricePerDay}"/>
         </span>
     </div>
     <div class="product-attribute-total__row">
@@ -47,7 +49,7 @@
             <c:out value="${label}"/>
         </span>
         <span id="${resolvedTotalPriceId}" class="product-attribute-total__value">
-            $ <c:out value="${totalPrice}"/>
+            <c:out value="${resolvedCurrencySymbol}"/> <c:out value="${totalPrice}"/>
         </span>
     </div>
 </div>

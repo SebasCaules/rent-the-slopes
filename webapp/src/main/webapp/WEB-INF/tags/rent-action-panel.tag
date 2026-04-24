@@ -61,7 +61,7 @@
 
             <%-- APPROVED: waiting for renter to pay + cancel option --%>
             <c:when test="${rentStatus == 'APPROVED'}">
-                <div class="d-flex justify-content-center mb-2">
+                <div class="mb-2">
                     <div class="status-card status-card--approved">
                         <div class="status-card__icon">
                             <i class="bi bi-hourglass-split"></i>
@@ -92,19 +92,17 @@
 
             <%-- REJECTED: terminal --%>
             <c:when test="${rentStatus == 'REJECTED'}">
-                <div class="d-flex justify-content-center">
-                    <div class="status-card status-card--rejected">
-                        <div class="status-card__icon">
-                            <i class="bi bi-x-circle-fill"></i>
-                        </div>
-                        <div>
-                            <p class="status-card__title">
-                                <spring:message code="manage.status.rejected.title"/>
-                            </p>
-                            <p class="status-card__body mb-0">
-                                <spring:message code="manage.status.rejected.body"/>
-                            </p>
-                        </div>
+                <div class="status-card status-card--rejected">
+                    <div class="status-card__icon">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </div>
+                    <div>
+                        <p class="status-card__title">
+                            <spring:message code="manage.status.rejected.title"/>
+                        </p>
+                        <p class="status-card__body mb-0">
+                            <spring:message code="manage.status.rejected.body"/>
+                        </p>
                     </div>
                 </div>
             </c:when>
@@ -152,8 +150,7 @@
 
             <%-- All other terminal states --%>
             <c:otherwise>
-                <div class="d-flex justify-content-center">
-                    <c:choose>
+                <c:choose>
                         <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
                             <div class="status-card status-card--approved">
                                 <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
@@ -181,8 +178,7 @@
                                 </div>
                             </div>
                         </c:otherwise>
-                    </c:choose>
-                </div>
+                </c:choose>
             </c:otherwise>
 
         </c:choose>
@@ -194,19 +190,17 @@
 
             <%-- PENDING: under review --%>
             <c:when test="${rentStatus == 'PENDING'}">
-                <div class="d-flex justify-content-center">
-                    <div class="status-card status-card--approved">
-                        <div class="status-card__icon">
-                            <i class="bi bi-hourglass-split"></i>
-                        </div>
-                        <div>
-                            <p class="status-card__title">
-                                <spring:message code="manage.renter.status.pending.title"/>
-                            </p>
-                            <p class="status-card__body mb-0">
-                                <spring:message code="manage.renter.status.pending.body"/>
-                            </p>
-                        </div>
+                <div class="status-card status-card--approved">
+                    <div class="status-card__icon">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                    <div>
+                        <p class="status-card__title">
+                            <spring:message code="manage.renter.status.pending.title"/>
+                        </p>
+                        <p class="status-card__body mb-0">
+                            <spring:message code="manage.renter.status.pending.body"/>
+                        </p>
                     </div>
                 </div>
             </c:when>
@@ -289,45 +283,41 @@
 
             <%-- REJECTED: request rejected --%>
             <c:when test="${rentStatus == 'REJECTED'}">
-                <div class="d-flex justify-content-center">
-                    <div class="status-card status-card--rejected">
-                        <div class="status-card__icon">
-                            <i class="bi bi-x-circle-fill"></i>
-                        </div>
-                        <div>
-                            <p class="status-card__title">
-                                <spring:message code="manage.status.rejected.renter.title"/>
-                            </p>
-                            <p class="status-card__body mb-0">
-                                <spring:message code="manage.status.rejected.renter.body"/>
-                            </p>
-                        </div>
+                <div class="status-card status-card--rejected">
+                    <div class="status-card__icon">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </div>
+                    <div>
+                        <p class="status-card__title">
+                            <spring:message code="manage.status.rejected.renter.title"/>
+                        </p>
+                        <p class="status-card__body mb-0">
+                            <spring:message code="manage.status.rejected.renter.body"/>
+                        </p>
                     </div>
                 </div>
             </c:when>
 
             <%-- PAYMENT_PENDING: waiting for provider confirmation (no cancel: renter already sent proof) --%>
             <c:when test="${rentStatus == 'PAYMENT_PENDING'}">
-                <div class="d-flex justify-content-center mb-2">
-                    <div class="status-card status-card--approved">
-                        <div class="status-card__icon">
-                            <i class="bi bi-hourglass-split"></i>
-                        </div>
-                        <div>
-                            <p class="status-card__title">
-                                <spring:message code="manage.renter.status.payment_pending.title"/>
-                            </p>
-                            <p class="status-card__body mb-0">
-                                <spring:message code="manage.renter.status.payment_pending.body"/>
-                            </p>
-                        </div>
+                <div class="status-card status-card--approved mb-2">
+                    <div class="status-card__icon">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                    <div>
+                        <p class="status-card__title">
+                            <spring:message code="manage.renter.status.payment_pending.title"/>
+                        </p>
+                        <p class="status-card__body mb-0">
+                            <spring:message code="manage.renter.status.payment_pending.body"/>
+                        </p>
                     </div>
                 </div>
             </c:when>
 
             <%-- Terminal states --%>
             <c:otherwise>
-                <div class="d-flex justify-content-center w-100">
+                <div class="w-100">
                     <c:choose>
                         <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
                             <div class="d-flex flex-column align-items-center gap-3 w-100">

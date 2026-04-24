@@ -79,6 +79,7 @@
                     <button type="submit"
                             id="rent-confirm-btn"
                             class="btn btn-custom btn-primary-custom btn-md-custom"
+                            data-no-spinner
                             data-sending-text="${modalSending}">
                         <c:out value="${modalBtnConfirm}"/>
                     </button>

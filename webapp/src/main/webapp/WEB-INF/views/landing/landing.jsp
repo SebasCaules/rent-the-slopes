@@ -29,12 +29,17 @@
 
         <spring:message code="landing.hero.title"         var="heroTitle"/>
         <spring:message code="landing.hero.subtitle"      var="heroSubtitle"/>
+        <spring:message code="landing.hero.imageAlt"      var="heroImageAlt"/>
         <spring:message code="landing.locations.title"    var="locTitle"/>
         <spring:message code="landing.locations.subtitle" var="locSubtitle"/>
+        <spring:message code="enum.location.bariloche"    var="locNameBariloche"/>
+        <spring:message code="enum.location.san-martin"   var="locNameSanMartin"/>
+        <spring:message code="enum.location.mendoza"      var="locNameMendoza"/>
+        <spring:message code="enum.location.ushuaia"      var="locNameUshuaia"/>
 
         <paw:navbar></paw:navbar>
         <section class="hero position-relative">
-            <img src="${heroImgUrl}" alt="Ski background" class="hero_image">
+            <img src="${heroImgUrl}" alt="<c:out value='${heroImageAlt}'/>" class="hero_image">
             <div class="hero_overlay"></div>
             <div class="hero_content text-center  text-white">
                 <paw:h1 text="${heroTitle}" color="#ffffff" cssClass="publish-hero__title mb-2" />
@@ -51,22 +56,22 @@
                 <div class="location-card-grid">
 
                     <paw:location-card
-                            name="Bariloche"
+                            name="${locNameBariloche}"
                             imageUrl="${barilocheImg}"
                             href="${barilocheUrl}" />
 
                     <paw:location-card
-                            name="San Martín de los Andes"
+                            name="${locNameSanMartin}"
                             imageUrl="${sanMartinImg}"
                             href="${sanMartinUrl}" />
 
                     <paw:location-card
-                            name="Mendoza"
+                            name="${locNameMendoza}"
                             imageUrl="${lasLenasImg}"
                             href="${lasLenasUrl}" />
 
                     <paw:location-card
-                            name="Ushuaia"
+                            name="${locNameUshuaia}"
                             imageUrl="${ushuaiaImg}"
                             href="${ushuaiaUrl}" />
 

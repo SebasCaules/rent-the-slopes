@@ -13,7 +13,8 @@
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <title>Catálogo — Rent The Slopes</title>
+    <spring:message code="catalog.heading" var="catalogHeading"/>
+    <title><c:out value="${catalogHeading}"/> — Rent The Slopes</title>
 </head>
 
 <body class="page-bg">
@@ -34,14 +35,12 @@
     <spring:message code="catalog.empty.desc"    var="catalogEmptyDesc"/>
     <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
-    <paw:h1 cssClass="publish-hero__title mb-4">
-        Catálogo de productos
-    </paw:h1>
+    <paw:h1 cssClass="publish-hero__title mb-4" text="${catalogHeading}"></paw:h1>
 
     <div class="row g-4 align-items-start">
         <div class="col-12 col-lg-3">
             <form method="get" action="${pageContext.request.contextPath}/catalog" id="catalog-filter-form">
-                <paw:filter-panel sticky="true" title="Filtros">
+                <paw:filter-panel sticky="true">
                     <c:if test="${not empty criteria.query}">
                         <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />
                     </c:if>
@@ -52,6 +51,23 @@
                     <spring:message code="filter.label.gender"   var="filterLabelGender"/>
                     <spring:message code="filter.label.condition" var="filterLabelCondition"/>
                     <spring:message code="filter.sizes.nested.title" var="filterSizesNestedTitle"/>
+                    <spring:message code="filter.clear" var="filterClearLabel"/>
+
+                    <%-- Clear-filters chip: shown only when at least one filter is active --%>
+                    <c:set var="hasFilters" value="${not empty criteria.locations or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions}"/>
+                    <c:if test="${hasFilters}">
+                        <c:url var="clearFiltersUrl" value="/catalog">
+                            <c:if test="${not empty criteria.query}">
+                                <c:param name="search" value="${criteria.query}"/>
+                            </c:if>
+                            <c:param name="pageSize" value="${page.pageSize}"/>
+                        </c:url>
+                        <a href="${clearFiltersUrl}" class="filter-clear-chip">
+                            <i class="bi bi-x-circle" aria-hidden="true"></i>
+                            <c:out value="${filterClearLabel}"/>
+                        </a>
+                    </c:if>
+
                     <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="${not empty criteria.locations}">
                         <c:forEach var="locationOpt" items="${locations}">
                             <paw:filter-checkbox

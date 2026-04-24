@@ -967,6 +967,30 @@ textarea.form-control {
   flex-direction: column;
 }
 
+.filter-clear-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: flex-start;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  margin-bottom: 0.5rem;
+  transition: color .15s, background .15s, border-color .15s;
+}
+
+.filter-clear-chip:hover {
+  color: var(--color-danger-text, #991b1b);
+  background: var(--color-danger-soft, #fee2e2);
+  border-color: color-mix(in srgb, var(--color-danger-text, #991b1b) 25%, transparent);
+  text-decoration: none;
+}
+
 
 /* ---------------- PRODUCT BADGE ---------------- */
 
@@ -1072,6 +1096,28 @@ textarea.form-control {
   font-weight: 700;
   line-height: 1.25;
   color: var(--prussian-blue);
+}
+
+.product-attribute__copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  background: none;
+  border: none;
+  padding: 0.3rem;
+  cursor: pointer;
+  color: var(--color-text-muted, #64748b);
+  font-size: 1.1rem;
+  border-radius: 0.4rem;
+  transition: color .15s, background .15s;
+  line-height: 1;
+}
+
+.product-attribute__copy-btn:hover {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 
 /* ---------------- PRODUCT ATTRIBUTE TOTAL ---------------- */
@@ -6437,7 +6483,8 @@ textarea.publish-field__control {
   gap: 0.75rem;
   padding: 0.75rem;
   border-radius: 0.75rem;
-  max-width: 380px;
+  width: 100%;
+  max-width: 100%;
   border: 1px solid transparent;
 }
 
@@ -6806,4 +6853,481 @@ textarea.form-control:focus {
 .border-start,
 .border-end {
   border-color: var(--color-border) !important;
+}
+
+/* ============================================================
+   CONDITION CHIP — colores consistentes en card Y en detail
+   Aplicar como cssClass en <paw:product-badge cssClass="product-badge--condition-{slug}">
+   ============================================================ */
+
+.badge.product-badge--condition-new {
+  background: linear-gradient(135deg, var(--color-accent-soft) 0%, #daf4fb 100%);
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  box-shadow: 0 1px 3px rgba(66,122,161,.12), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+.badge.product-badge--condition-like-new {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+  box-shadow: 0 1px 3px rgba(17,97,73,.10), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+.badge.product-badge--condition-good {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  color: var(--color-warning);
+  border-color: #fcd34d;
+  box-shadow: 0 1px 3px rgba(120,85,18,.12), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+.badge.product-badge--condition-fair {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  color: #8c5b28;
+  border-color: #fdba74;
+  box-shadow: 0 1px 3px rgba(140,91,40,.12), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+:root[data-theme="dark"] .badge.product-badge--condition-new {
+  background: linear-gradient(135deg, var(--color-accent-soft) 0%, #1e3347 100%);
+  border-color: var(--color-accent-border);
+}
+
+:root[data-theme="dark"] .badge.product-badge--condition-like-new {
+  background: linear-gradient(135deg, #0a1f12 0%, var(--color-success-soft) 100%);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+}
+
+:root[data-theme="dark"] .badge.product-badge--condition-good {
+  background: linear-gradient(135deg, #2a1d04 0%, #3b2605 100%);
+  border-color: #78450a;
+}
+
+:root[data-theme="dark"] .badge.product-badge--condition-fair {
+  background: linear-gradient(135deg, #2a1500 0%, #3b2000 100%);
+  border-color: #92400e;
+}
+
+/* ============================================================
+   TOAST NOTIFICATIONS (rts-flash system)
+   ============================================================ */
+
+#rts-toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 320px;
+  pointer-events: none;
+}
+
+.rts-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  box-shadow: 0 4px 20px rgba(0,0,0,.14), 0 1px 4px rgba(0,0,0,.08);
+  pointer-events: auto;
+  animation: rts-toast-in .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+.rts-toast--out {
+  animation: rts-toast-out .25s ease forwards;
+}
+
+.rts-toast--success {
+  background: var(--color-success-soft, #f0fdf4);
+  color: var(--color-success-text, #14532d);
+  border-color: color-mix(in srgb, var(--color-success, #116149) 25%, transparent);
+}
+
+.rts-toast--info {
+  background: var(--color-accent-soft, #cffafe);
+  color: var(--color-accent, #0891b2);
+  border-color: var(--color-accent-border, #a5f3fc);
+}
+
+.rts-toast--error {
+  background: var(--color-danger-soft, #fee2e2);
+  color: var(--color-danger-text, #991b1b);
+  border-color: color-mix(in srgb, var(--color-danger-text, #991b1b) 25%, transparent);
+}
+
+.rts-toast--warning {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.rts-toast__icon {
+  flex-shrink: 0;
+  font-size: 1rem;
+}
+
+.rts-toast__msg {
+  flex: 1;
+}
+
+.rts-toast__close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0 0 0 0.25rem;
+  cursor: pointer;
+  color: currentColor;
+  opacity: .55;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition: opacity .15s;
+}
+
+.rts-toast__close:hover { opacity: 1; }
+
+@keyframes rts-toast-in {
+  from { opacity: 0; transform: translateY(.75rem) scale(.95); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes rts-toast-out {
+  to { opacity: 0; transform: translateY(.5rem) scale(.95); }
+}
+
+@media (max-width: 480px) {
+  #rts-toast-container {
+    left: 1rem;
+    right: 1rem;
+    max-width: 100%;
+    bottom: 1rem;
+  }
+}
+
+/* ============================================================
+   PRODUCT CARD DROPDOWN (pc-dropdown-menu)
+   ============================================================ */
+
+.pc-dropdown-menu {
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  background: var(--color-surface);
+  padding: 0.4rem;
+  min-width: 160px;
+}
+
+.pc-dropdown-menu .dropdown-item {
+  color: var(--color-text);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.45rem 0.75rem;
+}
+
+.pc-dropdown-menu .dropdown-item:hover,
+.pc-dropdown-menu .dropdown-item:focus {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.pc-dropdown-menu .dropdown-item--danger {
+  color: var(--color-danger-text, #dc2626);
+}
+
+.pc-dropdown-menu .dropdown-item--danger:hover {
+  background: var(--color-danger-soft, #fee2e2);
+}
+
+/* ============================================================
+   RENT STATUS BADGES (9 estados)
+   ============================================================ */
+
+.badge.rent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  border: 1px solid transparent;
+}
+
+.badge.rent-badge--pending {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.badge.rent-badge--approved {
+  background: #cffafe;
+  color: #155e75;
+  border-color: #a5f3fc;
+}
+
+.badge.rent-badge--payment-pending {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
+.badge.rent-badge--payment-accepted {
+  background: #dcfce7;
+  color: #14532d;
+  border-color: #bbf7d0;
+}
+
+.badge.rent-badge--payment-cancelled {
+  background: #ffe4e6;
+  color: #9f1239;
+  border-color: #fecdd3;
+}
+
+.badge.rent-badge--payment-expired {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.badge.rent-badge--rejected {
+  background: #fff1f2;
+  color: #881337;
+  border-color: #fecdd3;
+}
+
+.badge.rent-badge--cancelled {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+
+.badge.rent-badge--expired {
+  background: #f5f3ff;
+  color: #4c1d95;
+  border-color: #ddd6fe;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--pending {
+  background: #451a03;
+  color: #fde68a;
+  border-color: #78350f;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--approved {
+  background: #083344;
+  color: #a5f3fc;
+  border-color: #0e7490;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--payment-pending {
+  background: #431407;
+  color: #fed7aa;
+  border-color: #7c2d12;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--payment-accepted {
+  background: #052e16;
+  color: #bbf7d0;
+  border-color: #166534;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--payment-cancelled {
+  background: #4c0519;
+  color: #fecdd3;
+  border-color: #9f1239;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--payment-expired {
+  background: #450a0a;
+  color: #fca5a5;
+  border-color: #991b1b;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--rejected {
+  background: #4c0519;
+  color: #fda4af;
+  border-color: #881337;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--cancelled {
+  background: #1e293b;
+  color: #94a3b8;
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--expired {
+  background: #2e1065;
+  color: #ddd6fe;
+  border-color: #4c1d95;
+}
+
+/* ============================================================
+   RENT PROGRESS BAR
+   ============================================================ */
+
+.rent-progress {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  padding: 1rem 0 0.5rem;
+}
+
+.rent-progress__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.rent-progress__node {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.rent-progress__step--done .rent-progress__node {
+  background: var(--color-accent, #0891b2);
+  border-color: var(--color-accent, #0891b2);
+  color: #ffffff;
+}
+
+.rent-progress__step--active .rent-progress__node {
+  background: var(--color-accent-soft, #cffafe);
+  border-color: var(--color-accent, #0891b2);
+  color: var(--color-accent, #0891b2);
+  box-shadow: 0 0 0 4px var(--color-accent-soft, #cffafe);
+}
+
+.rent-progress__step--error .rent-progress__node {
+  background: #fee2e2;
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.rent-progress__step--future .rent-progress__node {
+  background: var(--color-surface-muted, #f1f5f9);
+  border-color: var(--color-border, #e2e8f0);
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+.rent-progress__label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: center;
+  margin-top: 0.4rem;
+  color: var(--color-text-muted, #64748b);
+  max-width: 4.5rem;
+  line-height: 1.2;
+}
+
+.rent-progress__step--active .rent-progress__label {
+  color: var(--color-accent, #0891b2);
+  font-weight: 700;
+}
+
+.rent-progress__step--error .rent-progress__label {
+  color: #dc2626;
+}
+
+.rent-progress__connector {
+  flex: 1;
+  height: 2px;
+  background: var(--color-border, #e2e8f0);
+  margin-top: 0.95rem;
+  transition: background 0.2s;
+}
+
+.rent-progress__connector--done {
+  background: var(--color-accent, #0891b2);
+}
+
+.rent-progress__node[data-bs-toggle="tooltip"] {
+  cursor: help;
+}
+
+/* ---- Progress bar entrance animation ---- */
+@keyframes rp-node-in {
+  from { opacity: 0; transform: scale(.45); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rp-line-in {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.rent-progress__step {
+  animation: rp-node-in .3s ease-out both;
+}
+
+.rent-progress__connector {
+  transform-origin: left center;
+  animation: rp-line-in .25s ease-out both;
+}
+
+/* Stagger: step connector step connector step connector step */
+.rent-progress__step:nth-child(1)     { animation-delay:    0ms; }
+.rent-progress__connector:nth-child(2){ animation-delay:  220ms; }
+.rent-progress__step:nth-child(3)     { animation-delay:  420ms; }
+.rent-progress__connector:nth-child(4){ animation-delay:  640ms; }
+.rent-progress__step:nth-child(5)     { animation-delay:  840ms; }
+.rent-progress__connector:nth-child(6){ animation-delay: 1060ms; }
+.rent-progress__step:nth-child(7)     { animation-delay: 1260ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rent-progress__step,
+  .rent-progress__connector { animation: none; }
+}
+
+:root[data-theme="dark"] .rent-progress__step--active .rent-progress__node {
+  background: #083344;
+  border-color: #0891b2;
+  color: #a5f3fc;
+  box-shadow: 0 0 0 4px #083344;
+}
+
+:root[data-theme="dark"] .rent-progress__step--error .rent-progress__node {
+  background: #450a0a;
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .rent-progress__step--future .rent-progress__node {
+  background: #1e293b;
+  border-color: #334155;
+  color: #64748b;
+}
+
+@media (max-width: 480px) {
+  .rent-progress__node {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.7rem;
+  }
+  .rent-progress__label {
+    font-size: 0.58rem;
+    max-width: 3.5rem;
+  }
+  .rent-progress__connector {
+    margin-top: 0.75rem;
+  }
 }

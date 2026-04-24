@@ -53,25 +53,25 @@
         <main class="publish-layout">
 
         <c:if test="${photoSuccess}">
-            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.photoUpdated" /></div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.photoUpdated" /></span>
         </c:if>
         <c:if test="${passwordSuccess}">
-            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.passwordUpdated" /></div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.passwordUpdated" /></span>
         </c:if>
         <c:if test="${nameSuccess}">
-            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.nameUpdated" /></div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.nameUpdated" /></span>
         </c:if>
         <c:if test="${surnameSuccess}">
-            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.surnameUpdated" /></div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.surnameUpdated" /></span>
         </c:if>
         <c:if test="${addressSuccess}">
-            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.addressUpdated" /></div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.addressUpdated" /></span>
         </c:if>
         <c:if test="${availabilitySuccess}">
-            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.availabilityUpdated" /></div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.availabilityUpdated" /></span>
         </c:if>
         <c:if test="${cbuSuccess}">
-            <div class="profile-flash"><i class="bi bi-check-circle"></i><spring:message code="profile.flash.cbuUpdated" /></div>
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.cbuUpdated" /></span>
         </c:if>
 
         <div class="publish-form">

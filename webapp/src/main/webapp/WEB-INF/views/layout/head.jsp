@@ -46,6 +46,75 @@
     }());
 </script>
 <script defer>
+    /* ---- FLASH TOAST + AUTO-SPINNER ---- */
+    (function () {
+        /* Toast system */
+        window.showFlashToast = function (msg, type) {
+            var container = document.getElementById('rts-toast-container');
+            if (!container || !msg) return;
+            var icons = {
+                success: 'bi-check-circle-fill',
+                info:    'bi-info-circle-fill',
+                error:   'bi-x-circle-fill',
+                warning: 'bi-exclamation-triangle-fill'
+            };
+            var t = type || 'success';
+            var toast = document.createElement('div');
+            toast.className = 'rts-toast rts-toast--' + t;
+            var icon = document.createElement('i');
+            icon.className = 'bi ' + (icons[t] || icons.success) + ' rts-toast__icon';
+            icon.setAttribute('aria-hidden', 'true');
+            var msgEl = document.createElement('span');
+            msgEl.className = 'rts-toast__msg';
+            msgEl.textContent = msg;
+            var closeBtn = document.createElement('button');
+            closeBtn.className = 'rts-toast__close';
+            closeBtn.setAttribute('aria-label', 'Cerrar');
+            closeBtn.innerHTML = '\u00d7';
+            closeBtn.addEventListener('click', function () { dismiss(toast); });
+            toast.appendChild(icon);
+            toast.appendChild(msgEl);
+            toast.appendChild(closeBtn);
+            container.appendChild(toast);
+            setTimeout(function () { dismiss(toast); }, 4500);
+        };
+
+        function dismiss(toast) {
+            if (!toast.parentNode) return;
+            toast.classList.add('rts-toast--out');
+            setTimeout(function () {
+                if (toast.parentNode) toast.parentNode.removeChild(toast);
+            }, 280);
+        }
+
+        /* Auto-show toasts from server-rendered .rts-flash hidden spans */
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.rts-flash').forEach(function (el) {
+                var msg = el.textContent.trim();
+                if (msg) window.showFlashToast(msg, el.getAttribute('data-type') || 'success');
+            });
+        });
+
+        /* Auto-spinner on any form submit (skip icon-only and already-handled buttons) */
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            var btn = form.querySelector(
+                'button[type="submit"]:not([data-no-spinner]):not(.profile-icon-btn)'
+            );
+            if (!btn || btn.disabled) return;
+            var loadingText = btn.getAttribute('data-loading-text') || btn.textContent.trim();
+            btn.disabled = true;
+            btn.innerHTML = '';
+            var sp = document.createElement('span');
+            sp.className = 'spinner-border spinner-border-sm me-1';
+            sp.setAttribute('role', 'status');
+            sp.setAttribute('aria-hidden', 'true');
+            btn.appendChild(sp);
+            btn.appendChild(document.createTextNode('\u00a0' + loadingText));
+        });
+    }());
+</script>
+<script defer>
     (function () {
         function toggle(btn) {
             var wrap = btn.closest('[data-password-toggle]');

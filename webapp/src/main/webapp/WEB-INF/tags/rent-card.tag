@@ -19,9 +19,7 @@
 <spring:message code="productCard.prev"   var="rcPrevText"/>
 <spring:message code="productCard.next"   var="rcNextText"/>
 
-<%-- Formateadores de fecha y moneda --%>
-<fmt:setLocale value="es_AR"/>
-
+<%-- Formateadores de fecha --%>
 <fmt:parseDate value="${rentData.rentFrom}" pattern="yyyy-MM-dd" var="parsedFrom" type="date" />
 <fmt:parseDate value="${rentData.rentTo}" pattern="yyyy-MM-dd" var="parsedTo" type="date" />
 <fmt:formatDate value="${parsedFrom}" pattern="dd/MM/yy" var="formattedFrom"/>
@@ -99,7 +97,7 @@
                     <c:out value="${rentData.location.displayName}" />
                 </span>
                 <%-- Precio Total --%>
-                <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="$" cssClass="product-card__price" />
+                <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="${rentData.currency.symbol}" cssClass="product-card__price" />
             </div>
 
             <%-- Sección de Acciones --%>

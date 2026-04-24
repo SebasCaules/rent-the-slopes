@@ -38,9 +38,7 @@
                 </div>
 
                 <c:if test="${resendSent}">
-                    <div class="alert alert-success border-0 mb-3" role="alert" style="border-radius: 1rem; font-size: 0.9rem;">
-                        <c:out value="${resendSentMsg}" />
-                    </div>
+                    <span class="d-none rts-flash" data-type="success"><c:out value="${resendSentMsg}" /></span>
                 </c:if>
 
                 <form action="${resendUrl}" method="post">

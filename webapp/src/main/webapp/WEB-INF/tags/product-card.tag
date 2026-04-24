@@ -5,13 +5,15 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
-<spring:message code="productCard.edit"     var="pcEditText"/>
-<spring:message code="productCard.view"     var="pcViewText"/>
-<spring:message code="productCard.prev"     var="pcPrevText"/>
-<spring:message code="productCard.next"     var="pcNextText"/>
-<spring:message code="productCard.pause"    var="pcPauseText"/>
-<spring:message code="productCard.activate" var="pcActivateText"/>
-<spring:message code="productCard.delete"   var="pcDeleteText"/>
+<spring:message code="productCard.edit"          var="pcEditText"/>
+<spring:message code="productCard.view"          var="pcViewText"/>
+<spring:message code="productCard.prev"          var="pcPrevText"/>
+<spring:message code="productCard.next"          var="pcNextText"/>
+<spring:message code="productCard.pause"         var="pcPauseText"/>
+<spring:message code="productCard.activate"      var="pcActivateText"/>
+<spring:message code="productCard.delete"        var="pcDeleteText"/>
+<spring:message code="productCard.status.active" var="pcStatusActive"/>
+<spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Publication" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
@@ -48,7 +50,7 @@
                 <c:forEach var="img" items="${resolvedImages}" varStatus="loop">
                     <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
                          src="${pageContext.request.contextPath}/images/${img.id}"
-                         alt="Imagen del producto: ${fn:escapeXml(resolvedTitle)}" />
+                         alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>" />
                 </c:forEach>
             </c:when>
             <c:otherwise>
@@ -108,8 +110,8 @@
                 <span class="product-card__location-text" title="${fn:escapeXml(resolvedLocation)}"><c:out value="${resolvedLocation}" /></span>
             </span>
 
-<c:set var="resolvedPriceTitle" value="${price.currency.displayName}${price.amount}" />
-            <paw:price amount="${price.amount}" currencySymbol="${price.currency.displayName}" title="${fn:escapeXml(resolvedPriceTitle)}" />
+<c:set var="resolvedPriceTitle" value="${price.currency.symbol}${price.amount}" />
+            <paw:price amount="${price.amount}" currencySymbol="${price.currency.symbol}" title="${fn:escapeXml(resolvedPriceTitle)}" />
         </div>
     </div>
 </a>
@@ -151,11 +153,11 @@
                     <input class="form-check-input" type="checkbox" role="switch"
                            id="status-toggle-${resolvedId}"
                            checked
-                           onchange="document.getElementById('toggle-status-form-${resolvedId}').submit();"
+                           onchange="window.confirmPauseProduct('${resolvedId}')"
                            style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
                     <label class="form-check-label" for="status-toggle-${resolvedId}"
                            style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
-                        Publicación activa
+                        <c:out value="${pcStatusActive}"/>
                     </label>
                 </div>
             </c:when>
@@ -167,7 +169,7 @@
                            style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
                     <label class="form-check-label" for="status-toggle-${resolvedId}"
                            style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
-                        Publicación pausada
+                        <c:out value="${pcStatusPaused}"/>
                     </label>
                 </div>
             </c:when>
@@ -179,20 +181,21 @@
 
         <%-- Three-dots dropdown --%>
         <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary" type="button"
+            <button class="btn btn-custom btn-secondary-custom btn-sm-custom" type="button"
                     data-bs-toggle="dropdown" aria-expanded="false"
                     style="border-radius:9999px;padding:0.28rem 0.52rem;line-height:1;">
                 <i class="bi bi-three-dots-vertical"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu dropdown-menu-end pc-dropdown-menu">
                 <li>
                     <a class="dropdown-item" href="${viewUrl}">
                         <i class="bi bi-eye me-2"></i><c:out value="${pcViewText}"/>
                     </a>
                 </li>
                 <c:if test="${publication.status.name() != 'DELETED'}">
+                    <li><hr class="dropdown-divider my-1"></li>
                     <li>
-                        <button class="dropdown-item text-danger" type="button"
+                        <button class="dropdown-item dropdown-item--danger" type="button"
                                 onclick="window.confirmDeleteProduct('${resolvedId}')">
                             <i class="bi bi-trash me-2"></i><c:out value="${pcDeleteText}"/>
                         </button>

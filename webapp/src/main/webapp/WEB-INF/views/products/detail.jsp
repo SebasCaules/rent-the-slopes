@@ -38,9 +38,7 @@
 
     <div class="container">
     <c:if test="${publishSuccess}">
-        <div class="alert alert-success border-0" role="alert" style="border-radius: 1rem;">
-            <spring:message code="publish.flash.success"/>
-        </div>
+        <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
     </c:if>
 
     <div class="row g-4">
@@ -56,7 +54,7 @@
             <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
-                <paw:product-badge text="${i18nCondition}" />
+                <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug}" />
             </div>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
@@ -65,7 +63,7 @@
                     <span><c:out value="${publication.location.displayName}" /></span>
                 </div>
                 <paw:price amount="${publication.currentPrice.amount}"
-                    currencySymbol="${publication.currentPrice.currency.displayName}"
+                    currencySymbol="${publication.currentPrice.currency.symbol}"
                     cssClass="price--detail" />
             </div>
 
@@ -106,7 +104,8 @@
                             totalPrice="0"
                             perDayLabel="${prodPerDay}"
                             totalDaysLabel="${prodTotalDays}"
-                            iconClass="bi-currency-dollar"
+                            iconClass="${publication.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
+                            currencySymbol="${publication.currentPrice.currency.symbol}"
                             cssClass="d-none mb-3" />
 
                         <paw:button text="${prodRequestBooking}"
@@ -143,7 +142,7 @@
 
 <c:if test="${not isOwner}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-               priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.displayName}" />
+               priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.symbol}" />
 </c:if>
 
 <div class="modal fade" id="selfRentModal" tabindex="-1" aria-hidden="true">
@@ -260,7 +259,7 @@
 <script>
 (function () {
     var pricePerDay    = ${not empty publication.currentPrice.amount ? publication.currentPrice.amount : 0};
-    var currencySymbol = '<c:out value="${publication.currentPrice.currency.displayName}" />';
+    var currencySymbol = '<c:out value="${publication.currentPrice.currency.symbol}" />';
 
     var summaryEl  = document.getElementById('price-summary');
     var perDayEl   = document.getElementById('summary-per-day');

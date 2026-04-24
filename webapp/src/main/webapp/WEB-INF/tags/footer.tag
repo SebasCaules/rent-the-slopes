@@ -3,13 +3,17 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
-<spring:message code="footer.brand.description"     var="brandDesc" />
+<spring:message code="footer.brand.description"       var="brandDesc" />
 <spring:message code="footer.destinations.title"     var="destTitle" />
 <spring:message code="footer.links.title"            var="linksTitle" />
 <spring:message code="footer.links.home"             var="linkHome" />
 <spring:message code="footer.links.catalog"          var="linkCatalog" />
 <spring:message code="footer.links.publish"          var="linkPublish" />
 <spring:message code="footer.copyright"              var="copyright" />
+<spring:message code="enum.location.bariloche"       var="locBariloche" />
+<spring:message code="enum.location.san-martin"      var="locSanMartin" />
+<spring:message code="enum.location.mendoza"         var="locMendoza" />
+<spring:message code="enum.location.ushuaia"         var="locUshuaia" />
 
 <footer class="footer-wrapper mt-auto pt-5 pb-2">
     <div class="container">
@@ -39,10 +43,10 @@
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400" style="font-size: 0.75rem; letter-spacing: 1px;">
                             <c:out value="${destTitle}" />
                         </div>
-                        <a href="<c:url value='/catalog?location=bariloche'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">Bariloche</a>
-                        <a href="<c:url value='/catalog?location=san-martin'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">San Mart&iacute;n de los Andes</a>
-                        <a href="<c:url value='/catalog?location=mendoza'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;">Mendoza</a>
-                        <a href="<c:url value='/catalog?location=ushuaia'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem;">Ushuaia</a>
+                        <a href="<c:url value='/catalog?location=bariloche'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;"><c:out value="${locBariloche}"/></a>
+                        <a href="<c:url value='/catalog?location=san-martin'/>" class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;"><c:out value="${locSanMartin}"/></a>
+                        <a href="<c:url value='/catalog?location=mendoza'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem; margin-bottom: 4px;"><c:out value="${locMendoza}"/></a>
+                        <a href="<c:url value='/catalog?location=ushuaia'/>"   class="footer-link d-block text-decoration-none text-color-slate-300" style="font-size: 0.8rem;"><c:out value="${locUshuaia}"/></a>
                     </div>
                     <div class="col-6 col-md-4">
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400" style="font-size: 0.75rem; letter-spacing: 1px;">
@@ -64,3 +68,5 @@
 
     </div>
 </footer>
+
+<div id="rts-toast-container" aria-live="polite" aria-atomic="false"></div>

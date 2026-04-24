@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.dto;
 
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
@@ -19,10 +20,12 @@ public class RentData {
     private final LocalDate rentFrom;
     private final LocalDate rentTo;
     private final BigDecimal priceAtRentTime;
+    private final Currency currency;
 
     public RentData(Long rentId, RentStatus rentStatus, Long productId, String productTitle,
                     List<Image> productImages, Location location, String otherUser,
-                    LocalDate rentFrom, LocalDate rentTo, BigDecimal priceAtRentTime) {
+                    LocalDate rentFrom, LocalDate rentTo, BigDecimal priceAtRentTime,
+                    Currency currency) {
         this.rentId = rentId;
         this.rentStatus = rentStatus;
         this.productId = productId;
@@ -33,6 +36,7 @@ public class RentData {
         this.rentFrom = rentFrom;
         this.rentTo = rentTo;
         this.priceAtRentTime = priceAtRentTime;
+        this.currency = currency;
     }
 
     public Long getRentId() { return rentId; }
@@ -45,4 +49,5 @@ public class RentData {
     public LocalDate getRentFrom() { return rentFrom; }
     public LocalDate getRentTo() { return rentTo; }
     public BigDecimal getPriceAtRentTime() { return priceAtRentTime; }
+    public Currency getCurrency() { return currency; }
 }

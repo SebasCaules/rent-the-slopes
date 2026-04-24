@@ -24,4 +24,8 @@ public enum Currency implements HasDisplayName, HasSlug {
     public String getDisplayName() {
         return displayName;
     }
+
+    public String getSymbol() {
+        return displayName.substring(displayName.lastIndexOf(' ') + 1);
+    }
 }

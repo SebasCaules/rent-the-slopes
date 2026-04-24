@@ -31,7 +31,7 @@ public class EmailServiceImpl implements EmailService {
     private static final String INCLUSIVE_SELLER = "el/la vendedor/a";
     private static final String INCLUSIVE_INTERESTED = "el/la interesado/a";
     private static final String REJECTED_DECISION_TEXT = "no aceptada";
-    private static final String ACCEPTED_NEXT_STEPS = "El/la vendedor/a se pondrá en contacto con vos a la brevedad para coordinar la entrega del equipo. Si no recibís noticias en 24 hs, revisá el email del/de la vendedor/a en el anuncio del producto.";
+    private static final String ACCEPTED_NEXT_STEPS = "Entrá a <strong>Gestionar solicitud</strong>, copiá el CBU del proveedor y subí el comprobante de pago para confirmar la reserva.";
     private static final String REJECTED_NEXT_STEPS_TEMPLATE = "La solicitud de reserva no pudo ser aceptada en esta ocasión. Podés explorar otros productos similares en <a href=\"{HOME_URL}\" target=\"_blank\" style=\"color:#0891b2;font-weight:700;text-decoration:none;\">Rent The Slopes</a>.";
 
     private static final String RENT_REQUEST_TEMPLATE = """
@@ -71,8 +71,7 @@ public class EmailServiceImpl implements EmailService {
                     <td style="background:#ffffff;padding:36px 40px;">
 
                       <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Hola, recibiste una nueva solicitud de reserva para tu producto.
-                        El usuario dejó sus datos de contacto para que puedas coordinar con él.
+                        Hola <strong>{NOMBRE}</strong>, recibiste una nueva solicitud de reserva para tu producto. Entrá a Gestionar solicitud, revisá los datos y aceptá o rechazá.
                       </p>
 
                       <!-- Contact card -->
@@ -121,8 +120,8 @@ public class EmailServiceImpl implements EmailService {
                       </p>
                       <ol style="margin:0 0 24px;padding-left:20px;font-size:0.9rem;font-weight:400;line-height:1.8;color:#475569;">
                         <li>Revisá los datos de {INTERESTED_INCLUSIVE} arriba.</li>
-                        <li>Hacé clic en <strong>Gestionar solicitud</strong> para aceptar o rechazar.</li>
-                        <li>Si aceptás, coordiná la entrega del equipo escribiéndole directamente a <a href="mailto:{EMAIL}" style="color:#0891b2;font-weight:700;text-decoration:none;">{EMAIL}</a>.</li>
+                        <li>Hacé clic en <strong>Gestionar solicitud</strong> para aceptar o rechazar la reserva.</li>
+                        <li>Si aceptás, coordiná la entrega con {INTERESTED_INCLUSIVE} escribiéndole a <a href="mailto:{EMAIL}" style="color:#0891b2;font-weight:700;text-decoration:none;">{EMAIL}</a>.</li>
                       </ol>
 
                       <!-- CTA Button -->
@@ -293,7 +292,7 @@ public class EmailServiceImpl implements EmailService {
                   <tr>
                     <td style="background:#ffffff;padding:36px 40px 28px;">
                       <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Hola {PROVIDER_NAME}, {RENTER_NAME} subió un comprobante de pago para la siguiente reserva. Revisá la imagen y confirmá el pago si es correcto.
+                        Hola <strong>{PROVIDER_NAME}</strong>, {RENTER_NAME} subió un comprobante de pago. Revisá el comprobante adjunto y, si el pago es correcto, confirmalo en <strong>Gestionar solicitud</strong>.
                       </p>
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
                              style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
@@ -377,7 +376,7 @@ public class EmailServiceImpl implements EmailService {
                   <tr>
                     <td style="background:#ffffff;padding:36px 40px 28px;">
                       <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Hola {RENTER_NAME}, el/la vendedor/a confirmó tu pago. La reserva quedó completada exitosamente.
+                        Hola <strong>{RENTER_NAME}</strong>, ¡todo listo! El proveedor confirmó tu pago. Coordiná con el proveedor la forma de retirar el equipo.
                       </p>
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
                              style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
@@ -461,7 +460,7 @@ public class EmailServiceImpl implements EmailService {
                   <tr>
                     <td style="background:#ffffff;padding:36px 40px 28px;">
                       <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Hola {RECIPIENT_NAME}, {ACTOR} canceló la reserva del siguiente producto.
+                        Hola <strong>{RECIPIENT_NAME}</strong>, {ACTOR} canceló la reserva del siguiente producto. {NEXT_STEPS_CANCEL}
                       </p>
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
                              style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
@@ -658,7 +657,7 @@ public class EmailServiceImpl implements EmailService {
                   <tr>
                     <td style="background:#ffffff;padding:36px 40px 28px;">
                       <p style="margin:0 0 24px;font-size:1rem;font-weight:400;line-height:1.7;color:#475569;">
-                        Hola {PROVIDER_NAME}, {RENTER_NAME} retiró el comprobante de pago. La reserva volvió al estado &ldquo;Aprobada&rdquo;, esperando un nuevo comprobante.
+                        Hola <strong>{PROVIDER_NAME}</strong>, {RENTER_NAME} retiró el comprobante de pago. No necesitás hacer nada: la reserva volvió a &ldquo;Aprobada&rdquo;, esperando un nuevo comprobante del arrendatario.
                       </p>
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
                              style="border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;margin-bottom:28px;">
@@ -894,10 +893,14 @@ public class EmailServiceImpl implements EmailService {
         final String cleanManageUrl = requireText(manageUrl, "manageUrl");
 
         final String actor = cancelledByProvider ? "El/la vendedor/a" : "El/la interesado/a";
+        final String nextStepsCancel = cancelledByProvider
+                ? "El slot quedó libre. Podés buscar otras opciones en el catálogo."
+                : "El slot quedó libre para otras reservas.";
 
         final String body = RENT_CANCELLED_TEMPLATE
-                .replace("{RECIPIENT_NAME}", escapeHtml(cleanRecipientName))
-                .replace("{ACTOR}",          actor)
+                .replace("{RECIPIENT_NAME}",     escapeHtml(cleanRecipientName))
+                .replace("{NEXT_STEPS_CANCEL}",  nextStepsCancel)
+                .replace("{ACTOR}",              actor)
                 .replace("{PRODUCT_TITLE}",  escapeHtml(cleanProductTitle))
                 .replace("{DATE_FROM}",      escapeHtml(cleanDateFrom))
                 .replace("{DATE_TO}",        escapeHtml(cleanDateTo))

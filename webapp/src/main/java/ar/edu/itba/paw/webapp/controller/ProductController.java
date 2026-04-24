@@ -30,6 +30,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 
 //@Controller le dice a Spring que esta clase maneja requests HTTP.
 @Controller
@@ -119,7 +120,8 @@ public class ProductController {
                             renter.getName(), renter.getSurname(), renter.getEmail(),
                             seller.getEmail(), publication.getTitle(),
                             startDate.format(fmt), endDate.format(fmt), totalDays,
-                            pricePerDay, totalPrice, manageUrl)
+                            pricePerDay, totalPrice, manageUrl,
+                            userLocale(seller))
             );
         } catch (Exception ignored) {
             emailOk = false;
@@ -139,6 +141,11 @@ public class ProductController {
             }
         }
         return false;
+    }
+
+    private static Locale userLocale(final User user) {
+        final String lang = user.getPreferredLanguage();
+        return (lang != null && !lang.isEmpty()) ? Locale.forLanguageTag(lang) : Locale.forLanguageTag("es");
     }
 
     private String buildBlockedDatesJson(final Long productId) {

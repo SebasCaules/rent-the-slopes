@@ -31,6 +31,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.Optional;
 
 @Controller
@@ -80,11 +81,12 @@ public class RentRequestController {
             return new ModelAndView("redirect:/rent/sent?error=true");
         }
 
-        final Optional<String> sellerEmailOpt = resolveSellerEmail(productId.trim());
-        if (sellerEmailOpt.isEmpty()) {
+        final Optional<User> sellerOpt = resolveSellerUser(productId.trim());
+        if (!sellerOpt.isPresent()) {
             return new ModelAndView("redirect:/rent/sent?error=true");
         }
-        final String sellerEmail = sellerEmailOpt.get();
+        final User seller = sellerOpt.get();
+        final String sellerEmail = seller.getEmail();
 
         long totalDays = 0;
         String totalPrice = pricePerDay;
@@ -104,7 +106,8 @@ public class RentRequestController {
                 renterName.trim(), renterSurname.trim(), renterEmail.trim(),
                 sellerEmail.trim(), productTitle.trim(),
                 dateFrom.trim(), dateTo.trim(), totalDays,
-                pricePerDay.trim(), totalPrice, baseUrl + "/rents");
+                pricePerDay.trim(), totalPrice, baseUrl + "/rents",
+                userLocale(seller));
 
         return new ModelAndView("redirect:/rent/sent");
     }
@@ -158,7 +161,8 @@ public class RentRequestController {
             emailService.sendRentDecisionToRenter(
                     accepted, renter.getEmail(), renter.getName(), productTitle,
                     dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
-                    baseUrl + "/rents/" + rentId);
+                    baseUrl + "/rents/" + rentId,
+                    userLocale(renter));
         }
 
         redirectAttrs.addFlashAttribute("responded", accepted ? "accepted" : "rejected");
@@ -197,7 +201,8 @@ public class RentRequestController {
                         provider.getEmail(), provider.getName(),
                         loggedUser.getName(), productTitle,
                         dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
-                        baseUrl + "/rents/" + rentId));
+                        baseUrl + "/rents/" + rentId,
+                        userLocale(provider)));
         }
 
         return new ModelAndView("redirect:/rents/" + rentId);
@@ -225,7 +230,8 @@ public class RentRequestController {
                 emailService.sendPaymentAccepted(
                         renter.getEmail(), renter.getName(), productTitle,
                         dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
-                        baseUrl + "/rents/" + rentId));
+                        baseUrl + "/rents/" + rentId,
+                        userLocale(renter)));
         }
 
         return new ModelAndView("redirect:/rents/" + rentId);
@@ -260,13 +266,15 @@ public class RentRequestController {
                     emailService.sendRentCancelled(
                             renter.getEmail(), renter.getName(), true,
                             productTitle, dateFrom, dateTo, totalDays,
-                            pricePerDay, totalPrice, manageUrl));
+                            pricePerDay, totalPrice, manageUrl,
+                            userLocale(renter)));
             } else {
                 userService.findById(rent.getProduct().getProviderId()).ifPresent(provider ->
                     emailService.sendRentCancelled(
                             provider.getEmail(), provider.getName(), false,
                             productTitle, dateFrom, dateTo, totalDays,
-                            pricePerDay, totalPrice, manageUrl));
+                            pricePerDay, totalPrice, manageUrl,
+                            userLocale(provider)));
             }
         }
 
@@ -298,7 +306,8 @@ public class RentRequestController {
                         provider.getEmail(), provider.getName(),
                         renterName, productTitle,
                         dateFrom, dateTo, totalDays, pricePerDay, totalPrice,
-                        baseUrl + "/rents/" + rentId));
+                        baseUrl + "/rents/" + rentId,
+                        userLocale(provider)));
         }
 
         return new ModelAndView("redirect:/rents/" + rentId);
@@ -355,15 +364,19 @@ public class RentRequestController {
         return mav;
     }
 
-    private Optional<String> resolveSellerEmail(final String productId) {
+    private Optional<User> resolveSellerUser(final String productId) {
         try {
             final long id = Long.parseLong(productId.trim());
             final Publication publication = publicationService.getPublicationByProductId(id);
             return userService.findById(publication.getProviderId())
-                    .map(User::getEmail)
-                    .filter(email -> email != null && email.contains("@"));
+                    .filter(u -> u.getEmail() != null && u.getEmail().contains("@"));
         } catch (Exception ignored) {
             return Optional.empty();
         }
+    }
+
+    private static Locale userLocale(final User user) {
+        final String lang = user.getPreferredLanguage();
+        return (lang != null && !lang.isEmpty()) ? Locale.forLanguageTag(lang) : Locale.forLanguageTag("es");
     }
 }

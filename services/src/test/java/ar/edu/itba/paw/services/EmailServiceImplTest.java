@@ -39,7 +39,8 @@ public class EmailServiceImplTest {
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidEmailException.class, () ->
                 emailService.sendRentRequest("", "Pérez", "renter@test.com", "seller@test.com",
-                        "Snowboard", "01/01/2026", "05/01/2026", 4L, "100", "400", "http://localhost/manage"));
+                        "Snowboard", "01/01/2026", "05/01/2026", 4L, "100", "400", "http://localhost/manage",
+                        Locale.forLanguageTag("es")));
     }
 
     @Test
@@ -49,7 +50,8 @@ public class EmailServiceImplTest {
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidEmailException.class, () ->
                 emailService.sendRentRequest("Ana", "Pérez", "renter@test.com", "seller@test.com",
-                        "Snowboard", "2026-01-01", "05/01/2026", 4L, "100", "400", "http://localhost/manage"));
+                        "Snowboard", "2026-01-01", "05/01/2026", 4L, "100", "400", "http://localhost/manage",
+                        Locale.forLanguageTag("es")));
     }
 
     @Test
@@ -59,7 +61,8 @@ public class EmailServiceImplTest {
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidEmailException.class, () ->
                 emailService.sendRentRequest("Ana", "Pérez", "renter@test.com", "seller@test.com",
-                        "Snowboard", "30/02/2026", "05/03/2026", 4L, "100", "400", "http://localhost/manage"));
+                        "Snowboard", "30/02/2026", "05/03/2026", 4L, "100", "400", "http://localhost/manage",
+                        Locale.forLanguageTag("es")));
     }
 
     @Test

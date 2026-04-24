@@ -1,0 +1,146 @@
+/* ============================================================
+   FILTER — filter-section, filter-panel, filter-subblock, filter-clear-chip
+   ============================================================ */
+
+/* ---- Section (collapsible) ---- */
+
+.filter-section {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+
+.filter-section__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  text-align: left;
+}
+
+.filter-section__toggle:hover,
+.filter-section__toggle:focus,
+.filter-section__toggle:focus-visible,
+.filter-section__toggle:active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+}
+
+.filter-section__title {
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.filter-section__chevron {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--color-text-muted);
+  transition: transform 0.22s ease, color 0.22s ease;
+}
+
+.filter-section__toggle[aria-expanded="true"] .filter-section__chevron {
+  transform: rotate(180deg);
+  color: var(--color-text);
+}
+
+.filter-section__content {
+  padding: 0 0 0.85rem 0;
+}
+
+.filter-section__content > * + * {
+  margin-top: 0.5rem;
+}
+
+/* ---- Subblock (nested checkbox groups) ---- */
+
+.filter-subblock {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.filter-subblock__title {
+  grid-column: 1 / -1;
+}
+
+/* ---- Panel (sticky sidebar card) ---- */
+
+.filter-panel {
+  margin: 0;
+}
+
+.filter-panel .card-body,
+.filter-panel__inner {
+  padding: 1.2rem 1.1rem;
+}
+
+.filter-panel--sticky {
+  position: sticky;
+  top: 6rem;
+}
+
+.filter-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.filter-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  color: var(--color-accent);
+}
+
+.filter-panel__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+.filter-panel__body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Clear chip ---- */
+
+.filter-clear-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: flex-start;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  margin-bottom: 0.5rem;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.filter-clear-chip:hover {
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
+  border-color: color-mix(in srgb, var(--color-danger-text) 25%, transparent);
+  text-decoration: none;
+}

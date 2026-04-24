@@ -1,0 +1,337 @@
+/* ============================================================
+   PRODUCT DETAIL — price, attributes, detail page, reserve/status cards
+   ============================================================ */
+
+/* ---- Price ---- */
+
+.price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  line-height: 1;
+}
+
+.price__main {
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--color-accent);
+}
+
+.price__period {
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.1;
+  color: var(--color-text-subtle);
+}
+
+.price--detail .price__main {
+  font-size: 2rem;
+}
+
+.price--detail .price__period {
+  font-size: 1rem;
+}
+
+/* ---- Product attribute ---- */
+
+.product-attribute {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 4rem;
+  padding: 0.75rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
+  background-color: var(--color-accent-soft);
+}
+
+.product-attribute__icon {
+  width: 1.85rem;
+  height: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--color-accent) 36%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 42%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.product-attribute__icon .bi {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.product-attribute__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.product-attribute__label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-text-subtle);
+}
+
+.product-attribute__value {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+.product-attribute__copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  background: none;
+  border: none;
+  padding: 0.3rem;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+  border-radius: 0.4rem;
+  transition: color 0.15s, background 0.15s;
+  line-height: 1;
+}
+
+.product-attribute__copy-btn:hover {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+/* ---- Product attribute total ---- */
+
+.product-attribute-total {
+  padding: 0.85rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
+  background-color: var(--color-accent-soft);
+}
+
+.product-attribute-total__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.product-attribute-total__row + .product-attribute-total__row {
+  margin-top: 0.35rem;
+}
+
+.product-attribute-total__meta-label {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.product-attribute-total__meta-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.product-attribute-total__divider {
+  width: 100%;
+  height: 1px;
+  background-color: var(--color-border);
+  margin: 0.55rem 0 0.5rem;
+}
+
+.product-attribute-total__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.product-attribute-total__label .bi {
+  font-size: 0.95rem;
+  color: var(--color-accent-hover);
+}
+
+.product-attribute-total__value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-accent-hover);
+}
+
+/* ---- Product detail page ---- */
+
+.product-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  margin-bottom: 0.75rem;
+}
+
+.product-detail__back:hover {
+  color: var(--color-text);
+}
+
+.product-detail__location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--color-text-subtle);
+}
+
+.product-detail__divider {
+  border-color: var(--color-border);
+}
+
+/* ---- Reserve card ---- */
+
+.reserve-card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+/* ---- Status card (approved / rejected banner) ---- */
+
+.status-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid transparent;
+}
+
+.status-card--approved {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+}
+
+.status-card--rejected {
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.status-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+}
+
+.status-card--approved .status-card__icon {
+  background-color: color-mix(in srgb, var(--color-accent) 18%, var(--color-accent-soft));
+  color: var(--color-accent-hover);
+}
+
+.status-card--rejected .status-card__icon {
+  background-color: color-mix(in srgb, var(--color-danger) 18%, var(--color-danger-soft));
+  color: var(--color-danger-hover);
+}
+
+.status-card__title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0 0 0.25rem;
+}
+
+.status-card--approved .status-card__title { color: var(--color-accent-hover); }
+.status-card--rejected .status-card__title { color: var(--color-danger-hover); }
+
+.status-card__body {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0 0 0.5rem;
+}
+
+/* ---- Manage action info ---- */
+
+.manage-action__info {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.manage-action__hint {
+  font-size: 0.75rem;
+  color: var(--color-text-subtle);
+}
+
+/* ---- Renter email chip ---- */
+
+.renter-email-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  border: 1px solid var(--color-accent-border);
+  max-width: 100%;
+  width: fit-content;
+}
+
+.renter-email-chip__link {
+  color: var(--color-accent-hover);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.renter-email-chip__link--sm {
+  font-size: 0.85rem;
+}
+
+.renter-email-chip__link:hover {
+  text-decoration: underline;
+}
+
+.renter-email-chip__copy {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text-subtle);
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 0.9rem;
+  transition: color 0.15s ease;
+}
+
+.renter-email-chip__copy:hover {
+  color: var(--color-text);
+}
+
+/* ---- Date range connector ---- */
+
+.date-range-connector__line {
+  flex: 1;
+  height: 1px;
+  background-color: var(--color-border);
+}
+
+.date-range-connector__badge {
+  font-size: 0.78rem;
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+}

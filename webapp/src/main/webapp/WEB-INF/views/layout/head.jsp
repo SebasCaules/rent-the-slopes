@@ -1,8 +1,27 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 
-<c:url var="colorsCssUrl" value="/css/colors.css" />
-<c:url var="componentsCssUrl" value="/css/components.css" />
-<c:url var="faviconUrl" value="/assets/favicon.ico" />
+<c:url var="colorsCssUrl"             value="/css/colors.css" />
+<c:url var="layoutCssUrl"             value="/css/layout.css" />
+<c:url var="typographyCssUrl"         value="/css/typography.css" />
+<c:url var="buttonsCssUrl"            value="/css/buttons.css" />
+<c:url var="formsCssUrl"              value="/css/forms.css" />
+<c:url var="calendarCssUrl"           value="/css/calendar.css" />
+<c:url var="filterCssUrl"             value="/css/filter.css" />
+<c:url var="navbarCssUrl"             value="/css/navbar.css" />
+<c:url var="heroCssUrl"               value="/css/hero.css" />
+<c:url var="productCardCssUrl"        value="/css/product-card.css" />
+<c:url var="badgesCssUrl"             value="/css/badges.css" />
+<c:url var="productDetailCssUrl"      value="/css/product-detail.css" />
+<c:url var="locationCardCssUrl"       value="/css/location-card.css" />
+<c:url var="imageViewerCssUrl"        value="/css/image-viewer.css" />
+<c:url var="modalCssUrl"              value="/css/modal.css" />
+<c:url var="publishCssUrl"            value="/css/publish.css" />
+<c:url var="footerCssUrl"             value="/css/footer.css" />
+<c:url var="themeToggleCssUrl"        value="/css/theme-toggle.css" />
+<c:url var="rentCssUrl"               value="/css/rent.css" />
+<c:url var="toastCssUrl"              value="/css/toast.css" />
+<c:url var="bootstrapOverridesCssUrl" value="/css/bootstrap-overrides.css" />
+<c:url var="faviconUrl"               value="/assets/favicon.ico" />
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,10 +36,29 @@
     }());
 </script>
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" ...>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <link rel="stylesheet" href="${colorsCssUrl}" />
-<link rel="stylesheet" href="${componentsCssUrl}" />
+<link rel="stylesheet" href="${layoutCssUrl}" />
+<link rel="stylesheet" href="${typographyCssUrl}" />
+<link rel="stylesheet" href="${buttonsCssUrl}" />
+<link rel="stylesheet" href="${formsCssUrl}" />
+<link rel="stylesheet" href="${calendarCssUrl}" />
+<link rel="stylesheet" href="${filterCssUrl}" />
+<link rel="stylesheet" href="${navbarCssUrl}" />
+<link rel="stylesheet" href="${heroCssUrl}" />
+<link rel="stylesheet" href="${productCardCssUrl}" />
+<link rel="stylesheet" href="${badgesCssUrl}" />
+<link rel="stylesheet" href="${productDetailCssUrl}" />
+<link rel="stylesheet" href="${locationCardCssUrl}" />
+<link rel="stylesheet" href="${imageViewerCssUrl}" />
+<link rel="stylesheet" href="${modalCssUrl}" />
+<link rel="stylesheet" href="${publishCssUrl}" />
+<link rel="stylesheet" href="${footerCssUrl}" />
+<link rel="stylesheet" href="${themeToggleCssUrl}" />
+<link rel="stylesheet" href="${rentCssUrl}" />
+<link rel="stylesheet" href="${toastCssUrl}" />
+<link rel="stylesheet" href="${bootstrapOverridesCssUrl}" />
 <link rel="icon" href="${faviconUrl}">
 <script defer>
     (function () {

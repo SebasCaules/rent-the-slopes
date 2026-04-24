@@ -6,8 +6,8 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
-<c:url var="profileCssUrl" value="/css/profile.css" />
-<c:url var="photoActionUrl" value="/profile/photo" />
+<c:url var="profileCssUrl"     value="/css/profile.css" />
+<c:url var="photoActionUrl"    value="/profile/photo" />
 <c:url var="passwordActionUrl" value="/profile/password" />
 <c:url var="nameActionUrl" value="/profile/name" />
 <c:url var="surnameActionUrl" value="/profile/surname" />
@@ -38,7 +38,6 @@
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
     <link rel="stylesheet" href="${profileCssUrl}" />
 </head>
 <body class="page-bg publish-page">

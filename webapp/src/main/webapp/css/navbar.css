@@ -1,0 +1,294 @@
+/* ============================================================
+   NAVBAR — main nav, auth nav, profile menu
+   ============================================================ */
+
+.navbar {
+  background-color: var(--color-surface) !important;
+  --bs-navbar-color: var(--color-text);
+  --bs-navbar-hover-color: var(--color-accent-hover);
+  --bs-navbar-active-color: var(--color-accent-hover);
+  --bs-navbar-disabled-color: var(--color-text-subtle);
+  --bs-navbar-brand-color: var(--color-text);
+  --bs-navbar-brand-hover-color: var(--color-text);
+  --bs-nav-link-color: var(--color-text);
+  --bs-nav-link-hover-color: var(--color-accent-hover);
+}
+
+.navbar .nav-link {
+  color: var(--color-text);
+  transition: color 0.15s ease;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus {
+  color: var(--color-accent-hover);
+}
+
+.navbar .nav-link.active {
+  color: var(--color-accent-hover);
+  font-weight: 600;
+}
+
+.navbar-container {
+  padding-left: 7rem;
+  padding-right: 7rem;
+}
+
+.navbar .navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  gap: 8px;
+}
+
+.navbar .navbar-brand .navbar-logo {
+  height: 40px;
+  width: auto;
+  max-height: 40px;
+  max-width: 160px;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.navbar .navbar-brand .navbar-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar .navbar-brand .navbar-title {
+  font-size: 1.2rem;
+  font-weight: 300;
+  letter-spacing: 0.1rem;
+  color: var(--color-text);
+  line-height: 1;
+}
+
+.navbar .navbar-brand .navbar-subtitle {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--color-accent-hover);
+  text-transform: uppercase;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+.navbar .dropdown-menu {
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  padding: 0.5rem;
+}
+
+.navbar .dropdown-item {
+  color: var(--color-text);
+  font-weight: 400;
+}
+
+.navbar .dropdown-item:hover {
+  background-color: transparent;
+}
+
+.navbar .dropdown-item:focus {
+  color: var(--color-accent-hover);
+  background-color: transparent;
+}
+
+.navbar .dropdown-item.active,
+.navbar .dropdown-item:active {
+  color: var(--color-accent-hover);
+  background-color: transparent;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .navbar-toggler-icon {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ---- Auth navbar ---- */
+
+.auth-navbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.auth-navbar__back:hover,
+.auth-navbar__back:focus {
+  color: var(--color-accent-hover);
+}
+
+.auth-navbar__back i {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* ---- Profile button ---- */
+
+.navbar .navbar-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.navbar .navbar-profile:hover,
+.navbar .navbar-profile:focus {
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-200);
+  color: var(--color-accent-hover);
+}
+
+.navbar .navbar-profile.active {
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-hover);
+}
+
+.navbar .navbar-profile__avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--btn-cyan-500);
+  color: var(--color-text-on-accent);
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.navbar .navbar-profile__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.navbar .navbar-profile__name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Profile menu ---- */
+
+.navbar .navbar-profile-menu,
+.navbar .navbar-menu {
+  min-width: 16rem;
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.navbar .navbar-menu {
+  min-width: 14rem;
+}
+
+.navbar-profile-menu__header {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.75rem 0.25rem;
+}
+
+.navbar-profile-menu__fullname {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.navbar-profile-menu__email {
+  font-size: 0.8rem;
+  color: var(--color-text-subtle);
+  margin-top: 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar .navbar-profile-menu .dropdown-divider {
+  margin: 0.35rem 0;
+  border-top-color: var(--color-border);
+}
+
+.navbar-profile-menu__item,
+.navbar-menu__item {
+  display: flex !important;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-text);
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+
+.navbar-profile-menu__item i,
+.navbar-menu__item i {
+  font-size: 1rem;
+  color: var(--color-text-subtle);
+  width: 1.25rem;
+  text-align: center;
+}
+
+.navbar-profile-menu__item:hover,
+.navbar-profile-menu__item:focus,
+.navbar-menu__item:hover,
+.navbar-menu__item:focus {
+  background-color: var(--btn-cyan-50) !important;
+  color: var(--color-accent-hover) !important;
+}
+
+.navbar-profile-menu__item:hover i,
+.navbar-profile-menu__item:focus i,
+.navbar-menu__item:hover i,
+.navbar-menu__item:focus i {
+  color: var(--color-accent-hover);
+}
+
+.navbar-menu__item.active,
+.navbar-menu__item.active i {
+  color: var(--color-accent-hover);
+  font-weight: 600;
+}
+
+.navbar-profile-menu__item--danger,
+.navbar-profile-menu__item--danger span,
+.navbar-profile-menu__item--danger i {
+  color: var(--color-danger) !important;
+}
+
+.navbar-profile-menu__item--danger:hover,
+.navbar-profile-menu__item--danger:focus {
+  background-color: var(--color-danger-soft) !important;
+  color: var(--color-danger) !important;
+}
+
+.navbar-profile-menu__item--danger:hover i,
+.navbar-profile-menu__item--danger:focus i {
+  color: var(--color-danger) !important;
+}
+
+.navbar-profile-menu__logout-form {
+  margin: 0;
+}

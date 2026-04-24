@@ -1,0 +1,102 @@
+/* ============================================================
+   TOAST NOTIFICATIONS (rts-flash system)
+   ============================================================ */
+
+#rts-toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 320px;
+  pointer-events: none;
+}
+
+.rts-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  box-shadow: 0 4px 20px rgba(0,0,0,.14), 0 1px 4px rgba(0,0,0,.08);
+  pointer-events: auto;
+  animation: rts-toast-in .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+.rts-toast--out {
+  animation: rts-toast-out .25s ease forwards;
+}
+
+.rts-toast--success {
+  background: var(--color-success-soft, #f0fdf4);
+  color: var(--color-success-text, #14532d);
+  border-color: color-mix(in srgb, var(--color-success, #116149) 25%, transparent);
+}
+
+.rts-toast--info {
+  background: var(--color-accent-soft, #cffafe);
+  color: var(--color-accent, #0891b2);
+  border-color: var(--color-accent-border, #a5f3fc);
+}
+
+.rts-toast--error {
+  background: var(--color-danger-soft, #fee2e2);
+  color: var(--color-danger-text, #991b1b);
+  border-color: color-mix(in srgb, var(--color-danger-text, #991b1b) 25%, transparent);
+}
+
+.rts-toast--warning {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.rts-toast__icon {
+  flex-shrink: 0;
+  font-size: 1rem;
+}
+
+.rts-toast__msg {
+  flex: 1;
+}
+
+.rts-toast__close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0 0 0 0.25rem;
+  cursor: pointer;
+  color: currentColor;
+  opacity: .55;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition: opacity .15s;
+}
+
+.rts-toast__close:hover {
+  opacity: 1;
+}
+
+@keyframes rts-toast-in {
+  from { opacity: 0; transform: translateY(.75rem) scale(.95); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes rts-toast-out {
+  to { opacity: 0; transform: translateY(.5rem) scale(.95); }
+}
+
+@media (max-width: 480px) {
+  #rts-toast-container {
+    left: 1rem;
+    right: 1rem;
+    max-width: 100%;
+    bottom: 1rem;
+  }
+}

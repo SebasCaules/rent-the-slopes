@@ -60,6 +60,13 @@ public class GlobalExceptionHandler {
         return new ModelAndView("error/413");
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ModelAndView handle403(final ForbiddenException ex) {
+        LOGGER.warn("Forbidden access: {}", ex.getMessage());
+        return new ModelAndView("error/403");
+    }
+
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ModelAndView handle500(final Exception ex) throws Exception {

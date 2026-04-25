@@ -72,19 +72,14 @@
             </main>
         </div>
 
+        <div id="publish-form-config"
+             data-config="<c:out value='${publishFormConfigJson}'/>"
+             hidden></div>
         <script>
-            window.__publishFormConfig = {
-                maxMb: 10,
-                maxFiles: 7,
-                showCoverBadge: false,
-                requirePhotos: false,
-                categoryGroupMap: {
-                    <c:forEach items="${categoryGroupMap}" var="entry" varStatus="vs">"${entry.key}": "${entry.value}"<c:if test="${!vs.last}">, </c:if></c:forEach>
-                },
-                sizeGroupMap: {
-                    <c:forEach items="${sizeGroupMap}" var="entry" varStatus="vs">"${entry.key}": "${entry.value}"<c:if test="${!vs.last}">, </c:if></c:forEach>
-                }
-            };
+            (function () {
+                var el = document.getElementById('publish-form-config');
+                window.__publishFormConfig = JSON.parse(el.dataset.config);
+            })();
         </script>
         <script src="${pageContext.request.contextPath}/assets/js/publish-form.js"></script>
 

@@ -89,6 +89,8 @@ public class PublishProductController {
     private ModelAndView publishView() {
         final ModelAndView mav = new ModelAndView("publish/publishProduct");
         formOptionsHelper.addFormOptions(mav);
+        mav.addObject("publishFormConfigJson",
+                formOptionsHelper.buildPublishFormConfigJson(true, true));
         return mav;
     }
 }

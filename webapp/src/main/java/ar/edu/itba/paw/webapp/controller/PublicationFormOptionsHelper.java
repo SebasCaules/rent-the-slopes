@@ -7,6 +7,10 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.HasDisplayName;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -17,6 +21,42 @@ import java.util.Map;
 @Component
 public class PublicationFormOptionsHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PublicationFormOptionsHelper.class);
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public String buildPublishFormConfigJson(final boolean showCoverBadge, final boolean requirePhotos) {
+        final Map<String, Object> config = new LinkedHashMap<>();
+        config.put("maxMb", 10);
+        config.put("maxFiles", 7);
+        config.put("showCoverBadge", showCoverBadge);
+        config.put("requirePhotos", requirePhotos);
+        config.put("categoryGroupMap", buildCategoryGroupMap());
+        config.put("sizeGroupMap", buildSizeGroupMap());
+        try {
+            return objectMapper.writeValueAsString(config);
+        } catch (JsonProcessingException e) {
+            LOGGER.error("Failed to serialize publish form config", e);
+            return "{}";
+        }
+    }
+
+    private Map<String, String> buildCategoryGroupMap() {
+        final Map<String, String> map = new LinkedHashMap<>();
+        for (final Category category : Category.values()) {
+            map.put(category.name(), category.getCategoryGroup().name());
+        }
+        return map;
+    }
+
+    private Map<String, String> buildSizeGroupMap() {
+        final Map<String, String> map = new LinkedHashMap<>();
+        for (final Size size : Size.values()) {
+            map.put(size.name(), size.getCategoryGroup().name());
+        }
+        return map;
+    }
+
     public void addFormOptions(final ModelAndView mav) {
         mav.addObject("categories", toOptions(Category.values()));
         mav.addObject("conditions", toOptions(Condition.values()));
@@ -24,18 +64,6 @@ public class PublicationFormOptionsHelper {
         mav.addObject("sizes", toOptions(Size.values()));
         mav.addObject("locations", toOptions(Location.values()));
         mav.addObject("currencies", toOptions(Currency.values()));
-
-        final Map<String, String> categoryGroupMap = new LinkedHashMap<>();
-        for (final Category category : Category.values()) {
-            categoryGroupMap.put(category.name(), category.getCategoryGroup().name());
-        }
-        mav.addObject("categoryGroupMap", categoryGroupMap);
-
-        final Map<String, String> sizeGroupMap = new LinkedHashMap<>();
-        for (final Size size : Size.values()) {
-            sizeGroupMap.put(size.name(), size.getCategoryGroup().name());
-        }
-        mav.addObject("sizeGroupMap", sizeGroupMap);
     }
 
     private Map<String, String> toOptions(final Enum<?>[] values) {

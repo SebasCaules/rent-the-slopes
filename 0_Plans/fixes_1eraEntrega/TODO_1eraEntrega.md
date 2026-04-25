@@ -254,40 +254,40 @@ paw-2026a-10/
 
 | # | ID | Severidad | Categoría | Hallazgo | Done |
 |---|----|-----------|-----------|----------|------|
-| 1 | [**C-IDOR**](#c-idor) | **CRÍTICA** | Seguridad / IDOR | `ImageController` sirve cualquier imageId sin auth ni ownership — incluye comprobantes de pago y profile pics privados | [ ] |
-| 2 | [**C-REDIR**](#c-redir) | **CRÍTICA** | Seguridad / Open Redirect | `AuthSupport.sanitizeInternalUrl` acepta `//evil.com/path` → vector de phishing post-login | [ ] |
-| 3 | [**C-NEW**](#c-new) | **CRÍTICA** | Excepciones / Seguridad | `ForbiddenException` duplicada y sin `@ResponseStatus` → `getOwnedPublication` falla con HTTP 500 en lugar de 403 | [ ] |
-| 4 | [**C-CSRF**](#c-csrf) | **CRÍTICA** | Seguridad | `csrf().disable()` en `WebAuthConfig` | [ ] |
-| 5 | [**C2**](#c2) | **CRÍTICA** | Testing Sprint 2 | ~30 instancias de `Mockito.verify()` / `verifyNoInteractions()` (prohibido) | [ ] |
-| 6 | [**C3**](#c3) | **CRÍTICA** | JSP | Scriptlets `<%= %>` en `catalog.jsp` | [ ] |
-| 7 | [A1](#a1) | ALTA | Arquitectura | Lógica masiva en `RentRequestController` y `ProductController.rentProduct` | [ ] |
-| 8 | [A2](#a2) | ALTA | Validación | `/rent/request` sin Form Object, validación manual con strings | [ ] |
-| 9 | [A3](#a3) | ALTA | XSS | `image-carousel.tag` línea 32: `onclick='${href}'` y EL crudo en `<script>` de `publish/edit` | [ ] |
-| 10 | [A4](#a4) | ALTA | Transacciones | `BlockServiceImpl` e `ImageServiceImpl` SIN `@Transactional` | [ ] |
-| 11 | [A4-EXT](#a4) | ALTA | Transacciones | `PublicationServiceImpl.updateStatus` escribe sin `@Transactional` | [ ] |
-| 12 | [A5](#a5) | ALTA | Manejo errores | `catch (Exception ignored) { }` en 3 sitios de `RentRequestController` y 1 de `ProductController` | [ ] |
-| 13 | [A6](#a6) | ALTA | Information leak | Endpoints lanzan `ResourceNotFoundException` en vez de `ForbiddenException` (revela existencia) | [ ] |
-| 14 | [**A-DASH**](#a-dash) | ALTA | Arquitectura + Performance | `DashboardController` con N+1 queries, lógica masiva en controller, `IllegalStateException` | [ ] |
-| 15 | [**A-TESTS-OFF**](#a-tests-off) | ALTA | Cobertura tests | `BlockServiceImplTest` e `ImageServiceImplTest` **completamente comentados** — cero cobertura | [ ] |
-| 16 | [M1](#m1) | MEDIA | Transacciones | Métodos read-only sin `@Transactional(readOnly = true)` | [ ] |
-| 17 | [M2](#m2) | MEDIA | Persistencia | Status enum hardcoded como string literal en queries SQL (4 sitios) | [ ] |
-| 18 | [M-PATTERN](#m-pattern) | MEDIA | Arquitectura | Ownership vía `@PreAuthorize`/`@EnableMethodSecurity` (válido) en lugar del patrón canónico `findOwnedByX` | [ ] |
-| 19 | [M-SIZE](#m-size) | MEDIA | Persistencia | `Size.getDisplayName()` se persiste como columna en lugar de `Size.name()` (viola PAW §1) | [ ] |
-| 20 | [M-PERF](#m-perf) | MEDIA | Performance | `CurrentUserAdvice` ejecuta `findByEmail` en cada request — debería leer `AuthUser.getUser()` | [ ] |
-| 21 | [M-PERF2](#m-perf) | MEDIA | Performance | `PersistingLocaleChangeInterceptor` también hace `findByEmail` cuando hay `?lang=` | [ ] |
-| 22 | [M-DB](#m-db) | MEDIA | Persistencia | HSQLDB schema sin FKs / CHECKs / UNIQUE — divergencia funcional con Flyway | [ ] |
-| 23 | [M-I18N](#m-i18n) | MEDIA | i18n | `messages_es/en/fr` desincronizados (848/901/775 líneas) | [ ] |
-| 24 | [**M-LOG**](#m-log) | MEDIA | Logging / PII | `LOGGER.debug("Logged user is {}", user)` en cada request autenticado persiste email + nombre + CBU al log de prod (Ley 25.326) | [ ] |
-| 25 | [**M-PCARD**](#m-pcard) | MEDIA | XSS / patrón | `product-card.tag`: `onclick='${resolvedId}'` (líneas 67, 72) + form action sin `<c:url>` (122-123) | [ ] |
-| 26 | [**M-MODAL**](#m-modal) | MEDIA | XSS | `modal.tag:95` escape de `currencySymbol` en JS con `&apos;` (frágil) | [ ] |
-| 27 | [**M-HISTORY**](#m-modal) | MEDIA | Patrón | `rent/manage.jsp:232,241,252`: `history.replaceState` con `${pageContext.request.contextPath}` interpolado (no `<c:url>`) | [ ] |
-| 28 | **M-TITLE** | BAJA | Defensa profundidad | `error/{400,404,500}.jsp:16`: `<title>${pageTitle}</title>` sin `<c:out>` (fuente segura `<spring:message>`, pero patrón malo) | [ ] |
-| 29 | [M4](#m4) | MEDIA | Tests | Tests sin estructura `// 1. Arrange / 2. Exercise / 3. Assert` | [ ] |
-| 30 | [M5](#m4) | MEDIA | Tests | Tests con datos hardcoded (`"John"`, `"john@example.com"`) en lugar de placeholders | [ ] |
-| 31 | [M6](#m4) | MEDIA | Naming tests | Tests sin `test<Method>When<Condition>` | [ ] |
-| 32 | [M7](#m4) | MEDIA | Configuración | `DataSourceInitializer` comentado en `WebConfig` (código zombi) | [ ] |
-| 33 | [M-USER](#m4) | BAJA | Modelo | `User` con 5 constructores — code smell | [ ] |
-| 34 | [M-SECRET](#m-secret) | BAJA | Configuración | `application.properties` con `mail.password`/`rememberme.key` plaintext (mitigado por `.gitignore`) | [ ] |
+| 1 | [**C-IDOR**](#c-idor) | **CRÍTICA** | Seguridad / IDOR | `ImageController` sirve cualquier imageId sin auth ni ownership — incluye comprobantes de pago y profile pics privados | [ ]  |
+| 2 | [**C-REDIR**](#c-redir) | **CRÍTICA** | Seguridad / Open Redirect | `AuthSupport.sanitizeInternalUrl` acepta `//evil.com/path` → vector de phishing post-login | [ ]  |
+| 3 | [**C-NEW**](#c-new) | **CRÍTICA** | Excepciones / Seguridad | `ForbiddenException` duplicada y sin `@ResponseStatus` → `getOwnedPublication` falla con HTTP 500 en lugar de 403 | [X]  |
+| 4 | [**C-CSRF**](#c-csrf) | **CRÍTICA** | Seguridad | `csrf().disable()` en `WebAuthConfig` | [X]  |
+| 5 | [**C2**](#c2) | **CRÍTICA** | Testing Sprint 2 | ~30 instancias de `Mockito.verify()` / `verifyNoInteractions()` (prohibido) | [ ]  |
+| 6 | [**C3**](#c3) | **CRÍTICA** | JSP | Scriptlets `<%= %>` en `catalog.jsp` | [ ]  |
+| 7 | [A1](#a1) | ALTA | Arquitectura | Lógica masiva en `RentRequestController` y `ProductController.rentProduct` | [ ]  |
+| 8 | [A2](#a2) | ALTA | Validación | `/rent/request` sin Form Object, validación manual con strings | [ ]  |
+| 9 | [A3](#a3) | ALTA | XSS | `image-carousel.tag` línea 32: `onclick='${href}'` y EL crudo en `<script>` de `publish/edit` | [ ]  |
+| 10 | [A4](#a4) | ALTA | Transacciones | `BlockServiceImpl` e `ImageServiceImpl` SIN `@Transactional` | [ ]  |
+| 11 | [A4-EXT](#a4) | ALTA | Transacciones | `PublicationServiceImpl.updateStatus` escribe sin `@Transactional` | [ ]  |
+| 12 | [A5](#a5) | ALTA | Manejo errores | `catch (Exception ignored) { }` en 3 sitios de `RentRequestController` y 1 de `ProductController` | [ ]  |
+| 13 | [A6](#a6) | ALTA | Information leak | Endpoints lanzan `ResourceNotFoundException` en vez de `ForbiddenException` (revela existencia) | [ ]  |
+| 14 | [**A-DASH**](#a-dash) | ALTA | Arquitectura + Performance | `DashboardController` con N+1 queries, lógica masiva en controller, `IllegalStateException` | [ ]  |
+| 15 | [**A-TESTS-OFF**](#a-tests-off) | ALTA | Cobertura tests | `BlockServiceImplTest` e `ImageServiceImplTest` **completamente comentados** — cero cobertura | [ ]  |
+| 16 | [M1](#m1) | MEDIA | Transacciones | Métodos read-only sin `@Transactional(readOnly = true)` | [ ]  |
+| 17 | [M2](#m2) | MEDIA | Persistencia | Status enum hardcoded como string literal en queries SQL (4 sitios) | [ ]  |
+| 18 | [M-PATTERN](#m-pattern) | MEDIA | Arquitectura | Ownership vía `@PreAuthorize`/`@EnableMethodSecurity` (válido) en lugar del patrón canónico `findOwnedByX` | [ ]  |
+| 19 | [M-SIZE](#m-size) | MEDIA | Persistencia | `Size.getDisplayName()` se persiste como columna en lugar de `Size.name()` (viola PAW §1) | [ ]  |
+| 20 | [M-PERF](#m-perf) | MEDIA | Performance | `CurrentUserAdvice` ejecuta `findByEmail` en cada request — debería leer `AuthUser.getUser()` | [ ]  |
+| 21 | [M-PERF2](#m-perf) | MEDIA | Performance | `PersistingLocaleChangeInterceptor` también hace `findByEmail` cuando hay `?lang=` | [ ]  |
+| 22 | [M-DB](#m-db) | MEDIA | Persistencia | HSQLDB schema sin FKs / CHECKs / UNIQUE — divergencia funcional con Flyway | [ ]  |
+| 23 | [M-I18N](#m-i18n) | MEDIA | i18n | `messages_es/en/fr` desincronizados (848/901/775 líneas) | [ ]  |
+| 24 | [**M-LOG**](#m-log) | MEDIA | Logging / PII | `LOGGER.debug("Logged user is {}", user)` en cada request autenticado persiste email + nombre + CBU al log de prod (Ley 25.326) | [ ]  |
+| 25 | [**M-PCARD**](#m-pcard) | MEDIA | XSS / patrón | `product-card.tag`: `onclick='${resolvedId}'` (líneas 67, 72) + form action sin `<c:url>` (122-123) | [ ]  |
+| 26 | [**M-MODAL**](#m-modal) | MEDIA | XSS | `modal.tag:95` escape de `currencySymbol` en JS con `&apos;` (frágil) | [ ]  |
+| 27 | [**M-HISTORY**](#m-modal) | MEDIA | Patrón | `rent/manage.jsp:232,241,252`: `history.replaceState` con `${pageContext.request.contextPath}` interpolado (no `<c:url>`) | [ ]  |
+| 28 | **M-TITLE** | BAJA | Defensa profundidad | `error/{400,404,500}.jsp:16`: `<title>${pageTitle}</title>` sin `<c:out>` (fuente segura `<spring:message>`, pero patrón malo) | [ ]  |
+| 29 | [M4](#m4) | MEDIA | Tests | Tests sin estructura `// 1. Arrange / 2. Exercise / 3. Assert` | [ ]  |
+| 30 | [M5](#m4) | MEDIA | Tests | Tests con datos hardcoded (`"John"`, `"john@example.com"`) en lugar de placeholders | [ ]  |
+| 31 | [M6](#m4) | MEDIA | Naming tests | Tests sin `test<Method>When<Condition>` | [ ]  |
+| 32 | [M7](#m4) | MEDIA | Configuración | `DataSourceInitializer` comentado en `WebConfig` (código zombi) | [ ]  |
+| 33 | [M-USER](#m4) | BAJA | Modelo | `User` con 5 constructores — code smell | [ ]  |
+| 34 | [M-SECRET](#m-secret) | BAJA | Configuración | `application.properties` con `mail.password`/`rememberme.key` plaintext (mitigado por `.gitignore`) | [ ]  |
 
 ---
 

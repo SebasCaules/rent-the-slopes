@@ -108,7 +108,6 @@ public class WebAuthConfig {
                         response.sendRedirect(request.getContextPath() + "/login");
                     }
                 }))
-            .csrf(csrf -> csrf.disable())
             .build();
     }
 

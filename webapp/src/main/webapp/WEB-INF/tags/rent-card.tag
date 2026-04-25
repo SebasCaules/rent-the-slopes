@@ -107,11 +107,13 @@
                         <div style="display: flex; gap: 1.5rem;">
                             <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;"
                                   onsubmit="this.querySelector('[type=submit]').disabled=true">
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                 <input type="hidden" name="accepted" value="false"/>
                                 <paw:button text="${rcReject}" variant="danger-soft" type="submit"></paw:button>
                             </form>
                             <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;"
                                   onsubmit="this.querySelector('[type=submit]').disabled=true">
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                 <input type="hidden" name="accepted" value="true"/>
                                 <paw:button text="${rcAccept}" variant="primary" type="submit"></paw:button>
                             </form>

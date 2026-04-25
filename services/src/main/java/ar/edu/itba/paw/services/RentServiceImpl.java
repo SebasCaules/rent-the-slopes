@@ -6,11 +6,13 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.persistence.UserDao;
+import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -24,10 +26,15 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.Locale;
-import java.util.Optional;
-
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class RentServiceImpl implements RentService{
@@ -200,6 +207,87 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public List<Rent> getRentsAsProvider(final Long providerId) {
         return rentDao.getRentsAsProvider(providerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentData> getRentsAsRenterWithCounterparty(final Long renterId) {
+        // Counterparty for a renter is the provider of the product.
+        return hydrateRentData(rentDao.getRentsAsRenter(renterId),
+                rent -> rent.getProduct() != null ? rent.getProduct().getProviderId() : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentData> getRentsAsProviderWithCounterparty(final Long providerId) {
+        // Counterparty for a provider is the renter of each rent.
+        return hydrateRentData(rentDao.getRentsAsProvider(providerId), Rent::getRenterId);
+    }
+
+    /**
+     * Maps a list of Rent into RentData hydrating the counterparty's full name.
+     * Resolves all counterparty users in a SINGLE query (UserDao.findByIds with IN-list)
+     * to avoid the N+1 that came from calling findById per rent.
+     * Rents whose counterparty has been deleted are filtered out (no IllegalStateException).
+     */
+    private List<RentData> hydrateRentData(final List<Rent> rents,
+                                           final Function<Rent, Long> counterpartyIdExtractor) {
+        if (rents.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final Set<Long> userIds = rents.stream()
+                .map(counterpartyIdExtractor)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        final Map<Long, User> usersById = userDao.findByIds(userIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a, HashMap::new));
+
+        return rents.stream()
+                .map(rent -> {
+                    final Long otherId = counterpartyIdExtractor.apply(rent);
+                    final User other = otherId != null ? usersById.get(otherId) : null;
+                    if (other == null) {
+                        // Counterparty user no longer exists (soft-deleted, etc.) — skip the rent
+                        // rather than crashing the dashboard.
+                        return null;
+                    }
+                    return toRentData(rent, other);
+                })
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+
+    private RentData toRentData(final Rent rent, final User counterparty) {
+        final Publication product = rent.getProduct();
+        final Price currentPrice = product != null ? product.getCurrentPrice() : null;
+        final Currency currency = currentPrice != null ? currentPrice.getCurrency() : Currency.ARS;
+        final BigDecimal totalPrice = computeTotalPrice(rent);
+        return new RentData(
+                rent.getId(),
+                rent.getStatus(),
+                product != null ? product.getId() : null,
+                product != null ? product.getTitle() : null,
+                product != null ? product.getImages() : Collections.emptyList(),
+                product != null ? product.getLocation() : null,
+                counterparty.getName() + " " + counterparty.getSurname(),
+                rent.getBlock() != null ? rent.getBlock().getBlockFrom() : null,
+                rent.getBlock() != null ? rent.getBlock().getBlockTo()   : null,
+                totalPrice,
+                currency);
+    }
+
+    private BigDecimal computeTotalPrice(final Rent rent) {
+        if (rent.getPriceId() == null || rent.getProduct() == null || rent.getBlock() == null) {
+            return null;
+        }
+        final Price price = rent.getProduct().getPrices().stream()
+                .filter(p -> p.getId().equals(rent.getPriceId()))
+                .findFirst()
+                .orElse(null);
+        if (price == null) return null;
+        final long totalDays = ChronoUnit.DAYS.between(
+                rent.getBlock().getBlockFrom(), rent.getBlock().getBlockTo());
+        return price.getAmount().multiply(BigDecimal.valueOf(Math.max(1, totalDays)));
     }
 
     // --- View / orchestration helpers ---

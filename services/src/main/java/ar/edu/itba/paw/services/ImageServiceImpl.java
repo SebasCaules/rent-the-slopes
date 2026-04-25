@@ -40,8 +40,10 @@ public class ImageServiceImpl implements ImageService {
         }
         final Image image = imgOpt.get();
 
-        // 1. Public — image of an ACTIVE publication.
-        if (imageDao.isImageOfActivePublication(imageId)) {
+        // 1. Public — image of any publication. The catalog filters by ACTIVE before linking,
+        // but rent participants and the provider on /my-listings legitimately fetch images of
+        // PAUSED/DELETED products. Payment proofs (case 3) are handled separately.
+        if (imageDao.isImageOfPublication(imageId)) {
             return Optional.of(new AccessibleImage(image, false));
         }
 

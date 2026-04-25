@@ -179,7 +179,7 @@ paw-2026a-10/
 │       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java">RentRequestController.java</a>            ❌ A1, A2, A5, A6: 5 endpoints con lógica masiva, /rent/request sin Form, catch (Exception ignored), no usa findOwnedByX para el doble-check
 │       │   │   └── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/VerifyEmailController.java">VerifyEmailController.java</a>            ✅
 │       │   ├── dto/
-│       │   │   └── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/dto/RentData.java">RentData.java</a>                         ✅ inmutable, constructor + getters
+│       │   │   └── (movido a service-contracts/.../services/dto/RentData.java en plan A-DASH)         ✅
 │       │   ├── form/                                     ✅ 16 forms revisados — POJOs correctos, getters/setters
 │       │   ├── interceptor/
 │       │   │   └── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java">PersistingLocaleChangeInterceptor.java</a> ⚠️ M-PERF2: hace findByEmail por request con ?lang= (similar a CurrentUserAdvice)
@@ -266,8 +266,8 @@ paw-2026a-10/
 | 10 | [A4](#a4) | ALTA | Transacciones | `BlockServiceImpl` e `ImageServiceImpl` SIN `@Transactional` | [✓]  |
 | 11 | [A4-EXT](#a4) | ALTA | Transacciones | `PublicationServiceImpl.updateStatus` escribe sin `@Transactional` | [✓]  |
 | 12 | [A5](#a5) | ALTA | Manejo errores | `catch (Exception ignored) { }` en 3 sitios de `RentRequestController` y 1 de `ProductController` | [✓]  |
-| 13 | [A6](#a6) | ALTA | Information leak | Endpoints lanzan `ResourceNotFoundException` en vez de `ForbiddenException` (revela existencia) | [ ]  |
-| 14 | [**A-DASH**](#a-dash) | ALTA | Arquitectura + Performance | `DashboardController` con N+1 queries, lógica masiva en controller, `IllegalStateException` | [ ]  |
+| 13 | [A6](#a6) | ALTA | Information leak | Endpoints lanzan `ResourceNotFoundException` en vez de `ForbiddenException` (revela existencia) | [✓]  |
+| 14 | [**A-DASH**](#a-dash) | ALTA | Arquitectura + Performance | `DashboardController` con N+1 queries, lógica masiva en controller, `IllegalStateException` | [✓]  |
 | 15 | [**A-TESTS-OFF**](#a-tests-off) | ALTA | Cobertura tests | `BlockServiceImplTest` e `ImageServiceImplTest` **completamente comentados** — cero cobertura | [ ]  |
 | 16 | [M1](#m1) | MEDIA | Transacciones | Métodos read-only sin `@Transactional(readOnly = true)` | [✓]  |
 | 17 | [M2](#m2) | MEDIA | Persistencia | Status enum hardcoded como string literal en queries SQL (4 sitios) | [ ]  |

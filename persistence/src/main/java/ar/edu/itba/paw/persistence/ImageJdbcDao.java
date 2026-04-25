@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.enums.ProductStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -53,12 +52,10 @@ public class ImageJdbcDao implements ImageDao {
     }
 
     @Override
-    public boolean isImageOfActivePublication(final Long imageId) {
+    public boolean isImageOfPublication(final Long imageId) {
         final Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM product_images pi " +
-                "JOIN products p ON p.id = pi.product_id " +
-                "WHERE pi.image_id = ? AND p.status = ?",
-                Integer.class, imageId, ProductStatus.ACTIVE.name());
+                "SELECT COUNT(*) FROM product_images WHERE image_id = ?",
+                Integer.class, imageId);
         return count != null && count > 0;
     }
 

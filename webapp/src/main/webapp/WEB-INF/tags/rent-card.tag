@@ -6,7 +6,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%-- Atributos que el tag espera recibir --%>
-<%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.webapp.dto.RentData" %>
+<%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.services.dto.RentData" %>
 <%@ attribute name="role" required="true" type="java.lang.String" %>
 
 <spring:message code="rentCard.from"      var="rcFrom"/>

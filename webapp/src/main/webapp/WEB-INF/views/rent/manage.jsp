@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         <!-- LEFT: Product card -->
         <div class="col-12 col-lg-5">
-            <c:if test="${not empty product and not empty cardPrice}">
+            <c:if test="${not empty view.product and not empty view.currentPrice}">
                 <paw:product-card
                         publication="${view.product}"
                         price="${view.currentPrice}"/>

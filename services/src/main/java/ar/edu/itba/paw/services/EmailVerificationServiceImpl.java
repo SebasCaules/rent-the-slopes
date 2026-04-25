@@ -4,6 +4,8 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.persistence.UserDao;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.VerificationCooldownException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,8 @@ import java.util.UUID;
 
 @Service
 public class EmailVerificationServiceImpl implements EmailVerificationService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EmailVerificationServiceImpl.class);
 
     private static final int TOKEN_TTL_HOURS = 24;
     private static final int RESEND_COOLDOWN_SECONDS = 60;
@@ -81,8 +85,10 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             }
             try {
                 issueToken(user.getId());
-            } catch (VerificationCooldownException ignored) {
-                // Cooldown: return silently — caller sees the same neutral flash
+            } catch (VerificationCooldownException e) {
+                // Cooldown: return silently — caller sees the same neutral flash to prevent
+                // user-enumeration via timing/response differences. Log at debug for ops visibility.
+                LOGGER.debug("Verification resend cooldown hit for user {}: {}", user.getId(), e.getMessage());
             }
         });
     }

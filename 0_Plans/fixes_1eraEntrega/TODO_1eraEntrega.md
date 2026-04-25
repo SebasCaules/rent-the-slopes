@@ -265,7 +265,7 @@ paw-2026a-10/
 | 9 | [A3](#a3) | ALTA | XSS | `image-carousel.tag` línea 32: `onclick='${href}'` y EL crudo en `<script>` de `publish/edit` | [✓]  |
 | 10 | [A4](#a4) | ALTA | Transacciones | `BlockServiceImpl` e `ImageServiceImpl` SIN `@Transactional` | [✓]  |
 | 11 | [A4-EXT](#a4) | ALTA | Transacciones | `PublicationServiceImpl.updateStatus` escribe sin `@Transactional` | [✓]  |
-| 12 | [A5](#a5) | ALTA | Manejo errores | `catch (Exception ignored) { }` en 3 sitios de `RentRequestController` y 1 de `ProductController` | [ ]  |
+| 12 | [A5](#a5) | ALTA | Manejo errores | `catch (Exception ignored) { }` en 3 sitios de `RentRequestController` y 1 de `ProductController` | [✓]  |
 | 13 | [A6](#a6) | ALTA | Information leak | Endpoints lanzan `ResourceNotFoundException` en vez de `ForbiddenException` (revela existencia) | [ ]  |
 | 14 | [**A-DASH**](#a-dash) | ALTA | Arquitectura + Performance | `DashboardController` con N+1 queries, lógica masiva en controller, `IllegalStateException` | [ ]  |
 | 15 | [**A-TESTS-OFF**](#a-tests-off) | ALTA | Cobertura tests | `BlockServiceImplTest` e `ImageServiceImplTest` **completamente comentados** — cero cobertura | [ ]  |

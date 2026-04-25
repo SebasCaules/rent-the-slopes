@@ -40,13 +40,46 @@ public class ImageController {
         final byte[] bytes = accessible.getImage().getBytes();
 
         final HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.IMAGE_JPEG);
+        headers.setContentType(detectContentType(bytes));
         headers.setContentLength(bytes.length);
         headers.setCacheControl(accessible.isPrivateImage()
                 ? "private, no-store, max-age=0"
                 : "public, max-age=86400");
 
         return ResponseEntity.status(HttpStatus.OK).headers(headers).body(bytes);
+    }
+
+    /**
+     * Detects the actual image format from the file's magic bytes. Required because
+     * Spring Security sets X-Content-Type-Options: nosniff, so the browser refuses to
+     * render the image if Content-Type doesn't match the actual format. The DB stores
+     * raw bytes without an explicit format column, so we sniff per-request.
+     */
+    private static MediaType detectContentType(final byte[] bytes) {
+        if (bytes == null || bytes.length < 4) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+        // PNG: 89 50 4E 47
+        if ((bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) {
+            return MediaType.IMAGE_PNG;
+        }
+        // JPEG: FF D8 FF
+        if ((bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF) {
+            return MediaType.IMAGE_JPEG;
+        }
+        // GIF: 47 49 46 38 ("GIF8")
+        if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38) {
+            return MediaType.IMAGE_GIF;
+        }
+        // WebP: RIFF....WEBP
+        if (bytes.length >= 12
+                && bytes[0]  == 0x52 && bytes[1]  == 0x49 && bytes[2]  == 0x46 && bytes[3]  == 0x46
+                && bytes[8]  == 0x57 && bytes[9]  == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50) {
+            return MediaType.parseMediaType("image/webp");
+        }
+        // SVG: starts with "<?xml" or "<svg" — but serving raw user-uploaded SVG is XSS risk.
+        // We don't allow SVG uploads, so fall through to octet-stream for unknown types.
+        return MediaType.APPLICATION_OCTET_STREAM;
     }
 
     private static Long currentUserId() {

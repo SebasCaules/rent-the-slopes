@@ -11,10 +11,13 @@ import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import ar.edu.itba.paw.models.User;
 
@@ -83,6 +86,18 @@ public class UserJdbcDao implements UserDao {
     @Override
     public Optional<User> findById(final Long id) {
         return jdbcTemplate.query(SELECT_USER_COLUMNS + " WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
+    }
+
+    @Override
+    public List<User> findByIds(final Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final String placeholders = ids.stream().map(i -> "?").collect(Collectors.joining(","));
+        final Object[] params = ids.toArray();
+        return jdbcTemplate.query(
+                SELECT_USER_COLUMNS + " WHERE id IN (" + placeholders + ")",
+                USER_ROW_MAPPER, params);
     }
 
     @Override

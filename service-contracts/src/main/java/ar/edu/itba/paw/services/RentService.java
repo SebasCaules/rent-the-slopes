@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
 
@@ -37,4 +38,9 @@ public interface RentService {
     // View / orchestration helpers — keep view rendering and email-context build out of controllers
     RentManageView buildManageView(final Long rentId, final Long viewerUserId);
     RentEmailPayload buildEmailPayload(final Long rentId);
+
+    // Dashboard listings — return RentData with the counterparty user's name already resolved.
+    // Avoids N+1 by batching the user lookup in a single query.
+    List<RentData> getRentsAsRenterWithCounterparty(final Long renterId);
+    List<RentData> getRentsAsProviderWithCounterparty(final Long providerId);
 }

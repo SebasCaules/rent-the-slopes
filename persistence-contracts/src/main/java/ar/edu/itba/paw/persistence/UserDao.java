@@ -2,6 +2,8 @@ package ar.edu.itba.paw.persistence;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import ar.edu.itba.paw.models.User;
@@ -13,6 +15,10 @@ public interface UserDao {
     Optional<User> findByEmail(final String email);
 
     Optional<User> findById(final Long id);
+
+    /** Batch lookup. Returns the users whose ids are in the given collection. Avoids N+1 in
+     *  callers that need to map a list of foreign keys to user data. */
+    List<User> findByIds(final Collection<Long> ids);
 
     void updatePassword(final Long userId, final String hashedPassword);
 

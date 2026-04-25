@@ -254,7 +254,7 @@ paw-2026a-10/
 
 | # | ID | Severidad | Categoría | Hallazgo | Done |
 |---|----|-----------|-----------|----------|------|
-| 1 | [**C-IDOR**](#c-idor) | **CRÍTICA** | Seguridad / IDOR | `ImageController` sirve cualquier imageId sin auth ni ownership — incluye comprobantes de pago y profile pics privados | [ ]  |
+| 1 | [**C-IDOR**](#c-idor) | **CRÍTICA** | Seguridad / IDOR | `ImageController` sirve cualquier imageId sin auth ni ownership — incluye comprobantes de pago y profile pics privados | [✓]  |
 | 2 | [**C-REDIR**](#c-redir) | **CRÍTICA** | Seguridad / Open Redirect | `AuthSupport.sanitizeInternalUrl` acepta `//evil.com/path` → vector de phishing post-login | [ ]  |
 | 3 | [**C-NEW**](#c-new) | **CRÍTICA** | Excepciones / Seguridad | `ForbiddenException` duplicada y sin `@ResponseStatus` → `getOwnedPublication` falla con HTTP 500 en lugar de 403 | [✓]  |
 | 4 | [**C-CSRF**](#c-csrf) | **CRÍTICA** | Seguridad | `csrf().disable()` en `WebAuthConfig` | [✓]  |
@@ -263,13 +263,13 @@ paw-2026a-10/
 | 7 | [A1](#a1) | ALTA | Arquitectura | Lógica masiva en `RentRequestController` y `ProductController.rentProduct` | [✓]  |
 | 8 | [A2](#a2) | ALTA | Validación | `/rent/request` sin Form Object, validación manual con strings | [✓]  |
 | 9 | [A3](#a3) | ALTA | XSS | `image-carousel.tag` línea 32: `onclick='${href}'` y EL crudo en `<script>` de `publish/edit` | [✓]  |
-| 10 | [A4](#a4) | ALTA | Transacciones | `BlockServiceImpl` e `ImageServiceImpl` SIN `@Transactional` | [ ]  |
-| 11 | [A4-EXT](#a4) | ALTA | Transacciones | `PublicationServiceImpl.updateStatus` escribe sin `@Transactional` | [ ]  |
+| 10 | [A4](#a4) | ALTA | Transacciones | `BlockServiceImpl` e `ImageServiceImpl` SIN `@Transactional` | [✓]  |
+| 11 | [A4-EXT](#a4) | ALTA | Transacciones | `PublicationServiceImpl.updateStatus` escribe sin `@Transactional` | [✓]  |
 | 12 | [A5](#a5) | ALTA | Manejo errores | `catch (Exception ignored) { }` en 3 sitios de `RentRequestController` y 1 de `ProductController` | [ ]  |
 | 13 | [A6](#a6) | ALTA | Information leak | Endpoints lanzan `ResourceNotFoundException` en vez de `ForbiddenException` (revela existencia) | [ ]  |
 | 14 | [**A-DASH**](#a-dash) | ALTA | Arquitectura + Performance | `DashboardController` con N+1 queries, lógica masiva en controller, `IllegalStateException` | [ ]  |
 | 15 | [**A-TESTS-OFF**](#a-tests-off) | ALTA | Cobertura tests | `BlockServiceImplTest` e `ImageServiceImplTest` **completamente comentados** — cero cobertura | [ ]  |
-| 16 | [M1](#m1) | MEDIA | Transacciones | Métodos read-only sin `@Transactional(readOnly = true)` | [ ]  |
+| 16 | [M1](#m1) | MEDIA | Transacciones | Métodos read-only sin `@Transactional(readOnly = true)` | [✓]  |
 | 17 | [M2](#m2) | MEDIA | Persistencia | Status enum hardcoded como string literal en queries SQL (4 sitios) | [ ]  |
 | 18 | [M-PATTERN](#m-pattern) | MEDIA | Arquitectura | Ownership vía `@PreAuthorize`/`@EnableMethodSecurity` (válido) en lugar del patrón canónico `findOwnedByX` | [ ]  |
 | 19 | [M-SIZE](#m-size) | MEDIA | Persistencia | `Size.getDisplayName()` se persiste como columna en lugar de `Size.name()` (viola PAW §1) | [ ]  |

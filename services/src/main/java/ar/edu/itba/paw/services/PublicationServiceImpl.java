@@ -38,12 +38,14 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Publication getPublicationByProductId(final long productId) {
         return publicationDao.findByProductId(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Publication not found"));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Publication getOwnedPublication(final long productId, final Long userId) {
         final Publication publication = getPublicationByProductId(productId);
         if (!publication.getProviderId().equals(userId)) {
@@ -53,6 +55,7 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Publication> getPublicationsByProvider(final Long userId) {
         return publicationDao.findByProvider(userId);
     }
@@ -108,11 +111,13 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Publication> findByLocation(final Location location) {
         return publicationDao.findByLocation(location);
     }
 
     @Override
+    @Transactional
     public void updateStatus(final Long productId, final Long userId, final ProductStatus status) {
         getOwnedPublication(productId, userId);
         publicationDao.updateStatus(productId, status);
@@ -140,6 +145,7 @@ public class PublicationServiceImpl implements PublicationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public boolean existsById(final Long productId) {
         return publicationDao.existsById(productId);
     }
@@ -148,6 +154,7 @@ public class PublicationServiceImpl implements PublicationService {
     private static final int MAX_PAGE_SIZE = 100;
 
     @Override
+    @Transactional(readOnly = true)
     public Page<Publication> searchCatalog(final CatalogCriteria raw) {
         final int pageSize = normalizePageSize(raw.getPageSize());
         final int pageNumber = normalizePageNumber(raw.getPageNumber());

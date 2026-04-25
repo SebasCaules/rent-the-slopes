@@ -390,11 +390,18 @@
 <c:url var="acceptPaymentUrl" value="/rents/${rentId}/accept-payment"/>
 
 <form id="respond-form" method="post" action="${respondUrl}">
+    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
     <input type="hidden" name="accepted" id="respond-accepted">
 </form>
-<form id="cancel-form" method="post" action="${cancelUrl}"></form>
-<form id="cancel-payment-form" method="post" action="${cancelPaymentUrl}"></form>
-<form id="accept-payment-form" method="post" action="${acceptPaymentUrl}"></form>
+<form id="cancel-form" method="post" action="${cancelUrl}">
+    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+</form>
+<form id="cancel-payment-form" method="post" action="${cancelPaymentUrl}">
+    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+</form>
+<form id="accept-payment-form" method="post" action="${acceptPaymentUrl}">
+    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+</form>
 
 <%-- Modals --%>
 <spring:message code="manage.confirm.title"  var="confirmTitle"/>

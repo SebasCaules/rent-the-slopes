@@ -13,6 +13,7 @@ import ar.edu.itba.paw.services.exceptions.InvalidFilterException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -41,6 +42,26 @@ public class CatalogController {
     @Autowired
     public CatalogController(final PublicationService publicationService) {
         this.publicationService = publicationService;
+    }
+
+    @ModelAttribute("locations")
+    public Location[] locations() {
+        return Location.values();
+    }
+
+    @ModelAttribute("categories")
+    public Category[] categories() {
+        return Category.values();
+    }
+
+    @ModelAttribute("genders")
+    public Gender[] genders() {
+        return Gender.values();
+    }
+
+    @ModelAttribute("conditions")
+    public Condition[] conditions() {
+        return Condition.values();
     }
 
     @RequestMapping(value = "/catalog", method = RequestMethod.GET)

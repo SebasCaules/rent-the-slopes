@@ -1,9 +1,4 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ page import="ar.edu.itba.paw.models.enums.Location" %>
-<%@ page import="ar.edu.itba.paw.models.enums.Category" %>
-<%@ page import="ar.edu.itba.paw.models.enums.Gender" %>
-<%@ page import="ar.edu.itba.paw.models.enums.Condition" %>
-
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
@@ -24,10 +19,6 @@
 
 <section class="section-secondary">
     <div class="container">
-    <c:set var="locations" value="<%= Location.values() %>" />
-    <c:set var="categories" value="<%= Category.values() %>" />
-    <c:set var="genders" value="<%= Gender.values() %>" />
-    <c:set var="conditions" value="<%= Condition.values() %>" />
 
     <spring:message code="catalog.count.single"  var="catalogCountSingle"/>
     <spring:message code="catalog.count.many"    var="catalogCountMany"  arguments="${page.totalCount}"/>

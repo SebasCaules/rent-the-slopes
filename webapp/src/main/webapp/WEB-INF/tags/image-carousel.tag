@@ -29,7 +29,8 @@
                          src="${ctx}/images/${images[0].id}"
                          alt="${carouselMainAlt}"
                          class="image-carousel__main-img--clickable"
-                         onclick="window.location.href='${href}'" />
+                         data-href="<c:out value='${href}'/>"
+                         onclick="carouselNavigate(this)" />
                 </c:when>
                 <c:otherwise>
                     <img id="carousel-main-img"
@@ -94,6 +95,13 @@
     function closeLightbox() {
         document.getElementById('carousel-lightbox').classList.remove('lightbox-overlay--visible');
         document.body.style.overflow = '';
+    }
+
+    function carouselNavigate(el) {
+        var href = el.getAttribute('data-href');
+        if (href) {
+            window.location.href = href;
+        }
     }
 
     function lightboxPrev() {

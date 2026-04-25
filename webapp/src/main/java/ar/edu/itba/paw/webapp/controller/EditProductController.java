@@ -139,6 +139,8 @@ public class EditProductController {
         mav.addObject("publication", publication);
         mav.addObject("productId", productId);
         formOptionsHelper.addFormOptions(mav);
+        mav.addObject("publishFormConfigJson",
+                formOptionsHelper.buildPublishFormConfigJson(false, false));
         return mav;
     }
 }

@@ -63,21 +63,16 @@
             </main>
         </div>
 
+        <c:url var="homeUrl" value="/" />
+        <div id="publish-form-config"
+             data-config="<c:out value='${publishFormConfigJson}'/>"
+             data-home="<c:out value='${homeUrl}'/>"
+             hidden></div>
         <script>
-            // Configuracion que consume publish-form.js para validaciones/comportamientos del front.
-            window.__publishFormConfig = {
-                maxMb: 10,
-                maxFiles: 7,
-                showCoverBadge: true,
-                // Mapa categoria -> grupo, generado en server para condicionar opciones de talle.
-                categoryGroupMap: {
-                    <c:forEach items="${categoryGroupMap}" var="entry" varStatus="vs">"${entry.key}": "${entry.value}"<c:if test="${!vs.last}">, </c:if></c:forEach>
-                },
-                // Mapa talle -> grupo, usado por JS para habilitar/ocultar talles segun categoria.
-                sizeGroupMap: {
-                    <c:forEach items="${sizeGroupMap}" var="entry" varStatus="vs">"${entry.key}": "${entry.value}"<c:if test="${!vs.last}">, </c:if></c:forEach>
-                }
-            };
+            (function () {
+                var el = document.getElementById('publish-form-config');
+                window.__publishFormConfig = JSON.parse(el.dataset.config);
+            })();
 
             // Si hay historial interno vuelve atras; si no, envia al home.
             function goBackOrHome() {
@@ -85,7 +80,7 @@
                 if (ref && ref.indexOf(window.location.host) !== -1) {
                     history.back();
                 } else {
-                    window.location.href = '${pageContext.request.contextPath}/';
+                    window.location.href = document.getElementById('publish-form-config').dataset.home;
                 }
             }
         </script>

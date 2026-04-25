@@ -256,9 +256,9 @@ paw-2026a-10/
 |---|----|-----------|-----------|----------|------|
 | 1 | [**C-IDOR**](#c-idor) | **CRÍTICA** | Seguridad / IDOR | `ImageController` sirve cualquier imageId sin auth ni ownership — incluye comprobantes de pago y profile pics privados | [ ]  |
 | 2 | [**C-REDIR**](#c-redir) | **CRÍTICA** | Seguridad / Open Redirect | `AuthSupport.sanitizeInternalUrl` acepta `//evil.com/path` → vector de phishing post-login | [ ]  |
-| 3 | [**C-NEW**](#c-new) | **CRÍTICA** | Excepciones / Seguridad | `ForbiddenException` duplicada y sin `@ResponseStatus` → `getOwnedPublication` falla con HTTP 500 en lugar de 403 | [X]  |
-| 4 | [**C-CSRF**](#c-csrf) | **CRÍTICA** | Seguridad | `csrf().disable()` en `WebAuthConfig` | [X]  |
-| 5 | [**C2**](#c2) | **CRÍTICA** | Testing Sprint 2 | ~30 instancias de `Mockito.verify()` / `verifyNoInteractions()` (prohibido) | [ ]  |
+| 3 | [**C-NEW**](#c-new) | **CRÍTICA** | Excepciones / Seguridad | `ForbiddenException` duplicada y sin `@ResponseStatus` → `getOwnedPublication` falla con HTTP 500 en lugar de 403 | [✓]  |
+| 4 | [**C-CSRF**](#c-csrf) | **CRÍTICA** | Seguridad | `csrf().disable()` en `WebAuthConfig` | [✓]  |
+| 5 | [**C2**](#c2) | **CRÍTICA** | Testing Sprint 2 | ~30 instancias de `Mockito.verify()` / `verifyNoInteractions()` (prohibido) | [✓]  |
 | 6 | [**C3**](#c3) | **CRÍTICA** | JSP | Scriptlets `<%= %>` en `catalog.jsp` | [ ]  |
 | 7 | [A1](#a1) | ALTA | Arquitectura | Lógica masiva en `RentRequestController` y `ProductController.rentProduct` | [ ]  |
 | 8 | [A2](#a2) | ALTA | Validación | `/rent/request` sin Form Object, validación manual con strings | [ ]  |

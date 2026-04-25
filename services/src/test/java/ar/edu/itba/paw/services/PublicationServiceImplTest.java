@@ -118,7 +118,7 @@ public class PublicationServiceImplTest {
     }
 
     @Test
-    public void testUpdatePublicationWhenPriceChanges() {
+    public void testUpdatePublicationWhenPriceChangesThenReturnsNewPrice() {
         // 1. Arrange
         final Publication current = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
         final Publication updated = buildPublication(1L, BigDecimal.valueOf(200), Currency.ARS);
@@ -142,11 +142,10 @@ public class PublicationServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(0, BigDecimal.valueOf(200).compareTo(result.getCurrentPrice().getAmount()));
-        Mockito.verify(publicationDao).updatePrice(1L, BigDecimal.valueOf(200), Currency.ARS);
     }
 
     @Test
-    public void testUpdatePublicationWhenPriceUnchanged() {
+    public void testUpdatePublicationWhenPriceUnchangedThenReturnsSamePrice() {
         // 1. Arrange
         final Publication current = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
         Mockito.when(publicationDao.findByProductId(1L))
@@ -159,7 +158,7 @@ public class PublicationServiceImplTest {
                 .thenReturn(Optional.of(current));
 
         // 2. Exercise
-        publicationService.updateProduct(
+        final Publication result = publicationService.updateProduct(
                 1L, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
@@ -167,7 +166,8 @@ public class PublicationServiceImplTest {
                 ProductStatus.ACTIVE);
 
         // 3. Assert
-        Mockito.verify(publicationDao, Mockito.never()).updatePrice(Mockito.anyLong(), Mockito.any(), Mockito.any());
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getCurrentPrice().getAmount()));
     }
 
     @Test

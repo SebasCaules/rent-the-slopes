@@ -17,15 +17,15 @@ public interface UserService {
 
     boolean verifyPassword(final String email, final String rawPassword);
 
-    void changePassword(final Long userId, final String newRawPassword);
+    User changePassword(final Long userId, final String newRawPassword);
 
-    void updateName(final Long userId, final String name);
+    User updateName(final Long userId, final String name);
 
-    void updateSurname(final Long userId, final String surname);
+    User updateSurname(final Long userId, final String surname);
 
-    void updateAddress(final Long userId, final String address);
+    User updateAddress(final Long userId, final String address);
 
-    void updateAvailability(final Long userId, final LocalTime availabilityTime);
+    User updateAvailability(final Long userId, final LocalTime availabilityTime);
 
     Long updateProfilePicture(final Long userId, final byte[] imageBytes);
 

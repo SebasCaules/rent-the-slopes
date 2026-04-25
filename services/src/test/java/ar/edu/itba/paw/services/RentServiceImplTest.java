@@ -111,16 +111,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testApproveRentHappyPath() {
+    public void testApproveRentWhenPendingThenReturnsApprovedRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Rent pending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
+        final Rent approved = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(approved));
 
         // 2. Exercise
-        rentService.approveRent(1L);
+        final Rent result = rentService.approveRent(1L);
 
         // 3. Assert
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.APPROVED);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.APPROVED, result.getStatus());
     }
 
     @Test
@@ -143,16 +147,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testRejectRentHappyPath() {
+    public void testRejectRentWhenPendingThenReturnsRejectedRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Rent pending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
+        final Rent rejected = new Rent(1L, 10L, 20L, 30L, RentStatus.REJECTED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(rejected));
 
         // 2. Exercise
-        rentService.rejectRent(1L);
+        final Rent result = rentService.rejectRent(1L);
 
         // 3. Assert
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.REJECTED);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.REJECTED, result.getStatus());
     }
 
     @Test
@@ -166,16 +174,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testAcceptPaymentHappyPath() {
+    public void testAcceptPaymentWhenPaymentPendingThenReturnsAcceptedRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Rent pending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
+        final Rent accepted = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(accepted));
 
         // 2. Exercise
-        rentService.acceptPayment(1L);
+        final Rent result = rentService.acceptPayment(1L);
 
         // 3. Assert
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.PAYMENT_ACCEPTED);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.PAYMENT_ACCEPTED, result.getStatus());
     }
 
     @Test
@@ -189,20 +201,23 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testInitiatePaymentHappyPath() {
+    public void testInitiatePaymentWhenApprovedThenReturnsPaymentPendingRent() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent approved        = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent paymentPending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
         final Image image = new Image(99L, proofBytes);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(approved))
+                .thenReturn(Optional.of(paymentPending));
         Mockito.when(imageService.createImage(proofBytes)).thenReturn(image);
 
         // 2. Exercise
-        Assertions.assertDoesNotThrow(() -> rentService.initiatePayment(1L, proofBytes));
+        final Rent result = rentService.initiatePayment(1L, proofBytes);
 
         // 3. Assert
-        Mockito.verify(rentDao).updatePaymentImageId(1L, 99L);
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.PAYMENT_PENDING);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.PAYMENT_PENDING, result.getStatus());
     }
 
     @Test
@@ -226,16 +241,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCancelRentHappyPath() {
+    public void testCancelRentWhenApprovedThenReturnsCancelledRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Rent approved  = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent cancelled = new Rent(1L, 10L, 20L, 30L, RentStatus.CANCELLED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(approved))
+                .thenReturn(Optional.of(cancelled));
 
         // 2. Exercise
-        rentService.cancelRent(1L);
+        final Rent result = rentService.cancelRent(1L);
 
         // 3. Assert
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.CANCELLED);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.CANCELLED, result.getStatus());
     }
 
     @Test
@@ -249,16 +268,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCancelPaymentHappyPath() {
+    public void testCancelPaymentWhenPaymentPendingThenReturnsPaymentCancelledRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Rent pending   = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
+        final Rent cancelled = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_CANCELLED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(cancelled));
 
         // 2. Exercise
-        rentService.cancelPayment(1L);
+        final Rent result = rentService.cancelPayment(1L);
 
         // 3. Assert
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.PAYMENT_CANCELLED);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.PAYMENT_CANCELLED, result.getStatus());
     }
 
     @Test
@@ -272,16 +295,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testExpirePaymentHappyPath() {
+    public void testExpirePaymentWhenPaymentPendingThenReturnsPaymentExpiredRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Rent pending = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
+        final Rent expired = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_EXPIRED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(expired));
 
         // 2. Exercise
-        rentService.expirePayment(1L);
+        final Rent result = rentService.expirePayment(1L);
 
         // 3. Assert
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.PAYMENT_EXPIRED);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.PAYMENT_EXPIRED, result.getStatus());
     }
 
     @Test
@@ -304,16 +331,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testExpireRentHappyPath() {
+    public void testExpireRentWhenPaymentAcceptedThenReturnsExpiredRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_ACCEPTED);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Rent accepted = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_ACCEPTED);
+        final Rent expired  = new Rent(1L, 10L, 20L, 30L, RentStatus.EXPIRED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(accepted))
+                .thenReturn(Optional.of(expired));
 
         // 2. Exercise
-        rentService.expireRent(1L);
+        final Rent result = rentService.expireRent(1L);
 
         // 3. Assert
-        Mockito.verify(rentDao).updateStatus(1L, RentStatus.EXPIRED);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.EXPIRED, result.getStatus());
     }
 
     @Test

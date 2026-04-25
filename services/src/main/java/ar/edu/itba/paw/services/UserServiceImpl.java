@@ -7,6 +7,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,25 +78,31 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void changePassword(final Long userId, final String newRawPassword) {
+    public User changePassword(final Long userId, final String newRawPassword) {
         userDao.updatePassword(userId, passwordEncoder.encode(newRawPassword));
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
     @Transactional
-    public void updateName(final Long userId, final String name) {
+    public User updateName(final Long userId, final String name) {
         userDao.updateName(userId, requireTrimmedNotBlank(name, "name"));
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
     @Transactional
-    public void updateSurname(final Long userId, final String surname) {
+    public User updateSurname(final Long userId, final String surname) {
         userDao.updateSurname(userId, requireTrimmedNotBlank(surname, "surname"));
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
     @Transactional
-    public void updateAddress(final Long userId, final String address) {
+    public User updateAddress(final Long userId, final String address) {
         final String normalized;
         if (address == null) {
             normalized = null;
@@ -104,12 +111,16 @@ public class UserServiceImpl implements UserService {
             normalized = trimmed.isEmpty() ? null : trimmed;
         }
         userDao.updateAddress(userId, normalized);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
     @Transactional
-    public void updateAvailability(final Long userId, final LocalTime availabilityTime) {
+    public User updateAvailability(final Long userId, final LocalTime availabilityTime) {
         userDao.updateAvailability(userId, availabilityTime);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override

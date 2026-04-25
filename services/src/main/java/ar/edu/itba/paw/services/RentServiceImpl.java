@@ -64,34 +64,37 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     @PreAuthorize("@rentAccessHandler.isProvider(authentication, #rentId.toString())")
-    public void approveRent(final Long rentId) {
+    public Rent approveRent(final Long rentId) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.PENDING) {
             throw new InvalidRentStateException(rent.getStatus());
         }
         rentDao.updateStatus(rentId, RentStatus.APPROVED);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     @Override
     @Transactional
     @PreAuthorize("@rentAccessHandler.isProvider(authentication, #rentId.toString())")
-    public void rejectRent(final Long rentId) {
+    public Rent rejectRent(final Long rentId) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.PENDING) {
             throw new InvalidRentStateException(rent.getStatus());
         }
         rentDao.updateStatus(rentId, RentStatus.REJECTED);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     @Override
     @Transactional
     @PreAuthorize("@rentAccessHandler.isProvider(authentication, #rentId.toString())")
-    public void acceptPayment(final Long rentId) {
+    public Rent acceptPayment(final Long rentId) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.PAYMENT_PENDING) {
             throw new InvalidRentStateException(rent.getStatus());
         }
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_ACCEPTED);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     // --- Renter actions ---
@@ -99,7 +102,7 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     @PreAuthorize("@rentAccessHandler.isRenter(authentication, #rentId.toString())")
-    public void initiatePayment(final Long rentId, final byte[] paymentProofBytes) {
+    public Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.APPROVED) {
             throw new InvalidRentStateException(rent.getStatus());
@@ -107,6 +110,7 @@ public class RentServiceImpl implements RentService{
         final Image image = imageService.createImage(paymentProofBytes);
         rentDao.updatePaymentImageId(rentId, image.getId());
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     // --- Either participant ---
@@ -114,45 +118,49 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     @PreAuthorize("@rentAccessHandler.canAccess(authentication, #rentId.toString())")
-    public void cancelRent(final Long rentId) {
+    public Rent cancelRent(final Long rentId) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.APPROVED) {
             throw new InvalidRentStateException(rent.getStatus());
         }
         rentDao.updateStatus(rentId, RentStatus.CANCELLED);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     @Override
     @Transactional
     @PreAuthorize("@rentAccessHandler.canAccess(authentication, #rentId.toString())")
-    public void cancelPayment(final Long rentId) {
+    public Rent cancelPayment(final Long rentId) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.PAYMENT_PENDING) {
             throw new InvalidRentStateException(rent.getStatus());
         }
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_CANCELLED);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     // --- System actions (no auth) ---
 
     @Override
     @Transactional
-    public void expirePayment(final Long rentId) {
+    public Rent expirePayment(final Long rentId) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.PAYMENT_PENDING) {
             throw new InvalidRentStateException(rent.getStatus());
         }
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_EXPIRED);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     @Override
     @Transactional
-    public void expireRent(final Long rentId) {
+    public Rent expireRent(final Long rentId) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.PAYMENT_ACCEPTED) {
             throw new InvalidRentStateException(rent.getStatus());
         }
         rentDao.updateStatus(rentId, RentStatus.EXPIRED);
+        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
     // TODO: implement automatic expiration via @Scheduled (daily cron)

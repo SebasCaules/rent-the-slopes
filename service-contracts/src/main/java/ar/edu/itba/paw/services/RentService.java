@@ -13,20 +13,20 @@ public interface RentService {
     Optional<Rent> findById(final Long id);
 
     // Provider actions
-    void approveRent(final Long rentId);
-    void rejectRent(final Long rentId);
-    void acceptPayment(final Long rentId);
+    Rent approveRent(final Long rentId);
+    Rent rejectRent(final Long rentId);
+    Rent acceptPayment(final Long rentId);
 
     // Renter actions
-    void initiatePayment(final Long rentId, final byte[] paymentProofBytes);
+    Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes);
 
     // Either participant
-    void cancelRent(final Long rentId);
-    void cancelPayment(final Long rentId);
+    Rent cancelRent(final Long rentId);
+    Rent cancelPayment(final Long rentId);
 
     // System (no auth required)
-    void expirePayment(final Long rentId);
-    void expireRent(final Long rentId);
+    Rent expirePayment(final Long rentId);
+    Rent expireRent(final Long rentId);
 
 
     List<Rent> getRentsAsProvider(final Long providerId);

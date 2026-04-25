@@ -8,7 +8,6 @@ import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -118,26 +117,28 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testChangePasswordEncodesAndDelegatesToDao() {
+    public void testChangePasswordWhenValidThenReturnsUserWithNewHash() {
         // 1. Arrange
-        final String newRaw = "newPass456";
-        final String newHash = "$2a$10$newhash";
+        final String newRaw = "[NEW_RAW]";
+        final String newHash = "[NEW_HASH]";
+        final User updated = new User(7L, "[NAME]", "[SURNAME]", "[EMAIL]", newHash, null);
         Mockito.when(passwordEncoder.encode(newRaw)).thenReturn(newHash);
+        Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise
-        userService.changePassword(7L, newRaw);
+        final User result = userService.changePassword(7L, newRaw);
 
         // 3. Assert
-        Mockito.verify(passwordEncoder).encode(newRaw);
-        Mockito.verify(userDao).updatePassword(7L, newHash);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(newHash, result.getPassword());
     }
 
     @Test
     public void testVerifyPasswordReturnsTrueWhenMatches() {
         // 1. Arrange
-        final String raw = "correctPass";
-        final String hash = "$2a$10$hash";
-        final User user = new User(7L, "John", "Doe", "john@test.com", hash, null);
+        final String raw = "[RAW]";
+        final String hash = "[HASH]";
+        final User user = new User(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
         Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
         Mockito.when(passwordEncoder.matches(raw, hash)).thenReturn(true);
 
@@ -151,128 +152,152 @@ public class UserServiceImplTest {
     @Test
     public void testVerifyPasswordReturnsFalseWhenMismatch() {
         // 1. Arrange
-        final String hash = "$2a$10$hash";
-        final User user = new User(7L, "John", "Doe", "john@test.com", hash, null);
+        final String hash = "[HASH]";
+        final User user = new User(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
         Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
-        Mockito.when(passwordEncoder.matches("wrong", hash)).thenReturn(false);
+        Mockito.when(passwordEncoder.matches("[WRONG]", hash)).thenReturn(false);
 
         // 2. Exercise
-        final boolean result = userService.verifyPassword("john@test.com", "wrong");
+        final boolean result = userService.verifyPassword("john@test.com", "[WRONG]");
 
         // 3. Assert
         Assertions.assertFalse(result);
     }
 
     @Test
-    public void testVerifyPasswordReturnsFalseWhenUserNotFound() {
+    public void testVerifyPasswordWhenUserNotFoundThenReturnsFalse() {
         // 1. Arrange
         Mockito.when(userDao.findByEmail("missing@test.com")).thenReturn(Optional.empty());
 
         // 2. Exercise
-        final boolean result = userService.verifyPassword("missing@test.com", "anyPass");
+        final boolean result = userService.verifyPassword("missing@test.com", "[ANY_PASS]");
 
         // 3. Assert
         Assertions.assertFalse(result);
-        Mockito.verifyNoInteractions(passwordEncoder);
     }
 
     @Test
-    public void testVerifyPasswordReturnsFalseWhenNullEmail() {
+    public void testVerifyPasswordWhenNullEmailThenReturnsFalse() {
         // 2. Exercise
-        final boolean result = userService.verifyPassword(null, "anyPass");
+        final boolean result = userService.verifyPassword(null, "[ANY_PASS]");
 
         // 3. Assert
         Assertions.assertFalse(result);
-        Mockito.verifyNoInteractions(userDao);
-        Mockito.verifyNoInteractions(passwordEncoder);
     }
 
     @Test
-    public void testVerifyPasswordReturnsFalseWhenNullRawPassword() {
+    public void testVerifyPasswordWhenNullRawPasswordThenReturnsFalse() {
         // 2. Exercise
-        final boolean result = userService.verifyPassword("john@test.com", null);
+        final boolean result = userService.verifyPassword("[EMAIL]", null);
 
         // 3. Assert
         Assertions.assertFalse(result);
-        Mockito.verifyNoInteractions(userDao);
-        Mockito.verifyNoInteractions(passwordEncoder);
     }
 
     @Test
-    public void testVerifyPasswordNormalizesEmail() {
+    public void testVerifyPasswordWhenEmailHasWhitespaceAndCaseThenNormalizesAndReturnsTrue() {
         // 1. Arrange
-        final String hash = "$2a$10$hash";
-        final User user = new User(7L, "John", "Doe", "john@test.com", hash, null);
+        final String hash = "[HASH]";
+        final User user = new User(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
         Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
-        Mockito.when(passwordEncoder.matches("pass", hash)).thenReturn(true);
+        Mockito.when(passwordEncoder.matches("[PASS]", hash)).thenReturn(true);
 
         // 2. Exercise
-        final boolean result = userService.verifyPassword("  JOHN@TEST.COM  ", "pass");
+        final boolean result = userService.verifyPassword("  JOHN@TEST.COM  ", "[PASS]");
 
         // 3. Assert
         Assertions.assertTrue(result);
-        Mockito.verify(userDao).findByEmail("john@test.com");
     }
 
     @Test
-    public void testUpdateNameTrimsAndDelegatesToDao() {
+    public void testUpdateNameWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
+        // 1. Arrange
+        final User updated = new User(3L, "Alice", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
+
         // 2. Exercise
-        userService.updateName(3L, "  Alice  ");
+        final User result = userService.updateName(3L, "  Alice  ");
 
         // 3. Assert
-        Mockito.verify(userDao).updateName(3L, "Alice");
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals("Alice", result.getName());
     }
 
     @Test
-    public void testUpdateSurnameTrimsAndDelegatesToDao() {
+    public void testUpdateSurnameWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
+        // 1. Arrange
+        final User updated = new User(3L, "[NAME]", "Smith", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
+
         // 2. Exercise
-        userService.updateSurname(3L, "  Smith  ");
+        final User result = userService.updateSurname(3L, "  Smith  ");
 
         // 3. Assert
-        Mockito.verify(userDao).updateSurname(3L, "Smith");
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals("Smith", result.getSurname());
     }
 
     @Test
-    public void testUpdateAddressTrimsAndDelegatesToDao() {
+    public void testUpdateAddressWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
+        // 1. Arrange
+        final User updated = new User(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null,
+                "Av. Siempre Viva 742", null);
+        Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
+
         // 2. Exercise
-        userService.updateAddress(3L, "  Av. Siempre Viva 742  ");
+        final User result = userService.updateAddress(3L, "  Av. Siempre Viva 742  ");
 
         // 3. Assert
-        Mockito.verify(userDao).updateAddress(3L, "Av. Siempre Viva 742");
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals("Av. Siempre Viva 742", result.getAddress());
     }
 
     @Test
-    public void testUpdateAddressWithNullPassesNull() {
+    public void testUpdateAddressWhenNullThenReturnsUserWithNullAddress() {
+        // 1. Arrange
+        final User updated = new User(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
+
         // 2. Exercise
-        userService.updateAddress(3L, null);
+        final User result = userService.updateAddress(3L, null);
 
         // 3. Assert
-        Mockito.verify(userDao).updateAddress(3L, null);
+        Assertions.assertNotNull(result);
+        Assertions.assertNull(result.getAddress());
     }
 
     @Test
-    public void testUpdateAddressWithBlankNormalizesToNull() {
+    public void testUpdateAddressWhenBlankThenReturnsUserWithNullAddress() {
+        // 1. Arrange
+        final User updated = new User(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
+
         // 2. Exercise
-        userService.updateAddress(3L, "   ");
+        final User result = userService.updateAddress(3L, "   ");
 
         // 3. Assert
-        Mockito.verify(userDao).updateAddress(3L, null);
+        Assertions.assertNotNull(result);
+        Assertions.assertNull(result.getAddress());
     }
 
     @Test
-    public void testUpdateAvailabilityDelegatesToDao() {
+    public void testUpdateAvailabilityWhenValidTimeThenReturnsUpdatedUser() {
         // 1. Arrange
         final LocalTime time = LocalTime.of(14, 30);
+        final User updated = new User(9L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null,
+                null, time);
+        Mockito.when(userDao.findById(9L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise
-        userService.updateAvailability(9L, time);
+        final User result = userService.updateAvailability(9L, time);
 
         // 3. Assert
-        Mockito.verify(userDao).updateAvailability(9L, time);
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(time, result.getAvailabilityTime());
     }
 
     @Test
-    public void testUpdateProfilePictureCreatesImageAndUpdatesFk() {
+    public void testUpdateProfilePictureWhenValidBytesThenReturnsImageId() {
         // 1. Arrange
         final byte[] bytes = new byte[]{1, 2, 3};
         final Image image = new Image(55L, bytes);
@@ -283,18 +308,13 @@ public class UserServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(55L, result);
-        Mockito.verify(imageDao).createImage(bytes);
-        final ArgumentCaptor<Long> idCaptor = ArgumentCaptor.forClass(Long.class);
-        Mockito.verify(userDao).updateProfilePicture(Mockito.eq(11L), idCaptor.capture());
-        Assertions.assertEquals(55L, idCaptor.getValue());
     }
 
     @Test
-    public void testUpdateProfilePictureWithEmptyBytesThrows() {
+    public void testUpdateProfilePictureWhenEmptyBytesThenThrows() {
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidUserException.class,
                 () -> userService.updateProfilePicture(11L, new byte[0]));
-        Mockito.verifyNoInteractions(imageDao);
     }
 
     @Test

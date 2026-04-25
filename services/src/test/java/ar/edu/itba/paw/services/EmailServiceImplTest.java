@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidEmailException;
+import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,37 +34,40 @@ public class EmailServiceImplTest {
                 "Rent The Slopes Notifications <smtppaw2026a10@gmail.com>");
     }
 
+    private static RentEmailPayload payloadOf(final String renterName, final String renterSurname,
+                                              final String dateFrom, final String dateTo) {
+        final User renter = new User(1L, renterName, renterSurname, "renter@test.com", "[PASS]", null);
+        final User provider = new User(2L, "Provider", "Smith", "seller@test.com", "[PASS]", null);
+        return new RentEmailPayload(99L, "Snowboard", dateFrom, dateTo, 4L,
+                "100", "400", "http://localhost/manage",
+                renter, provider, Locale.forLanguageTag("es"), Locale.forLanguageTag("es"));
+    }
+
     @Test
     public void testSendRentRequestThrowsWhenRenterNameBlank() {
         // 1. Arrange — empty renter name
+        final RentEmailPayload payload = payloadOf("", "Pérez", "01/01/2026", "05/01/2026");
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(InvalidEmailException.class, () ->
-                emailService.sendRentRequest("", "Pérez", "renter@test.com", "seller@test.com",
-                        "Snowboard", "01/01/2026", "05/01/2026", 4L, "100", "400", "http://localhost/manage",
-                        Locale.forLanguageTag("es")));
+        Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(payload));
     }
 
     @Test
     public void testSendRentRequestThrowsWhenDateFormatInvalid() {
         // 1. Arrange — malformed dateFrom
+        final RentEmailPayload payload = payloadOf("Ana", "Pérez", "2026-01-01", "05/01/2026");
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(InvalidEmailException.class, () ->
-                emailService.sendRentRequest("Ana", "Pérez", "renter@test.com", "seller@test.com",
-                        "Snowboard", "2026-01-01", "05/01/2026", 4L, "100", "400", "http://localhost/manage",
-                        Locale.forLanguageTag("es")));
+        Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(payload));
     }
 
     @Test
     public void testSendRentRequestThrowsWhenDateNotCalendarValid() {
         // 1. Arrange — 30 de febrero
+        final RentEmailPayload payload = payloadOf("Ana", "Pérez", "30/02/2026", "05/03/2026");
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(InvalidEmailException.class, () ->
-                emailService.sendRentRequest("Ana", "Pérez", "renter@test.com", "seller@test.com",
-                        "Snowboard", "30/02/2026", "05/03/2026", 4L, "100", "400", "http://localhost/manage",
-                        Locale.forLanguageTag("es")));
+        Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(payload));
     }
 
     @Test

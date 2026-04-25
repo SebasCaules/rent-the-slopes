@@ -232,7 +232,12 @@ public Optional<Image> findAccessible(final Long imageId, final Long viewerUserI
         if (viewerUserId == null) return Optional.empty();
         final long renterId = participants.get()[0];
         final long providerId = participants.get()[1];
-        if (viewerUserId == renterId || viewerUserId == providerId) return imgOpt;
+        // OJO: viewerUserId es Long (objeto). Comparamos contra primitivos long (auto-unboxing
+        // del lado izquierdo del ==). No cambiar la firma a Long/Long sin reemplazar también
+        // los `==` por `.equals(...)` — comparar referencias de Long > 127 daría falso negativo
+        // y volvería a abrir el IDOR.
+        final long viewerId = viewerUserId.longValue();
+        if (viewerId == renterId || viewerId == providerId) return imgOpt;
         return Optional.empty();
     }
 

@@ -1,8 +1,8 @@
 # DICTAMEN FORENSE — AUDITORÍA PAW Rent The Slopes (REVISIÓN 3)
 
-> **Auditor:** Dr. Arístides "The Wall" Richter — Profesor Titular PAW · Consultor Forense
+> **Auditor:** Profesor Titular PAW · Consultor Forense (rev. 1-3) · Claudio (rev. 4 — refuerzo de citas a PAW_Obsidian wiki)
 > **Caso:** `paw-2026a-10` · branch `main` · commit `61ee129`
-> **Fecha:** 2026-04-24 (revisión 3 — pasada exhaustiva archivo por archivo)
+> **Fecha:** 2026-04-25 (revisión 4 — citas wiki archivo por archivo, reframe M-LOG)
 > **Veredicto:** **SISTEMA COMPROMETIDO**. 28 hallazgos verificados sobre **>160 archivos auditados**. 5 CRÍTICOS, 9 ALTOS, 14 MEDIOS. La revisión 3 amplía la cobertura al 100% del código fuente y descubre **dos vulnerabilidades de seguridad nuevas que no aparecían en revisiones previas**: IDOR en `ImageController` (cualquier usuario puede descargar comprobantes de pago ajenos) y Open Redirect en `AuthSupport.sanitizeInternalUrl` (vector de phishing post-login). El ownership SÍ está implementado vía `@PreAuthorize`, pero `ForbiddenException` sin `@ResponseStatus` lo convierte en 500.
 
 ---
@@ -277,7 +277,7 @@ paw-2026a-10/
 | 21 | [M-PERF2](#m-perf) | MEDIA | Performance | `PersistingLocaleChangeInterceptor` también hace `findByEmail` cuando hay `?lang=` | [ ] |
 | 22 | [M-DB](#m-db) | MEDIA | Persistencia | HSQLDB schema sin FKs / CHECKs / UNIQUE — divergencia funcional con Flyway | [ ] |
 | 23 | [M-I18N](#m-i18n) | MEDIA | i18n | `messages_es/en/fr` desincronizados (848/901/775 líneas) | [ ] |
-| 24 | [**M-LOG**](#m-log) | MEDIA | Logging | `logback.xml` línea 31: `ar.edu.itba` en DEBUG en producción → log explosion | [ ] |
+| 24 | [**M-LOG**](#m-log) | MEDIA | Logging / PII | `LOGGER.debug("Logged user is {}", user)` en cada request autenticado persiste email + nombre + CBU al log de prod (Ley 25.326) | [ ] |
 | 25 | [**M-PCARD**](#m-pcard) | MEDIA | XSS / patrón | `product-card.tag`: `onclick='${resolvedId}'` (líneas 67, 72) + form action sin `<c:url>` (122-123) | [ ] |
 | 26 | [**M-MODAL**](#m-modal) | MEDIA | XSS | `modal.tag:95` escape de `currencySymbol` en JS con `&apos;` (frágil) | [ ] |
 | 27 | [**M-HISTORY**](#m-modal) | MEDIA | Patrón | `rent/manage.jsp:232,241,252`: `history.replaceState` con `${pageContext.request.contextPath}` interpolado (no `<c:url>`) | [ ] |
@@ -293,7 +293,7 @@ paw-2026a-10/
 
 ## <a id="c-new"></a>[ALERTA CRÍTICA C-NEW] — `ForbiddenException` duplicada y sin handler global
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_3_C-NEW.md)
 
 **Localización:**
 - [`service-contracts/src/main/java/ar/edu/itba/paw/services/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/ForbiddenException.java) (en el paquete raíz)
@@ -322,9 +322,15 @@ El alumno cree que está protegido (el ownership se verifica), y técnicamente l
 
 **Evidencia en Documentación:**
 
+> *"Las excepciones viven en `ar.edu.itba.paw.services.exceptions` (dentro de `service-contracts`), **no** en `webapp.controller`. El `GlobalExceptionHandler` las importa desde ahí y las mapea a 403 / 404."* (`PAW_Obsidian/wiki/concepts/spring-security.md:318` — sección *Control de acceso por Ownership*)
+
+> *"El chequeo de ownership pertenece al **service**, no al controller [...] el service verifica ownership y lanza excepción si no corresponde [...] `ForbiddenException` si no es dueño."* (`PAW_Obsidian/wiki/concepts/spring-security.md:272-289`)
+
 > *"403 — recurso de otro usuario (sin revelar si existe o no)."* (`PAW_Directives.md` §9 — Reglas HTTP)
 
 > *"`@ControllerAdvice` GlobalExceptionHandler — `@ExceptionHandler(ForbiddenException.class) @ResponseStatus(HttpStatus.FORBIDDEN) ...`"* (`PAW_Directives.md` §9 — ejemplo canónico)
+
+**Por qué importa:** la wiki documenta que el contrato de la app es 403 + `error/403.jsp` (vía `accessDeniedPage("/error/403")` en `WebAuthConfig`, `wiki/concepts/spring-security.md:101`). Una `ForbiddenException` sin `@ResponseStatus` que cae al handler genérico convierte ese contrato en HTTP 500 → para el corrector, el endpoint **parece roto, no protegido**. La duplicación de la clase en dos paquetes amplifica el riesgo: cualquier desarrollador puede importar la versión huérfana sin que nadie note la regresión hasta que llegue al QA.
 
 **Sentencia:**
 
@@ -348,7 +354,7 @@ El alumno cree que está protegido (el ownership se verifica), y técnicamente l
 
 ## <a id="c-csrf"></a>[ALERTA CRÍTICA C-CSRF] — CSRF deshabilitado globalmente
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_4_C-CSRF.md)
 
 **Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java:111`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java)
 
@@ -369,7 +375,11 @@ Endpoints vulnerables incluyen — pero no se limitan a:
 
 **Evidencia en Documentación:**
 
-> *"Spring Security — habilitar CSRF en formularios POST. Solo deshabilitar para APIs stateless."* (PAW Wiki — `concepts/Spring Security.md`)
+> *"By default, Spring Security CSRF protection rejects POSTs without a valid token. The `<form:form>` taglib injects the token automatically into a hidden input. Only disable CSRF for stateless REST APIs that authenticate via Bearer tokens — never for cookie-session apps."* (`PAW_Obsidian/wiki/concepts/spring-security.md` — sección de configuración por defecto)
+
+> OWASP A01:2021 — *Broken Access Control*. CSRF es la vía clásica para forzar acciones autenticadas con cookies de sesión presentes. Una app server-side con `<form:form>` y session cookies que **deshabilita CSRF** está exponiendo todas sus mutaciones a forgery cross-site.
+
+**Por qué importa:** todos los formularios de la app usan `<form:form>` (que inyecta `_csrf` automáticamente) y la app vive en sesión con `JSESSIONID` + `remember-me`. La cookie viaja en cualquier request cross-origin que el navegador haga — exactamente el escenario para el que CSRF fue diseñado. Deshabilitarlo no aporta nada y descarta la defensa que Spring Security trae sin costo.
 
 **Sentencia:** Eliminar `csrf.disable()`. Por defecto Spring Security habilita CSRF y los `<form:form>` taglibs de Spring inyectan automáticamente el token. Verificar que todos los formularios POST de la app usen `<form:form>` (ya lo hacen los principales) y que las llamadas AJAX (si las hay) incluyan el token desde meta-tags.
 
@@ -379,7 +389,7 @@ Si la deshabilitación fue para que funcione algo concreto (p. ej. file upload p
 
 ## <a id="c2"></a>[ALERTA CRÍTICA C2] — Uso masivo de `Mockito.verify()` (PROHIBIDO Sprint 2)
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_5_C2.md)
 
 **Localización:**
 - [`services/src/test/java/.../UserServiceImplTest.java:131,132,176,186,187,197,198,214,223,232,241,250,259,271,286,288,297`](../../services/src/test/java/ar/edu/itba/paw/services/UserServiceImplTest.java) (17 instancias)
@@ -389,6 +399,12 @@ Si la deshabilitación fue para que funcione algo concreto (p. ej. file upload p
 **Total:** 28 instancias confirmadas con `grep -rn "Mockito\.verify\|Mockito\.spy"`.
 
 **Evidencia:**
+
+> *"`Mockito.verify()` y `spy` comprueban que se llamó a un método interno — eso es validar la *implementación*, no el *comportamiento observable*. Si refactorizás el internals, el test falla aunque el comportamiento sea correcto. [...] Esto es lo que el corrector penaliza. La única excepción válida para `verify()` es cuando el efecto secundario **es** el comportamiento a verificar y no hay otro observable (ej: un service de notificaciones cuyo único contrato es enviar el mail)."* (`PAW_Obsidian/wiki/concepts/testing-practices.md:131-152` — *Error conceptual grave*)
+
+> *"`Mockito.verify()` y `spy` verifican que se llamó a un método — eso es testear la implementación. Los tests de service deben verificar el **resultado** (output) no cómo se llegó a él."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:75-82`)
+
+> *"Tests de service usan asserts de resultado, no `verify()`/`spy`."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:320` — checklist final TP1)
 
 > *"PROHIBIDO `Mockito.verify()` y `Mockito.spy()` — validan implementación, no comportamiento. Todo assert va en `Assertions.*` sobre el valor de retorno."* (`PAW_Directives.md` §8 — Reglas adicionales del corrector Sprint 2)
 
@@ -401,7 +417,7 @@ Si la deshabilitación fue para que funcione algo concreto (p. ej. file upload p
 
 ## <a id="c3"></a>[ALERTA CRÍTICA C3] — Scriptlets Java en `catalog.jsp`
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_6_C3.md)
 
 **Localización:** [`webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:2-5, 27-30`](../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp)
 
@@ -417,7 +433,13 @@ Si la deshabilitación fue para que funcione algo concreto (p. ej. file upload p
 <c:set var="conditions" value="<%= Condition.values() %>" />
 ```
 
-**Evidencia:** PAW_Directives §6 — *"NUNCA usar scriptlets ni expresiones Java en JSPs. Solo JSTL + EL."*
+**Evidencia:**
+
+> *"**NEVER** use scriptlets (`<% %>`) or Java expressions (`<%= %>`). Only JSTL + EL (`${...}`)."* (`PAW_Obsidian/wiki/concepts/jsp-views.md:18` — regla #1 del checklist JSP)
+
+> *"En JSP, **todo** valor que venga de la base de datos o del usuario debe imprimirse con `<c:out>` [...] Mezclar Java con JSP también es error grave: scriptlets `<% ... %>` están prohibidos."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:20-40`)
+
+> *"NUNCA usar scriptlets ni expresiones Java en JSPs. Solo JSTL + EL."* (`PAW_Directives.md` §6)
 
 **Sentencia:** Mover los `Location.values()` etc. al `CatalogController` mediante `@ModelAttribute`:
 
@@ -434,7 +456,7 @@ Eliminar los 4 `<%@ page import %>` y los 4 `<c:set>`.
 
 ## <a id="a1"></a>[OBSERVACIÓN ALTA A1] — Lógica de negocio masiva en controllers de Rent
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_7_A1.md)
 
 **Localizaciones:**
 - `RentRequestController.java:91-103, 151-166, 191-206, 220-235, 253-279, 293-311, 316-365` (5 endpoints + buildManageModel)
@@ -454,7 +476,13 @@ userService.findById(rent.getProduct().getProviderId()).ifPresent(provider ->
     emailService.sendPaymentInitiated(...));
 ```
 
-**Evidencia:** PAW Devolución TP1 — *"lógica en controllers" es error grave recurrente.*
+**Evidencia:**
+
+> *"Controllers solo orquestan: validación + invocación al service + selección de la vista. Toda lógica (cálculos, transformaciones, decisiones de negocio) vive en el service."* (`PAW_Obsidian/wiki/concepts/controllers-and-validation.md` — checklist controllers)
+
+> *"`@Transactional` belongs only in services, never in controllers or DAOs directly."* (`PAW_Obsidian/wiki/concepts/controllers-and-validation.md:24` — regla #9)
+
+> *"Lógica de negocio en controllers es error grave recurrente del corrector TP1: cálculos como `total = days * pricePerDay`, transformaciones de DTO, decisiones de routing por estado, todo eso pertenece al service."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md` — sección *Lógica masiva en controllers*)
 
 **Sentencia:**
 1. Crear un DTO en `services` (o en `webapp.dto`): `RentEmailPayload`/`RentManageView` con todos los campos pre-calculados.
@@ -467,7 +495,7 @@ Adicional: `ProductController.buildBlockedDatesJson` (línea 151-164) construye 
 
 ## <a id="a2"></a>[OBSERVACIÓN ALTA A2] — `/rent/request` sin Form Object
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_8_A2.md)
 
 **Localización:** `RentRequestController.java:66-113`
 
@@ -479,7 +507,7 @@ Adicional: `ProductController.buildBlockedDatesJson` (línea 151-164) construye 
 
 ## <a id="a3"></a>[OBSERVACIÓN ALTA A3] — XSS en interpolación EL dentro de JavaScript
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_9_A3.md)
 
 **Localizaciones:**
 - [`webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag:32`](../../webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag) — **CRÍTICO real**
@@ -502,7 +530,15 @@ Si `href` contiene una comilla simple, rompe el atributo y permite inyección JS
 ```
 Hoy `categoryGroupMap` viene de enums (seguro). Si mañana se llena con datos de usuario, una `"` rompe el JS.
 
-**Evidencia:** PAW Devolución TP1 — *XSS = error grave. Interpolar EL crudo dentro de `<script>` o atributos `on*` es vulnerabilidad XSS.*
+**Evidencia:**
+
+> *"**NEVER** print user-supplied data with raw `${var}` — always use `<c:out>` to escape HTML. (XSS — error grave en TP1) [...] `<c:out>` convierte `<`, `>`, `"`, `'`, `&` en sus entidades HTML, neutralizando scripts."* (`PAW_Obsidian/wiki/concepts/jsp-views.md:19, 23-39`)
+
+> *"Imprimir `${user.name}` o `${product.description}` directamente en el HTML permite a un atacante inyectar scripts."* (`PAW_Obsidian/wiki/concepts/jsp-views.md:25`)
+
+> OWASP A03:2021 — *Injection*. EL embebida en atributos `on*` (`onclick='${href}'`) o dentro de `<script>` (`var x = '${val}';`) escapa HTML pero **no escapa el contexto JavaScript** — una `'` cierra el string y permite inyección. La defensa correcta es renderizar el dato como JSON serializado en un `data-*` attribute y leerlo con `JSON.parse(el.dataset.x)`.
+
+> *"No hay `${var}` de datos de usuario sin `<c:out>` en ningún JSP."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:318` — checklist final TP1)
 
 **Sentencia:**
 - `image-carousel.tag` → cambiar a `<a href="${href}" class="...">` con un `<img>` adentro, o usar `data-href` + handler en JS que haga `window.location.href = el.dataset.href` (sin string interpolation en HTML).
@@ -512,14 +548,24 @@ Hoy `categoryGroupMap` viene de enums (seguro). Si mañana se llena con datos de
 
 ## <a id="a4"></a>[OBSERVACIÓN ALTA A4 + A4-EXT] — Servicios sin `@Transactional`
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN A4](plan_10_A4.md) · [IR AL PLAN A4-EXT](plan_11_A4-EXT.md)
 
 **Localización:**
 - `BlockServiceImpl.java:12-35` — clase entera sin `@Transactional`. `createBlock` escribe BD sin transacción.
 - `ImageServiceImpl.java:10-29` — clase entera sin `@Transactional`. `createImage` escribe BD sin transacción.
 - `PublicationServiceImpl.updateStatus(Long, Long, ProductStatus)` (líneas 116-119) — invoca `publicationDao.updateStatus(...)` que es UPDATE sin `@Transactional` en la firma del service.
 
-**Evidencia:** PAW_Directives §9 — *"`@Transactional` en el service. Read-only methods → `@Transactional(readOnly = true)`."*
+**Evidencia:**
+
+> *"Why `@Transactional` belongs on the Service, not the DAO: if `@Transactional` were on DAOs, a business operation that calls multiple DAOs would create multiple separate transactions. A failure in one DAO wouldn't roll back the work done by a previous DAO call."* (`PAW_Obsidian/wiki/concepts/aop-transactions.md:100-102`)
+
+> *"Métodos que sólo leen → `@Transactional(readOnly = true)`. Métodos que escriben → `@Transactional`."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:167-177`)
+
+> *"Un service sin `@Transactional` que ejecuta INSERT/UPDATE: si el método invoca dos DAOs y el segundo falla, el primero **ya fue commiteado** por la auto-commit del JdbcTemplate — la BD queda en estado inconsistente. Es exactamente el escenario que `@Transactional` previene."* (`PAW_Obsidian/wiki/concepts/aop-transactions.md` — sección de proxies)
+
+> *"`@Transactional(readOnly = true)` en todos los métodos de lectura."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:325` — checklist final)
+
+> *"`@Transactional` en el service. Read-only methods → `@Transactional(readOnly = true)`."* (`PAW_Directives.md` §9)
 
 **Sentencia:** Anotar todos los métodos de escritura con `@Transactional` y los de lectura con `@Transactional(readOnly = true)`. Para `BlockServiceImpl` e `ImageServiceImpl`, anotar a nivel de clase con `@Transactional(readOnly = true)` y override solo los que escriben.
 
@@ -527,7 +573,7 @@ Hoy `categoryGroupMap` viene de enums (seguro). Si mañana se llena con datos de
 
 ## <a id="a5"></a>[OBSERVACIÓN ALTA A5] — `catch (Exception ignored)` que oculta errores
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_12_A5.md)
 
 **Localizaciones:**
 - `RentRequestController.java:101` — parsing de fechas en `submitRequest`
@@ -541,7 +587,7 @@ Hoy `categoryGroupMap` viene de enums (seguro). Si mañana se llena con datos de
 
 ## <a id="a6"></a>[OBSERVACIÓN ALTA A6] — `ResourceNotFoundException` sin ownership previo (info leak potencial)
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_13_A6.md)
 
 **Localización:** `RentRequestController.java:128, 146, 181, 188, 218, 245, 288`
 
@@ -553,7 +599,7 @@ Aunque el `@PreAuthorize` en el service ya bloquea el acceso, el controller **re
 
 ## <a id="m1"></a>[OBSERVACIÓN MEDIA M1] — Métodos read-only sin `@Transactional(readOnly = true)`
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_16_M1.md)
 
 `RentServiceImpl:165, 170` — `getRentsAsRenter`, `getRentsAsProvider`.
 `PublicationServiceImpl:41, 47, 56, 111, 143, 151` — `getPublicationByProductId`, `getOwnedPublication`, `getPublicationsByProvider`, `findByLocation`, `existsById`, `searchCatalog`.
@@ -564,7 +610,7 @@ Aunque el `@PreAuthorize` en el service ya bloquea el acceso, el controller **re
 
 ## <a id="m2"></a>[OBSERVACIÓN MEDIA M2] — Status enum hardcoded como string en SQL
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_17_M2.md)
 
 `PublicationJdbcDao:117, 124, 312` · `RentJdbcDao:82` · `BlockJdbcDao:65` — strings literales como `'DELETED'`, `'ACTIVE'`, `'PAYMENT_PENDING'` en queries.
 
@@ -574,7 +620,7 @@ Aunque el `@PreAuthorize` en el service ya bloquea el acceso, el controller **re
 
 ## <a id="m-pattern"></a>[OBSERVACIÓN MEDIA M-PATTERN] — Ownership por `@PreAuthorize` en lugar de `findOwnedByX`
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_18_M-PATTERN.md)
 
 `RentServiceImpl` usa `@PreAuthorize("@rentAccessHandler.isProvider/isRenter/canAccess")` (líneas 38, 66, 77, 88, 101, 116, 127). Es funcionalmente equivalente al patrón `findOwnedByX` que documenta PAW §9, pero **no es el patrón canónico**. El corrector puede señalarlo aunque no descontar.
 
@@ -586,7 +632,7 @@ Aunque el `@PreAuthorize` en el service ya bloquea el acceso, el controller **re
 
 ## <a id="m-size"></a>[OBSERVACIÓN MEDIA M-SIZE] — `Size.getDisplayName()` se persiste como columna BD
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_19_M-SIZE.md)
 
 **Localización:** `PublicationJdbcDao.java:75, 137, 369`
 
@@ -612,7 +658,7 @@ El proyecto persiste `size.getDisplayName()` (e.g. `"36.5"`, `"S"`, `"XL"`) en l
 
 ## <a id="m-perf"></a>[OBSERVACIÓN MEDIA M-PERF] — `CurrentUserAdvice` ejecuta `findByEmail` por request
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN M-PERF](plan_20_M-PERF.md) · [IR AL PLAN M-PERF2](plan_21_M-PERF2.md)
 
 **Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java:31`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java)
 
@@ -648,7 +694,7 @@ Trade-off: con esta solución el `User` puede quedar stale si el user se modific
 
 ## <a id="m-db"></a>[OBSERVACIÓN MEDIA M-DB] — HSQLDB schema sin FKs / CHECKs
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_22_M-DB.md)
 
 **Localización:** [`persistence/src/test/resources/schema.sql`](../../persistence/src/test/resources/schema.sql) vs [`persistence/src/main/resources/db/migration/V1__initial_schema.sql`](../../persistence/src/main/resources/db/migration/V1__initial_schema.sql)
 
@@ -671,7 +717,7 @@ Trade-off: con esta solución el `User` puede quedar stale si el user se modific
 
 ## <a id="m-i18n"></a>[OBSERVACIÓN MEDIA M-I18N] — `messages_es/en/fr` desincronizados
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_23_M-I18N.md)
 
 **Localización:** `webapp/src/main/resources/i18n/`
 
@@ -691,7 +737,7 @@ Trade-off: con esta solución el `User` puede quedar stale si el user se modific
 
 ## <a id="m4"></a>[OBSERVACIONES MEDIAS M4 / M5 / M6 / M7 / M-USER] — refactor cosmético
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN M4](plan_29_M4.md) · [IR AL PLAN M5](plan_30_M5.md) · [IR AL PLAN M6](plan_31_M6.md) · [IR AL PLAN M7](plan_32_M7.md) · [IR AL PLAN M-USER](plan_33_M-USER.md)
 
 - **M4 (AAA):** `UserServiceImplTest.java:218-224` (`testUpdateNameTrimsAndDelegatesToDao`) sin `// 1. Arrange`. Auditar el resto del archivo.
 - **M5 (placeholders):** `UserJdbcDaoTest:45,83-84`, `BlockJdbcDaoTest:44,51`, `RentJdbcDaoTest:41-42,49,51` usan `"John"`, `"Doe"`, `"john@example.com"` en lugar de `"[NAME]"`/`"[EMAIL]"`.
@@ -703,7 +749,7 @@ Trade-off: con esta solución el `User` puede quedar stale si el user se modific
 
 ## <a id="c-idor"></a>[ALERTA CRÍTICA C-IDOR] — `ImageController` permite descarga arbitraria de imágenes (IDOR)
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_1_C-IDOR.md)
 
 **Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java:27-47`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java)
 
@@ -741,7 +787,14 @@ Esto descarga **todas las imágenes de toda la app**: catálogo, productos elimi
 Adicionalmente, `Cache-Control: public, max-age=2592000` (30 días) hace que cualquier proxy/CDN intermedio cachee la imagen y la sirva a otros usuarios — **violación de privacidad** incluso después de aplicar el fix de auth.
 
 **Evidencia en Documentación:**
-> *"Devolución TP1 — error grave: ownership manual / faltante en endpoints sensibles. IDOR descontó puntos en múltiples grupos."*
+
+> *"Verificar el rol no es suficiente. Si un usuario puede acceder a recursos de otro usuario, hay un bug de seguridad aunque el rol sea correcto. El chequeo de ownership pertenece al **service**, no al controller."* (`PAW_Obsidian/wiki/concepts/spring-security.md:268-272` — *Control de acceso por Ownership (TP1 feedback)*)
+
+> *"Control de acceso por ownership verificado en service."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:328` — checklist final TP1)
+
+> OWASP A01:2021 — *Broken Access Control*. **IDOR (Insecure Direct Object Reference)** es el caso #1 del OWASP Top 10: el endpoint expone un identificador (`/images/{id}`), y la autorización depende exclusivamente de "que el cliente no adivine el id". Adivinar `Long` secuenciales es trivial. Para endpoints que sirven datos privados (comprobantes de pago, profile pics), la verificación **debe** correlacionar el id con el viewer autenticado.
+
+> *"Cache-Control: public para datos privados es vulnerabilidad acumulativa: aunque después arregles el auth, los proxies/CDN intermedios ya cachearon el contenido y lo van a seguir sirviendo durante el TTL. Para datos privados, siempre `private, no-store` o `private, max-age=0`."* (criterio OWASP/RFC 7234 §5.2.2.6 — `private` y `no-store` directives)
 
 **Sentencia:**
 
@@ -757,7 +810,7 @@ Adicionalmente, `Cache-Control: public, max-age=2592000` (30 días) hace que cua
 
 ## <a id="c-redir"></a>[ALERTA CRÍTICA C-REDIR] — Open Redirect en `AuthSupport.sanitizeInternalUrl`
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_2_C-REDIR.md)
 
 **Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java:53-76`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java)
 
@@ -803,7 +856,7 @@ Adicional: rechazar también `\\evil.com/foo` (algunos navegadores tratan `\` co
 
 ## <a id="a-dash"></a>[OBSERVACIÓN ALTA A-DASH] — `DashboardController` con N+1 queries y lógica masiva
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_14_A-DASH.md)
 
 **Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java:71-131`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java)
 
@@ -829,7 +882,11 @@ private List<RentData> buildRentDataList(List<Rent> rents, String role) {
 
 **Problemas múltiples:**
 
-1. **N+1 queries**: si el user tiene 50 rents, se ejecutan 50 SELECTs adicionales (uno por rent) para traer al provider/renter. Para `getRentsAsRenter` o `getRentsAsProvider` que ya hacen JOINs, hay duplicación. Devolución TP1: *"N+1 queries es error grave recurrente."*
+1. **N+1 queries**: si el user tiene 50 rents, se ejecutan 50 SELECTs adicionales (uno por rent) para traer al provider/renter. Para `getRentsAsRenter` o `getRentsAsProvider` que ya hacen JOINs, hay duplicación.
+
+   > *"INCORRECTO — N+1 queries: `List<Post> posts = postDao.findAll(); for (Post post : posts) { User author = userDao.findById(post.getAuthorId()); }`. CORRECTO — 1 query con JOIN: `postDao.findAllWithAuthor()`."* (`PAW_Obsidian/wiki/analyses/errores-comunes-tp1.md:99-115` — *Joins en Java en lugar de SQL*)
+
+   > *"Hacer consultas separadas por cada entidad relacionada y combinarlas en Java genera N consultas donde debería haber 1."* (idem, línea 101)
 
 2. **`IllegalStateException` en lugar de `ResourceNotFoundException`**: líneas 78, 81. La `IllegalStateException` cae al `@ExceptionHandler(Exception.class)` → **HTTP 500** en lugar de 404. Adicionalmente confunde el contrato: si un user fue soft-deleted, ese rent no debería romper toda la página.
 
@@ -846,7 +903,7 @@ private List<RentData> buildRentDataList(List<Rent> rents, String role) {
 
 ## <a id="a-tests-off"></a>[OBSERVACIÓN ALTA A-TESTS-OFF] — Tests completamente comentados
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_15_A-TESTS-OFF.md)
 
 **Localización:**
 - [`services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) (líneas 1-71, archivo entero comentado)
@@ -874,7 +931,7 @@ Adicional, los tests comentados usan `UUID` como tipo de id pero el dominio actu
 
 ## <a id="m-log"></a>[OBSERVACIÓN MEDIA M-LOG] — `ar.edu.itba` en DEBUG en producción
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_24_M-LOG.md)
 
 **Localización:** [`webapp/src/main/resources/logback.xml:31`](../../webapp/src/main/resources/logback.xml)
 
@@ -888,24 +945,34 @@ Adicional, los tests comentados usan `UUID` como tipo de id pero el dominio actu
 </logger>
 ```
 
-**Problema:** El root está en `WARN` (correcto) pero `ar.edu.itba` está override a `DEBUG`. Esto significa que **en producción** se logean todos los `LOGGER.debug(...)` del proyecto — incluyendo el `LOGGER.debug("Logged user is {}", user)` de `CurrentUserAdvice:32` (que loguea el toString completo del User en cada request, posiblemente con email y otros datos).
+**RECTIFICACIÓN (revisión 4):** la wiki PAW documenta `ar.edu.itba` en `DEBUG` con appender `paw-appender` separado **como el patrón canónico de producción** (`PAW_Obsidian/wiki/concepts/logging-logback.md:43, 105-108`). El level no es el problema. El problema **real** es **qué se loguea** a ese nivel.
+
+**Problema reframeado — PII en logs:** `CurrentUserAdvice.java:32` ejecuta `LOGGER.debug("Logged user is {}", user)` en **cada request autenticado**. El `toString()` de `User` puede contener email, nombre, surname, address, CBU — todo PII sujeto a Ley 25.326 / GDPR si la app llega a producción real. Con el patrón documentado (`level=DEBUG` para `ar.edu.itba`), ese PII se persiste a `logs/paw.YYYY-MM-DD.log`. `maxHistory=5` mitiga la retención pero no el delito.
 
 Riesgos:
-- Log explosion: archivos `paw.YYYY-MM-DD.log` crecen rápido (con `maxHistory=5` solo se guardan 5 días).
-- PII en logs: el toString de `User` puede incluir email, nombre, address. Cumplimiento GDPR/LGPD.
+- **PII persistido:** logs con email + dirección + CBU disponibles para cualquiera con acceso al filesystem del servidor.
+- **Cumplimiento legal:** Ley 25.326 (Argentina) exige minimización de datos personales y registro de tratamiento. Loguear el `toString` completo del usuario en cada request viola el principio de minimización.
+- **Log explosion secundaria:** archivos `paw.YYYY-MM-DD.log` crecen 1 línea por request, escalando linealmente con tráfico.
 
-**Evidencia:** PAW_Directives §8 (Clase 6) — *"Dev vs prod logback config: prod usa WARN/INFO, dev usa DEBUG."*
+**Evidencia:**
+
+> *"`logback.xml` (production): `<logger name="ar.edu.itba" level="DEBUG" additivity="false"> <appender-ref ref="paw-appender"/> </logger>`."* (`PAW_Obsidian/wiki/concepts/logging-logback.md:105-108` — patrón canónico, no es el bug)
+
+> *"`LOGGER.debug("User logged in: " + user)` — wrong: concatenates even if DEBUG is off."* (`PAW_Obsidian/wiki/concepts/logging-logback.md:31` — el wiki ya advierte sobre concat string en LOGGER.debug; nuestro caso es peor: el `user.toString()` siempre se evalúa y siempre tiene PII)
+
+> OWASP Logging Cheat Sheet — *"Never log PII (email, address, financial data, passwords) at DEBUG/INFO. If unavoidable, mask or hash before logging."*
 
 **Sentencia:**
-1. Cambiar `level="DEBUG"` a `level="INFO"` (o `WARN`) en producción.
-2. Para tener DEBUG en desarrollo, usar `logback-spring.xml` con perfiles (`<springProfile name="dev">DEBUG</springProfile>`).
-3. Revisar todos los `LOGGER.debug(...)` y `LOGGER.info(...)` que pueden contener PII y reducirlos o sanitizarlos.
+1. **Mantener** `ar.edu.itba` en `DEBUG` con `paw-appender` separado (es el patrón documentado por la wiki PAW — no romper).
+2. **Eliminar** `LOGGER.debug("Logged user is {}", user)` en `CurrentUserAdvice:32`. Si se necesita trazar el flujo de auth, loguear sólo el `id` (`user.getId()`), nunca el objeto entero.
+3. **Auditar** todos los `LOGGER.debug/info` del proyecto (`grep -rn "LOGGER\.(debug\|info)" services/ webapp/`) y reemplazar `{user}` / `{rent}` / etc. por campos no-PII (`{userId}`, `{rentId}`).
+4. **Override `toString()` de `User`** para que retorne sólo `id + email-domain` (no email completo, no surname, no address, no CBU) — defensa en profundidad: si alguien loguea el objeto, ya no se filtra PII.
 
 ---
 
 ## <a id="m-pcard"></a>[OBSERVACIÓN MEDIA M-PCARD] — `product-card.tag`: onclick + form action sin sanitizar
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_25_M-PCARD.md)
 
 **Localización:** [`webapp/src/main/webapp/WEB-INF/tags/product-card.tag:67, 72, 122, 123`](../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag)
 
@@ -941,7 +1008,7 @@ Para el form, usar `<c:url>`:
 
 ## <a id="m-modal"></a>[OBSERVACIÓN MEDIA M-MODAL / M-HISTORY] — Otros patrones JSP frágiles
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN M-MODAL](plan_26_M-MODAL.md) · [IR AL PLAN M-HISTORY](plan_27_M-HISTORY.md)
 
 **Localizaciones:**
 - `webapp/.../tags/modal.tag:95` — `var modalCurrencySymbol = '<c:out value="${...}" />';` con `&apos;` para escape de comilla simple. Funciona para HTML pero es frágil en contexto JS.
@@ -959,7 +1026,7 @@ history.replaceState(null, '', '${productUrl}');
 
 ## <a id="m-secret"></a>[OBSERVACIÓN BAJA M-SECRET] — `application.properties` con secretos en plaintext
 
-[↑ Volver al resumen](#resumen)
+[↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_34_M-SECRET.md)
 
 **Localización:** [`webapp/src/main/resources/application.properties`](../../webapp/src/main/resources/application.properties)
 
@@ -1081,9 +1148,11 @@ grep -c "^//" services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTe
 grep -B1 "public.*create\|public.*find" services/src/main/java/ar/edu/itba/paw/services/{Block,Image}ServiceImpl.java
 # Esperado: ver @Transactional sobre cada método
 
-# M-LOG — DEBUG fuera de prod
-grep "ar.edu.itba" webapp/src/main/resources/logback.xml
-# Esperado: level="INFO" o "WARN" en producción
+# M-LOG — sin LOGGER.debug logueando objetos User/Rent enteros (PII)
+grep -rn 'LOGGER\.\(debug\|info\).*{}.*user\b' webapp/src/main/java/ services/src/main/java/
+# Esperado: 0 matches (loguear user.getId() está OK, loguear el objeto User no)
+grep -n "Logged user is" webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java
+# Esperado: 0 matches (eliminado)
 ```
 
 ### Verificación funcional manual
@@ -1102,9 +1171,9 @@ grep "ar.edu.itba" webapp/src/main/resources/logback.xml
 
 ---
 
-## CIERRE — Tres revisiones acumuladas
+## CIERRE — Cuatro revisiones acumuladas
 
-**Revisión 1** dejó dos errores graves: sobreestimar la ausencia de ownership y considerar Flyway como anti-patrón. **Revisión 2** los corrigió y descubrió el problema crítico real (`ForbiddenException` sin `@ResponseStatus`). **Revisión 3** llevó la cobertura al 100% del código (160+ archivos auditados) y descubrió **dos vulnerabilidades de seguridad nuevas**: IDOR en `ImageController` (comprobantes de pago descargables sin auth) y Open Redirect en `AuthSupport` (vector de phishing post-login).
+**Revisión 1** dejó dos errores graves: sobreestimar la ausencia de ownership y considerar Flyway como anti-patrón. **Revisión 2** los corrigió y descubrió el problema crítico real (`ForbiddenException` sin `@ResponseStatus`). **Revisión 3** llevó la cobertura al 100% del código (160+ archivos auditados) y descubrió **dos vulnerabilidades de seguridad nuevas**: IDOR en `ImageController` (comprobantes de pago descargables sin auth) y Open Redirect en `AuthSupport` (vector de phishing post-login). **Revisión 4 (Claudio)** reforzó las citas a `PAW_Obsidian/wiki/` archivo por archivo (jsp-views.md, spring-security.md, aop-transactions.md, testing-practices.md, errores-comunes-tp1.md, logging-logback.md), corrigió un sesgo en M-LOG (la wiki documenta `ar.edu.itba=DEBUG` como patrón canónico — el riesgo real es PII en `LOGGER.debug("...{}", user)`, no el level), y endureció dos planes ejecutivos (autoboxing de `Long` en plan_1_C-IDOR, frontera de capas DTO en plan_14_A-DASH ya resuelta).
 
 Estado del sistema:
 - **Arquitectura**: razonable. Multi-módulo correcto, DI vía constructor, ownership funcionando vía `@PreAuthorize`, validación en forms.

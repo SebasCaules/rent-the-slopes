@@ -3,33 +3,54 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
+import ar.edu.itba.paw.persistence.UserDao;
+import ar.edu.itba.paw.services.dto.RentEmailPayload;
+import ar.edu.itba.paw.services.dto.RentManageView;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.Optional;
 
 import java.util.List;
 
 @Service
 public class RentServiceImpl implements RentService{
+
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a");
+
     private final RentDao rentDao;
     private final BlockDao blockDao;
     private final PublicationDao publicationDao;
+    private final UserDao userDao;
     private final ImageService imageService;
 
+    @Value("${app.base-url}")
+    private String baseUrl;
+
     @Autowired
-    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao, final PublicationDao publicationDao,final ImageService imageService) {
+    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao, final PublicationDao publicationDao,
+                           final UserDao userDao, final ImageService imageService) {
         this.rentDao = rentDao;
         this.blockDao = blockDao;
         this.publicationDao = publicationDao;
+        this.userDao = userDao;
         this.imageService = imageService;
     }
 
@@ -177,5 +198,85 @@ public class RentServiceImpl implements RentService{
     @Override
     public List<Rent> getRentsAsProvider(final Long providerId) {
         return rentDao.getRentsAsProvider(providerId);
+    }
+
+    // --- View / orchestration helpers ---
+
+    @Override
+    @Transactional(readOnly = true)
+    public RentEmailPayload buildEmailPayload(final Long rentId) {
+        final Rent rent = rentDao.findById(rentId)
+                .orElseThrow(() -> new RentNotFoundException(rentId));
+        final Publication product = publicationDao.findByProductId(rent.getProductId())
+                .orElseThrow(() -> new ResourceNotFoundException("product missing for rent " + rentId));
+        final User renter = userDao.findById(rent.getRenterId())
+                .orElseThrow(() -> new ResourceNotFoundException("renter missing for rent " + rentId));
+        final User provider = userDao.findById(product.getProviderId())
+                .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));
+
+        final Block block = rent.getBlock();
+        final long totalDays = block != null
+                ? Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()))
+                : 1;
+        final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : "";
+        final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : "";
+
+        final Price currentPrice = product.getCurrentPrice();
+        final BigDecimal amount = currentPrice != null ? currentPrice.getAmount() : BigDecimal.ZERO;
+        final String pricePerDay = amount.toPlainString();
+        final String totalPrice  = amount.multiply(BigDecimal.valueOf(totalDays)).toPlainString();
+        final String manageUrl   = baseUrl + "/rents/" + rentId;
+
+        return new RentEmailPayload(
+                rentId, product.getTitle(), dateFrom, dateTo, totalDays,
+                pricePerDay, totalPrice, manageUrl, renter, provider,
+                userLocale(renter), userLocale(provider));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RentManageView buildManageView(final Long rentId, final Long viewerUserId) {
+        final Rent rent = rentDao.findById(rentId)
+                .orElseThrow(() -> new RentNotFoundException(rentId));
+        final Publication product = rent.getProduct() != null
+                ? rent.getProduct()
+                : publicationDao.findByProductId(rent.getProductId()).orElse(null);
+        final boolean isProvider = product != null && product.getProviderId().equals(viewerUserId);
+
+        final User renter = userDao.findById(rent.getRenterId()).orElse(null);
+        final User provider = (!isProvider && product != null)
+                ? userDao.findById(product.getProviderId()).orElse(null)
+                : null;
+
+        final Block block = rent.getBlock();
+        final long totalDays = block != null
+                ? Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()))
+                : 0;
+        final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : null;
+        final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : null;
+
+        final Price currentPrice = product != null ? product.getCurrentPrice() : null;
+        final String pricePerDay;
+        final String totalPrice;
+        if (currentPrice != null && totalDays > 0) {
+            pricePerDay = currentPrice.getAmount().toPlainString();
+            totalPrice  = currentPrice.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString();
+        } else {
+            pricePerDay = null;
+            totalPrice  = null;
+        }
+
+        final String providerAvailability = (provider != null && provider.getAvailabilityTime() != null)
+                ? provider.getAvailabilityTime().format(TIME_FMT)
+                : null;
+
+        return new RentManageView(rent, isProvider, renter, provider, product, currentPrice,
+                dateFrom, dateTo, totalDays, pricePerDay, totalPrice, providerAvailability);
+    }
+
+    private static Locale userLocale(final User user) {
+        if (user == null) return Locale.forLanguageTag("es");
+        final String lang = user.getPreferredLanguage();
+        return (lang != null && !lang.isEmpty()) ? Locale.forLanguageTag(lang) : Locale.forLanguageTag("es");
     }
 }

@@ -260,7 +260,7 @@ paw-2026a-10/
 | 4 | [**C-CSRF**](#c-csrf) | **CRÍTICA** | Seguridad | `csrf().disable()` en `WebAuthConfig` | [✓]  |
 | 5 | [**C2**](#c2) | **CRÍTICA** | Testing Sprint 2 | ~30 instancias de `Mockito.verify()` / `verifyNoInteractions()` (prohibido) | [✓]  |
 | 6 | [**C3**](#c3) | **CRÍTICA** | JSP | Scriptlets `<%= %>` en `catalog.jsp` | [✓]  |
-| 7 | [A1](#a1) | ALTA | Arquitectura | Lógica masiva en `RentRequestController` y `ProductController.rentProduct` | [ ]  |
+| 7 | [A1](#a1) | ALTA | Arquitectura | Lógica masiva en `RentRequestController` y `ProductController.rentProduct` | [✓]  |
 | 8 | [A2](#a2) | ALTA | Validación | `/rent/request` sin Form Object, validación manual con strings | [ ]  |
 | 9 | [A3](#a3) | ALTA | XSS | `image-carousel.tag` línea 32: `onclick='${href}'` y EL crudo en `<script>` de `publish/edit` | [ ]  |
 | 10 | [A4](#a4) | ALTA | Transacciones | `BlockServiceImpl` e `ImageServiceImpl` SIN `@Transactional` | [ ]  |

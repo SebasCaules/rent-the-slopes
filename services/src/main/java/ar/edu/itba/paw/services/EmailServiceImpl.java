@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidEmailException;
+import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,26 +82,24 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendRentRequest(final String renterName, final String renterSurname, final String renterEmail,
-                                final String sellerEmail, final String productTitle,
-                                final String dateFrom, final String dateTo, final long totalDays,
-                                final String pricePerDay, final String totalPrice, final String manageUrl,
-                                final Locale recipientLocale) {
+    public void sendRentRequest(final RentEmailPayload payload) {
+        final User renter = payload.getRenter();
+        final User provider = payload.getProvider();
+        final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
 
-        final Locale locale = recipientLocale != null ? recipientLocale : Locale.forLanguageTag("es");
-
-        final String cleanRenterName    = requireText(renterName,    "renterName");
-        final String cleanRenterSurname = requireText(renterSurname, "renterSurname");
-        final String cleanRenterEmail   = requireText(renterEmail,   "renterEmail");
-        final String cleanSellerEmail   = requireText(sellerEmail,   "sellerEmail");
-        final String cleanProductTitle  = requireText(productTitle,  "productTitle");
-        final String cleanDateFrom      = requireText(dateFrom,      "dateFrom");
-        final String cleanDateTo        = requireText(dateTo,        "dateTo");
+        final String cleanRenterName    = requireText(renter.getName(),    "renterName");
+        final String cleanRenterSurname = requireText(renter.getSurname(), "renterSurname");
+        final String cleanRenterEmail   = requireText(renter.getEmail(),   "renterEmail");
+        final String cleanSellerEmail   = requireText(provider.getEmail(), "sellerEmail");
+        final String cleanProductTitle  = requireText(payload.getProductTitle(),  "productTitle");
+        final String cleanDateFrom      = requireText(payload.getDateFrom(),      "dateFrom");
+        final String cleanDateTo        = requireText(payload.getDateTo(),        "dateTo");
+        final long totalDays            = payload.getTotalDays();
         validateDateFormat(cleanDateFrom, "dateFrom");
         validateDateFormat(cleanDateTo,   "dateTo");
-        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
-        final String cleanTotalPrice  = requireText(totalPrice,  "totalPrice");
-        final String cleanManageUrl   = requireText(manageUrl,   "manageUrl");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
         final String cleanDisplayName = normalizeDisplayName(cleanRenterName, cleanRenterSurname);
         final String interestedInclusive = tStatic("email.rent-request.inclusive-interested", locale);
@@ -156,26 +156,21 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendRentDecisionToRenter(final boolean accepted,
-                                         final String renterEmail, final String renterName,
-                                         final String productTitle,
-                                         final String dateFrom, final String dateTo, final long totalDays,
-                                         final String pricePerDay, final String totalPrice,
-                                         final String manageUrl,
-                                         final Locale recipientLocale) {
+    public void sendRentDecisionToRenter(final boolean accepted, final RentEmailPayload payload) {
+        final User renter = payload.getRenter();
+        final Locale locale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
 
-        final Locale locale = recipientLocale != null ? recipientLocale : Locale.forLanguageTag("es");
-
-        final String cleanRenterEmail  = requireText(renterEmail,   "renterEmail");
-        final String cleanRenterName   = requireText(renterName,    "renterName");
-        final String cleanProductTitle = requireText(productTitle,   "productTitle");
-        final String cleanDateFrom     = requireText(dateFrom,       "dateFrom");
-        final String cleanDateTo       = requireText(dateTo,         "dateTo");
+        final String cleanRenterEmail  = requireText(renter.getEmail(),   "renterEmail");
+        final String cleanRenterName   = requireText(renter.getName(),    "renterName");
+        final String cleanProductTitle = requireText(payload.getProductTitle(),   "productTitle");
+        final String cleanDateFrom     = requireText(payload.getDateFrom(),       "dateFrom");
+        final String cleanDateTo       = requireText(payload.getDateTo(),         "dateTo");
+        final long   totalDays         = payload.getTotalDays();
         validateDateFormat(cleanDateFrom, "dateFrom");
         validateDateFormat(cleanDateTo,   "dateTo");
-        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
-        final String cleanTotalPrice  = requireText(totalPrice,  "totalPrice");
-        final String cleanManageUrl   = requireText(manageUrl,   "manageUrl");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
         final String decisionTextKey  = accepted ? "email.rent-decision.text.accepted"  : "email.rent-decision.text.rejected";
         final String decisionLabelKey = accepted ? "email.rent-decision.label.accepted" : "email.rent-decision.label.rejected";
@@ -231,26 +226,23 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendPaymentInitiated(final String providerEmail, final String providerName,
-                                     final String renterName, final String productTitle,
-                                     final String dateFrom, final String dateTo, final long totalDays,
-                                     final String pricePerDay, final String totalPrice,
-                                     final String manageUrl,
-                                     final Locale recipientLocale) {
+    public void sendPaymentInitiated(final RentEmailPayload payload) {
+        final User provider = payload.getProvider();
+        final User renter = payload.getRenter();
+        final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
 
-        final Locale locale = recipientLocale != null ? recipientLocale : Locale.forLanguageTag("es");
-
-        final String cleanProviderEmail = requireText(providerEmail, "providerEmail");
-        final String cleanProviderName  = requireText(providerName,  "providerName");
-        final String cleanRenterName    = requireText(renterName,    "renterName");
-        final String cleanProductTitle  = requireText(productTitle,  "productTitle");
-        final String cleanDateFrom      = requireText(dateFrom,      "dateFrom");
-        final String cleanDateTo        = requireText(dateTo,        "dateTo");
+        final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
+        final String cleanProviderName  = requireText(provider.getName(),  "providerName");
+        final String cleanRenterName    = requireText(renter.getName(),    "renterName");
+        final String cleanProductTitle  = requireText(payload.getProductTitle(),  "productTitle");
+        final String cleanDateFrom      = requireText(payload.getDateFrom(),      "dateFrom");
+        final String cleanDateTo        = requireText(payload.getDateTo(),        "dateTo");
+        final long   totalDays          = payload.getTotalDays();
         validateDateFormat(cleanDateFrom, "dateFrom");
         validateDateFormat(cleanDateTo,   "dateTo");
-        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
-        final String cleanTotalPrice  = requireText(totalPrice,  "totalPrice");
-        final String cleanManageUrl   = requireText(manageUrl,   "manageUrl");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
         final String preheaderRaw = tStatic("email.payment-initiated.preheader", locale)
                 .replace("{RENTER_NAME}", escapeHtml(cleanRenterName));
@@ -287,25 +279,21 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendPaymentAccepted(final String renterEmail, final String renterName,
-                                    final String productTitle,
-                                    final String dateFrom, final String dateTo, final long totalDays,
-                                    final String pricePerDay, final String totalPrice,
-                                    final String manageUrl,
-                                    final Locale recipientLocale) {
+    public void sendPaymentAccepted(final RentEmailPayload payload) {
+        final User renter = payload.getRenter();
+        final Locale locale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
 
-        final Locale locale = recipientLocale != null ? recipientLocale : Locale.forLanguageTag("es");
-
-        final String cleanRenterEmail  = requireText(renterEmail,  "renterEmail");
-        final String cleanRenterName   = requireText(renterName,   "renterName");
-        final String cleanProductTitle = requireText(productTitle, "productTitle");
-        final String cleanDateFrom     = requireText(dateFrom,     "dateFrom");
-        final String cleanDateTo       = requireText(dateTo,       "dateTo");
+        final String cleanRenterEmail  = requireText(renter.getEmail(),  "renterEmail");
+        final String cleanRenterName   = requireText(renter.getName(),   "renterName");
+        final String cleanProductTitle = requireText(payload.getProductTitle(), "productTitle");
+        final String cleanDateFrom     = requireText(payload.getDateFrom(),     "dateFrom");
+        final String cleanDateTo       = requireText(payload.getDateTo(),       "dateTo");
+        final long   totalDays         = payload.getTotalDays();
         validateDateFormat(cleanDateFrom, "dateFrom");
         validateDateFormat(cleanDateTo,   "dateTo");
-        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
-        final String cleanTotalPrice  = requireText(totalPrice,  "totalPrice");
-        final String cleanManageUrl   = requireText(manageUrl,   "manageUrl");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
         final String introRaw = tStatic("email.payment-accepted.intro", locale)
                 .replace("{RENTER_NAME}", escapeHtml(cleanRenterName));
@@ -337,25 +325,23 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendRentCancelled(final String recipientEmail, final String recipientName,
-                                  final boolean cancelledByProvider, final String productTitle,
-                                  final String dateFrom, final String dateTo, final long totalDays,
-                                  final String pricePerDay, final String totalPrice,
-                                  final String manageUrl,
-                                  final Locale recipientLocale) {
-
+    public void sendRentCancelled(final boolean cancelledByProvider, final RentEmailPayload payload) {
+        // Recipient = the OTHER party. If cancelled by provider, notify renter; vice versa.
+        final User recipient = cancelledByProvider ? payload.getRenter() : payload.getProvider();
+        final Locale recipientLocale = cancelledByProvider ? payload.getRenterLocale() : payload.getProviderLocale();
         final Locale locale = recipientLocale != null ? recipientLocale : Locale.forLanguageTag("es");
 
-        final String cleanRecipientEmail = requireText(recipientEmail, "recipientEmail");
-        final String cleanRecipientName  = requireText(recipientName,  "recipientName");
-        final String cleanProductTitle   = requireText(productTitle,   "productTitle");
-        final String cleanDateFrom       = requireText(dateFrom,       "dateFrom");
-        final String cleanDateTo         = requireText(dateTo,         "dateTo");
+        final String cleanRecipientEmail = requireText(recipient.getEmail(), "recipientEmail");
+        final String cleanRecipientName  = requireText(recipient.getName(),  "recipientName");
+        final String cleanProductTitle   = requireText(payload.getProductTitle(),   "productTitle");
+        final String cleanDateFrom       = requireText(payload.getDateFrom(),       "dateFrom");
+        final String cleanDateTo         = requireText(payload.getDateTo(),         "dateTo");
+        final long   totalDays           = payload.getTotalDays();
         validateDateFormat(cleanDateFrom, "dateFrom");
         validateDateFormat(cleanDateTo,   "dateTo");
-        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
-        final String cleanTotalPrice  = requireText(totalPrice,  "totalPrice");
-        final String cleanManageUrl   = requireText(manageUrl,   "manageUrl");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
         final String actorKey         = cancelledByProvider ? "email.rent-cancelled.actor.provider" : "email.rent-cancelled.actor.renter";
         final String nextStepsKey     = cancelledByProvider ? "email.rent-cancelled.next-steps.by-provider" : "email.rent-cancelled.next-steps.by-renter";
@@ -399,26 +385,23 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendPaymentCancelled(final String providerEmail, final String providerName,
-                                     final String renterName, final String productTitle,
-                                     final String dateFrom, final String dateTo, final long totalDays,
-                                     final String pricePerDay, final String totalPrice,
-                                     final String manageUrl,
-                                     final Locale recipientLocale) {
+    public void sendPaymentCancelled(final RentEmailPayload payload) {
+        final User provider = payload.getProvider();
+        final User renter = payload.getRenter();
+        final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
 
-        final Locale locale = recipientLocale != null ? recipientLocale : Locale.forLanguageTag("es");
-
-        final String cleanProviderEmail = requireText(providerEmail, "providerEmail");
-        final String cleanProviderName  = requireText(providerName,  "providerName");
-        final String cleanRenterName    = requireText(renterName,    "renterName");
-        final String cleanProductTitle  = requireText(productTitle,  "productTitle");
-        final String cleanDateFrom      = requireText(dateFrom,      "dateFrom");
-        final String cleanDateTo        = requireText(dateTo,        "dateTo");
+        final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
+        final String cleanProviderName  = requireText(provider.getName(),  "providerName");
+        final String cleanRenterName    = requireText(renter.getName(),    "renterName");
+        final String cleanProductTitle  = requireText(payload.getProductTitle(),  "productTitle");
+        final String cleanDateFrom      = requireText(payload.getDateFrom(),      "dateFrom");
+        final String cleanDateTo        = requireText(payload.getDateTo(),        "dateTo");
+        final long   totalDays          = payload.getTotalDays();
         validateDateFormat(cleanDateFrom, "dateFrom");
         validateDateFormat(cleanDateTo,   "dateTo");
-        final String cleanPricePerDay = requireText(pricePerDay, "pricePerDay");
-        final String cleanTotalPrice  = requireText(totalPrice,  "totalPrice");
-        final String cleanManageUrl   = requireText(manageUrl,   "manageUrl");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
         final String preheaderRaw = tStatic("email.payment-cancelled.preheader", locale)
                 .replace("{RENTER_NAME}", escapeHtml(cleanRenterName));

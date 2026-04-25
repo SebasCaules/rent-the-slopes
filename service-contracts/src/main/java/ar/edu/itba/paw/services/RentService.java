@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.services.dto.RentEmailPayload;
+import ar.edu.itba.paw.services.dto.RentManageView;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -31,4 +33,8 @@ public interface RentService {
 
     List<Rent> getRentsAsProvider(final Long providerId);
     List<Rent> getRentsAsRenter(final Long renterId);
+
+    // View / orchestration helpers — keep view rendering and email-context build out of controllers
+    RentManageView buildManageView(final Long rentId, final Long viewerUserId);
+    RentEmailPayload buildEmailPayload(final Long rentId);
 }

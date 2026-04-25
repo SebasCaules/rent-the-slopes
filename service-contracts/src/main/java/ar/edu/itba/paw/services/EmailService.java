@@ -1,44 +1,22 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.services.dto.RentEmailPayload;
+
 import java.util.Locale;
 
 public interface EmailService {
 
-    void sendRentRequest(String renterName, String renterSurname, String renterEmail,
-                         String sellerEmail, String productTitle,
-                         String dateFrom, String dateTo, long totalDays,
-                         String pricePerDay, String totalPrice, String manageUrl,
-                         Locale recipientLocale);
+    void sendRentRequest(RentEmailPayload payload);
 
-    void sendRentDecisionToRenter(boolean accepted,
-                                  String renterEmail, String renterName, String productTitle,
-                                  String dateFrom, String dateTo, long totalDays,
-                                  String pricePerDay, String totalPrice, String manageUrl,
-                                  Locale recipientLocale);
+    void sendRentDecisionToRenter(boolean accepted, RentEmailPayload payload);
 
-    void sendPaymentInitiated(String providerEmail, String providerName,
-                              String renterName, String productTitle,
-                              String dateFrom, String dateTo, long totalDays,
-                              String pricePerDay, String totalPrice, String manageUrl,
-                              Locale recipientLocale);
+    void sendPaymentInitiated(RentEmailPayload payload);
 
-    void sendPaymentAccepted(String renterEmail, String renterName,
-                             String productTitle,
-                             String dateFrom, String dateTo, long totalDays,
-                             String pricePerDay, String totalPrice, String manageUrl,
-                             Locale recipientLocale);
+    void sendPaymentAccepted(RentEmailPayload payload);
 
-    void sendRentCancelled(String recipientEmail, String recipientName,
-                           boolean cancelledByProvider, String productTitle,
-                           String dateFrom, String dateTo, long totalDays,
-                           String pricePerDay, String totalPrice, String manageUrl,
-                           Locale recipientLocale);
+    void sendRentCancelled(boolean cancelledByProvider, RentEmailPayload payload);
 
-    void sendPaymentCancelled(String providerEmail, String providerName,
-                              String renterName, String productTitle,
-                              String dateFrom, String dateTo, long totalDays,
-                              String pricePerDay, String totalPrice, String manageUrl,
-                              Locale recipientLocale);
+    void sendPaymentCancelled(RentEmailPayload payload);
 
     void sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);
 

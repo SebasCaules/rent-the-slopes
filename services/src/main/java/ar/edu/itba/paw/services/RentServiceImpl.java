@@ -191,11 +191,13 @@ public class RentServiceImpl implements RentService{
 
 
     @Override
+    @Transactional(readOnly = true)
     public List<Rent> getRentsAsRenter(final Long renterId) {
         return rentDao.getRentsAsRenter(renterId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Rent> getRentsAsProvider(final Long providerId) {
         return rentDao.getRentsAsProvider(providerId);
     }

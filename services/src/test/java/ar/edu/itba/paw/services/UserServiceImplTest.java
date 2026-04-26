@@ -178,6 +178,8 @@ public class UserServiceImplTest {
 
     @Test
     public void testVerifyPasswordWhenNullEmailThenReturnsFalse() {
+        // 1. Arrange
+
         // 2. Exercise
         final boolean result = userService.verifyPassword(null, "[ANY_PASS]");
 
@@ -187,6 +189,8 @@ public class UserServiceImplTest {
 
     @Test
     public void testVerifyPasswordWhenNullRawPasswordThenReturnsFalse() {
+        // 1. Arrange
+
         // 2. Exercise
         final boolean result = userService.verifyPassword("[EMAIL]", null);
 
@@ -312,16 +316,18 @@ public class UserServiceImplTest {
 
     @Test
     public void testUpdateProfilePictureWhenEmptyBytesThenThrows() {
+        // 1. Arrange
+
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidUserException.class,
                 () -> userService.updateProfilePicture(11L, new byte[0]));
     }
 
     @Test
-    public void testUpdateCbuWhenUserExists() {
+    public void testUpdateCbuWhenUserExistsThenDoesNotThrow() {
         // 1. Arrange
         final Long userId = 1L;
-        final String cbu = "1234567890123456789012";
+        final String cbu = "[CBU]";
 
         // 2. Exercise & 3. Assert
         Assertions.assertDoesNotThrow(() -> userService.updateCbu(userId, cbu));

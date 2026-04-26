@@ -20,7 +20,12 @@
 <spring:message code="modal.btn.confirm"       var="modalBtnConfirm"/>
 <spring:message code="modal.sending"           var="modalSending"/>
 
-<div class="modal-overlay" id="reservationModal">
+<c:set var="resolvedPriceAmount" value="${not empty priceAmount ? priceAmount : '0'}" />
+<c:set var="resolvedCurrencySymbol" value="${not empty currencySymbol ? currencySymbol : ''}" />
+
+<div class="modal-overlay" id="reservationModal"
+     data-price-per-day="<c:out value='${resolvedPriceAmount}'/>"
+     data-currency-symbol="<c:out value='${resolvedCurrencySymbol}'/>">
     <div class="modal-box">
 
         <div class="modal-box__header">
@@ -91,8 +96,14 @@
 </div>
 
 <script>
-    var modalPricePerDay    = parseFloat('${not empty priceAmount ? priceAmount : "0"}') || 0;
-    var modalCurrencySymbol = '<c:out value="${not empty currencySymbol ? currencySymbol : &apos;&apos;}" />';
+    var modalPricePerDay    = 0;
+    var modalCurrencySymbol = '';
+    (function () {
+        var modalEl = document.getElementById('reservationModal');
+        if (!modalEl) return;
+        modalPricePerDay    = parseFloat(modalEl.dataset.pricePerDay) || 0;
+        modalCurrencySymbol = modalEl.dataset.currencySymbol || '';
+    })();
 
     function updateModalPriceSummary(startDate, endDate) {
         var summaryEl = document.getElementById('modal-price-summary');

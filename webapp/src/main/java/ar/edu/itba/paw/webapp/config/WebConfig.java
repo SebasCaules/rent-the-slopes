@@ -124,14 +124,6 @@ public class WebConfig implements WebMvcConfigurer{
         return new DataSourceTransactionManager(dataSource);
     }
 
-//    @Bean
-//    public DataSourceInitializer dataSourceInitializer(final DataSource dataSource) { // DataSourceInitializer: inicializa la base de datos con el script de schema.sql.
-//        final DataSourceInitializer initializer = new DataSourceInitializer();
-//        initializer.setDataSource(dataSource);
-//        initializer.setDatabasePopulator(databasePopulator());
-//        return initializer;
-//    }
-
     //Sin este bean, cuando Spring ve @Value("${db.url}") no sabe que tiene que ir a buscar ese valor en el application.properties. Con este bean, Spring sabe que tiene que reemplazar ${db.url} con el valor real del archivo de propiedades.
     //Es static porque Spring necesita que esté disponible muy temprano en el proceso de inicialización, antes de crear los otros beans — si no fuera estático, podría no estar listo a tiempo cuando intenta inyectar los @Value.
     @Bean
@@ -139,13 +131,6 @@ public class WebConfig implements WebMvcConfigurer{
         return new PropertySourcesPlaceholderConfigurer();
     }
 
-
-//    private DatabasePopulator databasePopulator() {
-//        final ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
-//        populator.addScript(new ClassPathResource("/schema.sql")); // Le digo que ejecute el script de schema.sql para crear la tabla users
-//        return populator;
-//    }
-    
     @Bean
     public JavaMailSender mailSender() {
         final JavaMailSenderImpl mailSender = new JavaMailSenderImpl();

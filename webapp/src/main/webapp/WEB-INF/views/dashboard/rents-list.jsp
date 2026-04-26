@@ -8,6 +8,8 @@
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <spring:message code="${pageTitleCode}" var="pageTitle"/>
+    <spring:message code="${emptyMessageCode}" var="emptyMessage"/>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
 </head>
 

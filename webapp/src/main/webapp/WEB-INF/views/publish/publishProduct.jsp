@@ -16,7 +16,8 @@
         <spring:message code="form.section.images.desc" var="imgSectionDesc"/>
         <spring:message code="form.section.images.max"  var="imgHintText"/>
         <title><c:out value="${publishTitle}"/> — Rent The Slopes</title>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
+        <c:url var="stylesCssUrl" value="/css/styles.css"/>
+        <link rel="stylesheet" href="${stylesCssUrl}" />
     </head>
 
     <body class="page-bg publish-page">
@@ -37,7 +38,8 @@
                     - modelAttribute="publishForm": se vincula con PublishProductForm del controller.
                     - enctype multipart: necesario para subir imagenes.
                 --%>
-                <form:form modelAttribute="publishForm" action="${pageContext.request.contextPath}/publish" method="post" enctype="multipart/form-data" cssClass="publish-form">
+                <c:url var="publishActionUrl" value="/publish"/>
+                <form:form modelAttribute="publishForm" action="${publishActionUrl}" method="post" enctype="multipart/form-data" cssClass="publish-form">
                     <%-- Mensaje general de error, si el controller lo envia en el modelo. --%>
                     <c:if test="${not empty formError}">
                         <div class="publish-feedback">
@@ -84,7 +86,8 @@
                 }
             }
         </script>
-        <script src="${pageContext.request.contextPath}/assets/js/publish-form.js"></script>
+        <c:url var="publishFormJsUrl" value="/assets/js/publish-form.js"/>
+        <script src="${publishFormJsUrl}"></script>
 
         <paw:footer></paw:footer>
     </body>

@@ -36,8 +36,8 @@ public class EmailServiceImplTest {
 
     private static RentEmailPayload payloadOf(final String renterName, final String renterSurname,
                                               final String dateFrom, final String dateTo) {
-        final User renter = new User(1L, renterName, renterSurname, "renter@test.com", "[PASS]", null);
-        final User provider = new User(2L, "Provider", "Smith", "seller@test.com", "[PASS]", null);
+        final User renter = User.withCredentials(1L, renterName, renterSurname, "renter@test.com", "[PASS]", null);
+        final User provider = User.withCredentials(2L, "Provider", "Smith", "seller@test.com", "[PASS]", null);
         return new RentEmailPayload(99L, "Snowboard", dateFrom, dateTo, 4L,
                 "100", "400", "http://localhost/manage",
                 renter, provider, Locale.forLanguageTag("es"), Locale.forLanguageTag("es"));

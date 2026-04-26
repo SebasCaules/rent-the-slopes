@@ -65,6 +65,6 @@ CREATE TABLE IF NOT EXISTS rents (
     block_id INTEGER NOT NULL,
     renter_id INTEGER NOT NULL,
     status VARCHAR(20) NOT NULL,
-    payment_image_id INTEGER,
+    payment_image_id INTEGER UNIQUE,
     price_id INTEGER
 );

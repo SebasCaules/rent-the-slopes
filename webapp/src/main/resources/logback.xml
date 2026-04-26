@@ -29,7 +29,7 @@
     </root>
 
     <!-- Production level for ar.edu.itba. Override in dev with -Dar.edu.itba.log.level=DEBUG -->
-    <logger name="ar.edu.itba" level="${ar.edu.itba.log.level:-INFO}" additivity="false">
+    <logger name="ar.edu.itba" level="${ar.edu.itba.log.level:-WARN}" additivity="false">
         <appender-ref ref="paw-appender"/>
     </logger>
 

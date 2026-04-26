@@ -54,7 +54,7 @@ public class BlockJdbcDao implements BlockDao {
     @Override
     public Optional<Block> findById(final Long id) {
         return jdbcTemplate.query("SELECT * FROM blocks WHERE id = ?", BLOCK_ROW_MAPPER, id)
-                .stream().findAny();
+                .stream().findFirst();
     }
 
     @Override

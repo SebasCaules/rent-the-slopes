@@ -18,58 +18,25 @@
 
 <section class="section-secondary ">
 
-<%-- Progress bar: determine node states from rentStatus --%>
+<%-- Progress bar: node and connector states are computed in the service. --%>
+<c:set var="rentStatus" value="${view.rentStatus}"/>
 <spring:message code="manage.progress.step1" var="progressStep1"/>
 <spring:message code="manage.progress.step2" var="progressStep2"/>
 <spring:message code="manage.progress.step3" var="progressStep3"/>
 <spring:message code="manage.progress.step4" var="progressStep4"/>
-<c:set var="pStep1" value="future"/>
-<c:set var="pStep2" value="future"/>
-<c:set var="pStep3" value="future"/>
-<c:set var="pStep4" value="future"/>
-<c:set var="pConn1" value=""/>
-<c:set var="pConn2" value=""/>
-<c:set var="pConn3" value=""/>
-<c:choose>
-    <c:when test="${view.rentStatus == 'PENDING'}">
-        <c:set var="pStep1" value="active"/>
-    </c:when>
-    <c:when test="${view.rentStatus == 'APPROVED'}">
-        <c:set var="pStep1" value="done"/> <c:set var="pConn1" value="done"/>
-        <c:set var="pStep2" value="active"/>
-    </c:when>
-    <c:when test="${view.rentStatus == 'PAYMENT_PENDING'}">
-        <c:set var="pStep1" value="done"/> <c:set var="pConn1" value="done"/>
-        <c:set var="pStep2" value="done"/> <c:set var="pConn2" value="done"/>
-        <c:set var="pStep3" value="active"/>
-    </c:when>
-    <c:when test="${view.rentStatus == 'PAYMENT_ACCEPTED' or rentStatus == 'EXPIRED'}">
-        <c:set var="pStep1" value="done"/> <c:set var="pConn1" value="done"/>
-        <c:set var="pStep2" value="done"/> <c:set var="pConn2" value="done"/>
-        <c:set var="pStep3" value="done"/> <c:set var="pConn3" value="done"/>
-        <c:set var="pStep4" value="done"/>
-    </c:when>
-    <c:when test="${view.rentStatus == 'REJECTED'}">
-        <c:set var="pStep1" value="done"/> <c:set var="pConn1" value="done"/>
-        <c:set var="pStep2" value="error"/>
-    </c:when>
-    <c:when test="${view.rentStatus == 'CANCELLED'}">
-        <c:set var="pStep1" value="done"/> <c:set var="pConn1" value="done"/>
-        <c:set var="pStep2" value="done"/> <c:set var="pConn2" value="done"/>
-        <c:set var="pStep3" value="error"/>
-    </c:when>
-    <c:when test="${view.rentStatus == 'PAYMENT_CANCELLED' or rentStatus == 'PAYMENT_EXPIRED'}">
-        <c:set var="pStep1" value="done"/> <c:set var="pConn1" value="done"/>
-        <c:set var="pStep2" value="done"/> <c:set var="pConn2" value="done"/>
-        <c:set var="pStep3" value="done"/> <c:set var="pConn3" value="done"/>
-        <c:set var="pStep4" value="error"/>
-    </c:when>
-</c:choose>
+<c:set var="pStep1" value="${view.progressNodes[0]}"/>
+<c:set var="pStep2" value="${view.progressNodes[1]}"/>
+<c:set var="pStep3" value="${view.progressNodes[2]}"/>
+<c:set var="pStep4" value="${view.progressNodes[3]}"/>
+<c:set var="pConn1" value="${view.progressConnectors[0]}"/>
+<c:set var="pConn2" value="${view.progressConnectors[1]}"/>
+<c:set var="pConn3" value="${view.progressConnectors[2]}"/>
 
 <%-- Compute tooltip per step (context-aware: isProvider + rentStatus) --%>
 <c:choose>
     <c:when test="${view.rentStatus == 'PENDING'}">
-        <spring:message code="${isProvider ? 'manage.progress.tip.step1.pending.provider' : 'manage.progress.tip.step1.pending.renter'}" var="tip1"/>
+        <c:set var="tip1Key" value="${view.viewerProvider ? 'manage.progress.tip.step1.pending.provider' : 'manage.progress.tip.step1.pending.renter'}"/>
+        <spring:message code="${tip1Key}" var="tip1"/>
     </c:when>
     <c:otherwise>
         <spring:message code="manage.progress.tip.step1.done" var="tip1"/>
@@ -77,10 +44,12 @@
 </c:choose>
 <c:choose>
     <c:when test="${view.rentStatus == 'APPROVED'}">
-        <spring:message code="${isProvider ? 'manage.progress.tip.step2.approved.provider' : 'manage.progress.tip.step2.approved.renter'}" var="tip2"/>
+        <c:set var="tip2Key" value="${view.viewerProvider ? 'manage.progress.tip.step2.approved.provider' : 'manage.progress.tip.step2.approved.renter'}"/>
+        <spring:message code="${tip2Key}" var="tip2"/>
     </c:when>
     <c:when test="${view.rentStatus == 'REJECTED'}">
-        <spring:message code="${isProvider ? 'manage.progress.tip.step2.rejected.provider' : 'manage.progress.tip.step2.rejected.renter'}" var="tip2"/>
+        <c:set var="tip2Key" value="${view.viewerProvider ? 'manage.progress.tip.step2.rejected.provider' : 'manage.progress.tip.step2.rejected.renter'}"/>
+        <spring:message code="${tip2Key}" var="tip2"/>
     </c:when>
     <c:when test="${pStep2 == 'done'}">
         <spring:message code="manage.progress.tip.step2.done" var="tip2"/>
@@ -89,7 +58,8 @@
 </c:choose>
 <c:choose>
     <c:when test="${view.rentStatus == 'PAYMENT_PENDING'}">
-        <spring:message code="${isProvider ? 'manage.progress.tip.step3.payment_pending.provider' : 'manage.progress.tip.step3.payment_pending.renter'}" var="tip3"/>
+        <c:set var="tip3Key" value="${view.viewerProvider ? 'manage.progress.tip.step3.payment_pending.provider' : 'manage.progress.tip.step3.payment_pending.renter'}"/>
+        <spring:message code="${tip3Key}" var="tip3"/>
     </c:when>
     <c:when test="${view.rentStatus == 'CANCELLED'}">
         <spring:message code="manage.progress.tip.step3.cancelled" var="tip3"/>
@@ -106,7 +76,7 @@
     <c:when test="${view.rentStatus == 'EXPIRED'}">
         <spring:message code="manage.progress.tip.step4.expired" var="tip4"/>
     </c:when>
-    <c:when test="${view.rentStatus == 'PAYMENT_CANCELLED' or rentStatus == 'PAYMENT_EXPIRED'}">
+    <c:when test="${rentStatus == 'PAYMENT_CANCELLED' or rentStatus == 'PAYMENT_EXPIRED'}">
         <spring:message code="manage.progress.tip.step4.error" var="tip4"/>
     </c:when>
     <c:otherwise>
@@ -205,9 +175,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         isProvider="${view.viewerProvider}"
                         rentStatus="${view.rentStatus}"
                         paymentImageId="${view.paymentImageId}"
-                        renterEmail="${view.renter.email}"
-                        providerEmail="${view.provider.email}"
-                        providerCbu="${view.provider.cbu}"
+                        renterEmail="${view.renterEmail}"
+                        providerEmail="${view.providerEmail}"
+                        providerCbu="${view.providerCbu}"
                         providerAvailability="${view.providerAvailability}"
                         responded="${responded}"/>
 
@@ -223,7 +193,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="row g-2 product-attributes-grid mb-3">
                             <div class="col-6">
                                 <paw:product-attribute label="${fullNameLabel}"
-                                                       value="${view.renter.name} ${view.renter.surname}"
+                                                       value="${view.renterFullName}"
                                                        iconClass="bi-person"/>
                             </div>
                             <div class="col-6">
@@ -231,10 +201,10 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
                                     <span class="product-attribute__text">
                                         <span class="product-attribute__label"><c:out value="${emailLabel}"/></span>
-                                        <span class="product-attribute__value"><c:out value="${view.renter.email}"/></span>
+                                        <span class="product-attribute__value"><c:out value="${view.renterEmail}"/></span>
                                     </span>
                                     <button type="button" class="btn-copy-email product-attribute__copy-btn"
-                                            data-email="<c:out value='${view.renter.email}'/>"
+                                            data-email="<c:out value='${view.renterEmail}'/>"
                                             title="<spring:message code='manage.copy.email'/>">
                                         <i class="bi bi-clipboard"></i>
                                     </button>
@@ -251,7 +221,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="row g-2 product-attributes-grid mb-3">
                             <div class="col-6">
                                 <paw:product-attribute label="${fullNameLabel}"
-                                                       value="${view.provider.name} ${view.provider.surname}"
+                                                       value="${view.providerFullName}"
                                                        iconClass="bi-person"/>
                             </div>
                             <div class="col-6">
@@ -259,19 +229,19 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
                                     <span class="product-attribute__text">
                                         <span class="product-attribute__label"><c:out value="${emailLabel}"/></span>
-                                        <span class="product-attribute__value"><c:out value="${view.provider.email}"/></span>
+                                        <span class="product-attribute__value"><c:out value="${view.providerEmail}"/></span>
                                     </span>
                                     <button type="button" class="btn-copy-email product-attribute__copy-btn"
-                                            data-email="<c:out value='${view.provider.email}'/>"
+                                            data-email="<c:out value='${view.providerEmail}'/>"
                                             title="<spring:message code='manage.copy.email'/>">
                                         <i class="bi bi-clipboard"></i>
                                     </button>
                                 </div>
                             </div>
-                            <c:if test="${not empty providerAddress}">
+                            <c:if test="${not empty view.providerAddress}">
                                 <div class="col-12">
                                     <paw:product-attribute label="${addressLabel}"
-                                                           value="${view.provider.address}"
+                                                           value="${view.providerAddress}"
                                                            iconClass="bi-geo-alt"/>
                                 </div>
                             </c:if>
@@ -318,8 +288,8 @@ document.addEventListener('DOMContentLoaded', function () {
                                                      pricePerDay="${view.pricePerDay}"
                                                      totalDays="${view.totalDays}"
                                                      totalPrice="${view.totalPrice}"
-                                                     iconClass="${not empty product and product.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
-                                                     currencySymbol="${not empty product ? product.currentPrice.currency.symbol : '$'}"/>
+                                                     iconClass="${not empty view.currentPrice and view.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
+                                                     currencySymbol="${not empty view.currentPrice ? view.currentPrice.currency.symbol : '$'}"/>
                     </div>
                 </div>
             </div>

@@ -28,25 +28,25 @@ public class DashboardController {
     @RequestMapping("/dashboard/my-rents")
     public ModelAndView myRents(@AuthenticationPrincipal final AuthUser authUser) {
         final List<RentData> rents = rentService.getRentsAsRenterWithCounterparty(authUser.getUserId());
-        return buildDashboardView(rents, "renter", "Mis reservas",
-                "No tienes ninguna reserva activa.");
+        return buildDashboardView(rents, "renter", "dashboard.myRents.title",
+                "dashboard.myRents.empty");
     }
 
     @RequestMapping("/dashboard/my-products-rents")
     public ModelAndView myProductRents(@AuthenticationPrincipal final AuthUser authUser) {
         final List<RentData> rents = rentService.getRentsAsProviderWithCounterparty(authUser.getUserId());
-        return buildDashboardView(rents, "provider", "Reservas recibidas",
-                "Todavía no has recibido ninguna reserva.");
+        return buildDashboardView(rents, "provider", "dashboard.received.title",
+                "dashboard.received.empty");
     }
 
     private ModelAndView buildDashboardView(final List<RentData> rents, final String role,
-                                            final String pageTitle, final String emptyMessage) {
+                                            final String pageTitleCode, final String emptyMessageCode) {
         final ModelAndView mav = new ModelAndView("dashboard/rents-list");
         mav.addObject("pendingRents", filterByStatus(rents, RentStatus.PENDING));
         mav.addObject("activeRents",  filterByStatus(rents, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING));
         mav.addObject("closedRents",  filterExcluding(rents, RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING));
-        mav.addObject("pageTitle", pageTitle);
-        mav.addObject("emptyMessage", emptyMessage);
+        mav.addObject("pageTitleCode", pageTitleCode);
+        mav.addObject("emptyMessageCode", emptyMessageCode);
         mav.addObject("role", role);
         return mav;
     }

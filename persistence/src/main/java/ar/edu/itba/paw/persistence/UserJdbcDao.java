@@ -88,12 +88,12 @@ public class UserJdbcDao implements UserDao {
 
     @Override
     public Optional<User> findByEmail(final String email) {
-        return jdbcTemplate.query(SELECT_USER_COLUMNS + " WHERE email = ?", USER_ROW_MAPPER, email).stream().findAny();
+        return jdbcTemplate.query(SELECT_USER_COLUMNS + " WHERE email = ?", USER_ROW_MAPPER, email).stream().findFirst();
     }
 
     @Override
     public Optional<User> findById(final Long id) {
-        return jdbcTemplate.query(SELECT_USER_COLUMNS + " WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
+        return jdbcTemplate.query(SELECT_USER_COLUMNS + " WHERE id = ?", USER_ROW_MAPPER, id).stream().findFirst();
     }
 
     @Override
@@ -168,7 +168,7 @@ public class UserJdbcDao implements UserDao {
     public Optional<User> findByVerificationToken(final String token) {
         final List<User> results = jdbcTemplate.query(
                 SELECT_USER_COLUMNS + " WHERE verification_token = ?", USER_ROW_MAPPER, token);
-        return results.stream().findAny();
+        return results.stream().findFirst();
     }
 
     @Override
@@ -202,7 +202,7 @@ public class UserJdbcDao implements UserDao {
     public Optional<User> findByResetToken(final String token) {
         final List<User> results = jdbcTemplate.query(
                 SELECT_USER_COLUMNS + " WHERE reset_token = ?", USER_ROW_MAPPER, token);
-        return results.stream().findAny();
+        return results.stream().findFirst();
     }
 
     @Override

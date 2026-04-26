@@ -7,10 +7,9 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.HasDisplayName;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -21,9 +20,12 @@ import java.util.Map;
 @Component
 public class PublicationFormOptionsHelper {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(PublicationFormOptionsHelper.class);
+    private final ObjectMapper objectMapper;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Autowired
+    public PublicationFormOptionsHelper(final ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
 
     public String buildPublishFormConfigJson(final boolean showCoverBadge, final boolean requirePhotos) {
         final Map<String, Object> config = new LinkedHashMap<>();
@@ -33,12 +35,7 @@ public class PublicationFormOptionsHelper {
         config.put("requirePhotos", requirePhotos);
         config.put("categoryGroupMap", buildCategoryGroupMap());
         config.put("sizeGroupMap", buildSizeGroupMap());
-        try {
-            return objectMapper.writeValueAsString(config);
-        } catch (JsonProcessingException e) {
-            LOGGER.error("Failed to serialize publish form config", e);
-            return "{}";
-        }
+        return JsonUtils.writeOrFallback(objectMapper, config, "{}");
     }
 
     private Map<String, String> buildCategoryGroupMap() {

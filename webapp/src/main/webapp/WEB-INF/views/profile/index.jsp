@@ -38,7 +38,8 @@
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
+    <c:url var="stylesCssUrl" value="/css/styles.css"/>
+    <link rel="stylesheet" href="${stylesCssUrl}" />
     <link rel="stylesheet" href="${profileCssUrl}" />
 </head>
 <body class="page-bg publish-page">

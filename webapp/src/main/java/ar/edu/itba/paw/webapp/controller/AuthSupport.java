@@ -54,8 +54,10 @@ public final class AuthSupport {
         if (url == null || url.isEmpty()) return null;
         final String contextPath = request.getContextPath();
         String path;
-        if (url.startsWith("/")) {
+        if (url.startsWith("/") && !url.startsWith("//")) {
             path = url;
+        } else if (url.startsWith("//")) {
+            return null;
         } else {
             try {
                 final URI uri = URI.create(url);

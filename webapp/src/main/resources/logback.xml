@@ -28,7 +28,8 @@
         <appender-ref ref="root-appender"/>
     </root>
 
-    <logger name="ar.edu.itba" level="DEBUG" additivity="false">
+    <!-- Production level for ar.edu.itba. Override in dev with -Dar.edu.itba.log.level=DEBUG -->
+    <logger name="ar.edu.itba" level="${ar.edu.itba.log.level:-INFO}" additivity="false">
         <appender-ref ref="paw-appender"/>
     </logger>
 

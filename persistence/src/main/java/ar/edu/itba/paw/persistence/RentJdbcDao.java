@@ -79,11 +79,13 @@ public class RentJdbcDao implements RentDao {
                 "SELECT COUNT(*) FROM rents r " +
                 "JOIN blocks b ON b.id = r.block_id " +
                 "WHERE r.product_id = ? " +
-                "AND r.status NOT IN ('CANCELLED', 'PAYMENT_CANCELLED') " +
+                "AND r.status NOT IN (?, ?) " +
                 "AND b.block_from <= ? " +
                 "AND b.block_to >= ?",
                 Integer.class,
                 productId,
+                RentStatus.CANCELLED.name(),
+                RentStatus.PAYMENT_CANCELLED.name(),
                 java.sql.Date.valueOf(endDate),
                 java.sql.Date.valueOf(startDate)
         );

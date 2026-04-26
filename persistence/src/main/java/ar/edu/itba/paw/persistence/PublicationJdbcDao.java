@@ -114,15 +114,15 @@ public class PublicationJdbcDao implements PublicationDao {
     @Override
     public List<Publication> findByProvider(final Long providerId) {
         return jdbcTemplate.query(
-                "SELECT * FROM products WHERE provider_id = ? AND status != 'DELETED' ORDER BY id",
-                this::mapPublication, providerId);
+                "SELECT * FROM products WHERE provider_id = ? AND status != ? ORDER BY id",
+                this::mapPublication, providerId, ProductStatus.DELETED.name());
     }
 
     @Override
     public List<Publication> findByLocation(final Location location) {
         return jdbcTemplate.query(
-                "SELECT * FROM products WHERE location = ? AND status = 'ACTIVE' ORDER BY id",
-                this::mapPublication, location.name());
+                "SELECT * FROM products WHERE location = ? AND status = ? ORDER BY id",
+                this::mapPublication, location.name(), ProductStatus.ACTIVE.name());
     }
 
     @Override
@@ -309,7 +309,8 @@ public class PublicationJdbcDao implements PublicationDao {
     }
 
     private String buildWhereClause(final CatalogCriteria criteria, final List<Object> params) {
-        final StringBuilder where = new StringBuilder(" WHERE p.status = 'ACTIVE'"); // solo mostramos productos activos en el catálogo
+        final StringBuilder where = new StringBuilder(" WHERE p.status = ?"); // solo mostramos productos activos en el catálogo
+        params.add(ProductStatus.ACTIVE.name());
 
         if (!criteria.getLocations().isEmpty()) {
             where.append(" AND p.location IN (").append(placeholders(criteria.getLocations().size())).append(")");

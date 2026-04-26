@@ -268,7 +268,7 @@ paw-2026a-10/
 | 12 | [A5](#a5) | ALTA | Manejo errores | `catch (Exception ignored) { }` en 3 sitios de `RentRequestController` y 1 de `ProductController` | [✓]  |
 | 13 | [A6](#a6) | ALTA | Information leak | Endpoints lanzan `ResourceNotFoundException` en vez de `ForbiddenException` (revela existencia) | [✓]  |
 | 14 | [**A-DASH**](#a-dash) | ALTA | Arquitectura + Performance | `DashboardController` con N+1 queries, lógica masiva en controller, `IllegalStateException` | [✓]  |
-| 15 | [**A-TESTS-OFF**](#a-tests-off) | ALTA | Cobertura tests | `BlockServiceImplTest` e `ImageServiceImplTest` **completamente comentados** — cero cobertura | [ ]  |
+| 15 | [**A-TESTS-OFF**](#a-tests-off) | ALTA | Cobertura tests | `BlockServiceImplTest` e `ImageServiceImplTest` **completamente comentados** — cero cobertura | [✓]  |
 | 16 | [M1](#m1) | MEDIA | Transacciones | Métodos read-only sin `@Transactional(readOnly = true)` | [✓]  |
 | 17 | [M2](#m2) | MEDIA | Persistencia | Status enum hardcoded como string literal en queries SQL (4 sitios) | [ ]  |
 | 18 | [M-PATTERN](#m-pattern) | MEDIA | Arquitectura | Ownership vía `@PreAuthorize`/`@EnableMethodSecurity` (válido) en lugar del patrón canónico `findOwnedByX` | [ ]  |

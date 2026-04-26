@@ -273,8 +273,8 @@ paw-2026a-10/
 | 17 | [M2](#m2) | MEDIA | Persistencia | Status enum hardcoded como string literal en queries SQL (4 sitios) | [✓]  |
 | 18 | [M-PATTERN](#m-pattern) | MEDIA | Arquitectura | Ownership vía `@PreAuthorize`/`@EnableMethodSecurity` (válido) en lugar del patrón canónico `findOwnedByX` | [✓]  |
 | 19 | [M-SIZE](#m-size) | MEDIA | Persistencia | `Size.getDisplayName()` se persiste como columna en lugar de `Size.name()` (viola PAW §1) | [✓]  |
-| 20 | [M-PERF](#m-perf) | MEDIA | Performance | `CurrentUserAdvice` ejecuta `findByEmail` en cada request — debería leer `AuthUser.getUser()` | [ ]  |
-| 21 | [M-PERF2](#m-perf) | MEDIA | Performance | `PersistingLocaleChangeInterceptor` también hace `findByEmail` cuando hay `?lang=` | [ ]  |
+| 20 | [M-PERF](#m-perf) | MEDIA | Performance | `CurrentUserAdvice` ejecuta `findByEmail` en cada request — debería leer `AuthUser.getUser()` | [✓]  |
+| 21 | [M-PERF2](#m-perf) | MEDIA | Performance | `PersistingLocaleChangeInterceptor` también hace `findByEmail` cuando hay `?lang=` | [✓]  |
 | 22 | [M-DB](#m-db) | MEDIA | Persistencia | HSQLDB schema sin FKs / CHECKs / UNIQUE — divergencia funcional con Flyway | [ ]  |
 | 23 | [M-I18N](#m-i18n) | MEDIA | i18n | `messages_es/en/fr` desincronizados (848/901/775 líneas) | [ ]  |
 | 24 | [**M-LOG**](#m-log) | MEDIA | Logging / PII | `LOGGER.debug("Logged user is {}", user)` en cada request autenticado persiste email + nombre + CBU al log de prod (Ley 25.326) | [ ]  |

@@ -18,7 +18,8 @@
         <spring:message code="edit.btn.discard"           var="editBtnDiscard"/>
         <spring:message code="edit.btn.save"              var="editBtnSave"/>
         <title><c:out value="${editTitle}"/> — Rent The Slopes</title>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
+        <c:url var="stylesCssUrl" value="/css/styles.css"/>
+        <link rel="stylesheet" href="${stylesCssUrl}" />
     </head>
 
     <body class="page-bg publish-page">
@@ -33,7 +34,8 @@
             </section>
 
             <main class="publish-layout">
-                <form:form modelAttribute="publishForm" action="${pageContext.request.contextPath}/products/${productId}/edit" method="post" enctype="multipart/form-data" cssClass="publish-form">
+                <c:url var="editActionUrl" value="/products/${productId}/edit"/>
+                <form:form modelAttribute="publishForm" action="${editActionUrl}" method="post" enctype="multipart/form-data" cssClass="publish-form">
                     <c:if test="${not empty formError}">
                         <div class="publish-feedback">
                             <c:out value="${formError}" />
@@ -46,8 +48,9 @@
                                 <c:forEach var="img" items="${publication.images}">
                                     <div class="image-preview-card">
                                         <div class="image-preview-card__thumb-wrap">
+                                            <c:url var="thumbUrl" value="/images/${img.id}"/>
                                             <img class="image-preview-card__thumb"
-                                                 src="${pageContext.request.contextPath}/images/${img.id}"
+                                                 src="${thumbUrl}"
                                                  alt="${editPhotoAlt}" />
                                         </div>
                                     </div>
@@ -81,7 +84,8 @@
                 window.__publishFormConfig = JSON.parse(el.dataset.config);
             })();
         </script>
-        <script src="${pageContext.request.contextPath}/assets/js/publish-form.js"></script>
+        <c:url var="publishFormJsUrl" value="/assets/js/publish-form.js"/>
+        <script src="${publishFormJsUrl}"></script>
 
         <paw:footer></paw:footer>
     </body>

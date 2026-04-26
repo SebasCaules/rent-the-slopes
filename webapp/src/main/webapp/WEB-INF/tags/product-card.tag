@@ -48,14 +48,16 @@
         <c:choose>
             <c:when test="${not empty resolvedImages}">
                 <c:forEach var="img" items="${resolvedImages}" varStatus="loop">
+                    <c:url var="imgUrl" value="/images/${img.id}"/>
                     <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
-                         src="${pageContext.request.contextPath}/images/${img.id}"
+                         src="${imgUrl}"
                          alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>" />
                 </c:forEach>
             </c:when>
             <c:otherwise>
+                <c:url var="placeholderUrl" value="/assets/images/product-placeholder.jpg"/>
                 <img class="product-card__image product-card__image--active"
-                     src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg"
+                     src="${placeholderUrl}"
                      alt="Imagen del producto: ${fn:escapeXml(resolvedTitle)}" />
             </c:otherwise>
         </c:choose>

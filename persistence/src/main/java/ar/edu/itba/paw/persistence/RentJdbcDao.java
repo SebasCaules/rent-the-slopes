@@ -20,11 +20,14 @@ import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.time.LocalDate;
 
 @Repository
@@ -119,64 +122,56 @@ public class RentJdbcDao implements RentDao {
     }
 
     private List<Rent> queryRents(final String sql, final Object param) {
+        // First pass: collect raw data without building Publications (we need to batch-load prices first to avoid N+1).
         final Map<Long, List<Image>> imagesMap = new LinkedHashMap<>();
-        final Map<Long, Rent> rentsMap = new LinkedHashMap<>();
-        final Map<Long, Long> rentToProductId = new LinkedHashMap<>();
+        final Map<Long, RentRow> rowMap = new LinkedHashMap<>();
+        final Set<Long> productIds = new HashSet<>();
 
         jdbcTemplate.query(sql, (rs) -> {
             final long rentId = rs.getLong("rent_id");
 
-            if (!rentsMap.containsKey(rentId)) {
+            if (!rowMap.containsKey(rentId)) {
                 imagesMap.put(rentId, new ArrayList<>());
 
-                long paymentImageIdVal = rs.getLong("payment_image_id");
-                Long paymentImageId = rs.wasNull() ? null : paymentImageIdVal;
+                final long paymentImageIdVal = rs.getLong("payment_image_id");
+                final Long paymentImageId = rs.wasNull() ? null : paymentImageIdVal;
 
                 final long productId = rs.getLong("product_id");
-                rentToProductId.put(rentId, productId);
+                productIds.add(productId);
 
-                long priceIdVal = rs.getLong("price_id");
-                Long priceId = rs.wasNull() ? null : priceIdVal;
+                final long priceIdVal = rs.getLong("price_id");
+                final Long priceId = rs.wasNull() ? null : priceIdVal;
 
-
-
-
-                final Publication product = new Publication(
-                    productId,
-                    rs.getLong("provider_id"),
-                    rs.getString("title"),
-                    rs.getString("description"),
-                    Location.valueOf(rs.getString("location")),
-                    Condition.valueOf(rs.getString("condition")),
-                    mapSize(rs.getString("size")),
-                    rs.getString("brand"),
-                    Gender.valueOf(rs.getString("gender")),
-                    Category.valueOf(rs.getString("category")),
-                    ProductStatus.valueOf(rs.getString("product_status")),
-                    imagesMap.get(rentId),
-                    queryPrices(productId)
-                );
+                final RentRow row = new RentRow();
+                row.rentId = rentId;
+                row.productId = productId;
+                row.providerId = rs.getLong("provider_id");
+                row.title = rs.getString("title");
+                row.description = rs.getString("description");
+                row.location = Location.valueOf(rs.getString("location"));
+                row.condition = Condition.valueOf(rs.getString("condition"));
+                row.size = mapSize(rs.getString("size"));
+                row.brand = rs.getString("brand");
+                row.gender = Gender.valueOf(rs.getString("gender"));
+                row.category = Category.valueOf(rs.getString("category"));
+                row.productStatus = ProductStatus.valueOf(rs.getString("product_status"));
 
                 final java.sql.Date blockFrom = rs.getDate("block_from");
                 final java.sql.Date blockTo = rs.getDate("block_to");
-                final Block block = new Block(
+                row.block = new Block(
                     rs.getLong("b_id"),
                     blockFrom != null ? blockFrom.toLocalDate() : null,
                     blockTo != null ? blockTo.toLocalDate() : null,
                     rs.getLong("b_product_id")
                 );
+                row.rentProductId = rs.getLong("rent_product_id");
+                row.blockId = rs.getLong("block_id");
+                row.renterId = rs.getLong("renter_id");
+                row.rentStatus = RentStatus.valueOf(rs.getString("rent_status"));
+                row.paymentImageId = paymentImageId;
+                row.priceId = priceId;
 
-                rentsMap.put(rentId, new Rent(
-                    rentId,
-                    rs.getLong("rent_product_id"),
-                    product,
-                    rs.getLong("block_id"),
-                    block,
-                    rs.getLong("renter_id"),
-                    RentStatus.valueOf(rs.getString("rent_status")),
-                    paymentImageId,
-                        priceId
-                ));
+                rowMap.put(rentId, row);
             }
 
             final Object imageIdObj = rs.getObject("image_id");
@@ -189,22 +184,94 @@ public class RentJdbcDao implements RentDao {
             }
         }, param);
 
-        return new ArrayList<>(rentsMap.values());
+        // Batch-load prices for all distinct product_ids in one query.
+        final Map<Long, List<Price>> pricesByProductId = queryPricesBatch(productIds);
+
+        // Build Rent objects using the prefetched prices.
+        final List<Rent> rents = new ArrayList<>(rowMap.size());
+        for (final RentRow row : rowMap.values()) {
+            final Publication product = new Publication(
+                row.productId,
+                row.providerId,
+                row.title,
+                row.description,
+                row.location,
+                row.condition,
+                row.size,
+                row.brand,
+                row.gender,
+                row.category,
+                row.productStatus,
+                imagesMap.get(row.rentId),
+                pricesByProductId.getOrDefault(row.productId, Collections.emptyList())
+            );
+
+            rents.add(new Rent(
+                row.rentId,
+                row.rentProductId,
+                product,
+                row.blockId,
+                row.block,
+                row.renterId,
+                row.rentStatus,
+                row.paymentImageId,
+                row.priceId
+            ));
+        }
+        return rents;
     }
 
-    private List<Price> queryPrices(final Long productId) {
-        return jdbcTemplate.query(
-            "SELECT id, product_id, amount, currency, price_from, price_to FROM prices WHERE product_id = ? ORDER BY price_from ASC",
-            (rs, rowNum) -> new Price(
+    private Map<Long, List<Price>> queryPricesBatch(final Set<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final StringBuilder placeholders = new StringBuilder();
+        final Object[] args = new Object[productIds.size()];
+        int i = 0;
+        for (final Long id : productIds) {
+            if (i > 0) placeholders.append(',');
+            placeholders.append('?');
+            args[i++] = id;
+        }
+        final String sql = "SELECT id, product_id, amount, currency, price_from, price_to FROM prices "
+                + "WHERE product_id IN (" + placeholders + ") ORDER BY product_id, price_from ASC";
+
+        final Map<Long, List<Price>> result = new HashMap<>();
+        jdbcTemplate.query(sql, args, (rs, rowNum) -> {
+            final Price price = new Price(
                 rs.getLong("id"),
                 rs.getLong("product_id"),
                 rs.getBigDecimal("amount"),
                 Currency.valueOf(rs.getString("currency")),
                 rs.getDate("price_from").toLocalDate(),
                 rs.getDate("price_to").toLocalDate()
-            ),
-            productId
-        );
+            );
+            result.computeIfAbsent(price.getProductId(), k -> new ArrayList<>()).add(price);
+            return price;
+        });
+        return result;
+    }
+
+    private static final class RentRow {
+        long rentId;
+        long rentProductId;
+        long blockId;
+        long renterId;
+        long productId;
+        long providerId;
+        String title;
+        String description;
+        Location location;
+        Condition condition;
+        Size size;
+        String brand;
+        Gender gender;
+        Category category;
+        ProductStatus productStatus;
+        Block block;
+        RentStatus rentStatus;
+        Long paymentImageId;
+        Long priceId;
     }
 
     private static Size mapSize(final String name) {

@@ -217,7 +217,7 @@
                     <c:when test="${not empty providerCbu}">
                         <div class="d-flex flex-column align-items-center mb-3">
                             <spring:message code="manage.payment.cbu.label" var="cbuLabel"/>
-                            <p class="text-muted small mb-1">${cbuLabel}</p>
+                            <p class="text-muted small mb-1"><c:out value="${cbuLabel}"/></p>
                             <div class="renter-email-chip">
                                 <span class="renter-email-chip__link renter-email-chip__link--sm">
                                     <c:out value="${providerCbu}"/>

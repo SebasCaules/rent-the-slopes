@@ -48,7 +48,7 @@ public class ImageJdbcDao implements ImageDao {
     @Override
     public Optional<Image> findById(final Long id) {
         return jdbcTemplate.query("SELECT * FROM images WHERE id = ?", IMAGE_ROW_MAPPER, id)
-                .stream().findAny();
+                .stream().findFirst();
     }
 
     @Override
@@ -68,7 +68,11 @@ public class ImageJdbcDao implements ImageDao {
                 "WHERE r.payment_image_id = ?",
                 (rs, i) -> new long[] { rs.getLong(1), rs.getLong(2) },
                 imageId);
-        return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
+        if (rows.isEmpty()) return Optional.empty();
+        if (rows.size() > 1) {
+            throw new IllegalStateException("payment_image_id not unique: " + imageId);
+        }
+        return Optional.of(rows.get(0));
     }
 
     @Override

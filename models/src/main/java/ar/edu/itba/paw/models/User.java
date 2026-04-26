@@ -41,11 +41,20 @@ public class User {
         this.cbu = b.cbu;
     }
 
-    /** Convenience constructor preserved for callers that only need identity + credentials. */
-    public User(final Long id, final String name, final String surname, final String email,
-                final String password, final Long profilePictureId) {
+    private User(final Long id, final String name, final String surname, final String email,
+                 final String password, final Long profilePictureId) {
         this(builder().id(id).name(name).surname(surname).email(email).password(password)
                 .profilePictureId(profilePictureId));
+    }
+
+    /**
+     * Factory for callers that only need identity + credentials (typical post-registration shape).
+     * Equivalent to {@code User.builder().id(...).name(...)...build()} but kept as a convenience.
+     */
+    public static User withCredentials(final Long id, final String name, final String surname,
+                                       final String email, final String password,
+                                       final Long profilePictureId) {
+        return new User(id, name, surname, email, password, profilePictureId);
     }
 
     public static Builder builder() {

@@ -1,6 +1,4 @@
-// Define configuración de Spring
-
-package ar.edu.itba.paw.webapp.config; 
+package ar.edu.itba.paw.webapp.config;
 
 import org.springframework.context.MessageSource;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
@@ -41,6 +39,7 @@ import java.util.Properties;
 import java.nio.charset.StandardCharsets;
 
 import org.flywaydb.core.Flyway;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @EnableWebMvc
 @EnableTransactionManagement
@@ -150,6 +149,11 @@ public class WebConfig implements WebMvcConfigurer{
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper();
     }
 
     @Bean(name = "taskExecutor")

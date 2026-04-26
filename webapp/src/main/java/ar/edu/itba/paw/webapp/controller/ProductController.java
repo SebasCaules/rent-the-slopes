@@ -10,7 +10,7 @@ import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
 import ar.edu.itba.paw.webapp.form.RentForm;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -38,17 +38,19 @@ public class ProductController {
     private final BlockService blockService;
     private final RentService rentService;
     private final EmailService emailService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
     @Autowired
     public ProductController(final PublicationService publicationService,
                              final BlockService blockService,
                              final RentService rentService,
-                             final EmailService emailService) {
+                             final EmailService emailService,
+                             final ObjectMapper objectMapper) {
         this.publicationService = publicationService;
         this.blockService = blockService;
         this.rentService = rentService;
         this.emailService = emailService;
+        this.objectMapper = objectMapper;
     }
 
     @RequestMapping(value = "/products/{id}", method = RequestMethod.GET)
@@ -121,10 +123,6 @@ public class ProductController {
         final List<BlockedDateRange> ranges = blockService.getBlocksByProductId(productId).stream()
                 .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
                 .collect(Collectors.toList());
-        try {
-            return objectMapper.writeValueAsString(ranges);
-        } catch (JsonProcessingException e) {
-            return "[]";
-        }
+        return JsonUtils.writeOrFallback(objectMapper, ranges, "[]");
     }
 }

@@ -66,7 +66,7 @@
 </c:if>
 
 <script>
-    var carouselImages = [<c:forEach var="image" items="${images}" varStatus="s">${image.id}<c:if test="${!s.last}">,</c:if></c:forEach>];
+    var carouselImages = [<c:forEach var="image" items="${images}" varStatus="s"><c:out value="${image.id}"/><c:if test="${!s.last}">,</c:if></c:forEach>];
     var carouselIndex = 0;
 
     var carouselCtx = '${ctx}';

@@ -41,7 +41,7 @@ public class UserServiceImplTest {
         final String rawPassword = "[RAW_PASSWORD]";
         final String hashedPassword = "[HASHED_PASSWORD]";
         final Long profilePictureId = 1L;
-        final User expected = new User(1L, name, surname, email, hashedPassword, profilePictureId);
+        final User expected = User.withCredentials(1L, name, surname, email, hashedPassword, profilePictureId);
         Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
         Mockito.when(userDao.createUser(name, surname, email, hashedPassword, profilePictureId)).thenReturn(expected);
 
@@ -62,7 +62,7 @@ public class UserServiceImplTest {
     public void testFindByEmailWhenUserExists() {
         // 1. Arrange
         final String email = "[email]";
-        final User expected = new User(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
+        final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(expected));
 
         // 2. Exercise
@@ -91,7 +91,7 @@ public class UserServiceImplTest {
     public void testFindByIdWhenUserExists() {
         // 1. Arrange
         final Long id = 1L;
-        final User expected = new User(id, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASSWORD]", 1L);
+        final User expected = User.withCredentials(id, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASSWORD]", 1L);
         Mockito.when(userDao.findById(id)).thenReturn(Optional.of(expected));
 
         // 2. Exercise
@@ -121,7 +121,7 @@ public class UserServiceImplTest {
         // 1. Arrange
         final String newRaw = "[NEW_RAW]";
         final String newHash = "[NEW_HASH]";
-        final User updated = new User(7L, "[NAME]", "[SURNAME]", "[EMAIL]", newHash, null);
+        final User updated = User.withCredentials(7L, "[NAME]", "[SURNAME]", "[EMAIL]", newHash, null);
         Mockito.when(passwordEncoder.encode(newRaw)).thenReturn(newHash);
         Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(updated));
 
@@ -138,7 +138,7 @@ public class UserServiceImplTest {
         // 1. Arrange
         final String raw = "[RAW]";
         final String hash = "[HASH]";
-        final User user = new User(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
+        final User user = User.withCredentials(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
         Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
         Mockito.when(passwordEncoder.matches(raw, hash)).thenReturn(true);
 
@@ -153,7 +153,7 @@ public class UserServiceImplTest {
     public void testVerifyPasswordReturnsFalseWhenMismatch() {
         // 1. Arrange
         final String hash = "[HASH]";
-        final User user = new User(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
+        final User user = User.withCredentials(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
         Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
         Mockito.when(passwordEncoder.matches("[WRONG]", hash)).thenReturn(false);
 
@@ -202,7 +202,7 @@ public class UserServiceImplTest {
     public void testVerifyPasswordWhenEmailHasWhitespaceAndCaseThenNormalizesAndReturnsTrue() {
         // 1. Arrange
         final String hash = "[HASH]";
-        final User user = new User(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
+        final User user = User.withCredentials(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
         Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
         Mockito.when(passwordEncoder.matches("[PASS]", hash)).thenReturn(true);
 
@@ -216,7 +216,7 @@ public class UserServiceImplTest {
     @Test
     public void testUpdateNameWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
         // 1. Arrange
-        final User updated = new User(3L, "Alice", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        final User updated = User.withCredentials(3L, "Alice", "[SURNAME]", "[EMAIL]", "[PASS]", null);
         Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise
@@ -230,7 +230,7 @@ public class UserServiceImplTest {
     @Test
     public void testUpdateSurnameWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
         // 1. Arrange
-        final User updated = new User(3L, "[NAME]", "Smith", "[EMAIL]", "[PASS]", null);
+        final User updated = User.withCredentials(3L, "[NAME]", "Smith", "[EMAIL]", "[PASS]", null);
         Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise
@@ -259,7 +259,7 @@ public class UserServiceImplTest {
     @Test
     public void testUpdateAddressWhenNullThenReturnsUserWithNullAddress() {
         // 1. Arrange
-        final User updated = new User(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        final User updated = User.withCredentials(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
         Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise
@@ -273,7 +273,7 @@ public class UserServiceImplTest {
     @Test
     public void testUpdateAddressWhenBlankThenReturnsUserWithNullAddress() {
         // 1. Arrange
-        final User updated = new User(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        final User updated = User.withCredentials(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
         Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise

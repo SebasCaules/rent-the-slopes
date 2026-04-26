@@ -38,13 +38,15 @@
         <c:choose>
             <c:when test="${not empty rentImages}">
                 <c:forEach var="img" items="${rentImages}" varStatus="loop">
+                    <c:url var="imgUrl" value="/images/${img.id}"/>
                     <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
-                         src="${pageContext.request.contextPath}/images/${img.id}"
+                         src="${imgUrl}"
                          alt="${fn:escapeXml(rentData.productTitle)}" />
                 </c:forEach>
             </c:when>
             <c:otherwise>
-                <img src="${pageContext.request.contextPath}/assets/images/product-placeholder.jpg"
+                <c:url var="placeholderUrl" value="/assets/images/product-placeholder.jpg"/>
+                <img src="${placeholderUrl}"
                      alt="${fn:escapeXml(rentData.productTitle)}" class="product-card__image product-card__image--active">
             </c:otherwise>
         </c:choose>

@@ -2,19 +2,31 @@ package ar.edu.itba.paw.services.dto;
 
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
-import ar.edu.itba.paw.models.Rent;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
+
+import java.util.Collections;
+import java.util.List;
 
 public final class RentManageView {
     private final Long rentId;
     private final RentStatus rentStatus;
     private final Long paymentImageId;
     private final boolean isProvider;
-    private final User renter;
-    private final User provider;
+
+    // Flattened renter fields (avoid leaking User entity / sensitive fields).
+    private final String renterFullName;
+    private final String renterEmail;
+
+    // Flattened provider fields.
+    private final String providerFullName;
+    private final String providerEmail;
+    private final String providerAddress;
+    private final String providerCbu;
+
+    // Product / price still passed for product-card tag rendering.
     private final Publication product;
     private final Price currentPrice;
+
     private final String dateFrom;
     private final String dateTo;
     private final long totalDays;
@@ -22,18 +34,40 @@ public final class RentManageView {
     private final String totalPrice;
     private final String providerAvailability;
 
-    public RentManageView(final Rent rent, final boolean isProvider,
-                          final User renter, final User provider,
-                          final Publication product, final Price currentPrice,
-                          final String dateFrom, final String dateTo, final long totalDays,
-                          final String pricePerDay, final String totalPrice,
-                          final String providerAvailability) {
-        this.rentId = rent.getId();
-        this.rentStatus = rent.getStatus();
-        this.paymentImageId = rent.getPaymentImageId();
+    // Progress bar visualization (computed in service, not in JSP).
+    private final List<String> progressNodes;       // 4 elements: state for each step ("active"/"done"/"error"/"future").
+    private final List<String> progressConnectors;  // 3 elements: state for each connector ("done" or "").
+
+    public RentManageView(final Long rentId,
+                          final RentStatus rentStatus,
+                          final Long paymentImageId,
+                          final boolean isProvider,
+                          final String renterFullName,
+                          final String renterEmail,
+                          final String providerFullName,
+                          final String providerEmail,
+                          final String providerAddress,
+                          final String providerCbu,
+                          final Publication product,
+                          final Price currentPrice,
+                          final String dateFrom,
+                          final String dateTo,
+                          final long totalDays,
+                          final String pricePerDay,
+                          final String totalPrice,
+                          final String providerAvailability,
+                          final List<String> progressNodes,
+                          final List<String> progressConnectors) {
+        this.rentId = rentId;
+        this.rentStatus = rentStatus;
+        this.paymentImageId = paymentImageId;
         this.isProvider = isProvider;
-        this.renter = renter;
-        this.provider = provider;
+        this.renterFullName = renterFullName;
+        this.renterEmail = renterEmail;
+        this.providerFullName = providerFullName;
+        this.providerEmail = providerEmail;
+        this.providerAddress = providerAddress;
+        this.providerCbu = providerCbu;
         this.product = product;
         this.currentPrice = currentPrice;
         this.dateFrom = dateFrom;
@@ -42,14 +76,20 @@ public final class RentManageView {
         this.pricePerDay = pricePerDay;
         this.totalPrice = totalPrice;
         this.providerAvailability = providerAvailability;
+        this.progressNodes = progressNodes == null ? Collections.emptyList() : Collections.unmodifiableList(progressNodes);
+        this.progressConnectors = progressConnectors == null ? Collections.emptyList() : Collections.unmodifiableList(progressConnectors);
     }
 
     public Long getRentId() { return rentId; }
     public RentStatus getRentStatus() { return rentStatus; }
     public Long getPaymentImageId() { return paymentImageId; }
     public boolean isViewerProvider() { return isProvider; }
-    public User getRenter() { return renter; }
-    public User getProvider() { return provider; }
+    public String getRenterFullName() { return renterFullName; }
+    public String getRenterEmail() { return renterEmail; }
+    public String getProviderFullName() { return providerFullName; }
+    public String getProviderEmail() { return providerEmail; }
+    public String getProviderAddress() { return providerAddress; }
+    public String getProviderCbu() { return providerCbu; }
     public Publication getProduct() { return product; }
     public Price getCurrentPrice() { return currentPrice; }
     public String getDateFrom() { return dateFrom; }
@@ -58,4 +98,6 @@ public final class RentManageView {
     public String getPricePerDay() { return pricePerDay; }
     public String getTotalPrice() { return totalPrice; }
     public String getProviderAvailability() { return providerAvailability; }
+    public List<String> getProgressNodes() { return progressNodes; }
+    public List<String> getProgressConnectors() { return progressConnectors; }
 }

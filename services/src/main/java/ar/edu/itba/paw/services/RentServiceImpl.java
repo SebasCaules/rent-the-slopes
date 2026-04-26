@@ -354,7 +354,8 @@ public class RentServiceImpl implements RentService{
         final boolean isProvider = product != null && product.getProviderId().equals(viewerUserId);
 
         final User renter = userDao.findById(rent.getRenterId()).orElse(null);
-        final User provider = (!isProvider && product != null)
+        // Always load provider to expose availability/cbu/email when needed.
+        final User provider = product != null
                 ? userDao.findById(product.getProviderId()).orElse(null)
                 : null;
 
@@ -380,8 +381,104 @@ public class RentServiceImpl implements RentService{
                 ? provider.getAvailabilityTime().format(TIME_FMT)
                 : null;
 
-        return new RentManageView(rent, isProvider, renter, provider, product, currentPrice,
-                dateFrom, dateTo, totalDays, pricePerDay, totalPrice, providerAvailability);
+        final String renterFullName = renter != null
+                ? trimToNull(safe(renter.getName()) + " " + safe(renter.getSurname()))
+                : null;
+        final String renterEmail = renter != null ? renter.getEmail() : null;
+        final String providerFullName = provider != null
+                ? trimToNull(safe(provider.getName()) + " " + safe(provider.getSurname()))
+                : null;
+        final String providerEmail = provider != null ? provider.getEmail() : null;
+        final String providerAddress = provider != null ? provider.getAddress() : null;
+        final String providerCbu = provider != null ? provider.getCbu() : null;
+
+        final ProgressView progress = computeProgress(rent.getStatus());
+
+        return new RentManageView(
+                rent.getId(),
+                rent.getStatus(),
+                rent.getPaymentImageId(),
+                isProvider,
+                renterFullName,
+                renterEmail,
+                providerFullName,
+                providerEmail,
+                providerAddress,
+                providerCbu,
+                product,
+                currentPrice,
+                dateFrom, dateTo, totalDays,
+                pricePerDay, totalPrice,
+                providerAvailability,
+                progress.nodes,
+                progress.connectors);
+    }
+
+    private static String safe(final String s) { return s == null ? "" : s; }
+    private static String trimToNull(final String s) {
+        if (s == null) return null;
+        final String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    /**
+     * Computes the 4-node + 3-connector progress visualization based on the rent status.
+     * Node states: "active" | "done" | "error" | "future".
+     * Connector states: "done" | "" (empty = not done).
+     */
+    private static ProgressView computeProgress(final RentStatus status) {
+        // Defaults: all future, no connectors done.
+        String n1 = "future", n2 = "future", n3 = "future", n4 = "future";
+        String c1 = "",       c2 = "",       c3 = "";
+
+        switch (status) {
+            case PENDING:
+                n1 = "active";
+                break;
+            case APPROVED:
+                n1 = "done"; c1 = "done";
+                n2 = "active";
+                break;
+            case PAYMENT_PENDING:
+                n1 = "done"; c1 = "done";
+                n2 = "done"; c2 = "done";
+                n3 = "active";
+                break;
+            case PAYMENT_ACCEPTED:
+            case EXPIRED:
+                n1 = "done"; c1 = "done";
+                n2 = "done"; c2 = "done";
+                n3 = "done"; c3 = "done";
+                n4 = "done";
+                break;
+            case REJECTED:
+                n1 = "done"; c1 = "done";
+                n2 = "error";
+                break;
+            case CANCELLED:
+                n1 = "done"; c1 = "done";
+                n2 = "done"; c2 = "done";
+                n3 = "error";
+                break;
+            case PAYMENT_CANCELLED:
+            case PAYMENT_EXPIRED:
+                n1 = "done"; c1 = "done";
+                n2 = "done"; c2 = "done";
+                n3 = "done"; c3 = "done";
+                n4 = "error";
+                break;
+            default:
+                break;
+        }
+        final ProgressView p = new ProgressView();
+        p.nodes = java.util.Arrays.asList(n1, n2, n3, n4);
+        p.connectors = java.util.Arrays.asList(c1, c2, c3);
+        return p;
+    }
+
+    private static final class ProgressView {
+        List<String> nodes;
+        List<String> connectors;
     }
 
     private static Locale userLocale(final User user) {

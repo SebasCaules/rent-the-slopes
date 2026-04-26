@@ -30,7 +30,8 @@
 
     <div class="row g-4 align-items-start">
         <div class="col-12 col-lg-3">
-            <form method="get" action="${pageContext.request.contextPath}/catalog" id="catalog-filter-form">
+            <c:url var="catalogUrl" value="/catalog"/>
+            <form method="get" action="${catalogUrl}" id="catalog-filter-form">
                 <paw:filter-panel sticky="true">
                     <c:if test="${not empty criteria.query}">
                         <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />
@@ -124,7 +125,7 @@
         <div class="col-12 col-lg-9">
 
             <div class="mb-3">
-                <paw:search-bar action="${pageContext.request.contextPath}/catalog" searchValue="${criteria.query}">
+                <paw:search-bar action="${catalogUrl}" searchValue="${criteria.query}">
                     <c:forEach var="location" items="${criteria.locations}">
                         <input type="hidden" name="location" value="${location.slug}" />
                     </c:forEach>
@@ -182,8 +183,9 @@
     </c:choose>
 
             <c:if test="${page.totalPages gt 1}">
+                <c:url var="catalogPaginationBase" value="/catalog"/>
                 <c:set var="paginationBaseUrl"
-                       value="${pageContext.request.contextPath}/catalog?${filterQueryString}" />
+                       value="${catalogPaginationBase}?${filterQueryString}" />
                 <paw:pagination
                         currentPage="${page.pageNumber}"
                         totalPages="${page.totalPages}"

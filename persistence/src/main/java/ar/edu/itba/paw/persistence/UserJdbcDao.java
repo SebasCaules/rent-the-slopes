@@ -38,24 +38,24 @@ public class UserJdbcDao implements UserDao {
         final Timestamp verifyExp = rs.getTimestamp("verification_token_expiration");
         final Timestamp verifyIssuedAt = rs.getTimestamp("verification_token_issued_at");
         final Timestamp resetExp = rs.getTimestamp("reset_token_expiration");
-        return new User(
-                rs.getLong("id"),
-                rs.getString("name"),
-                rs.getString("surname"),
-                rs.getString("email"),
-                rs.getString("password"),
-                picture == null ? null : picture.longValue(),
-                rs.getString("address"),
-                availability == null ? null : availability.toLocalTime(),
-                rs.getBoolean("verified"),
-                rs.getString("verification_token"),
-                verifyExp == null ? null : verifyExp.toLocalDateTime(),
-                verifyIssuedAt == null ? null : verifyIssuedAt.toLocalDateTime(),
-                rs.getString("reset_token"),
-                resetExp == null ? null : resetExp.toLocalDateTime(),
-                rs.getString("preferred_language"),
-                rs.getString("cbu")
-        );
+        return User.builder()
+                .id(rs.getLong("id"))
+                .name(rs.getString("name"))
+                .surname(rs.getString("surname"))
+                .email(rs.getString("email"))
+                .password(rs.getString("password"))
+                .profilePictureId(picture == null ? null : picture.longValue())
+                .address(rs.getString("address"))
+                .availabilityTime(availability == null ? null : availability.toLocalTime())
+                .verified(rs.getBoolean("verified"))
+                .verificationToken(rs.getString("verification_token"))
+                .verificationTokenExpiration(verifyExp == null ? null : verifyExp.toLocalDateTime())
+                .verificationTokenIssuedAt(verifyIssuedAt == null ? null : verifyIssuedAt.toLocalDateTime())
+                .resetToken(rs.getString("reset_token"))
+                .resetTokenExpiration(resetExp == null ? null : resetExp.toLocalDateTime())
+                .preferredLanguage(rs.getString("preferred_language"))
+                .cbu(rs.getString("cbu"))
+                .build();
     };
 
     @Autowired
@@ -75,7 +75,15 @@ public class UserJdbcDao implements UserDao {
         values.put("verified", false);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
-        return new User(id.longValue(), name, surname, email, hashedPassword, profilePictureId, null, null, false);
+        return User.builder()
+                .id(id.longValue())
+                .name(name)
+                .surname(surname)
+                .email(email)
+                .password(hashedPassword)
+                .profilePictureId(profilePictureId)
+                .verified(false)
+                .build();
     }
 
     @Override

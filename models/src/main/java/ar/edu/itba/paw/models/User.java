@@ -22,52 +22,34 @@ public class User {
     private final String preferredLanguage;
     private final String cbu;
 
-    public User(Long id, String name, String surname, String email, String password,
-                Long profilePictureId, String address, LocalTime availabilityTime,
-                boolean verified, String verificationToken, LocalDateTime verificationTokenExpiration,
-                LocalDateTime verificationTokenIssuedAt, String resetToken,
-                LocalDateTime resetTokenExpiration, String preferredLanguage, String cbu) {
-        this.id = id;
-        this.name = name;
-        this.surname = surname;
-        this.email = email;
-        this.password = password;
-        this.profilePictureId = profilePictureId;
-        this.address = address;
-        this.availabilityTime = availabilityTime;
-        this.verified = verified;
-        this.verificationToken = verificationToken;
-        this.verificationTokenExpiration = verificationTokenExpiration;
-        this.verificationTokenIssuedAt = verificationTokenIssuedAt;
-        this.resetToken = resetToken;
-        this.resetTokenExpiration = resetTokenExpiration;
-        this.preferredLanguage = preferredLanguage;
-        this.cbu = cbu;
+    private User(final Builder b) {
+        this.id = b.id;
+        this.name = b.name;
+        this.surname = b.surname;
+        this.email = b.email;
+        this.password = b.password;
+        this.profilePictureId = b.profilePictureId;
+        this.address = b.address;
+        this.availabilityTime = b.availabilityTime;
+        this.verified = b.verified;
+        this.verificationToken = b.verificationToken;
+        this.verificationTokenExpiration = b.verificationTokenExpiration;
+        this.verificationTokenIssuedAt = b.verificationTokenIssuedAt;
+        this.resetToken = b.resetToken;
+        this.resetTokenExpiration = b.resetTokenExpiration;
+        this.preferredLanguage = b.preferredLanguage;
+        this.cbu = b.cbu;
     }
 
-    public User(Long id, String name, String surname, String email, String password,
-                Long profilePictureId, String address, LocalTime availabilityTime,
-                boolean verified, String verificationToken, LocalDateTime verificationTokenExpiration,
-                LocalDateTime verificationTokenIssuedAt, String resetToken,
-                LocalDateTime resetTokenExpiration, String preferredLanguage) {
-        this(id, name, surname, email, password, profilePictureId, address, availabilityTime,
-                verified, verificationToken, verificationTokenExpiration, verificationTokenIssuedAt,
-                resetToken, resetTokenExpiration, preferredLanguage, null);
+    /** Convenience constructor preserved for callers that only need identity + credentials. */
+    public User(final Long id, final String name, final String surname, final String email,
+                final String password, final Long profilePictureId) {
+        this(builder().id(id).name(name).surname(surname).email(email).password(password)
+                .profilePictureId(profilePictureId));
     }
 
-    public User(Long id, String name, String surname, String email, String password,
-                Long profilePictureId, String address, LocalTime availabilityTime, boolean verified) {
-        this(id, name, surname, email, password, profilePictureId, address, availabilityTime,
-                verified, null, null, null, null, null, null);
-    }
-
-    public User(Long id, String name, String surname, String email, String password,
-                Long profilePictureId, String address, LocalTime availabilityTime) {
-        this(id, name, surname, email, password, profilePictureId, address, availabilityTime, false);
-    }
-
-    public User(Long id, String name, String surname, String email, String password, Long profilePictureId) {
-        this(id, name, surname, email, password, profilePictureId, null, null, false);
+    public static Builder builder() {
+        return new Builder();
     }
 
     public Long getId() { return id; }
@@ -97,5 +79,45 @@ public class User {
         return resetToken != null
                 && resetTokenExpiration != null
                 && LocalDateTime.now().isBefore(resetTokenExpiration);
+    }
+
+    public static class Builder {
+        private Long id;
+        private String name;
+        private String surname;
+        private String email;
+        private String password;
+        private Long profilePictureId;
+        private String address;
+        private LocalTime availabilityTime;
+        private boolean verified;
+        private String verificationToken;
+        private LocalDateTime verificationTokenExpiration;
+        private LocalDateTime verificationTokenIssuedAt;
+        private String resetToken;
+        private LocalDateTime resetTokenExpiration;
+        private String preferredLanguage;
+        private String cbu;
+
+        public Builder id(final Long v) { this.id = v; return this; }
+        public Builder name(final String v) { this.name = v; return this; }
+        public Builder surname(final String v) { this.surname = v; return this; }
+        public Builder email(final String v) { this.email = v; return this; }
+        public Builder password(final String v) { this.password = v; return this; }
+        public Builder profilePictureId(final Long v) { this.profilePictureId = v; return this; }
+        public Builder address(final String v) { this.address = v; return this; }
+        public Builder availabilityTime(final LocalTime v) { this.availabilityTime = v; return this; }
+        public Builder verified(final boolean v) { this.verified = v; return this; }
+        public Builder verificationToken(final String v) { this.verificationToken = v; return this; }
+        public Builder verificationTokenExpiration(final LocalDateTime v) { this.verificationTokenExpiration = v; return this; }
+        public Builder verificationTokenIssuedAt(final LocalDateTime v) { this.verificationTokenIssuedAt = v; return this; }
+        public Builder resetToken(final String v) { this.resetToken = v; return this; }
+        public Builder resetTokenExpiration(final LocalDateTime v) { this.resetTokenExpiration = v; return this; }
+        public Builder preferredLanguage(final String v) { this.preferredLanguage = v; return this; }
+        public Builder cbu(final String v) { this.cbu = v; return this; }
+
+        public User build() {
+            return new User(this);
+        }
     }
 }

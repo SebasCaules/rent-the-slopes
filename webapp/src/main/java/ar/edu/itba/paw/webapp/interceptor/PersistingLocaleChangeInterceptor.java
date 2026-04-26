@@ -2,7 +2,7 @@ package ar.edu.itba.paw.webapp.interceptor;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import ar.edu.itba.paw.webapp.auth.AuthUser;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
@@ -10,12 +10,14 @@ import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.util.Optional;
 
 public class PersistingLocaleChangeInterceptor extends LocaleChangeInterceptor {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public PersistingLocaleChangeInterceptor(final UserService userService) {
+        this.userService = userService;
+    }
 
     @Override
     public boolean preHandle(final HttpServletRequest request,
@@ -29,16 +31,18 @@ public class PersistingLocaleChangeInterceptor extends LocaleChangeInterceptor {
         }
 
         final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
+        if (auth == null || !auth.isAuthenticated()) {
+            return proceed;
+        }
+        final Object principal = auth.getPrincipal();
+        if (!(principal instanceof AuthUser)) {
             return proceed;
         }
 
-        final Optional<User> user = userService.findByEmail(auth.getName());
-        user.ifPresent(u -> {
-            if (!langParam.equals(u.getPreferredLanguage())) {
-                userService.updatePreferredLanguage(u.getId(), langParam);
-            }
-        });
+        final User user = ((AuthUser) principal).getUser();
+        if (!langParam.equals(user.getPreferredLanguage())) {
+            userService.updatePreferredLanguage(user.getId(), langParam);
+        }
 
         return proceed;
     }

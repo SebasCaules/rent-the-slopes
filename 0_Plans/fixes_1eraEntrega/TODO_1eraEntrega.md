@@ -285,7 +285,7 @@ paw-2026a-10/
 | 29 | [M4](#m4) | MEDIA | Tests | Tests sin estructura `// 1. Arrange / 2. Exercise / 3. Assert` | [✓]  |
 | 30 | [M5](#m4) | MEDIA | Tests | Tests con datos hardcoded (`"John"`, `"john@example.com"`) en lugar de placeholders | [✓]  |
 | 31 | [M6](#m4) | MEDIA | Naming tests | Tests sin `test<Method>When<Condition>` | [✓]  |
-| 32 | [M7](#m4) | MEDIA | Configuración | `DataSourceInitializer` comentado en `WebConfig` (código zombi) | [ ]  |
+| 32 | [M7](#m4) | MEDIA | Configuración | `DataSourceInitializer` comentado en `WebConfig` (código zombi) | [✓]  |
 | 33 | [M-USER](#m4) | BAJA | Modelo | `User` con 5 constructores — code smell | [ ]  |
 | 34 | [M-SECRET](#m-secret) | BAJA | Configuración | `application.properties` con `mail.password`/`rememberme.key` plaintext (mitigado por `.gitignore`) | [ ]  |
 

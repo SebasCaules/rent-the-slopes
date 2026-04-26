@@ -276,7 +276,7 @@ paw-2026a-10/
 | 20 | [M-PERF](#m-perf) | MEDIA | Performance | `CurrentUserAdvice` ejecuta `findByEmail` en cada request — debería leer `AuthUser.getUser()` | [✓]  |
 | 21 | [M-PERF2](#m-perf) | MEDIA | Performance | `PersistingLocaleChangeInterceptor` también hace `findByEmail` cuando hay `?lang=` | [✓]  |
 | 22 | [M-DB](#m-db) | MEDIA | Persistencia | HSQLDB schema sin FKs / CHECKs / UNIQUE — divergencia funcional con Flyway | [ ]  |
-| 23 | [M-I18N](#m-i18n) | MEDIA | i18n | `messages_es/en/fr` desincronizados (848/901/775 líneas) | [ ]  |
+| 23 | [M-I18N](#m-i18n) | MEDIA | i18n | `messages_es/en/fr` desincronizados (848/901/775 líneas) | [✓]  |
 | 24 | [**M-LOG**](#m-log) | MEDIA | Logging / PII | `LOGGER.debug("Logged user is {}", user)` en cada request autenticado persiste email + nombre + CBU al log de prod (Ley 25.326) | [ ]  |
 | 25 | [**M-PCARD**](#m-pcard) | MEDIA | XSS / patrón | `product-card.tag`: `onclick='${resolvedId}'` (líneas 67, 72) + form action sin `<c:url>` (122-123) | [ ]  |
 | 26 | [**M-MODAL**](#m-modal) | MEDIA | XSS | `modal.tag:95` escape de `currencySymbol` en JS con `&apos;` (frágil) | [ ]  |

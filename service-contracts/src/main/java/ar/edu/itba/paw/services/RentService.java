@@ -15,6 +15,19 @@ public interface RentService {
     /** Returns the rent by ID; empty if not found. Access control is handled by the security layer. */
     Optional<Rent> findById(final Long id);
 
+    /**
+     * Returns the rent if the given user is the provider of its product. Empty otherwise
+     * (rent does not exist OR user is not the provider). Indistinguishability is intentional:
+     * the controller emits the same 403 for both cases — no info leak.
+     */
+    Optional<Rent> findOwnedByProvider(final Long rentId, final Long providerId);
+
+    /** Same as findOwnedByProvider but checks renter ownership. */
+    Optional<Rent> findOwnedByRenter(final Long rentId, final Long renterId);
+
+    /** Same but accepts both participants (renter OR provider). */
+    Optional<Rent> findOwnedByParticipant(final Long rentId, final Long userId);
+
     // Provider actions
     Rent approveRent(final Long rentId);
     Rent rejectRent(final Long rentId);

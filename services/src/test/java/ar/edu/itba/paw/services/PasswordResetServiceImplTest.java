@@ -40,14 +40,16 @@ public class PasswordResetServiceImplTest {
 
     private static User userWithValidResetToken() {
         final String token = UUID.randomUUID().toString();
-        return new User(USER_ID, "User", "Test", EMAIL, "hash", null, null, null,
-                true, null, null, null, token, LocalDateTime.now().plusHours(1), null);
+        return User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]").email(EMAIL)
+                .password("[HASH]").verified(true).resetToken(token)
+                .resetTokenExpiration(LocalDateTime.now().plusHours(1)).build();
     }
 
     private static User userWithExpiredResetToken() {
         final String token = UUID.randomUUID().toString();
-        return new User(USER_ID, "User", "Test", EMAIL, "hash", null, null, null,
-                true, null, null, null, token, LocalDateTime.now().minusMinutes(5), null);
+        return User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]").email(EMAIL)
+                .password("[HASH]").verified(true).resetToken(token)
+                .resetTokenExpiration(LocalDateTime.now().minusMinutes(5)).build();
     }
 
     @Test

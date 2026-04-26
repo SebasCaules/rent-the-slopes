@@ -67,14 +67,15 @@ public class EmailVerificationServiceImplTest {
     @Test
     public void testVerifyByTokenWhenValidReturnsUser() {
         // 1. Arrange
-        final User userWithToken = new User(
-                USER_ID, "Ana", "García", "ana@test.com", "pw", null, null, null,
-                false, "valid-token", LocalDateTime.now().plusHours(1), LocalDateTime.now().minusMinutes(5),
-                null, null, null);
+        final User userWithToken = User.builder().id(USER_ID).name("Ana").surname("García")
+                .email("ana@test.com").password("pw").verified(false)
+                .verificationToken("valid-token")
+                .verificationTokenExpiration(LocalDateTime.now().plusHours(1))
+                .verificationTokenIssuedAt(LocalDateTime.now().minusMinutes(5))
+                .build();
         Mockito.when(userDao.findByVerificationToken("valid-token")).thenReturn(Optional.of(userWithToken));
-        final User verifiedUser = new User(
-                USER_ID, "Ana", "García", "ana@test.com", "pw", null, null, null,
-                true, null, null, null, null, null, null);
+        final User verifiedUser = User.builder().id(USER_ID).name("Ana").surname("García")
+                .email("ana@test.com").password("pw").verified(true).build();
         Mockito.when(userDao.findById(USER_ID)).thenReturn(Optional.of(verifiedUser));
 
         // 2. Exercise
@@ -88,10 +89,12 @@ public class EmailVerificationServiceImplTest {
     @Test
     public void testVerifyByTokenWhenExpiredReturnsEmpty() {
         // 1. Arrange
-        final User userWithExpiredToken = new User(
-                USER_ID, "Ana", "García", "ana@test.com", "pw", null, null, null,
-                false, "expired-token", LocalDateTime.now().minusMinutes(5), LocalDateTime.now().minusHours(1),
-                null, null, null);
+        final User userWithExpiredToken = User.builder().id(USER_ID).name("Ana").surname("García")
+                .email("ana@test.com").password("pw").verified(false)
+                .verificationToken("expired-token")
+                .verificationTokenExpiration(LocalDateTime.now().minusMinutes(5))
+                .verificationTokenIssuedAt(LocalDateTime.now().minusHours(1))
+                .build();
         Mockito.when(userDao.findByVerificationToken("expired-token")).thenReturn(Optional.of(userWithExpiredToken));
 
         // 2. Exercise
@@ -136,9 +139,8 @@ public class EmailVerificationServiceImplTest {
     @Test
     public void testResendByEmailSilentOnAlreadyVerifiedUser() {
         // 1. Arrange
-        final User verified = new User(
-                USER_ID, "Ana", "García", "ana@test.com", "pw", null, null, null,
-                true, null, null, null, null, null, null);
+        final User verified = User.builder().id(USER_ID).name("Ana").surname("García")
+                .email("ana@test.com").password("pw").verified(true).build();
         Mockito.when(userDao.findByEmail("ana@test.com")).thenReturn(Optional.of(verified));
 
         // 2. Exercise + 3. Assert

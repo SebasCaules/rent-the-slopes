@@ -244,8 +244,8 @@ public class UserServiceImplTest {
     @Test
     public void testUpdateAddressWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
         // 1. Arrange
-        final User updated = new User(3L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null,
-                "Av. Siempre Viva 742", null);
+        final User updated = User.builder().id(3L).name("[NAME]").surname("[SURNAME]")
+                .email("[EMAIL]").password("[PASS]").address("Av. Siempre Viva 742").build();
         Mockito.when(userDao.findById(3L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise
@@ -288,8 +288,8 @@ public class UserServiceImplTest {
     public void testUpdateAvailabilityWhenValidTimeThenReturnsUpdatedUser() {
         // 1. Arrange
         final LocalTime time = LocalTime.of(14, 30);
-        final User updated = new User(9L, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null,
-                null, time);
+        final User updated = User.builder().id(9L).name("[NAME]").surname("[SURNAME]")
+                .email("[EMAIL]").password("[PASS]").availabilityTime(time).build();
         Mockito.when(userDao.findById(9L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise

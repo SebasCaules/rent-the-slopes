@@ -39,16 +39,18 @@ public class BlockJdbcDaoTest {
 
     // ── helpers de arrange ────────────────────────────────────────────────────
 
+    private static final String TEST_EMAIL = "[EMAIL]@example.com";
+
     private Long insertUser() {
         jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
-                "Test", "User", "testuser@example.com", "pass");
-        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, "testuser@example.com");
+                "[NAME]", "[SURNAME]", TEST_EMAIL, "[PASSWORD]");
+        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, TEST_EMAIL);
     }
 
     private Long insertProduct(final Long providerId) {
         jdbcTemplate.update(
                 "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, "Ski Jacket", "A nice jacket", "BARILOCHE", "NEW", "M", "NorthFace", "MEN", "JACKET");
+                providerId, "[TITLE]", "[DESCRIPTION]", "BARILOCHE", "NEW", "M", "[BRAND]", "MEN", "JACKET");
         return jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
     }
 

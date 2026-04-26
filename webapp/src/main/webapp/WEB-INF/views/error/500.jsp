@@ -13,7 +13,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>${pageTitle}</title>
+    <title><c:out value="${pageTitle}"/></title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
 </head>
 

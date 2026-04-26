@@ -9,7 +9,7 @@
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <spring:message code="manage.title" var="pageTitle"/>
-    <title>${pageTitle} — Rent The Slopes</title>
+    <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
 </head>
 <body class="page-bg">
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>

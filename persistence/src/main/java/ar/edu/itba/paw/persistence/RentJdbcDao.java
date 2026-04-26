@@ -207,15 +207,7 @@ public class RentJdbcDao implements RentDao {
         );
     }
 
-    private static Size mapSize(final String displayName) {
-        if (displayName == null) {
-            return null;
-        }
-        for (final Size size : Size.values()) {
-            if (size.getDisplayName().equals(displayName)) {
-                return size;
-            }
-        }
-        throw new IllegalArgumentException("Unknown size display name: " + displayName);
+    private static Size mapSize(final String name) {
+        return name == null ? null : Size.valueOf(name);
     }
 }

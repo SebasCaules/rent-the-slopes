@@ -4,6 +4,11 @@ import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Publication;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.PublicationDao;
@@ -17,6 +22,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -364,6 +370,125 @@ public class RentServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(RentNotFoundException.class, () -> rentService.expireRent(1L));
+    }
+
+    // ===== Tests para findOwnedByProvider / findOwnedByRenter / findOwnedByParticipant =====
+
+    private static Publication productWithProvider(final Long productId, final Long providerId) {
+        return new Publication(productId, providerId, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, null, "[BRAND]",
+                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
+                Collections.emptyList(), Collections.emptyList());
+    }
+
+    @Test
+    public void testFindOwnedByProviderWhenUserIsProviderThenReturnsRent() {
+        // 1. Arrange
+        final Publication product = productWithProvider(10L, 42L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByProvider(1L, 42L);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(1L, result.get().getId());
+    }
+
+    @Test
+    public void testFindOwnedByProviderWhenUserIsNotProviderThenEmpty() {
+        // 1. Arrange
+        final Publication product = productWithProvider(10L, 42L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByProvider(1L, 999L);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindOwnedByProviderWhenRentDoesNotExistThenEmpty() {
+        // 1. Arrange — rent missing returns the SAME empty as ownership-fail (no info leak)
+        Mockito.when(rentDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByProvider(999L, 42L);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindOwnedByRenterWhenUserIsRenterThenReturnsRent() {
+        // 1. Arrange
+        final Rent rent = new Rent(1L, 10L, 20L, 42L, RentStatus.PENDING);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByRenter(1L, 42L);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(1L, result.get().getId());
+    }
+
+    @Test
+    public void testFindOwnedByRenterWhenUserIsNotRenterThenEmpty() {
+        // 1. Arrange
+        final Rent rent = new Rent(1L, 10L, 20L, 42L, RentStatus.PENDING);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByRenter(1L, 999L);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindOwnedByParticipantWhenUserIsRenterThenReturnsRent() {
+        // 1. Arrange
+        final Publication product = productWithProvider(10L, 42L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByParticipant(1L, 99L);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+    }
+
+    @Test
+    public void testFindOwnedByParticipantWhenUserIsProviderThenReturnsRent() {
+        // 1. Arrange
+        final Publication product = productWithProvider(10L, 42L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByParticipant(1L, 42L);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+    }
+
+    @Test
+    public void testFindOwnedByParticipantWhenUserIsThirdPartyThenEmpty() {
+        // 1. Arrange
+        final Publication product = productWithProvider(10L, 42L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final Optional<Rent> result = rentService.findOwnedByParticipant(1L, 1234L);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
     }
 }
 

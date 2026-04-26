@@ -5,6 +5,7 @@ import ar.edu.itba.paw.services.EmailService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,7 +58,10 @@ public class RentRequestController {
     @PostMapping("/rents/{rentId}/respond")
     public ModelAndView respond(@PathVariable final Long rentId,
                                 @RequestParam final boolean accepted,
-                                final RedirectAttributes redirectAttrs) {
+                                final RedirectAttributes redirectAttrs,
+                                @AuthenticationPrincipal final AuthUser authUser) {
+        rentService.findOwnedByProvider(rentId, authUser.getUser().getId())
+                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
         final Rent updated = accepted ? rentService.approveRent(rentId) : rentService.rejectRent(rentId);
         final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
         emailService.sendRentDecisionToRenter(accepted, payload);
@@ -76,6 +80,8 @@ public class RentRequestController {
             mav.addObject("view", view);
             return mav;
         }
+        rentService.findOwnedByRenter(rentId, authUser.getUser().getId())
+                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
         final Rent updated = rentService.initiatePayment(rentId, form.getPaymentProof().getBytes());
         final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
         emailService.sendPaymentInitiated(payload);
@@ -83,7 +89,10 @@ public class RentRequestController {
     }
 
     @PostMapping("/rents/{rentId}/accept-payment")
-    public ModelAndView acceptPayment(@PathVariable final Long rentId) {
+    public ModelAndView acceptPayment(@PathVariable final Long rentId,
+                                      @AuthenticationPrincipal final AuthUser authUser) {
+        rentService.findOwnedByProvider(rentId, authUser.getUser().getId())
+                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
         final Rent updated = rentService.acceptPayment(rentId);
         final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
         emailService.sendPaymentAccepted(payload);
@@ -93,6 +102,8 @@ public class RentRequestController {
     @PostMapping("/rents/{rentId}/cancel")
     public ModelAndView cancel(@PathVariable final Long rentId,
                                @AuthenticationPrincipal final AuthUser authUser) {
+        rentService.findOwnedByParticipant(rentId, authUser.getUser().getId())
+                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
         // Determine actor BEFORE the cancel call (so we know who notifies the other party).
         final RentManageView pre = rentService.buildManageView(rentId, authUser.getUser().getId());
         final boolean cancelledByProvider = pre.isViewerProvider();
@@ -103,7 +114,10 @@ public class RentRequestController {
     }
 
     @PostMapping("/rents/{rentId}/cancel-payment")
-    public ModelAndView cancelPayment(@PathVariable final Long rentId) {
+    public ModelAndView cancelPayment(@PathVariable final Long rentId,
+                                      @AuthenticationPrincipal final AuthUser authUser) {
+        rentService.findOwnedByParticipant(rentId, authUser.getUser().getId())
+                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
         final Rent updated = rentService.cancelPayment(rentId);
         final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
         emailService.sendPaymentCancelled(payload);

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -62,7 +63,12 @@ public class BlockJdbcDao implements BlockDao {
                 "SELECT b.* FROM blocks b " +
                 "JOIN rents r ON r.block_id = b.id " +
                 "WHERE b.product_id = ? " +
-                "AND r.status IN ('PENDING', 'APPROVED', 'PAYMENT_PENDING', 'PAYMENT_ACCEPTED')",
-                BLOCK_ROW_MAPPER, productId);
+                "AND r.status IN (?, ?, ?, ?)",
+                BLOCK_ROW_MAPPER,
+                productId,
+                RentStatus.PENDING.name(),
+                RentStatus.APPROVED.name(),
+                RentStatus.PAYMENT_PENDING.name(),
+                RentStatus.PAYMENT_ACCEPTED.name());
     }
 }

@@ -72,7 +72,7 @@ public class PublicationJdbcDao implements PublicationDao {
         productValues.put("description", description);
         productValues.put("location", location.name());
         productValues.put("condition", condition.name());
-        productValues.put("size", size != null ? size.getDisplayName() : null);
+        productValues.put("size", size != null ? size.name() : null);
         productValues.put("brand", brand);
         productValues.put("gender", gender.name());
         productValues.put("category", category.name());
@@ -133,7 +133,7 @@ public class PublicationJdbcDao implements PublicationDao {
         jdbcTemplate.update(
                 "UPDATE products SET title = ?, description = ?, location = ?, condition = ?, size = ?, brand = ?, gender = ?, category = ?, status = ? WHERE id = ?",
                 title, description, location.name(), condition.name(),
-                size != null ? size.getDisplayName() : null,
+                size != null ? size.name() : null,
                 brand, gender.name(), category.name(), status.name(), productId);
         return findByProductId(productId);
     }
@@ -357,7 +357,7 @@ public class PublicationJdbcDao implements PublicationDao {
                      .append(placeholders(sizes.size()))
                      .append("))");
                 params.add(category.name());
-                sizes.forEach(s -> params.add(s.getDisplayName()));
+                sizes.forEach(s -> params.add(s.name()));
             }
         }
         where.append(")");
@@ -367,11 +367,7 @@ public class PublicationJdbcDao implements PublicationDao {
         return String.join(",", Collections.nCopies(count, "?"));
     }
 
-    private static Size mapSize(final String displayName) {
-        if (displayName == null) return null;
-        for (final Size s : Size.values()) {
-            if (s.getDisplayName().equals(displayName)) return s;
-        }
-        throw new IllegalArgumentException("Unknown size display name: " + displayName);
+    private static Size mapSize(final String name) {
+        return name == null ? null : Size.valueOf(name);
     }
 }

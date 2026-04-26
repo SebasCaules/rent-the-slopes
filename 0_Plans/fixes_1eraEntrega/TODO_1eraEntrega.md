@@ -278,9 +278,9 @@ paw-2026a-10/
 | 22 | [M-DB](#m-db) | MEDIA | Persistencia | HSQLDB schema sin FKs / CHECKs / UNIQUE — divergencia funcional con Flyway | [ ]  |
 | 23 | [M-I18N](#m-i18n) | MEDIA | i18n | `messages_es/en/fr` desincronizados (848/901/775 líneas) | [✓]  |
 | 24 | [**M-LOG**](#m-log) | MEDIA | Logging / PII | `LOGGER.debug("Logged user is {}", user)` en cada request autenticado persiste email + nombre + CBU al log de prod (Ley 25.326) | [✓]  |
-| 25 | [**M-PCARD**](#m-pcard) | MEDIA | XSS / patrón | `product-card.tag`: `onclick='${resolvedId}'` (líneas 67, 72) + form action sin `<c:url>` (122-123) | [ ]  |
-| 26 | [**M-MODAL**](#m-modal) | MEDIA | XSS | `modal.tag:95` escape de `currencySymbol` en JS con `&apos;` (frágil) | [ ]  |
-| 27 | [**M-HISTORY**](#m-modal) | MEDIA | Patrón | `rent/manage.jsp:232,241,252`: `history.replaceState` con `${pageContext.request.contextPath}` interpolado (no `<c:url>`) | [ ]  |
+| 25 | [**M-PCARD**](#m-pcard) | MEDIA | XSS / patrón | `product-card.tag`: `onclick='${resolvedId}'` (líneas 67, 72) + form action sin `<c:url>` (122-123) | [✓]  |
+| 26 | [**M-MODAL**](#m-modal) | MEDIA | XSS | `modal.tag:95` escape de `currencySymbol` en JS con `&apos;` (frágil) | [✓]  |
+| 27 | [**M-HISTORY**](#m-modal) | MEDIA | Patrón | `rent/manage.jsp:232,241,252`: `history.replaceState` con `${pageContext.request.contextPath}` interpolado (no `<c:url>`) | [✓]  |
 | 28 | **M-TITLE** | BAJA | Defensa profundidad | `error/{400,404,500}.jsp:16`: `<title>${pageTitle}</title>` sin `<c:out>` (fuente segura `<spring:message>`, pero patrón malo) | [ ]  |
 | 29 | [M4](#m4) | MEDIA | Tests | Tests sin estructura `// 1. Arrange / 2. Exercise / 3. Assert` | [ ]  |
 | 30 | [M5](#m4) | MEDIA | Tests | Tests con datos hardcoded (`"John"`, `"john@example.com"`) en lugar de placeholders | [ ]  |

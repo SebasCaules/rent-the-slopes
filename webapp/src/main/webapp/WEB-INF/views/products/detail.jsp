@@ -226,10 +226,12 @@
     </div>
 </div>
 
+<c:url var="productCanonicalUrl" value="/products/${publication.id}" />
+
 <c:choose>
     <c:when test="${selfProviderError eq true}">
         <script>
-            history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
+            history.replaceState(null, '', '${productCanonicalUrl}');
             document.addEventListener('DOMContentLoaded', function() {
                 new bootstrap.Modal(document.getElementById('selfRentModal')).show();
             });
@@ -238,7 +240,7 @@
     <c:otherwise>
         <spring:hasBindErrors name="rentForm">
             <script>
-                history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
+                history.replaceState(null, '', '${productCanonicalUrl}');
                 document.addEventListener('DOMContentLoaded', function() {
                     openModal();
                 });
@@ -249,7 +251,7 @@
 
 <c:if test="${not empty rentSent}">
     <script>
-        history.replaceState(null, '', '${pageContext.request.contextPath}/products/${publication.id}');
+        history.replaceState(null, '', '${productCanonicalUrl}');
         document.addEventListener('DOMContentLoaded', function() {
             new bootstrap.Modal(document.getElementById('rentSentModal')).show();
         });

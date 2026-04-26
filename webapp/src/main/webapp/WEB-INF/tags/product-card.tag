@@ -63,13 +63,15 @@
         <c:if test="${hasMultiple}">
             <button class="product-card__arrow product-card__arrow--prev"
                     type="button"
-                    onclick="pcNav(event,'${resolvedId}',-1)"
+                    data-pc-card-id="${resolvedId}" data-pc-direction="-1"
+                    onclick="pcNavFromButton(event)"
                     aria-label="${pcPrevText}">
                 <i class="bi bi-chevron-left"></i>
             </button>
             <button class="product-card__arrow product-card__arrow--next"
                     type="button"
-                    onclick="pcNav(event,'${resolvedId}',1)"
+                    data-pc-card-id="${resolvedId}" data-pc-direction="1"
+                    onclick="pcNavFromButton(event)"
                     aria-label="${pcNextText}">
                 <i class="bi bi-chevron-right"></i>
             </button>
@@ -117,10 +119,12 @@
 </a>
 
 <c:if test="${not empty editUrl}">
+    <c:url var="statusActionUrl" value="/products/${resolvedId}/status" />
+
     <%-- Hidden toggle form: submits opposite status on switch change --%>
     <c:if test="${publication.status.name() != 'DELETED'}">
         <form id="toggle-status-form-${resolvedId}" method="post"
-              action="${pageContext.request.contextPath}/products/${resolvedId}/status"
+              action="${statusActionUrl}"
               style="display:none;">
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
             <c:choose>
@@ -137,7 +141,7 @@
     <%-- Hidden delete form: submitted by confirmDeleteProduct --%>
     <c:if test="${publication.status.name() != 'DELETED'}">
         <form id="delete-product-form-${resolvedId}" method="post"
-              action="${pageContext.request.contextPath}/products/${resolvedId}/status"
+              action="${statusActionUrl}"
               style="display:none;">
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
             <input type="hidden" name="status" value="DELETED" />
@@ -153,7 +157,8 @@
                     <input class="form-check-input" type="checkbox" role="switch"
                            id="status-toggle-${resolvedId}"
                            checked
-                           onchange="window.confirmPauseProduct('${resolvedId}')"
+                           data-pc-product-id="${resolvedId}"
+                           onchange="confirmPauseProductFromInput(event)"
                            style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
                     <label class="form-check-label" for="status-toggle-${resolvedId}"
                            style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
@@ -165,7 +170,8 @@
                 <div class="form-check form-switch" style="flex:1;margin:0;display:flex;align-items:center;gap:0.45rem;padding-left:0;">
                     <input class="form-check-input" type="checkbox" role="switch"
                            id="status-toggle-${resolvedId}"
-                           onchange="document.getElementById('toggle-status-form-${resolvedId}').submit();"
+                           data-pc-product-id="${resolvedId}"
+                           onchange="pcSubmitToggleForm(event)"
                            style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
                     <label class="form-check-label" for="status-toggle-${resolvedId}"
                            style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
@@ -196,7 +202,8 @@
                     <li><hr class="dropdown-divider my-1"></li>
                     <li>
                         <button class="dropdown-item dropdown-item--danger" type="button"
-                                onclick="window.confirmDeleteProduct('${resolvedId}')">
+                                data-pc-product-id="${resolvedId}"
+                                onclick="confirmDeleteProductFromButton(event)">
                             <i class="bi bi-trash me-2"></i><c:out value="${pcDeleteText}"/>
                         </button>
                     </li>
@@ -210,9 +217,14 @@
 (function () {
     if (window.__pcNavInit) return;
     window.__pcNavInit = true;
-    window.pcNav = function (e, cardId, dir) {
+
+    window.pcNavFromButton = function (e) {
         e.preventDefault();
         e.stopPropagation();
+        var btn = e.currentTarget;
+        var cardId = btn.getAttribute('data-pc-card-id');
+        var dir = parseInt(btn.getAttribute('data-pc-direction'), 10);
+        if (!cardId || !dir) return;
         var wrapper = document.querySelector('[data-pc-id="' + cardId + '"]');
         if (!wrapper) return;
         var imgs = wrapper.querySelectorAll('.product-card__image');
@@ -222,6 +234,26 @@
         var next = (idx + dir + imgs.length) % imgs.length;
         active.classList.remove('product-card__image--active');
         imgs[next].classList.add('product-card__image--active');
+    };
+
+    window.pcSubmitToggleForm = function (e) {
+        var productId = e.currentTarget.getAttribute('data-pc-product-id');
+        var form = document.getElementById('toggle-status-form-' + productId);
+        if (form) form.submit();
+    };
+
+    window.confirmPauseProductFromInput = function (e) {
+        var productId = e.currentTarget.getAttribute('data-pc-product-id');
+        if (typeof window.confirmPauseProduct === 'function') {
+            window.confirmPauseProduct(productId);
+        }
+    };
+
+    window.confirmDeleteProductFromButton = function (e) {
+        var productId = e.currentTarget.getAttribute('data-pc-product-id');
+        if (typeof window.confirmDeleteProduct === 'function') {
+            window.confirmDeleteProduct(productId);
+        }
     };
 }());
 </script>

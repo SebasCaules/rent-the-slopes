@@ -52,6 +52,25 @@
     <url-pattern>/*</url-pattern>
 </filter-mapping>
 
+<!--
+ MultipartFilter must run BEFORE springSecurityFilterChain so that multipart
+ parameters (incl. the CSRF token) are parsed before Spring Security's CsrfFilter
+ inspects the request. Without this, multipart POSTs (e.g. uploading a payment
+ proof) get a 403 because the CSRF token in the body is not yet readable.
+ -->
+<filter>
+    <filter-name>multipartFilter</filter-name>
+    <filter-class>org.springframework.web.multipart.support.MultipartFilter</filter-class>
+    <init-param>
+        <param-name>multipartResolverBeanName</param-name>
+        <param-value>multipartResolver</param-value>
+    </init-param>
+</filter>
+<filter-mapping>
+    <filter-name>multipartFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+</filter-mapping>
+
 <filter>
     <filter-name>springSecurityFilterChain</filter-name>
     <filter-class>org.springframework.web.filter.DelegatingFilterProxy</filter-class>

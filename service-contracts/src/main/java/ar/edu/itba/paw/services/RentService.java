@@ -2,8 +2,6 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.services.dashboard.DashboardFilter;
-import ar.edu.itba.paw.services.dashboard.DashboardGroup;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
@@ -12,6 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface RentService {
     Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId);
@@ -61,9 +60,10 @@ public interface RentService {
     List<RentData> getRentsAsRenterWithCounterparty(final Long renterId);
     List<RentData> getRentsAsProviderWithCounterparty(final Long providerId);
 
-    // Dashboard tabs
+    // Dashboard sidebar
     Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId);
     Map<RentStatus, Long> getStatusCountsAsProvider(final Long providerId);
-    List<RentData> getRenterRents(final Long renterId, final DashboardGroup group, final DashboardFilter filter);
-    List<RentData> getProviderRents(final Long providerId, final DashboardGroup group, final DashboardFilter filter);
+    /** filter empty/null → no filter (all statuses). */
+    List<RentData> getRenterRents(final Long renterId, final Set<RentStatus> filter);
+    List<RentData> getProviderRents(final Long providerId, final Set<RentStatus> filter);
 }

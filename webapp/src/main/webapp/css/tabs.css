@@ -1,143 +1,443 @@
-.paw-tabs {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 0.5rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0.25rem 0 0.75rem;
-    margin: 1rem 0 0.5rem;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
-}
+/* =============================================================================
+   Sidebar — Rent dashboard
+   Aggregates (Activas / Cerradas / Caducadas / Rechazadas) son SOLO expandibles.
+   Para tildar masivamente hay un mini-botón "Tildar todos / Quitar" al lado.
+   Solo las hojas finales (PENDING, APPROVED, …) tienen checkbox real.
+   ============================================================================= */
 
-.paw-tabs::-webkit-scrollbar { height: 4px; }
-.paw-tabs::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 4px; }
+/* ----- Sidebar status chip (sin filtros / limpiar filtros) ----- */
 
-.paw-tabs--sub {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 1px dashed var(--color-border);
-    padding-left: 0.25rem;
-}
-
-.paw-tabs__item {
+.paw-sidebar-status {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.55rem 1rem;
+    gap: 0.35rem;
+    padding: 0.32rem 0.7rem;
     border-radius: 999px;
-    background: var(--color-surface-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--color-border);
+    line-height: 1;
+}
+
+.paw-sidebar-status--idle {
     color: var(--color-text-muted);
-    font-weight: 500;
-    font-size: 0.95rem;
-    line-height: 1.2;
-    text-decoration: none;
-    white-space: nowrap;
-    border: 1px solid transparent;
-    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-    scroll-snap-align: start;
+    background: var(--color-surface-muted);
 }
 
-.paw-tabs__item:hover {
-    background: var(--color-border);
-    color: var(--color-text);
-    text-decoration: none;
+.paw-sidebar-status--idle i {
+    color: var(--color-success, #10b981);
 }
 
-.paw-tabs__item--active {
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
-    border-color: var(--color-accent-border);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+/* The .filter-clear-chip styles already cover the active variant; we just add
+   .paw-sidebar-status to inherit margin/spacing tokens. */
+.paw-sidebar-status.filter-clear-chip {
+    margin-bottom: 0.75rem;
 }
 
-.paw-tabs__item--active:hover {
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
+/* ----- Filter form ----- */
+
+.paw-sidebar-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
 }
 
-.paw-tabs--sm .paw-tabs__item {
-    padding: 0.4rem 0.8rem;
-    font-size: 0.85rem;
+/* ----- Sections ----- */
+
+.paw-sidebar-section + .paw-sidebar-section {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.paw-sidebar-section__body {
+    margin-top: 0.05rem;
+}
+
+/* ----- Lists ----- */
+
+.paw-sidebar-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+
+.paw-sidebar-list--nested {
+    padding-left: 1rem;
+    margin: 0.1rem 0 0.25rem 1.25rem;
+    border-left: 1px dashed color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.paw-sidebar-item {
+    display: flex;
+    flex-direction: column;
+}
+
+/* ----- Shared row ----- */
+
+.paw-sidebar-row {
+    display: flex;
+    align-items: center;
     gap: 0.4rem;
+    padding: 0.42rem 0.4rem;
+    border-radius: 8px;
+    transition: background-color 120ms ease;
 }
 
-.paw-tabs__label {
-    display: inline-block;
+.paw-sidebar-row:hover {
+    background: var(--color-surface-muted);
 }
 
-.paw-tabs__badge {
+.paw-sidebar-row__check {
+    flex-shrink: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.paw-sidebar-row__label {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    margin: 0;
+    min-width: 0;
+}
+
+.paw-sidebar-row__title {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    line-height: 1.3;
+}
+
+/* ----- Expand button (replaces the section/sub-group checkbox) ----- */
+
+.paw-sidebar-row__expand {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.paw-sidebar-row__expand:hover {
+    background: transparent;
+}
+
+.paw-sidebar-row__expand:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.paw-sidebar-row__chevron-icon {
+    font-size: 0.78rem;
+    line-height: 1;
+    color: var(--color-text-muted);
+    transition: transform 200ms ease, color 200ms ease;
+    flex-shrink: 0;
+    width: 1rem;
+    text-align: center;
+}
+
+.paw-sidebar-row__expand[aria-expanded="true"] .paw-sidebar-row__chevron-icon {
+    transform: rotate(180deg);
+    color: var(--color-text);
+}
+
+/* ----- Variant: section ----- */
+
+.paw-sidebar-row--section {
+    padding: 0.55rem 0.4rem;
+}
+
+.paw-sidebar-row__title--section {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-text);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* ----- Variant: subgroup + leaf-direct ----- */
+
+.paw-sidebar-row--subgroup .paw-sidebar-row__title,
+.paw-sidebar-row--leaf-direct .paw-sidebar-row__title {
+    font-weight: 600;
+    color: var(--color-text);
+    font-size: 0.92rem;
+}
+
+/* ----- Variant: leaf (innermost) ----- */
+
+.paw-sidebar-row--leaf .paw-sidebar-row__title {
+    font-size: 0.88rem;
+    color: var(--color-text-muted);
+}
+
+/* Highlight a checked label */
+.paw-sidebar-row__check:checked + .paw-sidebar-row__label .paw-sidebar-row__title {
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+/* ----- Select-all mini button ----- */
+
+.paw-sidebar-row__select-all {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-accent);
+    cursor: pointer;
+    line-height: 1.2;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.paw-sidebar-row__select-all:hover {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent-border);
+}
+
+.paw-sidebar-row__select-all--active {
+    color: var(--color-text-muted);
+}
+
+.paw-sidebar-row__select-all--active:hover {
+    color: var(--color-danger-text, #b91c1c);
+    background: var(--color-danger-soft, #fee2e2);
+    border-color: color-mix(in srgb, var(--color-danger-text, #b91c1c) 25%, transparent);
+}
+
+.paw-sidebar-row__select-all:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* ----- Badge ----- */
+
+.paw-sidebar-row__badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 1.5rem;
-    height: 1.5rem;
+    height: 1.4rem;
     padding: 0 0.45rem;
     border-radius: 999px;
     background: var(--color-surface);
     color: var(--color-text-muted);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 600;
     border: 1px solid var(--color-border);
+    flex-shrink: 0;
 }
 
-.paw-tabs--sm .paw-tabs__badge {
-    min-width: 1.25rem;
-    height: 1.25rem;
-    font-size: 0.7rem;
-}
-
-.paw-tabs__item--active .paw-tabs__badge {
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    border-color: var(--color-accent);
-}
-
-.paw-tabs__badge--empty {
+.paw-sidebar-row__badge--empty {
     background: transparent;
     color: var(--color-text-subtle);
     border-color: var(--color-border);
 }
 
-.paw-tabs__item--active .paw-tabs__badge--empty {
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    border-color: var(--color-accent);
+/* =============================================================================
+   Dashboard header (page title + counter + subtitle)
+   ============================================================================= */
+
+.dashboard-header {
+    margin: 0.5rem 0 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
 }
 
-.paw-tabs__badge--urgent {
-    background: var(--color-danger-soft);
-    color: var(--color-danger-text);
-    border-color: var(--color-danger-border);
+.dashboard-header__title {
+    margin: 0;
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--color-text);
 }
 
-@media (max-width: 575.98px) {
-    .paw-tabs__item {
-        padding: 0.5rem 0.85rem;
-        font-size: 0.9rem;
-    }
-}
-
-.paw-tabs__filter {
-    margin: 0.25rem 0 1rem;
-}
-
-.paw-tabs__filter-form {
+.dashboard-header__counter {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-}
-
-.paw-tabs__filter-label {
-    font-size: 0.85rem;
-    font-weight: 500;
+    gap: 0.4rem;
+    font-size: 0.92rem;
     color: var(--color-text-muted);
-    margin: 0;
+    margin: 0.1rem 0 0;
 }
 
-.paw-tabs__filter-select {
-    width: auto;
-    min-width: 220px;
-    max-width: 100%;
+.dashboard-header__counter span {
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-header__subtitle {
+    margin: 0.25rem 0 0;
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+    line-height: 1.4;
+    max-width: 60ch;
+}
+
+/* =============================================================================
+   Dashboard results column (loading overlay during debounced submit)
+   ============================================================================= */
+
+.dashboard-results {
+    position: relative;
+}
+
+.dashboard-results--loading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    border-radius: 12px;
+    z-index: 5;
+    pointer-events: none;
+    animation: dashboard-results-fade-in 200ms ease-out;
+}
+
+.dashboard-results--loading::before {
+    content: "";
+    position: absolute;
+    top: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-accent);
+    z-index: 6;
+    animation: dashboard-results-spin 800ms linear infinite;
+}
+
+@keyframes dashboard-results-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes dashboard-results-spin {
+    to { transform: translateX(-50%) rotate(360deg); }
+}
+
+/* =============================================================================
+   Dashboard empty state
+   ============================================================================= */
+
+.dashboard-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px dashed var(--color-border);
+}
+
+.dashboard-empty__icon {
+    font-size: 4rem;
+    line-height: 1;
+    margin-bottom: 1rem;
+    color: var(--color-text-subtle);
+}
+
+.dashboard-empty__title {
+    margin: 0 0 0.5rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.dashboard-empty__message {
+    margin: 0 0 1.5rem;
+    font-size: 1rem;
+    color: var(--color-text-muted);
+    max-width: 38ch;
+    line-height: 1.5;
+}
+
+/* =============================================================================
+   Rent card — action area
+   ============================================================================= */
+
+.rent-card__action {
+    margin-top: 0.75rem;
+}
+
+.rent-card__action-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+/* =============================================================================
+   Rent card — "Esperando respuesta" info block
+   ============================================================================= */
+
+.rent-card__info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.5rem 0.85rem;
+    min-height: 2.5rem;
+    border-radius: 8px;
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.rent-card__info-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rent-card__info-icon {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    line-height: 1;
+    color: var(--color-text-subtle);
+    cursor: help;
+    display: inline-flex;
+    align-items: center;
+    transition: color 120ms ease;
+}
+
+.rent-card__info-icon:hover,
+.rent-card__info-icon:focus-visible {
+    color: var(--color-accent);
+    outline: none;
 }

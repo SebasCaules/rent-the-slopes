@@ -16,6 +16,13 @@
 <spring:message code="rentCard.reject"    var="rcReject"/>
 <spring:message code="rentCard.accept"    var="rcAccept"/>
 <spring:message code="rentCard.bookAgain" var="rcBookAgain"/>
+<spring:message code="rentCard.cta.uploadPayment" var="rcCtaUpload"/>
+<spring:message code="rentCard.cta.reviewPayment" var="rcCtaReview"/>
+<spring:message code="rentCard.info.awaitingResponse" var="rcInfoLabel"/>
+<spring:message code="rentCard.info.awaitingApproval" var="rcInfoAwaitApproval"/>
+<spring:message code="rentCard.info.awaitingPayment"  var="rcInfoAwaitPayment"/>
+<spring:message code="rentCard.info.paymentInReview"  var="rcInfoPaymentReview"/>
+<spring:message code="rentCard.info.iconAria"         var="rcInfoIconAria"/>
 <spring:message code="productCard.prev"   var="rcPrevText"/>
 <spring:message code="productCard.next"   var="rcNextText"/>
 
@@ -31,9 +38,6 @@
 <div class="product-card">
     <%-- Imagen del Producto --%>
     <a href="<c:url value='/rents/${rentData.rentId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
-
-        <%-- Badge del estado sobre la imagen (arriba a la izquierda) --%>
-        <paw:rent-status-badge status="${rentData.rentStatus}" />
 
         <c:choose>
             <c:when test="${not empty rentImages}">
@@ -102,34 +106,98 @@
                 <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="${rentData.currency.symbol}" cssClass="product-card__price" />
             </div>
 
-            <%-- Sección de Acciones --%>
-            <c:choose>
-                <c:when test="${role == 'provider' && rentData.rentStatus.name() == 'PENDING'}">
-                    <div class="rent-actions" style="margin-top: 0.75rem;">
-                        <div style="display: flex; gap: 1.5rem;">
-                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;"
+            <%-- Sección de Acciones — varía según rol y estado de la reserva --%>
+            <c:set var="status"   value="${rentData.rentStatus.name()}" />
+            <c:set var="isFinal"  value="${rentData.rentStatus['final']}" />
+            <c:url   var="rentUrl" value="/rents/${rentData.rentId}" />
+
+            <div class="rent-card__action">
+                <c:choose>
+                    <%-- Provider: aceptar / rechazar la solicitud --%>
+                    <c:when test="${role == 'provider' and status == 'PENDING'}">
+                        <div class="rent-card__action-pair">
+                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post"
                                   onsubmit="this.querySelector('[type=submit]').disabled=true">
                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                 <input type="hidden" name="accepted" value="false"/>
-                                <paw:button text="${rcReject}" variant="danger-soft" type="submit"></paw:button>
+                                <paw:button text="${rcReject}" variant="danger-soft" type="submit" cssClass="w-100"></paw:button>
                             </form>
-                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post" style="flex: 1;"
+                            <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post"
                                   onsubmit="this.querySelector('[type=submit]').disabled=true">
                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                 <input type="hidden" name="accepted" value="true"/>
-                                <paw:button text="${rcAccept}" variant="primary" type="submit"></paw:button>
+                                <paw:button text="${rcAccept}" variant="primary" type="submit" cssClass="w-100"></paw:button>
                             </form>
                         </div>
-                    </div>
-                </c:when>
-                <c:when test="${role == 'renter'}">
-                    <div style="margin-top: 0.75rem;">
+                    </c:when>
+
+                    <%-- Provider: revisar comprobante de pago --%>
+                    <c:when test="${role == 'provider' and status == 'PAYMENT_PENDING'}">
+                        <a href="${rentUrl}" style="text-decoration: none; display: block;">
+                            <paw:button text="${rcCtaReview}" variant="primary" cssClass="w-100"></paw:button>
+                        </a>
+                    </c:when>
+
+                    <%-- Provider: esperando que el renter mande el comprobante --%>
+                    <c:when test="${role == 'provider' and status == 'APPROVED'}">
+                        <div class="rent-card__info" role="status">
+                            <span class="rent-card__info-text"><c:out value="${rcInfoLabel}"/></span>
+                            <button type="button"
+                                    class="rent-card__info-icon"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-placement="top"
+                                    title="${fn:escapeXml(rcInfoAwaitPayment)}"
+                                    aria-label="${rcInfoIconAria}">
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </c:when>
+
+                    <%-- Renter: subir comprobante --%>
+                    <c:when test="${role == 'renter' and status == 'APPROVED'}">
+                        <a href="${rentUrl}" style="text-decoration: none; display: block;">
+                            <paw:button text="${rcCtaUpload}" variant="primary" cssClass="w-100"></paw:button>
+                        </a>
+                    </c:when>
+
+                    <%-- Renter: esperando aprobación del dueño --%>
+                    <c:when test="${role == 'renter' and status == 'PENDING'}">
+                        <div class="rent-card__info" role="status">
+                            <span class="rent-card__info-text"><c:out value="${rcInfoLabel}"/></span>
+                            <button type="button"
+                                    class="rent-card__info-icon"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-placement="top"
+                                    title="${fn:escapeXml(rcInfoAwaitApproval)}"
+                                    aria-label="${rcInfoIconAria}">
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </c:when>
+
+                    <%-- Renter: comprobante en revisión --%>
+                    <c:when test="${role == 'renter' and status == 'PAYMENT_PENDING'}">
+                        <div class="rent-card__info" role="status">
+                            <span class="rent-card__info-text"><c:out value="${rcInfoLabel}"/></span>
+                            <button type="button"
+                                    class="rent-card__info-icon"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-placement="top"
+                                    title="${fn:escapeXml(rcInfoPaymentReview)}"
+                                    aria-label="${rcInfoIconAria}">
+                                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </c:when>
+
+                    <%-- Cualquier estado terminal: solo el renter ve "Reservar de nuevo" --%>
+                    <c:when test="${role == 'renter' and isFinal}">
                         <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; display: block;">
                             <paw:button text="${rcBookAgain}" cssClass="w-100"></paw:button>
                         </a>
-                    </div>
-                </c:when>
-            </c:choose>
+                    </c:when>
+                </c:choose>
+            </div>
         </div>
     </div>
 </div>

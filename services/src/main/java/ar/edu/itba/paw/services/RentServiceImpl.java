@@ -12,8 +12,6 @@ import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.persistence.UserDao;
-import ar.edu.itba.paw.services.dashboard.DashboardFilter;
-import ar.edu.itba.paw.services.dashboard.DashboardGroup;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
@@ -262,26 +260,22 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional(readOnly = true)
-    public List<RentData> getRenterRents(final Long renterId, final DashboardGroup group, final DashboardFilter filter) {
+    public List<RentData> getRenterRents(final Long renterId, final Set<RentStatus> filter) {
         return hydrateRentData(
-                filterByStatus(rentDao.getRentsAsRenter(renterId), effectiveStatuses(group, filter)),
+                filterByStatus(rentDao.getRentsAsRenter(renterId), filter),
                 rent -> rent.getProduct() != null ? rent.getProduct().getProviderId() : null);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<RentData> getProviderRents(final Long providerId, final DashboardGroup group, final DashboardFilter filter) {
+    public List<RentData> getProviderRents(final Long providerId, final Set<RentStatus> filter) {
         return hydrateRentData(
-                filterByStatus(rentDao.getRentsAsProvider(providerId), effectiveStatuses(group, filter)),
+                filterByStatus(rentDao.getRentsAsProvider(providerId), filter),
                 Rent::getRenterId);
     }
 
-    private static Set<RentStatus> effectiveStatuses(final DashboardGroup group, final DashboardFilter filter) {
-        if (filter != null && filter.getGroup() == group) return filter.getStatuses();
-        return group.getStatuses();
-    }
-
     private static List<Rent> filterByStatus(final List<Rent> rents, final Set<RentStatus> statuses) {
+        if (statuses == null || statuses.isEmpty()) return rents;
         return rents.stream()
                 .filter(r -> statuses.contains(r.getStatus()))
                 .collect(Collectors.toList());

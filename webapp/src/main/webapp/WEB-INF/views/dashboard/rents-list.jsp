@@ -19,54 +19,106 @@
 
 <spring:message code="dashboard.rents.empty.action.publish" var="actionPublish"/>
 <spring:message code="dashboard.rents.empty.action.catalog" var="actionCatalog"/>
-<spring:message code="${emptyTitleCode}" var="emptyTitle"/>
+<spring:message code="dashboard.empty.filtered.title"   var="emptyFilteredTitle"/>
+<spring:message code="dashboard.empty.filtered.message" var="emptyFilteredMessage"/>
+<spring:message code="dashboard.empty.filtered.action"  var="emptyFilteredAction"/>
+<spring:message code="${emptyTitleCode}"   var="emptyTitle"/>
 <spring:message code="${emptyMessageCode}" var="emptyMessage"/>
+<spring:message code="dashboard.subtitle.${role}" var="subtitle"/>
+<spring:message code="dashboard.counter.all"      var="counterAll"      arguments="${totalCount}" />
+<spring:message code="dashboard.counter.filtered" var="counterFiltered" arguments="${shownCount},${totalCount}" />
 
 <paw:navbar></paw:navbar>
 <section class=" section-secondary">
     <div class="container">
-        <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
-
-        <paw:rent-tabs mainTabs="${mainTabs}"
-                       filterOptions="${filterOptions}"
-                       activeTab="${activeTab}"
-                       baseHref="${baseHref}" />
-
-        <c:choose>
-            <c:when test="${empty rents}">
+        <header class="dashboard-header">
+            <paw:h1 cssClass="dashboard-header__title"><c:out value="${pageTitle}"/></paw:h1>
+            <p class="dashboard-header__counter">
+                <i class="bi bi-collection" aria-hidden="true"></i>
                 <c:choose>
-                    <c:when test="${role eq 'provider'}">
-                        <c:url var="actionUrl" value="/publish" />
-                        <c:set var="actionText" value="${actionPublish}" />
+                    <c:when test="${hasFilters eq true}">
+                        <span><c:out value="${counterFiltered}" /></span>
                     </c:when>
                     <c:otherwise>
-                        <c:url var="actionUrl" value="/catalog" />
-                        <c:set var="actionText" value="${actionCatalog}" />
+                        <span><c:out value="${counterAll}" /></span>
                     </c:otherwise>
                 </c:choose>
-                <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
-                    <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
-                        <i class="bi bi-inbox"></i>
-                    </div>
-                    <paw:h2 text="${emptyTitle}" cssClass="mb-3 fw-bold" />
-                    <paw:p text="${emptyMessage}" cssClass="mb-4 text-muted fs-5" />
-                    <paw:button text="${actionText}" variant="primary" size="lg" href="${actionUrl}" />
-                </div>
-            </c:when>
-            <c:otherwise>
-                <div class="row mt-4">
-                    <c:forEach var="rentInfo" items="${rents}">
-                        <div class="col-12 col-md-6 col-xl-3 mb-4">
-                            <paw:rent-card rentData="${rentInfo}" role="${role}" />
+            </p>
+            <p class="dashboard-header__subtitle">
+                <c:out value="${subtitle}"/>
+            </p>
+        </header>
+
+        <div class="row g-4 align-items-start">
+            <div class="col-12 col-lg-3">
+                <paw:rent-tabs sections="${sections}" baseHref="${baseHref}" hasFilters="${hasFilters}" />
+            </div>
+
+            <div class="col-12 col-lg-9 dashboard-results">
+                <c:choose>
+                    <c:when test="${empty rents}">
+                        <c:choose>
+                            <%-- Filters active but no matches → encourage clearing filters --%>
+                            <c:when test="${hasFilters eq true}">
+                                <div class="dashboard-empty">
+                                    <div class="dashboard-empty__icon" aria-hidden="true">
+                                        <i class="bi bi-funnel"></i>
+                                    </div>
+                                    <paw:h2 text="${emptyFilteredTitle}" cssClass="dashboard-empty__title" />
+                                    <paw:p text="${emptyFilteredMessage}" cssClass="dashboard-empty__message" />
+                                    <paw:button text="${emptyFilteredAction}" variant="primary" size="lg" href="${baseHref}" />
+                                </div>
+                            </c:when>
+
+                            <%-- No filters and no rents → contextual CTA per role --%>
+                            <c:otherwise>
+                                <c:choose>
+                                    <c:when test="${role eq 'provider'}">
+                                        <c:url var="actionUrl" value="/publish" />
+                                        <c:set var="actionText" value="${actionPublish}" />
+                                    </c:when>
+                                    <c:otherwise>
+                                        <c:url var="actionUrl" value="/catalog" />
+                                        <c:set var="actionText" value="${actionCatalog}" />
+                                    </c:otherwise>
+                                </c:choose>
+                                <div class="dashboard-empty">
+                                    <div class="dashboard-empty__icon" aria-hidden="true">
+                                        <i class="bi bi-inbox"></i>
+                                    </div>
+                                    <paw:h2 text="${emptyTitle}" cssClass="dashboard-empty__title" />
+                                    <paw:p text="${emptyMessage}" cssClass="dashboard-empty__message" />
+                                    <paw:button text="${actionText}" variant="primary" size="lg" href="${actionUrl}" />
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="row">
+                            <c:forEach var="rentInfo" items="${rents}">
+                                <div class="col-12 col-sm-6 col-xl-4 mb-4">
+                                    <paw:rent-card rentData="${rentInfo}" role="${role}" />
+                                </div>
+                            </c:forEach>
                         </div>
-                    </c:forEach>
-                </div>
-            </c:otherwise>
-        </c:choose>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </div>
     </div>
 </section>
 
 <paw:footer></paw:footer>
+
+<script>
+(function () {
+    if (window.bootstrap && window.bootstrap.Tooltip) {
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+            new window.bootstrap.Tooltip(el);
+        });
+    }
+}());
+</script>
 
 </body>
 </html>

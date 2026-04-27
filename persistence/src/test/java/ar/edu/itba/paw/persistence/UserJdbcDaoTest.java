@@ -201,35 +201,44 @@ public class UserJdbcDaoTest {
     public void testUpdateAvailability() {
         // 1. Arrange
         final User user = userDao.createUser(NAME, SURNAME, EMAIL, PASSWORD, null);
-        final LocalTime time = LocalTime.of(14, 30);
+        final LocalTime from = LocalTime.of(9, 0);
+        final LocalTime to = LocalTime.of(18, 30);
 
         // 2. Exercise
-        userDao.updateAvailability(user.getId(), time);
+        userDao.updateAvailability(user.getId(), from, to);
 
         // 3. Assert
-        final Time stored = jdbcTemplate.queryForObject(
-                "SELECT availability_time FROM users WHERE id = ?", Time.class, user.getId());
-        Assertions.assertNotNull(stored);
-        Assertions.assertEquals(time, stored.toLocalTime());
+        final Time storedFrom = jdbcTemplate.queryForObject(
+                "SELECT availability_from FROM users WHERE id = ?", Time.class, user.getId());
+        final Time storedTo = jdbcTemplate.queryForObject(
+                "SELECT availability_to FROM users WHERE id = ?", Time.class, user.getId());
+        Assertions.assertNotNull(storedFrom);
+        Assertions.assertNotNull(storedTo);
+        Assertions.assertEquals(from, storedFrom.toLocalTime());
+        Assertions.assertEquals(to, storedTo.toLocalTime());
 
         final Optional<User> reloaded = userDao.findById(user.getId());
         Assertions.assertTrue(reloaded.isPresent());
-        Assertions.assertEquals(time, reloaded.get().getAvailabilityTime());
+        Assertions.assertEquals(from, reloaded.get().getAvailabilityFrom());
+        Assertions.assertEquals(to, reloaded.get().getAvailabilityTo());
     }
 
     @Test
     public void testUpdateAvailabilityAcceptsNull() {
         // 1. Arrange
         final User user = userDao.createUser(NAME, SURNAME, EMAIL, PASSWORD, null);
-        userDao.updateAvailability(user.getId(), LocalTime.of(9, 0));
+        userDao.updateAvailability(user.getId(), LocalTime.of(9, 0), LocalTime.of(18, 0));
 
         // 2. Exercise
-        userDao.updateAvailability(user.getId(), null);
+        userDao.updateAvailability(user.getId(), null, null);
 
         // 3. Assert
-        final Time stored = jdbcTemplate.queryForObject(
-                "SELECT availability_time FROM users WHERE id = ?", Time.class, user.getId());
-        Assertions.assertNull(stored);
+        final Time storedFrom = jdbcTemplate.queryForObject(
+                "SELECT availability_from FROM users WHERE id = ?", Time.class, user.getId());
+        final Time storedTo = jdbcTemplate.queryForObject(
+                "SELECT availability_to FROM users WHERE id = ?", Time.class, user.getId());
+        Assertions.assertNull(storedFrom);
+        Assertions.assertNull(storedTo);
     }
 
     @Test

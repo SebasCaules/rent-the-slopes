@@ -155,7 +155,7 @@ public class ProfileController {
         if (errors.hasErrors()) {
             return renderProfileView(loggedUser, model);
         }
-        userService.updateAvailability(loggedUser.getId(), form.toLocalTime());
+        userService.updateAvailability(loggedUser.getId(), form.toLocalTimeFrom(), form.toLocalTimeTo());
         ra.addFlashAttribute("availabilitySuccess", true);
         return new ModelAndView("redirect:/profile");
     }
@@ -195,13 +195,33 @@ public class ProfileController {
             addressForm.setAddress(loggedUser.getAddress());
         }
         if (availabilityForm != null
-                && availabilityForm.getHour() == null
-                && availabilityForm.getMinute() == null
-                && availabilityForm.getPeriod() == null) {
-            final UpdateAvailabilityForm prepopulated = UpdateAvailabilityForm.fromLocalTime(loggedUser.getAvailabilityTime());
-            availabilityForm.setHour(prepopulated.getHour() != null ? prepopulated.getHour() : 9);
-            availabilityForm.setMinute(prepopulated.getMinute() != null ? prepopulated.getMinute() : 0);
-            availabilityForm.setPeriod(prepopulated.getPeriod() != null ? prepopulated.getPeriod() : "AM");
+                && availabilityForm.getHourFrom() == null
+                && availabilityForm.getMinuteFrom() == null
+                && availabilityForm.getPeriodFrom() == null
+                && availabilityForm.getHourTo() == null
+                && availabilityForm.getMinuteTo() == null
+                && availabilityForm.getPeriodTo() == null) {
+            final UpdateAvailabilityForm prepopulated = UpdateAvailabilityForm.fromLocalTimes(
+                    loggedUser.getAvailabilityFrom(), loggedUser.getAvailabilityTo());
+            availabilityForm.setHourFrom(prepopulated.getHourFrom() != null ? prepopulated.getHourFrom() : 9);
+            availabilityForm.setMinuteFrom(prepopulated.getMinuteFrom() != null ? prepopulated.getMinuteFrom() : 0);
+            availabilityForm.setPeriodFrom(prepopulated.getPeriodFrom() != null ? prepopulated.getPeriodFrom() : "AM");
+            availabilityForm.setHourTo(prepopulated.getHourTo() != null ? prepopulated.getHourTo() : 6);
+            availabilityForm.setMinuteTo(prepopulated.getMinuteTo() != null ? prepopulated.getMinuteTo() : 0);
+            availabilityForm.setPeriodTo(prepopulated.getPeriodTo() != null ? prepopulated.getPeriodTo() : "PM");
+
+            final java.time.LocalTime fromT = availabilityForm.toLocalTimeFrom();
+            final java.time.LocalTime toT = availabilityForm.toLocalTimeTo();
+            if (fromT != null && toT != null && !fromT.isBefore(toT)) {
+                java.time.LocalTime newTo = fromT.plusHours(1);
+                if (!newTo.isAfter(fromT)) {
+                    newTo = java.time.LocalTime.of(23, 59);
+                }
+                final UpdateAvailabilityForm fixed = UpdateAvailabilityForm.fromLocalTimes(null, newTo);
+                availabilityForm.setHourTo(fixed.getHourTo());
+                availabilityForm.setMinuteTo(fixed.getMinuteTo());
+                availabilityForm.setPeriodTo(fixed.getPeriodTo());
+            }
         }
         if (cbuForm != null && cbuForm.getCbu() == null) {
             cbuForm.setCbu(loggedUser.getCbu());

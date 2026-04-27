@@ -12,7 +12,8 @@ public class User {
     private final String password;
     private final Long profilePictureId;
     private final String address;
-    private final LocalTime availabilityTime;
+    private final LocalTime availabilityFrom;
+    private final LocalTime availabilityTo;
     private final boolean verified;
     private final String verificationToken;
     private final LocalDateTime verificationTokenExpiration;
@@ -30,7 +31,8 @@ public class User {
         this.password = b.password;
         this.profilePictureId = b.profilePictureId;
         this.address = b.address;
-        this.availabilityTime = b.availabilityTime;
+        this.availabilityFrom = b.availabilityFrom;
+        this.availabilityTo = b.availabilityTo;
         this.verified = b.verified;
         this.verificationToken = b.verificationToken;
         this.verificationTokenExpiration = b.verificationTokenExpiration;
@@ -68,7 +70,8 @@ public class User {
     public String getPassword() { return password; }
     public Long getProfilePictureId() { return profilePictureId; }
     public String getAddress() { return address; }
-    public LocalTime getAvailabilityTime() { return availabilityTime; }
+    public LocalTime getAvailabilityFrom() { return availabilityFrom; }
+    public LocalTime getAvailabilityTo() { return availabilityTo; }
     public boolean isVerified() { return verified; }
     public String getVerificationToken() { return verificationToken; }
     public LocalDateTime getVerificationTokenExpiration() { return verificationTokenExpiration; }
@@ -98,7 +101,8 @@ public class User {
         private String password;
         private Long profilePictureId;
         private String address;
-        private LocalTime availabilityTime;
+        private LocalTime availabilityFrom;
+        private LocalTime availabilityTo;
         private boolean verified;
         private String verificationToken;
         private LocalDateTime verificationTokenExpiration;
@@ -115,7 +119,8 @@ public class User {
         public Builder password(final String v) { this.password = v; return this; }
         public Builder profilePictureId(final Long v) { this.profilePictureId = v; return this; }
         public Builder address(final String v) { this.address = v; return this; }
-        public Builder availabilityTime(final LocalTime v) { this.availabilityTime = v; return this; }
+        public Builder availabilityFrom(final LocalTime v) { this.availabilityFrom = v; return this; }
+        public Builder availabilityTo(final LocalTime v) { this.availabilityTo = v; return this; }
         public Builder verified(final boolean v) { this.verified = v; return this; }
         public Builder verificationToken(final String v) { this.verificationToken = v; return this; }
         public Builder verificationTokenExpiration(final LocalDateTime v) { this.verificationTokenExpiration = v; return this; }

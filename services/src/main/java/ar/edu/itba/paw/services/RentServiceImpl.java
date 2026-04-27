@@ -377,9 +377,13 @@ public class RentServiceImpl implements RentService{
             totalPrice  = null;
         }
 
-        final String providerAvailability = (provider != null && provider.getAvailabilityTime() != null)
-                ? provider.getAvailabilityTime().format(TIME_FMT)
-                : null;
+        final String providerAvailability;
+        if (provider != null && provider.getAvailabilityFrom() != null && provider.getAvailabilityTo() != null) {
+            providerAvailability = provider.getAvailabilityFrom().format(TIME_FMT)
+                    + " – " + provider.getAvailabilityTo().format(TIME_FMT);
+        } else {
+            providerAvailability = null;
+        }
 
         final String renterFullName = renter != null
                 ? trimToNull(safe(renter.getName()) + " " + safe(renter.getSurname()))

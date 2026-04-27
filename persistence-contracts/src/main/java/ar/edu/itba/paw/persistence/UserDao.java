@@ -30,7 +30,7 @@ public interface UserDao {
 
     void updateAddress(final Long userId, final String address);
 
-    void updateAvailability(final Long userId, final LocalTime availabilityTime);
+    void updateAvailability(final Long userId, final LocalTime availabilityFrom, final LocalTime availabilityTo);
 
     void updateProfilePicture(final Long userId, final Long profilePictureId);
 

@@ -117,8 +117,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User updateAvailability(final Long userId, final LocalTime availabilityTime) {
-        userDao.updateAvailability(userId, availabilityTime);
+    public User updateAvailability(final Long userId, final LocalTime availabilityFrom, final LocalTime availabilityTo) {
+        userDao.updateAvailability(userId, availabilityFrom, availabilityTo);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }

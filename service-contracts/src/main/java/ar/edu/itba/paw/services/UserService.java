@@ -25,7 +25,7 @@ public interface UserService {
 
     User updateAddress(final Long userId, final String address);
 
-    User updateAvailability(final Long userId, final LocalTime availabilityTime);
+    User updateAvailability(final Long userId, final LocalTime availabilityFrom, final LocalTime availabilityTo);
 
     Long updateProfilePicture(final Long userId, final byte[] imageBytes);
 

@@ -25,7 +25,7 @@ import ar.edu.itba.paw.models.User;
 public class UserJdbcDao implements UserDao {
 
     private static final String SELECT_USER_COLUMNS =
-            "SELECT id, name, surname, email, password, profile_picture_id, address, availability_time, " +
+            "SELECT id, name, surname, email, password, profile_picture_id, address, availability_from, availability_to, " +
             "verified, verification_token, verification_token_expiration, verification_token_issued_at, " +
             "reset_token, reset_token_expiration, preferred_language, cbu FROM users";
 
@@ -33,7 +33,8 @@ public class UserJdbcDao implements UserDao {
     private final SimpleJdbcInsert jdbcInsert;
 
     private static final RowMapper<User> USER_ROW_MAPPER = (ResultSet rs, int rowNum) -> {
-        final Time availability = rs.getTime("availability_time");
+        final Time availabilityFrom = rs.getTime("availability_from");
+        final Time availabilityTo = rs.getTime("availability_to");
         final Number picture = (Number) rs.getObject("profile_picture_id");
         final Timestamp verifyExp = rs.getTimestamp("verification_token_expiration");
         final Timestamp verifyIssuedAt = rs.getTimestamp("verification_token_issued_at");
@@ -46,7 +47,8 @@ public class UserJdbcDao implements UserDao {
                 .password(rs.getString("password"))
                 .profilePictureId(picture == null ? null : picture.longValue())
                 .address(rs.getString("address"))
-                .availabilityTime(availability == null ? null : availability.toLocalTime())
+                .availabilityFrom(availabilityFrom == null ? null : availabilityFrom.toLocalTime())
+                .availabilityTo(availabilityTo == null ? null : availabilityTo.toLocalTime())
                 .verified(rs.getBoolean("verified"))
                 .verificationToken(rs.getString("verification_token"))
                 .verificationTokenExpiration(verifyExp == null ? null : verifyExp.toLocalDateTime())
@@ -137,9 +139,10 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public void updateAvailability(final Long userId, final LocalTime availabilityTime) {
-        final Time value = availabilityTime == null ? null : Time.valueOf(availabilityTime);
-        jdbcTemplate.update("UPDATE users SET availability_time = ? WHERE id = ?", value, userId);
+    public void updateAvailability(final Long userId, final LocalTime availabilityFrom, final LocalTime availabilityTo) {
+        final Time fromValue = availabilityFrom == null ? null : Time.valueOf(availabilityFrom);
+        final Time toValue = availabilityTo == null ? null : Time.valueOf(availabilityTo);
+        jdbcTemplate.update("UPDATE users SET availability_from = ?, availability_to = ? WHERE id = ?", fromValue, toValue, userId);
     }
 
     @Override

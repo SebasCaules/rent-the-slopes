@@ -285,19 +285,22 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateAvailabilityWhenValidTimeThenReturnsUpdatedUser() {
+    public void testUpdateAvailabilityWhenValidRangeThenReturnsUpdatedUser() {
         // 1. Arrange
-        final LocalTime time = LocalTime.of(14, 30);
+        final LocalTime from = LocalTime.of(9, 0);
+        final LocalTime to = LocalTime.of(18, 30);
         final User updated = User.builder().id(9L).name("[NAME]").surname("[SURNAME]")
-                .email("[EMAIL]").password("[PASS]").availabilityTime(time).build();
+                .email("[EMAIL]").password("[PASS]")
+                .availabilityFrom(from).availabilityTo(to).build();
         Mockito.when(userDao.findById(9L)).thenReturn(Optional.of(updated));
 
         // 2. Exercise
-        final User result = userService.updateAvailability(9L, time);
+        final User result = userService.updateAvailability(9L, from, to);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(time, result.getAvailabilityTime());
+        Assertions.assertEquals(from, result.getAvailabilityFrom());
+        Assertions.assertEquals(to, result.getAvailabilityTo());
     }
 
     @Test

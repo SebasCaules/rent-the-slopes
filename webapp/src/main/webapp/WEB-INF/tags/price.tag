@@ -2,6 +2,7 @@
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="amount" required="true" type="java.lang.Object" %>
 <%@ attribute name="currencySymbol" required="false" type="java.lang.String" %>
@@ -10,7 +11,8 @@
 <%@ attribute name="title" required="false" type="java.lang.String" %>
 
 <c:set var="resolvedCurrencySymbol" value="${empty currencySymbol ? '$' : currencySymbol}" />
-<c:set var="resolvedPeriod" value="${empty period ? '/día' : period}" />
+<spring:message code="price.period.perDay" var="defaultPeriod" />
+<c:set var="resolvedPeriod" value="${empty period ? defaultPeriod : period}" />
 
 <c:set var="priceClass" value="price" />
 <c:if test="${not empty cssClass}">

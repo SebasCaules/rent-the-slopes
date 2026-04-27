@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface RentDao {
@@ -15,4 +16,7 @@ public interface RentDao {
     void updatePaymentImageId(final Long rentId, final Long imageId);
     public List<Rent> getRentsAsRenter(final Long renterId);
     public List<Rent> getRentsAsProvider(final Long providerId);
+
+    Map<RentStatus, Long> countByStatusForRenter(final Long renterId);
+    Map<RentStatus, Long> countByStatusForProvider(final Long providerId);
 }

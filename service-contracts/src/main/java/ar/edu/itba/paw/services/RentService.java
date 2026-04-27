@@ -1,12 +1,16 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.enums.RentStatus;
+import ar.edu.itba.paw.services.dashboard.DashboardFilter;
+import ar.edu.itba.paw.services.dashboard.DashboardGroup;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface RentService {
@@ -56,4 +60,10 @@ public interface RentService {
     // Avoids N+1 by batching the user lookup in a single query.
     List<RentData> getRentsAsRenterWithCounterparty(final Long renterId);
     List<RentData> getRentsAsProviderWithCounterparty(final Long providerId);
+
+    // Dashboard tabs
+    Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId);
+    Map<RentStatus, Long> getStatusCountsAsProvider(final Long providerId);
+    List<RentData> getRenterRents(final Long renterId, final DashboardGroup group, final DashboardFilter filter);
+    List<RentData> getProviderRents(final Long providerId, final DashboardGroup group, final DashboardFilter filter);
 }

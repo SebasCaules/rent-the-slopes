@@ -15,6 +15,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.util.Map;
 import java.util.Optional;
 
 @Rollback
@@ -192,4 +193,66 @@ public class RentJdbcDaoTest {
         // 3. Assert
         Assertions.assertFalse(result);
         }
+
+    @Test
+    public void testCountByStatusForRenterWhenMultipleStatuses() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "PENDING");
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "PENDING");
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "APPROVED");
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, userId, "PAYMENT_ACCEPTED");
+
+        // 2. Exercise
+        final Map<RentStatus, Long> counts = rentDao.countByStatusForRenter(userId);
+
+        // 3. Assert
+        Assertions.assertEquals(2L, counts.get(RentStatus.PENDING));
+        Assertions.assertEquals(1L, counts.get(RentStatus.APPROVED));
+        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_ACCEPTED));
+        Assertions.assertNull(counts.get(RentStatus.REJECTED));
+    }
+
+    @Test
+    public void testCountByStatusForProviderWhenNoRents() {
+        // 1. Arrange
+        final Long userId = insertUser();
+
+        // 2. Exercise
+        final Map<RentStatus, Long> counts = rentDao.countByStatusForProvider(userId);
+
+        // 3. Assert
+        Assertions.assertNotNull(counts);
+        Assertions.assertTrue(counts.isEmpty());
+    }
+
+    @Test
+    public void testCountByStatusForProviderJoinsByProductOwner() {
+        // 1. Arrange
+        final Long providerId = insertUser();
+        final Long productId = insertProduct(providerId);
+        final Long blockId = insertBlock(productId);
+        // Insert a different user to act as renter
+        jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
+                "[OTHER]", "[OTHER]", "[OTHER]@example.com", "[PASSWORD]");
+        final Long renterId = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE email = ?", Long.class, "[OTHER]@example.com");
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, renterId, "PAYMENT_PENDING");
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+                productId, blockId, renterId, "PAYMENT_ACCEPTANCE_EXPIRED");
+
+        // 2. Exercise
+        final Map<RentStatus, Long> counts = rentDao.countByStatusForProvider(providerId);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_PENDING));
+        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_ACCEPTANCE_EXPIRED));
+    }
 }

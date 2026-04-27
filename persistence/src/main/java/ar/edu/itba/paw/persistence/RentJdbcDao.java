@@ -121,6 +121,31 @@ public class RentJdbcDao implements RentDao {
         return queryRents(FIND_BY_PROVIDER_QUERY, providerId);
     }
 
+    @Override
+    public Map<RentStatus, Long> countByStatusForRenter(final Long renterId) {
+        return queryStatusCounts(
+                "SELECT status, COUNT(*) AS cnt FROM rents WHERE renter_id = ? GROUP BY status",
+                renterId);
+    }
+
+    @Override
+    public Map<RentStatus, Long> countByStatusForProvider(final Long providerId) {
+        return queryStatusCounts(
+                "SELECT r.status AS status, COUNT(*) AS cnt FROM rents r " +
+                "JOIN products p ON p.id = r.product_id " +
+                "WHERE p.provider_id = ? GROUP BY r.status",
+                providerId);
+    }
+
+    private Map<RentStatus, Long> queryStatusCounts(final String sql, final Object param) {
+        final Map<RentStatus, Long> counts = new HashMap<>();
+        jdbcTemplate.query(sql, rs -> {
+            final RentStatus status = RentStatus.valueOf(rs.getString("status"));
+            counts.put(status, rs.getLong("cnt"));
+        }, param);
+        return counts;
+    }
+
     private List<Rent> queryRents(final String sql, final Object param) {
         // First pass: collect raw data without building Publications (we need to batch-load prices first to avoid N+1).
         final Map<Long, List<Image>> imagesMap = new LinkedHashMap<>();

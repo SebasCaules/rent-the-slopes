@@ -12,6 +12,8 @@ import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.persistence.UserDao;
+import ar.edu.itba.paw.services.dashboard.DashboardFilter;
+import ar.edu.itba.paw.services.dashboard.DashboardGroup;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
@@ -242,6 +244,47 @@ public class RentServiceImpl implements RentService{
     public List<RentData> getRentsAsProviderWithCounterparty(final Long providerId) {
         // Counterparty for a provider is the renter of each rent.
         return hydrateRentData(rentDao.getRentsAsProvider(providerId), Rent::getRenterId);
+    }
+
+    // --- Dashboard tabs ---
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId) {
+        return rentDao.countByStatusForRenter(renterId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<RentStatus, Long> getStatusCountsAsProvider(final Long providerId) {
+        return rentDao.countByStatusForProvider(providerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentData> getRenterRents(final Long renterId, final DashboardGroup group, final DashboardFilter filter) {
+        return hydrateRentData(
+                filterByStatus(rentDao.getRentsAsRenter(renterId), effectiveStatuses(group, filter)),
+                rent -> rent.getProduct() != null ? rent.getProduct().getProviderId() : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentData> getProviderRents(final Long providerId, final DashboardGroup group, final DashboardFilter filter) {
+        return hydrateRentData(
+                filterByStatus(rentDao.getRentsAsProvider(providerId), effectiveStatuses(group, filter)),
+                Rent::getRenterId);
+    }
+
+    private static Set<RentStatus> effectiveStatuses(final DashboardGroup group, final DashboardFilter filter) {
+        if (filter != null && filter.getGroup() == group) return filter.getStatuses();
+        return group.getStatuses();
+    }
+
+    private static List<Rent> filterByStatus(final List<Rent> rents, final Set<RentStatus> statuses) {
+        return rents.stream()
+                .filter(r -> statuses.contains(r.getStatus()))
+                .collect(Collectors.toList());
     }
 
     /**

@@ -47,6 +47,10 @@ public interface RentService {
     Rent expirePayment(final Long rentId);
     Rent expireRent(final Long rentId);
 
+    /** Sends a 24-hour reminder email to renter and provider for every PAYMENT_ACCEPTED rent
+     *  whose block_from is tomorrow and that hasn't been reminded yet. Idempotent. */
+    void sendUpcomingRentReminders();
+
 
     List<Rent> getRentsAsProvider(final Long providerId);
     List<Rent> getRentsAsRenter(final Long renterId);

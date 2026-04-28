@@ -16,6 +16,7 @@
 <spring:message code="rentCard.reject"    var="rcReject"/>
 <spring:message code="rentCard.accept"    var="rcAccept"/>
 <spring:message code="rentCard.bookAgain" var="rcBookAgain"/>
+<spring:message code="rentCard.menuAria" var="rcMenuAria"/>
 <spring:message code="rentCard.cta.uploadPayment" var="rcCtaUpload"/>
 <spring:message code="rentCard.cta.reviewPayment" var="rcCtaReview"/>
 <spring:message code="rentCard.info.awaitingResponse" var="rcInfoLabel"/>
@@ -34,7 +35,12 @@
 
 <c:set var="rentImages" value="${rentData.productImages}" />
 <c:set var="hasMultiple" value="${not empty rentImages and fn:length(rentImages) gt 1}" />
+<c:set var="isFinal"     value="${rentData.rentStatus['final']}" />
 
+<%-- The host wraps the card AND the kebab as siblings.
+     The kebab lives OUTSIDE .product-card on purpose: the card has overflow:hidden +
+     hover transform, which would clip the dropdown if it were a descendant. --%>
+<div class="rent-card-host">
 <div class="product-card">
     <%-- Imagen del Producto --%>
     <a href="<c:url value='/rents/${rentData.rentId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
@@ -108,7 +114,6 @@
 
             <%-- Sección de Acciones — varía según rol y estado de la reserva --%>
             <c:set var="status"   value="${rentData.rentStatus.name()}" />
-            <c:set var="isFinal"  value="${rentData.rentStatus['final']}" />
             <c:url   var="rentUrl" value="/rents/${rentData.rentId}" />
 
             <div class="rent-card__action">
@@ -190,17 +195,57 @@
                         </div>
                     </c:when>
 
-                    <%-- Cualquier estado terminal: solo el renter ve "Reservar de nuevo" --%>
-                    <c:when test="${role == 'renter' and isFinal}">
-                        <a href="<c:url value='/products/${rentData.productId}'/>" style="text-decoration: none; display: block;">
-                            <paw:button text="${rcBookAgain}" cssClass="w-100"></paw:button>
-                        </a>
+                    <%-- Cualquier estado terminal: info chip con qué pasó (renter o provider) --%>
+                    <c:when test="${isFinal}">
+                        <c:set var="outcomeIcon">
+                            <c:choose>
+                                <c:when test="${rentData.rentStatus.completed}">bi-check2-circle</c:when>
+                                <c:when test="${rentData.rentStatus.expired}">bi-clock-history</c:when>
+                                <c:otherwise>bi-x-circle</c:otherwise>
+                            </c:choose>
+                        </c:set>
+                        <c:set var="outcomeVariant">
+                            <c:choose>
+                                <c:when test="${rentData.rentStatus.completed}">success</c:when>
+                                <c:when test="${rentData.rentStatus.expired}">muted</c:when>
+                                <c:otherwise>danger</c:otherwise>
+                            </c:choose>
+                        </c:set>
+                        <spring:message code="rentCard.outcome.${rentData.rentStatus.slug}.${role}" var="outcomeText"/>
+                        <div class="rent-card__info rent-card__info--${outcomeVariant}" role="status">
+                            <i class="bi ${outcomeIcon}" aria-hidden="true"></i>
+                            <span class="rent-card__info-text"><c:out value="${outcomeText}"/></span>
+                        </div>
                     </c:when>
                 </c:choose>
             </div>
         </div>
     </div>
 </div>
+<%-- /.product-card --%>
+
+    <%-- Kebab menu (sibling of .product-card; visible only on renter terminal) --%>
+    <c:if test="${role == 'renter' and isFinal}">
+        <div class="rent-card-host__kebab dropdown">
+            <button type="button"
+                    class="product-card__kebab-btn"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="${rcMenuAria}">
+                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end product-card__kebab-menu">
+                <li>
+                    <a class="dropdown-item" href="<c:url value='/products/${rentData.productId}'/>">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                        <c:out value="${rcBookAgain}"/>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </c:if>
+</div>
+<%-- /.rent-card-host --%>
 
 <script>
 (function () {

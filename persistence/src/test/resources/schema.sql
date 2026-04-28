@@ -67,5 +67,6 @@ CREATE TABLE IF NOT EXISTS rents (
     renter_id INTEGER NOT NULL,
     status VARCHAR(40) NOT NULL,
     payment_image_id INTEGER UNIQUE,
-    price_id INTEGER
+    price_id INTEGER,
+    reminder_sent BOOLEAN NOT NULL DEFAULT FALSE
 );

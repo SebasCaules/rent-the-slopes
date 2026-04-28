@@ -16,8 +16,11 @@ import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +42,8 @@ import java.util.stream.Collectors;
 @Service
 public class RentServiceImpl implements RentService{
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(RentServiceImpl.class);
+
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a");
 
@@ -47,18 +52,20 @@ public class RentServiceImpl implements RentService{
     private final PublicationDao publicationDao;
     private final UserDao userDao;
     private final ImageService imageService;
+    private final EmailService emailService;
 
     @Value("${app.base-url}")
     private String baseUrl;
 
     @Autowired
     public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao, final PublicationDao publicationDao,
-                           final UserDao userDao, final ImageService imageService) {
+                           final UserDao userDao, final ImageService imageService, final EmailService emailService) {
         this.rentDao = rentDao;
         this.blockDao = blockDao;
         this.publicationDao = publicationDao;
         this.userDao = userDao;
         this.imageService = imageService;
+        this.emailService = emailService;
     }
 
     @Override
@@ -214,6 +221,22 @@ public class RentServiceImpl implements RentService{
     // TODO: implement automatic expiration via @Scheduled (daily cron)
     //   expireOverduePayments(LocalDate.now().plusDays(2))  → APPROVED/PAYMENT_PENDING → PAYMENT_EXPIRED
     //   expireCompletedRents(LocalDate.now())               → PAYMENT_ACCEPTED → EXPIRED
+
+    @Override
+    @Scheduled(cron = "0 0 8 * * *")
+    public void sendUpcomingRentReminders() {
+        final LocalDate target = LocalDate.now().plusDays(1);
+        final List<Rent> rents = rentDao.findRentsByStatusAndBlockFrom(RentStatus.PAYMENT_ACCEPTED, target, false);
+        for (final Rent rent : rents) {
+            try {
+                final RentEmailPayload payload = buildEmailPayload(rent.getId());
+                emailService.sendRentReminder(payload);
+                rentDao.markReminderSent(rent.getId());
+            } catch (final RuntimeException e) {
+                LOGGER.warn("Failed to send 24h reminder for rent {}", rent.getId(), e);
+            }
+        }
+    }
 
 
 

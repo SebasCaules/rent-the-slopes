@@ -45,6 +45,7 @@ public class EmailServiceImpl implements EmailService {
     private final String paymentAcceptedTemplate;
     private final String rentCancelledTemplate;
     private final String paymentCancelledTemplate;
+    private final String rentReminderTemplate;
     private final String emailVerificationTemplate;
     private final String passwordResetTemplate;
 
@@ -67,6 +68,7 @@ public class EmailServiceImpl implements EmailService {
         this.paymentAcceptedTemplate   = loadTemplate("payment-accepted.html");
         this.rentCancelledTemplate     = loadTemplate("rent-cancelled.html");
         this.paymentCancelledTemplate  = loadTemplate("payment-cancelled.html");
+        this.rentReminderTemplate      = loadTemplate("rent-reminder.html");
         this.emailVerificationTemplate = loadTemplate("email-verification.html");
         this.passwordResetTemplate     = loadTemplate("password-reset.html");
     }
@@ -434,6 +436,71 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
         send(cleanProviderEmail, t("email.payment-cancelled.subject", locale, cleanProductTitle), body);
+    }
+
+    @Async
+    @Override
+    public void sendRentReminder(final RentEmailPayload payload) {
+        final User renter = payload.getRenter();
+        final User provider = payload.getProvider();
+
+        final Locale renterLocale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
+        final Locale providerLocale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+
+        final String cleanRenterEmail   = requireText(renter.getEmail(),   "renterEmail");
+        final String cleanRenterName    = requireText(renter.getName(),    "renterName");
+        final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
+        final String cleanProviderName  = requireText(provider.getName(),  "providerName");
+        final String cleanProductTitle  = requireText(payload.getProductTitle(), "productTitle");
+        final String cleanDateFrom      = requireText(payload.getDateFrom(),     "dateFrom");
+        final String cleanDateTo        = requireText(payload.getDateTo(),       "dateTo");
+        final long   totalDays          = payload.getTotalDays();
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo,   "dateTo");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
+
+        sendReminderTo(cleanRenterEmail,   cleanRenterName,   "renter",   renterLocale,
+                cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
+                cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
+        sendReminderTo(cleanProviderEmail, cleanProviderName, "provider", providerLocale,
+                cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
+                cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
+    }
+
+    private void sendReminderTo(final String toEmail, final String recipientName, final String role,
+                                final Locale locale, final String productTitle,
+                                final String dateFrom, final String dateTo, final long totalDays,
+                                final String pricePerDay, final String totalPrice, final String manageUrl) {
+        final String introKey = "renter".equals(role)
+                ? "email.rent-reminder.intro.renter"
+                : "email.rent-reminder.intro.provider";
+
+        final String introRaw = tStatic(introKey, locale)
+                .replace("{NOMBRE}", escapeHtml(recipientName));
+
+        final String body = rentReminderTemplate
+                .replace("{T_PREHEADER}",    tStatic("email.rent-reminder.preheader", locale))
+                .replace("{T_TITLE}",        tStatic("email.rent-reminder.title", locale))
+                .replace("{T_INTRO}",        introRaw)
+                .replace("{T_LABEL_PRODUCT}", tStatic("email.label.product", locale))
+                .replace("{T_LABEL_PERIOD}", tStatic("email.label.period", locale))
+                .replace("{T_LABEL_TOTAL}",  tStatic("email.label.total", locale))
+                .replace("{T_DAYS}",         tStatic("email.label.days", locale))
+                .replace("{T_PER_DAY}",      tStatic("email.label.per-day", locale))
+                .replace("{T_CTA}",          tStatic("email.rent-reminder.cta", locale))
+                .replace("{T_FOOTER}",       tStatic("email.rent-reminder.footer", locale))
+                .replace("{NOMBRE}",        escapeHtml(recipientName))
+                .replace("{PRODUCT_TITLE}", escapeHtml(productTitle))
+                .replace("{DATE_FROM}",     escapeHtml(dateFrom))
+                .replace("{DATE_TO}",       escapeHtml(dateTo))
+                .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
+                .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
+                .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
+
+        send(toEmail, t("email.rent-reminder.subject", locale, productTitle), body);
     }
 
     @Async

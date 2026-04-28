@@ -20,6 +20,8 @@ public interface EmailService {
 
     void sendRentReminder(RentEmailPayload payload);
 
+    void sendRentExpired(RentEmailPayload payload);
+
     void sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);
 
     void sendPasswordResetLink(String toEmail, String name, String resetUrl, Locale locale);

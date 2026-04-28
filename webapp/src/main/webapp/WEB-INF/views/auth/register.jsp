@@ -64,11 +64,11 @@
                     </div>
 
                     <div class="mb-1">
-                        <paw:text-input path="password" id="reg-password" label="${passwordLabel}" type="password" />
+                        <paw:text-input path="password" id="reg-password" label="${passwordLabel}" type="password" passwordRules="${true}" />
                     </div>
 
                     <div class="mb-3">
-                        <paw:text-input path="confirmPassword" id="reg-confirm-password" label="${confirmPasswordLabel}" type="password" />
+                        <paw:text-input path="confirmPassword" id="reg-confirm-password" label="${confirmPasswordLabel}" type="password" matchInput="reg-password" />
                     </div>
 
                     <button type="submit"

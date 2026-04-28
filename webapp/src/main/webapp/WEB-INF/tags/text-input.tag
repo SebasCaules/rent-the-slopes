@@ -19,6 +19,8 @@
 <%@ attribute name="step" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="min" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="autocomplete" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="passwordRules" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="matchInput" required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <c:set var="fieldType" value="${not empty type ? type : 'text'}" />
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
@@ -74,6 +76,26 @@
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                             </button>
                         </div>
+                        <c:if test="${passwordRules eq true or not empty matchInput}">
+                            <spring:message code="form.password.rules.min" var="ruleMinLabel" />
+                            <spring:message code="form.password.rules.max" var="ruleMaxLabel" />
+                            <spring:message code="form.password.rules.match" var="ruleMatchLabel" />
+                            <ul class="publish-field__password-rules" data-password-rules
+                                <c:if test="${not empty matchInput}">data-rules-match-input="${fn:escapeXml(matchInput)}"</c:if>>
+                                <c:if test="${passwordRules eq true}">
+                                    <li class="publish-field__password-rule" data-rule="min" data-rule-min="8">
+                                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                        <span><c:out value="${ruleMinLabel}" /></span>
+                                    </li>
+                                </c:if>
+                                <c:if test="${not empty matchInput}">
+                                    <li class="publish-field__password-rule" data-rule="match">
+                                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                        <span><c:out value="${ruleMatchLabel}" /></span>
+                                    </li>
+                                </c:if>
+                            </ul>
+                        </c:if>
                     </c:when>
                     <c:otherwise>
                         <form:input
@@ -112,6 +134,7 @@
                 </c:when>
                 <c:when test="${fieldType eq 'password'}">
                     <spring:message code="form.password.show" var="pwShowLabel" />
+                    <spring:message code="form.password.hide" var="pwHideLabel" />
                     <div class="publish-field__password" data-password-toggle>
                         <form:password
                             path="${path}"
@@ -124,10 +147,32 @@
                                 class="publish-field__password-toggle"
                                 aria-label="${pwShowLabel}"
                                 aria-pressed="false"
-                                tabindex="-1">
+                                tabindex="-1"
+                                data-label-show="${pwShowLabel}"
+                                data-label-hide="${pwHideLabel}">
                             <i class="bi bi-eye" aria-hidden="true"></i>
                         </button>
                     </div>
+                    <c:if test="${passwordRules eq true or not empty matchInput}">
+                        <spring:message code="form.password.rules.min" var="ruleMinLabel" />
+                        <spring:message code="form.password.rules.max" var="ruleMaxLabel" />
+                        <spring:message code="form.password.rules.match" var="ruleMatchLabel" />
+                        <ul class="publish-field__password-rules" data-password-rules
+                            <c:if test="${not empty matchInput}">data-rules-match-input="${fn:escapeXml(matchInput)}"</c:if>>
+                            <c:if test="${passwordRules eq true}">
+                                <li class="publish-field__password-rule" data-rule="min" data-rule-min="8">
+                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                    <span><c:out value="${ruleMinLabel}" /></span>
+                                </li>
+                            </c:if>
+                            <c:if test="${not empty matchInput}">
+                                <li class="publish-field__password-rule" data-rule="match">
+                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                    <span><c:out value="${ruleMatchLabel}" /></span>
+                                </li>
+                            </c:if>
+                        </ul>
+                    </c:if>
                 </c:when>
                 <c:otherwise>
                     <form:input

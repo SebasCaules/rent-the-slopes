@@ -454,8 +454,8 @@
                 </div>
                 <div class="modal-body">
                     <paw:text-input id="cpw-current" path="currentPassword" label="${cpwCurrentLabel}" type="password" />
-                    <paw:text-input id="cpw-new" path="newPassword" label="${cpwNewLabel}" type="password" />
-                    <paw:text-input id="cpw-confirm" path="confirmPassword" label="${cpwConfirmLabel}" type="password" />
+                    <paw:text-input id="cpw-new" path="newPassword" label="${cpwNewLabel}" type="password" passwordRules="${true}" />
+                    <paw:text-input id="cpw-confirm" path="confirmPassword" label="${cpwConfirmLabel}" type="password" matchInput="cpw-new" />
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom" data-bs-dismiss="modal">

@@ -173,3 +173,67 @@
         });
     }());
 </script>
+<script defer>
+    /* ---- LIVE PASSWORD RULES CHECKLIST ---- */
+    (function () {
+        function setMet(item, met) {
+            item.classList.toggle('publish-field__password-rule--met', met);
+            var icon = item.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('bi-x-circle-fill', !met);
+                icon.classList.toggle('bi-check-circle-fill', met);
+            }
+        }
+
+        function evaluate(input, list) {
+            var value = input.value || '';
+            var rules = list.querySelectorAll('[data-rule]');
+            rules.forEach(function (item) {
+                var type = item.getAttribute('data-rule');
+                var met = false;
+                if (type === 'min') {
+                    var min = parseInt(item.getAttribute('data-rule-min'), 10) || 0;
+                    met = value.length >= min;
+                } else if (type === 'max') {
+                    var max = parseInt(item.getAttribute('data-rule-max'), 10) || Infinity;
+                    met = value.length > 0 && value.length <= max;
+                } else if (type === 'match') {
+                    var matchId = list.getAttribute('data-rules-match-input');
+                    var other = matchId ? document.getElementById(matchId) : null;
+                    met = !!(other && value.length > 0 && value === other.value);
+                }
+                setMet(item, met);
+            });
+        }
+
+        function init() {
+            document.querySelectorAll('[data-password-rules]').forEach(function (list) {
+                var wrapper = list.closest('.publish-field');
+                if (!wrapper) return;
+                var input = wrapper.querySelector('.publish-field__control--password');
+                if (!input) return;
+                var reveal = function () {
+                    list.classList.add('publish-field__password-rules--visible');
+                };
+                var update = function () {
+                    reveal();
+                    evaluate(input, list);
+                };
+                input.addEventListener('focus', reveal);
+                input.addEventListener('input', update);
+                var matchId = list.getAttribute('data-rules-match-input');
+                if (matchId) {
+                    var other = document.getElementById(matchId);
+                    if (other) other.addEventListener('input', update);
+                }
+                if (input.value) update();
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    }());
+</script>

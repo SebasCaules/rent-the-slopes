@@ -40,11 +40,11 @@
                     <form:hidden path="token" />
 
                     <div class="mb-3">
-                        <paw:text-input path="password" id="reset-password" label="${passwordLabel}" type="password" />
+                        <paw:text-input path="password" id="reset-password" label="${passwordLabel}" type="password" passwordRules="${true}" />
                     </div>
 
                     <div class="mb-3">
-                        <paw:text-input path="confirmPassword" id="reset-confirm-password" label="${confirmPasswordLabel}" type="password" />
+                        <paw:text-input path="confirmPassword" id="reset-confirm-password" label="${confirmPasswordLabel}" type="password" matchInput="reset-password" />
                     </div>
 
                     <paw:button text="${submitLabel}" type="submit" cssClass="w-100" />

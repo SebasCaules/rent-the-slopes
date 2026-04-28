@@ -13,6 +13,7 @@
 <%@ attribute name="hintText" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="accept" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="multiple" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="ctaNewLine" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <c:set var="inputId" value="${not empty id ? id : 'publish-images'}" />
 <c:set var="safeInputId" value="${fn:escapeXml(inputId)}" />
@@ -44,7 +45,7 @@
                         </span>
 
                         <span class="text text-h4 publish-upload__title">
-                            <c:out value="${title}" /><c:if test="${not empty ctaText}"> <span class="publish-upload__link"><c:out value="${ctaText}" /></span></c:if>
+                            <c:out value="${title}" /><c:if test="${not empty ctaText}"><c:choose><c:when test="${ctaNewLine}"><br/></c:when><c:otherwise> </c:otherwise></c:choose><span class="publish-upload__link"><c:out value="${ctaText}" /></span></c:if>
                         </span>
 
                         <c:if test="${not empty description}">
@@ -91,7 +92,7 @@
                     </span>
 
                     <span class="text text-h4 publish-upload__title">
-                        <c:out value="${title}" /><c:if test="${not empty ctaText}"> <span class="publish-upload__link"><c:out value="${ctaText}" /></span></c:if>
+                        <c:out value="${title}" /><c:if test="${not empty ctaText}"><c:choose><c:when test="${ctaNewLine}"><br/></c:when><c:otherwise> </c:otherwise></c:choose><span class="publish-upload__link"><c:out value="${ctaText}" /></span></c:if>
                     </span>
 
                     <c:if test="${not empty description}">

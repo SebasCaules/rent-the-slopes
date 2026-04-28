@@ -260,7 +260,21 @@
                         title="${proofLabel}"
                         ctaText="${proofCta}"
                         hintText="${proofHint}"
+                        ctaNewLine="true"
                         multiple="false"/>
+                    <spring:message code="manage.payment.proof.preview.alt" var="previewAlt"/>
+                    <div id="payment-proof-preview-wrap" class="payment-proof-preview-wrap" style="display:none">
+                        <img id="payment-proof-preview-img"
+                             class="payment-proof-preview-img"
+                             src=""
+                             alt="${fn:escapeXml(previewAlt)}"/>
+                        <button type="button"
+                                id="payment-proof-preview-del"
+                                class="payment-proof-preview-del"
+                                aria-label="Eliminar imagen">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
                     <spring:message code="manage.action.initiatePayment" var="initiatePaymentText"/>
                     <spring:message code="manage.action.cancel"          var="cancelText"/>
                     <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
@@ -612,19 +626,44 @@
             "bi bi-x-circle-fill", "danger");
     }());
 
-    // --- Payment proof upload feedback (Bug 2 fix) ---
+    // --- Payment proof upload: file name + image preview ---
     (function () {
-        var proofInput = document.getElementById("payment-proof-upload");
+        var proofInput  = document.getElementById("payment-proof-upload");
         if (!proofInput) return;
+        var previewWrap = document.getElementById("payment-proof-preview-wrap");
+        var previewImg  = document.getElementById("payment-proof-preview-img");
+        var delBtn      = document.getElementById("payment-proof-preview-del");
+        var currentUrl  = null;
+
+        function clearPreview() {
+            if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
+            proofInput.value = "";
+            if (previewImg)  { previewImg.src = ""; }
+            if (previewWrap) { previewWrap.style.display = "none"; }
+            var root    = proofInput.closest("[data-upload-root=\"true\"]");
+            var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
+            if (summary) { summary.textContent = "No seleccionaste imágenes todavía."; }
+        }
+
         proofInput.addEventListener("change", function () {
             var root    = proofInput.closest("[data-upload-root=\"true\"]");
             var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
-            if (summary) {
-                summary.textContent = (proofInput.files && proofInput.files.length > 0)
-                    ? proofInput.files[0].name
-                    : "No seleccionaste imágenes todavía.";
+
+            if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
+
+            if (proofInput.files && proofInput.files.length > 0) {
+                if (summary)     { summary.textContent = proofInput.files[0].name; }
+                currentUrl = URL.createObjectURL(proofInput.files[0]);
+                if (previewImg)  { previewImg.src = currentUrl; }
+                if (previewWrap) { previewWrap.style.display = ""; }
+            } else {
+                if (summary)     { summary.textContent = "No seleccionaste imágenes todavía."; }
+                if (previewImg)  { previewImg.src = ""; }
+                if (previewWrap) { previewWrap.style.display = "none"; }
             }
         });
+
+        if (delBtn) { delBtn.addEventListener("click", clearPreview); }
     }());
 
     // --- Copy-to-clipboard ---

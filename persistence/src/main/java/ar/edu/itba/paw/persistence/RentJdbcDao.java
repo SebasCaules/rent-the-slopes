@@ -124,6 +124,24 @@ public class RentJdbcDao implements RentDao {
     }
 
     @Override
+    public List<Rent> findRentsByStatusesAndBlockFrom(final List<RentStatus> statuses, final LocalDate blockFrom) {
+        if (statuses == null || statuses.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final StringBuilder placeholders = new StringBuilder();
+        final Object[] args = new Object[statuses.size() + 1];
+        for (int i = 0; i < statuses.size(); i++) {
+            if (i > 0) placeholders.append(',');
+            placeholders.append('?');
+            args[i] = statuses.get(i).name();
+        }
+        args[statuses.size()] = java.sql.Date.valueOf(blockFrom);
+        final String sql = BASE_SELECT
+                + " WHERE r.status IN (" + placeholders + ") AND b.block_from = ? ORDER BY r.id, pi.position";
+        return queryRents(sql, args);
+    }
+
+    @Override
     public void markReminderSent(final Long rentId) {
         jdbcTemplate.update("UPDATE rents SET reminder_sent = TRUE WHERE id = ?", rentId);
     }

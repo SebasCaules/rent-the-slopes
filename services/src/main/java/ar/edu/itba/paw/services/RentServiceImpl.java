@@ -226,15 +226,36 @@ public class RentServiceImpl implements RentService{
     @Scheduled(cron = "0 0 8 * * *")
     public void sendUpcomingRentReminders() {
         final LocalDate target = LocalDate.now().plusDays(1);
-        final List<Rent> rents = rentDao.findRentsByStatusAndBlockFrom(RentStatus.PAYMENT_ACCEPTED, target, false);
-        for (final Rent rent : rents) {
+
+        // Paso 1 — auto-expirar reservas no firmes (no llegaron a PAYMENT_ACCEPTED).
+        final List<RentStatus> nonFinal = java.util.Arrays.asList(
+                RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
+        for (final Rent rent : rentDao.findRentsByStatusesAndBlockFrom(nonFinal, target)) {
             try {
-                final RentEmailPayload payload = buildEmailPayload(rent.getId());
-                emailService.sendRentReminder(payload);
+                rentDao.updateStatus(rent.getId(), expiredStateFor(rent.getStatus()));
+                emailService.sendRentExpired(buildEmailPayload(rent.getId()));
+            } catch (final RuntimeException e) {
+                LOGGER.warn("Failed to auto-expire rent {}", rent.getId(), e);
+            }
+        }
+
+        // Paso 2 — recordatorio a las reservas firmes.
+        for (final Rent rent : rentDao.findRentsByStatusAndBlockFrom(RentStatus.PAYMENT_ACCEPTED, target, false)) {
+            try {
+                emailService.sendRentReminder(buildEmailPayload(rent.getId()));
                 rentDao.markReminderSent(rent.getId());
             } catch (final RuntimeException e) {
                 LOGGER.warn("Failed to send 24h reminder for rent {}", rent.getId(), e);
             }
+        }
+    }
+
+    private static RentStatus expiredStateFor(final RentStatus current) {
+        switch (current) {
+            case PENDING:
+            case APPROVED:        return RentStatus.EXPIRED;
+            case PAYMENT_PENDING: return RentStatus.PAYMENT_ACCEPTANCE_EXPIRED;
+            default: throw new IllegalStateException("Unexpected non-final status: " + current);
         }
     }
 

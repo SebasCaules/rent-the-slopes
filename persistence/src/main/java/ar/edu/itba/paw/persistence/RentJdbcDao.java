@@ -35,7 +35,7 @@ public class RentJdbcDao implements RentDao {
 
     private static final String BASE_SELECT =
         "SELECT r.id AS rent_id, r.product_id AS rent_product_id, r.block_id, " +
-        "r.renter_id, r.status AS rent_status, r.payment_image_id, r.price_id, " +
+        "r.renter_id, r.status AS rent_status, r.payment_image_id, r.price_id, r.reminder_sent, " +
         "p.id AS product_id, p.provider_id, p.title, p.description, p.location, p.condition, p.size, " +
         "p.brand, p.gender, p.category, p.status AS product_status, " +
         "b.id AS b_id, b.block_from, b.block_to, b.product_id AS b_product_id, " +
@@ -49,6 +49,8 @@ public class RentJdbcDao implements RentDao {
     private static final String FIND_BY_ID_QUERY      = BASE_SELECT + " WHERE r.id = ? ORDER BY r.id, pi.position";
     private static final String FIND_BY_RENTER_QUERY   = BASE_SELECT + " WHERE r.renter_id = ? ORDER BY r.id, pi.position";
     private static final String FIND_BY_PROVIDER_QUERY = BASE_SELECT + " WHERE p.provider_id = ? ORDER BY r.id, pi.position";
+    private static final String FIND_BY_STATUS_AND_BLOCK_FROM_QUERY =
+        BASE_SELECT + " WHERE r.status = ? AND b.block_from = ? AND r.reminder_sent = ? ORDER BY r.id, pi.position";
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -70,6 +72,7 @@ public class RentJdbcDao implements RentDao {
         values.put("renter_id", renterId);
         values.put("status", RentStatus.PENDING.name());
         values.put("price_id", priceId);
+        values.put("reminder_sent", false);
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
@@ -112,6 +115,20 @@ public class RentJdbcDao implements RentDao {
     }
 
     @Override
+    public List<Rent> findRentsByStatusAndBlockFrom(final RentStatus status, final LocalDate blockFrom, final boolean reminderSent) {
+        return queryRents(
+                FIND_BY_STATUS_AND_BLOCK_FROM_QUERY,
+                status.name(),
+                java.sql.Date.valueOf(blockFrom),
+                reminderSent);
+    }
+
+    @Override
+    public void markReminderSent(final Long rentId) {
+        jdbcTemplate.update("UPDATE rents SET reminder_sent = TRUE WHERE id = ?", rentId);
+    }
+
+    @Override
     public List<Rent> getRentsAsRenter(final Long renterId) {
         return queryRents(FIND_BY_RENTER_QUERY, renterId);
     }
@@ -146,7 +163,7 @@ public class RentJdbcDao implements RentDao {
         return counts;
     }
 
-    private List<Rent> queryRents(final String sql, final Object param) {
+    private List<Rent> queryRents(final String sql, final Object... params) {
         // First pass: collect raw data without building Publications (we need to batch-load prices first to avoid N+1).
         final Map<Long, List<Image>> imagesMap = new LinkedHashMap<>();
         final Map<Long, RentRow> rowMap = new LinkedHashMap<>();
@@ -195,6 +212,7 @@ public class RentJdbcDao implements RentDao {
                 row.rentStatus = RentStatus.valueOf(rs.getString("rent_status"));
                 row.paymentImageId = paymentImageId;
                 row.priceId = priceId;
+                row.reminderSent = rs.getBoolean("reminder_sent");
 
                 rowMap.put(rentId, row);
             }
@@ -207,7 +225,7 @@ public class RentJdbcDao implements RentDao {
                     rs.getInt("image_position")
                 ));
             }
-        }, param);
+        }, params);
 
         // Batch-load prices for all distinct product_ids in one query.
         final Map<Long, List<Price>> pricesByProductId = queryPricesBatch(productIds);
@@ -240,7 +258,8 @@ public class RentJdbcDao implements RentDao {
                 row.renterId,
                 row.rentStatus,
                 row.paymentImageId,
-                row.priceId
+                row.priceId,
+                row.reminderSent
             ));
         }
         return rents;
@@ -297,6 +316,7 @@ public class RentJdbcDao implements RentDao {
         RentStatus rentStatus;
         Long paymentImageId;
         Long priceId;
+        boolean reminderSent;
     }
 
     private static Size mapSize(final String name) {

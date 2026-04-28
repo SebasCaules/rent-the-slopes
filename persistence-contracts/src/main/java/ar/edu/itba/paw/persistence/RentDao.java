@@ -19,4 +19,7 @@ public interface RentDao {
 
     Map<RentStatus, Long> countByStatusForRenter(final Long renterId);
     Map<RentStatus, Long> countByStatusForProvider(final Long providerId);
+
+    List<Rent> findRentsByStatusAndBlockFrom(final RentStatus status, final LocalDate blockFrom, final boolean reminderSent);
+    void markReminderSent(final Long rentId);
 }

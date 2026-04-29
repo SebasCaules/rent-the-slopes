@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.EmailService;
+import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
@@ -38,6 +39,7 @@ public class ProductController {
     private final BlockService blockService;
     private final RentService rentService;
     private final EmailService emailService;
+    private final FavoriteService favoriteService;
     private final ObjectMapper objectMapper;
 
     @Autowired
@@ -45,17 +47,20 @@ public class ProductController {
                              final BlockService blockService,
                              final RentService rentService,
                              final EmailService emailService,
+                             final FavoriteService favoriteService,
                              final ObjectMapper objectMapper) {
         this.publicationService = publicationService;
         this.blockService = blockService;
         this.rentService = rentService;
         this.emailService = emailService;
+        this.favoriteService = favoriteService;
         this.objectMapper = objectMapper;
     }
 
     @RequestMapping(value = "/products/{id}", method = RequestMethod.GET)
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
+                                      @ModelAttribute("loggedUser") final User loggedUser,
                                       @RequestParam(required = false) final String rentSent) {
         final Publication publication = publicationService.getPublicationByProductId(id);
         rentForm.setProductId(id);
@@ -64,6 +69,9 @@ public class ProductController {
         mav.addObject("publication", publication);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
         mav.addObject("rentSent", rentSent);
+        if (loggedUser != null && !publication.getProviderId().equals(loggedUser.getId())) {
+            mav.addObject("isFavorite", favoriteService.isFavorite(loggedUser.getId(), id));
+        }
         return mav;
     }
 

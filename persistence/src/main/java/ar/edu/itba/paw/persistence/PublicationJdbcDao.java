@@ -24,6 +24,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -212,6 +213,42 @@ public class PublicationJdbcDao implements PublicationDao {
                 "SELECT i.id, i.bytes, pi.position FROM product_images pi JOIN images i ON i.id = pi.image_id WHERE pi.product_id = ? ORDER BY pi.position",
                 (rs, rowNum) -> new Image(rs.getLong("id"), rs.getBytes("bytes"), rs.getInt("position")),
                 productId);
+    }
+
+    @Override
+    public List<Publication> findByIds(final Collection<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final List<Long> ids = new ArrayList<>(productIds);
+        final String sql =
+                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+                + " FROM products p"
+                + " INNER JOIN prices pr ON pr.product_id = p.id"
+                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + " WHERE p.id IN (" + placeholders(ids.size()) + ")"
+                + " AND p.status != ?";
+        final List<Object> params = new ArrayList<>(ids);
+        params.add(ProductStatus.DELETED.name());
+
+        final List<Publication> partial =
+                jdbcTemplate.query(sql, this::mapPublicationForCatalog, params.toArray());
+
+        if (partial.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        final List<Long> foundIds = partial.stream().map(Publication::getId).collect(Collectors.toList());
+        final Map<Long, List<Image>> imagesMap = queryImageRefsBatch(foundIds);
+
+        return partial.stream()
+                .map(p -> new Publication(
+                        p.getId(), p.getProviderId(), p.getTitle(), p.getDescription(),
+                        p.getLocation(), p.getCondition(), p.getSize(), p.getBrand(),
+                        p.getGender(), p.getCategory(), p.getStatus(),
+                        imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                        p.getPrices()))
+                .collect(Collectors.toList());
     }
 
     @Override

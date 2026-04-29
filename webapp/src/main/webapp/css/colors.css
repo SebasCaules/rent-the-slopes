@@ -77,6 +77,14 @@
   --success-soft-text-dark:   #064e3b;
   --success-soft-border-dark: #6ee7b7;
 
+  /* Soft button tokens — cyan */
+  --cyan-soft-bg:             #ecfeff;
+  --cyan-soft-text:           #0e7490;
+  --cyan-soft-border:         #a5f3fc;
+  --cyan-soft-bg-dark:        #cffafe;
+  --cyan-soft-text-dark:      #164e63;
+  --cyan-soft-border-dark:    #67e8f9;
+
   /* Overlays & glass */
   --color-overlay:        rgba(0, 0, 0, 0.4);
   --color-overlay-strong: rgba(0, 0, 0, 0.85);

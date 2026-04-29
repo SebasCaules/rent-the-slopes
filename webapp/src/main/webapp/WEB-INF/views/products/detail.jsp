@@ -40,6 +40,14 @@
     <c:if test="${publishSuccess}">
         <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
     </c:if>
+    <c:if test="${favoriteAdded}">
+        <span class="d-none rts-flash" data-type="success"><spring:message code="favorite.flash.added"/></span>
+    </c:if>
+    <c:if test="${favoriteRemoved}">
+        <span class="d-none rts-flash" data-type="info"><spring:message code="favorite.flash.removed"/></span>
+    </c:if>
+
+    <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
 
     <div class="row g-4">
 
@@ -54,7 +62,22 @@
             <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
-                <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug}" />
+                <div class="d-flex align-items-center gap-2">
+                    <c:if test="${not empty loggedUser and not isOwner}">
+                        <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
+                        <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
+                        <form method="post" action="${favActionUrl}" style="margin:0;">
+                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                            <button type="submit"
+                                    class="btn-fav-custom ${isFavorite ? 'btn-fav-active' : ''}"
+                                    title="${favBtnLabel}"
+                                    aria-label="${favBtnLabel}">
+                                <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </c:if>
+                    <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug}" />
+                </div>
             </div>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
@@ -66,8 +89,6 @@
                     currencySymbol="${publication.currentPrice.currency.symbol}"
                     cssClass="price--detail" />
             </div>
-
-            <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
 
             <%--
                 Call to action: calendario, total estimado y botón de reserva.

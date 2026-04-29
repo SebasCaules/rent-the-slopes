@@ -1,0 +1,75 @@
+package ar.edu.itba.paw.webapp.controller;
+
+import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.FavoriteService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.util.List;
+
+@Controller
+public class FavoritesController {
+
+    private final FavoriteService favoriteService;
+
+    @Autowired
+    public FavoritesController(final FavoriteService favoriteService) {
+        this.favoriteService = favoriteService;
+    }
+
+    @RequestMapping(value = "/favorites", method = RequestMethod.GET)
+    public ModelAndView favorites(@ModelAttribute("loggedUser") final User loggedUser) {
+        final List<Publication> favorites = favoriteService.getFavorites(loggedUser.getId());
+        final ModelAndView mav = new ModelAndView("favorites/favorites");
+        mav.addObject("favorites", favorites);
+        return mav;
+    }
+
+    @RequestMapping(value = "/favorites/{productId}/add", method = RequestMethod.POST)
+    public String addFavorite(@PathVariable final Long productId,
+                              @ModelAttribute("loggedUser") final User loggedUser,
+                              @RequestHeader(value = "Referer", required = false) final String referer,
+                              final HttpServletRequest request,
+                              final RedirectAttributes ra) {
+        favoriteService.addFavorite(loggedUser.getId(), productId);
+        ra.addFlashAttribute("favoriteAdded", true);
+        return "redirect:" + safeRedirect(referer, request, "/products/" + productId);
+    }
+
+    @RequestMapping(value = "/favorites/{productId}/remove", method = RequestMethod.POST)
+    public String removeFavorite(@PathVariable final Long productId,
+                                 @ModelAttribute("loggedUser") final User loggedUser,
+                                 @RequestHeader(value = "Referer", required = false) final String referer,
+                                 final HttpServletRequest request,
+                                 final RedirectAttributes ra) {
+        favoriteService.removeFavorite(loggedUser.getId(), productId);
+        ra.addFlashAttribute("favoriteRemoved", true);
+        return "redirect:" + safeRedirect(referer, request, "/favorites");
+    }
+
+    private String safeRedirect(final String referer, final HttpServletRequest request, final String fallback) {
+        if (referer == null) {
+            return fallback;
+        }
+        try {
+            final URI uri = URI.create(referer);
+            if (uri.getHost() != null && !uri.getHost().equalsIgnoreCase(request.getServerName())) {
+                return fallback;
+            }
+            final String path = uri.getPath();
+            return path != null && path.startsWith("/") ? path + (uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "") : fallback;
+        } catch (final IllegalArgumentException e) {
+            return fallback;
+        }
+    }
+}

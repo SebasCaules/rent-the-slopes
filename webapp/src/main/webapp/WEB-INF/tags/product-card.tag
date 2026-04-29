@@ -18,6 +18,7 @@
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Publication" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
+<%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>
 
 <c:set var="resolvedId" value="${publication.id}" />
 <c:set var="resolvedTitle" value="${publication.title}" />
@@ -82,6 +83,13 @@
         <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(fn:toLowerCase(resolvedConditionCode), '_', '-'), ' ', '-')}">
             <c:out value="${resolvedCondition}" />
         </span>
+
+        <c:if test="${isFavorite}">
+            <spring:message code="favorite.indicator" var="pcFavIndicator"/>
+            <span class="product-card__favorite-badge" title="${pcFavIndicator}" aria-label="${pcFavIndicator}">
+                <i class="bi bi-heart-fill" aria-hidden="true"></i>
+            </span>
+        </c:if>
     </div>
 
     <div class="product-card__body">

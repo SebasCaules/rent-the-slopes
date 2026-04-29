@@ -69,3 +69,9 @@ CREATE TABLE IF NOT EXISTS rents (
     payment_image_id INTEGER UNIQUE,
     price_id INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS user_favorites (
+    user_id    INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    PRIMARY KEY (user_id, product_id)
+);

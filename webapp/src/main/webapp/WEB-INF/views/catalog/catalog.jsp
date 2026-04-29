@@ -175,7 +175,7 @@
                         <paw:product-card
                                 publication="${publication}"
                                 price="${publication.currentPrice}"
-                                />
+                                isFavorite="${not empty favoriteProductIds and favoriteProductIds.contains(publication.id)}" />
                     </div>
                 </c:forEach>
             </div>

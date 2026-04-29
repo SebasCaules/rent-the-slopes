@@ -13,6 +13,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,6 +42,8 @@ public interface PublicationDao {
     void updateStatus(Long productId, ProductStatus status);
 
     boolean existsById(Long productId);
+
+    List<Publication> findByIds(Collection<Long> productIds);
 
     Page<Publication> findByCriteria(CatalogCriteria criteria);
 }

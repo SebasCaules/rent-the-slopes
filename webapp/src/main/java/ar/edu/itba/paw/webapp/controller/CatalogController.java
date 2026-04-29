@@ -8,6 +8,8 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.exceptions.InvalidFilterException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,10 +40,13 @@ public class CatalogController {
             buildApplicableSizesByCategory();
 
     private final PublicationService publicationService;
+    private final FavoriteService favoriteService;
 
     @Autowired
-    public CatalogController(final PublicationService publicationService) {
+    public CatalogController(final PublicationService publicationService,
+                             final FavoriteService favoriteService) {
         this.publicationService = publicationService;
+        this.favoriteService = favoriteService;
     }
 
     @ModelAttribute("locations")
@@ -73,7 +78,8 @@ public class CatalogController {
             @RequestParam(value = "search",    required = false) final String query,
             @RequestParam(value = "page",      defaultValue = "1")  final int pageNumber,
             @RequestParam(value = "pageSize",  defaultValue = "12") final int pageSize,
-            @RequestParam                                            final MultiValueMap<String, String> allParams) {
+            @RequestParam                                            final MultiValueMap<String, String> allParams,
+            @ModelAttribute("loggedUser")                           final User loggedUser) {
 
         final List<Location>  locations  = parseSlugs(locationSlugs,  Location::fromSlug,  "location");
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::fromSlug,  "category");
@@ -89,11 +95,16 @@ public class CatalogController {
 
         final Page<Publication> resultPage = publicationService.searchCatalog(criteria);
 
+        final Set<Long> favoriteProductIds = loggedUser != null
+                ? favoriteService.getFavoriteProductIds(loggedUser.getId())
+                : Collections.emptySet();
+
         final ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("page",                       resultPage);
         mav.addObject("publications",               resultPage.getContent());
         mav.addObject("criteria",                   criteria);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
+        mav.addObject("favoriteProductIds",         favoriteProductIds);
         mav.addObject("filterQueryString",          buildFilterQueryString(locationSlugs, categorySlugs,
                 genderSlugs, conditionSlugs, categoryFilters, query, pageSize));
         return mav;

@@ -127,44 +127,52 @@
 
         <div class="col-12 col-lg-9">
 
-            <div class="mb-3">
-                <paw:search-bar action="${catalogUrl}" searchValue="${criteria.query}">
-                    <c:forEach var="location" items="${criteria.locations}">
-                        <input type="hidden" name="location" value="${location.slug}" />
-                    </c:forEach>
-                    <c:forEach var="category" items="${criteria.categories}">
-                        <input type="hidden" name="category" value="${category.slug}" />
-                    </c:forEach>
-                    <c:forEach var="gender" items="${criteria.genders}">
-                        <input type="hidden" name="gender" value="${gender.slug}" />
-                    </c:forEach>
-                    <c:forEach var="condition" items="${criteria.conditions}">
-                        <input type="hidden" name="condition" value="${condition.slug}" />
-                    </c:forEach>
-                    <c:forEach var="catEntry" items="${criteria.categoryFilters}">
-                        <c:forEach var="sizeOpt" items="${catEntry.value}">
-                            <input type="hidden" name="size.${catEntry.key.slug}" value="${sizeOpt.slug}" />
-                        </c:forEach>
-                    </c:forEach>
-                </paw:search-bar>
-            </div>
+            <style>
+                .catalog-header .search-bar { width:100% !important; margin:0 !important; max-width:none !important; }
+                .catalog-header .search-bar__input { min-width:0; }
+            </style>
+            <div class="mb-3 catalog-header">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="flex-grow-1">
+                        <paw:search-bar action="${catalogUrl}" searchValue="${criteria.query}">
+                            <c:forEach var="location" items="${criteria.locations}">
+                                <input type="hidden" name="location" value="${location.slug}" />
+                            </c:forEach>
+                            <c:forEach var="category" items="${criteria.categories}">
+                                <input type="hidden" name="category" value="${category.slug}" />
+                            </c:forEach>
+                            <c:forEach var="gender" items="${criteria.genders}">
+                                <input type="hidden" name="gender" value="${gender.slug}" />
+                            </c:forEach>
+                            <c:forEach var="condition" items="${criteria.conditions}">
+                                <input type="hidden" name="condition" value="${condition.slug}" />
+                            </c:forEach>
+                            <c:forEach var="catEntry" items="${criteria.categoryFilters}">
+                                <c:forEach var="sizeOpt" items="${catEntry.value}">
+                                    <input type="hidden" name="size.${catEntry.key.slug}" value="${sizeOpt.slug}" />
+                                </c:forEach>
+                            </c:forEach>
+                        </paw:search-bar>
+                    </div>
 
-            <spring:message code="catalog.sort.label" var="catalogSortLabel"/>
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                <c:choose>
-                    <c:when test="${page.totalCount == 1}">
-                        <paw:p text="${catalogCountSingle}" cssClass="mb-0" />
-                    </c:when>
-                    <c:otherwise>
-                        <paw:p text="${catalogCountMany}" cssClass="mb-0" />
-                    </c:otherwise>
-                </c:choose>
+                    <spring:message code="catalog.sort.label" var="catalogSortLabel"/>
+                    <paw:dropdown
+                            id="catalog-sort-select"
+                            label="${catalogSortLabel}"
+                            optionsMap="${sortOptions}"
+                            selected="${currentOrderBy}-${currentDirection}" />
+                </div>
 
-                <paw:dropdown
-                        id="catalog-sort-select"
-                        label="${catalogSortLabel}"
-                        optionsMap="${sortOptions}"
-                        selected="${currentOrderBy}-${currentDirection}" />
+                <div>
+                    <c:choose>
+                        <c:when test="${page.totalCount == 1}">
+                            <paw:p text="${catalogCountSingle}" cssClass="mb-0" />
+                        </c:when>
+                        <c:otherwise>
+                            <paw:p text="${catalogCountMany}" cssClass="mb-0" />
+                        </c:otherwise>
+                    </c:choose>
+                </div>
             </div>
 
     <c:choose>

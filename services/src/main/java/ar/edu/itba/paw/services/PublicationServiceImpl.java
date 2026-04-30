@@ -163,7 +163,8 @@ public class PublicationServiceImpl implements PublicationService {
         final CatalogCriteria normalized = new CatalogCriteria(
                 raw.getLocations(), raw.getCategoryFilters(),
                 raw.getGenders(), raw.getConditions(),
-                query, pageNumber, pageSize
+                query, pageNumber, pageSize,
+                raw.getOrderBy(), raw.getDirection()
         );
         return publicationDao.findByCriteria(normalized);
     }

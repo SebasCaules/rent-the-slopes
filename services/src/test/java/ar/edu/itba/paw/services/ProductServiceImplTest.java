@@ -58,6 +58,13 @@ public class ProductServiceImplTest {
                 LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31));
     }
 
+    private Product buildPartialWithPrice(final Long id, final Price price) {
+        return new Product(id, 1L, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M,
+                "[BRAND]", Gender.MEN, Category.JACKET,
+                ProductStatus.ACTIVE, Collections.emptyList(), List.of(price));
+    }
+
     private void mockAssemble(final Long productId, final Product shell, final List<Price> prices) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
         Mockito.when(priceService.findByProductId(productId)).thenReturn(prices);
@@ -93,12 +100,11 @@ public class ProductServiceImplTest {
     @Test
     public void testGetProductsByProvider() {
         // 1. Arrange
-        final Product shell = buildShell(1L);
         final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        Mockito.when(productDao.findByProvider(1L)).thenReturn(List.of(shell));
+        final Product partial = buildPartialWithPrice(1L, price);
+        Mockito.when(productDao.findByProvider(1L)).thenReturn(List.of(partial));
         Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
                 .thenReturn(Collections.emptyMap());
-        Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price));
 
         // 2. Exercise
         final List<Product> result = productService.getProductsByProvider(1L);
@@ -106,6 +112,7 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getCurrentPrice().getAmount()));
     }
 
     @Test
@@ -195,8 +202,11 @@ public class ProductServiceImplTest {
     @Test
     public void testFindByLocation() {
         // 1. Arrange
-        final Product shell = buildShell(1L);
-        Mockito.when(productDao.findByLocation(Location.BARILOCHE)).thenReturn(List.of(shell));
+        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Product partial = buildPartialWithPrice(1L, price);
+        Mockito.when(productDao.findByLocation(Location.BARILOCHE)).thenReturn(List.of(partial));
+        Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
+                .thenReturn(Collections.emptyMap());
 
         // 2. Exercise
         final List<Product> result = productService.findByLocation(Location.BARILOCHE);
@@ -205,6 +215,7 @@ public class ProductServiceImplTest {
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals(Location.BARILOCHE, result.get(0).getLocation());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getCurrentPrice().getAmount()));
     }
 
     @Test

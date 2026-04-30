@@ -63,16 +63,12 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public List<Product> getProductsByProvider(final Long userId) {
-        final List<Product> shells = productDao.findByProvider(userId);
-        if (shells.isEmpty()) return shells;
-        final List<Long> ids = shells.stream().map(Product::getId).collect(Collectors.toList());
+        final List<Product> partials = productDao.findByProvider(userId);
+        if (partials.isEmpty()) return partials;
+        final List<Long> ids = partials.stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
-        return shells.stream()
-                .map(shell -> {
-                    final List<Price> prices = priceService.findByProductId(shell.getId());
-                    final List<Image> images = imagesMap.getOrDefault(shell.getId(), Collections.emptyList());
-                    return rebuild(shell, images, prices);
-                })
+        return partials.stream()
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
                 .collect(Collectors.toList());
     }
 
@@ -121,16 +117,12 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public List<Product> findByLocation(final Location location) {
-        final List<Product> shells = productDao.findByLocation(location);
-        if (shells.isEmpty()) return shells;
-        final List<Long> ids = shells.stream().map(Product::getId).collect(Collectors.toList());
+        final List<Product> partials = productDao.findByLocation(location);
+        if (partials.isEmpty()) return partials;
+        final List<Long> ids = partials.stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
-        return shells.stream()
-                .map(shell -> {
-                    final List<Price> prices = priceService.findByProductId(shell.getId());
-                    final List<Image> images = imagesMap.getOrDefault(shell.getId(), Collections.emptyList());
-                    return rebuild(shell, images, prices);
-                })
+        return partials.stream()
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
                 .collect(Collectors.toList());
     }
 

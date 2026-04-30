@@ -74,16 +74,28 @@ public class ProductJdbcDao implements ProductDao {
 
     @Override
     public List<Product> findByProvider(final Long providerId) {
-        return jdbcTemplate.query(
-                "SELECT * FROM products WHERE provider_id = ? AND status != ? ORDER BY id",
-                this::mapProduct, providerId, ProductStatus.DELETED.name());
+        final String sql =
+                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+                + " FROM products p"
+                + " INNER JOIN prices pr ON pr.product_id = p.id"
+                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + " WHERE p.provider_id = ? AND p.status != ?"
+                + " ORDER BY p.id";
+        return jdbcTemplate.query(sql, this::mapProductForCatalog,
+                providerId, ProductStatus.DELETED.name());
     }
 
     @Override
     public List<Product> findByLocation(final Location location) {
-        return jdbcTemplate.query(
-                "SELECT * FROM products WHERE location = ? AND status = ? ORDER BY id",
-                this::mapProduct, location.name(), ProductStatus.ACTIVE.name());
+        final String sql =
+                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+                + " FROM products p"
+                + " INNER JOIN prices pr ON pr.product_id = p.id"
+                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + " WHERE p.location = ? AND p.status = ?"
+                + " ORDER BY p.id";
+        return jdbcTemplate.query(sql, this::mapProductForCatalog,
+                location.name(), ProductStatus.ACTIVE.name());
     }
 
     @Override

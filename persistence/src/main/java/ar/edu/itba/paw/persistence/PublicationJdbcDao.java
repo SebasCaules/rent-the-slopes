@@ -5,11 +5,13 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -266,7 +268,10 @@ public class PublicationJdbcDao implements PublicationDao {
                 + " FROM products p"
                 + " INNER JOIN prices pr ON pr.product_id = p.id"
                 + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
-                + where + " ORDER BY p.title ASC LIMIT ? OFFSET ?";
+                + buildPriceJoinIfNeeded(criteria)
+                + where
+                + buildOrderClause(criteria)
+                + " LIMIT ? OFFSET ?";
         final List<Object> dataParams = new ArrayList<>(whereParams);
         dataParams.add(criteria.getPageSize());
         dataParams.add((criteria.getPageNumber() - 1) * criteria.getPageSize());
@@ -296,6 +301,39 @@ public class PublicationJdbcDao implements PublicationDao {
 
         return new Page<>(publications, criteria.getPageNumber(),
                 criteria.getPageSize(), total != null ? total : 0L);
+    }
+
+    private String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {
+        if (criteria.getOrderBy() != CatalogOrderBy.PRICE) return "";
+        return " LEFT JOIN exchange_rates er"
+                + " ON er.from_currency = pr.currency AND er.to_currency = 'USD'";
+    }
+
+    // Tie-breaker fijo p.id ASC para resultados estables entre páginas cuando hay empate.
+    private String buildOrderClause(final CatalogCriteria criteria) {
+        final CatalogOrderBy orderBy = criteria.getOrderBy() != null ? criteria.getOrderBy() : CatalogOrderBy.TITLE;
+        final OrderDirection direction = criteria.getDirection() != null ? criteria.getDirection() : OrderDirection.ASC;
+        final String dir = direction.name();
+
+        final String expr;
+        switch (orderBy) {
+            case CONDITION:
+                expr = "CASE p.condition"
+                        + " WHEN 'NEW' THEN 1"
+                        + " WHEN 'LIKE_NEW' THEN 2"
+                        + " WHEN 'GOOD' THEN 3"
+                        + " WHEN 'FAIR' THEN 4"
+                        + " END";
+                break;
+            case PRICE:
+                expr = "pr.amount * COALESCE(er.rate, 1.0)";
+                break;
+            case TITLE:
+            default:
+                expr = "p.title";
+                break;
+        }
+        return " ORDER BY " + expr + " " + dir + ", p.id ASC";
     }
 
     private Publication mapPublicationForCatalog(final ResultSet rs, final int rowNum) throws SQLException {

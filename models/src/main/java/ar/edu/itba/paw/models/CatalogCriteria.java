@@ -1,9 +1,11 @@
 package ar.edu.itba.paw.models;
 
+import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 
 import java.util.Collections;
@@ -22,12 +24,23 @@ public class CatalogCriteria {
     private final String                      query;
     private final int                         pageNumber;
     private final int                         pageSize;
+    private final CatalogOrderBy              orderBy;
+    private final OrderDirection              direction;
 
     public CatalogCriteria(final List<Location> locations,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
                            final String query,
                            final int pageNumber, final int pageSize) {
+        this(locations, categoryFilters, genders, conditions, query, pageNumber, pageSize, null, null);
+    }
+
+    public CatalogCriteria(final List<Location> locations,
+                           final Map<Category, Set<Size>> categoryFilters,
+                           final List<Gender> genders, final List<Condition> conditions,
+                           final String query,
+                           final int pageNumber, final int pageSize,
+                           final CatalogOrderBy orderBy, final OrderDirection direction) {
         this.locations  = locations  != null ? List.copyOf(locations)  : Collections.emptyList();
         this.genders    = genders    != null ? List.copyOf(genders)    : Collections.emptyList();
         this.conditions = conditions != null ? List.copyOf(conditions) : Collections.emptyList();
@@ -35,6 +48,8 @@ public class CatalogCriteria {
         this.query      = query;
         this.pageNumber = pageNumber;
         this.pageSize   = pageSize;
+        this.orderBy    = orderBy;
+        this.direction  = direction;
     }
 
     private static Map<Category, Set<Size>> copyCategoryFilters(final Map<Category, Set<Size>> source) {
@@ -59,6 +74,8 @@ public class CatalogCriteria {
     public String                      getQuery()           { return query; }
     public int                         getPageNumber()      { return pageNumber; }
     public int                         getPageSize()        { return pageSize; }
+    public CatalogOrderBy              getOrderBy()         { return orderBy; }
+    public OrderDirection              getDirection()       { return direction; }
 
     public Set<Category> getCategories() {
         return categoryFilters.keySet();

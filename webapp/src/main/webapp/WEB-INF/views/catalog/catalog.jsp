@@ -37,6 +37,8 @@
                         <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />
                     </c:if>
                     <input type="hidden" name="pageSize" value="${page.pageSize}" />
+                    <input type="hidden" name="orderBy"   id="hidden-orderBy"   value="${currentOrderBy}" />
+                    <input type="hidden" name="direction" id="hidden-direction" value="${currentDirection}" />
 
                     <spring:message code="filter.label.location" var="filterLabelLocation"/>
                     <spring:message code="filter.label.category" var="filterLabelCategory"/>
@@ -45,14 +47,17 @@
                     <spring:message code="filter.sizes.nested.title" var="filterSizesNestedTitle"/>
                     <spring:message code="filter.clear" var="filterClearLabel"/>
 
-                    <%-- Clear-filters chip: shown only when at least one filter is active --%>
+                    <%-- Clear-filters chip: shown only when at least one filter is active.
+                         Preserves current sort (orderBy/direction) so clearing filters doesn't reset ordering. --%>
                     <c:set var="hasFilters" value="${not empty criteria.locations or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions}"/>
                     <c:if test="${hasFilters}">
                         <c:url var="clearFiltersUrl" value="/catalog">
                             <c:if test="${not empty criteria.query}">
                                 <c:param name="search" value="${criteria.query}"/>
                             </c:if>
-                            <c:param name="pageSize" value="${page.pageSize}"/>
+                            <c:param name="pageSize"  value="${page.pageSize}"/>
+                            <c:param name="orderBy"   value="${currentOrderBy}"/>
+                            <c:param name="direction" value="${currentDirection}"/>
                         </c:url>
                         <a href="${clearFiltersUrl}" class="filter-clear-chip">
                             <i class="bi bi-x-circle" aria-hidden="true"></i>
@@ -147,14 +152,23 @@
                 </paw:search-bar>
             </div>
 
-            <c:choose>
-                <c:when test="${page.totalCount == 1}">
-                    <paw:p text="${catalogCountSingle}" cssClass="mb-3" />
-                </c:when>
-                <c:otherwise>
-                    <paw:p text="${catalogCountMany}" cssClass="mb-3" />
-                </c:otherwise>
-            </c:choose>
+            <spring:message code="catalog.sort.label" var="catalogSortLabel"/>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <c:choose>
+                    <c:when test="${page.totalCount == 1}">
+                        <paw:p text="${catalogCountSingle}" cssClass="mb-0" />
+                    </c:when>
+                    <c:otherwise>
+                        <paw:p text="${catalogCountMany}" cssClass="mb-0" />
+                    </c:otherwise>
+                </c:choose>
+
+                <paw:dropdown
+                        id="catalog-sort-select"
+                        label="${catalogSortLabel}"
+                        optionsMap="${sortOptions}"
+                        selected="${currentOrderBy}-${currentDirection}" />
+            </div>
 
     <c:choose>
         <c:when test="${empty publications}">
@@ -211,6 +225,19 @@
                     form.submit();
                 }
             });
+
+            // Sort dropdown lives outside the filter form: map its combined value
+            // ("title-asc" / "price-desc" / ...) into the two hidden inputs and submit.
+            var sortSelect = document.getElementById('catalog-sort-select');
+            if (sortSelect) {
+                sortSelect.addEventListener('change', function (e) {
+                    var parts = e.target.value.split('-');
+                    if (parts.length !== 2) return;
+                    document.getElementById('hidden-orderBy').value   = parts[0];
+                    document.getElementById('hidden-direction').value = parts[1];
+                    form.submit();
+                });
+            }
         })();
     </script>
     <paw:footer></paw:footer>

@@ -6,14 +6,18 @@
 
 <%@ attribute name="id" required="true" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="modelAttribute" required="false" type="java.lang.String" rtexprvalue="true" %>
-<%@ attribute name="path" required="true" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="path" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="label" required="true" type="java.lang.String" rtexprvalue="true" %>
-<%@ attribute name="options" required="true" type="java.lang.Object" rtexprvalue="true" %>
+<%@ attribute name="options" required="false" type="java.lang.Object" rtexprvalue="true" %>
 <%@ attribute name="placeholder" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="selectCssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="msgKeyPrefix" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%-- Plain HTML mode (no Spring form binding) — used when optionsMap is provided --%>
+<%@ attribute name="name" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="selected" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="optionsMap" required="false" type="java.lang.Object" rtexprvalue="true" %>
 
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
 <c:set var="wrapperClass" value="publish-field" />
@@ -28,6 +32,34 @@
 <c:set var="errorControlClass" value="${controlClass} publish-field__control--error" />
 
 <c:choose>
+    <c:when test="${not empty optionsMap}">
+        <div class="${wrapperClass}">
+            <label class="form-label publish-field__label" for="${safeId}">
+                <c:out value="${label}" />
+            </label>
+
+            <div class="publish-select">
+                <select id="${safeId}"
+                        <c:if test="${not empty name}">name="${fn:escapeXml(name)}"</c:if>
+                        class="${controlClass}"
+                        <c:if test="${disabled eq true}">disabled</c:if>>
+                    <c:if test="${not empty placeholder}">
+                        <option value=""><c:out value="${placeholder}" /></option>
+                    </c:if>
+                    <c:forEach var="entry" items="${optionsMap}">
+                        <option value="${fn:escapeXml(entry.key)}"
+                                <c:if test="${entry.key eq selected}">selected</c:if>>
+                            <spring:message code="${entry.value}" text="${entry.value}" />
+                        </option>
+                    </c:forEach>
+                </select>
+
+                <span class="publish-select__icon" aria-hidden="true">
+                    <i class="bi bi-chevron-down"></i>
+                </span>
+            </div>
+        </div>
+    </c:when>
     <c:when test="${not empty modelAttribute}">
         <spring:nestedPath path="${modelAttribute}">
             <div class="${wrapperClass}">

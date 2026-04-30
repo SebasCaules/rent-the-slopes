@@ -1,12 +1,12 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.EmailService;
 import ar.edu.itba.paw.services.FavoriteService;
-import ar.edu.itba.paw.services.PublicationService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 @Controller
 public class ProductController {
 
-    private final PublicationService publicationService;
+    private final ProductService productService;
     private final BlockService blockService;
     private final RentService rentService;
     private final EmailService emailService;
@@ -43,13 +43,13 @@ public class ProductController {
     private final ObjectMapper objectMapper;
 
     @Autowired
-    public ProductController(final PublicationService publicationService,
+    public ProductController(final ProductService productService,
                              final BlockService blockService,
                              final RentService rentService,
                              final EmailService emailService,
                              final FavoriteService favoriteService,
                              final ObjectMapper objectMapper) {
-        this.publicationService = publicationService;
+        this.productService = productService;
         this.blockService = blockService;
         this.rentService = rentService;
         this.emailService = emailService;
@@ -62,14 +62,14 @@ public class ProductController {
                                       @ModelAttribute("rentForm") final RentForm rentForm,
                                       @ModelAttribute("loggedUser") final User loggedUser,
                                       @RequestParam(required = false) final String rentSent) {
-        final Publication publication = publicationService.getPublicationByProductId(id);
+        final Product product = productService.getProductById(id);
         rentForm.setProductId(id);
 
         final ModelAndView mav = new ModelAndView("products/detail");
-        mav.addObject("publication", publication);
+        mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
         mav.addObject("rentSent", rentSent);
-        if (loggedUser != null && !publication.getProviderId().equals(loggedUser.getId())) {
+        if (loggedUser != null && !product.getProviderId().equals(loggedUser.getId())) {
             mav.addObject("isFavorite", favoriteService.isFavorite(loggedUser.getId(), id));
         }
         return mav;
@@ -106,7 +106,7 @@ public class ProductController {
 
     private ModelAndView renderProductDetailWithErrors(final Long id, final boolean selfProviderError) {
         final ModelAndView mav = new ModelAndView("products/detail");
-        mav.addObject("publication", publicationService.getPublicationByProductId(id));
+        mav.addObject("publication", productService.getProductById(id));
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
         if (selfProviderError) {
             mav.addObject("selfProviderError", true);

@@ -1,10 +1,9 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
-import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -13,8 +12,7 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
-import ar.edu.itba.paw.persistence.PublicationDao;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -34,79 +32,105 @@ import java.util.Optional;
 import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
-public class PublicationServiceImplTest {
+public class ProductServiceImplTest {
 
     @Mock
-    private PublicationDao publicationDao;
+    private ProductDao productDao;
 
     @Mock
-    private ImageService imageService;
+    private PriceService priceService;
+
+    @Mock
+    private ProductImageService productImageService;
 
     @InjectMocks
-    private PublicationServiceImpl publicationService;
+    private ProductServiceImpl productService;
 
-    private Publication buildPublication(final Long id, final BigDecimal priceAmount, final Currency currency) {
-        final Price price = new Price(1L, id, priceAmount, currency,
+    private Product buildShell(final Long id) {
+        return new Product(id, 1L, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M,
+                "[BRAND]", Gender.MEN, Category.JACKET,
+                ProductStatus.ACTIVE, Collections.emptyList(), Collections.emptyList());
+    }
+
+    private Price buildPrice(final Long productId, final BigDecimal amount, final Currency currency) {
+        return new Price(1L, productId, amount, currency,
                 LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31));
-        return new Publication(id, 1L, "[TITLE]", "[DESC]",
+    }
+
+    private Product buildPartialWithPrice(final Long id, final Price price) {
+        return new Product(id, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), List.of(price));
     }
 
+    private void mockAssemble(final Long productId, final Product shell, final List<Price> prices) {
+        Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.findByProductId(productId)).thenReturn(prices);
+        Mockito.when(productImageService.findByProductId(productId)).thenReturn(Collections.emptyList());
+    }
+
     @Test
-    public void testGetPublicationByProductIdWhenExists() {
+    public void testGetProductByIdWhenExists() {
         // 1. Arrange
-        final Publication publication = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
-        Mockito.when(publicationDao.findByProductId(1L)).thenReturn(Optional.of(publication));
+        final Product shell = buildShell(1L);
+        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        mockAssemble(1L, shell, List.of(price));
 
         // 2. Exercise
-        final Publication result = publicationService.getPublicationByProductId(1L);
+        final Product result = productService.getProductById(1L);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1L, result.getId());
+        Assertions.assertFalse(result.getPrices().isEmpty());
     }
 
     @Test
-    public void testGetPublicationByProductIdWhenNotExists() {
+    public void testGetProductByIdWhenNotExists() {
         // 1. Arrange
-        Mockito.when(publicationDao.findByProductId(Mockito.anyLong())).thenReturn(Optional.empty());
+        Mockito.when(productDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
 
         // 2. Exercise + Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> publicationService.getPublicationByProductId(999L));
+                () -> productService.getProductById(999L));
     }
 
     @Test
-    public void testGetPublicationsByProvider() {
+    public void testGetProductsByProvider() {
         // 1. Arrange
-        final Publication publication = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
-        Mockito.when(publicationDao.findByProvider(1L)).thenReturn(List.of(publication));
+        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Product partial = buildPartialWithPrice(1L, price);
+        Mockito.when(productDao.findByProvider(1L)).thenReturn(List.of(partial));
+        Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
+                .thenReturn(Collections.emptyMap());
 
         // 2. Exercise
-        final List<Publication> result = publicationService.getPublicationsByProvider(1L);
+        final List<Product> result = productService.getProductsByProvider(1L);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getCurrentPrice().getAmount()));
     }
 
     @Test
-    public void testCreatePublication() {
+    public void testCreateProduct() {
         // 1. Arrange
-        final Publication publication = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
-        final Image image = new Image(1L, new byte[]{1}, 1);
-        Mockito.when(imageService.createImage(Mockito.any())).thenReturn(image);
-        Mockito.when(publicationDao.createPublication(
+        final Product shell = buildShell(1L);
+        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        Mockito.when(productDao.createProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(),
-                Mockito.anyString(), Mockito.any(), Mockito.any(),
-                Mockito.anyList(), Mockito.any(), Mockito.any()))
-                .thenReturn(publication);
+                Mockito.anyString(), Mockito.any(), Mockito.any()))
+                .thenReturn(shell);
+        Mockito.when(priceService.createPrice(Mockito.anyLong(), Mockito.any(), Mockito.any()))
+                .thenReturn(price);
+        mockAssemble(1L, shell, List.of(price));
 
         // 2. Exercise
-        final Publication result = publicationService.createPublication(
+        final Product result = productService.createProduct(
                 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
@@ -115,24 +139,28 @@ public class PublicationServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1L, result.getId());
+        Assertions.assertFalse(result.getPrices().isEmpty());
     }
 
     @Test
-    public void testUpdatePublicationWhenPriceChangesThenReturnsNewPrice() {
+    public void testUpdateProductWhenPriceChangesThenReturnsNewPrice() {
         // 1. Arrange
-        final Publication current = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
-        final Publication updated = buildPublication(1L, BigDecimal.valueOf(200), Currency.ARS);
-        Mockito.when(publicationDao.findByProductId(1L))
-                .thenReturn(Optional.of(current))
-                .thenReturn(Optional.of(updated));
-        Mockito.when(publicationDao.updateProduct(
+        final Product shell = buildShell(1L);
+        final Price price100 = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Price price200 = buildPrice(1L, BigDecimal.valueOf(200), Currency.ARS);
+        Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.findByProductId(1L))
+                .thenReturn(List.of(price100))
+                .thenReturn(List.of(price200));
+        Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
+        Mockito.when(productDao.updateProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(),
                 Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
-                .thenReturn(Optional.of(updated));
+                .thenReturn(Optional.of(shell));
 
         // 2. Exercise
-        final Publication result = publicationService.updateProduct(
+        final Product result = productService.updateProduct(
                 1L, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
@@ -145,20 +173,21 @@ public class PublicationServiceImplTest {
     }
 
     @Test
-    public void testUpdatePublicationWhenPriceUnchangedThenReturnsSamePrice() {
+    public void testUpdateProductWhenPriceUnchangedThenReturnsSamePrice() {
         // 1. Arrange
-        final Publication current = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
-        Mockito.when(publicationDao.findByProductId(1L))
-                .thenReturn(Optional.of(current))
-                .thenReturn(Optional.of(current));
-        Mockito.when(publicationDao.updateProduct(
+        final Product shell = buildShell(1L);
+        final Price price100 = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price100));
+        Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
+        Mockito.when(productDao.updateProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(),
                 Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
-                .thenReturn(Optional.of(current));
+                .thenReturn(Optional.of(shell));
 
         // 2. Exercise
-        final Publication result = publicationService.updateProduct(
+        final Product result = productService.updateProduct(
                 1L, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
@@ -173,25 +202,29 @@ public class PublicationServiceImplTest {
     @Test
     public void testFindByLocation() {
         // 1. Arrange
-        final Publication publication = buildPublication(1L, BigDecimal.valueOf(100), Currency.ARS);
-        Mockito.when(publicationDao.findByLocation(Location.BARILOCHE)).thenReturn(List.of(publication));
+        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Product partial = buildPartialWithPrice(1L, price);
+        Mockito.when(productDao.findByLocation(Location.BARILOCHE)).thenReturn(List.of(partial));
+        Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
+                .thenReturn(Collections.emptyMap());
 
         // 2. Exercise
-        final List<Publication> result = publicationService.findByLocation(Location.BARILOCHE);
+        final List<Product> result = productService.findByLocation(Location.BARILOCHE);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals(Location.BARILOCHE, result.get(0).getLocation());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getCurrentPrice().getAmount()));
     }
 
     @Test
     public void testExistsByIdWhenExists() {
         // 1. Arrange
-        Mockito.when(publicationDao.existsById(1L)).thenReturn(true);
+        Mockito.when(productDao.existsById(1L)).thenReturn(true);
 
         // 2. Exercise
-        final boolean result = publicationService.existsById(1L);
+        final boolean result = productService.existsById(1L);
 
         // 3. Assert
         Assertions.assertTrue(result);
@@ -200,10 +233,10 @@ public class PublicationServiceImplTest {
     @Test
     public void testExistsByIdWhenNotExists() {
         // 1. Arrange
-        Mockito.when(publicationDao.existsById(Mockito.anyLong())).thenReturn(false);
+        Mockito.when(productDao.existsById(Mockito.anyLong())).thenReturn(false);
 
         // 2. Exercise
-        final boolean result = publicationService.existsById(999L);
+        final boolean result = productService.existsById(999L);
 
         // 3. Assert
         Assertions.assertFalse(result);
@@ -215,7 +248,7 @@ public class PublicationServiceImplTest {
 
         // 2. Exercise + Assert (no exception thrown)
         Assertions.assertDoesNotThrow(
-                () -> publicationService.validateSizeForCategory(Size.M, Category.JACKET));
+                () -> productService.validateSizeForCategory(Size.M, Category.JACKET));
     }
 
     @Test
@@ -224,7 +257,7 @@ public class PublicationServiceImplTest {
 
         // 2. Exercise + Assert
         Assertions.assertThrows(InvalidSizeForCategoryException.class,
-                () -> publicationService.validateSizeForCategory(null, Category.JACKET));
+                () -> productService.validateSizeForCategory(null, Category.JACKET));
     }
 
     @Test
@@ -233,7 +266,7 @@ public class PublicationServiceImplTest {
 
         // 2. Exercise + Assert
         Assertions.assertThrows(InvalidSizeForCategoryException.class,
-                () -> publicationService.validateSizeForCategory(Size.M, Category.GOGGLES));
+                () -> productService.validateSizeForCategory(Size.M, Category.GOGGLES));
     }
 
     @Test
@@ -242,7 +275,7 @@ public class PublicationServiceImplTest {
 
         // 2. Exercise + Assert (no exception)
         Assertions.assertDoesNotThrow(
-                () -> publicationService.validateSizeForCategory(null, Category.GOGGLES));
+                () -> productService.validateSizeForCategory(null, Category.GOGGLES));
     }
 
     @Test
@@ -257,16 +290,16 @@ public class PublicationServiceImplTest {
                 Collections.emptyList(), Collections.emptyList(),
                 "  scarpa  ", 2, 24);
 
-        final Page<Publication> emptyPage = new Page<>(Collections.emptyList(), 2, 24, 0);
+        final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 2, 24, 0);
         final CatalogCriteria[] forwarded = new CatalogCriteria[1];
-        Mockito.when(publicationDao.findByCriteria(Mockito.any(CatalogCriteria.class)))
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class)))
                 .thenAnswer(invocation -> {
                     forwarded[0] = invocation.getArgument(0);
                     return emptyPage;
                 });
 
         // 2. Exercise
-        final Page<Publication> result = publicationService.searchCatalog(input);
+        final Page<Product> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertNotNull(result);

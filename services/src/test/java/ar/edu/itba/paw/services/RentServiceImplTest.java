@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.Category;
@@ -11,7 +11,6 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
-import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -41,7 +40,7 @@ public class RentServiceImplTest {
     private ImageService imageService;
 
     @Mock
-    private PublicationDao publicationDao;
+    private PriceService priceService;
 
     @Test
     public void testFindByIdWhenRentExists() {
@@ -77,7 +76,7 @@ public class RentServiceImplTest {
         final Block block = new Block(2L, startDate, endDate, 1L);
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
         Mockito.when(blockDao.createBlock(startDate, endDate, 1L)).thenReturn(block);
-        Mockito.when(publicationDao.findByProductId(1L)).thenReturn(Optional.empty());
+        Mockito.when(priceService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(rentDao.createRent(1L, 2L, 3L, null)).thenReturn(rent);
 
         // 2. Exercise
@@ -374,8 +373,8 @@ public class RentServiceImplTest {
 
     // ===== Tests para findOwnedByProvider / findOwnedByRenter / findOwnedByParticipant =====
 
-    private static Publication productWithProvider(final Long productId, final Long providerId) {
-        return new Publication(productId, providerId, "[TITLE]", "[DESC]",
+    private static Product productWithProvider(final Long productId, final Long providerId) {
+        return new Product(productId, providerId, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
                 Collections.emptyList(), Collections.emptyList());
@@ -384,7 +383,7 @@ public class RentServiceImplTest {
     @Test
     public void testFindOwnedByProviderWhenUserIsProviderThenReturnsRent() {
         // 1. Arrange
-        final Publication product = productWithProvider(10L, 42L);
+        final Product product = productWithProvider(10L, 42L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
@@ -399,7 +398,7 @@ public class RentServiceImplTest {
     @Test
     public void testFindOwnedByProviderWhenUserIsNotProviderThenEmpty() {
         // 1. Arrange
-        final Publication product = productWithProvider(10L, 42L);
+        final Product product = productWithProvider(10L, 42L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
@@ -452,7 +451,7 @@ public class RentServiceImplTest {
     @Test
     public void testFindOwnedByParticipantWhenUserIsRenterThenReturnsRent() {
         // 1. Arrange
-        final Publication product = productWithProvider(10L, 42L);
+        final Product product = productWithProvider(10L, 42L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
@@ -466,7 +465,7 @@ public class RentServiceImplTest {
     @Test
     public void testFindOwnedByParticipantWhenUserIsProviderThenReturnsRent() {
         // 1. Arrange
-        final Publication product = productWithProvider(10L, 42L);
+        final Product product = productWithProvider(10L, 42L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
@@ -480,7 +479,7 @@ public class RentServiceImplTest {
     @Test
     public void testFindOwnedByParticipantWhenUserIsThirdPartyThenEmpty() {
         // 1. Arrange
-        final Publication product = productWithProvider(10L, 42L);
+        final Product product = productWithProvider(10L, 42L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 

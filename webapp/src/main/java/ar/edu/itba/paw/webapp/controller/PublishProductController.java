@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.services.PublicationService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -19,18 +19,15 @@ import java.util.List;
 @Controller
 public class PublishProductController {
 
-    // Service de negocio que persiste la publicacion completa (producto + precio + imagenes).
-    private final PublicationService publicationService;
-    // Helper de capa web para poblar combos y mapas usados por la vista.
+    private final ProductService productService;
     private final PublicationFormOptionsHelper formOptionsHelper;
-    // Helper de capa web para normalizar texto y convertir MultipartFile a bytes.
     private final PublicationFormInputHelper formInputHelper;
 
     @Autowired
-    public PublishProductController(final PublicationService publicationService,
+    public PublishProductController(final ProductService productService,
                                     final PublicationFormOptionsHelper formOptionsHelper,
                                     final PublicationFormInputHelper formInputHelper) {
-        this.publicationService = publicationService;
+        this.productService = productService;
         this.formOptionsHelper = formOptionsHelper;
         this.formInputHelper = formInputHelper;
     }
@@ -65,8 +62,7 @@ public class PublishProductController {
             return mav;
         }
 
-        // Con datos validos, se delega toda la logica de negocio al service.
-        final Publication publication = publicationService.createPublication(
+        final Product product = productService.createProduct(
                 loggedUser.getId(),
                 formInputHelper.normalizeRequiredText(form.getTitle()),
                 formInputHelper.normalizeRequiredText(form.getDescription()),
@@ -82,7 +78,7 @@ public class PublishProductController {
         );
 
         redirectAttrs.addFlashAttribute("publishSuccess", true);
-        return new ModelAndView("redirect:/products/" + publication.getId());
+        return new ModelAndView("redirect:/products/" + product.getId());
     }
 
     // Construye la vista base con todos los datos auxiliares que la JSP necesita para renderizar.

@@ -3,7 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -251,7 +251,7 @@ public class RentJdbcDao implements RentDao {
         // Build Rent objects using the prefetched prices.
         final List<Rent> rents = new ArrayList<>(rowMap.size());
         for (final RentRow row : rowMap.values()) {
-            final Publication product = new Publication(
+            final Product product = new Product(
                 row.productId,
                 row.providerId,
                 row.title,

@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.services.dto;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.util.Collections;
@@ -24,7 +24,7 @@ public final class RentManageView {
     private final String providerCbu;
 
     // Product / price still passed for product-card tag rendering.
-    private final Publication product;
+    private final Product product;
     private final Price currentPrice;
 
     private final String dateFrom;
@@ -48,7 +48,7 @@ public final class RentManageView {
                           final String providerEmail,
                           final String providerAddress,
                           final String providerCbu,
-                          final Publication product,
+                          final Product product,
                           final Price currentPrice,
                           final String dateFrom,
                           final String dateTo,
@@ -90,7 +90,7 @@ public final class RentManageView {
     public String getProviderEmail() { return providerEmail; }
     public String getProviderAddress() { return providerAddress; }
     public String getProviderCbu() { return providerCbu; }
-    public Publication getProduct() { return product; }
+    public Product getProduct() { return product; }
     public Price getCurrentPrice() { return currentPrice; }
     public String getDateFrom() { return dateFrom; }
     public String getDateTo() { return dateTo; }

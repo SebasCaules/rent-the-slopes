@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.validation.validators;
 
-import ar.edu.itba.paw.models.Publication;
-import ar.edu.itba.paw.services.PublicationService;
+import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.form.RentForm;
@@ -16,7 +16,7 @@ import javax.validation.ConstraintValidatorContext;
 public class NotSelfProviderValidator implements ConstraintValidator<NotSelfProvider, RentForm> {
 
     @Autowired
-    private PublicationService publicationService;
+    private ProductService productService;
 
     @Override
     public boolean isValid(final RentForm form, final ConstraintValidatorContext context) {
@@ -29,14 +29,14 @@ public class NotSelfProviderValidator implements ConstraintValidator<NotSelfProv
             return true;
         }
 
-        final Publication publication;
+        final Product product;
         try {
-            publication = publicationService.getPublicationByProductId(form.getProductId());
+            product = productService.getProductById(form.getProductId());
         } catch (ResourceNotFoundException e) {
             return true;
         }
 
-        if (!publication.getProviderId().equals(userId)) {
+        if (!product.getProviderId().equals(userId)) {
             return true;
         }
 

@@ -89,9 +89,9 @@ public class ProductJdbcDaoTest {
     }
 
     private Long insertActiveProduct(final Long providerId, final Location location,
-                                     final Condition condition, final Gender gender,
-                                     final Category category, final Size sizeOrNull,
-                                     final String title) {
+                                          final Condition condition, final Gender gender,
+                                          final Category category, final Size sizeOrNull,
+                                          final String title) {
         jdbcTemplate.update(
                 "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 providerId, title, TEST_PRODUCT_DESC,
@@ -103,7 +103,7 @@ public class ProductJdbcDaoTest {
         return productId;
     }
 
-    private Long insertActiveProduct(final Long providerId) {
+    private Long insertActiveProductWithDefaults(final Long providerId) {
         return insertActiveProduct(providerId,
                 DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_GENDER,
                 DEFAULT_CATEGORY, DEFAULT_SIZE, TEST_PRODUCT_TITLE);
@@ -152,7 +152,7 @@ public class ProductJdbcDaoTest {
     }
 
     private Long insertProductWithPrice(final Long providerId, final BigDecimal amount, final Currency currency) {
-        final Long productId = insertActiveProduct(providerId);
+        final Long productId = insertActiveProductWithDefaults(providerId);
         jdbcTemplate.update("DELETE FROM prices WHERE product_id = ?", productId);
         insertPrice(productId, amount, currency);
         return productId;
@@ -208,7 +208,7 @@ public class ProductJdbcDaoTest {
     public void testFindByIdWhenExists() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertActiveProduct(userId);
+        final Long productId = insertActiveProductWithDefaults(userId);
 
         // 2. Exercise
         final Optional<Product> result = productDao.findById(productId);
@@ -234,7 +234,7 @@ public class ProductJdbcDaoTest {
     public void testFindByProviderWhenProductExists() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertActiveProduct(userId);
+        final Long productId = insertActiveProductWithDefaults(userId);
 
         // 2. Exercise
         final List<Product> result = productDao.findByProvider(userId);
@@ -262,7 +262,7 @@ public class ProductJdbcDaoTest {
     public void testFindByLocationWhenExists() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertActiveProduct(userId);
+        final Long productId = insertActiveProductWithDefaults(userId);
 
         // 2. Exercise
         final List<Product> result = productDao.findByLocation(DEFAULT_LOCATION);
@@ -277,7 +277,7 @@ public class ProductJdbcDaoTest {
     public void testFindByLocationWhenNoResults() {
         // 1. Arrange — product inserted at DEFAULT_LOCATION (BARILOCHE)
         final Long userId = insertUser();
-        insertActiveProduct(userId);
+        insertActiveProductWithDefaults(userId);
 
         // 2. Exercise
         final List<Product> result = productDao.findByLocation(Location.USHUAIA);
@@ -291,7 +291,7 @@ public class ProductJdbcDaoTest {
     public void testUpdateProductFields() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertActiveProduct(userId);
+        final Long productId = insertActiveProductWithDefaults(userId);
 
         // 2. Exercise
         final Optional<Product> result = productDao.updateProduct(
@@ -311,7 +311,7 @@ public class ProductJdbcDaoTest {
     public void testUpdateStatus() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertActiveProduct(userId);
+        final Long productId = insertActiveProductWithDefaults(userId);
 
         // 2. Exercise
         productDao.updateStatus(productId, ProductStatus.PAUSED);
@@ -326,7 +326,7 @@ public class ProductJdbcDaoTest {
     public void testExistsByIdWhenExists() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertActiveProduct(userId);
+        final Long productId = insertActiveProductWithDefaults(userId);
 
         // 2. Exercise
         final boolean result = productDao.existsById(productId);
@@ -597,8 +597,8 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent() {
         // 1. Arrange — two products exist; request a far-out page
         final Long userId = insertUser();
-        insertActiveProduct(userId);
-        insertActiveProduct(userId);
+        insertActiveProductWithDefaults(userId);
+        insertActiveProductWithDefaults(userId);
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),

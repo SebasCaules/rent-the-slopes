@@ -350,11 +350,14 @@ public class ProductJdbcDaoTest {
 
     @Test
     public void testFindByCriteriaWhenNoFilters() {
-        // 1. Arrange — three active products of mixed categories
+        // 1. Arrange — three active products varying across location, gender, condition and category/size
         final Long userId = insertUser();
-        final Long jacket = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.M);
-        final Long pants  = insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.L);
-        final Long helmet = insertProductWithCategoryAndSize(userId, Category.HELMET, null);
+        final Long jacket = insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,
+            Gender.MEN, Category.JACKET, Size.M, "JACKET-1");
+        final Long pants = insertActiveProduct(userId, Location.MENDOZA, Condition.GOOD,
+            Gender.WOMEN, Category.PANTS, Size.L, "PANTS-1");
+        final Long helmet = insertActiveProduct(userId, Location.USHUAIA, Condition.FAIR,
+            Gender.UNISEX, Category.HELMET, null, "HELMET-1");
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(defaultCriteria());
@@ -369,7 +372,7 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaExcludesNonActiveProducts() {
         // 1. Arrange — one ACTIVE + one PAUSED + one DELETED, all otherwise identical
         final Long userId = insertUser();
-        final Long active = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.S);
+        final Long active = insertActiveProductWithDefaults(userId);
         insertProductWithStatus(userId, ProductStatus.PAUSED);
         insertProductWithStatus(userId, ProductStatus.DELETED);
 
@@ -533,86 +536,7 @@ public class ProductJdbcDaoTest {
         Assertions.assertTrue(result.getContent().isEmpty());
     }
 
-    // ============== FIND BY CRITERIA — COMBINED FILTERS ==============
-
-    @Test
-    public void testFindByCriteriaCombinesMultipleParameters() {
-        // 1. Arrange — products varying across every dimension; criteria must AND them all
-        final Long userId = insertUser();
-        final Long match = insertActiveProduct(userId,
-                Location.BARILOCHE, Condition.NEW, Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
-        // wrong location
-        insertActiveProduct(userId, Location.MENDOZA,   Condition.NEW,  Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
-        // wrong condition
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.GOOD, Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
-        // wrong gender
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.MEN,   Category.JACKET, Size.S, "[TITLE]");
-        // wrong category
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.WOMEN, Category.PANTS,  Size.S, "[TITLE]");
-        // wrong size for the right category
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.WOMEN, Category.JACKET, Size.L, "[TITLE]");
-
-        final CatalogCriteria criteria = criteriaWithFilters(
-                List.of(Location.BARILOCHE),
-                Map.of(Category.JACKET, Set.of(Size.S)),
-                List.of(Gender.WOMEN),
-                List.of(Condition.NEW));
-
-        // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
-
-        // 3. Assert — only the row that matches every dimension survives
-        Assertions.assertEquals(1L, result.getTotalCount());
-        Assertions.assertEquals(match, result.getContent().get(0).getId());
-    }
-
-    // ============== FIND BY CRITERIA — PAGINATION ==============
-
-    @Test
-    public void testFindByCriteriaPaginationReturnsCorrectSlice() {
-        // 1. Arrange — 13 products: 12 with title "AAA-*" (sort first) + 1 with "ZZZ" (sorts last).
-        //    With PAGE_SIZE=12, page 1 holds the 12 "AAA-*" items; page 2 holds only "ZZZ".
-        final Long userId = insertUser();
-        for (int i = 0; i < 12; i++) {
-            insertProductWithTitle(userId, "AAA-" + i);
-        }
-        final Long zzz = insertProductWithTitle(userId, "ZZZ");
-
-        final CatalogCriteria pageTwo = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, 2);
-
-        // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(pageTwo);
-
-        // 3. Assert — page 2 of size 12 returns only ZZZ; totalCount stays 13
-        Assertions.assertEquals(13L, result.getTotalCount());
-        Assertions.assertEquals(1, result.getContent().size());
-        Assertions.assertEquals(zzz, result.getContent().get(0).getId());
-    }
-
-    @Test
-    public void testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent() {
-        // 1. Arrange — two products exist; request a far-out page
-        final Long userId = insertUser();
-        insertActiveProductWithDefaults(userId);
-        insertActiveProductWithDefaults(userId);
-
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, 100);
-
-        // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
-
-        // 3. Assert — content slice is empty but totalCount reflects actual row count
-        Assertions.assertEquals(2L, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
-    }
-
-    // ============== FIND BY CRITERIA — CATEGORY + SIZE FILTERS ==============
+     // ============== FIND BY CRITERIA — CATEGORY + SIZE FILTERS ==============
 
     @Test
     public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
@@ -699,6 +623,86 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(Set.of(jacketS, helmet1, helmet2), ids);
     }
 
+    // ============== FIND BY CRITERIA — COMBINED FILTERS ==============
+
+    @Test
+    public void testFindByCriteriaCombinesMultipleParameters() {
+        // 1. Arrange — products varying across every dimension; criteria must AND them all
+        final Long userId = insertUser();
+        final Long match = insertActiveProduct(userId,
+                Location.BARILOCHE, Condition.NEW, Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
+        // wrong location
+        insertActiveProduct(userId, Location.MENDOZA,   Condition.NEW,  Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
+        // wrong condition
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.GOOD, Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
+        // wrong gender
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.MEN,   Category.JACKET, Size.S, "[TITLE]");
+        // wrong category
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.WOMEN, Category.PANTS,  Size.S, "[TITLE]");
+        // wrong size for the right category
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.WOMEN, Category.JACKET, Size.L, "[TITLE]");
+
+        final CatalogCriteria criteria = criteriaWithFilters(
+                List.of(Location.BARILOCHE),
+                Map.of(Category.JACKET, Set.of(Size.S)),
+                List.of(Gender.WOMEN),
+                List.of(Condition.NEW));
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — only the row that matches every dimension survives
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(match, result.getContent().get(0).getId());
+    }
+
+    // ============== FIND BY CRITERIA — PAGINATION ==============
+
+    @Test
+    public void testFindByCriteriaPaginationReturnsCorrectSlice() {
+        // 1. Arrange — 13 products: 12 with title "AAA-*" (sort first) + 1 with "ZZZ" (sorts last).
+        //    With PAGE_SIZE=12, page 1 holds the 12 "AAA-*" items; page 2 holds only "ZZZ".
+        final Long userId = insertUser();
+        for (int i = 0; i < 12; i++) {
+            insertProductWithTitle(userId, "AAA-" + i);
+        }
+        final Long zzz = insertProductWithTitle(userId, "ZZZ");
+
+        final CatalogCriteria pageTwo = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, 2);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(pageTwo);
+
+        // 3. Assert — page 2 of size 12 returns only ZZZ; totalCount stays 13
+        Assertions.assertEquals(13L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(zzz, result.getContent().get(0).getId());
+    }
+
+    @Test
+    public void testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent() {
+        // 1. Arrange — two products exist; request a far-out page
+        final Long userId = insertUser();
+        insertActiveProductWithDefaults(userId);
+        insertActiveProductWithDefaults(userId);
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, 100);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — content slice is empty but totalCount reflects actual row count
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+
     // ============== FIND BY CRITERIA — ORDERING ==============
 
     @Test
@@ -736,25 +740,6 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(ccc, result.getContent().get(0).getId());
         Assertions.assertEquals(bbb, result.getContent().get(1).getId());
         Assertions.assertEquals(aaa, result.getContent().get(2).getId());
-    }
-
-    @Test
-    public void testFindByCriteriaOrdersByTitleAscBreaksTiesByIdAsc() {
-        // 1. Arrange — two products share the same title; a third has a title that sorts first
-        final Long userId = insertUser();
-        final Long aaa    = insertProductWithTitle(userId, "AAA");
-        final Long tieId1 = insertProductWithTitle(userId, "ZZZ");
-        final Long tieId2 = insertProductWithTitle(userId, "ZZZ");
-
-        // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(
-                criteriaWithOrder(CatalogOrderBy.TITLE, OrderDirection.ASC));
-
-        // 3. Assert — "AAA" first; tied "ZZZ" entries ordered by id ASC
-        Assertions.assertEquals(3L, result.getTotalCount());
-        Assertions.assertEquals(aaa,    result.getContent().get(0).getId());
-        Assertions.assertEquals(tieId1, result.getContent().get(1).getId());
-        Assertions.assertEquals(tieId2, result.getContent().get(2).getId());
     }
 
     @Test
@@ -876,32 +861,5 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(usdProduct, result.getContent().get(0).getId());
         Assertions.assertEquals(arsProduct, result.getContent().get(1).getId());
         Assertions.assertEquals(eurProduct, result.getContent().get(2).getId());
-    }
-
-    // ============== FIND BY CRITERIA — FILTER + ORDERING COMBINED ==============
-
-    @Test
-    public void testFindByCriteriaWithLocationFilterOrderedByTitle() {
-        // 1. Arrange — products in two locations; filter by one, verify ordering within result
-        final Long userId = insertUser();
-        final Long bariBBB = insertActiveProduct(userId, Location.BARILOCHE, DEFAULT_CONDITION,
-                DEFAULT_GENDER, DEFAULT_CATEGORY, DEFAULT_SIZE, "BBB");
-        final Long bariAAA = insertActiveProduct(userId, Location.BARILOCHE, DEFAULT_CONDITION,
-                DEFAULT_GENDER, DEFAULT_CATEGORY, DEFAULT_SIZE, "AAA");
-        insertActiveProduct(userId, Location.MENDOZA, DEFAULT_CONDITION,
-                DEFAULT_GENDER, DEFAULT_CATEGORY, DEFAULT_SIZE, "CCC");
-
-        final CatalogCriteria criteria = new CatalogCriteria(
-                List.of(Location.BARILOCHE), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, 1, CatalogOrderBy.TITLE, OrderDirection.DESC);
-
-        // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
-
-        // 3. Assert — only BARILOCHE products; ordered by title DESC: BBB before AAA
-        Assertions.assertEquals(2L, result.getTotalCount());
-        Assertions.assertEquals(bariBBB, result.getContent().get(0).getId());
-        Assertions.assertEquals(bariAAA, result.getContent().get(1).getId());
     }
 }

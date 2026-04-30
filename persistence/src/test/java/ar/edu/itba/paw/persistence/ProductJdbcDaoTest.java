@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
@@ -47,12 +48,20 @@ public class ProductJdbcDaoTest {
 
     private JdbcTemplate jdbcTemplate;
 
+    private static final Location   DEFAULT_LOCATION  = Location.BARILOCHE;
+    private static final Condition  DEFAULT_CONDITION = Condition.NEW;
+    private static final Gender     DEFAULT_GENDER    = Gender.MEN;
+    private static final Category   DEFAULT_CATEGORY  = Category.JACKET;
+    private static final Size       DEFAULT_SIZE      = Size.M;
+    private static final BigDecimal DEFAULT_PRICE     = BigDecimal.valueOf(50);
+    private static final Currency   DEFAULT_CURRENCY  = Currency.ARS;
+
     @BeforeEach
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
-    // ============================ HELPER METHODS FOR TEST SETUP ============================
+    // ============================ HELPER METHODS ============================
 
     private Long insertUser() {
         jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
@@ -60,79 +69,104 @@ public class ProductJdbcDaoTest {
         return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, "[EMAIL]@example.com");
     }
 
-    private Long insertProduct(final Long providerId) {
-        jdbcTemplate.update(
-                "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, "[TITLE]", "[DESCRIPTION]", "BARILOCHE", "NEW", "M", "[BRAND]", "MEN", "JACKET", "ACTIVE");
-        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
-    }
-
-    private void insertCurrentPrice(final Long productId, final BigDecimal amount, final String currency) {
+    private void insertPrice(final Long productId, final BigDecimal amount, final Currency currency) {
         jdbcTemplate.update(
                 "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2020-01-01', '9999-12-31')",
-                productId, amount, currency);
+                productId, amount, currency.name());
     }
 
     private Long insertActiveProduct(final Long providerId, final Location location,
                                      final Condition condition, final Gender gender,
-                                     final Category category, final String sizeDisplayNameOrNull,
+                                     final Category category, final Size sizeOrNull,
                                      final String title) {
         jdbcTemplate.update(
                 "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, title, "[DESC]", location.name(), condition.name(),
-                sizeDisplayNameOrNull, "[BRAND]", gender.name(), category.name(), "ACTIVE");
+                providerId, title, "[DESC]",
+                location.name(), condition.name(),
+                sizeOrNull != null ? sizeOrNull.name() : null,
+                "[BRAND]", gender.name(), category.name(), ProductStatus.ACTIVE.name());
         final Long productId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertPrice(productId, DEFAULT_PRICE, DEFAULT_CURRENCY);
         return productId;
     }
 
-    private Long insertActiveDefaultProduct(final Long providerId) {
-        return insertActiveProduct(providerId, Location.BARILOCHE, Condition.NEW, Gender.MEN,
-                Category.JACKET, "M", "[TITLE]");
+    private Long insertActiveProduct(final Long providerId) {
+        return insertActiveProduct(providerId,
+                DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_GENDER,
+                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
     }
 
-    private Long insertActiveProductByTitle(final Long providerId, final String title) {
-        return insertActiveProduct(providerId, Location.BARILOCHE, Condition.NEW, Gender.MEN,
-                Category.JACKET, "M", title);
+    private Long insertProductWithTitle(final Long providerId, final String title) {
+        return insertActiveProduct(providerId,
+                DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_GENDER,
+                DEFAULT_CATEGORY, DEFAULT_SIZE, title);
     }
 
-    private Long insertActiveProductByLocation(final Long providerId, final Location location) {
-        return insertActiveProduct(providerId, location, Condition.NEW, Gender.MEN,
-                Category.JACKET, "M", "[TITLE]");
+    private Long insertProductWithLocation(final Long providerId, final Location location) {
+        return insertActiveProduct(providerId,
+                location, DEFAULT_CONDITION, DEFAULT_GENDER,
+                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
     }
 
-    private Long insertActiveProductByGender(final Long providerId, final Gender gender) {
-        return insertActiveProduct(providerId, Location.BARILOCHE, Condition.NEW, gender,
-                Category.JACKET, "M", "[TITLE]");
+    private Long insertProductWithGender(final Long providerId, final Gender gender) {
+        return insertActiveProduct(providerId,
+                DEFAULT_LOCATION, DEFAULT_CONDITION, gender,
+                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
     }
 
-    private Long insertActiveProductByCondition(final Long providerId, final Condition condition) {
-        return insertActiveProduct(providerId, Location.BARILOCHE, condition, Gender.MEN,
-                Category.JACKET, "M", "[TITLE]");
+    private Long insertProductWithCondition(final Long providerId, final Condition condition) {
+        return insertActiveProduct(providerId,
+                DEFAULT_LOCATION, condition, DEFAULT_GENDER,
+                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
     }
 
-    private Long insertActiveDefaultProductWithCategoryAndSize(final Long providerId,
-                                              final Category category,
-                                              final String sizeDisplayNameOrNull) {
-        return insertActiveProduct(providerId, Location.BARILOCHE, Condition.NEW,
-                Gender.MEN, category, sizeDisplayNameOrNull, "[TITLE]");
+    private Long insertProductWithCategoryAndSize(final Long providerId, final Category category,
+                                                  final Size sizeOrNull) {
+        return insertActiveProduct(providerId,
+                DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_GENDER,
+                category, sizeOrNull, "[TITLE]");
     }
 
-    private Long insertDefaultProductWithStatus(final Long providerId, final ProductStatus status) {
+    private Long insertProductWithStatus(final Long providerId, final ProductStatus status) {
         jdbcTemplate.update(
                 "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, "[TITLE]", "[DESC]", "BARILOCHE", "NEW", "M",
-                "[BRAND]", "MEN", "JACKET", status.name());
+                providerId, "[TITLE]", "[DESC]",
+                DEFAULT_LOCATION.name(), DEFAULT_CONDITION.name(), DEFAULT_SIZE.name(),
+                "[BRAND]", DEFAULT_GENDER.name(), DEFAULT_CATEGORY.name(), status.name());
         final Long productId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertPrice(productId, DEFAULT_PRICE, DEFAULT_CURRENCY);
         return productId;
+    }
+
+    private Long insertProductWithPrice(final Long providerId, final BigDecimal amount, final Currency currency) {
+        final Long productId = insertActiveProduct(providerId);
+        jdbcTemplate.update("DELETE FROM prices WHERE product_id = ?", productId);
+        insertPrice(productId, amount, currency);
+        return productId;
+    }
+
+    private CatalogCriteria criteriaWithFilters(final List<Location> locations,
+                                                final Map<Category, Set<Size>> categoryFilters,
+                                                final List<Gender> genders,
+                                                final List<Condition> conditions) {
+        return new CatalogCriteria(locations, categoryFilters, genders, conditions, null, 1, 50);
+    }
+
+    private CatalogCriteria defaultCriteria() {
+        return criteriaWithFilters(Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList());
     }
 
     private CatalogCriteria criteriaWithCategoryFilters(final Map<Category, Set<Size>> filters) {
+        return criteriaWithFilters(Collections.emptyList(), filters,
+                Collections.emptyList(), Collections.emptyList());
+    }
+
+    private CatalogCriteria criteriaWithOrder(final CatalogOrderBy orderBy, final OrderDirection direction) {
         return new CatalogCriteria(
-                Collections.emptyList(), filters,
+                Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, 1, 50);
+                null, 1, 50, orderBy, direction);
     }
 
     // ============================ TESTS ============================
@@ -145,14 +179,14 @@ public class ProductJdbcDaoTest {
         // 2. Exercise
         final Product result = productDao.createProduct(
                 userId, "[TITLE]", "[DESCRIPTION]",
-                Location.BARILOCHE, Condition.NEW, Size.M,
-                "[BRAND]", Gender.MEN, Category.JACKET);
+                DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_SIZE,
+                "[BRAND]", DEFAULT_GENDER, DEFAULT_CATEGORY);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(userId, result.getProviderId());
         Assertions.assertEquals("[TITLE]", result.getTitle());
-        Assertions.assertEquals(Location.BARILOCHE, result.getLocation());
+        Assertions.assertEquals(DEFAULT_LOCATION, result.getLocation());
         Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "products"));
     }
@@ -161,8 +195,7 @@ public class ProductJdbcDaoTest {
     public void testFindByIdWhenExists() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertProduct(userId);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        final Long productId = insertActiveProduct(userId);
 
         // 2. Exercise
         final Optional<Product> result = productDao.findById(productId);
@@ -185,11 +218,10 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProvider() {
+    public void testFindByProviderWhenProductExists() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertProduct(userId);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        final Long productId = insertActiveProduct(userId);
 
         // 2. Exercise
         final List<Product> result = productDao.findByProvider(userId);
@@ -201,27 +233,38 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByLocation() {
+    public void testFindByProviderWhenNoProducts() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertProduct(userId);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
 
         // 2. Exercise
-        final List<Product> result = productDao.findByLocation(Location.BARILOCHE);
+        final List<Product> result = productDao.findByProvider(userId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByLocationWhenExists() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertActiveProduct(userId);
+
+        // 2. Exercise
+        final List<Product> result = productDao.findByLocation(DEFAULT_LOCATION);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.size());
-        Assertions.assertEquals(Location.BARILOCHE, result.get(0).getLocation());
+        Assertions.assertEquals(DEFAULT_LOCATION, result.get(0).getLocation());
     }
 
     @Test
     public void testFindByLocationWhenNoResults() {
-        // 1. Arrange
+        // 1. Arrange — product inserted at DEFAULT_LOCATION (BARILOCHE)
         final Long userId = insertUser();
-        final Long productId = insertProduct(userId);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        insertActiveProduct(userId);
 
         // 2. Exercise
         final List<Product> result = productDao.findByLocation(Location.USHUAIA);
@@ -235,8 +278,7 @@ public class ProductJdbcDaoTest {
     public void testUpdateProductFields() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertProduct(userId);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        final Long productId = insertActiveProduct(userId);
 
         // 2. Exercise
         final Optional<Product> result = productDao.updateProduct(
@@ -256,8 +298,7 @@ public class ProductJdbcDaoTest {
     public void testUpdateStatus() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertProduct(userId);
-        insertCurrentPrice(productId, BigDecimal.valueOf(50), "ARS");
+        final Long productId = insertActiveProduct(userId);
 
         // 2. Exercise
         productDao.updateStatus(productId, ProductStatus.PAUSED);
@@ -272,7 +313,7 @@ public class ProductJdbcDaoTest {
     public void testExistsByIdWhenExists() {
         // 1. Arrange
         final Long userId = insertUser();
-        final Long productId = insertProduct(userId);
+        final Long productId = insertActiveProduct(userId);
 
         // 2. Exercise
         final boolean result = productDao.existsById(productId);
@@ -292,24 +333,21 @@ public class ProductJdbcDaoTest {
         Assertions.assertFalse(result);
     }
 
-    // ============== FIND BY CRITERIA TESTS ==============
+    // ============== FIND BY CRITERIA — BASIC ==============
 
     @Test
     public void testFindByCriteriaWhenNoFilters() {
         // 1. Arrange — three active products of mixed categories
         final Long userId = insertUser();
-        final Long jacket = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
-        final Long pants  = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
-        final Long helmet = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
-
-        final CatalogCriteria criteria = criteriaWithCategoryFilters(Collections.emptyMap());
+        final Long jacket = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.M);
+        final Long pants  = insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.L);
+        final Long helmet = insertProductWithCategoryAndSize(userId, Category.HELMET, null);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(defaultCriteria());
 
         // 3. Assert — all three returned; no category restriction applied
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(3L, result.getTotalCount());
         Assertions.assertEquals(Set.of(jacket, pants, helmet), ids);
     }
@@ -318,14 +356,12 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaExcludesNonActiveProducts() {
         // 1. Arrange — one ACTIVE + one PAUSED + one DELETED, all otherwise identical
         final Long userId = insertUser();
-        final Long active = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
-        insertDefaultProductWithStatus(userId, ProductStatus.PAUSED);
-        insertDefaultProductWithStatus(userId, ProductStatus.DELETED);
-
-        final CatalogCriteria criteria = criteriaWithCategoryFilters(Collections.emptyMap());
+        final Long active = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.S);
+        insertProductWithStatus(userId, ProductStatus.PAUSED);
+        insertProductWithStatus(userId, ProductStatus.DELETED);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(defaultCriteria());
 
         // 3. Assert — catalog only shows ACTIVE
         Assertions.assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "products"));
@@ -333,25 +369,25 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(active, result.getContent().get(0).getId());
     }
 
+    // ============== FIND BY CRITERIA — INDIVIDUAL FILTERS ==============
+
     @Test
     public void testFindByCriteriaWhenLocationFilterMatches() {
         // 1. Arrange — same product type in three locations; pick {BARILOCHE, USHUAIA}
         final Long userId = insertUser();
-        final Long bari = insertActiveProductByLocation(userId, Location.BARILOCHE);
-        final Long ush  = insertActiveProductByLocation(userId, Location.USHUAIA);
-        insertActiveProductByLocation(userId, Location.MENDOZA);
+        final Long bari = insertProductWithLocation(userId, Location.BARILOCHE);
+        final Long ush  = insertProductWithLocation(userId, Location.USHUAIA);
+        insertProductWithLocation(userId, Location.MENDOZA);
 
-        final CatalogCriteria criteria = new CatalogCriteria(
+        final CatalogCriteria criteria = criteriaWithFilters(
                 List.of(Location.BARILOCHE, Location.USHUAIA), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, 1, 50);
+                Collections.emptyList(), Collections.emptyList());
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
 
         // 3. Assert — only BARILOCHE and USHUAIA returned; MENDOZA excluded
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(2L, result.getTotalCount());
         Assertions.assertEquals(Set.of(bari, ush), ids);
     }
@@ -360,21 +396,19 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenGenderFilterMatches() {
         // 1. Arrange — three jackets, one per gender; pick {WOMEN, UNISEX}
         final Long userId = insertUser();
-        insertActiveProductByGender(userId, Gender.MEN);
-        final Long women  = insertActiveProductByGender(userId, Gender.WOMEN);
-        final Long unisex = insertActiveProductByGender(userId, Gender.UNISEX);
+        insertProductWithGender(userId, Gender.MEN);
+        final Long women  = insertProductWithGender(userId, Gender.WOMEN);
+        final Long unisex = insertProductWithGender(userId, Gender.UNISEX);
 
-        final CatalogCriteria criteria = new CatalogCriteria(
+        final CatalogCriteria criteria = criteriaWithFilters(
                 Collections.emptyList(), Collections.emptyMap(),
-                List.of(Gender.WOMEN, Gender.UNISEX), Collections.emptyList(),
-                null, 1, 50);
+                List.of(Gender.WOMEN, Gender.UNISEX), Collections.emptyList());
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
 
         // 3. Assert — MEN excluded
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(2L, result.getTotalCount());
         Assertions.assertEquals(Set.of(women, unisex), ids);
     }
@@ -383,40 +417,33 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenConditionFilterMatches() {
         // 1. Arrange — four jackets, one per condition; pick {NEW, LIKE_NEW}
         final Long userId = insertUser();
-        final Long brandNew = insertActiveProductByCondition(userId, Condition.NEW);
-        final Long likeNew  = insertActiveProductByCondition(userId, Condition.LIKE_NEW);
-        insertActiveProductByCondition(userId, Condition.GOOD);
-        insertActiveProductByCondition(userId, Condition.FAIR);
+        final Long brandNew = insertProductWithCondition(userId, Condition.NEW);
+        final Long likeNew  = insertProductWithCondition(userId, Condition.LIKE_NEW);
+        insertProductWithCondition(userId, Condition.GOOD);
+        insertProductWithCondition(userId, Condition.FAIR);
 
-        final CatalogCriteria criteria = new CatalogCriteria(
+        final CatalogCriteria criteria = criteriaWithFilters(
                 Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), List.of(Condition.NEW, Condition.LIKE_NEW),
-                null, 1, 50);
+                Collections.emptyList(), List.of(Condition.NEW, Condition.LIKE_NEW));
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
 
         // 3. Assert — GOOD and FAIR excluded
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(2L, result.getTotalCount());
         Assertions.assertEquals(Set.of(brandNew, likeNew), ids);
     }
+
+    // ============== FIND BY CRITERIA — SEARCH QUERY ==============
 
     @Test
     public void testFindByCriteriaWhenSearchQueryMatchesTitleCaseInsensitive() {
         // 1. Arrange — three products with distinct titles; query matches one regardless of case
         final Long userId = insertUser();
-        final Location location = Location.BARILOCHE;
-        final Condition condition = Condition.NEW;
-        final Gender gender = Gender.MEN;
-
-        final Long rossi = insertActiveProduct(userId, location, condition, gender,
-                Category.JACKET, "S", "Campera Rossignol Hero");
-        insertActiveProduct(userId, location, condition, gender,
-                Category.PANTS, "L", "Pantalon Burton Cargo");
-        insertActiveProduct(userId, location, condition, gender,
-                Category.HELMET, null, "Casco Smith");
+        final Long rossi = insertProductWithTitle(userId, "Campera Rossignol Hero");
+        insertProductWithTitle(userId, "Pantalon Burton Cargo");
+        insertProductWithTitle(userId, "Casco Smith");
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -435,14 +462,8 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenSearchQueryHasSurroundingSpaces() {
         // 1. Arrange — query should be trimmed before applying LIKE
         final Long userId = insertUser();
-        final Location location = Location.BARILOCHE;
-        final Condition condition = Condition.NEW;
-        final Gender gender = Gender.MEN;
-
-        final Long rossi = insertActiveProduct(userId, location, condition, gender,
-                Category.JACKET, "S", "Campera Rossignol Hero");
-        insertActiveProduct(userId, location, condition, gender,
-                Category.PANTS, "L", "Pantalon Burton Cargo");
+        final Long rossi = insertProductWithTitle(userId, "Campera Rossignol Hero");
+        insertProductWithTitle(userId, "Pantalon Burton Cargo");
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -461,9 +482,9 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenSearchQueryIsBlank() {
         // 1. Arrange — blank query should not add title filter
         final Long userId = insertUser();
-        final Long jacket = insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "M");
-        final Long pants = insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
-        final Long helmet = insertActiveDefaultProductWithCategoryAndSize(userId, Category.HELMET, null);
+        final Long jacket = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.M);
+        final Long pants  = insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.L);
+        final Long helmet = insertProductWithCategoryAndSize(userId, Category.HELMET, null);
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -474,8 +495,7 @@ public class ProductJdbcDaoTest {
         final Page<Product> result = productDao.findByCriteria(criteria);
 
         // 3. Assert — behaves like no query filter
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(3L, result.getTotalCount());
         Assertions.assertEquals(Set.of(jacket, pants, helmet), ids);
     }
@@ -484,8 +504,8 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenSearchQueryHasNoMatches() {
         // 1. Arrange — dataset present, but title query should match none
         final Long userId = insertUser();
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.JACKET, "S");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
+        insertProductWithCategoryAndSize(userId, Category.JACKET, Size.S);
+        insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.L);
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -500,33 +520,30 @@ public class ProductJdbcDaoTest {
         Assertions.assertTrue(result.getContent().isEmpty());
     }
 
+    // ============== FIND BY CRITERIA — COMBINED FILTERS ==============
+
     @Test
     public void testFindByCriteriaCombinesMultipleParameters() {
-        // 1. Arrange — products that vary across every parameter; the criteria must AND them all
+        // 1. Arrange — products varying across every dimension; criteria must AND them all
         final Long userId = insertUser();
-        final String title = "[TITLE]";
-        final Long match = insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.WOMEN,
-                Category.JACKET, "S", title);
+        final Long match = insertActiveProduct(userId,
+                Location.BARILOCHE, Condition.NEW, Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
         // wrong location
-        insertActiveProduct(userId, Location.MENDOZA, Condition.NEW, Gender.WOMEN,
-                Category.JACKET, "S", title);
+        insertActiveProduct(userId, Location.MENDOZA,   Condition.NEW,  Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
         // wrong condition
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.GOOD, Gender.WOMEN,
-                Category.JACKET, "S", title);
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.GOOD, Gender.WOMEN, Category.JACKET, Size.S, "[TITLE]");
         // wrong gender
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.MEN,
-                Category.JACKET, "S", title);
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.MEN,   Category.JACKET, Size.S, "[TITLE]");
         // wrong category
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.WOMEN,
-                Category.PANTS, "S", title);
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.WOMEN, Category.PANTS,  Size.S, "[TITLE]");
         // wrong size for the right category
-        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW, Gender.WOMEN,
-                Category.JACKET, "L", title);
+        insertActiveProduct(userId, Location.BARILOCHE, Condition.NEW,  Gender.WOMEN, Category.JACKET, Size.L, "[TITLE]");
 
-        final CatalogCriteria criteria = new CatalogCriteria(
-                List.of(Location.BARILOCHE), Map.of(Category.JACKET, Set.of(Size.S)),
-                List.of(Gender.WOMEN), List.of(Condition.NEW),
-                null, 1, 50);
+        final CatalogCriteria criteria = criteriaWithFilters(
+                List.of(Location.BARILOCHE),
+                Map.of(Category.JACKET, Set.of(Size.S)),
+                List.of(Gender.WOMEN),
+                List.of(Condition.NEW));
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -536,15 +553,17 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(match, result.getContent().get(0).getId());
     }
 
+    // ============== FIND BY CRITERIA — PAGINATION ==============
+
     @Test
     public void testFindByCriteriaPaginationReturnsCorrectSlice() {
         // 1. Arrange — five jackets with predictable titles "AAA"..."EEE" (ORDER BY title ASC)
         final Long userId = insertUser();
-        final String[] titles = {"AAA", "BBB", "CCC", "DDD", "EEE"};
-        final Map<String, Long> byTitle = new LinkedHashMap<>();
-        for (final String title : titles) {
-            byTitle.put(title, insertActiveProductByTitle(userId, title));
-        }
+        insertProductWithTitle(userId, "AAA");
+        insertProductWithTitle(userId, "BBB");
+        final Long ccc = insertProductWithTitle(userId, "CCC");
+        final Long ddd = insertProductWithTitle(userId, "DDD");
+        insertProductWithTitle(userId, "EEE");
 
         final CatalogCriteria pageTwo = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -557,30 +576,46 @@ public class ProductJdbcDaoTest {
         // 3. Assert — page 2 of size 2 returns CCC and DDD; totalCount stays 5
         Assertions.assertEquals(5L, result.getTotalCount());
         Assertions.assertEquals(2, result.getContent().size());
-        Assertions.assertEquals(byTitle.get("CCC"), result.getContent().get(0).getId());
-        Assertions.assertEquals(byTitle.get("DDD"), result.getContent().get(1).getId());
+        Assertions.assertEquals(ccc, result.getContent().get(0).getId());
+        Assertions.assertEquals(ddd, result.getContent().get(1).getId());
     }
 
-    // ============== FIND BY CRITERIA TESTS WITH FOCUS ON CATEGORY + SIZE FILTERS ==============
+    @Test
+    public void testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent() {
+        // 1. Arrange — two products exist; request a far-out page
+        final Long userId = insertUser();
+        insertActiveProduct(userId);
+        insertActiveProduct(userId);
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, 100, 50);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — content slice is empty but totalCount reflects actual row count
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    // ============== FIND BY CRITERIA — CATEGORY + SIZE FILTERS ==============
 
     @Test
     public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
         // 1. Arrange — JACKET products with various sizes; also a non-jacket product to filter out
         final Long userId = insertUser();
-        final Category jacketCategory = Category.JACKET;
-        final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "S");
-        final Long jacketM = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "M");
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
-
-        final CatalogCriteria criteria = criteriaWithCategoryFilters(
-                Map.of(jacketCategory, Collections.emptySet()));
+        final Long jacketS = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.S);
+        final Long jacketM = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.M);
+        insertProductWithCategoryAndSize(userId, Category.PANTS, Size.L);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithCategoryFilters(Map.of(Category.JACKET, Collections.emptySet())));
 
-        // 3. Assert — every JACKET row, PANTS excluded
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        // 3. Assert — every JACKET row; PANTS excluded
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(2L, result.getTotalCount());
         Assertions.assertEquals(Set.of(jacketS, jacketM), ids);
     }
@@ -589,20 +624,16 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenCategoryWithSpecificSizes() {
         // 1. Arrange — JACKET S, M, L; chosen sizes = {S, M}
         final Long userId = insertUser();
-        final Category category = Category.JACKET;
-        final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, category, "S");
-        final Long jacketM = insertActiveDefaultProductWithCategoryAndSize(userId, category, "M");
-        insertActiveDefaultProductWithCategoryAndSize(userId, category, "L");
-
-        final CatalogCriteria criteria = criteriaWithCategoryFilters(
-            Map.of(category, Set.of(Size.S, Size.M)));
+        final Long jacketS = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.S);
+        final Long jacketM = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.M);
+        insertProductWithCategoryAndSize(userId, Category.JACKET, Size.L);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithCategoryFilters(Map.of(Category.JACKET, Set.of(Size.S, Size.M))));
 
         // 3. Assert — only S and M; L excluded
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(2L, result.getTotalCount());
         Assertions.assertEquals(Set.of(jacketS, jacketM), ids);
     }
@@ -611,66 +642,65 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenMultipleCategoriesWithDistinctSizes() {
         // 1. Arrange — 4 JACKETs and 4 PANTS across S/M/L/XL; pick {JACKET:{S,M}, PANTS:{L,XL}}
         final Long userId = insertUser();
-        final Category jacketCategory = Category.JACKET;
-        final Category pantsCategory = Category.PANTS;
-        final Long jacketS  = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "S");
-        final Long jacketM  = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "M");
-        insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "L");
-        insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "XL");
-        insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "S");
-        insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "M");
-        final Long pantsL  = insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "L");
-        final Long pantsXL = insertActiveDefaultProductWithCategoryAndSize(userId, pantsCategory, "XL");
+        final Long jacketS  = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.S);
+        final Long jacketM  = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.M);
+        insertProductWithCategoryAndSize(userId, Category.JACKET, Size.L);
+        insertProductWithCategoryAndSize(userId, Category.JACKET, Size.XL);
+        insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.S);
+        insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.M);
+        final Long pantsL   = insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.L);
+        final Long pantsXL  = insertProductWithCategoryAndSize(userId, Category.PANTS,  Size.XL);
 
         final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
-        filters.put(jacketCategory, Set.of(Size.S, Size.M));
-        filters.put(pantsCategory, Set.of(Size.L, Size.XL));
-        final CatalogCriteria criteria = criteriaWithCategoryFilters(filters);
+        filters.put(Category.JACKET, Set.of(Size.S, Size.M));
+        filters.put(Category.PANTS,  Set.of(Size.L, Size.XL));
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(criteriaWithCategoryFilters(filters));
 
-        // 3. Assert — only the 4 matching combinations; no JACKET-L, no PANTS-S, etc.
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
+        // 3. Assert — only the 4 matching combinations
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
         Assertions.assertEquals(4L, result.getTotalCount());
         Assertions.assertEquals(Set.of(jacketS, jacketM, pantsL, pantsXL), ids);
     }
 
-    private Long insertActiveProductWithPrice(final Long providerId,
-                                              final BigDecimal amount, final String currency) {
-        final Long productId = insertActiveDefaultProduct(providerId);
-        jdbcTemplate.update("DELETE FROM prices WHERE product_id = ?", productId);
-        insertCurrentPrice(productId, amount, currency);
-        return productId;
+    @Test
+    public void testFindByCriteriaWhenMixedWithAndWithoutSizeCategories() {
+        // 1. Arrange — JACKET S/M and two HELMETs (size NULL); pick {JACKET:{S}, HELMET:{}}
+        final Long userId = insertUser();
+        final Long jacketS = insertProductWithCategoryAndSize(userId, Category.JACKET, Size.S);
+        insertProductWithCategoryAndSize(userId, Category.JACKET, Size.M);
+        final Long helmet1 = insertProductWithCategoryAndSize(userId, Category.HELMET, null);
+        final Long helmet2 = insertProductWithCategoryAndSize(userId, Category.HELMET, null);
+        insertProductWithCategoryAndSize(userId, Category.PANTS, Size.L);
+
+        final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
+        filters.put(Category.JACKET, Set.of(Size.S));
+        filters.put(Category.HELMET, Collections.emptySet());
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteriaWithCategoryFilters(filters));
+
+        // 3. Assert — JACKET-S + both HELMETs; JACKET-M and PANTS-L excluded
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(jacketS, helmet1, helmet2), ids);
     }
 
-    private CatalogCriteria criteriaWithOrder(final CatalogOrderBy orderBy, final OrderDirection direction) {
-        return new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, 1, 50, orderBy, direction);
-    }
-
-    // ============== ORDERING TESTS ==============
+    // ============== FIND BY CRITERIA — ORDERING ==============
 
     @Test
     public void testFindByCriteriaOrdersByTitleAscByDefault() {
-        // 1. Arrange — three products inserted in non-alphabetical order; criteria leaves orderBy/direction null
+        // 1. Arrange — three products inserted in non-alphabetical order; no orderBy/direction set
         final Long userId = insertUser();
-        final Long ccc = insertActiveProductByTitle(userId, "CCC");
-        final Long aaa = insertActiveProductByTitle(userId, "AAA");
-        final Long bbb = insertActiveProductByTitle(userId, "BBB");
-
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, 1, 50);
+        final Long ccc = insertProductWithTitle(userId, "CCC");
+        final Long aaa = insertProductWithTitle(userId, "AAA");
+        final Long bbb = insertProductWithTitle(userId, "BBB");
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(defaultCriteria());
 
-        // 3. Assert — order is AAA, BBB, CCC
+        // 3. Assert — default order is TITLE ASC: AAA, BBB, CCC
         Assertions.assertEquals(3L, result.getTotalCount());
         Assertions.assertEquals(aaa, result.getContent().get(0).getId());
         Assertions.assertEquals(bbb, result.getContent().get(1).getId());
@@ -681,14 +711,13 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaOrdersByTitleDesc() {
         // 1. Arrange — three products with distinct titles
         final Long userId = insertUser();
-        final Long aaa = insertActiveProductByTitle(userId, "AAA");
-        final Long bbb = insertActiveProductByTitle(userId, "BBB");
-        final Long ccc = insertActiveProductByTitle(userId, "CCC");
-
-        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.TITLE, OrderDirection.DESC);
+        final Long aaa = insertProductWithTitle(userId, "AAA");
+        final Long bbb = insertProductWithTitle(userId, "BBB");
+        final Long ccc = insertProductWithTitle(userId, "CCC");
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.TITLE, OrderDirection.DESC));
 
         // 3. Assert — reversed alphabetical order: CCC, BBB, AAA
         Assertions.assertEquals(3L, result.getTotalCount());
@@ -698,18 +727,36 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
+    public void testFindByCriteriaOrdersByTitleAscBreaksTiesByIdAsc() {
+        // 1. Arrange — two products share the same title; a third has a title that sorts first
+        final Long userId = insertUser();
+        final Long aaa    = insertProductWithTitle(userId, "AAA");
+        final Long tieId1 = insertProductWithTitle(userId, "ZZZ");
+        final Long tieId2 = insertProductWithTitle(userId, "ZZZ");
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.TITLE, OrderDirection.ASC));
+
+        // 3. Assert — "AAA" first; tied "ZZZ" entries ordered by id ASC
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(aaa,    result.getContent().get(0).getId());
+        Assertions.assertEquals(tieId1, result.getContent().get(1).getId());
+        Assertions.assertEquals(tieId2, result.getContent().get(2).getId());
+    }
+
+    @Test
     public void testFindByCriteriaOrdersByConditionAsc() {
         // 1. Arrange — four products with different conditions
         final Long userId = insertUser();
-        final Long fairProduct    = insertActiveProductByCondition(userId, Condition.FAIR);
-        final Long newProduct     = insertActiveProductByCondition(userId, Condition.NEW);
-        final Long goodProduct    = insertActiveProductByCondition(userId, Condition.GOOD);
-        final Long likeNewProduct = insertActiveProductByCondition(userId, Condition.LIKE_NEW);
-
-        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.CONDITION, OrderDirection.ASC);
+        final Long fairProduct    = insertProductWithCondition(userId, Condition.FAIR);
+        final Long newProduct     = insertProductWithCondition(userId, Condition.NEW);
+        final Long goodProduct    = insertProductWithCondition(userId, Condition.GOOD);
+        final Long likeNewProduct = insertProductWithCondition(userId, Condition.LIKE_NEW);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.CONDITION, OrderDirection.ASC));
 
         // 3. Assert — best-first order: NEW, LIKE_NEW, GOOD, FAIR
         Assertions.assertEquals(4L, result.getTotalCount());
@@ -723,15 +770,14 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaOrdersByConditionDesc() {
         // 1. Arrange — same shape as ASC test, different verification order
         final Long userId = insertUser();
-        final Long fairProduct    = insertActiveProductByCondition(userId, Condition.FAIR);
-        final Long newProduct     = insertActiveProductByCondition(userId, Condition.NEW);
-        final Long goodProduct    = insertActiveProductByCondition(userId, Condition.GOOD);
-        final Long likeNewProduct = insertActiveProductByCondition(userId, Condition.LIKE_NEW);
-
-        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.CONDITION, OrderDirection.DESC);
+        final Long fairProduct    = insertProductWithCondition(userId, Condition.FAIR);
+        final Long newProduct     = insertProductWithCondition(userId, Condition.NEW);
+        final Long goodProduct    = insertProductWithCondition(userId, Condition.GOOD);
+        final Long likeNewProduct = insertProductWithCondition(userId, Condition.LIKE_NEW);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.CONDITION, OrderDirection.DESC));
 
         // 3. Assert — worst-first order: FAIR, GOOD, LIKE_NEW, NEW
         Assertions.assertEquals(4L, result.getTotalCount());
@@ -745,14 +791,13 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaOrdersByPriceAscWhenAllSameCurrency() {
         // 1. Arrange — three products all priced in USD: 200, 50, 100
         final Long userId = insertUser();
-        final Long expensive = insertActiveProductWithPrice(userId, BigDecimal.valueOf(200), "USD");
-        final Long cheap     = insertActiveProductWithPrice(userId, BigDecimal.valueOf(50),  "USD");
-        final Long mid       = insertActiveProductWithPrice(userId, BigDecimal.valueOf(100), "USD");
-
-        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.ASC);
+        final Long expensive = insertProductWithPrice(userId, BigDecimal.valueOf(200), Currency.USD);
+        final Long cheap     = insertProductWithPrice(userId, BigDecimal.valueOf(50),  Currency.USD);
+        final Long mid       = insertProductWithPrice(userId, BigDecimal.valueOf(100), Currency.USD);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.ASC));
 
         // 3. Assert — order by amount: 50, 100, 200
         Assertions.assertEquals(3L, result.getTotalCount());
@@ -765,14 +810,13 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaOrdersByPriceDescWhenAllSameCurrency() {
         // 1. Arrange — three products all priced in USD
         final Long userId = insertUser();
-        final Long expensive = insertActiveProductWithPrice(userId, BigDecimal.valueOf(200), "USD");
-        final Long cheap     = insertActiveProductWithPrice(userId, BigDecimal.valueOf(50),  "USD");
-        final Long mid       = insertActiveProductWithPrice(userId, BigDecimal.valueOf(100), "USD");
-
-        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.DESC);
+        final Long expensive = insertProductWithPrice(userId, BigDecimal.valueOf(200), Currency.USD);
+        final Long cheap     = insertProductWithPrice(userId, BigDecimal.valueOf(50),  Currency.USD);
+        final Long mid       = insertProductWithPrice(userId, BigDecimal.valueOf(100), Currency.USD);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.DESC));
 
         // 3. Assert — order by amount DESC: 200, 100, 50
         Assertions.assertEquals(3L, result.getTotalCount());
@@ -788,14 +832,13 @@ public class ProductJdbcDaoTest {
         //   100000 ARS → 100000 * 0.000714 = 71.4 USD
         //   50 EUR     → 50 * 1.20         = 60.0 USD
         final Long userId = insertUser();
-        final Long usdProduct = insertActiveProductWithPrice(userId, BigDecimal.valueOf(100),    "USD");
-        final Long arsProduct = insertActiveProductWithPrice(userId, BigDecimal.valueOf(100000), "ARS");
-        final Long eurProduct = insertActiveProductWithPrice(userId, BigDecimal.valueOf(50),     "EUR");
-
-        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.ASC);
+        final Long usdProduct = insertProductWithPrice(userId, BigDecimal.valueOf(100),    Currency.USD);
+        final Long arsProduct = insertProductWithPrice(userId, BigDecimal.valueOf(100000), Currency.ARS);
+        final Long eurProduct = insertProductWithPrice(userId, BigDecimal.valueOf(50),     Currency.EUR);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.ASC));
 
         // 3. Assert — USD-equivalent ascending: EUR (60), ARS (71.4), USD (100)
         Assertions.assertEquals(3L, result.getTotalCount());
@@ -808,14 +851,13 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaOrdersByPriceDescWithMixedCurrencies() {
         // 1. Arrange — same dataset as ASC test
         final Long userId = insertUser();
-        final Long usdProduct = insertActiveProductWithPrice(userId, BigDecimal.valueOf(100),    "USD");
-        final Long arsProduct = insertActiveProductWithPrice(userId, BigDecimal.valueOf(100000), "ARS");
-        final Long eurProduct = insertActiveProductWithPrice(userId, BigDecimal.valueOf(50),     "EUR");
-
-        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.DESC);
+        final Long usdProduct = insertProductWithPrice(userId, BigDecimal.valueOf(100),    Currency.USD);
+        final Long arsProduct = insertProductWithPrice(userId, BigDecimal.valueOf(100000), Currency.ARS);
+        final Long eurProduct = insertProductWithPrice(userId, BigDecimal.valueOf(50),     Currency.EUR);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(criteria);
+        final Page<Product> result = productDao.findByCriteria(
+                criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.DESC));
 
         // 3. Assert — USD-equivalent descending: USD (100), ARS (71.4), EUR (60)
         Assertions.assertEquals(3L, result.getTotalCount());
@@ -824,30 +866,30 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(eurProduct, result.getContent().get(2).getId());
     }
 
-    @Test
-    public void testFindByCriteriaWhenMixedWithAndWithoutSizeCategories() {
-        // 1. Arrange — JACKET S/M and two HELMETs (size NULL); pick {JACKET:{S}, HELMET:{}}
-        final Long userId = insertUser();
-        final Category jacketCategory = Category.JACKET;
-        final Category helmetCategory = Category.HELMET;
-        final Long jacketS = insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "S");
-        insertActiveDefaultProductWithCategoryAndSize(userId, jacketCategory, "M");
-        final Long helmet1 = insertActiveDefaultProductWithCategoryAndSize(userId, helmetCategory, null);
-        final Long helmet2 = insertActiveDefaultProductWithCategoryAndSize(userId, helmetCategory, null);
-        insertActiveDefaultProductWithCategoryAndSize(userId, Category.PANTS, "L");
+    // ============== FIND BY CRITERIA — FILTER + ORDERING COMBINED ==============
 
-        final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
-        filters.put(jacketCategory, Set.of(Size.S));
-        filters.put(helmetCategory, Collections.emptySet());
-        final CatalogCriteria criteria = criteriaWithCategoryFilters(filters);
+    @Test
+    public void testFindByCriteriaWithLocationFilterOrderedByTitle() {
+        // 1. Arrange — products in two locations; filter by one, verify ordering within result
+        final Long userId = insertUser();
+        final Long bariBBB = insertActiveProduct(userId, Location.BARILOCHE, DEFAULT_CONDITION,
+                DEFAULT_GENDER, DEFAULT_CATEGORY, DEFAULT_SIZE, "BBB");
+        final Long bariAAA = insertActiveProduct(userId, Location.BARILOCHE, DEFAULT_CONDITION,
+                DEFAULT_GENDER, DEFAULT_CATEGORY, DEFAULT_SIZE, "AAA");
+        insertActiveProduct(userId, Location.MENDOZA, DEFAULT_CONDITION,
+                DEFAULT_GENDER, DEFAULT_CATEGORY, DEFAULT_SIZE, "CCC");
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                List.of(Location.BARILOCHE), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, 1, 50, CatalogOrderBy.TITLE, OrderDirection.DESC);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
 
-        // 3. Assert — JACKET-S + both HELMETs; JACKET-M and PANTS-L excluded
-        final Set<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toSet());
-        Assertions.assertEquals(3L, result.getTotalCount());
-        Assertions.assertEquals(Set.of(jacketS, helmet1, helmet2), ids);
+        // 3. Assert — only BARILOCHE products; ordered by title DESC: BBB before AAA
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(bariBBB, result.getContent().get(0).getId());
+        Assertions.assertEquals(bariAAA, result.getContent().get(1).getId());
     }
 }

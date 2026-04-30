@@ -328,44 +328,11 @@
 }
 
 /* ============================================================
-   BOOTSTRAP UTILITY OVERRIDES
-   Re-route Bootstrap's hardcoded color utilities through our tokens so
-   modals, forms, dropdowns and utility classes follow the active theme.
+   BOOTSTRAP COMPONENT OVERRIDES
+   Theme Bootstrap's structural components (dropdowns, cards, tables, etc.)
+   through our design tokens. Color utilities are handled in colors.css via
+   Bootstrap's own CSS variable overrides.
    ============================================================ */
-
-.bg-white {
-  background-color: var(--color-surface) !important;
-}
-
-.bg-light {
-  background-color: var(--color-surface-muted) !important;
-}
-
-.bg-body {
-  background-color: var(--color-bg) !important;
-}
-
-.text-muted,
-.text-body-secondary {
-  color: var(--color-text-muted) !important;
-}
-
-.text-dark,
-.text-body {
-  color: var(--color-text) !important;
-}
-
-.text-black {
-  color: var(--color-text) !important;
-}
-
-.text-secondary {
-  color: var(--color-text-subtle) !important;
-}
-
-.border {
-  border-color: var(--color-border) !important;
-}
 
 /* Bootstrap dropdowns (generic — navbar already has its own treatment) */
 .dropdown-menu {
@@ -446,10 +413,3 @@
   color: var(--color-text);
 }
 
-/* Borders using Bootstrap's border utility need the token too */
-.border-top,
-.border-bottom,
-.border-start,
-.border-end {
-  border-color: var(--color-border) !important;
-}

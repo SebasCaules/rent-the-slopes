@@ -127,10 +127,6 @@
 
         <div class="col-12 col-lg-9">
 
-            <style>
-                .catalog-header .search-bar { width:100% !important; margin:0 !important; max-width:none !important; }
-                .catalog-header .search-bar__input { min-width:0; }
-            </style>
             <div class="mb-3 catalog-header">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <div class="flex-grow-1">
@@ -178,8 +174,8 @@
     <c:choose>
         <c:when test="${empty publications}">
             <c:url var="publishUrl" value="/publish" />
-            <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
-                <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
+            <div class="d-flex flex-column align-items-center justify-content-center py-5 text-center">
+                <div class="catalog-empty__icon">
                     <i class="bi bi-cloud-snow"></i>
                 </div>
                 <paw:h2 text="${catalogEmptyTitle}" cssClass="mb-3 fw-bold" />

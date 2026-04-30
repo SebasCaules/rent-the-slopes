@@ -7,6 +7,8 @@ import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.ForgotPasswordForm;
 import ar.edu.itba.paw.webapp.form.LoginForm;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Controller;
@@ -25,6 +27,8 @@ import java.util.Locale;
 
 @Controller
 public class LoginController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginController.class);
 
     private final UserService userService;
     private final EmailVerificationService emailVerificationService;
@@ -74,6 +78,7 @@ public class LoginController {
                 form.getPassword(), form.getIdentityChoice());
 
         if (result.getStatus() == RegistrationResult.Status.IDENTITY_CONFLICT) {
+            LOGGER.debug("Registration identity conflict for email={}", form.getEmail());
             final ModelAndView mav = showRegister(form, request);
             mav.addObject("showIdentityModal", true);
             mav.addObject("existingName", result.getExistingName());
@@ -86,6 +91,7 @@ public class LoginController {
         final User user = result.getUser();
 
         if (result.getStatus() == RegistrationResult.Status.CREATED) {
+            LOGGER.debug("Registered new user id={} email={}", user.getId(), user.getEmail());
             userService.updatePreferredLanguage(user.getId(), locale.toLanguageTag());
             emailVerificationService.issueToken(user.getId());
             return new ModelAndView("redirect:/verify-email/sent?email=" +
@@ -93,6 +99,7 @@ public class LoginController {
         }
 
         // Guest completion: verified=true, auto-login, go home
+        LOGGER.debug("Completed guest registration for user id={}", user.getId());
         AuthSupport.autoLogin(userDetailsService, user.getEmail(), request, response);
         return new ModelAndView("redirect:/");
     }

@@ -168,20 +168,16 @@ public class ProductServiceImpl implements ProductService {
         return productDao.existsById(productId);
     }
 
-    private static final int DEFAULT_PAGE_SIZE = 12;
-    private static final int MAX_PAGE_SIZE = 100;
-
     @Override
     @Transactional(readOnly = true)
     public Page<Product> searchCatalog(final CatalogCriteria raw) {
-        final int pageSize = normalizePageSize(raw.getPageSize());
         final int pageNumber = normalizePageNumber(raw.getPageNumber());
         final String query = normalizeQuery(raw.getQuery());
 
         final CatalogCriteria normalized = new CatalogCriteria(
                 raw.getLocations(), raw.getCategoryFilters(),
                 raw.getGenders(), raw.getConditions(),
-                query, pageNumber, pageSize,
+                query, pageNumber,
                 raw.getOrderBy(), raw.getDirection()
         );
 
@@ -213,11 +209,6 @@ public class ProductServiceImpl implements ProductService {
                 shell.getDescription(), shell.getLocation(), shell.getCondition(),
                 shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
                 shell.getStatus(), images, prices);
-    }
-
-    private int normalizePageSize(final int pageSize) {
-        if (pageSize <= 0) return DEFAULT_PAGE_SIZE;
-        return Math.min(pageSize, MAX_PAGE_SIZE);
     }
 
     private int normalizePageNumber(final int pageNumber) {

@@ -36,7 +36,6 @@
                     <c:if test="${not empty criteria.query}">
                         <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />
                     </c:if>
-                    <input type="hidden" name="pageSize" value="${page.pageSize}" />
                     <input type="hidden" name="orderBy"   id="hidden-orderBy"   value="${currentOrderBy}" />
                     <input type="hidden" name="direction" id="hidden-direction" value="${currentDirection}" />
 
@@ -55,7 +54,6 @@
                             <c:if test="${not empty criteria.query}">
                                 <c:param name="search" value="${criteria.query}"/>
                             </c:if>
-                            <c:param name="pageSize"  value="${page.pageSize}"/>
                             <c:param name="orderBy"   value="${currentOrderBy}"/>
                             <c:param name="direction" value="${currentDirection}"/>
                         </c:url>
@@ -148,7 +146,6 @@
                             <input type="hidden" name="size.${catEntry.key.slug}" value="${sizeOpt.slug}" />
                         </c:forEach>
                     </c:forEach>
-                    <input type="hidden" name="pageSize" value="${page.pageSize}" />
                 </paw:search-bar>
             </div>
 

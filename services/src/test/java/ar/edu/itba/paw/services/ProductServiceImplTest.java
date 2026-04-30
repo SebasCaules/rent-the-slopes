@@ -277,9 +277,9 @@ public class ProductServiceImplTest {
         final CatalogCriteria input = new CatalogCriteria(
                 Collections.emptyList(), categoryFilters,
                 Collections.emptyList(), Collections.emptyList(),
-                "  scarpa  ", 2, 24);
+                "  scarpa  ", 2);
 
-        final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 2, 24, 0);
+        final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0);
         final CatalogCriteria[] forwarded = new CatalogCriteria[1];
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class)))
                 .thenAnswer(invocation -> {
@@ -296,6 +296,6 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(categoryFilters, forwarded[0].getCategoryFilters());
         Assertions.assertEquals("scarpa", forwarded[0].getQuery());
         Assertions.assertEquals(2, forwarded[0].getPageNumber());
-        Assertions.assertEquals(24, forwarded[0].getPageSize());
+        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, forwarded[0].getPageSize());
     }
 }

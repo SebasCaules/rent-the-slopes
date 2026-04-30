@@ -59,7 +59,7 @@ public class ProductJdbcDaoTest {
     // ============ TEST DATA CONSTANTS ============
     private static final String TEST_USER_NAME     = "[NAME]";
     private static final String TEST_USER_SURNAME  = "[SURNAME]";
-    private static final String TEST_USER_EMAIL    = "[EMAIL]";
+    private static final String TEST_USER_EMAIL    = "email@example.com";
     private static final String TEST_USER_PASSWORD = "[PASSWORD]";
     private static final String TEST_PRODUCT_TITLE = "[TITLE]";
     private static final String TEST_PRODUCT_DESC  = "[DESCRIPTION]";
@@ -78,8 +78,8 @@ public class ProductJdbcDaoTest {
 
     private Long insertUser() {
         jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
-                TEST_USER_NAME, TEST_USER_SURNAME, TEST_USER_EMAIL + "@example.com", TEST_USER_PASSWORD);
-        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, TEST_USER_EMAIL + "@example.com");
+                TEST_USER_NAME, TEST_USER_SURNAME, TEST_USER_EMAIL, TEST_USER_PASSWORD);
+        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, TEST_USER_EMAIL);
     }
 
     private void insertPrice(final Long productId, final BigDecimal amount, final Currency currency) {

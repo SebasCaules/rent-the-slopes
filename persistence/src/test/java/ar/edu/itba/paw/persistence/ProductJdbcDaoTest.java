@@ -56,6 +56,19 @@ public class ProductJdbcDaoTest {
     private static final BigDecimal DEFAULT_PRICE     = BigDecimal.valueOf(50);
     private static final Currency   DEFAULT_CURRENCY  = Currency.ARS;
 
+    // ============ TEST DATA CONSTANTS ============
+    private static final String TEST_USER_NAME     = "[NAME]";
+    private static final String TEST_USER_SURNAME  = "[SURNAME]";
+    private static final String TEST_USER_EMAIL    = "[EMAIL]";
+    private static final String TEST_USER_PASSWORD = "[PASSWORD]";
+    private static final String TEST_PRODUCT_TITLE = "[TITLE]";
+    private static final String TEST_PRODUCT_DESC  = "[DESCRIPTION]";
+    private static final String TEST_BRAND         = "[BRAND]";
+    private static final String TEST_BRAND_2       = "[BRAND2]";
+    private static final String TEST_UPDATED_TITLE = "[UPDATED_TITLE]";
+    private static final String TEST_UPDATED_DESC  = "[UPDATED_DESCRIPTION]";
+    private static final String TEST_UNMATCHED_QUERY = "[UNMATCHED_QUERY]";
+
     @BeforeEach
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(dataSource);
@@ -65,8 +78,8 @@ public class ProductJdbcDaoTest {
 
     private Long insertUser() {
         jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
-                "[NAME]", "[SURNAME]", "[EMAIL]@example.com", "[PASSWORD]");
-        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, "[EMAIL]@example.com");
+                TEST_USER_NAME, TEST_USER_SURNAME, TEST_USER_EMAIL + "@example.com", TEST_USER_PASSWORD);
+        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, TEST_USER_EMAIL + "@example.com");
     }
 
     private void insertPrice(final Long productId, final BigDecimal amount, final Currency currency) {
@@ -81,10 +94,10 @@ public class ProductJdbcDaoTest {
                                      final String title) {
         jdbcTemplate.update(
                 "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, title, "[DESC]",
+                providerId, title, TEST_PRODUCT_DESC,
                 location.name(), condition.name(),
                 sizeOrNull != null ? sizeOrNull.name() : null,
-                "[BRAND]", gender.name(), category.name(), ProductStatus.ACTIVE.name());
+                TEST_BRAND, gender.name(), category.name(), ProductStatus.ACTIVE.name());
         final Long productId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
         insertPrice(productId, DEFAULT_PRICE, DEFAULT_CURRENCY);
         return productId;
@@ -93,7 +106,7 @@ public class ProductJdbcDaoTest {
     private Long insertActiveProduct(final Long providerId) {
         return insertActiveProduct(providerId,
                 DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_GENDER,
-                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
+                DEFAULT_CATEGORY, DEFAULT_SIZE, TEST_PRODUCT_TITLE);
     }
 
     private Long insertProductWithTitle(final Long providerId, final String title) {
@@ -105,34 +118,34 @@ public class ProductJdbcDaoTest {
     private Long insertProductWithLocation(final Long providerId, final Location location) {
         return insertActiveProduct(providerId,
                 location, DEFAULT_CONDITION, DEFAULT_GENDER,
-                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
+                DEFAULT_CATEGORY, DEFAULT_SIZE, TEST_PRODUCT_TITLE);
     }
 
     private Long insertProductWithGender(final Long providerId, final Gender gender) {
         return insertActiveProduct(providerId,
                 DEFAULT_LOCATION, DEFAULT_CONDITION, gender,
-                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
+                DEFAULT_CATEGORY, DEFAULT_SIZE, TEST_PRODUCT_TITLE);
     }
 
     private Long insertProductWithCondition(final Long providerId, final Condition condition) {
         return insertActiveProduct(providerId,
                 DEFAULT_LOCATION, condition, DEFAULT_GENDER,
-                DEFAULT_CATEGORY, DEFAULT_SIZE, "[TITLE]");
+                DEFAULT_CATEGORY, DEFAULT_SIZE, TEST_PRODUCT_TITLE);
     }
 
     private Long insertProductWithCategoryAndSize(final Long providerId, final Category category,
                                                   final Size sizeOrNull) {
         return insertActiveProduct(providerId,
                 DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_GENDER,
-                category, sizeOrNull, "[TITLE]");
+                category, sizeOrNull, TEST_PRODUCT_TITLE);
     }
 
     private Long insertProductWithStatus(final Long providerId, final ProductStatus status) {
         jdbcTemplate.update(
                 "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, "[TITLE]", "[DESC]",
+                providerId, TEST_PRODUCT_TITLE, TEST_PRODUCT_DESC,
                 DEFAULT_LOCATION.name(), DEFAULT_CONDITION.name(), DEFAULT_SIZE.name(),
-                "[BRAND]", DEFAULT_GENDER.name(), DEFAULT_CATEGORY.name(), status.name());
+                TEST_BRAND, DEFAULT_GENDER.name(), DEFAULT_CATEGORY.name(), status.name());
         final Long productId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
         insertPrice(productId, DEFAULT_PRICE, DEFAULT_CURRENCY);
         return productId;
@@ -178,14 +191,14 @@ public class ProductJdbcDaoTest {
 
         // 2. Exercise
         final Product result = productDao.createProduct(
-                userId, "[TITLE]", "[DESCRIPTION]",
+                userId, TEST_PRODUCT_TITLE, "[DESCRIPTION]",
                 DEFAULT_LOCATION, DEFAULT_CONDITION, DEFAULT_SIZE,
-                "[BRAND]", DEFAULT_GENDER, DEFAULT_CATEGORY);
+                TEST_BRAND, DEFAULT_GENDER, DEFAULT_CATEGORY);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(userId, result.getProviderId());
-        Assertions.assertEquals("[TITLE]", result.getTitle());
+        Assertions.assertEquals(TEST_PRODUCT_TITLE, result.getTitle());
         Assertions.assertEquals(DEFAULT_LOCATION, result.getLocation());
         Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "products"));
@@ -203,7 +216,7 @@ public class ProductJdbcDaoTest {
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(productId, result.get().getId());
-        Assertions.assertEquals("[TITLE]", result.get().getTitle());
+        Assertions.assertEquals(TEST_PRODUCT_TITLE, result.get().getTitle());
     }
 
     @Test
@@ -282,13 +295,13 @@ public class ProductJdbcDaoTest {
 
         // 2. Exercise
         final Optional<Product> result = productDao.updateProduct(
-                productId, "[UPDATED_TITLE]", "[UPDATED_DESC]",
+                productId, TEST_UPDATED_TITLE, TEST_UPDATED_DESC,
                 Location.MENDOZA, Condition.GOOD, Size.L,
-                "[BRAND2]", Gender.UNISEX, Category.JACKET, ProductStatus.ACTIVE);
+                TEST_BRAND_2, Gender.UNISEX, Category.JACKET, ProductStatus.ACTIVE);
 
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals("[UPDATED_TITLE]", result.get().getTitle());
+        Assertions.assertEquals(TEST_UPDATED_TITLE, result.get().getTitle());
         Assertions.assertEquals(Location.MENDOZA, result.get().getLocation());
         Assertions.assertEquals(Condition.GOOD, result.get().getCondition());
         Assertions.assertEquals(Size.L, result.get().getSize());
@@ -510,7 +523,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                "[UNMATCHED_QUERY]", 1, 50);
+                TEST_UNMATCHED_QUERY, 1, 50);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);

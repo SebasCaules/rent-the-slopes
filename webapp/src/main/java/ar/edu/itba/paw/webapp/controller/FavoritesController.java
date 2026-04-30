@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +29,7 @@ public class FavoritesController {
 
     @RequestMapping(value = "/favorites", method = RequestMethod.GET)
     public ModelAndView favorites(@ModelAttribute("loggedUser") final User loggedUser) {
-        final List<Publication> favorites = favoriteService.getFavorites(loggedUser.getId());
+        final List<Product> favorites = favoriteService.getFavorites(loggedUser.getId());
         final ModelAndView mav = new ModelAndView("favorites/favorites");
         mav.addObject("favorites", favorites);
         return mav;

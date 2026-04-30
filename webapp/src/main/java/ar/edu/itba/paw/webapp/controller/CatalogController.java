@@ -2,7 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -12,7 +12,7 @@ import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
-import ar.edu.itba.paw.services.PublicationService;
+import ar.edu.itba.paw.services.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
@@ -44,13 +44,13 @@ public class CatalogController {
     private static final String DEFAULT_ORDER_BY_SLUG  = CatalogOrderBy.TITLE.getSlug();
     private static final String DEFAULT_DIRECTION_SLUG = OrderDirection.ASC.getSlug();
 
-    private final PublicationService publicationService;
+    private final ProductService productService;
     private final FavoriteService favoriteService;
 
     @Autowired
-    public CatalogController(final PublicationService publicationService,
+    public CatalogController(final ProductService productService,
                              final FavoriteService favoriteService) {
-        this.publicationService = publicationService;
+        this.productService = productService;
         this.favoriteService = favoriteService;
     }
 
@@ -103,7 +103,7 @@ public class CatalogController {
                 query, pageNumber, pageSize, orderBy, direction
         );
 
-        final Page<Publication> resultPage = publicationService.searchCatalog(criteria);
+        final Page<Product> resultPage = productService.searchCatalog(criteria);
 
         final Set<Long> favoriteProductIds = loggedUser != null
                 ? favoriteService.getFavoriteProductIds(loggedUser.getId())

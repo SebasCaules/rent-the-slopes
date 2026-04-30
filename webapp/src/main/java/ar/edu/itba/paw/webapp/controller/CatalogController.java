@@ -3,10 +3,12 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
@@ -37,6 +39,10 @@ public class CatalogController {
 
     private static final Map<Category, List<Size>> APPLICABLE_SIZES_BY_CATEGORY =
             buildApplicableSizesByCategory();
+
+    private static final Map<String, String> SORT_OPTIONS = buildSortOptions();
+    private static final String DEFAULT_ORDER_BY_SLUG  = CatalogOrderBy.TITLE.getSlug();
+    private static final String DEFAULT_DIRECTION_SLUG = OrderDirection.ASC.getSlug();
 
     private final PublicationService publicationService;
     private final FavoriteService favoriteService;
@@ -75,6 +81,8 @@ public class CatalogController {
             @RequestParam(value = "gender",    required = false) final List<String> genderSlugs,
             @RequestParam(value = "condition", required = false) final List<String> conditionSlugs,
             @RequestParam(value = "search",    required = false) final String query,
+            @RequestParam(value = "orderBy",   required = false) final String orderBySlug,
+            @RequestParam(value = "direction", required = false) final String directionSlug,
             @RequestParam(value = "page",      defaultValue = "1")  final int pageNumber,
             @RequestParam(value = "pageSize",  defaultValue = "12") final int pageSize,
             @RequestParam                                            final MultiValueMap<String, String> allParams,
@@ -85,11 +93,14 @@ public class CatalogController {
         final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::fromSlug);
         final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::fromSlug);
 
+        final CatalogOrderBy  orderBy   = parseEnum(orderBySlug,   CatalogOrderBy::fromSlug);
+        final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::fromSlug);
+
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 locations, categoryFilters, genders, conditions,
-                query, pageNumber, pageSize
+                query, pageNumber, pageSize, orderBy, direction
         );
 
         final Page<Publication> resultPage = publicationService.searchCatalog(criteria);
@@ -105,7 +116,10 @@ public class CatalogController {
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
         mav.addObject("filterQueryString",          buildFilterQueryString(locationSlugs, categorySlugs,
-                genderSlugs, conditionSlugs, categoryFilters, query, pageSize));
+                genderSlugs, conditionSlugs, categoryFilters, query, pageSize, orderBy, direction));
+        mav.addObject("sortOptions",      SORT_OPTIONS);
+        mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
+        mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
         return mav;
     }
 
@@ -150,7 +164,8 @@ public class CatalogController {
     private String buildFilterQueryString(final List<String> locations, final List<String> categories,
                                           final List<String> genders,   final List<String> conditions,
                                           final Map<Category, Set<Size>> categoryFilters,
-                                          final String query,           final int pageSize) {
+                                          final String query,           final int pageSize,
+                                          final CatalogOrderBy orderBy, final OrderDirection direction) {
         final StringBuilder sb = new StringBuilder();
         appendMulti(sb, "location",  locations);
         appendMulti(sb, "category",  categories);
@@ -163,6 +178,8 @@ public class CatalogController {
             }
         }
         if (query != null && !query.isBlank()) appendParam(sb, "search", query);
+        if (orderBy   != null) appendParam(sb, "orderBy",   orderBy.getSlug());
+        if (direction != null) appendParam(sb, "direction", direction.getSlug());
         appendParam(sb, "pageSize", String.valueOf(pageSize));
         return sb.toString();
     }
@@ -204,5 +221,25 @@ public class CatalogController {
             }
         }
         return result;
+    }
+
+    private <E> E parseEnum(final String slug, final Function<String, E> parser) {
+        if (slug == null) return null;
+        try {
+            return parser.apply(slug);
+        } catch (final IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static Map<String, String> buildSortOptions() {
+        final Map<String, String> opts = new LinkedHashMap<>();
+        opts.put("title-asc",      "catalog.sort.title.asc");
+        opts.put("title-desc",     "catalog.sort.title.desc");
+        opts.put("condition-asc",  "catalog.sort.condition.asc");
+        opts.put("condition-desc", "catalog.sort.condition.desc");
+        opts.put("price-asc",      "catalog.sort.price.asc");
+        opts.put("price-desc",     "catalog.sort.price.desc");
+        return Collections.unmodifiableMap(opts);
     }
 }

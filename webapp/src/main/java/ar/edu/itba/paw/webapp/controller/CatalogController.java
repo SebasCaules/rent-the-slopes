@@ -11,7 +11,6 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.PublicationService;
-import ar.edu.itba.paw.services.exceptions.InvalidFilterException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
@@ -81,10 +80,10 @@ public class CatalogController {
             @RequestParam                                            final MultiValueMap<String, String> allParams,
             @ModelAttribute("loggedUser")                           final User loggedUser) {
 
-        final List<Location>  locations  = parseSlugs(locationSlugs,  Location::fromSlug,  "location");
-        final List<Category>  categories = parseSlugs(categorySlugs,  Category::fromSlug,  "category");
-        final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::fromSlug,    "gender");
-        final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::fromSlug, "condition");
+        final List<Location>  locations  = parseSlugs(locationSlugs,  Location::fromSlug);
+        final List<Category>  categories = parseSlugs(categorySlugs,  Category::fromSlug);
+        final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::fromSlug);
+        final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::fromSlug);
 
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
@@ -194,15 +193,14 @@ public class CatalogController {
     }
 
     private <E> List<E> parseSlugs(final List<String> slugs,
-                                   final Function<String, E> parser,
-                                   final String paramName) {
+                                   final Function<String, E> parser) {
         if (slugs == null || slugs.isEmpty()) return Collections.emptyList();
         final List<E> result = new ArrayList<>();
         for (final String slug : slugs) {
             try {
                 result.add(parser.apply(slug));
             } catch (final IllegalArgumentException e) {
-                throw new InvalidFilterException("Invalid " + paramName + " value: " + slug);
+                // ignore invalid filter values silently
             }
         }
         return result;

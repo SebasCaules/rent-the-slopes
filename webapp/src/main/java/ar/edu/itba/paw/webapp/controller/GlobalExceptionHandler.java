@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.InvalidFilterException;
 import ar.edu.itba.paw.services.InvalidRentStateException;
 import org.springframework.security.access.AccessDeniedException;
 import ar.edu.itba.paw.services.RentNotFoundException;
@@ -39,12 +38,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidRentStateException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleInvalidRentState(final InvalidRentStateException ex) {
-        return new ModelAndView("error/400");
-    }
-
-    @ExceptionHandler(InvalidFilterException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ModelAndView handle400(final InvalidFilterException ex) {
         return new ModelAndView("error/400");
     }
 

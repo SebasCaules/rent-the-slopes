@@ -3,7 +3,7 @@
 > Rango: `c1377607..HEAD` · 21 commits · 67 archivos modificados · ~2.122 +/- 1.339 líneas
 > Estado: `mvn test` BUILD SUCCESS · 0 críticos / 0 warnings / 0 info en `/gp` final
 
-Cada fix está numerado con la severidad del plan original. La tabla del [TODO_1eraEntrega.md](./TODO_1eraEntrega.md) refleja este mismo orden.
+Cada fix está numerado con la severidad del plan original. La tabla del [TODO_1eraEntrega.md](TODO_1eraEntrega.md) refleja este mismo orden.
 
 ---
 

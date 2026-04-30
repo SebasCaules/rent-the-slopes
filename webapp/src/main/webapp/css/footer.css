@@ -2,16 +2,14 @@
    FOOTER — footer component styles
    ============================================================ */
 
-/* ---------------- FOOTER (legacy) ---------------- */
-
 .footer-wrapper {
-  background-color: var(--slate-900);
-  color: var(--slate-200);
+  background-color: var(--color-footer-bg);
+  color: var(--color-footer-text);
   padding: 3rem 0 1.5rem;
 }
 
 .footer-brand-title {
-  color: #ffffff !important;
+  color: var(--color-footer-title);
   font-weight: 700;
   letter-spacing: 0.05em;
   font-size: 1rem;
@@ -19,38 +17,39 @@
 }
 
 .footer-brand-subtitle {
-  color: var(--cyan-50) !important;
+  color: var(--color-footer-text);
   font-size: 0.85rem;
   opacity: 0.8;
 }
 
 .footer-section-title {
-  color: #ffffff !important;
-  font-weight: 600;
-  font-size: 0.85rem !important;
+  color: var(--color-footer-title);
+  font-weight: 700;
+  font-size: 0.9rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.75rem;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.25rem;
 }
 
 .footer-step {
-  color: var(--slate-200) !important;
+  color: var(--color-footer-text);
   font-size: 0.875rem;
   line-height: 1.55;
   margin-bottom: 0.3rem;
 }
 
 .footer-link {
-  font-size: 0.875rem;
-  color: var(--slate-200);
+  font-size: 0.9rem;
+  color: var(--color-footer-text);
   text-decoration: none;
   display: block;
-  margin-bottom: 0.4rem;
-  transition: color 0.15s ease;
+  margin-bottom: 0.6rem;
+  transition: all 0.2s ease;
 }
 
 .footer-link:hover {
-  color: var(--cyan-50);
+  color: var(--cyan-400);
+  transform: translateX(4px);
 }
 
 .footer-divider {
@@ -59,8 +58,8 @@
 }
 
 .footer-copy {
-  font-size: 0.8rem !important;
-  color: var(--slate-400) !important;
+  font-size: 0.8rem;
+  color: var(--color-text-subtle);
 }
 
 .footer-social-link {
@@ -71,20 +70,20 @@
   height: 36px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.05);
-  color: var(--slate-300);
+  color: var(--color-footer-text);
   transition: all 0.2s ease;
   text-decoration: none;
 }
 
 .footer-social-link:hover {
-  background: var(--cyan-600);
-  color: #ffffff;
+  background: var(--color-accent-hover);
+  color: var(--color-text-on-accent);
   transform: translateY(-2px);
 }
 
 .footer-legal-link {
   font-size: 0.8rem;
-  color: var(--slate-400);
+  color: var(--color-text-subtle);
   text-decoration: none;
   cursor: pointer;
   transition: color 0.2s ease;
@@ -101,84 +100,10 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgba(8, 145, 178, 0.15); /* cyan-600 with opacity */
+  background: rgba(8, 145, 178, 0.15);
   color: var(--cyan-400);
   font-size: 0.7rem;
   font-weight: 700;
   margin-right: 0.5rem;
   flex-shrink: 0;
-}
-
-/* Duplicated rules from legacy block (both versions kept) */
-.footer-link {
-  font-size: 0.9rem;
-  color: var(--slate-300);
-  text-decoration: none;
-  display: block;
-  margin-bottom: 0.6rem;
-  transition: all 0.2s ease;
-}
-
-.footer-link:hover {
-  color: var(--cyan-400);
-  transform: translateX(4px);
-}
-
-.footer-section-title {
-  color: #ffffff !important;
-  font-weight: 700;
-  font-size: 0.9rem !important;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 1.25rem;
-}
-
-/* ============================================================
-   FOOTER — DARK MODE / THEMING LAYER
-   ============================================================ */
-
-.footer-wrapper {
-  background-color: var(--color-footer-bg);
-  color: var(--color-footer-text);
-}
-
-.footer-brand-title {
-  color: var(--color-footer-title) !important;
-}
-
-.footer-section-title {
-  color: var(--color-footer-title) !important;
-}
-
-.footer-step {
-  color: var(--color-footer-text) !important;
-}
-
-.footer-link {
-  color: var(--color-footer-text);
-}
-
-.footer-social-link {
-  color: var(--color-footer-text);
-}
-
-.footer-social-link:hover {
-  background: var(--color-accent-hover);
-  color: var(--color-text-on-accent);
-}
-
-.footer-legal-link {
-  color: var(--color-text-subtle);
-}
-
-.footer-copy {
-  color: var(--color-text-subtle) !important;
-}
-
-.footer-link {
-  color: var(--color-footer-text);
-}
-
-.footer-link:hover {
-  color: var(--cyan-400);
 }

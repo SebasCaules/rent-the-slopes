@@ -2,6 +2,8 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.persistence.UserDao;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +17,8 @@ import java.util.UUID;
 
 @Service
 public class PasswordResetServiceImpl implements PasswordResetService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(PasswordResetServiceImpl.class);
 
     private static final int TOKEN_TTL_HOURS = 1;
 
@@ -41,14 +45,19 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return;
         }
         final String normalized = email.trim().toLowerCase(Locale.ROOT);
-        userDao.findByEmail(normalized).ifPresent(user -> {
-            final String token = UUID.randomUUID().toString();
-            userDao.setResetToken(user.getId(), token, LocalDateTime.now().plusHours(TOKEN_TTL_HOURS));
-            // DB write completes before triggering async email send
-            final String url = buildResetUrl(token);
-            final Locale locale = resolveLocale(user);
-            emailService.sendPasswordResetLink(user.getEmail(), user.getName(), url, locale);
-        });
+        final Optional<User> userOpt = userDao.findByEmail(normalized);
+        if (userOpt.isEmpty()) {
+            LOGGER.debug("Password reset requested for unknown email={}", normalized);
+            return;
+        }
+        final User user = userOpt.get();
+        final String token = UUID.randomUUID().toString();
+        userDao.setResetToken(user.getId(), token, LocalDateTime.now().plusHours(TOKEN_TTL_HOURS));
+        // DB write completes before triggering async email send
+        final String url = buildResetUrl(token);
+        final Locale locale = resolveLocale(user);
+        emailService.sendPasswordResetLink(user.getEmail(), user.getName(), url, locale);
+        LOGGER.debug("Password reset token issued for user id={}", user.getId());
     }
 
     @Override
@@ -64,11 +73,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     public boolean resetPassword(final String token, final String newPassword) {
         final Optional<User> opt = userDao.findByResetToken(token).filter(User::hasValidResetToken);
         if (opt.isEmpty()) {
+            LOGGER.warn("Password reset attempted with invalid or expired token");
             return false;
         }
         final User u = opt.get();
         userDao.updatePassword(u.getId(), passwordEncoder.encode(newPassword));
         userDao.clearResetToken(u.getId());
+        LOGGER.debug("Password reset completed for user id={}", u.getId());
         return true;
     }
 

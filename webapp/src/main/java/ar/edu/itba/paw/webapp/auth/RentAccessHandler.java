@@ -5,6 +5,8 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.services.PublicationService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -13,6 +15,8 @@ import java.util.Optional;
 
 @Component
 public class RentAccessHandler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RentAccessHandler.class);
 
     private final RentService rentService;
     private final PublicationService publicationService;
@@ -32,6 +36,7 @@ public class RentAccessHandler {
             final Publication publication = publicationService.getPublicationByProductId(Long.parseLong(productIdStr));
             return !publication.getProviderId().equals(userId);
         } catch (NumberFormatException | ResourceNotFoundException e) {
+            LOGGER.warn("canCreateRent rejected: productId={}, reason={}", productIdStr, e.getMessage());
             return false;
         }
     }
@@ -59,6 +64,7 @@ public class RentAccessHandler {
         try {
             return rentService.findById(Long.parseLong(rentIdStr));
         } catch (NumberFormatException e) {
+            LOGGER.warn("Invalid rent id format: {}", rentIdStr);
             return Optional.empty();
         }
     }

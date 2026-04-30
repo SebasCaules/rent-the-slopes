@@ -77,6 +77,29 @@
         </c:if>
     </a>
 
+    <%-- Banner superior para estados terminales: distingue el sub-estado dentro del filtro --%>
+    <c:if test="${isFinal}">
+        <c:set var="bannerIcon">
+            <c:choose>
+                <c:when test="${rentData.rentStatus.completed}">bi-check2-circle</c:when>
+                <c:when test="${rentData.rentStatus.expired}">bi-clock-history</c:when>
+                <c:otherwise>bi-x-circle</c:otherwise>
+            </c:choose>
+        </c:set>
+        <c:set var="bannerVariant">
+            <c:choose>
+                <c:when test="${rentData.rentStatus.completed}">success</c:when>
+                <c:when test="${rentData.rentStatus.expired}">warning</c:when>
+                <c:otherwise>danger</c:otherwise>
+            </c:choose>
+        </c:set>
+        <spring:message code="rentCard.outcome.${rentData.rentStatus.slug}.${role}" var="bannerText"/>
+        <div class="rent-card__banner rent-card__banner--${bannerVariant}" role="status">
+            <i class="bi ${bannerIcon}" aria-hidden="true"></i>
+            <span class="rent-card__banner-text"><c:out value="${bannerText}"/></span>
+        </div>
+    </c:if>
+
     <div class="product-card__body">
         <%-- Título del Producto --%>
         <h3 class="product-card__title">
@@ -195,28 +218,7 @@
                         </div>
                     </c:when>
 
-                    <%-- Cualquier estado terminal: info chip con qué pasó (renter o provider) --%>
-                    <c:when test="${isFinal}">
-                        <c:set var="outcomeIcon">
-                            <c:choose>
-                                <c:when test="${rentData.rentStatus.completed}">bi-check2-circle</c:when>
-                                <c:when test="${rentData.rentStatus.expired}">bi-clock-history</c:when>
-                                <c:otherwise>bi-x-circle</c:otherwise>
-                            </c:choose>
-                        </c:set>
-                        <c:set var="outcomeVariant">
-                            <c:choose>
-                                <c:when test="${rentData.rentStatus.completed}">success</c:when>
-                                <c:when test="${rentData.rentStatus.expired}">muted</c:when>
-                                <c:otherwise>danger</c:otherwise>
-                            </c:choose>
-                        </c:set>
-                        <spring:message code="rentCard.outcome.${rentData.rentStatus.slug}.${role}" var="outcomeText"/>
-                        <div class="rent-card__info rent-card__info--${outcomeVariant}" role="status">
-                            <i class="bi ${outcomeIcon}" aria-hidden="true"></i>
-                            <span class="rent-card__info-text"><c:out value="${outcomeText}"/></span>
-                        </div>
-                    </c:when>
+                    <%-- Estados terminales: el banner superior ya muestra el outcome — sin acción al pie --%>
                 </c:choose>
             </div>
         </div>

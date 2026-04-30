@@ -128,7 +128,7 @@
         <div class="col-12 col-lg-9">
 
             <div class="mb-3 catalog-header">
-                <div class="d-flex align-items-center gap-2 mb-2">
+                <div class="d-flex align-items-center gap-4 mb-2">
                     <div class="flex-grow-1">
                         <paw:search-bar action="${catalogUrl}" searchValue="${criteria.query}">
                             <c:forEach var="location" items="${criteria.locations}">

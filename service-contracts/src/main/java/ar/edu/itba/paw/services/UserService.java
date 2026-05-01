@@ -4,12 +4,15 @@ import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
 
 import java.time.LocalTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface UserService {
     User createUser(final String name, final String surname, final String email, final String rawPassword, final Long profilePictureId);
     Optional<User> findByEmail(final String email);
     Optional<User> findById(final Long id);
+    List<User> findByIds(Collection<Long> ids);
     void updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 

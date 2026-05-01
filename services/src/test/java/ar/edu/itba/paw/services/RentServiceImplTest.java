@@ -10,7 +10,6 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -34,7 +33,7 @@ public class RentServiceImplTest {
     private RentDao rentDao;
 
     @Mock
-    private BlockDao blockDao;
+    private BlockService blockService;
 
     @Mock
     private ImageService imageService;
@@ -75,7 +74,7 @@ public class RentServiceImplTest {
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Block block = new Block(2L, startDate, endDate, 1L);
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
-        Mockito.when(blockDao.createBlock(startDate, endDate, 1L)).thenReturn(block);
+        Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
         Mockito.when(priceService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(rentDao.createRent(1L, 2L, 3L, null)).thenReturn(rent);
 

@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
 import java.time.LocalTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import ar.edu.itba.paw.models.Image;
@@ -49,6 +51,12 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public Optional<User> findById(final Long id) {
         return userDao.findById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> findByIds(final Collection<Long> ids) {
+        return userDao.findByIds(ids);
     }
 
     @Override

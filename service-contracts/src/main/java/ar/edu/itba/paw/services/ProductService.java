@@ -10,6 +10,7 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -25,13 +26,14 @@ public interface ProductService {
     Product createProduct(Long userId, String title, String description,
                           Location location, Condition condition, Size size,
                           String brand, Gender gender, Category category,
-                          List<byte[]> imageBytes, BigDecimal price, Currency currency);
+                          List<byte[]> imageBytes, BigDecimal price, Currency currency,
+                          List<SpecialPriceDto> specialPrices);
 
     Product updateProduct(Long productId, Long userId, String title, String description,
                           Location location, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
-                          ProductStatus status);
+                          ProductStatus status, List<SpecialPriceDto> specialPrices);
 
     List<Product> findByLocation(Location location);
 

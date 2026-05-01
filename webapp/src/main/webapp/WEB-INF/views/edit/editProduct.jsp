@@ -64,7 +64,7 @@
                         description="${editAddPhotosDesc}"
                         hintText="${editImagesMax}" />
 
-                    <paw:product-details-fields />
+                    <paw:product-details-fields publishForm="${publishForm}" />
 
                     <div class="publish-actions">
                         <c:url var="discardUrl" value="/my-listings" />

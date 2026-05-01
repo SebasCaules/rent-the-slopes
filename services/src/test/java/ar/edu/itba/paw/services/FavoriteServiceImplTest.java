@@ -22,6 +22,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -46,7 +47,7 @@ public class FavoriteServiceImplTest {
 
     private Product buildProduct(final Long id, final Long providerId) {
         final Price price = new Price(1L, id, BigDecimal.valueOf(100), Currency.ARS,
-                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31));
+                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now());
         return new Product(id, providerId, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,

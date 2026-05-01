@@ -6,10 +6,12 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.EmailService;
 import ar.edu.itba.paw.services.FavoriteService;
+import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
+import ar.edu.itba.paw.webapp.dto.ProductPriceView;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,6 +39,7 @@ public class ProductController {
 
     private final ProductService productService;
     private final BlockService blockService;
+    private final PriceService priceService;
     private final RentService rentService;
     private final EmailService emailService;
     private final FavoriteService favoriteService;
@@ -45,12 +48,14 @@ public class ProductController {
     @Autowired
     public ProductController(final ProductService productService,
                              final BlockService blockService,
+                             final PriceService priceService,
                              final RentService rentService,
                              final EmailService emailService,
                              final FavoriteService favoriteService,
                              final ObjectMapper objectMapper) {
         this.productService = productService;
         this.blockService = blockService;
+        this.priceService = priceService;
         this.rentService = rentService;
         this.emailService = emailService;
         this.favoriteService = favoriteService;
@@ -68,6 +73,7 @@ public class ProductController {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
+        mav.addObject("productPricesJson", productPricesJson(id));
         mav.addObject("rentSent", rentSent);
         if (loggedUser != null && !product.getProviderId().equals(loggedUser.getId())) {
             mav.addObject("isFavorite", favoriteService.isFavorite(loggedUser.getId(), id));
@@ -108,6 +114,7 @@ public class ProductController {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", productService.getProductById(id));
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
+        mav.addObject("productPricesJson", productPricesJson(id));
         if (selfProviderError) {
             mav.addObject("selfProviderError", true);
         }
@@ -132,5 +139,12 @@ public class ProductController {
                 .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
                 .collect(Collectors.toList());
         return JsonUtils.writeOrFallback(objectMapper, ranges, "[]");
+    }
+
+    private String productPricesJson(final Long productId) {
+        final List<ProductPriceView> views = priceService.findAllCurrentPrices(productId).stream()
+                .map(ProductPriceView::new)
+                .collect(Collectors.toList());
+        return JsonUtils.writeOrFallback(objectMapper, views, "[]");
     }
 }

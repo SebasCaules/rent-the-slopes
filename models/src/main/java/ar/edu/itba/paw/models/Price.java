@@ -1,8 +1,10 @@
 package ar.edu.itba.paw.models;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import ar.edu.itba.paw.models.enums.Currency;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 
 public class Price {
 
@@ -12,14 +14,17 @@ public class Price {
     private final Long productId;
     private final BigDecimal amount;
     private final Currency currency;
+    private final Instant insertedAt;
 
-    public Price(Long id, Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo) {
+    public Price(final Long id, final Long productId, final BigDecimal amount, final Currency currency,
+                 final LocalDate priceFrom, final LocalDate priceTo, final Instant insertedAt) {
         this.id = id;
         this.priceFrom = priceFrom;
         this.priceTo = priceTo;
         this.productId = productId;
         this.amount = amount;
         this.currency = currency;
+        this.insertedAt = insertedAt;
     }
 
     public Long getId() { return id; }
@@ -28,4 +33,5 @@ public class Price {
     public Long getProductId() { return productId; }
     public BigDecimal getAmount() { return amount; }
     public Currency getCurrency() { return currency; }
+    public Instant getInsertedAt() { return insertedAt; }
 }

@@ -13,6 +13,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -53,9 +55,9 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList(), Collections.emptyList());
     }
 
-    private Price buildPrice(final Long productId, final BigDecimal amount, final Currency currency) {
+    private Price buildDefaultPrice(final Long productId, final BigDecimal amount, final Currency currency) {
         return new Price(1L, productId, amount, currency,
-                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31));
+                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now());
     }
 
     private Product buildPartialWithPrice(final Long id, final Price price) {
@@ -75,7 +77,7 @@ public class ProductServiceImplTest {
     public void testGetProductByIdWhenExists() {
         // 1. Arrange
         final Product shell = buildShell(1L);
-        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         mockAssemble(1L, shell, List.of(price));
 
         // 2. Exercise
@@ -100,7 +102,7 @@ public class ProductServiceImplTest {
     @Test
     public void testGetProductsByProvider() {
         // 1. Arrange
-        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         final Product partial = buildPartialWithPrice(1L, price);
         Mockito.when(productDao.findByProvider(1L)).thenReturn(List.of(partial));
         Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
@@ -119,13 +121,15 @@ public class ProductServiceImplTest {
     public void testCreateProduct() {
         // 1. Arrange
         final Product shell = buildShell(1L);
-        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         Mockito.when(productDao.createProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(),
                 Mockito.anyString(), Mockito.any(), Mockito.any()))
                 .thenReturn(shell);
-        Mockito.when(priceService.createPrice(Mockito.anyLong(), Mockito.any(), Mockito.any()))
+        Mockito.when(priceService.createPrice(
+                Mockito.anyLong(), Mockito.any(), Mockito.any(),
+                Mockito.any(LocalDate.class), Mockito.any(LocalDate.class)))
                 .thenReturn(price);
         mockAssemble(1L, shell, List.of(price));
 
@@ -134,7 +138,8 @@ public class ProductServiceImplTest {
                 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                List.of(new byte[]{1}), BigDecimal.valueOf(100), Currency.ARS);
+                List.of(new byte[]{1}), BigDecimal.valueOf(100), Currency.ARS,
+                Collections.emptyList());
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -146,12 +151,11 @@ public class ProductServiceImplTest {
     public void testUpdateProductWhenPriceChangesThenReturnsNewPrice() {
         // 1. Arrange
         final Product shell = buildShell(1L);
-        final Price price100 = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        final Price price200 = buildPrice(1L, BigDecimal.valueOf(200), Currency.ARS);
+        final Price price100 = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Price price200 = buildDefaultPrice(1L, BigDecimal.valueOf(200), Currency.ARS);
         Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.findByProductId(1L))
-                .thenReturn(List.of(price100))
-                .thenReturn(List.of(price200));
+        Mockito.when(priceService.findAllCurrentPrices(1L)).thenReturn(List.of(price100));
+        Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price200));
         Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(productDao.updateProduct(
                 Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
@@ -165,7 +169,7 @@ public class ProductServiceImplTest {
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), BigDecimal.valueOf(200), Currency.ARS,
-                ProductStatus.ACTIVE);
+                ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -176,8 +180,9 @@ public class ProductServiceImplTest {
     public void testUpdateProductWhenPriceUnchangedThenReturnsSamePrice() {
         // 1. Arrange
         final Product shell = buildShell(1L);
-        final Price price100 = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Price price100 = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.findAllCurrentPrices(1L)).thenReturn(List.of(price100));
         Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price100));
         Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(productDao.updateProduct(
@@ -192,7 +197,7 @@ public class ProductServiceImplTest {
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), BigDecimal.valueOf(100), Currency.ARS,
-                ProductStatus.ACTIVE);
+                ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -202,7 +207,7 @@ public class ProductServiceImplTest {
     @Test
     public void testFindByLocation() {
         // 1. Arrange
-        final Price price = buildPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
+        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         final Product partial = buildPartialWithPrice(1L, price);
         Mockito.when(productDao.findByLocation(Location.BARILOCHE)).thenReturn(List.of(partial));
         Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
@@ -286,8 +291,8 @@ public class ProductServiceImplTest {
         categoryFilters.put(Category.HELMET, Collections.emptySet());
 
         final CatalogCriteria input = new CatalogCriteria(
-                Collections.emptyList(), categoryFilters,
-                Collections.emptyList(), Collections.emptyList(),
+                List.<Location>of(), categoryFilters,
+                List.<Gender>of(), List.<Condition>of(),
                 "  scarpa  ", 2);
 
         final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0);

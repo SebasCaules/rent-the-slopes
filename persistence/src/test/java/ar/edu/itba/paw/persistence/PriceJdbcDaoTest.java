@@ -46,6 +46,9 @@ public class PriceJdbcDaoTest {
     private static final Currency   DEFAULT_CURRENCY = Currency.ARS;
     private static final Currency   UPDATED_CURRENCY = Currency.USD;
 
+    private static final LocalDate DEFAULT_FROM = LocalDate.of(2020, 1, 1);
+    private static final LocalDate DEFAULT_TO   = LocalDate.of(9999, 12, 31);
+
     private static final String TEST_USER_NAME     = "[NAME]";
     private static final String TEST_USER_SURNAME  = "[SURNAME]";
     private static final String TEST_USER_EMAIL    = "email@example.com";
@@ -91,42 +94,62 @@ public class PriceJdbcDaoTest {
     // ============================ createPrice ============================
 
     @Test
-    public void testCreatePriceWhenValidInput() {
+    public void testCreatePriceWhenDefaultRange() {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY);
+        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, DEFAULT_TO);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(productId, result.getProductId());
         Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.getAmount()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
-        Assertions.assertEquals(LocalDate.now(), result.getPriceFrom());
-        Assertions.assertEquals(LocalDate.of(9999, 12, 31), result.getPriceTo());
+        Assertions.assertEquals(DEFAULT_FROM, result.getPriceFrom());
+        Assertions.assertEquals(DEFAULT_TO, result.getPriceTo());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
     }
 
-    // ============================ updatePrice ============================
+    @Test
+    public void testCreatePriceWhenSpecialRange() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final LocalDate specialFrom = LocalDate.of(2026, 5, 15);
+        final LocalDate specialTo   = LocalDate.of(2026, 5, 20);
+
+        // 2. Exercise
+        final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, DEFAULT_CURRENCY, specialFrom, specialTo);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(specialFrom, result.getPriceFrom());
+        Assertions.assertEquals(specialTo, result.getPriceTo());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
+    }
+
+    // ============================ findAllCurrentPrices ============================
 
     @Test
-    public void testUpdatePriceWhenProductHasCurrentPrice() {
+    public void testFindAllCurrentPricesReturnsDefaultAndNonExpiredSpecials() {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         insertCurrentPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY);
+        // Special price in the future
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2099-01-01', '2099-12-31')",
+                productId, UPDATED_AMOUNT, DEFAULT_CURRENCY.name());
+        // Expired price — should not appear
+        insertExpiredPrice(productId, UPDATED_AMOUNT, DEFAULT_CURRENCY);
 
         // 2. Exercise
-        priceDao.updatePrice(productId, UPDATED_AMOUNT, UPDATED_CURRENCY);
+        final List<Price> result = priceDao.findAllCurrentPrices(productId);
 
-        // 3. Assert
-        Assertions.assertEquals(2, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
-        final Optional<Price> currentPrice = priceDao.findCurrentByProductId(productId);
-        Assertions.assertTrue(currentPrice.isPresent());
-        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(currentPrice.get().getAmount()));
-        Assertions.assertEquals(UPDATED_CURRENCY, currentPrice.get().getCurrency());
+        // 3. Assert — default + future special, not the expired one
+        Assertions.assertEquals(2, result.size());
     }
 
     // ============================ findByProductId ============================
@@ -195,6 +218,26 @@ public class PriceJdbcDaoTest {
         Assertions.assertEquals(productId, result.get().getProductId());
         Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.get().getAmount()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.get().getCurrency());
+    }
+
+    @Test
+    public void testFindCurrentByProductIdWhenOverlappingRowsReturnsMostRecentInsertedAt() {
+        // 1. Arrange: insert an older row with explicit past timestamp, then a newer row
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2020-01-01', '9999-12-31', '2024-01-01 00:00:00')",
+                productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY.name());
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2020-01-01', '9999-12-31', '2025-01-01 00:00:00')",
+                productId, UPDATED_AMOUNT, DEFAULT_CURRENCY.name());
+
+        // 2. Exercise
+        final Optional<Price> result = priceDao.findCurrentByProductId(productId);
+
+        // 3. Assert — most recently inserted wins
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(result.get().getAmount()));
     }
 
     @Test
@@ -292,5 +335,25 @@ public class PriceJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    // ============================ findOverlappingPrices ============================
+
+    @Test
+    public void testFindOverlappingPricesReturnsAllRowsTouchingRange() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertCurrentPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY);
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2026-05-15', '2026-05-20')",
+                productId, UPDATED_AMOUNT, DEFAULT_CURRENCY.name());
+
+        // 2. Exercise — range overlaps with both rows
+        final List<Price> result = priceDao.findOverlappingPrices(
+                productId, LocalDate.of(2026, 5, 10), LocalDate.of(2026, 5, 22));
+
+        // 3. Assert
+        Assertions.assertEquals(2, result.size());
     }
 }

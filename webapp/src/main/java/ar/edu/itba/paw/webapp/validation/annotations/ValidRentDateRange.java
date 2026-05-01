@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.validation.annotations;
 
-import ar.edu.itba.paw.webapp.validation.validators.RentDateRangeValidator;
+import ar.edu.itba.paw.webapp.validation.validators.DateRangeValidator;
 
 import javax.validation.Constraint;
 import javax.validation.Payload;
@@ -11,7 +11,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 @Documented
-@Constraint(validatedBy = RentDateRangeValidator.class)
+@Constraint(validatedBy = DateRangeValidator.class)
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ValidRentDateRange {

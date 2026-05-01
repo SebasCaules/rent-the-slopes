@@ -3,7 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 
 <%@ attribute name="label"          required="true"  type="java.lang.String" %>
-<%@ attribute name="pricePerDay"    required="true"  type="java.lang.String" %>
+<%@ attribute name="pricePerDay"    required="false" type="java.lang.String" %>
 <%@ attribute name="totalDays"      required="true"  type="java.lang.String" %>
 <%@ attribute name="totalPrice"     required="true"  type="java.lang.String" %>
 <%@ attribute name="iconClass"      required="false" type="java.lang.String" %>
@@ -30,6 +30,7 @@
 </c:if>
 
 <div id="${resolvedContainerId}" class="${containerClass}">
+    <c:if test="${not empty pricePerDay}">
     <div class="product-attribute-total__row">
         <span class="product-attribute-total__meta-label"><c:out value="${resolvedPerDayLabel}"/></span>
         <span id="${resolvedPricePerDayId}" class="product-attribute-total__meta-value">
@@ -42,6 +43,7 @@
             <c:out value="${totalDays}"/>
         </span>
     </div>
+    </c:if>
     <div class="product-attribute-total__divider"></div>
     <div class="product-attribute-total__row product-attribute-total__row--total">
         <span class="product-attribute-total__label">

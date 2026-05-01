@@ -4,13 +4,19 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.enums.Currency;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface PriceService {
 
-    Price createPrice(Long productId, BigDecimal amount, Currency currency);
-
-    void updatePrice(Long productId, BigDecimal amount, Currency currency);
+    Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
 
     List<Price> findByProductId(Long productId);
+
+    Optional<Price> findCurrentByProductId(Long productId);
+
+    List<Price> findAllCurrentPrices(Long productId);
+
+    List<Price> findOverlappingPrices(Long productId, LocalDate startDate, LocalDate endDate);
 }

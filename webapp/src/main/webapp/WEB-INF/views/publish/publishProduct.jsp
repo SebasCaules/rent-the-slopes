@@ -54,7 +54,7 @@
                         hintText="${imgHintText}" />
 
                     <%-- Campos del producto (titulo, descripcion, categoria, precio, etc.). --%>
-                    <paw:product-details-fields />
+                    <paw:product-details-fields publishForm="${publishForm}" />
 
                     <%-- Acciones finales del formulario. --%>
                     <div class="publish-actions">

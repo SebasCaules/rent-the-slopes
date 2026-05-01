@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS prices (
     price_to DATE NOT NULL,
     product_id INTEGER NOT NULL,
     amount NUMERIC(12,2) NOT NULL,
-    currency VARCHAR(3) NOT NULL
+    currency VARCHAR(3) NOT NULL,
+    inserted_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS product_images (
@@ -68,7 +69,9 @@ CREATE TABLE IF NOT EXISTS rents (
     status VARCHAR(40) NOT NULL,
     payment_image_id INTEGER UNIQUE,
     price_id INTEGER,
-    reminder_sent BOOLEAN NOT NULL DEFAULT FALSE
+    reminder_sent BOOLEAN NOT NULL DEFAULT FALSE,
+    total_price NUMERIC(12,2) NOT NULL,
+    currency    VARCHAR(3)    NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS user_favorites (

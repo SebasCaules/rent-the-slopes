@@ -116,7 +116,7 @@ public class BlockJdbcDaoTest {
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         final Long blockId = insertBlock(productId);
-        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status, total_price, currency) VALUES (?, ?, ?, ?, 100.00, 'ARS')",
                 productId, blockId, userId, "PENDING");
 
         // 2. Exercise
@@ -149,7 +149,7 @@ public class BlockJdbcDaoTest {
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         final Long blockId = insertBlock(productId);
-        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status, total_price, currency) VALUES (?, ?, ?, ?, 100.00, 'ARS')",
                 productId, blockId, userId, "PAYMENT_PENDING");
 
         // 2. Exercise
@@ -167,7 +167,7 @@ public class BlockJdbcDaoTest {
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         final Long blockId = insertBlock(productId);
-        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status, total_price, currency) VALUES (?, ?, ?, ?, 100.00, 'ARS')",
                 productId, blockId, userId, "PAYMENT_ACCEPTED");
 
         // 2. Exercise
@@ -185,7 +185,7 @@ public class BlockJdbcDaoTest {
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         final Long blockId = insertBlock(productId);
-        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status) VALUES (?, ?, ?, ?)",
+        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status, total_price, currency) VALUES (?, ?, ?, ?, 100.00, 'ARS')",
                 productId, blockId, userId, "CANCELLED");
 
         // 2. Exercise

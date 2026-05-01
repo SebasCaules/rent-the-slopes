@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -26,52 +27,39 @@ public class PriceJdbcDao implements PriceDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert pricesInsert;
 
-    private static final RowMapper<Price> PRICE_ROW_MAPPER = (ResultSet rs, int rowNum) ->
-            new Price(
-                    rs.getLong("id"),
-                    rs.getLong("product_id"),
-                    rs.getBigDecimal("amount"),
-                    Currency.valueOf(rs.getString("currency")),
-                    rs.getDate("price_from").toLocalDate(),
-                    rs.getDate("price_to").toLocalDate()
-            );
+    private static final RowMapper<Price> PRICE_ROW_MAPPER = (ResultSet rs, int rowNum) -> {
+        final Timestamp insertedAtTs = rs.getTimestamp("inserted_at");
+        return new Price(
+                rs.getLong("id"),
+                rs.getLong("product_id"),
+                rs.getBigDecimal("amount"),
+                Currency.valueOf(rs.getString("currency")),
+                rs.getDate("price_from").toLocalDate(),
+                rs.getDate("price_to").toLocalDate(),
+                insertedAtTs != null ? insertedAtTs.toInstant() : null
+        );
+    };
 
     @Autowired
     public PriceJdbcDao(final DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.pricesInsert = new SimpleJdbcInsert(dataSource)
                 .withTableName("prices")
+                .usingColumns("product_id", "amount", "currency", "price_from", "price_to")
                 .usingGeneratedKeyColumns("id");
     }
 
     @Override
-    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency) {
-        final LocalDate today = LocalDate.now();
-        final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
+                             final LocalDate priceFrom, final LocalDate priceTo) {
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("amount", amount);
         values.put("currency", currency.name());
-        values.put("price_from", java.sql.Date.valueOf(today));
-        values.put("price_to", java.sql.Date.valueOf(endOfTime));
+        values.put("price_from", java.sql.Date.valueOf(priceFrom));
+        values.put("price_to", java.sql.Date.valueOf(priceTo));
         final Number priceId = pricesInsert.executeAndReturnKey(values);
-        return new Price(priceId.longValue(), productId, amount, currency, today, endOfTime);
-    }
-
-    @Override
-    public void updatePrice(final Long productId, final BigDecimal amount, final Currency currency) {
-        final LocalDate today = LocalDate.now();
-        jdbcTemplate.update(
-                "UPDATE prices SET price_to = ? WHERE product_id = ? AND price_from <= ? AND price_to >= ?",
-                java.sql.Date.valueOf(today), productId,
-                java.sql.Date.valueOf(today), java.sql.Date.valueOf(today));
-        final Map<String, Object> values = new HashMap<>();
-        values.put("product_id", productId);
-        values.put("amount", amount);
-        values.put("currency", currency.name());
-        values.put("price_from", java.sql.Date.valueOf(today));
-        values.put("price_to", java.sql.Date.valueOf(LocalDate.of(9999, 12, 31)));
-        pricesInsert.execute(values);
+        return new Price(priceId.longValue(), productId, amount, currency, priceFrom, priceTo, null);
     }
 
     @Override
@@ -84,7 +72,9 @@ public class PriceJdbcDao implements PriceDao {
     @Override
     public Optional<Price> findCurrentByProductId(final Long productId) {
         return jdbcTemplate.query(
-                "SELECT * FROM prices WHERE product_id = ? AND price_from <= CURRENT_DATE AND price_to > CURRENT_DATE",
+                "SELECT * FROM prices WHERE product_id = ? " +
+                "AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE " +
+                "ORDER BY inserted_at DESC LIMIT 1",
                 PRICE_ROW_MAPPER, productId).stream().findFirst();
     }
 
@@ -94,9 +84,38 @@ public class PriceJdbcDao implements PriceDao {
             return Collections.emptyList();
         }
         final List<Long> ids = new ArrayList<>(productIds);
-        final String sql = "SELECT * FROM prices WHERE product_id IN ("
-                + String.join(",", Collections.nCopies(ids.size(), "?"))
-                + ") AND price_from <= CURRENT_DATE AND price_to > CURRENT_DATE";
+        final String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        final String sql =
+                "SELECT p.* FROM prices p " +
+                "WHERE p.product_id IN (" + placeholders + ") " +
+                "AND p.price_from <= CURRENT_DATE AND p.price_to >= CURRENT_DATE " +
+                "AND p.inserted_at = (" +
+                "  SELECT MAX(p2.inserted_at) FROM prices p2 " +
+                "  WHERE p2.product_id = p.product_id " +
+                "  AND p2.price_from <= CURRENT_DATE AND p2.price_to >= CURRENT_DATE" +
+                ")";
         return jdbcTemplate.query(sql, PRICE_ROW_MAPPER, ids.toArray());
+    }
+
+    @Override
+    public List<Price> findAllCurrentPrices(final Long productId) {
+        return jdbcTemplate.query(
+                "SELECT * FROM prices WHERE product_id = ? " +
+                "AND (price_to = '9999-12-31' OR price_to >= CURRENT_DATE) " +
+                "ORDER BY price_from ASC",
+                PRICE_ROW_MAPPER, productId);
+    }
+
+    @Override
+    public List<Price> findOverlappingPrices(final Long productId, final LocalDate startDate,
+                                             final LocalDate endDate) {
+        return jdbcTemplate.query(
+                "SELECT * FROM prices WHERE product_id = ? " +
+                "AND price_from <= ? AND price_to >= ? " +
+                "ORDER BY inserted_at ASC",
+                PRICE_ROW_MAPPER,
+                productId,
+                java.sql.Date.valueOf(endDate),
+                java.sql.Date.valueOf(startDate));
     }
 }

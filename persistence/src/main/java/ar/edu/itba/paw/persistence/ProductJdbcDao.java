@@ -72,13 +72,20 @@ public class ProductJdbcDao implements ProductDao {
                 .stream().findFirst();
     }
 
+    private static final String EFFECTIVE_PRICE_JOIN =
+            " INNER JOIN prices pr ON pr.id = ("
+            + "SELECT id FROM prices WHERE product_id = p.id"
+            + " AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE"
+            + " ORDER BY inserted_at DESC LIMIT 1)";
+
+    private static final String CATALOG_SELECT =
+            "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to, pr.inserted_at AS price_inserted_at";
+
     @Override
     public List<Product> findByProvider(final Long providerId) {
-        final String sql =
-                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+        final String sql = CATALOG_SELECT
                 + " FROM products p"
-                + " INNER JOIN prices pr ON pr.product_id = p.id"
-                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + EFFECTIVE_PRICE_JOIN
                 + " WHERE p.provider_id = ? AND p.status != ?"
                 + " ORDER BY p.id";
         return jdbcTemplate.query(sql, this::mapProductForCatalog,
@@ -87,11 +94,9 @@ public class ProductJdbcDao implements ProductDao {
 
     @Override
     public List<Product> findByLocation(final Location location) {
-        final String sql =
-                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+        final String sql = CATALOG_SELECT
                 + " FROM products p"
-                + " INNER JOIN prices pr ON pr.product_id = p.id"
-                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + EFFECTIVE_PRICE_JOIN
                 + " WHERE p.location = ? AND p.status = ?"
                 + " ORDER BY p.id";
         return jdbcTemplate.query(sql, this::mapProductForCatalog,
@@ -129,11 +134,9 @@ public class ProductJdbcDao implements ProductDao {
             return Collections.emptyList();
         }
         final List<Long> ids = new ArrayList<>(productIds);
-        final String sql =
-                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+        final String sql = CATALOG_SELECT
                 + " FROM products p"
-                + " INNER JOIN prices pr ON pr.product_id = p.id"
-                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + EFFECTIVE_PRICE_JOIN
                 + " WHERE p.id IN (" + placeholders(ids.size()) + ")"
                 + " AND p.status != ?";
         final List<Object> params = new ArrayList<>(ids);
@@ -149,11 +152,9 @@ public class ProductJdbcDao implements ProductDao {
         final Long total = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM products p" + where, Long.class, whereParams.toArray());
 
-        final String dataSql =
-                "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
+        final String dataSql = CATALOG_SELECT
                 + " FROM products p"
-                + " INNER JOIN prices pr ON pr.product_id = p.id"
-                + "   AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE"
+                + EFFECTIVE_PRICE_JOIN
                 + buildPriceJoinIfNeeded(criteria)
                 + where
                 + buildOrderClause(criteria)
@@ -193,12 +194,14 @@ public class ProductJdbcDao implements ProductDao {
         final List<Price> prices;
         final long priceId = rs.getLong("price_id");
         if (!rs.wasNull()) {
+            final java.sql.Timestamp insertedAtTs = rs.getTimestamp("price_inserted_at");
             prices = List.of(new Price(
                     priceId, productId,
                     rs.getBigDecimal("amount"),
                     Currency.valueOf(rs.getString("currency")),
                     rs.getDate("price_from").toLocalDate(),
-                    rs.getDate("price_to").toLocalDate()
+                    rs.getDate("price_to").toLocalDate(),
+                    insertedAtTs != null ? insertedAtTs.toInstant() : null
             ));
         } else {
             prices = Collections.emptyList();

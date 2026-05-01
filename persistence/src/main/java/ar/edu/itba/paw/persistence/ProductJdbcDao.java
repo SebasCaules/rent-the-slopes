@@ -135,7 +135,8 @@ public class ProductJdbcDao implements ProductDao {
         final String where = buildWhereClause(criteria, whereParams);
 
         final Long total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM products p" + where, Long.class, whereParams.toArray());
+                "SELECT COUNT(*) FROM products p" + buildPricesJoinForCount(criteria) + where,
+                Long.class, whereParams.toArray());
 
         final String dataSql =
                 "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to"
@@ -209,6 +210,12 @@ public class ProductJdbcDao implements ProductDao {
         );
     }
 
+    private String buildPricesJoinForCount(final CatalogCriteria criteria) {
+        if (criteria.getCurrencies().isEmpty()) return "";
+        return " INNER JOIN prices pr ON pr.product_id = p.id"
+                + " AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE";
+    }
+
     private String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {
         if (criteria.getOrderBy() != CatalogOrderBy.PRICE) return "";
         return " LEFT JOIN exchange_rates er"
@@ -257,6 +264,10 @@ public class ProductJdbcDao implements ProductDao {
         if (!criteria.getConditions().isEmpty()) {
             where.append(" AND p.condition IN (").append(placeholders(criteria.getConditions().size())).append(")");
             criteria.getConditions().forEach(c -> params.add(c.name()));
+        }
+        if (!criteria.getCurrencies().isEmpty()) {
+            where.append(" AND pr.currency IN (").append(placeholders(criteria.getCurrencies().size())).append(")");
+            criteria.getCurrencies().forEach(c -> params.add(c.name()));
         }
         if (criteria.getQuery() != null && !criteria.getQuery().isBlank()) {
             where.append(" AND LOWER(p.title) LIKE LOWER(?)");

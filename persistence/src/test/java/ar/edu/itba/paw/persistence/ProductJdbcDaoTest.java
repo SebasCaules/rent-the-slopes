@@ -162,7 +162,7 @@ public class ProductJdbcDaoTest {
                                                 final Map<Category, Set<Size>> categoryFilters,
                                                 final List<Gender> genders,
                                                 final List<Condition> conditions) {
-        return new CatalogCriteria(locations, categoryFilters, genders, conditions, null, 1);
+        return new CatalogCriteria(locations, categoryFilters, genders, conditions, null, null, 1);
     }
 
     private CatalogCriteria defaultCriteria() {
@@ -179,7 +179,7 @@ public class ProductJdbcDaoTest {
         return new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, 1, orderBy, direction);
+                null, null, 1, orderBy, direction);
     }
 
     // ============================ TESTS ============================
@@ -464,7 +464,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                "ROSSIGNOL", 1);
+                null, "ROSSIGNOL", 1);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -484,7 +484,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                "   rossiGNOL   ", 1);
+                null, "   rossiGNOL   ", 1);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -505,7 +505,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                "   ", 1);
+                null, "   ", 1);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -526,7 +526,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                TEST_UNMATCHED_QUERY, 1);
+                null, TEST_UNMATCHED_QUERY, 1);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -671,7 +671,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria pageTwo = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, 2);
+                null, null, 2);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(pageTwo);
@@ -692,7 +692,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, 100);
+                null, null, 100);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);

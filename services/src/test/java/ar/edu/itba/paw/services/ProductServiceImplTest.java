@@ -277,7 +277,7 @@ public class ProductServiceImplTest {
         final CatalogCriteria input = new CatalogCriteria(
                 Collections.emptyList(), categoryFilters,
                 Collections.emptyList(), Collections.emptyList(),
-                "  scarpa  ", 2);
+                null, "  scarpa  ", 2);
 
         final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0);
         final CatalogCriteria[] forwarded = new CatalogCriteria[1];

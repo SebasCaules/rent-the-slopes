@@ -421,6 +421,7 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
+        insertCurrentPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY);
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);

@@ -32,8 +32,8 @@ public interface ProductService {
     Product updateProduct(Long productId, Long userId, String title, String description,
                           Location location, Condition condition, Size size,
                           String brand, Gender gender, Category category,
-                          List<byte[]> imageBytes, BigDecimal price, Currency currency,
-                          ProductStatus status, List<SpecialPriceDto> specialPrices);
+                          List<Long> existingImageOrder, List<byte[]> newImageBytes,
+                          BigDecimal price, Currency currency, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
     List<Product> findByLocation(Location location);
 

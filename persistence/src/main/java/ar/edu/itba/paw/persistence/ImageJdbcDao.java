@@ -82,4 +82,9 @@ public class ImageJdbcDao implements ImageDao {
                 Integer.class, imageId);
         return count != null && count > 0;
     }
+
+    @Override
+    public void deleteById(final Long imageId) {
+        jdbcTemplate.update("DELETE FROM images WHERE id = ?", imageId);
+    }
 }

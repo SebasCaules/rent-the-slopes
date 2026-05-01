@@ -27,4 +27,6 @@ public interface ImageDao {
      * Returns true if the imageId is referenced by users.profile_picture_id.
      */
     boolean isProfilePicture(final Long imageId);
+
+    void deleteById(Long imageId);
 }

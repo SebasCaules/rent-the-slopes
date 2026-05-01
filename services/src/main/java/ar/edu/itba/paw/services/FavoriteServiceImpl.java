@@ -6,6 +6,8 @@ import ar.edu.itba.paw.persistence.FavoriteDao;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class FavoriteServiceImpl implements FavoriteService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FavoriteServiceImpl.class);
 
     private final FavoriteDao favoriteDao;
     private final ProductDao productDao;
@@ -38,15 +42,18 @@ public class FavoriteServiceImpl implements FavoriteService {
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
         if (product.getProviderId().equals(userId)) {
+            LOGGER.warn("Favorite rejected userId={} productId={}: owner cannot favorite own product", userId, productId);
             throw new ForbiddenException("Owners cannot add their own products to favorites");
         }
         favoriteDao.addFavorite(userId, productId);
+        LOGGER.info("Favorite added userId={} productId={}", userId, productId);
     }
 
     @Transactional
     @Override
     public void removeFavorite(final Long userId, final Long productId) {
         favoriteDao.removeFavorite(userId, productId);
+        LOGGER.info("Favorite removed userId={} productId={}", userId, productId);
     }
 
     @Transactional(readOnly = true)

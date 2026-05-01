@@ -45,6 +45,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
         userDao.findVerificationTokenIssuedAt(userId).ifPresent(issuedAt -> {
             if (issuedAt != null && issuedAt.isAfter(LocalDateTime.now().minusSeconds(RESEND_COOLDOWN_SECONDS))) {
+                LOGGER.info("Verification token cooldown active for user id={}", userId);
                 throw new VerificationCooldownException();
             }
         });
@@ -57,6 +58,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         final String verifyUrl = buildVerifyUrl(token);
         final Locale locale = resolveLocale(user);
         emailService.sendEmailVerification(user.getEmail(), user.getName(), verifyUrl, locale, TOKEN_TTL_HOURS);
+        LOGGER.info("Verification token issued for user id={} ttlHours={}", userId, TOKEN_TTL_HOURS);
     }
 
     @Override
@@ -65,12 +67,18 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         if (token == null || token.isEmpty()) {
             return Optional.empty();
         }
-        return userDao.findByVerificationToken(token)
+        final Optional<User> verified = userDao.findByVerificationToken(token)
                 .filter(User::hasValidVerificationToken)
                 .map(u -> {
                     userDao.markVerified(u.getId());
                     return userDao.findById(u.getId()).orElseThrow();
                 });
+        if (verified.isPresent()) {
+            LOGGER.info("Email verified for user id={}", verified.get().getId());
+        } else {
+            LOGGER.warn("Email verification failed: invalid or expired token");
+        }
+        return verified;
     }
 
     @Override
@@ -87,8 +95,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
                 issueToken(user.getId());
             } catch (VerificationCooldownException e) {
                 // Cooldown: return silently — caller sees the same neutral flash to prevent
-                // user-enumeration via timing/response differences. Log at debug for ops visibility.
-                LOGGER.debug("Verification resend cooldown hit for user {}: {}", user.getId(), e.getMessage());
+                // user-enumeration via timing/response differences.
+                LOGGER.info("Verification resend cooldown hit for user id={}", user.getId());
             }
         });
     }

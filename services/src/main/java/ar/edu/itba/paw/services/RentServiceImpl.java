@@ -75,7 +75,10 @@ public class RentServiceImpl implements RentService{
                 .findFirst()
                 .map(Price::getId)
                 .orElse(null);
-        return rentDao.createRent(productId, block.getId(), renterId, priceId);
+        final Rent created = rentDao.createRent(productId, block.getId(), renterId, priceId);
+        LOGGER.info("Rent created id={} productId={} renterId={} blockId={} priceId={}",
+                created.getId(), productId, renterId, block.getId(), priceId);
+        return created;
     }
 
     @Override
@@ -121,34 +124,19 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     public Rent approveRent(final Long rentId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.PENDING) {
-            throw new InvalidRentStateException(rent.getStatus());
-        }
-        rentDao.updateStatus(rentId, RentStatus.APPROVED);
-        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        return transition(rentId, RentStatus.PENDING, RentStatus.APPROVED);
     }
 
     @Override
     @Transactional
     public Rent rejectRent(final Long rentId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.PENDING) {
-            throw new InvalidRentStateException(rent.getStatus());
-        }
-        rentDao.updateStatus(rentId, RentStatus.REJECTED);
-        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        return transition(rentId, RentStatus.PENDING, RentStatus.REJECTED);
     }
 
     @Override
     @Transactional
     public Rent acceptPayment(final Long rentId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.PAYMENT_PENDING) {
-            throw new InvalidRentStateException(rent.getStatus());
-        }
-        rentDao.updateStatus(rentId, RentStatus.PAYMENT_ACCEPTED);
-        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        return transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED);
     }
 
     // --- Renter actions ---
@@ -158,11 +146,14 @@ public class RentServiceImpl implements RentService{
     public Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.APPROVED) {
+            LOGGER.warn("Rejected initiatePayment rentId={}: status={} (expected APPROVED)", rentId, rent.getStatus());
             throw new InvalidRentStateException(rent.getStatus());
         }
         final Image image = imageService.createImage(paymentProofBytes);
         rentDao.updatePaymentImageId(rentId, image.getId());
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
+        LOGGER.info("Rent transitioned rentId={} {} -> {} (paymentImageId={})",
+                rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId());
         return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
@@ -171,23 +162,13 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     public Rent cancelRent(final Long rentId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.APPROVED) {
-            throw new InvalidRentStateException(rent.getStatus());
-        }
-        rentDao.updateStatus(rentId, RentStatus.CANCELLED);
-        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        return transition(rentId, RentStatus.APPROVED, RentStatus.CANCELLED);
     }
 
     @Override
     @Transactional
     public Rent cancelPayment(final Long rentId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.PAYMENT_PENDING) {
-            throw new InvalidRentStateException(rent.getStatus());
-        }
-        rentDao.updateStatus(rentId, RentStatus.PAYMENT_CANCELLED);
-        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        return transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_CANCELLED);
     }
 
     // --- System actions (no auth) ---
@@ -195,22 +176,23 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     public Rent expirePayment(final Long rentId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.PAYMENT_PENDING) {
-            throw new InvalidRentStateException(rent.getStatus());
-        }
-        rentDao.updateStatus(rentId, RentStatus.PAYMENT_EXPIRED);
-        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        return transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_EXPIRED);
     }
 
     @Override
     @Transactional
     public Rent expireRent(final Long rentId) {
+        return transition(rentId, RentStatus.PAYMENT_ACCEPTED, RentStatus.EXPIRED);
+    }
+
+    private Rent transition(final Long rentId, final RentStatus expected, final RentStatus next) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.PAYMENT_ACCEPTED) {
+        if (rent.getStatus() != expected) {
+            LOGGER.warn("Rejected transition to {} rentId={}: status={} (expected {})", next, rentId, rent.getStatus(), expected);
             throw new InvalidRentStateException(rent.getStatus());
         }
-        rentDao.updateStatus(rentId, RentStatus.EXPIRED);
+        rentDao.updateStatus(rentId, next);
+        LOGGER.info("Rent transitioned rentId={} {} -> {}", rentId, expected, next);
         return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
@@ -222,28 +204,35 @@ public class RentServiceImpl implements RentService{
     @Scheduled(cron = "0 0 8 * * *")
     public void sendUpcomingRentReminders() {
         final LocalDate target = LocalDate.now().plusDays(1);
+        LOGGER.info("Daily rent reminders job started target={}", target);
 
         // Paso 1 — auto-expirar reservas no firmes (no llegaron a PAYMENT_ACCEPTED).
         final List<RentStatus> nonFinal = java.util.Arrays.asList(
                 RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
+        int expired = 0;
         for (final Rent rent : rentDao.findRentsByStatusesAndBlockFrom(nonFinal, target)) {
             try {
                 rentDao.updateStatus(rent.getId(), expiredStateFor(rent.getStatus()));
                 emailService.sendRentExpired(buildEmailPayload(rent.getId()));
+                expired++;
             } catch (final RuntimeException e) {
                 LOGGER.warn("Failed to auto-expire rent {}", rent.getId(), e);
             }
         }
 
         // Paso 2 — recordatorio a las reservas firmes.
+        int reminders = 0;
         for (final Rent rent : rentDao.findRentsByStatusAndBlockFrom(RentStatus.PAYMENT_ACCEPTED, target, false)) {
             try {
                 emailService.sendRentReminder(buildEmailPayload(rent.getId()));
                 rentDao.markReminderSent(rent.getId());
+                reminders++;
             } catch (final RuntimeException e) {
                 LOGGER.warn("Failed to send 24h reminder for rent {}", rent.getId(), e);
             }
         }
+        LOGGER.info("Daily rent reminders job finished target={} autoExpired={} remindersSent={}",
+                target, expired, reminders);
     }
 
     private static RentStatus expiredStateFor(final RentStatus current) {

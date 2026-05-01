@@ -628,10 +628,16 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(cleanSubject);
             helper.setText(cleanBody, true);
         } catch (MessagingException e) {
-            LOGGER.warn("Failed to build mail message for subject={}", cleanSubject, e);
+            LOGGER.warn("Failed to build mail message to={} subject={}", cleanTo, cleanSubject, e);
             return;
         }
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+            LOGGER.info("Email sent to={} subject={}", cleanTo, cleanSubject);
+        } catch (final RuntimeException e) {
+            // @Async swallows exceptions otherwise — log so SMTP failures are visible.
+            LOGGER.error("Failed to send mail to={} subject={}", cleanTo, cleanSubject, e);
+        }
     }
 
     private static String normalizeDisplayName(final String renterName, final String renterSurname) {

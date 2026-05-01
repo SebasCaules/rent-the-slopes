@@ -47,7 +47,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         final String normalized = email.trim().toLowerCase(Locale.ROOT);
         final Optional<User> userOpt = userDao.findByEmail(normalized);
         if (userOpt.isEmpty()) {
-            LOGGER.debug("Password reset requested for unknown email={}", normalized);
+            LOGGER.info("Password reset requested for unknown email={}", normalized);
             return;
         }
         final User user = userOpt.get();
@@ -57,7 +57,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         final String url = buildResetUrl(token);
         final Locale locale = resolveLocale(user);
         emailService.sendPasswordResetLink(user.getEmail(), user.getName(), url, locale);
-        LOGGER.debug("Password reset token issued for user id={}", user.getId());
+        LOGGER.info("Password reset token issued for user id={} ttlHours={}", user.getId(), TOKEN_TTL_HOURS);
     }
 
     @Override
@@ -79,7 +79,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         final User u = opt.get();
         userDao.updatePassword(u.getId(), passwordEncoder.encode(newPassword));
         userDao.clearResetToken(u.getId());
-        LOGGER.debug("Password reset completed for user id={}", u.getId());
+        LOGGER.info("Password reset completed for user id={}", u.getId());
         return true;
     }
 

@@ -451,6 +451,29 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(Set.of(brandNew, likeNew), ids);
     }
 
+    @Test
+    public void testFindByCriteriaWhenCurrencyFilterMatches() {
+        // 1. Arrange — three products in different currencies; pick {ARS, EUR}
+        final Long userId = insertUser();
+        final Long usdProduct = insertProductWithPrice(userId, BigDecimal.valueOf(100),    Currency.USD);
+        final Long arsProduct = insertProductWithPrice(userId, BigDecimal.valueOf(100000), Currency.ARS);
+        final Long eurProduct = insertProductWithPrice(userId, BigDecimal.valueOf(50),     Currency.EUR);
+
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                List.of(Currency.ARS, Currency.EUR),
+                null, 1);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — only ARS and EUR returned; USD excluded
+        final Set<Long> ids = result.getContent().stream().map(Product::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(Set.of(arsProduct, eurProduct), ids);
+    }
+
     // ============== FIND BY CRITERIA — SEARCH QUERY ==============
 
     @Test

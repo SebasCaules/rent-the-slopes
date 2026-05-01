@@ -1,9 +1,12 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.RentService;
-import ar.edu.itba.paw.services.dto.RentData;
+import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
+import ar.edu.itba.paw.webapp.dto.RentData;
 import ar.edu.itba.paw.webapp.dto.SidebarNode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,19 +19,24 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Controller
 public class DashboardController {
 
     private final RentService rentService;
+    private final UserService userService;
 
     @Autowired
-    public DashboardController(final RentService rentService) {
+    public DashboardController(final RentService rentService, final UserService userService) {
         this.rentService = rentService;
+        this.userService = userService;
     }
 
     // Sidebar layout (stable, hardcoded — small and unlikely to change).
@@ -45,7 +53,9 @@ public class DashboardController {
         return buildView(filterParam, "renter", "rents",
                 "/dashboard/my-rents", "dashboard.myRents.title",
                 rentService.getStatusCountsAsRenter(authUser.getUserId()),
-                selected -> rentService.getRenterRents(authUser.getUserId(), selected));
+                selected -> toRentDataList(
+                        rentService.getRenterRents(authUser.getUserId(), selected),
+                        r -> r.getProduct() != null ? r.getProduct().getProviderId() : null));
     }
 
     @RequestMapping("/dashboard/my-products-rents")
@@ -54,7 +64,27 @@ public class DashboardController {
         return buildView(filterParam, "provider", "received",
                 "/dashboard/my-products-rents", "dashboard.received.title",
                 rentService.getStatusCountsAsProvider(authUser.getUserId()),
-                selected -> rentService.getProviderRents(authUser.getUserId(), selected));
+                selected -> toRentDataList(
+                        rentService.getProviderRents(authUser.getUserId(), selected),
+                        Rent::getRenterId));
+    }
+
+    private List<RentData> toRentDataList(final List<Rent> rents,
+                                           final Function<Rent, Long> counterpartyIdFn) {
+        if (rents.isEmpty()) return Collections.emptyList();
+        final Set<Long> ids = rents.stream()
+                .map(counterpartyIdFn)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        final Map<Long, User> byId = userService.findByIds(ids).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a, HashMap::new));
+        return rents.stream()
+                .map(r -> {
+                    final User other = byId.get(counterpartyIdFn.apply(r));
+                    return other != null ? RentData.of(r, other) : null;
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
     }
 
     private ModelAndView buildView(final String[] filterParam, final String role, final String i18nPrefix,

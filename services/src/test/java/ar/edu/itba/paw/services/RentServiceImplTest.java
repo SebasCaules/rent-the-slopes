@@ -11,6 +11,8 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
+import ar.edu.itba.paw.services.EmailService;
+import ar.edu.itba.paw.services.UserService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,6 +42,12 @@ public class RentServiceImplTest {
 
     @Mock
     private PriceService priceService;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private EmailService emailService;
 
     @Test
     public void testFindByIdWhenRentExists() {
@@ -254,7 +262,7 @@ public class RentServiceImplTest {
                 .thenReturn(Optional.of(cancelled));
 
         // 2. Exercise
-        final Rent result = rentService.cancelRent(1L);
+        final Rent result = rentService.cancelRent(1L, 30L);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -268,7 +276,7 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
-        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelRent(1L));
+        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelRent(1L, 30L));
     }
 
     @Test

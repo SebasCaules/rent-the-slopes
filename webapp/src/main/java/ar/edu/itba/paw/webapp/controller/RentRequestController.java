@@ -1,12 +1,14 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
-import ar.edu.itba.paw.services.EmailService;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.RentService;
-import ar.edu.itba.paw.services.dto.RentEmailPayload;
-import ar.edu.itba.paw.services.dto.RentManageView;
+import ar.edu.itba.paw.services.RentNotFoundException;
+import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
+import ar.edu.itba.paw.webapp.dto.RentManageView;
 import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,13 +27,13 @@ import javax.validation.Valid;
 @Controller
 public class RentRequestController {
 
-    private final EmailService emailService;
     private final RentService rentService;
+    private final UserService userService;
 
     @Autowired
-    public RentRequestController(final EmailService emailService, final RentService rentService) {
-        this.emailService = emailService;
+    public RentRequestController(final RentService rentService, final UserService userService) {
         this.rentService = rentService;
+        this.userService = userService;
     }
 
     @ModelAttribute("initiatePaymentForm")
@@ -49,9 +51,8 @@ public class RentRequestController {
     @GetMapping("/rents/{rentId}")
     public ModelAndView manage(@PathVariable final Long rentId,
                                @AuthenticationPrincipal final AuthUser authUser) {
-        final RentManageView view = rentService.buildManageView(rentId, authUser.getUser().getId());
         final ModelAndView mav = new ModelAndView("rent/manage");
-        mav.addObject("view", view);
+        mav.addObject("view", buildManageView(rentId, authUser.getUser().getId()));
         return mav;
     }
 
@@ -62,9 +63,7 @@ public class RentRequestController {
                                 @AuthenticationPrincipal final AuthUser authUser) {
         rentService.findOwnedByProvider(rentId, authUser.getUser().getId())
                 .orElseThrow(() -> new ForbiddenException("rent not accessible"));
-        final Rent updated = accepted ? rentService.approveRent(rentId) : rentService.rejectRent(rentId);
-        final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
-        emailService.sendRentDecisionToRenter(accepted, payload);
+        rentService.respondToRent(rentId, accepted);
         redirectAttrs.addFlashAttribute("responded", accepted ? "accepted" : "rejected");
         return new ModelAndView("redirect:/rents/" + rentId);
     }
@@ -75,16 +74,13 @@ public class RentRequestController {
                                         final BindingResult errors,
                                         @AuthenticationPrincipal final AuthUser authUser) throws java.io.IOException {
         if (errors.hasErrors()) {
-            final RentManageView view = rentService.buildManageView(rentId, authUser.getUser().getId());
             final ModelAndView mav = new ModelAndView("rent/manage");
-            mav.addObject("view", view);
+            mav.addObject("view", buildManageView(rentId, authUser.getUser().getId()));
             return mav;
         }
         rentService.findOwnedByRenter(rentId, authUser.getUser().getId())
                 .orElseThrow(() -> new ForbiddenException("rent not accessible"));
-        final Rent updated = rentService.initiatePayment(rentId, form.getPaymentProof().getBytes());
-        final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
-        emailService.sendPaymentInitiated(payload);
+        rentService.initiatePayment(rentId, form.getPaymentProof().getBytes());
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
@@ -93,23 +89,14 @@ public class RentRequestController {
                                       @AuthenticationPrincipal final AuthUser authUser) {
         rentService.findOwnedByProvider(rentId, authUser.getUser().getId())
                 .orElseThrow(() -> new ForbiddenException("rent not accessible"));
-        final Rent updated = rentService.acceptPayment(rentId);
-        final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
-        emailService.sendPaymentAccepted(payload);
+        rentService.acceptPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
     @PostMapping("/rents/{rentId}/cancel")
     public ModelAndView cancel(@PathVariable final Long rentId,
                                @AuthenticationPrincipal final AuthUser authUser) {
-        rentService.findOwnedByParticipant(rentId, authUser.getUser().getId())
-                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
-        // Determine actor BEFORE the cancel call (so we know who notifies the other party).
-        final RentManageView pre = rentService.buildManageView(rentId, authUser.getUser().getId());
-        final boolean cancelledByProvider = pre.isViewerProvider();
-        final Rent updated = rentService.cancelRent(rentId);
-        final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
-        emailService.sendRentCancelled(cancelledByProvider, payload);
+        rentService.cancelRent(rentId, authUser.getUser().getId());
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
@@ -118,10 +105,18 @@ public class RentRequestController {
                                       @AuthenticationPrincipal final AuthUser authUser) {
         rentService.findOwnedByParticipant(rentId, authUser.getUser().getId())
                 .orElseThrow(() -> new ForbiddenException("rent not accessible"));
-        final Rent updated = rentService.cancelPayment(rentId);
-        final RentEmailPayload payload = rentService.buildEmailPayload(updated.getId());
-        emailService.sendPaymentCancelled(payload);
+        rentService.cancelPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    private RentManageView buildManageView(final Long rentId, final Long viewerUserId) {
+        final Rent rent = rentService.findById(rentId)
+                .orElseThrow(() -> new RentNotFoundException(rentId));
+        final Product product = rent.getProduct();
+        final User renter   = userService.findById(rent.getRenterId()).orElse(null);
+        final User provider = product != null
+                ? userService.findById(product.getProviderId()).orElse(null)
+                : null;
+        return RentManageView.of(rent, renter, provider, viewerUserId);
+    }
 }

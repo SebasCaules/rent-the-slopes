@@ -102,6 +102,21 @@
   --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.15);
 }
 
+/* === BOOTSTRAP 5 VARIABLE OVERRIDES ===
+   Route Bootstrap's utility classes through our design tokens so utilities
+   like .text-muted, .bg-white, .border follow the active theme automatically. */
+:root {
+  --bs-body-color:      var(--color-text);
+  --bs-body-color-rgb:  11, 19, 43;       /* #0b132b */
+  --bs-dark-rgb:        11, 19, 43;       /* #0b132b */
+  --bs-black-rgb:       11, 19, 43;       /* #0b132b */
+  --bs-secondary-color: var(--color-text-muted);
+  --bs-border-color:    var(--color-border);
+  --bs-body-bg:         var(--color-bg);
+  --bs-body-bg-rgb:     248, 250, 252;    /* #f8fafc */
+  --bs-light-rgb:       241, 245, 249;    /* #f1f5f9 = --color-surface-muted */
+}
+
 /* === DARK MODE — NORDIC NAVY === */
 :root[data-theme="dark"] {
   /* Neutral scale */
@@ -190,4 +205,12 @@
   --shadow-card:       0 8px 20px rgba(0, 0, 0, 0.5);
   --shadow-card-hover: 0 14px 28px rgba(0, 0, 0, 0.6);
   --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.7);
+
+  /* Bootstrap overrides — dark surface RGB values */
+  --bs-body-color-rgb: 229, 236, 246;    /* #e5ecf6 = --color-text dark */
+  --bs-dark-rgb:       229, 236, 246;    /* #e5ecf6 */
+  --bs-black-rgb:      229, 236, 246;    /* #e5ecf6 */
+  --bs-white-rgb:      26, 33, 48;       /* #1a2130 = --color-surface dark */
+  --bs-light-rgb:      30, 38, 56;       /* #1e2638 = --color-surface-muted dark */
+  --bs-body-bg-rgb:    16, 22, 31;       /* #10161f = --color-bg dark */
 }

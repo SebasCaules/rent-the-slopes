@@ -599,10 +599,10 @@
     font-size: 0.85rem;
     color: var(--color-text-muted);
     background: var(--color-surface);
-    border-color: var(--color-border) !important;
-    border-radius: 0.625rem !important;
-    min-height: auto !important;
-    padding: 0.4rem 0.75rem !important;
+    border-color: var(--color-border);
+    border-radius: 0.625rem;
+    min-height: auto;
+    padding: 0.4rem 0.75rem;
 }
 
 .profile-upload-zone__input::file-selector-button {

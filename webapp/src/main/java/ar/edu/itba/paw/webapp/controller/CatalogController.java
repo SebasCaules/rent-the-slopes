@@ -84,7 +84,6 @@ public class CatalogController {
             @RequestParam(value = "orderBy",   required = false) final String orderBySlug,
             @RequestParam(value = "direction", required = false) final String directionSlug,
             @RequestParam(value = "page",      defaultValue = "1")  final int pageNumber,
-            @RequestParam(value = "pageSize",  defaultValue = "12") final int pageSize,
             @RequestParam                                            final MultiValueMap<String, String> allParams,
             @ModelAttribute("loggedUser")                           final User loggedUser) {
 
@@ -100,7 +99,7 @@ public class CatalogController {
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 locations, categoryFilters, genders, conditions,
-                query, pageNumber, pageSize, orderBy, direction
+                query, pageNumber, orderBy, direction
         );
 
         final Page<Product> resultPage = productService.searchCatalog(criteria);
@@ -116,7 +115,7 @@ public class CatalogController {
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
         mav.addObject("filterQueryString",          buildFilterQueryString(locationSlugs, categorySlugs,
-                genderSlugs, conditionSlugs, categoryFilters, query, pageSize, orderBy, direction));
+                genderSlugs, conditionSlugs, categoryFilters, query, orderBy, direction));
         mav.addObject("sortOptions",      SORT_OPTIONS);
         mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
@@ -164,7 +163,7 @@ public class CatalogController {
     private String buildFilterQueryString(final List<String> locations, final List<String> categories,
                                           final List<String> genders,   final List<String> conditions,
                                           final Map<Category, Set<Size>> categoryFilters,
-                                          final String query,           final int pageSize,
+                                          final String query,
                                           final CatalogOrderBy orderBy, final OrderDirection direction) {
         final StringBuilder sb = new StringBuilder();
         appendMulti(sb, "location",  locations);
@@ -180,7 +179,6 @@ public class CatalogController {
         if (query != null && !query.isBlank()) appendParam(sb, "search", query);
         if (orderBy   != null) appendParam(sb, "orderBy",   orderBy.getSlug());
         if (direction != null) appendParam(sb, "direction", direction.getSlug());
-        appendParam(sb, "pageSize", String.valueOf(pageSize));
         return sb.toString();
     }
 

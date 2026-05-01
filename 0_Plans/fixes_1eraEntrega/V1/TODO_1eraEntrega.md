@@ -297,8 +297,8 @@ paw-2026a-10/
 
 **Localización:**
 - [`service-contracts/src/main/java/ar/edu/itba/paw/services/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/ForbiddenException.java) (en el paquete raíz)
-- [`service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java) (en el paquete `exceptions`)
-- [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java) (no las maneja)
+- [`service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java`](../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java) (en el paquete `exceptions`)
+- [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java) (no las maneja)
 - Consumidores: `PublicationServiceImpl.getOwnedPublication` (línea 50) lanza la versión de `services.exceptions`
 
 ```java
@@ -335,7 +335,7 @@ El alumno cree que está protegido (el ownership se verifica), y técnicamente l
 **Sentencia:**
 
 1. **Eliminar** [`service-contracts/.../services/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/ForbiddenException.java) (la versión sin paquete `exceptions`). Verificar con `grep -rn "import ar.edu.itba.paw.services.ForbiddenException"` que nadie la importe.
-2. Anotar [`service-contracts/.../services/exceptions/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java):
+2. Anotar [`service-contracts/.../services/exceptions/ForbiddenException.java`](../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java):
    ```java
    @ResponseStatus(HttpStatus.FORBIDDEN)
    public class ForbiddenException extends RuntimeException { ... }
@@ -356,7 +356,7 @@ El alumno cree que está protegido (el ownership se verifica), y técnicamente l
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_4_C-CSRF.md)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java:111`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java:111`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java)
 
 ```java
 .csrf(csrf -> csrf.disable())
@@ -392,9 +392,9 @@ Si la deshabilitación fue para que funcione algo concreto (p. ej. file upload p
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_5_C2.md)
 
 **Localización:**
-- [`services/src/test/java/.../UserServiceImplTest.java:131,132,176,186,187,197,198,214,223,232,241,250,259,271,286,288,297`](../../services/src/test/java/ar/edu/itba/paw/services/UserServiceImplTest.java) (17 instancias)
-- [`services/src/test/java/.../RentServiceImplTest.java:123,155,178,204,205,238,261,284,316`](../../services/src/test/java/ar/edu/itba/paw/services/RentServiceImplTest.java) (9 instancias)
-- [`services/src/test/java/.../PublicationServiceImplTest.java:145,170`](../../services/src/test/java/ar/edu/itba/paw/services/PublicationServiceImplTest.java) (2 instancias)
+- [`services/src/test/java/.../UserServiceImplTest.java:131,132,176,186,187,197,198,214,223,232,241,250,259,271,286,288,297`](../../../services/src/test/java/ar/edu/itba/paw/services/UserServiceImplTest.java) (17 instancias)
+- [`services/src/test/java/.../RentServiceImplTest.java:123,155,178,204,205,238,261,284,316`](../../../services/src/test/java/ar/edu/itba/paw/services/RentServiceImplTest.java) (9 instancias)
+- [`services/src/test/java/.../PublicationServiceImplTest.java:145,170`](../../../services/src/test/java/ar/edu/itba/paw/services/PublicationServiceImplTest.java) (2 instancias)
 
 **Total:** 28 instancias confirmadas con `grep -rn "Mockito\.verify\|Mockito\.spy"`.
 
@@ -419,7 +419,7 @@ Si la deshabilitación fue para que funcione algo concreto (p. ej. file upload p
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_6_C3.md)
 
-**Localización:** [`webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:2-5, 27-30`](../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp)
+**Localización:** [`webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:2-5, 27-30`](../../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp)
 
 ```jsp
 <%@ page import="ar.edu.itba.paw.models.enums.Location" %>
@@ -510,9 +510,9 @@ Adicional: `ProductController.buildBlockedDatesJson` (línea 151-164) construye 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_9_A3.md)
 
 **Localizaciones:**
-- [`webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag:32`](../../webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag) — **CRÍTICO real**
-- [`webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp:74, 78`](../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp)
-- [`webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp:82, 85`](../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp)
+- [`webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag:32`](../../../webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag) — **CRÍTICO real**
+- [`webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp:74, 78`](../../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp)
+- [`webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp:82, 85`](../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp)
 
 **Caso 1 — `image-carousel.tag:32`:**
 ```jsp
@@ -660,7 +660,7 @@ El proyecto persiste `size.getDisplayName()` (e.g. `"36.5"`, `"S"`, `"XL"`) en l
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN M-PERF](plan_20_M-PERF.md) · [IR AL PLAN M-PERF2](plan_21_M-PERF2.md)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java:31`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java:31`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java)
 
 ```java
 @ModelAttribute("loggedUser")
@@ -696,7 +696,7 @@ Trade-off: con esta solución el `User` puede quedar stale si el user se modific
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_22_M-DB.md)
 
-**Localización:** [`persistence/src/test/resources/schema.sql`](../../persistence/src/test/resources/schema.sql) vs [`persistence/src/main/resources/db/migration/V1__initial_schema.sql`](../../persistence/src/main/resources/db/migration/V1__initial_schema.sql)
+**Localización:** [`persistence/src/test/resources/schema.sql`](../../../persistence/src/test/resources/schema.sql) vs [`persistence/src/main/resources/db/migration/V1__initial_schema.sql`](../../../persistence/src/main/resources/db/migration/V1__initial_schema.sql)
 
 | Constraint | PostgreSQL (V1) | HSQLDB (test) |
 |---|---|---|
@@ -751,7 +751,7 @@ Trade-off: con esta solución el `User` puede quedar stale si el user se modific
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_1_C-IDOR.md)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java:27-47`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java:27-47`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java)
 
 ```java
 @RequestMapping(value = "/images/{id}", method = RequestMethod.GET)
@@ -812,7 +812,7 @@ Adicionalmente, `Cache-Control: public, max-age=2592000` (30 días) hace que cua
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_2_C-REDIR.md)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java:53-76`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java:53-76`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java)
 
 ```java
 static String sanitizeInternalUrl(final String url, final HttpServletRequest request) {
@@ -858,7 +858,7 @@ Adicional: rechazar también `\\evil.com/foo` (algunos navegadores tratan `\` co
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_14_A-DASH.md)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java:71-131`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java:71-131`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java)
 
 ```java
 private List<RentData> buildRentDataList(List<Rent> rents, String role) {
@@ -906,8 +906,8 @@ private List<RentData> buildRentDataList(List<Rent> rents, String role) {
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_15_A-TESTS-OFF.md)
 
 **Localización:**
-- [`services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) (líneas 1-71, archivo entero comentado)
-- [`services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java) (líneas 23-64 comentadas)
+- [`services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) (líneas 1-71, archivo entero comentado)
+- [`services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java) (líneas 23-64 comentadas)
 
 ```java
 //package ar.edu.itba.paw.services;
@@ -933,7 +933,7 @@ Adicional, los tests comentados usan `UUID` como tipo de id pero el dominio actu
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_24_M-LOG.md)
 
-**Localización:** [`webapp/src/main/resources/logback.xml:31`](../../webapp/src/main/resources/logback.xml)
+**Localización:** [`webapp/src/main/resources/logback.xml:31`](../../../webapp/src/main/resources/logback.xml)
 
 ```xml
 <root level="WARN">
@@ -974,7 +974,7 @@ Riesgos:
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_25_M-PCARD.md)
 
-**Localización:** [`webapp/src/main/webapp/WEB-INF/tags/product-card.tag:67, 72, 122, 123`](../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag)
+**Localización:** [`webapp/src/main/webapp/WEB-INF/tags/product-card.tag:67, 72, 122, 123`](../../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag)
 
 ```jsp
 <button class="product-card__arrow product-card__arrow--prev"
@@ -1028,7 +1028,7 @@ history.replaceState(null, '', '${productUrl}');
 
 [↑ Volver al resumen](#resumen) · [IR AL PLAN](plan_34_M-SECRET.md)
 
-**Localización:** [`webapp/src/main/resources/application.properties`](../../webapp/src/main/resources/application.properties)
+**Localización:** [`webapp/src/main/resources/application.properties`](../../../webapp/src/main/resources/application.properties)
 
 ```properties
 mail.password=qkwp rzln babs mrcm        # password de Gmail App
@@ -1047,59 +1047,59 @@ rememberme.key=rts-rememberme-2026a10-secret
 
 | # | Archivo | Hallazgos |
 |---|---------|-----------|
-| 1 | [`webapp/.../controller/ImageController.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java) | **C-IDOR**: agregar ownership check vía `ImageService.findAccessible(id, user)`; cambiar `Cache-Control` a `private` para imágenes no-públicas |
-| 2 | [`webapp/.../controller/AuthSupport.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java) | **C-REDIR**: rechazar URLs que empiecen con `//` o `\\` en `sanitizeInternalUrl` |
+| 1 | [`webapp/.../controller/ImageController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java) | **C-IDOR**: agregar ownership check vía `ImageService.findAccessible(id, user)`; cambiar `Cache-Control` a `private` para imágenes no-públicas |
+| 2 | [`webapp/.../controller/AuthSupport.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java) | **C-REDIR**: rechazar URLs que empiecen con `//` o `\\` en `sanitizeInternalUrl` |
 | 3 | [`service-contracts/.../services/exceptions/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/ForbiddenException.java) | **C-NEW**: agregar `@ResponseStatus(HttpStatus.FORBIDDEN)` |
 | 4 | [`service-contracts/.../services/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/ForbiddenException.java) | **C-NEW**: **eliminar** (duplicada). `grep -rn "import ar.edu.itba.paw.services.ForbiddenException"` antes |
-| 5 | [`webapp/.../controller/GlobalExceptionHandler.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java) | **C-NEW**: agregar `@ExceptionHandler(ForbiddenException.class)` |
-| 6 | [`service-contracts/.../services/exceptions/ResourceNotFoundException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java) | Agregar `@ResponseStatus(HttpStatus.NOT_FOUND)` (defensa en profundidad) |
-| 7 | [`webapp/.../config/WebAuthConfig.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java) | **C-CSRF**: eliminar `csrf.disable()` |
-| 8 | [`services/.../UserServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/UserServiceImplTest.java) | **C2**: eliminar 17 instancias `Mockito.verify*` |
-| 9 | [`services/.../RentServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/RentServiceImplTest.java) | **C2**: eliminar 9 instancias `Mockito.verify*` |
-| 10 | [`services/.../PublicationServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/PublicationServiceImplTest.java) | **C2**: eliminar 2 instancias `Mockito.verify*` |
-| 11 | [`webapp/.../views/catalog/catalog.jsp`](../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp) | **C3**: eliminar `<%@ page import %>` y `<c:set value="<%= ... %>">` |
-| 12 | [`webapp/.../controller/CatalogController.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java) | **C3**: agregar `@ModelAttribute` para los 4 enums |
+| 5 | [`webapp/.../controller/GlobalExceptionHandler.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java) | **C-NEW**: agregar `@ExceptionHandler(ForbiddenException.class)` |
+| 6 | [`service-contracts/.../services/exceptions/ResourceNotFoundException.java`](../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java) | Agregar `@ResponseStatus(HttpStatus.NOT_FOUND)` (defensa en profundidad) |
+| 7 | [`webapp/.../config/WebAuthConfig.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java) | **C-CSRF**: eliminar `csrf.disable()` |
+| 8 | [`services/.../UserServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/UserServiceImplTest.java) | **C2**: eliminar 17 instancias `Mockito.verify*` |
+| 9 | [`services/.../RentServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/RentServiceImplTest.java) | **C2**: eliminar 9 instancias `Mockito.verify*` |
+| 10 | [`services/.../PublicationServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/PublicationServiceImplTest.java) | **C2**: eliminar 2 instancias `Mockito.verify*` |
+| 11 | [`webapp/.../views/catalog/catalog.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp) | **C3**: eliminar `<%@ page import %>` y `<c:set value="<%= ... %>">` |
+| 12 | [`webapp/.../controller/CatalogController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java) | **C3**: agregar `@ModelAttribute` para los 4 enums |
 
 ### Bloque 2 — ALTOS
 
 | # | Archivo | Hallazgos |
 |---|---------|-----------|
-| 13 | [`webapp/.../tags/image-carousel.tag`](../../webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag) | **A3**: reescribir `onclick='${href}'` línea 32 |
-| 14 | [`webapp/.../views/publish/publishProduct.jsp`](../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp) y `edit/editProduct.jsp` | **A3**: mapa como `data-*` JSON |
-| 15 | [`services/.../BlockServiceImpl.java`](../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java) | **A4**: anotar con `@Transactional` |
-| 16 | [`services/.../ImageServiceImpl.java`](../../services/src/main/java/ar/edu/itba/paw/services/ImageServiceImpl.java) | **A4**: anotar con `@Transactional` |
-| 17 | [`services/.../PublicationServiceImpl.java`](../../services/src/main/java/ar/edu/itba/paw/services/PublicationServiceImpl.java) | **A4-EXT + M1**: `updateStatus` con `@Transactional`; 6 métodos read-only con `@Transactional(readOnly=true)` |
-| 18 | [`webapp/.../controller/RentRequestController.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java) | **A1, A2, A5, A6**: extraer lógica al service, crear `RentRequestForm`, eliminar catch genéricos |
-| 19 | [`webapp/.../controller/ProductController.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java) | **A1, A5, A-JSON**: mover lógica al service, eliminar catch genérico, usar Jackson |
-| 20 | [`webapp/.../controller/DashboardController.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java) | **A-DASH**: refactor a `RentService.getRentsAsXWithDetails()` que retorne `List<RentData>`; eliminar `IllegalStateException` |
-| 21 | [`services/.../BlockServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) | **A-TESTS-OFF**: descomentar y reescribir con `Long` ids, JUnit 5, sin `verify()` |
-| 22 | [`services/.../ImageServiceImplTest.java`](../../services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java) | **A-TESTS-OFF**: descomentar y reescribir |
+| 13 | [`webapp/.../tags/image-carousel.tag`](../../../webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag) | **A3**: reescribir `onclick='${href}'` línea 32 |
+| 14 | [`webapp/.../views/publish/publishProduct.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp) y `edit/editProduct.jsp` | **A3**: mapa como `data-*` JSON |
+| 15 | [`services/.../BlockServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java) | **A4**: anotar con `@Transactional` |
+| 16 | [`services/.../ImageServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/ImageServiceImpl.java) | **A4**: anotar con `@Transactional` |
+| 17 | [`services/.../PublicationServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/PublicationServiceImpl.java) | **A4-EXT + M1**: `updateStatus` con `@Transactional`; 6 métodos read-only con `@Transactional(readOnly=true)` |
+| 18 | [`webapp/.../controller/RentRequestController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java) | **A1, A2, A5, A6**: extraer lógica al service, crear `RentRequestForm`, eliminar catch genéricos |
+| 19 | [`webapp/.../controller/ProductController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java) | **A1, A5, A-JSON**: mover lógica al service, eliminar catch genérico, usar Jackson |
+| 20 | [`webapp/.../controller/DashboardController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java) | **A-DASH**: refactor a `RentService.getRentsAsXWithDetails()` que retorne `List<RentData>`; eliminar `IllegalStateException` |
+| 21 | [`services/.../BlockServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) | **A-TESTS-OFF**: descomentar y reescribir con `Long` ids, JUnit 5, sin `verify()` |
+| 22 | [`services/.../ImageServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java) | **A-TESTS-OFF**: descomentar y reescribir |
 
 ### Bloque 3 — MEDIOS
 
 | # | Archivo | Hallazgos |
 |---|---------|-----------|
-| 23 | [`services/.../RentServiceImpl.java`](../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java) | **M1**: `getRentsAsRenter`, `getRentsAsProvider` con `@Transactional(readOnly=true)` |
-| 24 | [`webapp/.../controller/CurrentUserAdvice.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java) | **M-PERF**: reemplazar `findByEmail` por `((AuthUser) auth.getPrincipal()).getUser()` |
-| 25 | [`webapp/.../interceptor/PersistingLocaleChangeInterceptor.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java) | **M-PERF2**: idem, leer del `AuthUser` |
+| 23 | [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java) | **M1**: `getRentsAsRenter`, `getRentsAsProvider` con `@Transactional(readOnly=true)` |
+| 24 | [`webapp/.../controller/CurrentUserAdvice.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java) | **M-PERF**: reemplazar `findByEmail` por `((AuthUser) auth.getPrincipal()).getUser()` |
+| 25 | [`webapp/.../interceptor/PersistingLocaleChangeInterceptor.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java) | **M-PERF2**: idem, leer del `AuthUser` |
 | 26 | `persistence/.../{Publication,Rent,Block}JdbcDao.java` | **M2**: parametrizar enum status |
-| 27 | [`persistence/src/test/resources/schema.sql`](../../persistence/src/test/resources/schema.sql) | **M-DB**: replicar FKs / CHECKs / UNIQUE de Flyway V1 |
-| 28 | [`persistence/.../PublicationJdbcDao.java`](../../persistence/src/main/java/ar/edu/itba/paw/persistence/PublicationJdbcDao.java) | **M-SIZE**: cambiar `size.getDisplayName()` → `size.name()` (+ migración Flyway) |
+| 27 | [`persistence/src/test/resources/schema.sql`](../../../persistence/src/test/resources/schema.sql) | **M-DB**: replicar FKs / CHECKs / UNIQUE de Flyway V1 |
+| 28 | [`persistence/.../PublicationJdbcDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/PublicationJdbcDao.java) | **M-SIZE**: cambiar `size.getDisplayName()` → `size.name()` (+ migración Flyway) |
 | 29 | `webapp/src/main/resources/i18n/` | **M-I18N**: sincronizar es/en/fr (o eliminar fr) |
-| 30 | [`webapp/src/main/resources/logback.xml`](../../webapp/src/main/resources/logback.xml) | **M-LOG**: cambiar `ar.edu.itba` a INFO/WARN en producción |
-| 31 | [`webapp/.../tags/product-card.tag`](../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag) | **M-PCARD**: usar `data-*` + `<c:url>` |
-| 32 | [`webapp/.../tags/modal.tag`](../../webapp/src/main/webapp/WEB-INF/tags/modal.tag) | **M-MODAL**: serializar config como JSON desde controller |
-| 33 | [`webapp/.../views/rent/manage.jsp`](../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp) | **M-HISTORY**: usar `<c:url>` para `history.replaceState` |
+| 30 | [`webapp/src/main/resources/logback.xml`](../../../webapp/src/main/resources/logback.xml) | **M-LOG**: cambiar `ar.edu.itba` a INFO/WARN en producción |
+| 31 | [`webapp/.../tags/product-card.tag`](../../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag) | **M-PCARD**: usar `data-*` + `<c:url>` |
+| 32 | [`webapp/.../tags/modal.tag`](../../../webapp/src/main/webapp/WEB-INF/tags/modal.tag) | **M-MODAL**: serializar config como JSON desde controller |
+| 33 | [`webapp/.../views/rent/manage.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp) | **M-HISTORY**: usar `<c:url>` para `history.replaceState` |
 | 34 | `webapp/.../views/error/{400,404,500}.jsp` | **M-TITLE**: envolver `${pageTitle}` en `<c:out>` |
-| 35 | [`persistence/.../UserJdbcDaoTest.java`](../../persistence/src/test/java/ar/edu/itba/paw/persistence/UserJdbcDaoTest.java) y otros | **M5**: placeholders `[NAME]`, `[EMAIL]` |
-| 36 | [`webapp/.../config/WebConfig.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java) | **M7**: eliminar bloque comentado `DataSourceInitializer` |
+| 35 | [`persistence/.../UserJdbcDaoTest.java`](../../../persistence/src/test/java/ar/edu/itba/paw/persistence/UserJdbcDaoTest.java) y otros | **M5**: placeholders `[NAME]`, `[EMAIL]` |
+| 36 | [`webapp/.../config/WebConfig.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java) | **M7**: eliminar bloque comentado `DataSourceInitializer` |
 
 ### Bloque 4 — BAJOS (opcionales)
 
 | # | Archivo | Hallazgos |
 |---|---------|-----------|
-| 37 | [`models/.../User.java`](../../models/src/main/java/ar/edu/itba/paw/models/User.java) | **M-USER**: considerar Builder pattern |
-| 38 | [`webapp/src/main/resources/application.properties`](../../webapp/src/main/resources/application.properties) | **M-SECRET**: mover a variables de entorno (opcional) |
+| 37 | [`models/.../User.java`](../../../models/src/main/java/ar/edu/itba/paw/models/User.java) | **M-USER**: considerar Builder pattern |
+| 38 | [`webapp/src/main/resources/application.properties`](../../../webapp/src/main/resources/application.properties) | **M-SECRET**: mover a variables de entorno (opcional) |
 
 ---
 

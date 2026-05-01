@@ -50,176 +50,176 @@ Leyenda: ✅ verificado sin issues (o cosméticos) · ❌ requiere cambios (refe
 
 <pre>
 paw-2026a-10/
-├── <a href="../../pom.xml">pom.xml</a>                                                       ✅ versiones en parent, scopes correctos
-├── <a href="../../PAW_Directives.md">PAW_Directives.md</a>                                             ✅ leído (regla canónica)
-├── <a href="../../CLAUDE.md">CLAUDE.md</a>                                                     ✅ leído
+├── <a href="../../../pom.xml">pom.xml</a>                                                       ✅ versiones en parent, scopes correctos
+├── <a href="../../../PAW_Directives.md">PAW_Directives.md</a>                                             ✅ leído (regla canónica)
+├── <a href="../../../CLAUDE.md">CLAUDE.md</a>                                                     ✅ leído
 │
 ├── models/
-│   ├── <a href="../../models/pom.xml">pom.xml</a>                                                   ✅
+│   ├── <a href="../../../models/pom.xml">pom.xml</a>                                                   ✅
 │   └── src/main/java/ar/edu/itba/paw/models/
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/Block.java">Block.java</a>                                            ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/CatalogCriteria.java">CatalogCriteria.java</a>                                  ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/Image.java">Image.java</a>                                            ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/Page.java">Page.java</a>                                             ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/Price.java">Price.java</a>                                            ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/Publication.java">Publication.java</a>                                      ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/RegistrationResult.java">RegistrationResult.java</a>                               ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/Rent.java">Rent.java</a>                                             ✅ inmutable
-│       ├── <a href="../../models/src/main/java/ar/edu/itba/paw/models/User.java">User.java</a>                                             ❌ M-USER-MULTI-CTOR: Builder + 2 constructores públicos
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/Block.java">Block.java</a>                                            ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/CatalogCriteria.java">CatalogCriteria.java</a>                                  ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/Image.java">Image.java</a>                                            ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/Page.java">Page.java</a>                                             ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/Price.java">Price.java</a>                                            ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/Publication.java">Publication.java</a>                                      ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/RegistrationResult.java">RegistrationResult.java</a>                               ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/Rent.java">Rent.java</a>                                             ✅ inmutable
+│       ├── <a href="../../../models/src/main/java/ar/edu/itba/paw/models/User.java">User.java</a>                                             ❌ M-USER-MULTI-CTOR: Builder + 2 constructores públicos
 │       ├── enums/                                                ✅ 11 enums, todos con `name()` para BD y `displayName()` para UI
 │       └── exception/                                            ✅ 4 excepciones de dominio
 │
 ├── persistence-contracts/
-│   ├── <a href="../../persistence-contracts/pom.xml">pom.xml</a>                                                   ✅
+│   ├── <a href="../../../persistence-contracts/pom.xml">pom.xml</a>                                                   ✅
 │   └── src/main/java/ar/edu/itba/paw/persistence/                ✅ 5 DAO interfaces — `Optional`, `List`, sin tipos JDBC en API
 │
 ├── persistence/
-│   ├── <a href="../../persistence/pom.xml">pom.xml</a>                                                   ✅
+│   ├── <a href="../../../persistence/pom.xml">pom.xml</a>                                                   ✅
 │   └── src/
 │       ├── main/
 │       │   ├── java/ar/edu/itba/paw/persistence/
-│       │   │   ├── <a href="../../persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java">BlockJdbcDao.java</a>                             ❌ M-FINDANY: línea 57 `findAny()` en lugar de `findFirst()`
-│       │   │   ├── <a href="../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java">ImageJdbcDao.java</a>                             ❌ A-LOOKUP-FRAGIL: `findRentParticipantsByPaymentImageId` retorna `rows.get(0)` sin asegurar singularidad + M-FINDANY línea 51
-│       │   │   ├── <a href="../../persistence/src/main/java/ar/edu/itba/paw/persistence/PublicationJdbcDao.java">PublicationJdbcDao.java</a>                       ⚠️ `mapPublication` llama queryPrices+queryImages por publication (N+1 fuera del path catalog; el catalog usa batch)
-│       │   │   ├── <a href="../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJdbcDao.java">RentJdbcDao.java</a>                              ❌ A-N1-PRICES: línea 157 `queryPrices(productId)` dentro del callback → N+1
-│       │   │   └── <a href="../../persistence/src/main/java/ar/edu/itba/paw/persistence/UserJdbcDao.java">UserJdbcDao.java</a>                              ❌ M-FINDANY: líneas 91, 96, 171, 205 `findAny()` en lugar de `findFirst()`
+│       │   │   ├── <a href="../../../persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java">BlockJdbcDao.java</a>                             ❌ M-FINDANY: línea 57 `findAny()` en lugar de `findFirst()`
+│       │   │   ├── <a href="../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java">ImageJdbcDao.java</a>                             ❌ A-LOOKUP-FRAGIL: `findRentParticipantsByPaymentImageId` retorna `rows.get(0)` sin asegurar singularidad + M-FINDANY línea 51
+│       │   │   ├── <a href="../../../persistence/src/main/java/ar/edu/itba/paw/persistence/PublicationJdbcDao.java">PublicationJdbcDao.java</a>                       ⚠️ `mapPublication` llama queryPrices+queryImages por publication (N+1 fuera del path catalog; el catalog usa batch)
+│       │   │   ├── <a href="../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJdbcDao.java">RentJdbcDao.java</a>                              ❌ A-N1-PRICES: línea 157 `queryPrices(productId)` dentro del callback → N+1
+│       │   │   └── <a href="../../../persistence/src/main/java/ar/edu/itba/paw/persistence/UserJdbcDao.java">UserJdbcDao.java</a>                              ❌ M-FINDANY: líneas 91, 96, 171, 205 `findAny()` en lugar de `findFirst()`
 │       │   └── resources/db/migration/
-│       │       ├── <a href="../../persistence/src/main/resources/db/migration/V1__initial_schema.sql">V1__initial_schema.sql</a>                        ✅ schema PostgreSQL completo con FKs y CHECKs
-│       │       ├── <a href="../../persistence/src/main/resources/db/migration/V2__add_product_status_and_rent_payment_image.sql">V2__add_product_status_and_rent_payment_image.sql</a>     ✅
-│       │       ├── <a href="../../persistence/src/main/resources/db/migration/V3__add_user_profile_fields.sql">V3__add_user_profile_fields.sql</a>               ✅
-│       │       ├── <a href="../../persistence/src/main/resources/db/migration/V4__add_price_id_to_rents.sql">V4__add_price_id_to_rents.sql</a>                 ✅
-│       │       ├── <a href="../../persistence/src/main/resources/db/migration/V5__auth_inline_tokens_and_language.sql">V5__auth_inline_tokens_and_language.sql</a>       ✅
-│       │       └── <a href="../../persistence/src/main/resources/db/migration/V6__migrate_size_displayname_to_name.sql">V6__migrate_size_displayname_to_name.sql</a>      ✅
+│       │       ├── <a href="../../../persistence/src/main/resources/db/migration/V1__initial_schema.sql">V1__initial_schema.sql</a>                        ✅ schema PostgreSQL completo con FKs y CHECKs
+│       │       ├── <a href="../../../persistence/src/main/resources/db/migration/V2__add_product_status_and_rent_payment_image.sql">V2__add_product_status_and_rent_payment_image.sql</a>     ✅
+│       │       ├── <a href="../../../persistence/src/main/resources/db/migration/V3__add_user_profile_fields.sql">V3__add_user_profile_fields.sql</a>               ✅
+│       │       ├── <a href="../../../persistence/src/main/resources/db/migration/V4__add_price_id_to_rents.sql">V4__add_price_id_to_rents.sql</a>                 ✅
+│       │       ├── <a href="../../../persistence/src/main/resources/db/migration/V5__auth_inline_tokens_and_language.sql">V5__auth_inline_tokens_and_language.sql</a>       ✅
+│       │       └── <a href="../../../persistence/src/main/resources/db/migration/V6__migrate_size_displayname_to_name.sql">V6__migrate_size_displayname_to_name.sql</a>      ✅
 │       └── test/
 │           ├── java/ar/edu/itba/paw/persistence/                 ✅ JUnit 5, AAA, placeholders, @Rollback @Transactional
 │           └── resources/
-│               └── <a href="../../persistence/src/test/resources/schema.sql">schema.sql</a>                                    ❌ M-DB: HSQLDB sin FKs/CHECKs/UNIQUE — divergencia funcional con Flyway PostgreSQL
+│               └── <a href="../../../persistence/src/test/resources/schema.sql">schema.sql</a>                                    ❌ M-DB: HSQLDB sin FKs/CHECKs/UNIQUE — divergencia funcional con Flyway PostgreSQL
 │
 ├── service-contracts/
-│   ├── <a href="../../service-contracts/pom.xml">pom.xml</a>                                                   ✅
+│   ├── <a href="../../../service-contracts/pom.xml">pom.xml</a>                                                   ✅
 │   └── src/main/java/ar/edu/itba/paw/services/
 │       ├── BlockService / EmailService / EmailVerificationService / ImageService / PasswordResetService / PublicationService / UserService   ✅
-│       ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/RentService.java">RentService.java</a>                                      ✅ expone `findOwnedByProvider/Renter/Participant`, `buildEmailPayload`, `buildManageView`
+│       ├── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/RentService.java">RentService.java</a>                                      ✅ expone `findOwnedByProvider/Renter/Participant`, `buildEmailPayload`, `buildManageView`
 │       ├── dto/
-│       │   ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/AccessibleImage.java">AccessibleImage.java</a>                              ✅
-│       │   ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentData.java">RentData.java</a>                                     ✅
-│       │   ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentEmailPayload.java">RentEmailPayload.java</a>                             ✅
-│       │   └── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentManageView.java">RentManageView.java</a>                               ❌ M-RENT-DTO-LEAK: expone Rent/Publication/User/Price completos (entidades)
+│       │   ├── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/AccessibleImage.java">AccessibleImage.java</a>                              ✅
+│       │   ├── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentData.java">RentData.java</a>                                     ✅
+│       │   ├── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentEmailPayload.java">RentEmailPayload.java</a>                             ✅
+│       │   └── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentManageView.java">RentManageView.java</a>                               ❌ M-RENT-DTO-LEAK: expone Rent/Publication/User/Price completos (entidades)
 │       └── exceptions/
-│           ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/CurrentPriceNotFoundException.java">CurrentPriceNotFoundException.java</a>                ✅
-│           ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java">ForbiddenException.java</a>                           ❌ A-RESPSTATUS: sin `@ResponseStatus(FORBIDDEN)` en la clase (defensa en profundidad)
+│           ├── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/CurrentPriceNotFoundException.java">CurrentPriceNotFoundException.java</a>                ✅
+│           ├── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java">ForbiddenException.java</a>                           ❌ A-RESPSTATUS: sin `@ResponseStatus(FORBIDDEN)` en la clase (defensa en profundidad)
 │           ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/InvalidFilterException.java">InvalidFilterException.java</a>                       ✅
-│           ├── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java">ResourceNotFoundException.java</a>                    ❌ A-RESPSTATUS: idem ForbiddenException
-│           └── <a href="../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/VerificationCooldownException.java">VerificationCooldownException.java</a>                ✅
+│           ├── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java">ResourceNotFoundException.java</a>                    ❌ A-RESPSTATUS: idem ForbiddenException
+│           └── <a href="../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/VerificationCooldownException.java">VerificationCooldownException.java</a>                ✅
 │
 ├── services/
-│   ├── <a href="../../services/pom.xml">pom.xml</a>                                                   ✅
+│   ├── <a href="../../../services/pom.xml">pom.xml</a>                                                   ✅
 │   └── src/
 │       ├── main/java/ar/edu/itba/paw/services/
-│       │   ├── <a href="../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java">BlockServiceImpl.java</a>                             ✅ A4 V1 resuelto: `@Transactional` por método
-│       │   ├── <a href="../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java">EmailServiceImpl.java</a>                             ⚠️ no auditado en profundidad
-│       │   ├── <a href="../../services/src/main/java/ar/edu/itba/paw/services/EmailVerificationServiceImpl.java">EmailVerificationServiceImpl.java</a>                 ⚠️
-│       │   ├── <a href="../../services/src/main/java/ar/edu/itba/paw/services/ImageServiceImpl.java">ImageServiceImpl.java</a>                             ✅ ownership de payment proof correcta
-│       │   ├── <a href="../../services/src/main/java/ar/edu/itba/paw/services/PasswordResetServiceImpl.java">PasswordResetServiceImpl.java</a>                     ⚠️
-│       │   ├── <a href="../../services/src/main/java/ar/edu/itba/paw/services/PublicationServiceImpl.java">PublicationServiceImpl.java</a>                       ✅ ownership en `getOwnedPublication`, `@Transactional` consistente
-│       │   ├── <a href="../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java">RentServiceImpl.java</a>                              ✅ N+1 dashboard resuelto vía `findByIds`, ownership `findOwnedByX`, `@Transactional(readOnly=true)` en lecturas
-│       │   └── <a href="../../services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java">UserServiceImpl.java</a>                              ✅
+│       │   ├── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java">BlockServiceImpl.java</a>                             ✅ A4 V1 resuelto: `@Transactional` por método
+│       │   ├── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java">EmailServiceImpl.java</a>                             ⚠️ no auditado en profundidad
+│       │   ├── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/EmailVerificationServiceImpl.java">EmailVerificationServiceImpl.java</a>                 ⚠️
+│       │   ├── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/ImageServiceImpl.java">ImageServiceImpl.java</a>                             ✅ ownership de payment proof correcta
+│       │   ├── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/PasswordResetServiceImpl.java">PasswordResetServiceImpl.java</a>                     ⚠️
+│       │   ├── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/PublicationServiceImpl.java">PublicationServiceImpl.java</a>                       ✅ ownership en `getOwnedPublication`, `@Transactional` consistente
+│       │   ├── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java">RentServiceImpl.java</a>                              ✅ N+1 dashboard resuelto vía `findByIds`, ownership `findOwnedByX`, `@Transactional(readOnly=true)` en lecturas
+│       │   └── <a href="../../../services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java">UserServiceImpl.java</a>                              ✅
 │       └── test/java/ar/edu/itba/paw/services/                   ✅ JUnit 5, AAA, sin Mockito.verify, placeholders [NAME]/[EMAIL]
 │
 ├── webapp/
-│   ├── <a href="../../webapp/pom.xml">pom.xml</a>                                                   ✅ services scope=runtime, servlet-api scope=provided
+│   ├── <a href="../../../webapp/pom.xml">pom.xml</a>                                                   ✅ services scope=runtime, servlet-api scope=provided
 │   └── src/main/
 │       ├── java/ar/edu/itba/paw/webapp/
 │       │   ├── auth/                                            ✅ AuthUser / RentAccessHandler / UserDetailsService
 │       │   ├── config/
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java">WebAuthConfig.java</a>                            ✅ CSRF habilitado por defecto, `accessDeniedPage("/error/403")`, remember-me con clave externa
-│       │   │   └── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java">WebConfig.java</a>                                ❌ C-MULTIPART: 70 MB total / 20 MB file (línea 74-75) vs PAW §9 = 10 MB + B-FILE-COMMENT línea 1
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java">WebAuthConfig.java</a>                            ✅ CSRF habilitado por defecto, `accessDeniedPage("/error/403")`, remember-me con clave externa
+│       │   │   └── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java">WebConfig.java</a>                                ❌ C-MULTIPART: 70 MB total / 20 MB file (línea 74-75) vs PAW §9 = 10 MB + B-FILE-COMMENT línea 1
 │       │   ├── controller/
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java">AuthSupport.java</a>                              ❌ C-REDIR: línea 57 `if (url.startsWith("/")) path = url;` acepta `//evil.com/x` (protocol-relative URL)
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java">CatalogController.java</a>                        ✅ enums vía `@ModelAttribute`, `InvalidFilterException` para parámetros inválidos
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java">CurrentUserAdvice.java</a>                        ✅ lee directamente de `AuthUser.getUser()` (sin findByEmail por request)
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java">DashboardController.java</a>                      ❌ A-DASH-LIT: pageTitle/emptyMessage hardcoded en castellano (líneas 31-32, 38-39)
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/EditProductController.java">EditProductController.java</a>                    ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ErrorController.java">ErrorController.java</a>                          ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java">GlobalExceptionHandler.java</a>                   ✅ handlers para 403/404/400/413/500
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java">ImageController.java</a>                          ✅ delega ownership en `ImageService.findAccessible`
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/LandingController.java">LandingController.java</a>                        ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/LoginController.java">LoginController.java</a>                          ⚠️
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/MyListingsController.java">MyListingsController.java</a>                     ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PasswordResetController.java">PasswordResetController.java</a>                  ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java">ProductController.java</a>                        ❌ A-OBJMAPPER: `new ObjectMapper()` (línea 41) — debería ser `@Bean` o `static final`
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProfileController.java">ProfileController.java</a>                        ❌ M-PROFILE-VERBOSE: 9 endpoints con 6-7 `@ModelAttribute` cada uno
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PublicationFormInputHelper.java">PublicationFormInputHelper.java</a>               ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PublicationFormOptionsHelper.java">PublicationFormOptionsHelper.java</a>             ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PublishProductController.java">PublishProductController.java</a>                 ✅
-│       │   │   ├── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java">RentRequestController.java</a>                    ✅ A1 V1 resuelto: 5 endpoints, cada uno 3-10 líneas, delega en `RentService`
-│       │   │   └── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/VerifyEmailController.java">VerifyEmailController.java</a>                    ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java">AuthSupport.java</a>                              ❌ C-REDIR: línea 57 `if (url.startsWith("/")) path = url;` acepta `//evil.com/x` (protocol-relative URL)
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java">CatalogController.java</a>                        ✅ enums vía `@ModelAttribute`, `InvalidFilterException` para parámetros inválidos
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java">CurrentUserAdvice.java</a>                        ✅ lee directamente de `AuthUser.getUser()` (sin findByEmail por request)
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java">DashboardController.java</a>                      ❌ A-DASH-LIT: pageTitle/emptyMessage hardcoded en castellano (líneas 31-32, 38-39)
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/EditProductController.java">EditProductController.java</a>                    ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ErrorController.java">ErrorController.java</a>                          ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/GlobalExceptionHandler.java">GlobalExceptionHandler.java</a>                   ✅ handlers para 403/404/400/413/500
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java">ImageController.java</a>                          ✅ delega ownership en `ImageService.findAccessible`
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/LandingController.java">LandingController.java</a>                        ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/LoginController.java">LoginController.java</a>                          ⚠️
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/MyListingsController.java">MyListingsController.java</a>                     ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PasswordResetController.java">PasswordResetController.java</a>                  ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java">ProductController.java</a>                        ❌ A-OBJMAPPER: `new ObjectMapper()` (línea 41) — debería ser `@Bean` o `static final`
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProfileController.java">ProfileController.java</a>                        ❌ M-PROFILE-VERBOSE: 9 endpoints con 6-7 `@ModelAttribute` cada uno
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PublicationFormInputHelper.java">PublicationFormInputHelper.java</a>               ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PublicationFormOptionsHelper.java">PublicationFormOptionsHelper.java</a>             ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PublishProductController.java">PublishProductController.java</a>                 ✅
+│       │   │   ├── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java">RentRequestController.java</a>                    ✅ A1 V1 resuelto: 5 endpoints, cada uno 3-10 líneas, delega en `RentService`
+│       │   │   └── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/VerifyEmailController.java">VerifyEmailController.java</a>                    ✅
 │       │   ├── dto/
-│       │   │   └── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/dto/BlockedDateRange.java">BlockedDateRange.java</a>                         ✅
+│       │   │   └── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/dto/BlockedDateRange.java">BlockedDateRange.java</a>                         ✅
 │       │   ├── form/                                            ✅ 16 forms — POJOs con getters/setters, sin reutilizar entidades
 │       │   ├── interceptor/
-│       │   │   └── <a href="../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java">PersistingLocaleChangeInterceptor.java</a>        ❌ M-PERF2: hace `findByEmail` por request con `?lang=`
+│       │   │   └── <a href="../../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java">PersistingLocaleChangeInterceptor.java</a>        ❌ M-PERF2: hace `findByEmail` por request con `?lang=`
 │       │   ├── util/                                            ✅
 │       │   └── validation/                                      ✅ 14 validators — todos inyectan Service (no DAO)
 │       ├── resources/
-│       │   ├── <a href="../../webapp/src/main/resources/application.properties">application.properties</a>                            ❌ C-SECRET: `mail.password` y `rememberme.key` plaintext
+│       │   ├── <a href="../../../webapp/src/main/resources/application.properties">application.properties</a>                            ❌ C-SECRET: `mail.password` y `rememberme.key` plaintext
 │       │   ├── i18n/
-│       │   │   ├── <a href="../../webapp/src/main/resources/i18n/messages.properties">messages.properties</a> (default = es)             ❌ M-I18N: 848 líneas
-│       │   │   ├── <a href="../../webapp/src/main/resources/i18n/messages_en.properties">messages_en.properties</a>                        ❌ M-I18N: 901 líneas (DESYNC: en > default)
-│       │   │   └── <a href="../../webapp/src/main/resources/i18n/messages_fr.properties">messages_fr.properties</a>                        ❌ M-I18N + M-LANG-FR: 844 líneas + locale extra no requerido
-│       │   ├── <a href="../../webapp/src/main/resources/logback.xml">logback.xml</a>                                       ⚠️ B-LOGBACK-DEFAULT: `ar.edu.itba` default = INFO (PAW recomienda WARN en prod)
-│       │   └── <a href="../../webapp/src/main/resources/logback-test.xml">logback-test.xml</a>                                  ✅
+│       │   │   ├── <a href="../../../webapp/src/main/resources/i18n/messages.properties">messages.properties</a> (default = es)             ❌ M-I18N: 848 líneas
+│       │   │   ├── <a href="../../../webapp/src/main/resources/i18n/messages_en.properties">messages_en.properties</a>                        ❌ M-I18N: 901 líneas (DESYNC: en > default)
+│       │   │   └── <a href="../../../webapp/src/main/resources/i18n/messages_fr.properties">messages_fr.properties</a>                        ❌ M-I18N + M-LANG-FR: 844 líneas + locale extra no requerido
+│       │   ├── <a href="../../../webapp/src/main/resources/logback.xml">logback.xml</a>                                       ⚠️ B-LOGBACK-DEFAULT: `ar.edu.itba` default = INFO (PAW recomienda WARN en prod)
+│       │   └── <a href="../../../webapp/src/main/resources/logback-test.xml">logback-test.xml</a>                                  ✅
 │       └── webapp/WEB-INF/
-│           ├── <a href="../../webapp/src/main/webapp/WEB-INF/web.xml">web.xml</a>                                           ✅ versión 2.4, ContextLoaderListener, contextClass en ambos lados, springSecurityFilterChain, error-pages 403/404/500
+│           ├── <a href="../../../webapp/src/main/webapp/WEB-INF/web.xml">web.xml</a>                                           ✅ versión 2.4, ContextLoaderListener, contextClass en ambos lados, springSecurityFilterChain, error-pages 403/404/500
 │           ├── tags/ (~35 archivos)
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/auth-navbar.tag">auth-navbar.tag</a>                               ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/button.tag">button.tag</a>                                    ✅ `onclick` con `fn:escapeXml`
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/calendar.tag">calendar.tag</a>                                  ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/confirm-modal.tag">confirm-modal.tag</a>                             ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/dropdown.tag">dropdown.tag</a>                                  ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/filter-checkbox.tag">filter-checkbox.tag</a>                           ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/filter-panel.tag">filter-panel.tag</a>                              ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/filter-section.tag">filter-section.tag</a>                            ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/footer.tag">footer.tag</a>                                    ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/form-section.tag">form-section.tag</a>                              ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/auth-navbar.tag">auth-navbar.tag</a>                               ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/button.tag">button.tag</a>                                    ✅ `onclick` con `fn:escapeXml`
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/calendar.tag">calendar.tag</a>                                  ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/confirm-modal.tag">confirm-modal.tag</a>                             ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/dropdown.tag">dropdown.tag</a>                                  ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/filter-checkbox.tag">filter-checkbox.tag</a>                           ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/filter-panel.tag">filter-panel.tag</a>                              ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/filter-section.tag">filter-section.tag</a>                            ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/footer.tag">footer.tag</a>                                    ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/form-section.tag">form-section.tag</a>                              ✅
 │           │   ├── h1/h2/h3/h4/p.tag                                ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag">image-carousel.tag</a>                            ✅ A3 V1 resuelto: `data-href` con `&lt;c:out&gt;` + handler JS
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/image-gallery.tag">image-gallery.tag</a>                             ❌ M-IMG-GALLERY: línea 18 `onclick="showImage(${image.id})"` (frágil aunque hoy seguro)
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/image-upload.tag">image-upload.tag</a>                              ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/lang-toggle.tag">lang-toggle.tag</a>                               ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/location-card.tag">location-card.tag</a>                             ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/modal.tag">modal.tag</a>                                     ✅ usa `&lt;c:out&gt;` para `currencySymbol` en `data-*`
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/navbar.tag">navbar.tag</a>                                    ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/pagination.tag">pagination.tag</a>                                ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/price.tag">price.tag</a>                                     ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag">image-carousel.tag</a>                            ✅ A3 V1 resuelto: `data-href` con `&lt;c:out&gt;` + handler JS
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/image-gallery.tag">image-gallery.tag</a>                             ❌ M-IMG-GALLERY: línea 18 `onclick="showImage(${image.id})"` (frágil aunque hoy seguro)
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/image-upload.tag">image-upload.tag</a>                              ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/lang-toggle.tag">lang-toggle.tag</a>                               ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/location-card.tag">location-card.tag</a>                             ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/modal.tag">modal.tag</a>                                     ✅ usa `&lt;c:out&gt;` para `currencySymbol` en `data-*`
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/navbar.tag">navbar.tag</a>                                    ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/pagination.tag">pagination.tag</a>                                ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/price.tag">price.tag</a>                                     ✅
 │           │   ├── product-attribute*.tag                            ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/product-badge.tag">product-badge.tag</a>                             ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag">product-card.tag</a>                              ❌ M-CTX-PATH: líneas 52, 58 `${pageContext.request.contextPath}/images/...` directo
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/product-details-fields.tag">product-details-fields.tag</a>                    ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/product-images-section.tag">product-images-section.tag</a>                    ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/rent-action-panel.tag">rent-action-panel.tag</a>                         ⚠️ tag muy grande (~700 líneas) — candidato a split
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/rent-card.tag">rent-card.tag</a>                                 ❌ M-CTX-PATH: líneas 42, 47
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/rent-status-badge.tag">rent-status-badge.tag</a>                         ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/rent-total-price.tag">rent-total-price.tag</a>                          ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/search-bar.tag">search-bar.tag</a>                                ✅
-│           │   ├── <a href="../../webapp/src/main/webapp/WEB-INF/tags/text-input.tag">text-input.tag</a>                                ✅
-│           │   └── <a href="../../webapp/src/main/webapp/WEB-INF/tags/theme-toggle.tag">theme-toggle.tag</a>                              ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/product-badge.tag">product-badge.tag</a>                             ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag">product-card.tag</a>                              ❌ M-CTX-PATH: líneas 52, 58 `${pageContext.request.contextPath}/images/...` directo
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/product-details-fields.tag">product-details-fields.tag</a>                    ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/product-images-section.tag">product-images-section.tag</a>                    ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/rent-action-panel.tag">rent-action-panel.tag</a>                         ⚠️ tag muy grande (~700 líneas) — candidato a split
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/rent-card.tag">rent-card.tag</a>                                 ❌ M-CTX-PATH: líneas 42, 47
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/rent-status-badge.tag">rent-status-badge.tag</a>                         ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/rent-total-price.tag">rent-total-price.tag</a>                          ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/search-bar.tag">search-bar.tag</a>                                ✅
+│           │   ├── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/text-input.tag">text-input.tag</a>                                ✅
+│           │   └── <a href="../../../webapp/src/main/webapp/WEB-INF/tags/theme-toggle.tag">theme-toggle.tag</a>                              ✅
 │           └── views/
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/auth/login.jsp">auth/login.jsp</a>                                ✅
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/auth/register.jsp">auth/register.jsp</a>                             ✅
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/auth/login.jsp">auth/login.jsp</a>                                ✅
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/auth/register.jsp">auth/register.jsp</a>                             ✅
 │               ├── auth/reset-password*.jsp                          ✅
 │               ├── auth/verify-email*.jsp                            ✅
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp">catalog/catalog.jsp</a>                           ❌ M-CTX-PATH: form action y otros usan `${pageContext.request.contextPath}/catalog` (líneas 33, 127, 186)
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/dashboard/rents-list.jsp">dashboard/rents-list.jsp</a>                      ✅
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp">edit/editProduct.jsp</a>                          ❌ M-CTX-PATH: líneas 21, 36, 50, 84
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp">catalog/catalog.jsp</a>                           ❌ M-CTX-PATH: form action y otros usan `${pageContext.request.contextPath}/catalog` (líneas 33, 127, 186)
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/dashboard/rents-list.jsp">dashboard/rents-list.jsp</a>                      ✅
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp">edit/editProduct.jsp</a>                          ❌ M-CTX-PATH: líneas 21, 36, 50, 84
 │               ├── error/{400,403,404,413,500}.jsp                   ✅ todos usan `&lt;c:out&gt;` para titles
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/landing/landing.jsp">landing/landing.jsp</a>                           ✅
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/layout/head.jsp">layout/head.jsp</a>                                ✅
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/my-listings/products.jsp">my-listings/products.jsp</a>                      ✅
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/products/detail.jsp">products/detail.jsp</a>                           ✅
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/profile/index.jsp">profile/index.jsp</a>                              ⚠️ M-CTX-PATH: línea 41
-│               ├── <a href="../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp">publish/publishProduct.jsp</a>                    ❌ M-CTX-PATH: líneas 19, 40, 87
-│               └── <a href="../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp">rent/manage.jsp</a>                                ❌ C-MANAGE-LOGIC: switch de 8 estados (líneas 33-79) + A-MANAGE-PARTIAL: bug `rentStatus` sin `view.` (líneas 50, 57, 72)
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/landing/landing.jsp">landing/landing.jsp</a>                           ✅
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/layout/head.jsp">layout/head.jsp</a>                                ✅
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/my-listings/products.jsp">my-listings/products.jsp</a>                      ✅
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/products/detail.jsp">products/detail.jsp</a>                           ✅
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/profile/index.jsp">profile/index.jsp</a>                              ⚠️ M-CTX-PATH: línea 41
+│               ├── <a href="../../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp">publish/publishProduct.jsp</a>                    ❌ M-CTX-PATH: líneas 19, 40, 87
+│               └── <a href="../../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp">rent/manage.jsp</a>                                ❌ C-MANAGE-LOGIC: switch de 8 estados (líneas 33-79) + A-MANAGE-PARTIAL: bug `rentStatus` sin `view.` (líneas 50, 57, 72)
 │
 ├── deploy.sh                                                    ⚠️ no auditado (script de despliegue)
 └── backup_remoto.sql                                            ⚠️ no auditado (snapshot de BD)
@@ -263,7 +263,7 @@ paw-2026a-10/
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java:53-76`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java:53-76`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AuthSupport.java)
 
 ```java
 static String sanitizeInternalUrl(final String url, final HttpServletRequest request) {
@@ -309,7 +309,7 @@ if (url.startsWith("/") && !url.startsWith("//")) {
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java:70-77`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java:70-77`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java)
 
 ```java
 @Bean(name = "multipartResolver")
@@ -345,7 +345,7 @@ resolver.setMaxUploadSize(30L * 1024L * 1024L);          // 30 MB total (3 imág
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/resources/application.properties:18, 26`](../../webapp/src/main/resources/application.properties)
+**Localización:** [`webapp/src/main/resources/application.properties:18, 26`](../../../webapp/src/main/resources/application.properties)
 
 ```properties
 mail.username=smtppaw2026a10@gmail.com
@@ -382,7 +382,7 @@ Si el `mail.password` se filtra, un atacante envía mails desde el dominio del p
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp:33-79`](../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp)
+**Localización:** [`webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp:33-79`](../../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp)
 
 ```jsp
 <c:choose>
@@ -445,8 +445,8 @@ El JSP queda:
 [↑ Volver al resumen](#resumen)
 
 **Localización:**
-- [`service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java)
-- [`service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java)
+- [`service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java`](../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ForbiddenException.java)
+- [`service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java`](../../../service-contracts/src/main/java/ar/edu/itba/paw/services/exceptions/ResourceNotFoundException.java)
 
 ```java
 public class ForbiddenException extends RuntimeException {
@@ -481,7 +481,7 @@ public class ResourceNotFoundException extends RuntimeException { ... }
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`persistence/src/main/java/ar/edu/itba/paw/persistence/RentJdbcDao.java:121-193`](../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJdbcDao.java)
+**Localización:** [`persistence/src/main/java/ar/edu/itba/paw/persistence/RentJdbcDao.java:121-193`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJdbcDao.java)
 
 ```java
 private List<Rent> queryRents(final String sql, final Object param) {
@@ -528,7 +528,7 @@ final Map<Long, List<Price>> pricesByProductId = queryPricesBatch(productIds);
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java:62-72`](../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java)
+**Localización:** [`persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java:62-72`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java)
 
 ```java
 public Optional<long[]> findRentParticipantsByPaymentImageId(final Long imageId) {
@@ -560,7 +560,7 @@ public Optional<long[]> findRentParticipantsByPaymentImageId(final Long imageId)
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java:31-32, 38-39`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java:31-32, 38-39`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java)
 
 ```java
 return buildDashboardView(rents, "renter", "Mis reservas",
@@ -598,7 +598,7 @@ Y en el JSP:
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp:50, 57, 72`](../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp)
+**Localización:** [`webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp:50, 57, 72`](../../../webapp/src/main/webapp/WEB-INF/views/rent/manage.jsp)
 
 ```jsp
 <c:when test="${view.rentStatus == 'PAYMENT_ACCEPTED' or rentStatus == 'EXPIRED'}">    <!-- línea 50 -->
@@ -624,7 +624,7 @@ Y en el JSP:
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:41`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:41`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java)
 
 ```java
 private final ObjectMapper objectMapper = new ObjectMapper();
@@ -649,9 +649,9 @@ private final ObjectMapper objectMapper = new ObjectMapper();
 [↑ Volver al resumen](#resumen)
 
 **Localización:**
-- [`persistence/src/main/java/ar/edu/itba/paw/persistence/UserJdbcDao.java:91, 96, 171, 205`](../../persistence/src/main/java/ar/edu/itba/paw/persistence/UserJdbcDao.java)
-- [`persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java:57`](../../persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java)
-- [`persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java:51`](../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java)
+- [`persistence/src/main/java/ar/edu/itba/paw/persistence/UserJdbcDao.java:91, 96, 171, 205`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/UserJdbcDao.java)
+- [`persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java:57`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java)
+- [`persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java:51`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJdbcDao.java)
 
 ```java
 return jdbcTemplate.query("...WHERE id = ?", USER_ROW_MAPPER, id).stream().findAny();
@@ -674,12 +674,12 @@ return jdbcTemplate.query("...WHERE id = ?", USER_ROW_MAPPER, id).stream().findA
 [↑ Volver al resumen](#resumen)
 
 **Localización:** múltiples archivos (`grep -rn "pageContext.request.contextPath" webapp/src/main/webapp/WEB-INF/`):
-- [`webapp/src/main/webapp/WEB-INF/tags/product-card.tag:52, 58`](../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag)
-- [`webapp/src/main/webapp/WEB-INF/tags/rent-card.tag:42, 47`](../../webapp/src/main/webapp/WEB-INF/tags/rent-card.tag)
-- [`webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:33, 127, 186`](../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp)
-- [`webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp:21, 36, 50, 84`](../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp)
-- [`webapp/src/main/webapp/WEB-INF/views/profile/index.jsp:41`](../../webapp/src/main/webapp/WEB-INF/views/profile/index.jsp)
-- [`webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp:19, 40, 87`](../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp)
+- [`webapp/src/main/webapp/WEB-INF/tags/product-card.tag:52, 58`](../../../webapp/src/main/webapp/WEB-INF/tags/product-card.tag)
+- [`webapp/src/main/webapp/WEB-INF/tags/rent-card.tag:42, 47`](../../../webapp/src/main/webapp/WEB-INF/tags/rent-card.tag)
+- [`webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:33, 127, 186`](../../../webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp)
+- [`webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp:21, 36, 50, 84`](../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp)
+- [`webapp/src/main/webapp/WEB-INF/views/profile/index.jsp:41`](../../../webapp/src/main/webapp/WEB-INF/views/profile/index.jsp)
+- [`webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp:19, 40, 87`](../../../webapp/src/main/webapp/WEB-INF/views/publish/publishProduct.jsp)
 
 ```jsp
 <link rel="stylesheet" href="${pageContext.request.contextPath}/css/styles.css" />
@@ -712,7 +712,7 @@ return jdbcTemplate.query("...WHERE id = ?", USER_ROW_MAPPER, id).stream().findA
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`persistence/src/test/resources/schema.sql`](../../persistence/src/test/resources/schema.sql) (70 líneas) vs. [`persistence/src/main/resources/db/migration/V1__initial_schema.sql`](../../persistence/src/main/resources/db/migration/V1__initial_schema.sql)
+**Localización:** [`persistence/src/test/resources/schema.sql`](../../../persistence/src/test/resources/schema.sql) (70 líneas) vs. [`persistence/src/main/resources/db/migration/V1__initial_schema.sql`](../../../persistence/src/main/resources/db/migration/V1__initial_schema.sql)
 
 El schema HSQLDB no declara:
 - `FOREIGN KEY` en `products.provider_id`, `rents.product_id`, `rents.block_id`, `rents.renter_id`, `rents.price_id`, `rents.payment_image_id`, `prices.product_id`, `product_images.product_id|image_id`, `users.profile_picture_id`, `blocks.product_id`.
@@ -756,7 +756,7 @@ El schema HSQLDB no declara:
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PersistingLocaleChangeInterceptor.java)
 
 **Vulnerabilidad/Incumplimiento:** Cuando hay `?lang=` en la URL (cambio explícito de idioma), el interceptor llama `userService.findByEmail(...)` para persistir la preferencia. Es solo una vez por click — pero un atacante que llame `/algo?lang=es` repetidamente fuerza queries DB innecesarias.
 
@@ -774,7 +774,7 @@ El schema HSQLDB no declara:
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentManageView.java`](../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentManageView.java)
+**Localización:** [`service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentManageView.java`](../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentManageView.java)
 
 ```java
 public class RentManageView {
@@ -814,7 +814,7 @@ Ver [A-OBJMAPPER](#a-objmapper). Si la decisión es no convertir en `@Bean`, al 
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/webapp/WEB-INF/tags/image-gallery.tag:18`](../../webapp/src/main/webapp/WEB-INF/tags/image-gallery.tag)
+**Localización:** [`webapp/src/main/webapp/WEB-INF/tags/image-gallery.tag:18`](../../../webapp/src/main/webapp/WEB-INF/tags/image-gallery.tag)
 
 ```jsp
 <div class="image-gallery__thumb" onclick="showImage(${image.id})">
@@ -840,7 +840,7 @@ Ver [A-OBJMAPPER](#a-objmapper). Si la decisión es no convertir en `@Bean`, al 
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProfileController.java`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProfileController.java) (228 líneas, 9 endpoints, ~6 `@ModelAttribute` cada uno)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProfileController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProfileController.java) (228 líneas, 9 endpoints, ~6 `@ModelAttribute` cada uno)
 
 **Vulnerabilidad/Incumplimiento:** Cada endpoint POST recibe 6-7 `@ModelAttribute` para que `renderProfileView` pueda re-popular el formulario. Los `@ModelAttribute` ya están a nivel de método (líneas 34-67), por lo que repetirlos en la firma del POST es redundante.
 
@@ -858,7 +858,7 @@ Ver [A-OBJMAPPER](#a-objmapper). Si la decisión es no convertir en `@Bean`, al 
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/resources/i18n/messages_fr.properties`](../../webapp/src/main/resources/i18n/messages_fr.properties)
+**Localización:** [`webapp/src/main/resources/i18n/messages_fr.properties`](../../../webapp/src/main/resources/i18n/messages_fr.properties)
 
 **Vulnerabilidad/Incumplimiento:** La directiva PAW pide ES + EN como locales soportados. Mantener `fr` aumenta la superficie de mantenimiento (un bundle más para sincronizar) sin agregar requisitos.
 
@@ -876,7 +876,7 @@ Ver [A-OBJMAPPER](#a-objmapper). Si la decisión es no convertir en `@Bean`, al 
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`models/src/main/java/ar/edu/itba/paw/models/User.java`](../../models/src/main/java/ar/edu/itba/paw/models/User.java)
+**Localización:** [`models/src/main/java/ar/edu/itba/paw/models/User.java`](../../../models/src/main/java/ar/edu/itba/paw/models/User.java)
 
 **Vulnerabilidad/Incumplimiento:** El modelo tiene un Builder + 2 constructores públicos para distintas combinaciones de campos. Funciona, pero la wiki recomienda **un único constructor canónico** o un único Builder, no ambos.
 
@@ -894,7 +894,7 @@ Ver [A-OBJMAPPER](#a-objmapper). Si la decisión es no convertir en `@Bean`, al 
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/resources/logback.xml`](../../webapp/src/main/resources/logback.xml)
+**Localización:** [`webapp/src/main/resources/logback.xml`](../../../webapp/src/main/resources/logback.xml)
 
 ```xml
 <logger name="ar.edu.itba" level="${ar.edu.itba.log.level:-INFO}" additivity="false">
@@ -916,7 +916,7 @@ Ver [A-OBJMAPPER](#a-objmapper). Si la decisión es no convertir en `@Bean`, al 
 
 [↑ Volver al resumen](#resumen)
 
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java:1`](../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java)
+**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java:1`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java)
 
 ```java
 // Define configuración de Spring

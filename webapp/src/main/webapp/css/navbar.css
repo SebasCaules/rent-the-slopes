@@ -201,7 +201,7 @@
 
 .navbar-profile-menu__item,
 .navbar-menu__item {
-  display: flex !important;
+  display: flex;
   align-items: center;
   gap: 0.65rem;
   padding: 0.55rem 0.75rem;
@@ -226,8 +226,8 @@
 .navbar-profile-menu__item:focus,
 .navbar-menu__item:hover,
 .navbar-menu__item:focus {
-  background-color: var(--btn-cyan-50) !important;
-  color: var(--cyan-600) !important;
+  background-color: var(--btn-cyan-50);
+  color: var(--cyan-600);
 }
 
 .navbar-profile-menu__item:hover i,
@@ -246,18 +246,18 @@
 .navbar-profile-menu__item--danger,
 .navbar-profile-menu__item--danger span,
 .navbar-profile-menu__item--danger i {
-  color: #b3261e !important;
+  color: #b3261e;
 }
 
 .navbar-profile-menu__item--danger:hover,
 .navbar-profile-menu__item--danger:focus {
-  background-color: #fdecea !important;
-  color: #b3261e !important;
+  background-color: #fdecea;
+  color: #b3261e;
 }
 
 .navbar-profile-menu__item--danger:hover i,
 .navbar-profile-menu__item--danger:focus i {
-  color: #b3261e !important;
+  color: #b3261e;
 }
 
 .navbar-profile-menu__logout-form {
@@ -269,7 +269,7 @@
    ============================================================ */
 
 .navbar {
-  background-color: var(--color-surface) !important;
+  background-color: var(--color-surface);
   /* Override Bootstrap's hardcoded nav-link color tokens */
   --bs-navbar-color: var(--color-text);
   --bs-navbar-hover-color: var(--color-accent-hover);
@@ -383,8 +383,8 @@
 .navbar-profile-menu__item:focus,
 .navbar-menu__item:hover,
 .navbar-menu__item:focus {
-  background-color: var(--btn-cyan-50) !important;
-  color: var(--color-accent-hover) !important;
+  background-color: var(--btn-cyan-50);
+  color: var(--color-accent-hover);
 }
 
 .navbar-profile-menu__item:hover i,
@@ -402,18 +402,18 @@
 .navbar-profile-menu__item--danger,
 .navbar-profile-menu__item--danger span,
 .navbar-profile-menu__item--danger i {
-  color: var(--color-danger) !important;
+  color: var(--color-danger);
 }
 
 .navbar-profile-menu__item--danger:hover,
 .navbar-profile-menu__item--danger:focus {
-  background-color: var(--color-danger-soft) !important;
-  color: var(--color-danger) !important;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .navbar-profile-menu__item--danger:hover i,
 .navbar-profile-menu__item--danger:focus i {
-  color: var(--color-danger) !important;
+  color: var(--color-danger);
 }
 
 :root[data-theme="dark"] .navbar-toggler-icon {

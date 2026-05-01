@@ -304,7 +304,7 @@ public class RentJdbcDao implements RentDao {
             placeholders.append('?');
             args[i++] = id;
         }
-        final String sql = "SELECT id, product_id, amount, currency, price_from, price_to, inserted_at FROM prices "
+        final String sql = "SELECT id, product_id, amount, currency, price_from, price_to, inserted_at, is_special FROM prices "
                 + "WHERE product_id IN (" + placeholders + ") ORDER BY product_id, price_from ASC";
 
         final Map<Long, List<Price>> result = new HashMap<>();

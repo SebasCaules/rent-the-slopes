@@ -51,18 +51,9 @@ public interface RentService {
      *  whose block_from is tomorrow and that hasn't been reminded yet. Idempotent. */
     void sendUpcomingRentReminders();
 
-
-    List<Rent> getRentsAsProvider(final Long providerId);
-    List<Rent> getRentsAsRenter(final Long renterId);
-
     // View / orchestration helpers — keep view rendering and email-context build out of controllers
     RentManageView buildManageView(final Long rentId, final Long viewerUserId);
     RentEmailPayload buildEmailPayload(final Long rentId);
-
-    // Dashboard listings — return RentData with the counterparty user's name already resolved.
-    // Avoids N+1 by batching the user lookup in a single query.
-    List<RentData> getRentsAsRenterWithCounterparty(final Long renterId);
-    List<RentData> getRentsAsProviderWithCounterparty(final Long providerId);
 
     // Dashboard sidebar
     Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId);

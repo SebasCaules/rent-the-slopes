@@ -13,10 +13,13 @@ import ar.edu.itba.paw.models.enums.Size;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 public interface PublicationService {
 
     Publication getPublicationByProductId(long productId);
+
+    Optional<Publication> findByProductId(long productId);
 
     Publication getOwnedPublication(long productId, Long userId);
 

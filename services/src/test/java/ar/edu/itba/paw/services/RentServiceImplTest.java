@@ -10,8 +10,6 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.persistence.BlockDao;
-import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -35,13 +33,13 @@ public class RentServiceImplTest {
     private RentDao rentDao;
 
     @Mock
-    private BlockDao blockDao;
+    private BlockService blockService;
+
+    @Mock
+    private PublicationService publicationService;
 
     @Mock
     private ImageService imageService;
-
-    @Mock
-    private PublicationDao publicationDao;
 
     @Test
     public void testFindByIdWhenRentExists() {
@@ -75,9 +73,10 @@ public class RentServiceImplTest {
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Block block = new Block(2L, startDate, endDate, 1L);
+        final Publication publication = productWithProvider(1L, 99L);
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
-        Mockito.when(blockDao.createBlock(startDate, endDate, 1L)).thenReturn(block);
-        Mockito.when(publicationDao.findByProductId(1L)).thenReturn(Optional.empty());
+        Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
+        Mockito.when(publicationService.getPublicationByProductId(1L)).thenReturn(publication);
         Mockito.when(rentDao.createRent(1L, 2L, 3L, null)).thenReturn(rent);
 
         // 2. Exercise

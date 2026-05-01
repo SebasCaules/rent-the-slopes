@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PublicationServiceImpl implements PublicationService {
@@ -42,6 +43,12 @@ public class PublicationServiceImpl implements PublicationService {
     public Publication getPublicationByProductId(final long productId) {
         return publicationDao.findByProductId(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Publication not found"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Publication> findByProductId(final long productId) {
+        return publicationDao.findByProductId(productId);
     }
 
     @Override

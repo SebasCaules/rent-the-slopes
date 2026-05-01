@@ -8,10 +8,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.persistence.BlockDao;
-import ar.edu.itba.paw.persistence.PublicationDao;
 import ar.edu.itba.paw.persistence.RentDao;
-import ar.edu.itba.paw.persistence.UserDao;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
@@ -48,9 +45,9 @@ public class RentServiceImpl implements RentService{
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a");
 
     private final RentDao rentDao;
-    private final BlockDao blockDao;
-    private final PublicationDao publicationDao;
-    private final UserDao userDao;
+    private final BlockService blockService;
+    private final PublicationService publicationService;
+    private final UserService userService;
     private final ImageService imageService;
     private final EmailService emailService;
 
@@ -58,12 +55,12 @@ public class RentServiceImpl implements RentService{
     private String baseUrl;
 
     @Autowired
-    public RentServiceImpl(final RentDao rentDao, final BlockDao blockDao, final PublicationDao publicationDao,
-                           final UserDao userDao, final ImageService imageService, final EmailService emailService) {
+    public RentServiceImpl(final RentDao rentDao, final BlockService blockService, final PublicationService publicationService,
+                           final UserService userService, final ImageService imageService, final EmailService emailService) {
         this.rentDao = rentDao;
-        this.blockDao = blockDao;
-        this.publicationDao = publicationDao;
-        this.userDao = userDao;
+        this.blockService = blockService;
+        this.publicationService = publicationService;
+        this.userService = userService;
         this.imageService = imageService;
         this.emailService = emailService;
     }
@@ -72,12 +69,12 @@ public class RentServiceImpl implements RentService{
     @Transactional
     @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
-        final Block block = blockDao.createBlock(startDate, endDate, productId);
-        final Long priceId = publicationDao.findByProductId(productId)
-                .flatMap(pub -> pub.getPrices().stream()
-                        .filter(p -> !startDate.isBefore(p.getPriceFrom()) && !startDate.isAfter(p.getPriceTo()))
-                        .findFirst()
-                        .map(Price::getId))
+        final Block block = blockService.createBlock(startDate, endDate, productId);
+        final Publication pub = publicationService.getPublicationByProductId(productId);
+        final Long priceId = pub.getPrices().stream()
+                .filter(p -> !startDate.isBefore(p.getPriceFrom()) && !startDate.isAfter(p.getPriceTo()))
+                .findFirst()
+                .map(Price::getId)
                 .orElse(null);
         return rentDao.createRent(productId, block.getId(), renterId, priceId);
     }
@@ -260,34 +257,6 @@ public class RentServiceImpl implements RentService{
     }
 
 
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Rent> getRentsAsRenter(final Long renterId) {
-        return rentDao.getRentsAsRenter(renterId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Rent> getRentsAsProvider(final Long providerId) {
-        return rentDao.getRentsAsProvider(providerId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<RentData> getRentsAsRenterWithCounterparty(final Long renterId) {
-        // Counterparty for a renter is the provider of the product.
-        return hydrateRentData(rentDao.getRentsAsRenter(renterId),
-                rent -> rent.getProduct() != null ? rent.getProduct().getProviderId() : null);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<RentData> getRentsAsProviderWithCounterparty(final Long providerId) {
-        // Counterparty for a provider is the renter of each rent.
-        return hydrateRentData(rentDao.getRentsAsProvider(providerId), Rent::getRenterId);
-    }
-
     // --- Dashboard tabs ---
 
     @Override
@@ -340,7 +309,7 @@ public class RentServiceImpl implements RentService{
                 .map(counterpartyIdExtractor)
                 .filter(java.util.Objects::nonNull)
                 .collect(Collectors.toSet());
-        final Map<Long, User> usersById = userDao.findByIds(userIds).stream()
+        final Map<Long, User> usersById = userService.findByIds(userIds).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a, HashMap::new));
 
         return rents.stream()
@@ -398,11 +367,10 @@ public class RentServiceImpl implements RentService{
     public RentEmailPayload buildEmailPayload(final Long rentId) {
         final Rent rent = rentDao.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
-        final Publication product = publicationDao.findByProductId(rent.getProductId())
-                .orElseThrow(() -> new ResourceNotFoundException("product missing for rent " + rentId));
-        final User renter = userDao.findById(rent.getRenterId())
+        final Publication product = publicationService.getPublicationByProductId(rent.getProductId());
+        final User renter = userService.findById(rent.getRenterId())
                 .orElseThrow(() -> new ResourceNotFoundException("renter missing for rent " + rentId));
-        final User provider = userDao.findById(product.getProviderId())
+        final User provider = userService.findById(product.getProviderId())
                 .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));
 
         final Block block = rent.getBlock();
@@ -431,13 +399,13 @@ public class RentServiceImpl implements RentService{
                 .orElseThrow(() -> new RentNotFoundException(rentId));
         final Publication product = rent.getProduct() != null
                 ? rent.getProduct()
-                : publicationDao.findByProductId(rent.getProductId()).orElse(null);
+                : publicationService.findByProductId(rent.getProductId()).orElse(null);
         final boolean isProvider = product != null && product.getProviderId().equals(viewerUserId);
 
-        final User renter = userDao.findById(rent.getRenterId()).orElse(null);
+        final User renter = userService.findById(rent.getRenterId()).orElse(null);
         // Always load provider to expose availability/cbu/email when needed.
         final User provider = product != null
-                ? userDao.findById(product.getProviderId()).orElse(null)
+                ? userService.findById(product.getProviderId()).orElse(null)
                 : null;
 
         final Block block = rent.getBlock();

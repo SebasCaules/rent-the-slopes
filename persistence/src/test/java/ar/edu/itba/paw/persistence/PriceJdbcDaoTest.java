@@ -100,7 +100,7 @@ public class PriceJdbcDaoTest {
         final Long productId = insertProduct(userId);
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, DEFAULT_TO);
+        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, DEFAULT_TO, false);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -109,6 +109,7 @@ public class PriceJdbcDaoTest {
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
         Assertions.assertEquals(DEFAULT_FROM, result.getPriceFrom());
         Assertions.assertEquals(DEFAULT_TO, result.getPriceTo());
+        Assertions.assertFalse(result.isSpecial());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
     }
 
@@ -121,12 +122,13 @@ public class PriceJdbcDaoTest {
         final LocalDate specialTo   = LocalDate.of(2026, 5, 20);
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, DEFAULT_CURRENCY, specialFrom, specialTo);
+        final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, DEFAULT_CURRENCY, specialFrom, specialTo, true);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(specialFrom, result.getPriceFrom());
         Assertions.assertEquals(specialTo, result.getPriceTo());
+        Assertions.assertTrue(result.isSpecial());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
     }
 

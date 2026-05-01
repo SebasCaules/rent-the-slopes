@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS prices (
     product_id INTEGER NOT NULL,
     amount NUMERIC(12,2) NOT NULL,
     currency VARCHAR(3) NOT NULL,
-    inserted_at TIMESTAMP NOT NULL DEFAULT NOW()
+    inserted_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    is_special  BOOLEAN   NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS product_images (

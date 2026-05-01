@@ -76,10 +76,10 @@ public class ProductJdbcDao implements ProductDao {
             " INNER JOIN prices pr ON pr.id = ("
             + "SELECT id FROM prices WHERE product_id = p.id"
             + " AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE"
-            + " ORDER BY inserted_at DESC LIMIT 1)";
+            + " ORDER BY is_special DESC, inserted_at DESC LIMIT 1)";
 
     private static final String CATALOG_SELECT =
-            "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to, pr.inserted_at AS price_inserted_at";
+            "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to, pr.inserted_at AS price_inserted_at, pr.is_special AS price_is_special";
 
     @Override
     public List<Product> findByProvider(final Long providerId) {
@@ -201,7 +201,8 @@ public class ProductJdbcDao implements ProductDao {
                     Currency.valueOf(rs.getString("currency")),
                     rs.getDate("price_from").toLocalDate(),
                     rs.getDate("price_to").toLocalDate(),
-                    insertedAtTs != null ? insertedAtTs.toInstant() : null
+                    insertedAtTs != null ? insertedAtTs.toInstant() : null,
+                    rs.getBoolean("price_is_special")
             ));
         } else {
             prices = Collections.emptyList();

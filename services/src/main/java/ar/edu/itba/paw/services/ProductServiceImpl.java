@@ -88,10 +88,10 @@ public class ProductServiceImpl implements ProductService {
         final Product shell = productDao.createProduct(userId, title, description, location, condition,
                 size, brand, gender, category);
         final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
-        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), endOfTime);
+        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), endOfTime, false);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
-                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
+                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
             }
         }
         productImageService.addImages(shell.getId(), imageBytes);
@@ -122,7 +122,7 @@ public class ProductServiceImpl implements ProductService {
                 .collect(Collectors.toList());
 
         if (currentDefault == null || currentDefault.getAmount().compareTo(price) != 0) {
-            priceService.createPrice(productId, price, currency, LocalDate.now(), endOfTime);
+            priceService.createPrice(productId, price, currency, LocalDate.now(), endOfTime, false);
         }
 
         final List<SpecialPriceDto> submitted = specialPrices != null ? specialPrices : Collections.emptyList();
@@ -132,7 +132,7 @@ public class ProductServiceImpl implements ProductService {
                     .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
                     .findFirst().orElse(null);
             if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
-                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
+                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
             }
         }
 
@@ -140,7 +140,8 @@ public class ProductServiceImpl implements ProductService {
             final boolean stillPresent = submitted.stream()
                     .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
             if (!stillPresent) {
-                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo());
+                // Restore default rate for this slot; is_special=true so it supersedes the old special row
+                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo(), true);
             }
         }
 

@@ -79,7 +79,7 @@ public class RentServiceImplTest {
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Block block = new Block(2L, startDate, endDate, 1L);
         final Price price = new Price(1L, 1L, BigDecimal.valueOf(50), Currency.ARS,
-                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now());
+                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now(), false);
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
         Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(List.of(price));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);

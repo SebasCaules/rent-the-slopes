@@ -317,7 +317,8 @@ public class RentJdbcDao implements RentDao {
                 Currency.valueOf(rs.getString("currency")),
                 rs.getDate("price_from").toLocalDate(),
                 rs.getDate("price_to").toLocalDate(),
-                insertedAtTs != null ? insertedAtTs.toInstant() : null
+                insertedAtTs != null ? insertedAtTs.toInstant() : null,
+                rs.getBoolean("is_special")
             );
             result.computeIfAbsent(price.getProductId(), k -> new ArrayList<>()).add(price);
             return price;

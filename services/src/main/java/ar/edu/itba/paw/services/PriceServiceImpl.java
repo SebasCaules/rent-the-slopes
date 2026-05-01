@@ -25,8 +25,8 @@ public class PriceServiceImpl implements PriceService {
     @Override
     @Transactional
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
-                             final LocalDate priceFrom, final LocalDate priceTo) {
-        return priceDao.createPrice(productId, amount, currency, priceFrom, priceTo);
+                             final LocalDate priceFrom, final LocalDate priceTo, final boolean isSpecial) {
+        return priceDao.createPrice(productId, amount, currency, priceFrom, priceTo, isSpecial);
     }
 
     @Override

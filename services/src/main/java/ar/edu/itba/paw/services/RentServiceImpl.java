@@ -121,7 +121,7 @@ public class RentServiceImpl implements RentService{
             final LocalDate segTo = breakpoints.get(i + 1).minusDays(1);
             final Price eff = prices.stream()
                     .filter(p -> !segFrom.isBefore(p.getPriceFrom()) && !segFrom.isAfter(p.getPriceTo()))
-                    .max(Comparator.comparing(Price::getInsertedAt))
+                    .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
                     .orElse(null);
             if (eff == null) continue;
             if (!segments.isEmpty()) {

@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public interface PriceService {
 
-    Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
+    Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo, boolean isSpecial);
 
     List<Price> findByProductId(Long productId);
 

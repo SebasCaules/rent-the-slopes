@@ -57,7 +57,7 @@ public class ProductServiceImplTest {
 
     private Price buildDefaultPrice(final Long productId, final BigDecimal amount, final Currency currency) {
         return new Price(1L, productId, amount, currency,
-                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now());
+                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now(), false);
     }
 
     private Product buildPartialWithPrice(final Long id, final Price price) {
@@ -129,7 +129,7 @@ public class ProductServiceImplTest {
                 .thenReturn(shell);
         Mockito.when(priceService.createPrice(
                 Mockito.anyLong(), Mockito.any(), Mockito.any(),
-                Mockito.any(LocalDate.class), Mockito.any(LocalDate.class)))
+                Mockito.any(LocalDate.class), Mockito.any(LocalDate.class), Mockito.anyBoolean()))
                 .thenReturn(price);
         mockAssemble(1L, shell, List.of(price));
 

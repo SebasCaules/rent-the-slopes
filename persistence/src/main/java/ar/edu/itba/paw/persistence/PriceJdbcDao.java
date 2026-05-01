@@ -36,7 +36,8 @@ public class PriceJdbcDao implements PriceDao {
                 Currency.valueOf(rs.getString("currency")),
                 rs.getDate("price_from").toLocalDate(),
                 rs.getDate("price_to").toLocalDate(),
-                insertedAtTs != null ? insertedAtTs.toInstant() : null
+                insertedAtTs != null ? insertedAtTs.toInstant() : null,
+                rs.getBoolean("is_special")
         );
     };
 
@@ -45,21 +46,22 @@ public class PriceJdbcDao implements PriceDao {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.pricesInsert = new SimpleJdbcInsert(dataSource)
                 .withTableName("prices")
-                .usingColumns("product_id", "amount", "currency", "price_from", "price_to")
+                .usingColumns("product_id", "amount", "currency", "price_from", "price_to", "is_special")
                 .usingGeneratedKeyColumns("id");
     }
 
     @Override
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
-                             final LocalDate priceFrom, final LocalDate priceTo) {
+                             final LocalDate priceFrom, final LocalDate priceTo, final boolean isSpecial) {
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("amount", amount);
         values.put("currency", currency.name());
         values.put("price_from", java.sql.Date.valueOf(priceFrom));
         values.put("price_to", java.sql.Date.valueOf(priceTo));
+        values.put("is_special", isSpecial);
         final Number priceId = pricesInsert.executeAndReturnKey(values);
-        return new Price(priceId.longValue(), productId, amount, currency, priceFrom, priceTo, null);
+        return new Price(priceId.longValue(), productId, amount, currency, priceFrom, priceTo, null, isSpecial);
     }
 
     @Override
@@ -74,7 +76,7 @@ public class PriceJdbcDao implements PriceDao {
         return jdbcTemplate.query(
                 "SELECT * FROM prices WHERE product_id = ? " +
                 "AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE " +
-                "ORDER BY inserted_at DESC LIMIT 1",
+                "ORDER BY is_special DESC, inserted_at DESC LIMIT 1",
                 PRICE_ROW_MAPPER, productId).stream().findFirst();
     }
 
@@ -89,10 +91,11 @@ public class PriceJdbcDao implements PriceDao {
                 "SELECT p.* FROM prices p " +
                 "WHERE p.product_id IN (" + placeholders + ") " +
                 "AND p.price_from <= CURRENT_DATE AND p.price_to >= CURRENT_DATE " +
-                "AND p.inserted_at = (" +
-                "  SELECT MAX(p2.inserted_at) FROM prices p2 " +
-                "  WHERE p2.product_id = p.product_id " +
-                "  AND p2.price_from <= CURRENT_DATE AND p2.price_to >= CURRENT_DATE" +
+                "AND p.id = (" +
+                "  SELECT id FROM prices" +
+                "  WHERE product_id = p.product_id" +
+                "  AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE" +
+                "  ORDER BY is_special DESC, inserted_at DESC LIMIT 1" +
                 ")";
         return jdbcTemplate.query(sql, PRICE_ROW_MAPPER, ids.toArray());
     }

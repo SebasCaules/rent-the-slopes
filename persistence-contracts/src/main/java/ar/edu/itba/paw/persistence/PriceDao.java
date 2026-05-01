@@ -22,4 +22,8 @@ public interface PriceDao {
     List<Price> findAllCurrentPrices(Long productId);
 
     List<Price> findOverlappingPrices(Long productId, LocalDate startDate, LocalDate endDate);
+
+    Optional<Price> findEffectiveDefaultPrice(Long productId);
+
+    List<Price> findCurrentEffectiveSpecialPrices(Long productId);
 }

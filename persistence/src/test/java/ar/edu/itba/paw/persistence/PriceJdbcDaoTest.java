@@ -49,6 +49,13 @@ public class PriceJdbcDaoTest {
     private static final LocalDate DEFAULT_FROM = LocalDate.of(2020, 1, 1);
     private static final LocalDate DEFAULT_TO   = LocalDate.of(9999, 12, 31);
 
+    private static final BigDecimal SPECIAL_AMOUNT  = BigDecimal.valueOf(80);
+    private static final BigDecimal SPECIAL_AMOUNT2 = BigDecimal.valueOf(120);
+    private static final LocalDate  SPECIAL_FROM    = LocalDate.of(2030, 1, 10);
+    private static final LocalDate  SPECIAL_TO      = LocalDate.of(2030, 1, 20);
+    private static final LocalDate  SPECIAL_FROM2   = LocalDate.of(2030, 2, 1);
+    private static final LocalDate  SPECIAL_TO2     = LocalDate.of(2030, 2, 10);
+
     private static final String TEST_USER_NAME     = "[NAME]";
     private static final String TEST_USER_SURNAME  = "[SURNAME]";
     private static final String TEST_USER_EMAIL    = "email@example.com";
@@ -337,6 +344,161 @@ public class PriceJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    // ============================ findEffectiveDefaultPrice ============================
+
+    @Test
+    public void testFindEffectiveDefaultPriceWhenExists() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        insertCurrentPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY);
+
+        // 2. Exercise
+        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.get().getAmount()));
+        Assertions.assertEquals(DEFAULT_CURRENCY, result.get().getCurrency());
+        Assertions.assertFalse(result.get().isSpecial());
+    }
+
+    @Test
+    public void testFindEffectiveDefaultPriceWhenNoPrices() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+
+        // 2. Exercise
+        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindEffectiveDefaultPriceWhenOnlySpecialExists() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY, SPECIAL_FROM, SPECIAL_TO, true);
+
+        // 2. Exercise
+        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindEffectiveDefaultPriceReturnsLatest() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
+                "VALUES (?, ?, ?, '2020-01-01', '9999-12-31', FALSE, '2025-01-01 00:00:00')",
+                productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY.name());
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
+                "VALUES (?, ?, ?, '2020-01-01', '9999-12-31', FALSE, '2025-06-01 00:00:00')",
+                productId, UPDATED_AMOUNT, DEFAULT_CURRENCY.name());
+
+        // 2. Exercise
+        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
+
+        // 3. Assert — most recently inserted default wins
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(result.get().getAmount()));
+    }
+
+    // ============================ findCurrentEffectiveSpecialPrices ============================
+
+    @Test
+    public void testFindCurrentEffectiveSpecialPricesWhenNone() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+
+        // 2. Exercise
+        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindCurrentEffectiveSpecialPricesWhenExpired() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.of(1990, 1, 1), LocalDate.of(2000, 1, 1), true);
+
+        // 2. Exercise
+        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindCurrentEffectiveSpecialPricesWhenCurrentExists() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY, SPECIAL_FROM, SPECIAL_TO, true);
+
+        // 2. Exercise
+        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(0, SPECIAL_AMOUNT.compareTo(result.get(0).getAmount()));
+        Assertions.assertEquals(SPECIAL_FROM, result.get(0).getPriceFrom());
+        Assertions.assertEquals(SPECIAL_TO, result.get(0).getPriceTo());
+        Assertions.assertTrue(result.get(0).isSpecial());
+    }
+
+    @Test
+    public void testFindCurrentEffectiveSpecialPricesDeduplicatesSameRange() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
+                "VALUES (?, ?, ?, '2030-01-10', '2030-01-20', TRUE, '2025-01-01 00:00:00')",
+                productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY.name());
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
+                "VALUES (?, ?, ?, '2030-01-10', '2030-01-20', TRUE, '2025-06-01 00:00:00')",
+                productId, SPECIAL_AMOUNT2, DEFAULT_CURRENCY.name());
+
+        // 2. Exercise
+        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
+
+        // 3. Assert — only the most recently inserted row for the same range wins
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(0, SPECIAL_AMOUNT2.compareTo(result.get(0).getAmount()));
+    }
+
+    @Test
+    public void testFindCurrentEffectiveSpecialPricesReturnsMultipleDistinctRanges() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT,  DEFAULT_CURRENCY, SPECIAL_FROM,  SPECIAL_TO,  true);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT2, DEFAULT_CURRENCY, SPECIAL_FROM2, SPECIAL_TO2, true);
+
+        // 2. Exercise
+        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
+
+        // 3. Assert — both ranges returned, ordered by price_from ASC
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertEquals(SPECIAL_FROM,  result.get(0).getPriceFrom());
+        Assertions.assertEquals(SPECIAL_FROM2, result.get(1).getPriceFrom());
     }
 
     // ============================ findOverlappingPrices ============================

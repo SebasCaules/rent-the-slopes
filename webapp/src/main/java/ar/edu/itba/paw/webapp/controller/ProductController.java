@@ -11,7 +11,7 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
-import ar.edu.itba.paw.webapp.dto.ProductPriceView;
+import ar.edu.itba.paw.webapp.dto.SpecialPriceView;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -72,8 +72,9 @@ public class ProductController {
 
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
-        mav.addObject("blockedDatesJson", blockedDatesJson(id));
-        mav.addObject("productPricesJson", productPricesJson(id));
+        mav.addObject("blockedDatesJson",         blockedDatesJson(id));
+        mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
+        mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         mav.addObject("rentSent", rentSent);
         if (loggedUser != null && !product.getProviderId().equals(loggedUser.getId())) {
             mav.addObject("isFavorite", favoriteService.isFavorite(loggedUser.getId(), id));
@@ -113,8 +114,9 @@ public class ProductController {
     private ModelAndView renderProductDetailWithErrors(final Long id, final boolean selfProviderError) {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", productService.getProductById(id));
-        mav.addObject("blockedDatesJson", blockedDatesJson(id));
-        mav.addObject("productPricesJson", productPricesJson(id));
+        mav.addObject("blockedDatesJson",         blockedDatesJson(id));
+        mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
+        mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         if (selfProviderError) {
             mav.addObject("selfProviderError", true);
         }
@@ -141,10 +143,17 @@ public class ProductController {
         return JsonUtils.writeOrFallback(objectMapper, ranges, "[]");
     }
 
-    private String productPricesJson(final Long productId) {
-        final List<ProductPriceView> views = priceService.findAllCurrentPrices(productId).stream()
-                .map(ProductPriceView::new)
+    private String productSpecialPricesJson(final Long productId) {
+        final List<SpecialPriceView> views = priceService.findCurrentEffectiveSpecialPrices(productId)
+                .stream()
+                .map(SpecialPriceView::new)
                 .collect(Collectors.toList());
         return JsonUtils.writeOrFallback(objectMapper, views, "[]");
+    }
+
+    private String productDefaultAmount(final Long productId) {
+        return priceService.findEffectiveDefaultPrice(productId)
+                .map(p -> p.getAmount().toPlainString())
+                .orElse("0");
     }
 }

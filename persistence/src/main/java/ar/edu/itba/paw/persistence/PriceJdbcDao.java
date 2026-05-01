@@ -121,4 +121,31 @@ public class PriceJdbcDao implements PriceDao {
                 java.sql.Date.valueOf(endDate),
                 java.sql.Date.valueOf(startDate));
     }
+
+    @Override
+    public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
+        return jdbcTemplate.query(
+                "SELECT * FROM prices WHERE product_id = ? " +
+                "AND is_special = FALSE " +
+                "ORDER BY inserted_at DESC LIMIT 1",
+                PRICE_ROW_MAPPER, productId).stream().findFirst();
+    }
+
+    @Override
+    public List<Price> findCurrentEffectiveSpecialPrices(final Long productId) {
+        return jdbcTemplate.query(
+                "SELECT p.* FROM prices p " +
+                "WHERE p.product_id = ? " +
+                "AND p.is_special = TRUE " +
+                "AND p.price_to >= CURRENT_DATE " +
+                "AND p.inserted_at = (" +
+                "  SELECT MAX(p2.inserted_at) FROM prices p2 " +
+                "  WHERE p2.product_id = p.product_id " +
+                "  AND p2.price_from = p.price_from " +
+                "  AND p2.price_to = p.price_to " +
+                "  AND p2.is_special = TRUE" +
+                ") " +
+                "ORDER BY p.price_from ASC",
+                PRICE_ROW_MAPPER, productId);
+    }
 }

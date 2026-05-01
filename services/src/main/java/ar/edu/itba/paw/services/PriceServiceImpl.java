@@ -53,4 +53,16 @@ public class PriceServiceImpl implements PriceService {
                                              final LocalDate endDate) {
         return priceDao.findOverlappingPrices(productId, startDate, endDate);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
+        return priceDao.findEffectiveDefaultPrice(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Price> findCurrentEffectiveSpecialPrices(final Long productId) {
+        return priceDao.findCurrentEffectiveSpecialPrices(productId);
+    }
 }

@@ -279,10 +279,14 @@
     </script>
 </c:if>
 
-<script type="application/json" id="product-prices-data">${productPricesJson}</script>
+<script type="application/json" id="product-special-prices">${productSpecialPricesJson}</script>
+<script>
+    window.productDefaultAmount = '<c:out value="${productDefaultAmount}"/>';
+</script>
 <script>
 (function () {
-    var prices = JSON.parse(document.getElementById('product-prices-data').textContent || '[]');
+    var specialPrices = JSON.parse(document.getElementById('product-special-prices').textContent || '[]');
+    var defaultAmount = parseFloat(window.productDefaultAmount || '0');
     var currencySymbol = '<c:out value="${publication.currentPrice.currency.symbol}" />';
 
     var summaryEl  = document.getElementById('price-summary');
@@ -296,11 +300,9 @@
         return d.toISOString().slice(0, 10);
     }
 
-    function effectivePrice(isoDate) {
-        var candidates = prices.filter(function (p) { return p.from <= isoDate && p.to >= isoDate; });
-        if (!candidates.length) return null;
-        candidates.sort(function (a, b) { return b.insertedAt < a.insertedAt ? -1 : 1; });
-        return candidates[0];
+    function effectiveAmount(isoDate) {
+        var sp = specialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
+        return sp ? parseFloat(sp.amount) : defaultAmount;
     }
 
     function quoteRange(fromIso, toIso) {
@@ -308,11 +310,10 @@
         var cur = null;
         var d = fromIso;
         while (d <= toIso) {
-            var eff = effectivePrice(d);
-            if (!eff) { d = addDays(d, 1); continue; }
-            if (!cur || cur.priceId !== eff.id) {
+            var amt = effectiveAmount(d);
+            if (!cur || cur.amount !== amt) {
                 if (cur) segments.push(cur);
-                cur = { from: d, to: d, amount: parseFloat(eff.amount), priceId: eff.id, days: 1 };
+                cur = { from: d, to: d, amount: amt, days: 1 };
             } else { cur.to = d; cur.days++; }
             d = addDays(d, 1);
         }

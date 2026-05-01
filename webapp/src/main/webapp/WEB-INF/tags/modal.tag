@@ -109,23 +109,23 @@
         return d.toISOString().slice(0, 10);
     }
 
-    function modalEffectivePrice(isoDate, prices) {
-        var candidates = prices.filter(function (p) { return p.from <= isoDate && p.to >= isoDate; });
-        if (!candidates.length) return null;
-        candidates.sort(function (a, b) { return b.insertedAt < a.insertedAt ? -1 : 1; });
-        return candidates[0];
+    function modalEffectiveAmount(isoDate) {
+        var specialPricesEl = document.getElementById('product-special-prices');
+        var specialPrices = specialPricesEl ? JSON.parse(specialPricesEl.textContent || '[]') : [];
+        var defaultAmount  = parseFloat(window.productDefaultAmount || '0');
+        var sp = specialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
+        return sp ? parseFloat(sp.amount) : defaultAmount;
     }
 
-    function modalQuoteRange(fromIso, toIso, prices) {
+    function modalQuoteRange(fromIso, toIso) {
         var segments = [];
         var cur = null;
         var d = fromIso;
         while (d <= toIso) {
-            var eff = modalEffectivePrice(d, prices);
-            if (!eff) { d = modalAddDays(d, 1); continue; }
-            if (!cur || cur.priceId !== eff.id) {
+            var amt = modalEffectiveAmount(d);
+            if (!cur || cur.amount !== amt) {
                 if (cur) segments.push(cur);
-                cur = { from: d, to: d, amount: parseFloat(eff.amount), priceId: eff.id, days: 1 };
+                cur = { from: d, to: d, amount: amt, days: 1 };
             } else { cur.to = d; cur.days++; }
             d = modalAddDays(d, 1);
         }
@@ -146,9 +146,7 @@
         var msPerDay  = 1000 * 60 * 60 * 24;
         var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
 
-        var pricesEl = document.getElementById('product-prices-data');
-        var prices = pricesEl ? JSON.parse(pricesEl.textContent || '[]') : [];
-        var quote = modalQuoteRange(fromIso, toIso, prices);
+        var quote = modalQuoteRange(fromIso, toIso);
         var total = quote.total > 0 ? quote.total : 0;
         var singleSegment = quote.segments.length === 1;
         var perDay = singleSegment ? quote.segments[0].amount : (total / totalDays);

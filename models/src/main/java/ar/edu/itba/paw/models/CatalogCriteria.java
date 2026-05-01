@@ -17,13 +17,14 @@ import java.util.Set;
 
 public class CatalogCriteria {
 
+    public static final int PAGE_SIZE = 12;
+
     private final List<Location>              locations;
     private final Map<Category, Set<Size>>    categoryFilters;
     private final List<Gender>                genders;
     private final List<Condition>             conditions;
     private final String                      query;
     private final int                         pageNumber;
-    private final int                         pageSize;
     private final CatalogOrderBy              orderBy;
     private final OrderDirection              direction;
 
@@ -31,28 +32,27 @@ public class CatalogCriteria {
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
                            final String query,
-                           final int pageNumber, final int pageSize) {
-        this(locations, categoryFilters, genders, conditions, query, pageNumber, pageSize, null, null);
+                           final int pageNumber) {
+        this(locations, categoryFilters, genders, conditions, query, pageNumber, null, null);
     }
 
     public CatalogCriteria(final List<Location> locations,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
                            final String query,
-                           final int pageNumber, final int pageSize,
+                           final int pageNumber,
                            final CatalogOrderBy orderBy, final OrderDirection direction) {
         this.locations  = locations  != null ? List.copyOf(locations)  : Collections.emptyList();
         this.genders    = genders    != null ? List.copyOf(genders)    : Collections.emptyList();
         this.conditions = conditions != null ? List.copyOf(conditions) : Collections.emptyList();
-        this.categoryFilters = copyCategoryFilters(categoryFilters);
+        this.categoryFilters = copyCategoryAndSizeFilters(categoryFilters);
         this.query      = query;
         this.pageNumber = pageNumber;
-        this.pageSize   = pageSize;
         this.orderBy    = orderBy;
         this.direction  = direction;
     }
 
-    private static Map<Category, Set<Size>> copyCategoryFilters(final Map<Category, Set<Size>> source) {
+    private static Map<Category, Set<Size>> copyCategoryAndSizeFilters(final Map<Category, Set<Size>> source) {
         if (source == null || source.isEmpty()) {
             return Collections.emptyMap();
         }
@@ -73,7 +73,7 @@ public class CatalogCriteria {
     public List<Condition>             getConditions()      { return conditions; }
     public String                      getQuery()           { return query; }
     public int                         getPageNumber()      { return pageNumber; }
-    public int                         getPageSize()        { return pageSize; }
+    public int                         getPageSize()        { return PAGE_SIZE; }
     public CatalogOrderBy              getOrderBy()         { return orderBy; }
     public OrderDirection              getDirection()       { return direction; }
 

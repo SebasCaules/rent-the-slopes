@@ -3,7 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -46,7 +46,7 @@ public class RentServiceImpl implements RentService{
 
     private final RentDao rentDao;
     private final BlockService blockService;
-    private final PublicationService publicationService;
+    private final PriceService priceService;
     private final UserService userService;
     private final ImageService imageService;
     private final EmailService emailService;
@@ -55,11 +55,11 @@ public class RentServiceImpl implements RentService{
     private String baseUrl;
 
     @Autowired
-    public RentServiceImpl(final RentDao rentDao, final BlockService blockService, final PublicationService publicationService,
+    public RentServiceImpl(final RentDao rentDao, final BlockService blockService, final PriceService priceService,
                            final UserService userService, final ImageService imageService, final EmailService emailService) {
         this.rentDao = rentDao;
         this.blockService = blockService;
-        this.publicationService = publicationService;
+        this.priceService = priceService;
         this.userService = userService;
         this.imageService = imageService;
         this.emailService = emailService;
@@ -70,8 +70,7 @@ public class RentServiceImpl implements RentService{
     @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
         final Block block = blockService.createBlock(startDate, endDate, productId);
-        final Publication pub = publicationService.getPublicationByProductId(productId);
-        final Long priceId = pub.getPrices().stream()
+        final Long priceId = priceService.findByProductId(productId).stream()
                 .filter(p -> !startDate.isBefore(p.getPriceFrom()) && !startDate.isAfter(p.getPriceTo()))
                 .findFirst()
                 .map(Price::getId)
@@ -328,7 +327,7 @@ public class RentServiceImpl implements RentService{
     }
 
     private RentData toRentData(final Rent rent, final User counterparty) {
-        final Publication product = rent.getProduct();
+        final Product product = rent.getProduct();
         final Price currentPrice = product != null ? product.getCurrentPrice() : null;
         final Currency currency = currentPrice != null ? currentPrice.getCurrency() : Currency.ARS;
         final BigDecimal totalPrice = computeTotalPrice(rent);
@@ -367,7 +366,8 @@ public class RentServiceImpl implements RentService{
     public RentEmailPayload buildEmailPayload(final Long rentId) {
         final Rent rent = rentDao.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
-        final Publication product = publicationService.getPublicationByProductId(rent.getProductId());
+        final Product product = java.util.Optional.ofNullable(rent.getProduct())
+                .orElseThrow(() -> new ResourceNotFoundException("product missing for rent " + rentId));
         final User renter = userService.findById(rent.getRenterId())
                 .orElseThrow(() -> new ResourceNotFoundException("renter missing for rent " + rentId));
         final User provider = userService.findById(product.getProviderId())
@@ -397,9 +397,7 @@ public class RentServiceImpl implements RentService{
     public RentManageView buildManageView(final Long rentId, final Long viewerUserId) {
         final Rent rent = rentDao.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
-        final Publication product = rent.getProduct() != null
-                ? rent.getProduct()
-                : publicationService.findByProductId(rent.getProductId()).orElse(null);
+        final Product product = rent.getProduct();
         final boolean isProvider = product != null && product.getProviderId().equals(viewerUserId);
 
         final User renter = userService.findById(rent.getRenterId()).orElse(null);

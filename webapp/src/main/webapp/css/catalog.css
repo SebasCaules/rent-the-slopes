@@ -1,0 +1,9 @@
+/* ============================================================
+   CATALOG — catalog page specific styles
+   ============================================================ */
+
+.catalog-empty__icon {
+  font-size: 6rem;
+  margin-bottom: 15px;
+  color: var(--color-text-subtle);
+}

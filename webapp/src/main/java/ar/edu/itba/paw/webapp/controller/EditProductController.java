@@ -1,10 +1,10 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ProductStatus;
-import ar.edu.itba.paw.services.PublicationService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -23,18 +23,15 @@ import java.util.List;
 @Controller
 public class EditProductController {
 
-    // Servicio de negocio para consultar/actualizar publicaciones.
-    private final PublicationService publicationService;
-    // Helper web con listas/mapas para renderizar selects en la vista.
+    private final ProductService productService;
     private final PublicationFormOptionsHelper formOptionsHelper;
-    // Helper web para normalizar texto y convertir archivos subidos a bytes.
     private final PublicationFormInputHelper formInputHelper;
 
     @Autowired
-    public EditProductController(final PublicationService publicationService,
+    public EditProductController(final ProductService productService,
                                  final PublicationFormOptionsHelper formOptionsHelper,
                                  final PublicationFormInputHelper formInputHelper) {
-        this.publicationService = publicationService;
+        this.productService = productService;
         this.formOptionsHelper = formOptionsHelper;
         this.formInputHelper = formInputHelper;
     }
@@ -46,33 +43,25 @@ public class EditProductController {
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
     public ModelAndView editForm(@PathVariable("id") final Long id,
                                  @ModelAttribute("loggedUser") final User loggedUser) {
-        final Publication publication = publicationService.getOwnedPublication(id, loggedUser.getId());
-        final PublishProductForm form = buildFormFromPublication(publication);
-        return editView(publication, id, form);
+        final Product product = productService.getOwnedProduct(id, loggedUser.getId());
+        final PublishProductForm form = buildFormFromProduct(product);
+        return editView(product, id, form);
     }
 
-    // POST de guardado de cambios.
-    // - @Valid aplica Bean Validation + validadores custom del form.
-    // - BindingResult acumula errores de validacion y procesamiento.
-    // - RedirectAttributes permite mostrar mensajes flash luego del redirect.
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.POST)
     public ModelAndView saveEdit(@PathVariable("id") final Long id,
                                  @Valid @ModelAttribute("publishForm") final PublishProductForm form,
                                  final BindingResult errors,
                                  @ModelAttribute("loggedUser") final User loggedUser,
                                  final RedirectAttributes redirectAttrs) {
-        // Obtiene la publicacion solo si pertenece al usuario logueado.
-        final Publication publication = publicationService.getOwnedPublication(id, loggedUser.getId());
-        // Convierte MultipartFile -> byte[]; ante IOException agrega error en productImages.
+        final Product product = productService.getOwnedProduct(id, loggedUser.getId());
         final List<byte[]> imageBytes = formInputHelper.extractImages(form.getProductImages(), errors);
 
-        // Si hay errores, se re-renderiza la misma vista conservando inputs del usuario.
         if (errors.hasErrors()) {
-            return editView(publication, id, form);
+            return editView(product, id, form);
         }
 
-        // Delega toda la logica de negocio de actualizacion al service.
-        publicationService.updateProduct(
+        productService.updateProduct(
                 id,
                 loggedUser.getId(),
                 formInputHelper.normalizeRequiredText(form.getTitle()),
@@ -86,7 +75,7 @@ public class EditProductController {
                 imageBytes,
                 form.getPrice(),
                 form.getCurrency(),
-                publication.getStatus()
+                product.getStatus()
         );
 
         redirectAttrs.addFlashAttribute("editSuccess", true);
@@ -99,7 +88,7 @@ public class EditProductController {
                                      @RequestParam("status") final ProductStatus status,
                                      @ModelAttribute("loggedUser") final User loggedUser,
                                      final RedirectAttributes redirectAttrs) {
-        publicationService.updateStatus(id, loggedUser.getId(), status);
+        productService.updateStatus(id, loggedUser.getId(), status);
         switch (status) {
             case ACTIVE:  redirectAttrs.addFlashAttribute("statusActivated", true); break;
             case PAUSED:  redirectAttrs.addFlashAttribute("statusPaused",    true); break;
@@ -109,19 +98,17 @@ public class EditProductController {
         return new ModelAndView("redirect:/my-listings");
     }
 
-    // Mapea Publication -> PublishProductForm para precargar la pantalla de edicion.
-    // Incluye precio/currency actuales cuando existen.
-    private PublishProductForm buildFormFromPublication(final Publication publication) {
-        final Price currentPrice = publication.getCurrentPrice();
+    private PublishProductForm buildFormFromProduct(final Product product) {
+        final Price currentPrice = product.getCurrentPrice();
         final PublishProductForm form = new PublishProductForm();
-        form.setTitle(publication.getTitle());
-        form.setDescription(publication.getDescription());
-        form.setLocation(publication.getLocation());
-        form.setCondition(publication.getCondition());
-        form.setSize(publication.getSize());
-        form.setBrand(publication.getBrand());
-        form.setGender(publication.getGender());
-        form.setCategory(publication.getCategory());
+        form.setTitle(product.getTitle());
+        form.setDescription(product.getDescription());
+        form.setLocation(product.getLocation());
+        form.setCondition(product.getCondition());
+        form.setSize(product.getSize());
+        form.setBrand(product.getBrand());
+        form.setGender(product.getGender());
+        form.setCategory(product.getCategory());
         if (currentPrice != null) {
             form.setPrice(currentPrice.getAmount());
             form.setCurrency(currentPrice.getCurrency());
@@ -129,14 +116,10 @@ public class EditProductController {
         return form;
     }
 
-    // Construye la vista de edicion con:
-    // - formulario bindeado
-    // - publicacion actual
-    // - opciones auxiliares (enum maps) para selects/JS
-    private ModelAndView editView(final Publication publication, final Long productId, final PublishProductForm form) {
+    private ModelAndView editView(final Product product, final Long productId, final PublishProductForm form) {
         final ModelAndView mav = new ModelAndView("edit/editProduct");
         mav.addObject("publishForm", form);
-        mav.addObject("publication", publication);
+        mav.addObject("publication", product);
         mav.addObject("productId", productId);
         formOptionsHelper.addFormOptions(mav);
         mav.addObject("publishFormConfigJson",

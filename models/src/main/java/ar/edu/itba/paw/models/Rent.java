@@ -6,7 +6,7 @@ public class Rent {
 
     private final Long id;
     private final Long productId;
-    private final Publication product;
+    private final Product product;
     private final Long blockId;
     private final Block block;
     private final Long renterId;
@@ -27,17 +27,17 @@ public class Rent {
         this(id, productId, null, blockId, renterId, status, paymentImageId);
     }
 
-    public Rent(final Long id, final Long productId, final Publication product, final Long blockId,
+    public Rent(final Long id, final Long productId, final Product product, final Long blockId,
                 final Long renterId, final RentStatus status, final Long paymentImageId) {
         this(id, productId, product, blockId, null, renterId, status, paymentImageId, null, false);
     }
 
-    public Rent(final Long id, final Long productId, final Publication product, final Long blockId,
+    public Rent(final Long id, final Long productId, final Product product, final Long blockId,
                 final Block block, final Long renterId, final RentStatus status, final Long paymentImageId, final Long priceId) {
         this(id, productId, product, blockId, block, renterId, status, paymentImageId, priceId, false);
     }
 
-    public Rent(final Long id, final Long productId, final Publication product, final Long blockId,
+    public Rent(final Long id, final Long productId, final Product product, final Long blockId,
                 final Block block, final Long renterId, final RentStatus status, final Long paymentImageId,
                 final Long priceId, final boolean reminderSent) {
         this.id = id;
@@ -54,7 +54,7 @@ public class Rent {
 
     public Long getId() { return id; }
     public Long getProductId() { return productId; }
-    public Publication getProduct() { return product; }
+    public Product getProduct() { return product; }
     public Long getBlockId() { return blockId; }
     public Block getBlock() { return block; }
     public Long getRenterId() { return renterId; }

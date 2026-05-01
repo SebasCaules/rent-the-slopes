@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -10,7 +10,7 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.FavoriteDao;
-import ar.edu.itba.paw.persistence.PublicationDao;
+import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
@@ -36,15 +36,18 @@ public class FavoriteServiceImplTest {
     private FavoriteDao favoriteDao;
 
     @Mock
-    private PublicationDao publicationDao;
+    private ProductDao productDao;
+
+    @Mock
+    private ProductImageService productImageService;
 
     @InjectMocks
     private FavoriteServiceImpl favoriteService;
 
-    private Publication buildPublication(final Long id, final Long providerId) {
+    private Product buildProduct(final Long id, final Long providerId) {
         final Price price = new Price(1L, id, BigDecimal.valueOf(100), Currency.ARS,
                 LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31));
-        return new Publication(id, providerId, "[TITLE]", "[DESC]",
+        return new Product(id, providerId, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), List.of(price));
@@ -55,8 +58,8 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        final Publication pub = buildPublication(productId, 99L);
-        Mockito.when(publicationDao.findByProductId(productId)).thenReturn(Optional.of(pub));
+        final Product pub = buildProduct(productId, 99L);
+        Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(pub));
 
         // 2. Exercise & 3. Assert
         Assertions.assertDoesNotThrow(() -> favoriteService.addFavorite(userId, productId));
@@ -67,8 +70,8 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        final Publication pub = buildPublication(productId, userId);
-        Mockito.when(publicationDao.findByProductId(productId)).thenReturn(Optional.of(pub));
+        final Product pub = buildProduct(productId, userId);
+        Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(pub));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ForbiddenException.class, () -> favoriteService.addFavorite(userId, productId));
@@ -79,7 +82,7 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        Mockito.when(publicationDao.findByProductId(productId)).thenReturn(Optional.empty());
+        Mockito.when(productDao.findById(productId)).thenReturn(Optional.empty());
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class, () -> favoriteService.addFavorite(userId, productId));
@@ -115,7 +118,7 @@ public class FavoriteServiceImplTest {
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong())).thenReturn(Collections.emptySet());
 
         // 2. Exercise
-        final List<Publication> result = favoriteService.getFavorites(1L);
+        final List<Product> result = favoriteService.getFavorites(1L);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
@@ -125,12 +128,14 @@ public class FavoriteServiceImplTest {
     public void testGetFavoritesWhenHasFavorites() {
         // 1. Arrange
         final Set<Long> ids = new LinkedHashSet<>(List.of(10L, 11L));
-        final List<Publication> pubs = List.of(buildPublication(10L, 99L), buildPublication(11L, 99L));
+        final List<Product> pubs = List.of(buildProduct(10L, 99L), buildProduct(11L, 99L));
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong())).thenReturn(ids);
-        Mockito.when(publicationDao.findByIds(ids)).thenReturn(pubs);
+        Mockito.when(productDao.findByIds(ids)).thenReturn(pubs);
+        Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
+                .thenReturn(Collections.emptyMap());
 
         // 2. Exercise
-        final List<Publication> result = favoriteService.getFavorites(1L);
+        final List<Product> result = favoriteService.getFavorites(1L);
 
         // 3. Assert
         Assertions.assertEquals(2, result.size());

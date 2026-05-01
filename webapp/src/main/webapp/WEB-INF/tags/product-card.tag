@@ -15,7 +15,7 @@
 <spring:message code="productCard.status.active" var="pcStatusActive"/>
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 
-<%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Publication" %>
+<%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>

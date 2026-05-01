@@ -6,7 +6,7 @@
 <c:url var="homeUrl" value="/" />
 <c:url var="logoUrl" value="/assets/images/logo.png" />
 
-<nav class="navbar navbar-expand-lg bg-white fixed-top">
+<nav class="navbar navbar-expand-lg fixed-top">
     <div class="container-fluid navbar-container">
         <a class="navbar-brand" href="${homeUrl}">
             <img src="${logoUrl}"

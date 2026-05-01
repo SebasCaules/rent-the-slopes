@@ -3,7 +3,7 @@ package ar.edu.itba.paw.webapp.validation.validators;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
-import ar.edu.itba.paw.services.PublicationService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +14,7 @@ import javax.validation.ConstraintValidatorContext;
 public class ProductSizeForCategoryValidator implements ConstraintValidator<ProductSizeForCategory, PublishProductForm> {
 
     @Autowired
-    private PublicationService publicationService;
+    private ProductService productService;
 
     @Override
     public boolean isValid(final PublishProductForm form, final ConstraintValidatorContext context) {
@@ -30,7 +30,7 @@ public class ProductSizeForCategoryValidator implements ConstraintValidator<Prod
         final Size size = form.getSize();
 
         try {
-            publicationService.validateSizeForCategory(size, category);
+            productService.validateSizeForCategory(size, category);
             return true;
         } catch (final InvalidSizeForCategoryException ex) {
             context.disableDefaultConstraintViolation();

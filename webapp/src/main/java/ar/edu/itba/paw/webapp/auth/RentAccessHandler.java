@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.webapp.auth;
 
-import ar.edu.itba.paw.models.Publication;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
-import ar.edu.itba.paw.services.PublicationService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,12 +15,12 @@ import java.util.Optional;
 public class RentAccessHandler {
 
     private final RentService rentService;
-    private final PublicationService publicationService;
+    private final ProductService productService;
 
     @Autowired
-    public RentAccessHandler(final RentService rentService, final PublicationService publicationService) {
+    public RentAccessHandler(final RentService rentService, final ProductService productService) {
         this.rentService = rentService;
-        this.publicationService = publicationService;
+        this.productService = productService;
     }
 
     /** Returns true if the authenticated user is the renter AND is not the owner of the product. */
@@ -29,8 +29,8 @@ public class RentAccessHandler {
         if (userId == null) return false;
         if (renterIdStr == null || !renterIdStr.equals(userId.toString())) return false;
         try {
-            final Publication publication = publicationService.getPublicationByProductId(Long.parseLong(productIdStr));
-            return !publication.getProviderId().equals(userId);
+            final Product product = productService.getProductById(Long.parseLong(productIdStr));
+            return !product.getProviderId().equals(userId);
         } catch (NumberFormatException | ResourceNotFoundException e) {
             return false;
         }

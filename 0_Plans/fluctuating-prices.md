@@ -542,8 +542,8 @@ public class PublishProductForm {
     @Valid
     private List<SpecialPrice> specialPrices = new ArrayList<>();
 
-    @ValidSpecialPriceDateRange
-    public static class SpecialPrice {
+    @ValidDateRange(message = "{validation.specialPrice.dateRange.invalid}")
+    public static class SpecialPrice implements DateRange {
         @NotNull
         private LocalDate priceFrom;
 
@@ -574,16 +574,32 @@ Spring MVC binds via indexed paths: `specialPrices[0].priceFrom`, etc. `@Valid` 
 **Two levels of validation:**
 
 *Per-entry* (on `SpecialPrice` inner class):
-- `@ValidSpecialPriceDateRange` — checks `priceFrom.isBefore(priceTo)`, binds error to `priceTo`
+- `@ValidDateRange` — checks `from.isBefore(to)`, binds error to the form-supplied bind field. **This annotation is the existing `@ValidRentDateRange` generalised — see "Validator consolidation" below.**
 
 *Across the whole list* (on `PublishProductForm`):
 - `@NoOverlappingSpecialPrices` — checks that no two entries overlap. Two ranges overlap when `a.priceFrom <= b.priceTo && b.priceFrom <= a.priceTo`. Binds a form-level error rendered near the special prices section.
 
-**New validator files:**
-- `webapp/validation/annotations/ValidSpecialPriceDateRange.java` — `@Target(TYPE)` on `SpecialPrice`
-- `webapp/validation/validators/SpecialPriceDateRangeValidator.java` — checks `priceFrom.isBefore(priceTo)`, binds to `priceTo`
+**Validator consolidation — reuse the existing `@ValidRentDateRange`:**
+
+The existing pair `webapp/validation/annotations/ValidRentDateRange.java` + `RentDateRangeValidator.java` already performs a "from < to" check on a `RentForm`. The same check is needed for each `SpecialPrice` entry — creating a near-duplicate `ValidSpecialPriceDateRange` would be wasteful. Generalise the existing pair instead:
+
+- **Rename** `ValidRentDateRange` → `ValidDateRange` and `RentDateRangeValidator` → `DateRangeValidator`. Update the single existing usage on `RentForm` (rename only, no semantic change; existing message key `{validation.rentForm.dateRange.invalid}` is preserved by passing it explicitly as the `message` attribute on the `RentForm` annotation).
+- **Introduce a small interface** `webapp/validation/DateRange.java` exposing `LocalDate getRangeFrom()`, `LocalDate getRangeTo()`, and `String getRangeErrorField()` (returns the field name to bind violations to — e.g. `"dateTo"` for `RentForm`, `"priceTo"` for `SpecialPrice`).
+- **Both forms implement `DateRange`** with thin getters delegating to their existing fields.
+- The single `DateRangeValidator` now handles both. The annotation's `message()` attribute is overridden per use site so each form gets its own i18n key.
+
+`@ValidRentAvailability` (`RentAvailabilityValidator`) is **not** consolidated with `@NoOverlappingSpecialPrices`: the former is service-backed (it calls `rentService.hasConflictingRent(...)` against DB state for one rent's range), the latter is a pure in-memory pairwise overlap check across a list of form entries. Same shape of arithmetic, completely different data sources and concerns — merging them would couple a DB-backed validator to an in-memory list validator with no shared logic.
+
+**New validator files (reduced):**
+- `webapp/validation/DateRange.java` — small interface implemented by `RentForm` and `SpecialPrice`
 - `webapp/validation/annotations/NoOverlappingSpecialPrices.java` — `@Target(TYPE)` on `PublishProductForm`
 - `webapp/validation/validators/NoOverlappingSpecialPricesValidator.java` — iterates all pairs, checks overlap, binds form-level error
+
+**Existing validator files updated (renamed/generalised, not duplicated):**
+- `webapp/validation/annotations/ValidRentDateRange.java` → **renamed to `ValidDateRange.java`**
+- `webapp/validation/validators/RentDateRangeValidator.java` → **renamed to `DateRangeValidator.java`**, signature updated to operate on the `DateRange` interface
+- `RentForm.java` — implements `DateRange` (adds `getRangeFrom()`, `getRangeTo()`, `getRangeErrorField() -> "dateTo"`)
+- `PublishProductForm.SpecialPrice` — implements `DateRange` (returns the `priceFrom`/`priceTo` fields and `"priceTo"` as the bind field)
 
 ---
 
@@ -716,6 +732,8 @@ form.removeSpecialPrice=Eliminar
 form.specialPrice.note=Los precios especiales tienen prioridad sobre el precio por defecto en las fechas indicadas.
 manage.price.multiPeriod.note=Este alquiler abarca diferentes períodos de precio.
 manage.price.total=Total
+validation.specialPrice.dateRange.invalid=El precio especial debe tener fecha de inicio anterior a la fecha de fin.
+validation.specialPrice.overlap=Los precios especiales no pueden superponerse entre sí.
 ```
 
 ---
@@ -726,8 +744,7 @@ manage.price.total=Total
 |------|---------|
 | `persistence/src/main/resources/db/migration/V13__add_fluctuating_prices.sql` | DB migration: `prices.inserted_at` + `rents.total_price` + `rents.currency` + backfill |
 | `service-contracts/.../services/dto/SpecialPriceDto.java` | Webapp→service data carrier |
-| `webapp/.../validation/annotations/ValidSpecialPriceDateRange.java` | Per-entry date range annotation |
-| `webapp/.../validation/validators/SpecialPriceDateRangeValidator.java` | `priceFrom < priceTo` validator |
+| `webapp/.../validation/DateRange.java` | Small interface implemented by `RentForm` and `SpecialPrice` for the unified `@ValidDateRange` |
 | `webapp/.../validation/annotations/NoOverlappingSpecialPrices.java` | No-overlap annotation on form |
 | `webapp/.../validation/validators/NoOverlappingSpecialPricesValidator.java` | Overlap validator across all entries |
 | `webapp/src/main/webapp/js/price-segmentation.js` | JS port of the segmentation algorithm — pure functions, no DOM |
@@ -749,7 +766,7 @@ manage.price.total=Total
 | `price.tag` | Generic display; callers pass correct values |
 | `rent-tabs.tag` | Sidebar counts query by status; one rent = one row, count is accurate |
 | `rent-action-panel.tag` | Uses `rentId` directly |
-| `ValidRentDateRange`, `RentAvailabilityValidator` | Conflict check uses `hasConflictingRent` against blocks |
+| `RentAvailabilityValidator` | Conflict check uses `hasConflictingRent` against blocks — unaffected by fluctuating prices. **Note:** `ValidRentDateRange` is renamed/generalised (see "Validator consolidation"), so it is not in this no-change list. |
 | `RentAccessHandler` | Access checks use `findById(rentId)` — still works |
 | `ImageController`, `ProductImageService` | Images are per product, not per price |
 | Exchange rates table / logic | Price ordering still reads `pr.amount` from the effective price JOIN |

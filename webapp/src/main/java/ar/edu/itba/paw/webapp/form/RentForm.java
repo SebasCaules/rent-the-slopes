@@ -5,13 +5,13 @@ import ar.edu.itba.paw.webapp.validation.annotations.ExistingProductId;
 import ar.edu.itba.paw.webapp.validation.annotations.FutureOrPresentDate;
 import ar.edu.itba.paw.webapp.validation.annotations.NotSelfProvider;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidRentAvailability;
-import ar.edu.itba.paw.webapp.validation.annotations.ValidRentDateRange;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import javax.validation.constraints.NotNull;
 import java.time.LocalDate;
 
-@ValidRentDateRange
+@ValidDateRange
 @ValidRentAvailability
 @NotSelfProvider
 public class RentForm implements DateRange {
@@ -24,8 +24,8 @@ public class RentForm implements DateRange {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
 
-    @NotNull
     // No es necesario validar que la fecha de fin no sea en el pasado, ya que la validación de rango se encarga de eso.
+    @NotNull
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 

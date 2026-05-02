@@ -51,33 +51,34 @@
 
     <div class="row g-4">
 
+        <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition" text="${publication.condition.displayName}"/>
+        <spring:message code="enum.category.${publication.category.slug}"   var="i18nCategory"  text="${publication.category.displayName}"/>
+        <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
+
         <div class="col-12 col-md-6">
-            <paw:image-carousel images="${publication.images}" />
+            <div class="product-detail__image-wrap">
+                <paw:image-carousel images="${publication.images}" />
+                <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug} product-detail__condition" />
+            </div>
         </div>
 
         <div class="col-12 col-md-6">
 
-            <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition" text="${publication.condition.displayName}"/>
-            <spring:message code="enum.category.${publication.category.slug}"   var="i18nCategory"  text="${publication.category.displayName}"/>
-            <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
-                <div class="d-flex align-items-center gap-2">
-                    <c:if test="${not empty loggedUser and not isOwner}">
-                        <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
-                        <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
-                        <form method="post" action="${favActionUrl}" style="margin:0;">
-                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
-                            <button type="submit"
-                                    class="btn-fav-custom ${isFavorite ? 'btn-fav-active' : ''}"
-                                    title="${favBtnLabel}"
-                                    aria-label="${favBtnLabel}">
-                                <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
-                            </button>
-                        </form>
-                    </c:if>
-                    <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug}" />
-                </div>
+                <c:if test="${not empty loggedUser and not isOwner}">
+                    <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
+                    <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
+                    <form method="post" action="${favActionUrl}" style="margin:0;">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                        <button type="submit"
+                                class="btn-fav-custom ${isFavorite ? 'btn-fav-active' : ''}"
+                                title="${favBtnLabel}"
+                                aria-label="${favBtnLabel}">
+                            <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </c:if>
             </div>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">

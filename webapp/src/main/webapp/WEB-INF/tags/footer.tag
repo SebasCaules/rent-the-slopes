@@ -27,8 +27,8 @@
                         <img src="<c:url value='/assets/favicon.ico'/>" alt="Favicon" style="width: 32px; height: 32px;" />
                     </div>
                     <div class="d-flex flex-column align-items-start">
-                        <span class="mb-0 fw-bolder text-white" style="font-size: 1.4rem; letter-spacing: 1px;">RENT THE SLOPES</span>
-                        <div class="d-none d-lg-block" style="width: 30px; height: 3px; border-radius: 2px; background: #0ea5e9; margin-top: 5px;"></div>
+                        <span class="footer-brand-title mb-0">RENT THE SLOPES</span>
+                        <div class="footer-brand-underline d-none d-lg-block"></div>
                     </div>
                 </div>
                 <div class="text-color-slate-400 fw-light mx-auto mx-lg-0" style="font-size: 0.85rem; line-height: 1.6; max-width: 420px;">

@@ -3,7 +3,7 @@ package ar.edu.itba.paw.models.enums;
 public enum Currency implements HasDisplayName, HasSlug {
     USD("usd", "USD $", "US$"),
     ARS("ars", "ARS $", "AR$"),
-    EUR("eur", "EUR €", "€");
+    EUR("eur", "EUR €", "EUR€");
 
     private final String slug;
     private final String displayName;

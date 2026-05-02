@@ -38,7 +38,7 @@ public class CurrencyTest {
         final String symbol = currency.getSymbol();
 
         // 3. Assert
-        Assertions.assertEquals("€", symbol);
+        Assertions.assertEquals("EUR€", symbol);
     }
 
     @Test

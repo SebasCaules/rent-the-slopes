@@ -156,7 +156,8 @@
                             id="catalog-sort-select"
                             label="${catalogSortLabel}"
                             optionsMap="${sortOptions}"
-                            selected="${currentOrderBy}-${currentDirection}" />
+                            selected="${currentOrderBy}-${currentDirection}"
+                            cssClass="catalog-sort" />
                 </div>
 
                 <div>

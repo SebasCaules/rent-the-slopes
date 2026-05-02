@@ -97,7 +97,8 @@
             <c:out value="${resolvedTitle}" />
         </h3>
 
-        <p class="product-card__subtitle">
+        <c:set var="resolvedSubtitle" value="${empty resolvedBrand ? resolvedCategory : resolvedCategory.concat(' • ').concat(resolvedBrand)}" />
+        <p class="product-card__subtitle" title="${fn:escapeXml(resolvedSubtitle)}">
             <c:out value="${resolvedCategory}" />
             <c:if test="${not empty resolvedBrand}">
                 <span aria-hidden="true">&bull;</span> <c:out value="${resolvedBrand}" />

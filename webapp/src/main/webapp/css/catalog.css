@@ -7,3 +7,112 @@
   margin-bottom: 15px;
   color: var(--color-text-subtle);
 }
+
+/* ---------------- CATALOG HEADER — sort dropdown styled like the search bar ---------------- */
+
+/* Hide the dropdown's visual label (kept in the a11y tree via clip) so the
+   <select> rectangle aligns vertically with the search-bar input next to it. */
+.catalog-sort .publish-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.catalog-sort {
+  flex: 0 0 14rem;
+  width: 14rem;
+  margin-bottom: 0;
+}
+
+/* Match the search-bar's pill surface exactly: same outer height,
+   same border-radius, same background, same drop shadow, no border. */
+.catalog-sort .publish-select {
+  height: 3.75rem;
+}
+
+.catalog-sort .publish-field__control,
+.catalog-sort .publish-field__control.form-select {
+  box-sizing: border-box;
+  min-height: 3.75rem;
+  height: 3.75rem;
+  padding: 0 2.75rem 0 1.1rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--color-text) 16%, transparent);
+  transition: box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.catalog-sort .publish-field__control:hover,
+.catalog-sort .publish-field__control.form-select:hover {
+  background-color: var(--color-surface);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--color-text) 20%, transparent);
+}
+
+.catalog-sort .publish-field__control:focus,
+.catalog-sort .publish-field__control:focus-visible,
+.catalog-sort .publish-field__control.form-select:focus,
+.catalog-sort .publish-field__control.form-select:focus-visible {
+  border: 0;
+  outline: none;
+  background-color: var(--color-surface);
+  box-shadow:
+    0 10px 26px color-mix(in srgb, var(--color-text) 16%, transparent),
+    0 0 0 0.18rem color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.catalog-sort .publish-select__icon {
+  right: 0.85rem;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+@media (max-width: 575.98px) {
+  .catalog-sort {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .catalog-sort .publish-select,
+  .catalog-sort .publish-field__control,
+  .catalog-sort .publish-field__control.form-select {
+    height: 3.5rem;
+    min-height: 3.5rem;
+  }
+}
+
+/* ---------------- FAVORITES — empty state heart ---------------- */
+
+.favorites-empty {
+  text-align: center;
+}
+
+.favorites-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  margin-bottom: 1.1rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--color-accent-soft) 70%, var(--color-surface));
+  color: var(--color-accent-hover);
+  font-size: 3rem;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.favorites-empty__icon .bi {
+  line-height: 1;
+}

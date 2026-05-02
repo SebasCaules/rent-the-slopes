@@ -194,17 +194,19 @@
 .badge.product-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
-  padding: 0.22rem 0.6rem;
+  padding: 0.28rem 0.65rem;
   border-radius: 999px;
   background-color: var(--color-accent-soft);
   color: var(--color-text);
   border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
   font-size: 0.63rem;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.15;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-align: center;
   vertical-align: middle;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);

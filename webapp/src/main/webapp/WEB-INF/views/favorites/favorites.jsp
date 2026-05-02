@@ -49,8 +49,8 @@
         <c:choose>
             <c:when test="${empty favorites}">
                 <c:url var="catalogUrl" value="/catalog" />
-                <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
-                    <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
+                <div class="d-flex flex-column align-items-center justify-content-center py-5 favorites-empty">
+                    <div class="favorites-empty__icon" aria-hidden="true">
                         <i class="bi bi-heart"></i>
                     </div>
                     <paw:h2 text="${favEmptyTitle}" cssClass="mb-3 fw-bold" />

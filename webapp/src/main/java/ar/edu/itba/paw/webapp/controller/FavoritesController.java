@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
@@ -10,12 +11,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import java.net.URI;
-import java.util.List;
 
 @Controller
 public class FavoritesController {
@@ -28,10 +29,13 @@ public class FavoritesController {
     }
 
     @RequestMapping(value = "/favorites", method = RequestMethod.GET)
-    public ModelAndView favorites(@ModelAttribute("loggedUser") final User loggedUser) {
-        final List<Product> favorites = favoriteService.getFavorites(loggedUser.getId());
+    public ModelAndView favorites(
+            @ModelAttribute("loggedUser") final User loggedUser,
+            @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
+        final Page<Product> page = favoriteService.getFavorites(loggedUser.getId(), pageNumber);
         final ModelAndView mav = new ModelAndView("favorites/favorites");
-        mav.addObject("favorites", favorites);
+        mav.addObject("page", page);
+        mav.addObject("favorites", page.getContent());
         return mav;
     }
 

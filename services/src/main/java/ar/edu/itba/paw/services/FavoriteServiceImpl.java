@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.FavoriteDao;
 import ar.edu.itba.paw.persistence.ProductDao;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -62,18 +62,19 @@ public class FavoriteServiceImpl implements FavoriteService {
         return favoriteDao.isFavorite(userId, productId);
     }
 
+    private static final int FAVORITES_PAGE_SIZE = 12;
+
     @Transactional(readOnly = true)
     @Override
-    public List<Product> getFavorites(final Long userId) {
-        final Set<Long> ids = favoriteDao.findProductIdsByUser(userId);
-        if (ids.isEmpty()) {
-            return Collections.emptyList();
+    public Page<Product> getFavorites(final Long userId, final int pageNumber) {
+        final int page = pageNumber >= 1 ? pageNumber : 1;
+        final Page<Long> idPage = favoriteDao.findProductIdsByUser(userId, page, FAVORITES_PAGE_SIZE);
+        if (idPage.getContent().isEmpty()) {
+            return new Page<>(Collections.emptyList(), idPage.getPageNumber(), idPage.getPageSize(), idPage.getTotalCount());
         }
-        final List<Product> partials = productDao.findByIds(ids);
-        final List<Long> productIds = partials.stream().map(Product::getId).collect(Collectors.toList());
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(productIds);
-        return partials.stream()
-                .sorted(Comparator.comparing(Product::getId).reversed())
+        final List<Product> partials = productDao.findByIds(idPage.getContent());
+        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(idPage.getContent());
+        final List<Product> products = partials.stream()
                 .map(p -> new Product(p.getId(), p.getProviderId(), p.getTitle(),
                         p.getDescription(), p.getLocation(), p.getCondition(),
                         p.getSize(), p.getBrand(), p.getGender(), p.getCategory(),
@@ -81,6 +82,7 @@ public class FavoriteServiceImpl implements FavoriteService {
                         imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
                         p.getPrices()))
                 .collect(Collectors.toList());
+        return new Page<>(products, idPage.getPageNumber(), idPage.getPageSize(), idPage.getTotalCount());
     }
 
     @Transactional(readOnly = true)

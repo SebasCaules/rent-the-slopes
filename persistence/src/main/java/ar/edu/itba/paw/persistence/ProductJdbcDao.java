@@ -93,6 +93,23 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     @Override
+    public Page<Product> findByProvider(final Long providerId, final int pageNumber, final int pageSize) {
+        final Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM products WHERE provider_id = ? AND status != ?",
+                Long.class, providerId, ProductStatus.DELETED.name());
+
+        final String dataSql = CATALOG_SELECT
+                + " FROM products p"
+                + EFFECTIVE_PRICE_JOIN
+                + " WHERE p.provider_id = ? AND p.status != ?"
+                + " ORDER BY p.id ASC LIMIT ? OFFSET ?";
+        final List<Product> products = jdbcTemplate.query(dataSql, this::mapProductForCatalog,
+                providerId, ProductStatus.DELETED.name(), pageSize, (pageNumber - 1) * pageSize);
+
+        return new Page<>(products, pageNumber, pageSize, total != null ? total : 0L);
+    }
+
+    @Override
     public List<Product> findByLocation(final Location location) {
         final String sql = CATALOG_SELECT
                 + " FROM products p"

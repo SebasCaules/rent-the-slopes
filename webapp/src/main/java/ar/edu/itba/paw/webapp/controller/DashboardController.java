@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentData;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -35,30 +37,35 @@ public class DashboardController {
 
     @RequestMapping("/dashboard/my-rents")
     public ModelAndView myRents(@AuthenticationPrincipal final AuthUser authUser,
-                                @RequestParam(value = "filter", required = false) final String filterParam) {
-        return buildView(filterParam, "renter", "rents",
+                                @RequestParam(value = "filter", required = false) final String filterParam,
+                                @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
+        return buildView(filterParam, pageNumber, "renter", "rents",
                 "/dashboard/my-rents", "dashboard.myRents.title",
                 rentService.getStatusCountsAsRenter(authUser.getUserId()),
-                tab -> rentService.getRenterRents(authUser.getUserId(), tab.getStatuses()));
+                tab -> rentService.getRenterRents(authUser.getUserId(), tab.getStatuses(), pageNumber));
     }
 
     @RequestMapping("/dashboard/my-products-rents")
     public ModelAndView myProductRents(@AuthenticationPrincipal final AuthUser authUser,
-                                       @RequestParam(value = "filter", required = false) final String filterParam) {
-        return buildView(filterParam, "provider", "received",
+                                       @RequestParam(value = "filter", required = false) final String filterParam,
+                                       @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
+        return buildView(filterParam, pageNumber, "provider", "received",
                 "/dashboard/my-products-rents", "dashboard.received.title",
                 rentService.getStatusCountsAsProvider(authUser.getUserId()),
-                tab -> rentService.getProviderRents(authUser.getUserId(), tab.getStatuses()));
+                tab -> rentService.getProviderRents(authUser.getUserId(), tab.getStatuses(), pageNumber));
     }
 
-    private ModelAndView buildView(final String filterParam, final String role, final String i18nPrefix,
+    private ModelAndView buildView(final String filterParam, final int pageNumber,
+                                   final String role, final String i18nPrefix,
                                    final String baseHref, final String pageTitleCode,
                                    final Map<RentStatus, Long> counts,
-                                   final Function<RentFilterTab, List<RentData>> fetch) {
+                                   final Function<RentFilterTab, Page<RentData>> fetch) {
         final RentFilterTab selectedTab = RentFilterTab.fromSlugOrDefault(filterParam);
-        final List<RentData> rents = fetch.apply(selectedTab);
+        final Page<RentData> page = fetch.apply(selectedTab);
+        final List<RentData> rents = page.getContent();
         final Map<String, Long> tabCounts = computeTabCounts(counts);
         final long totalCount = counts.values().stream().mapToLong(Long::longValue).sum();
+        final String filterQueryString = buildFilterQueryString(filterParam);
 
         final ModelAndView mav = new ModelAndView("dashboard/rents-list");
         mav.addObject("role", role);
@@ -71,7 +78,9 @@ public class DashboardController {
         mav.addObject("emptyTitleCode", "dashboard." + i18nPrefix + ".empty.title");
         mav.addObject("emptyMessageCode", "dashboard." + i18nPrefix + ".empty.message");
         mav.addObject("totalCount", totalCount);
-        mav.addObject("shownCount", (long) rents.size());
+        mav.addObject("shownCount", page.getTotalCount());
+        mav.addObject("page", page);
+        mav.addObject("filterQueryString", filterQueryString);
 
         if (selectedTab == RentFilterTab.ACTIVAS) {
             mav.addObject("activeRows", groupForActiveRows(rents));
@@ -79,6 +88,11 @@ public class DashboardController {
             mav.addObject("rents", rents);
         }
         return mav;
+    }
+
+    private static String buildFilterQueryString(final String filterParam) {
+        if (filterParam == null || filterParam.isEmpty()) return "";
+        return "filter=" + filterParam;
     }
 
     private static Map<String, Long> computeTabCounts(final Map<RentStatus, Long> counts) {
@@ -98,7 +112,7 @@ public class DashboardController {
      */
     private static Map<String, List<RentData>> groupForActiveRows(final List<RentData> rents) {
         final Map<RentStatus, List<RentData>> bucket = new EnumMap<>(RentStatus.class);
-        for (final RentStatus s : ACTIVE_ROW_ORDER) bucket.put(s, new java.util.ArrayList<>());
+        for (final RentStatus s : ACTIVE_ROW_ORDER) bucket.put(s, new ArrayList<>());
         for (final RentData r : rents) {
             final List<RentData> list = bucket.get(r.getRentStatus());
             if (list != null) list.add(r);

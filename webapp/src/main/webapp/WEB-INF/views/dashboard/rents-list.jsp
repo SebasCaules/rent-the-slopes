@@ -136,6 +136,12 @@
                                         </div>
                                     </c:forEach>
                                 </div>
+
+                                <c:set var="paginationBase" value="${baseHref}?${filterQueryString}"/>
+                                <paw:pagination
+                                        currentPage="${page.pageNumber}"
+                                        totalPages="${page.totalPages}"
+                                        baseUrl="${empty filterQueryString ? baseHref.concat('?') : paginationBase.concat('&')}" />
                             </c:otherwise>
                         </c:choose>
                     </c:otherwise>

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.dto.RentData;
@@ -59,6 +60,6 @@ public interface RentService {
     Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId);
     Map<RentStatus, Long> getStatusCountsAsProvider(final Long providerId);
     /** filter empty/null → no filter (all statuses). */
-    List<RentData> getRenterRents(final Long renterId, final Set<RentStatus> filter);
-    List<RentData> getProviderRents(final Long providerId, final Set<RentStatus> filter);
+    Page<RentData> getRenterRents(final Long renterId, final Set<RentStatus> filter, final int pageNumber);
+    Page<RentData> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber);
 }

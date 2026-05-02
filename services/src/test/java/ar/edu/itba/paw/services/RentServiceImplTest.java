@@ -2,9 +2,11 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -13,6 +15,7 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
+import ar.edu.itba.paw.services.dto.RentData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +48,12 @@ public class RentServiceImplTest {
 
     @Mock
     private PriceService priceService;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private EmailService emailService;
 
     @Test
     public void testFindByIdWhenRentExists() {
@@ -495,6 +504,52 @@ public class RentServiceImplTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    // ===== Tests para getRenterRents / getProviderRents (paginated dashboard) =====
+
+    @Test
+    public void testGetRenterRentsWhenPaginated() {
+        // 1. Arrange
+        final Product product = productWithProvider(10L, 99L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 42L, RentStatus.PENDING, null);
+        final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
+        final User provider = User.builder().id(99L).name("[NAME]").surname("[SURNAME]")
+                .email("[EMAIL]").password("[PASS]").build();
+        Mockito.when(rentDao.getRentsAsRenter(Mockito.anyLong(), Mockito.anySet(), Mockito.anyInt(), Mockito.anyInt()))
+                .thenReturn(rentPage);
+        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(Collections.singletonList(provider));
+
+        // 2. Exercise
+        final Page<RentData> result = rentService.getRenterRents(42L, Collections.emptySet(), 1);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testGetProviderRentsWhenPaginated() {
+        // 1. Arrange
+        final Product product = productWithProvider(10L, 55L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 77L, RentStatus.APPROVED, null);
+        final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
+        final User renter = User.builder().id(77L).name("[NAME]").surname("[SURNAME]")
+                .email("[EMAIL]").password("[PASS]").build();
+        Mockito.when(rentDao.getRentsAsProvider(Mockito.anyLong(), Mockito.anySet(), Mockito.anyInt(), Mockito.anyInt()))
+                .thenReturn(rentPage);
+        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(Collections.singletonList(renter));
+
+        // 2. Exercise
+        final Page<RentData> result = rentService.getProviderRents(55L, Collections.emptySet(), 1);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getPageNumber());
     }
 }
 

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.RentStatus;
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.Optional;
 
@@ -230,6 +233,70 @@ public class RentJdbcDaoTest {
         // 3. Assert
         Assertions.assertNotNull(counts);
         Assertions.assertTrue(counts.isEmpty());
+    }
+
+    @Test
+    public void testGetRentsAsRenterPaginatedWhenFirstPage() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        for (int i = 0; i < 13; i++) {
+            insertRent(productId, blockId, userId, "PENDING");
+        }
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsRenter(userId, Collections.emptySet(), 1, 12);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(12, result.getContent().size());
+        Assertions.assertEquals(13L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testGetRentsAsRenterPaginatedWithStatusFilter() {
+        // 1. Arrange
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        final Long blockId = insertBlock(productId);
+        insertRent(productId, blockId, userId, "PENDING");
+        insertRent(productId, blockId, userId, "PENDING");
+        insertRent(productId, blockId, userId, "PENDING");
+        insertRent(productId, blockId, userId, "APPROVED");
+        insertRent(productId, blockId, userId, "APPROVED");
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsRenter(userId, EnumSet.of(RentStatus.PENDING), 1, 12);
+
+        // 3. Assert
+        Assertions.assertEquals(3, result.getContent().size());
+        Assertions.assertEquals(3L, result.getTotalCount());
+    }
+
+    @Test
+    public void testGetRentsAsProviderPaginatedWhenFirstPage() {
+        // 1. Arrange
+        final Long providerId = insertUser();
+        final Long productId = insertProduct(providerId);
+        final Long blockId = insertBlock(productId);
+        jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
+                "[OTHER]", "[OTHER]", "[RENTER]@example.com", "[PASSWORD]");
+        final Long renterId = jdbcTemplate.queryForObject(
+                "SELECT id FROM users WHERE email = ?", Long.class, "[RENTER]@example.com");
+        for (int i = 0; i < 13; i++) {
+            insertRent(productId, blockId, renterId, "PENDING");
+        }
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, Collections.emptySet(), 1, 12);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(12, result.getContent().size());
+        Assertions.assertEquals(13L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getPageNumber());
     }
 
     @Test

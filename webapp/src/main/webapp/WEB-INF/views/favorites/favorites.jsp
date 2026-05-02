@@ -1,7 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
@@ -32,12 +31,12 @@
         <spring:message code="myFavorites.empty.desc"  var="favEmptyDesc"/>
         <spring:message code="myFavorites.empty.cta"   var="favEmptyCta"/>
         <spring:message code="catalog.count.single"    var="favCountSingle"/>
-        <spring:message code="catalog.count.many"      var="favCountMany" arguments="${fn:length(favorites)}"/>
+        <spring:message code="catalog.count.many"      var="favCountMany" arguments="${page.totalCount}"/>
 
         <div class="mb-4">
             <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${favTitle}"/></paw:h1>
             <c:choose>
-                <c:when test="${fn:length(favorites) == 1}">
+                <c:when test="${page.totalCount == 1}">
                     <paw:p text="${favCountSingle}" />
                 </c:when>
                 <c:otherwise>
@@ -47,7 +46,7 @@
         </div>
 
         <c:choose>
-            <c:when test="${empty favorites}">
+            <c:when test="${page.totalCount == 0}">
                 <c:url var="catalogUrl" value="/catalog" />
                 <div class="d-flex flex-column align-items-center justify-content-center py-5 favorites-empty">
                     <div class="favorites-empty__icon" aria-hidden="true">
@@ -68,6 +67,12 @@
                         </div>
                     </c:forEach>
                 </div>
+
+                <c:url var="favoritesUrl" value="/favorites"/>
+                <paw:pagination
+                        currentPage="${page.pageNumber}"
+                        totalPages="${page.totalPages}"
+                        baseUrl="${favoritesUrl}?" />
             </c:otherwise>
         </c:choose>
 

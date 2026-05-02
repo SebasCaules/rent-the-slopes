@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
@@ -25,7 +26,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -116,29 +116,49 @@ public class FavoriteServiceImplTest {
     @Test
     public void testGetFavoritesWhenNoFavorites() {
         // 1. Arrange
-        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong())).thenReturn(Collections.emptySet());
+        final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
+                .thenReturn(emptyPage);
 
         // 2. Exercise
-        final List<Product> result = favoriteService.getFavorites(1L);
+        final Page<Product> result = favoriteService.getFavorites(1L, 1);
 
         // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(0L, result.getTotalCount());
     }
 
     @Test
     public void testGetFavoritesWhenHasFavorites() {
         // 1. Arrange
-        final Set<Long> ids = new LinkedHashSet<>(List.of(10L, 11L));
+        final List<Long> ids = List.of(10L, 11L);
+        final Page<Long> idPage = new Page<>(ids, 1, 12, 2L);
         final List<Product> pubs = List.of(buildProduct(10L, 99L), buildProduct(11L, 99L));
-        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong())).thenReturn(ids);
+        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
+                .thenReturn(idPage);
         Mockito.when(productDao.findByIds(ids)).thenReturn(pubs);
         Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
                 .thenReturn(Collections.emptyMap());
 
         // 2. Exercise
-        final List<Product> result = favoriteService.getFavorites(1L);
+        final Page<Product> result = favoriteService.getFavorites(1L, 1);
 
         // 3. Assert
-        Assertions.assertEquals(2, result.size());
+        Assertions.assertEquals(2, result.getContent().size());
+        Assertions.assertEquals(2L, result.getTotalCount());
+    }
+
+    @Test
+    public void testGetFavoritesWhenPageNormalized() {
+        // 1. Arrange — page 0 must be treated as page 1
+        final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
+                .thenReturn(emptyPage);
+
+        // 2. Exercise
+        final Page<Product> result = favoriteService.getFavorites(1L, 0);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
     }
 }

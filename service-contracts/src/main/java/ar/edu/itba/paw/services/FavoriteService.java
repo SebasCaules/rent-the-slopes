@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 
-import java.util.List;
 import java.util.Set;
 
 public interface FavoriteService {
@@ -13,7 +13,7 @@ public interface FavoriteService {
 
     boolean isFavorite(Long userId, Long productId);
 
-    List<Product> getFavorites(Long userId);
+    Page<Product> getFavorites(Long userId, int pageNumber);
 
     Set<Long> getFavoriteProductIds(Long userId);
 }

@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
@@ -334,27 +335,25 @@ public class RentServiceImpl implements RentService{
         return rentDao.countByStatusForProvider(providerId);
     }
 
+    private static final int DASHBOARD_PAGE_SIZE = 12;
+
     @Override
     @Transactional(readOnly = true)
-    public List<RentData> getRenterRents(final Long renterId, final Set<RentStatus> filter) {
-        return hydrateRentData(
-                filterByStatus(rentDao.getRentsAsRenter(renterId), filter),
+    public Page<RentData> getRenterRents(final Long renterId, final Set<RentStatus> filter, final int pageNumber) {
+        final int page = pageNumber >= 1 ? pageNumber : 1;
+        final Page<Rent> rentPage = rentDao.getRentsAsRenter(renterId, filter, page, DASHBOARD_PAGE_SIZE);
+        final List<RentData> data = hydrateRentData(rentPage.getContent(),
                 rent -> rent.getProduct() != null ? rent.getProduct().getProviderId() : null);
+        return new Page<>(data, rentPage.getPageNumber(), rentPage.getPageSize(), rentPage.getTotalCount());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<RentData> getProviderRents(final Long providerId, final Set<RentStatus> filter) {
-        return hydrateRentData(
-                filterByStatus(rentDao.getRentsAsProvider(providerId), filter),
-                Rent::getRenterId);
-    }
-
-    private static List<Rent> filterByStatus(final List<Rent> rents, final Set<RentStatus> statuses) {
-        if (statuses == null || statuses.isEmpty()) return rents;
-        return rents.stream()
-                .filter(r -> statuses.contains(r.getStatus()))
-                .collect(Collectors.toList());
+    public Page<RentData> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber) {
+        final int page = pageNumber >= 1 ? pageNumber : 1;
+        final Page<Rent> rentPage = rentDao.getRentsAsProvider(providerId, filter, page, DASHBOARD_PAGE_SIZE);
+        final List<RentData> data = hydrateRentData(rentPage.getContent(), Rent::getRenterId);
+        return new Page<>(data, rentPage.getPageNumber(), rentPage.getPageSize(), rentPage.getTotalCount());
     }
 
     /**

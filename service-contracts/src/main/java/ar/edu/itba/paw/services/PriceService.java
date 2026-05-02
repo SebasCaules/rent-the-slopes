@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public interface PriceService {
 
-    Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo, boolean isSpecial);
+    Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
 
     List<Price> findByProductId(Long productId);
 
@@ -23,6 +23,9 @@ public interface PriceService {
     Optional<Price> findEffectiveDefaultPrice(Long productId);
 
     List<Price> findCurrentEffectiveSpecialPrices(Long productId);
+
+    /** Returns deduplicated special prices, excluding tombstone rows (amount == current default). */
+    List<Price> findActiveSpecialPrices(Long productId);
 
     /** True if more than one effective price applies during the inclusive [from, to] window. */
     boolean hasMultiplePriceSegments(Long productId, LocalDate from, LocalDate to);

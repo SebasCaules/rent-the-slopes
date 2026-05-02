@@ -19,7 +19,6 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -120,10 +119,8 @@ public class EditProductController {
             form.setPrice(currentPrice.getAmount());
             form.setCurrency(currentPrice.getCurrency());
         }
-        final LocalDate defaultEnd = LocalDate.of(9999, 12, 31);
-        final List<PublishProductForm.SpecialPrice> specials = priceService.findAllCurrentPrices(productId)
+        final List<PublishProductForm.SpecialPrice> specials = priceService.findActiveSpecialPrices(productId)
                 .stream()
-                .filter(p -> !defaultEnd.equals(p.getPriceTo()))
                 .map(p -> {
                     final PublishProductForm.SpecialPrice sp = new PublishProductForm.SpecialPrice();
                     sp.setPriceFrom(p.getPriceFrom());

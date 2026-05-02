@@ -47,7 +47,6 @@ public class PriceJdbcDaoTest {
     private static final Currency   UPDATED_CURRENCY = Currency.USD;
 
     private static final LocalDate DEFAULT_FROM = LocalDate.of(2020, 1, 1);
-    private static final LocalDate DEFAULT_TO   = LocalDate.of(9999, 12, 31);
 
     private static final BigDecimal SPECIAL_AMOUNT  = BigDecimal.valueOf(80);
     private static final BigDecimal SPECIAL_AMOUNT2 = BigDecimal.valueOf(120);
@@ -88,7 +87,7 @@ public class PriceJdbcDaoTest {
 
     private void insertCurrentPrice(final Long productId, final BigDecimal amount, final Currency currency) {
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2020-01-01', '9999-12-31')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2020-01-01', NULL)",
                 productId, amount, currency.name());
     }
 
@@ -107,7 +106,7 @@ public class PriceJdbcDaoTest {
         final Long productId = insertProduct(userId);
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, DEFAULT_TO, false);
+        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, null);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -115,7 +114,7 @@ public class PriceJdbcDaoTest {
         Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.getAmount()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
         Assertions.assertEquals(DEFAULT_FROM, result.getPriceFrom());
-        Assertions.assertEquals(DEFAULT_TO, result.getPriceTo());
+        Assertions.assertNull(result.getPriceTo());
         Assertions.assertFalse(result.isSpecial());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "prices"));
     }
@@ -129,7 +128,7 @@ public class PriceJdbcDaoTest {
         final LocalDate specialTo   = LocalDate.of(2026, 5, 20);
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, DEFAULT_CURRENCY, specialFrom, specialTo, true);
+        final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, DEFAULT_CURRENCY, specialFrom, specialTo);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -231,14 +230,14 @@ public class PriceJdbcDaoTest {
 
     @Test
     public void testFindCurrentByProductIdWhenOverlappingRowsReturnsMostRecentInsertedAt() {
-        // 1. Arrange: insert an older row with explicit past timestamp, then a newer row
+        // 1. Arrange: two default prices with different inserted_at — the newer one wins
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2020-01-01', '9999-12-31', '2024-01-01 00:00:00')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2020-01-01', NULL, '2024-01-01 00:00:00')",
                 productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY.name());
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2020-01-01', '9999-12-31', '2025-01-01 00:00:00')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2020-01-01', NULL, '2025-01-01 00:00:00')",
                 productId, UPDATED_AMOUNT, DEFAULT_CURRENCY.name());
 
         // 2. Exercise
@@ -247,6 +246,27 @@ public class PriceJdbcDaoTest {
         // 3. Assert — most recently inserted wins
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(result.get().getAmount()));
+    }
+
+    @Test
+    public void testFindCurrentByProductIdWhenSpecialAndDefaultOverlapThenReturnsSpecial() {
+        // 1. Arrange: both rows have identical inserted_at — special must win via (price_to IS NOT NULL) DESC
+        final Long userId = insertUser();
+        final Long productId = insertProduct(userId);
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2020-01-01', NULL, '2025-01-01 00:00:00')",
+                productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY.name());
+        jdbcTemplate.update(
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) VALUES (?, ?, ?, '2025-01-01', '2099-12-31', '2025-01-01 00:00:00')",
+                productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY.name());
+
+        // 2. Exercise
+        final Optional<Price> result = priceDao.findCurrentByProductId(productId);
+
+        // 3. Assert — special wins even with identical inserted_at
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(0, SPECIAL_AMOUNT.compareTo(result.get().getAmount()));
+        Assertions.assertTrue(result.get().isSpecial());
     }
 
     @Test
@@ -383,7 +403,7 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY, SPECIAL_FROM, SPECIAL_TO, true);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY, SPECIAL_FROM, SPECIAL_TO);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
@@ -394,16 +414,16 @@ public class PriceJdbcDaoTest {
 
     @Test
     public void testFindEffectiveDefaultPriceReturnsLatest() {
-        // 1. Arrange
+        // 1. Arrange: two default prices (price_to NULL) with different inserted_at
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
-                "VALUES (?, ?, ?, '2020-01-01', '9999-12-31', FALSE, '2025-01-01 00:00:00')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) " +
+                "VALUES (?, ?, ?, '2020-01-01', NULL, '2025-01-01 00:00:00')",
                 productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY.name());
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
-                "VALUES (?, ?, ?, '2020-01-01', '9999-12-31', FALSE, '2025-06-01 00:00:00')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) " +
+                "VALUES (?, ?, ?, '2020-01-01', NULL, '2025-06-01 00:00:00')",
                 productId, UPDATED_AMOUNT, DEFAULT_CURRENCY.name());
 
         // 2. Exercise
@@ -436,7 +456,7 @@ public class PriceJdbcDaoTest {
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY,
-                LocalDate.of(1990, 1, 1), LocalDate.of(2000, 1, 1), true);
+                LocalDate.of(1990, 1, 1), LocalDate.of(2000, 1, 1));
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
@@ -450,7 +470,7 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY, SPECIAL_FROM, SPECIAL_TO, true);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY, SPECIAL_FROM, SPECIAL_TO);
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
@@ -465,16 +485,16 @@ public class PriceJdbcDaoTest {
 
     @Test
     public void testFindCurrentEffectiveSpecialPricesDeduplicatesSameRange() {
-        // 1. Arrange
+        // 1. Arrange: two rows for the same date range — the most recently inserted wins
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
-                "VALUES (?, ?, ?, '2030-01-10', '2030-01-20', TRUE, '2025-01-01 00:00:00')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) " +
+                "VALUES (?, ?, ?, '2030-01-10', '2030-01-20', '2025-01-01 00:00:00')",
                 productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY.name());
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, is_special, inserted_at) " +
-                "VALUES (?, ?, ?, '2030-01-10', '2030-01-20', TRUE, '2025-06-01 00:00:00')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to, inserted_at) " +
+                "VALUES (?, ?, ?, '2030-01-10', '2030-01-20', '2025-06-01 00:00:00')",
                 productId, SPECIAL_AMOUNT2, DEFAULT_CURRENCY.name());
 
         // 2. Exercise
@@ -490,8 +510,8 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long userId = insertUser();
         final Long productId = insertProduct(userId);
-        priceDao.createPrice(productId, SPECIAL_AMOUNT,  DEFAULT_CURRENCY, SPECIAL_FROM,  SPECIAL_TO,  true);
-        priceDao.createPrice(productId, SPECIAL_AMOUNT2, DEFAULT_CURRENCY, SPECIAL_FROM2, SPECIAL_TO2, true);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT,  DEFAULT_CURRENCY, SPECIAL_FROM,  SPECIAL_TO);
+        priceDao.createPrice(productId, SPECIAL_AMOUNT2, DEFAULT_CURRENCY, SPECIAL_FROM2, SPECIAL_TO2);
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);

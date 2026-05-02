@@ -111,9 +111,11 @@ public class RentServiceImpl implements RentService{
             if (p.getPriceFrom().isAfter(startDate) && !p.getPriceFrom().isAfter(endDate)) {
                 bpSet.add(p.getPriceFrom());
             }
-            final LocalDate next = p.getPriceTo().plusDays(1);
-            if (next.isAfter(startDate) && !next.isAfter(endDate.plusDays(1))) {
-                bpSet.add(next);
+            if (p.getPriceTo() != null) {
+                final LocalDate next = p.getPriceTo().plusDays(1);
+                if (next.isAfter(startDate) && !next.isAfter(endDate.plusDays(1))) {
+                    bpSet.add(next);
+                }
             }
         }
 
@@ -123,7 +125,8 @@ public class RentServiceImpl implements RentService{
             final LocalDate segFrom = breakpoints.get(i);
             final LocalDate segTo = breakpoints.get(i + 1).minusDays(1);
             final Price eff = prices.stream()
-                    .filter(p -> !segFrom.isBefore(p.getPriceFrom()) && !segFrom.isAfter(p.getPriceTo()))
+                    .filter(p -> !segFrom.isBefore(p.getPriceFrom())
+                              && (p.getPriceTo() == null || !segFrom.isAfter(p.getPriceTo())))
                     .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
                     .orElse(null);
             if (eff == null) continue;

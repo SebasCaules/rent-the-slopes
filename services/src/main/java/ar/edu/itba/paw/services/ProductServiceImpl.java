@@ -100,11 +100,10 @@ public class ProductServiceImpl implements ProductService {
         }
         final Product shell = productDao.createProduct(userId, title, description, location, condition,
                 size, brand, gender, category);
-        final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
-        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), endOfTime, false);
+        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
-                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
+                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
         productImageService.addImages(shell.getId(), imageBytes);
@@ -125,20 +124,12 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateProduct(productId, title, description, location, condition, size,
                 brand, gender, category, status);
 
-        final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
-        final List<Price> allCurrent = priceService.findAllCurrentPrices(productId);
-
-        final Price currentDefault = allCurrent.stream()
-                .filter(p -> endOfTime.equals(p.getPriceTo()))
-                .max(java.util.Comparator.comparing(Price::getInsertedAt))
-                .orElse(null);
-        final List<Price> currentSpecials = allCurrent.stream()
-                .filter(p -> !endOfTime.equals(p.getPriceTo()))
-                .collect(Collectors.toList());
+        final Price currentDefault = priceService.findEffectiveDefaultPrice(productId).orElse(null);
+        final List<Price> currentSpecials = priceService.findActiveSpecialPrices(productId);
 
         final boolean priceChanged = currentDefault == null || currentDefault.getAmount().compareTo(price) != 0;
         if (priceChanged) {
-            priceService.createPrice(productId, price, currency, LocalDate.now(), endOfTime, false);
+            priceService.createPrice(productId, price, currency, LocalDate.now(), null);
         }
 
         final List<SpecialPriceDto> submitted = specialPrices != null ? specialPrices : Collections.emptyList();
@@ -148,7 +139,7 @@ public class ProductServiceImpl implements ProductService {
                     .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
                     .findFirst().orElse(null);
             if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
-                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
+                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
 
@@ -156,8 +147,8 @@ public class ProductServiceImpl implements ProductService {
             final boolean stillPresent = submitted.stream()
                     .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
             if (!stillPresent) {
-                // Restore default rate for this slot; is_special=true so it supersedes the old special row
-                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo(), true);
+                // Restore default rate for this slot; priceTo non-null = special, supersedes the old special row by inserted_at
+                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo());
             }
         }
 

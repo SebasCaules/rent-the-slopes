@@ -84,7 +84,7 @@ public class ProductJdbcDaoTest {
 
     private void insertPrice(final Long productId, final BigDecimal amount, final Currency currency) {
         jdbcTemplate.update(
-                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2020-01-01', '9999-12-31')",
+                "INSERT INTO prices (product_id, amount, currency, price_from, price_to) VALUES (?, ?, ?, '2020-01-01', NULL)",
                 productId, amount, currency.name());
     }
 

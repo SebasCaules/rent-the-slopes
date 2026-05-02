@@ -57,7 +57,7 @@ public class ProductServiceImplTest {
 
     private Price buildDefaultPrice(final Long productId, final BigDecimal amount, final Currency currency) {
         return new Price(1L, productId, amount, currency,
-                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now(), false);
+                LocalDate.of(2020, 1, 1), null, Instant.now());
     }
 
     private Product buildPartialWithPrice(final Long id, final Price price) {
@@ -147,7 +147,7 @@ public class ProductServiceImplTest {
                 .thenReturn(shell);
         Mockito.when(priceService.createPrice(
                 Mockito.anyLong(), Mockito.any(), Mockito.any(),
-                Mockito.any(LocalDate.class), Mockito.any(LocalDate.class), Mockito.anyBoolean()))
+                Mockito.any(LocalDate.class), Mockito.isNull()))
                 .thenReturn(price);
         mockAssemble(1L, shell, List.of(price));
 
@@ -172,7 +172,8 @@ public class ProductServiceImplTest {
         final Price price100 = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         final Price price200 = buildDefaultPrice(1L, BigDecimal.valueOf(200), Currency.ARS);
         Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.findAllCurrentPrices(1L)).thenReturn(List.of(price100));
+        Mockito.when(priceService.findEffectiveDefaultPrice(1L)).thenReturn(Optional.of(price100));
+        Mockito.when(priceService.findActiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
         Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price200));
         Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(productDao.updateProduct(
@@ -200,7 +201,8 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(1L);
         final Price price100 = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.findAllCurrentPrices(1L)).thenReturn(List.of(price100));
+        Mockito.when(priceService.findEffectiveDefaultPrice(1L)).thenReturn(Optional.of(price100));
+        Mockito.when(priceService.findActiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
         Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price100));
         Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(productDao.updateProduct(

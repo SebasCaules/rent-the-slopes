@@ -1,0 +1,2 @@
+ALTER TABLE prices
+    ALTER COLUMN price_to DROP NOT NULL;

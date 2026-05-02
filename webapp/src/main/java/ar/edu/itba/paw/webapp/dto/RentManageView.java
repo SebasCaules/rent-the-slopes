@@ -100,7 +100,7 @@ public final class RentManageView {
 
         final Block block = rent.getBlock();
         final long totalDays = block != null
-                ? Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()))
+                ? ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()) + 1
                 : 0;
         final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : null;
         final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : null;

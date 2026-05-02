@@ -31,10 +31,10 @@ public class PriceServiceImpl implements PriceService {
     @Override
     @Transactional
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
-                             final LocalDate priceFrom, final LocalDate priceTo, final boolean isSpecial) {
-        final Price created = priceDao.createPrice(productId, amount, currency, priceFrom, priceTo, isSpecial);
+                             final LocalDate priceFrom, final LocalDate priceTo) {
+        final Price created = priceDao.createPrice(productId, amount, currency, priceFrom, priceTo);
         LOGGER.info("Price created id={} productId={} amount={} currency={} isSpecial={}",
-                created.getId(), productId, amount, currency, isSpecial);
+                created.getId(), productId, amount, currency, priceTo != null);
         return created;
     }
 
@@ -78,6 +78,18 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Price> findActiveSpecialPrices(final Long productId) {
+        final List<Price> specials = priceDao.findCurrentEffectiveSpecialPrices(productId);
+        final Optional<Price> defaultPrice = priceDao.findEffectiveDefaultPrice(productId);
+        if (!defaultPrice.isPresent()) return specials;
+        final BigDecimal defaultAmount = defaultPrice.get().getAmount();
+        return specials.stream()
+                .filter(p -> p.getAmount().compareTo(defaultAmount) != 0)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to) {
         if (from == null || to == null || !to.isAfter(from.minusDays(1))) return false;
         final List<Price> prices = priceDao.findOverlappingPrices(productId, from, to);
@@ -90,9 +102,11 @@ public class PriceServiceImpl implements PriceService {
             if (p.getPriceFrom().isAfter(from) && !p.getPriceFrom().isAfter(to)) {
                 breakpoints.add(p.getPriceFrom());
             }
-            final LocalDate next = p.getPriceTo().plusDays(1);
-            if (next.isAfter(from) && !next.isAfter(to.plusDays(1))) {
-                breakpoints.add(next);
+            if (p.getPriceTo() != null) {
+                final LocalDate next = p.getPriceTo().plusDays(1);
+                if (next.isAfter(from) && !next.isAfter(to.plusDays(1))) {
+                    breakpoints.add(next);
+                }
             }
         }
 
@@ -102,7 +116,8 @@ public class PriceServiceImpl implements PriceService {
         for (int i = 0; i < sorted.size() - 1; i++) {
             final LocalDate segFrom = sorted.get(i);
             final Price effective = prices.stream()
-                    .filter(p -> !segFrom.isBefore(p.getPriceFrom()) && !segFrom.isAfter(p.getPriceTo()))
+                    .filter(p -> !segFrom.isBefore(p.getPriceFrom())
+                              && (p.getPriceTo() == null || !segFrom.isAfter(p.getPriceTo())))
                     .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
                     .orElse(null);
             if (effective == null) continue;

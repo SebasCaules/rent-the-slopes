@@ -593,8 +593,120 @@ El formulario de publicación (`publishProduct.jsp`) no pasa el atributo, por lo
 ### 5.6. Forms / Validators
 **Sin cambios** — `PublishProductForm.SpecialPrice` y `NoOverlappingSpecialPricesValidator` operan sobre input del usuario que siempre incluye un `priceTo` no nulo.
 
+### 5.7. `NoSpecialMatchingDefault` — anotación + validador
+**Archivos nuevos**:
+- `webapp/.../validation/annotations/NoSpecialMatchingDefault.java`
+- `webapp/.../validation/validators/NoSpecialMatchingDefaultValidator.java`
+
+**Propósito**: impedir que el usuario guarde un special price con el mismo amount que el default price (sería redundante y crearía ambigüedad en el ordering).
+
+**Anotación**:
+```java
+@Documented
+@Constraint(validatedBy = NoSpecialMatchingDefaultValidator.class)
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface NoSpecialMatchingDefault {
+    String message() default "{validation.specialPrice.matchesDefault}";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
+}
+```
+
+**Validador**: itera `form.getSpecialPrices()`, compara cada `sp.getAmount()` con `form.getPrice()` usando `compareTo == 0`. Si hay conflicto, deshabilita la violación por defecto y la agrega apuntando al nodo `specialPrices` (para que el error aparezca junto a esa sección en la vista):
+```java
+context.disableDefaultConstraintViolation();
+context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
+        .addPropertyNode("specialPrices")
+        .addConstraintViolation();
+```
+
+Se aplica con `groups = EditGroup.class` — sólo se activa en el POST de edición, no en el de publicación inicial.
+
+### 5.8. `EditProductForm` — `@NoSpecialMatchingDefault`
+**Archivo**: `webapp/.../form/EditProductForm.java`
+
+```java
+@AtLeastOneImage(groups = EditGroup.class)
+@NoSpecialMatchingDefault(groups = EditGroup.class)
+public class EditProductForm extends PublishProductForm {
+    ...
+}
+```
+
+Mismo patrón que `@AtLeastOneImage`: anotación a nivel clase con `groups = EditGroup.class`.
+
+### 5.9. i18n — 5 claves nuevas en los 3 locale files
+**Archivos**: `messages.properties`, `messages_en.properties`, `messages_fr.properties`
+
+Claves añadidas después de `validation.specialPrice.overlap`:
+
+| Clave | Descripción |
+|---|---|
+| `validation.specialPrice.matchesDefault` | Mensaje de error del validador |
+| `edit.specialConflict.modal.title` | Título del modal de conflicto |
+| `edit.specialConflict.modal.body` | Cuerpo del modal (explicación al usuario) |
+| `edit.specialConflict.modal.confirm` | Botón confirmar: eliminar conflictivos y guardar |
+| `edit.specialConflict.modal.cancel` | Botón cancelar: volver a cambiar el precio |
+
+**es** (`messages.properties`):
+```
+validation.specialPrice.matchesDefault=Un precio especial no puede tener el mismo monto que el precio por defecto.
+edit.specialConflict.modal.title=Precio especial conflictivo
+edit.specialConflict.modal.body=Hay precios especiales con el mismo monto que el precio por defecto. Podés eliminarlos y guardar, o volver a cambiar el precio por defecto.
+edit.specialConflict.modal.confirm=Eliminar conflictivos y guardar
+edit.specialConflict.modal.cancel=Cambiar precio por defecto
+```
+
+**en** (`messages_en.properties`):
+```
+validation.specialPrice.matchesDefault=A special price cannot have the same amount as the default price.
+edit.specialConflict.modal.title=Conflicting special price
+edit.specialConflict.modal.body=Some special prices have the same amount as the default price. You can remove them and save, or go back and change the default price.
+edit.specialConflict.modal.confirm=Remove conflicting and save
+edit.specialConflict.modal.cancel=Change default price
+```
+
+**fr** (`messages_fr.properties`):
+```
+validation.specialPrice.matchesDefault=Un prix spécial ne peut pas avoir le même montant que le prix par défaut.
+edit.specialConflict.modal.title=Prix spécial en conflit
+edit.specialConflict.modal.body=Des prix spéciaux ont le même montant que le prix par défaut. Vous pouvez les supprimer et enregistrer, ou modifier le prix par défaut.
+edit.specialConflict.modal.confirm=Supprimer les conflits et enregistrer
+edit.specialConflict.modal.cancel=Modifier le prix par défaut
+```
+
+### 5.10. `editProduct.jsp` — modal de conflicto + JS de detección
+**Archivo**: `webapp/WEB-INF/views/edit/editProduct.jsp`
+
+**UX**: el cliente intercepta el submit, detecta conflictos, y ofrece dos opciones al usuario antes de permitir que el servidor valide. El validador del servidor (`@NoSpecialMatchingDefault`) actúa como safety net en caso de que el JS falle o sea bypassado.
+
+**1. Mensajes i18n** — declarados en `<head>` junto con el resto de los mensajes de la página:
+```jsp
+<spring:message code="edit.specialConflict.modal.title"   var="conflictModalTitle"/>
+<spring:message code="edit.specialConflict.modal.body"    var="conflictModalBody"/>
+<spring:message code="edit.specialConflict.modal.confirm" var="conflictModalConfirm"/>
+<spring:message code="edit.specialConflict.modal.cancel"  var="conflictModalCancel"/>
+```
+
+**2. Modal** — usando el tag `<paw:confirm-modal>` existente, justo antes de `<paw:footer>`:
+```jsp
+<paw:confirm-modal modalId="special-default-conflict-modal"
+                   title="${conflictModalTitle}"
+                   confirmText="${conflictModalConfirm}"
+                   cancelText="${conflictModalCancel}" />
+```
+El body del modal se inyecta por JS en `${modalId}-body` (convención del tag `confirm-modal`).
+
+**3. Script** — IIFE que:
+- `findConflictingCards()`: busca `.publish-special-prices__card` cuyo input `[name*=".amount"]` tenga el mismo valor que `#price` (con tolerancia `< 0.001`)
+- `reindex()`: renombra los inputs de los cards restantes con índices consecutivos (`specialPrices[0]`, `specialPrices[1]`, ...) para que el binding de Spring MVC funcione correctamente
+- Listener `submit`: si hay conflictos, llama `e.preventDefault()`, rellena el body del modal y lo muestra; si no hay conflictos, deja pasar el submit normalmente
+- Listener `confirmBtn`: oculta el modal, elimina los cards conflictivos del DOM, llama `reindex()`, y luego `form.submit()` — **no** `form.requestSubmit()`, para no re-disparar el listener de submit y entrar en un loop
+
 ### Riesgos FASE 5
 - Asegurarse de que ningún otro controller filtre por `LocalDate.of(9999, 12, 31)`. Ya verificado: sólo `EditProductController` lo hacía.
+- El `fn:toLowerCase` en el tag requiere que `taglib prefix="fn"` esté declarado en el tag file.
 
 ---
 
@@ -648,7 +760,12 @@ Esperado: todos los tests pasan. Los persistence tests con HSQLDB validan las qu
 | `services/src/test/java/.../RentServiceImplTest.java` | constructor de `Price` |
 | `webapp/.../controller/EditProductController.java` | `buildFormFromProduct` usa `findActiveSpecialPrices`; `saveEdit` fuerza currency del producto |
 | `webapp/WEB-INF/tags/product-details-fields.tag` | atributo `currencyEditable`; currency como texto estático cuando `false` |
-| `webapp/WEB-INF/views/edit/editProduct.jsp` | pasa `currencyEditable="${false}"` al tag |
+| `webapp/WEB-INF/views/edit/editProduct.jsp` | pasa `currencyEditable="${false}"` al tag; modal de conflicto + JS de detección |
+| `webapp/.../validation/annotations/NoSpecialMatchingDefault.java` | **crear** — anotación de validación a nivel clase |
+| `webapp/.../validation/validators/NoSpecialMatchingDefaultValidator.java` | **crear** — valida que ningún special tenga el mismo amount que el default |
+| `webapp/src/main/resources/i18n/messages.properties` | 5 claves nuevas para modal y error de validación (es) |
+| `webapp/src/main/resources/i18n/messages_en.properties` | 5 claves nuevas (en) |
+| `webapp/src/main/resources/i18n/messages_fr.properties` | 5 claves nuevas (fr) |
 
 ---
 

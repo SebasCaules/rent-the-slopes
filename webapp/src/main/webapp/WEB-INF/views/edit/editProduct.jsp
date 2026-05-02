@@ -12,8 +12,12 @@
         <spring:message code="edit.section.addPhotos" var="editAddPhotos"/>
         <spring:message code="edit.addPhotos.desc"    var="editAddPhotosDesc"/>
         <spring:message code="edit.images.max"        var="editImagesMax"/>
-        <spring:message code="edit.btn.discard"       var="editBtnDiscard"/>
-        <spring:message code="edit.btn.save"          var="editBtnSave"/>
+        <spring:message code="edit.btn.discard"               var="editBtnDiscard"/>
+        <spring:message code="edit.btn.save"                  var="editBtnSave"/>
+        <spring:message code="edit.specialConflict.modal.title"   var="conflictModalTitle"/>
+        <spring:message code="edit.specialConflict.modal.body"    var="conflictModalBody"/>
+        <spring:message code="edit.specialConflict.modal.confirm" var="conflictModalConfirm"/>
+        <spring:message code="edit.specialConflict.modal.cancel"  var="conflictModalCancel"/>
         <title><c:out value="${editTitle}"/> — Rent The Slopes</title>
         <c:url var="stylesCssUrl" value="/css/styles.css"/>
         <link rel="stylesheet" href="${stylesCssUrl}" />
@@ -80,6 +84,66 @@
         <script src="${editImagesJsUrl}"></script>
         <c:url var="publishFormJsUrl" value="/assets/js/publish-form.js"/>
         <script src="${publishFormJsUrl}"></script>
+
+        <paw:confirm-modal modalId="special-default-conflict-modal"
+                           title="${conflictModalTitle}"
+                           confirmText="${conflictModalConfirm}"
+                           cancelText="${conflictModalCancel}" />
+
+        <script>
+        (function () {
+            var form      = document.querySelector('.publish-form');
+            var priceInput = document.getElementById('price');
+            var modalEl   = document.getElementById('special-default-conflict-modal');
+            var confirmBtn = document.getElementById('special-default-conflict-modal-confirm-btn');
+            var bodyEl    = document.getElementById('special-default-conflict-modal-body');
+            var conflictBodyMsg = '<c:out value="${conflictModalBody}"/>';
+
+            if (!form || !priceInput || !modalEl || !confirmBtn) return;
+
+            var bsModal = new bootstrap.Modal(modalEl);
+            var pendingConflicts = [];
+
+            function findConflictingCards() {
+                var defaultVal = parseFloat(priceInput.value);
+                if (isNaN(defaultVal)) return [];
+                return Array.from(
+                    document.querySelectorAll('#special-prices-list .publish-special-prices__card')
+                ).filter(function (card) {
+                    var amt = card.querySelector('input[name*=".amount"]');
+                    return amt && amt.value !== '' && Math.abs(parseFloat(amt.value) - defaultVal) < 0.001;
+                });
+            }
+
+            function reindex() {
+                var list = document.getElementById('special-prices-list');
+                if (!list) return;
+                list.querySelectorAll('.publish-special-prices__card').forEach(function (card, idx) {
+                    card.dataset.index = String(idx);
+                    card.querySelectorAll('input').forEach(function (input) {
+                        if (input.name) {
+                            input.name = input.name.replace(/specialPrices\[\d+\]/, 'specialPrices[' + idx + ']');
+                        }
+                    });
+                });
+            }
+
+            form.addEventListener('submit', function (e) {
+                pendingConflicts = findConflictingCards();
+                if (pendingConflicts.length === 0) return;
+                e.preventDefault();
+                if (bodyEl) bodyEl.textContent = conflictBodyMsg;
+                bsModal.show();
+            });
+
+            confirmBtn.addEventListener('click', function () {
+                bsModal.hide();
+                pendingConflicts.forEach(function (card) { card.remove(); });
+                reindex();
+                form.submit();
+            });
+        }());
+        </script>
 
         <paw:footer></paw:footer>
     </body>

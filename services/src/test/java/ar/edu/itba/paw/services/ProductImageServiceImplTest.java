@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.persistence.ImageDao;
 import ar.edu.itba.paw.persistence.ProductImageDao;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,9 +21,6 @@ public class ProductImageServiceImplTest {
     @Mock
     private ImageService imageService;
 
-    @Mock
-    private ImageDao imageDao;
-
     @InjectMocks
     private ProductImageServiceImpl productImageService;
 
@@ -35,8 +31,8 @@ public class ProductImageServiceImplTest {
     @Test
     public void testSyncImagesWhenOnlyReorder() {
         // 1. Arrange
-        Mockito.when(productImageDao.findByProductId(1L))
-                .thenReturn(Arrays.asList(image(10L), image(20L), image(30L)));
+        Mockito.when(productImageDao.getImageIdsByProductId(1L))
+                .thenReturn(Arrays.asList(10L, 20L, 30L));
 
         // 2. Exercise
         productImageService.syncImages(1L, Arrays.asList(30L, 10L, 20L), Collections.emptyList());
@@ -44,14 +40,14 @@ public class ProductImageServiceImplTest {
         // 3. Assert
         Mockito.verify(productImageDao, Mockito.never()).removeFromProduct(Mockito.any(), Mockito.any());
         Mockito.verify(productImageDao).setOrder(1L, Arrays.asList(30L, 10L, 20L));
-        Mockito.verify(imageDao, Mockito.never()).deleteById(Mockito.any());
+        Mockito.verify(imageService, Mockito.never()).deleteById(Mockito.any());
     }
 
     @Test
     public void testSyncImagesWhenSomeDeleted() {
         // 1. Arrange
-        Mockito.when(productImageDao.findByProductId(1L))
-                .thenReturn(Arrays.asList(image(10L), image(20L), image(30L)));
+        Mockito.when(productImageDao.getImageIdsByProductId(1L))
+                .thenReturn(Arrays.asList(10L, 20L, 30L));
 
         // 2. Exercise
         productImageService.syncImages(1L, Arrays.asList(10L, 30L), Collections.emptyList());
@@ -59,7 +55,7 @@ public class ProductImageServiceImplTest {
         // 3. Assert
         Mockito.verify(productImageDao).removeFromProduct(1L, Collections.singletonList(20L));
         Mockito.verify(productImageDao).setOrder(1L, Arrays.asList(10L, 30L));
-        Mockito.verify(imageDao).deleteById(20L);
+        Mockito.verify(imageService).deleteById(20L);
     }
 
     @Test
@@ -67,8 +63,8 @@ public class ProductImageServiceImplTest {
         // 1. Arrange
         final byte[] newBytes = new byte[]{9};
         final Image newImage = image(99L);
-        Mockito.when(productImageDao.findByProductId(1L))
-                .thenReturn(Arrays.asList(image(10L), image(20L)));
+        Mockito.when(productImageDao.getImageIdsByProductId(1L))
+                .thenReturn(Arrays.asList(10L, 20L));
         Mockito.when(imageService.createImage(newBytes)).thenReturn(newImage);
 
         // 2. Exercise
@@ -78,7 +74,7 @@ public class ProductImageServiceImplTest {
         Mockito.verify(productImageDao, Mockito.never()).removeFromProduct(Mockito.any(), Mockito.any());
         Mockito.verify(productImageDao).setOrder(1L, Arrays.asList(10L, 20L));
         Mockito.verify(productImageDao).addImages(1L, Collections.singletonList(newImage));
-        Mockito.verify(imageDao, Mockito.never()).deleteById(Mockito.any());
+        Mockito.verify(imageService, Mockito.never()).deleteById(Mockito.any());
     }
 
     @Test
@@ -86,8 +82,8 @@ public class ProductImageServiceImplTest {
         // 1. Arrange
         final byte[] newBytes = new byte[]{7};
         final Image newImage = image(77L);
-        Mockito.when(productImageDao.findByProductId(1L))
-                .thenReturn(Arrays.asList(image(10L), image(20L)));
+        Mockito.when(productImageDao.getImageIdsByProductId(1L))
+                .thenReturn(Arrays.asList(10L, 20L));
         Mockito.when(imageService.createImage(newBytes)).thenReturn(newImage);
 
         // 2. Exercise
@@ -97,7 +93,7 @@ public class ProductImageServiceImplTest {
         Mockito.verify(productImageDao).removeFromProduct(1L, Arrays.asList(10L, 20L));
         Mockito.verify(productImageDao, Mockito.never()).setOrder(Mockito.any(), Mockito.any());
         Mockito.verify(productImageDao).addImages(1L, Collections.singletonList(newImage));
-        Mockito.verify(imageDao).deleteById(10L);
-        Mockito.verify(imageDao).deleteById(20L);
+        Mockito.verify(imageService).deleteById(10L);
+        Mockito.verify(imageService).deleteById(20L);
     }
 }

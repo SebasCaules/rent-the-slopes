@@ -6,6 +6,7 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 
 <%@ attribute name="publishForm" required="false" type="ar.edu.itba.paw.webapp.form.PublishProductForm" %>
+<%@ attribute name="currencyEditable" required="false" type="java.lang.Boolean" %>
 
 <spring:message code="form.section.details"        var="sectionTitle"/>
 <spring:message code="form.label.title"            var="labelTitle"/>
@@ -40,7 +41,20 @@
 
     <div class="publish-grid publish-grid--two">
         <paw:text-input path="price" id="price" label="${labelPrice}" type="number" step="0.01" min="0.01" placeholder="${placeholderPrice}" />
-        <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.currency" />
+        <c:choose>
+            <c:when test="${currencyEditable == false}">
+                <div class="publish-field">
+                    <span class="form-label publish-field__label"><c:out value="${labelCurrency}"/></span>
+                    <p class="form-control-plaintext publish-field__control">
+                        <spring:message code="enum.currency.${fn:toLowerCase(publishForm.currency)}"/>
+                    </p>
+                    <form:hidden path="currency"/>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.currency" />
+            </c:otherwise>
+        </c:choose>
         <paw:dropdown path="location" id="location" label="${labelLocation}" options="${locations}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.location" />
         <paw:dropdown path="category" id="category" label="${labelCategory}" options="${categories}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.category" />
         <paw:text-input path="brand" id="brand" label="${labelBrand}" placeholder="${placeholderBrand}" />

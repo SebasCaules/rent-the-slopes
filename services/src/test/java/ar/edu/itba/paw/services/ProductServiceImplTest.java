@@ -173,7 +173,7 @@ public class ProductServiceImplTest {
         final Price price200 = buildDefaultPrice(1L, BigDecimal.valueOf(200), Currency.ARS);
         Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
         Mockito.when(priceService.findEffectiveDefaultPrice(1L)).thenReturn(Optional.of(price100));
-        Mockito.when(priceService.findActiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
+        Mockito.when(priceService.findCurrentEffectiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
         Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price200));
         Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(productDao.updateProduct(
@@ -202,7 +202,7 @@ public class ProductServiceImplTest {
         final Price price100 = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
         Mockito.when(priceService.findEffectiveDefaultPrice(1L)).thenReturn(Optional.of(price100));
-        Mockito.when(priceService.findActiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
+        Mockito.when(priceService.findCurrentEffectiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
         Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price100));
         Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
         Mockito.when(productDao.updateProduct(

@@ -125,17 +125,30 @@ public class ProductServiceImpl implements ProductService {
                 brand, gender, category, status);
 
         final Price currentDefault = priceService.findEffectiveDefaultPrice(productId).orElse(null);
-        final List<Price> currentSpecials = priceService.findActiveSpecialPrices(productId);
+        final BigDecimal oldDefaultAmount = currentDefault != null ? currentDefault.getAmount() : null;
 
-        final boolean priceChanged = currentDefault == null || currentDefault.getAmount().compareTo(price) != 0;
+        final List<Price> allCurrentSpecials = priceService.findCurrentEffectiveSpecialPrices(productId);
+        // Tombstones are specials that were inserted to neutralise a deleted special (amount == old default).
+        // Active specials are real user-defined price overrides.
+        final List<Price> tombstones = allCurrentSpecials.stream()
+                .filter(p -> oldDefaultAmount != null && p.getAmount().compareTo(oldDefaultAmount) == 0)
+                .collect(Collectors.toList());
+        final List<Price> activeSpecials = allCurrentSpecials.stream()
+                .filter(p -> oldDefaultAmount == null || p.getAmount().compareTo(oldDefaultAmount) != 0)
+                .collect(Collectors.toList());
+
+        final boolean priceChanged = oldDefaultAmount == null || oldDefaultAmount.compareTo(price) != 0;
         if (priceChanged) {
             priceService.createPrice(productId, price, currency, LocalDate.now(), null);
+            for (final Price tombstone : tombstones) {
+                priceService.createPrice(productId, price, currency, tombstone.getPriceFrom(), tombstone.getPriceTo());
+            }
         }
 
         final List<SpecialPriceDto> submitted = specialPrices != null ? specialPrices : Collections.emptyList();
 
         for (final SpecialPriceDto sp : submitted) {
-            final Price existing = currentSpecials.stream()
+            final Price existing = activeSpecials.stream()
                     .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
                     .findFirst().orElse(null);
             if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
@@ -143,11 +156,10 @@ public class ProductServiceImpl implements ProductService {
             }
         }
 
-        for (final Price old : currentSpecials) {
+        for (final Price old : activeSpecials) {
             final boolean stillPresent = submitted.stream()
                     .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
             if (!stillPresent) {
-                // Restore default rate for this slot; priceTo non-null = special, supersedes the old special row by inserted_at
                 priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo());
             }
         }

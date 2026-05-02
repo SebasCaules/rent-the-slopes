@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
@@ -66,6 +67,9 @@ public class EditProductController {
             return editView(product, id, form);
         }
 
+        final Price currentPrice = product.getCurrentPrice();
+        final Currency currency = currentPrice != null ? currentPrice.getCurrency() : form.getCurrency();
+
         productService.updateProduct(
                 id,
                 loggedUser.getId(),
@@ -79,7 +83,7 @@ public class EditProductController {
                 form.getCategory(),
                 imageBytes,
                 form.getPrice(),
-                form.getCurrency(),
+                currency,
                 product.getStatus(),
                 form.getSpecialPriceDtos()
         );

@@ -419,20 +419,35 @@ if (specialPrices != null) {
 ```
 Borrar la línea `final LocalDate endOfTime = LocalDate.of(9999, 12, 31);`.
 
-2. **`updateProduct`** — usa los nuevos métodos de servicio en lugar de filtrar `allCurrent` manualmente:
+2. **`updateProduct`** — separa specials en tombstones vs activos; cuando cambia el default, actualiza también los tombstones existentes:
+
 ```java
 final Price currentDefault = priceService.findEffectiveDefaultPrice(productId).orElse(null);
-final List<Price> currentSpecials = priceService.findActiveSpecialPrices(productId);
+final BigDecimal oldDefaultAmount = currentDefault != null ? currentDefault.getAmount() : null;
 
-final boolean priceChanged = currentDefault == null || currentDefault.getAmount().compareTo(price) != 0;
+final List<Price> allCurrentSpecials = priceService.findCurrentEffectiveSpecialPrices(productId);
+// Tombstones: specials insertados para neutralizar un special borrado (amount == old default).
+// Active specials: rangos con precio distinto al default.
+final List<Price> tombstones = allCurrentSpecials.stream()
+        .filter(p -> oldDefaultAmount != null && p.getAmount().compareTo(oldDefaultAmount) == 0)
+        .collect(Collectors.toList());
+final List<Price> activeSpecials = allCurrentSpecials.stream()
+        .filter(p -> oldDefaultAmount == null || p.getAmount().compareTo(oldDefaultAmount) != 0)
+        .collect(Collectors.toList());
+
+final boolean priceChanged = oldDefaultAmount == null || oldDefaultAmount.compareTo(price) != 0;
 if (priceChanged) {
     priceService.createPrice(productId, price, currency, LocalDate.now(), null);
+    // Actualizar tombstones al nuevo default; el nuevo inserted_at los hace ganar por ordering.
+    for (final Price tombstone : tombstones) {
+        priceService.createPrice(productId, price, currency, tombstone.getPriceFrom(), tombstone.getPriceTo());
+    }
 }
 
 final List<SpecialPriceDto> submitted = specialPrices != null ? specialPrices : Collections.emptyList();
 
 for (final SpecialPriceDto sp : submitted) {
-    final Price existing = currentSpecials.stream()
+    final Price existing = activeSpecials.stream()
             .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
             .findFirst().orElse(null);
     if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
@@ -440,11 +455,10 @@ for (final SpecialPriceDto sp : submitted) {
     }
 }
 
-for (final Price old : currentSpecials) {
+for (final Price old : activeSpecials) {
     final boolean stillPresent = submitted.stream()
             .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
     if (!stillPresent) {
-        // Restore default rate for this slot; priceTo non-null = special, supersedes the old special by inserted_at
         priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo());
     }
 }
@@ -452,7 +466,9 @@ for (final Price old : currentSpecials) {
 
 Borrar las dos definiciones de `endOfTime`.
 
-**Diferencia respecto al plan original**: el plan manual filtraba `allCurrent` en el servicio (`.filter(p -> p.getPriceTo() == null)` / `.filter(p -> p.getPriceTo() != null)`). La implementación real delega en `findEffectiveDefaultPrice` y `findActiveSpecialPrices`, que encapsulan esa lógica más el filtrado de tombstones.
+**Por qué `findCurrentEffectiveSpecialPrices` y no `findActiveSpecialPrices`**: `findActiveSpecialPrices` filtra tombstones (amount == default) para no mostrarlos en el formulario. Pero `updateProduct` necesita verlos para poder actualizarlos cuando cambia el default. Si se usara `findActiveSpecialPrices`, al cambiar el default los tombstones quedarían con el precio viejo y seguirían ganando en la query por ser `price_to IS NOT NULL`.
+
+**Tombstone**: fila con `price_to IS NOT NULL` y `amount == defaultAmount` insertada para neutralizar un special borrado. Se identifica por `amount == oldDefaultAmount`; cuando el default cambia, se re-inserta con el nuevo amount para mantener la consistencia.
 
 ### 4.4. `RentServiceImpl.computeSegments`
 **Archivo**: `services/.../RentServiceImpl.java` (líneas 104–140)
@@ -487,6 +503,7 @@ final Price eff = prices.stream()
 - Constructor de `Price`: quitar el último parámetro `false` (ya no recibe `isSpecial`)
 - Mocks de `priceService.createPrice(...)`: ajustar firma (sin boolean)
 - En `RentServiceImplTest.java` (línea 88): el `new Price(...)` también pierde el último parámetro y, si era un default, se le pasa `null` como `priceTo`
+- Tests que stubbaban `priceService.findActiveSpecialPrices(...)` en los tests de `updateProduct` deben cambiar a `priceService.findCurrentEffectiveSpecialPrices(...)` — la implementación ya no llama a `findActiveSpecialPrices` internamente.
 
 **Tests nuevos** (motivados por el fix):
 - `testCreateProductPersistsDefaultWithNullPriceTo` — verifica que `createPrice` se llama con `priceTo == null` para el default y con un `priceTo` no null para los specials.
@@ -499,18 +516,17 @@ final Price eff = prices.stream()
 
 ## FASE 5 — Webapp
 
-### 5.1. `EditProductController.buildEditForm`
-**Archivo**: `webapp/.../controller/EditProductController.java` (líneas 119–135)
+### 5.1. `EditProductController.buildFormFromProduct`
+**Archivo**: `webapp/.../controller/EditProductController.java`
 
-**Cambio**: borrar `defaultEnd` y filtrar por `priceTo != null`:
+**Cambio**: pre-popula la currency del formulario desde el precio actual y usa `findActiveSpecialPrices` (filtra tombstones) para llenar la lista de specials:
 ```java
 if (currentPrice != null) {
     form.setPrice(currentPrice.getAmount());
     form.setCurrency(currentPrice.getCurrency());
 }
-final List<PublishProductForm.SpecialPrice> specials = priceService.findAllCurrentPrices(productId)
+final List<PublishProductForm.SpecialPrice> specials = priceService.findActiveSpecialPrices(productId)
         .stream()
-        .filter(p -> p.getPriceTo() != null)        // antes: !defaultEnd.equals(p.getPriceTo())
         .map(p -> {
             final PublishProductForm.SpecialPrice sp = new PublishProductForm.SpecialPrice();
             sp.setPriceFrom(p.getPriceFrom());
@@ -521,19 +537,64 @@ final List<PublishProductForm.SpecialPrice> specials = priceService.findAllCurre
         .collect(Collectors.toList());
 ```
 
-### 5.2. `SpecialPriceView`
-**Archivo**: `webapp/.../dto/SpecialPriceView.java`
+### 5.2. `EditProductController.saveEdit` — currency inmutable
+**Archivo**: `webapp/.../controller/EditProductController.java`
 
+**Cambio**: leer la currency del precio actual en lugar de la que submite el formulario, para que no sea editable:
+```java
+final Price currentPrice = product.getCurrentPrice();
+final Currency currency = currentPrice != null ? currentPrice.getCurrency() : form.getCurrency();
+
+productService.updateProduct(..., currency, ...);
+```
+
+El fallback a `form.getCurrency()` cubre únicamente el caso (imposible en producción) en que el producto no tenga precio aún.
+
+### 5.3. `product-details-fields.tag` — currency no editable en modo edición
+**Archivo**: `webapp/WEB-INF/tags/product-details-fields.tag`
+
+**Cambio**: agregar atributo `currencyEditable` (tipo `java.lang.Boolean`, opcional). Cuando es `false`, la currency se muestra como texto estático más un `<form:hidden>` para que la validación `@NotNull` siga pasando:
+```jsp
+<%@ attribute name="currencyEditable" required="false" type="java.lang.Boolean" %>
+
+<%-- En el grid de campos --%>
+<c:choose>
+    <c:when test="${currencyEditable == false}">
+        <div class="publish-field">
+            <span class="form-label publish-field__label"><c:out value="${labelCurrency}"/></span>
+            <p class="form-control-plaintext publish-field__control">
+                <spring:message code="enum.currency.${fn:toLowerCase(publishForm.currency)}"/>
+            </p>
+            <form:hidden path="currency"/>
+        </div>
+    </c:when>
+    <c:otherwise>
+        <paw:dropdown path="currency" id="currency" label="${labelCurrency}"
+                      options="${currencies}" placeholder="${placeholderSelect}"
+                      msgKeyPrefix="enum.currency" />
+    </c:otherwise>
+</c:choose>
+```
+
+**Nota**: las claves i18n de currency son lowercase (`enum.currency.usd`), pero el enum devuelve uppercase (`USD`). Se usa `fn:toLowerCase` para construir la clave correctamente.
+
+### 5.4. `editProduct.jsp` — pasar `currencyEditable="${false}"`
+**Archivo**: `webapp/WEB-INF/views/edit/editProduct.jsp`
+
+```jsp
+<paw:product-details-fields publishForm="${publishForm}" currencyEditable="${false}" />
+```
+
+El formulario de publicación (`publishProduct.jsp`) no pasa el atributo, por lo que la currency sigue siendo editable al publicar.
+
+### 5.5. `SpecialPriceView`
 **Sin cambios** — esta DTO sólo se construye con specials (priceTo no nulo). El método `price.getPriceTo().toString()` está ok.
 
-### 5.3. JSP / JS
-**Sin cambios** — las vistas consumen DTOs ya resueltos por el controller.
-
-### 5.4. Forms / Validators
+### 5.6. Forms / Validators
 **Sin cambios** — `PublishProductForm.SpecialPrice` y `NoOverlappingSpecialPricesValidator` operan sobre input del usuario que siempre incluye un `priceTo` no nulo.
 
 ### Riesgos FASE 5
-- Asegurarse de que ningún otro controller filtre por `LocalDate.of(9999, 12, 31)`. Ya verificado: sólo `EditProductController` lo hace.
+- Asegurarse de que ningún otro controller filtre por `LocalDate.of(9999, 12, 31)`. Ya verificado: sólo `EditProductController` lo hacía.
 
 ---
 
@@ -581,11 +642,13 @@ Esperado: todos los tests pasan. Los persistence tests con HSQLDB validan las qu
 | `persistence/src/test/java/.../ProductJdbcDaoTest.java` | fixtures sin `is_special` ni `9999-12-31` |
 | `service-contracts/.../PriceService.java` | `createPrice` sin `boolean isSpecial`; agregar `findActiveSpecialPrices` |
 | `services/.../PriceServiceImpl.java` | `createPrice`, nuevo `findActiveSpecialPrices`, `hasMultiplePriceSegments` |
-| `services/.../ProductServiceImpl.java` | `createProduct`, `updateProduct` (quitar `endOfTime`) |
+| `services/.../ProductServiceImpl.java` | `createProduct`, `updateProduct` (tombstone-aware, quitar `endOfTime`) |
 | `services/.../RentServiceImpl.java` | `computeSegments` |
-| `services/src/test/java/.../ProductServiceImplTest.java` | `buildDefaultPrice` con `null` |
+| `services/src/test/java/.../ProductServiceImplTest.java` | `buildDefaultPrice` con `null`; stubs `findCurrentEffectiveSpecialPrices` |
 | `services/src/test/java/.../RentServiceImplTest.java` | constructor de `Price` |
-| `webapp/.../controller/EditProductController.java` | filter por `priceTo != null` |
+| `webapp/.../controller/EditProductController.java` | `buildFormFromProduct` usa `findActiveSpecialPrices`; `saveEdit` fuerza currency del producto |
+| `webapp/WEB-INF/tags/product-details-fields.tag` | atributo `currencyEditable`; currency como texto estático cuando `false` |
+| `webapp/WEB-INF/views/edit/editProduct.jsp` | pasa `currencyEditable="${false}"` al tag |
 
 ---
 

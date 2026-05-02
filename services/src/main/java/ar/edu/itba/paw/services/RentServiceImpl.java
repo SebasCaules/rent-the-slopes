@@ -74,8 +74,6 @@ public class RentServiceImpl implements RentService{
     @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
         final List<PriceSegment> segments = computeSegments(productId, startDate, endDate);
-        LOGGER.info("Rent created id={} productId={} renterId={} blockId={} priceId={}",
-                created.getId(), productId, renterId, block.getId(), priceId);
 
         BigDecimal total = BigDecimal.ZERO;
         Currency currency = null;
@@ -97,7 +95,10 @@ public class RentServiceImpl implements RentService{
         }
 
         final Block block = blockService.createBlock(startDate, endDate, productId);
-        return rentDao.createRent(productId, block.getId(), renterId, total, currency);
+        final Rent created = rentDao.createRent(productId, block.getId(), renterId, total, currency);
+        LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
+                created.getId(), productId, renterId, block.getId(), total, currency);
+        return created;
     }
 
     private List<PriceSegment> computeSegments(final Long productId, final LocalDate startDate, final LocalDate endDate) {

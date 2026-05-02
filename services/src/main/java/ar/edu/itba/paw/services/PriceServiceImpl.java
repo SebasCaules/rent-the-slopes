@@ -30,9 +30,10 @@ public class PriceServiceImpl implements PriceService {
     @Transactional
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
                              final LocalDate priceFrom, final LocalDate priceTo, final boolean isSpecial) {
+        final Price created = priceDao.createPrice(productId, amount, currency, priceFrom, priceTo, isSpecial);
         LOGGER.info("Price created id={} productId={} amount={} currency={} isSpecial={}",
                 created.getId(), productId, amount, currency, isSpecial);
-        return priceDao.createPrice(productId, amount, currency, priceFrom, priceTo, isSpecial);
+        return created;
     }
 
 

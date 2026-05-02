@@ -130,7 +130,8 @@ public class ProductServiceImpl implements ProductService {
                 .filter(p -> !endOfTime.equals(p.getPriceTo()))
                 .collect(Collectors.toList());
 
-        if (currentDefault == null || currentDefault.getAmount().compareTo(price) != 0) {
+        final boolean priceChanged = currentDefault == null || currentDefault.getAmount().compareTo(price) != 0;
+        if (priceChanged) {
             priceService.createPrice(productId, price, currency, LocalDate.now(), endOfTime, false);
         }
 

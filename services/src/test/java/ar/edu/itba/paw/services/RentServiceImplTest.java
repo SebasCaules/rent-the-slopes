@@ -14,6 +14,8 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
+import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -223,13 +225,15 @@ public class RentServiceImplTest {
     public void testInitiatePaymentWhenApprovedThenReturnsPaymentPendingRent() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
-        final Rent approved        = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
-        final Rent paymentPending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
+        final Product mockProduct = Mockito.mock(Product.class);
+        Mockito.when(mockProduct.getProviderId()).thenReturn(100L);
+        final Rent approved        = new Rent(1L, 10L, mockProduct, 20L, 30L, RentStatus.APPROVED, null);
+        final Rent paymentPending  = new Rent(1L, 10L, mockProduct, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
         final Image image = new Image(99L, proofBytes);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(approved))
                 .thenReturn(Optional.of(paymentPending));
-        Mockito.when(imageService.createImage(proofBytes)).thenReturn(image);
+        Mockito.when(imageService.createRestrictedImage(proofBytes, 30L, 100L)).thenReturn(image);
 
         // 2. Exercise
         final Rent result = rentService.initiatePayment(1L, proofBytes);

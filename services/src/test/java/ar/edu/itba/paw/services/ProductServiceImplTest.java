@@ -187,7 +187,7 @@ public class ProductServiceImplTest {
                 1L, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), BigDecimal.valueOf(200), Currency.ARS,
+                Collections.emptyList(), Collections.emptyList(), BigDecimal.valueOf(200), Currency.ARS,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
@@ -216,7 +216,7 @@ public class ProductServiceImplTest {
                 1L, 1L, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), BigDecimal.valueOf(100), Currency.ARS,
+                Collections.emptyList(), Collections.emptyList(), BigDecimal.valueOf(100), Currency.ARS,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert

@@ -7,11 +7,14 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
+import ar.edu.itba.paw.webapp.exception.ImageProcessingException;
 import ar.edu.itba.paw.webapp.validation.DateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
+import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
+import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,6 +22,7 @@ import javax.validation.Valid;
 import javax.validation.constraints.DecimalMin;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -28,6 +32,7 @@ import java.util.stream.Collectors;
 
 @ProductSizeForCategory
 @NoOverlappingSpecialPrices
+@RequiredNewImages(groups = PublishGroup.class)
 public class PublishProductForm {
 
     @NotBlank
@@ -64,6 +69,8 @@ public class PublishProductForm {
 
     @ValidProductImages
     private List<MultipartFile> productImages = new ArrayList<>();
+
+    private List<byte[]> imageBytes;
 
     @Valid
     private List<SpecialPrice> specialPrices = new ArrayList<>();
@@ -136,6 +143,29 @@ public class PublishProductForm {
 
     public List<MultipartFile> getProductImages() { return productImages; }
     public void setProductImages(final List<MultipartFile> productImages) { this.productImages = productImages; }
+
+    public List<byte[]> getImageBytes() {
+        if (imageBytes == null) {
+            imageBytes = extractImages();
+        }
+        return imageBytes;
+    }
+
+    public void setImageBytes(final List<byte[]> imageBytes) {
+        this.imageBytes = imageBytes;
+    }
+
+    private List<byte[]> extractImages() {
+        final List<byte[]> result = new ArrayList<>();
+        for (final MultipartFile file : productImages.stream().filter(f -> f != null && !f.isEmpty()).toList()) {
+            try {
+                result.add(file.getBytes());
+            } catch (final IOException ex) {
+                throw new ImageProcessingException("Ocurrio un error al procesar las imagenes, intenta de nuevo.", ex);
+            }
+        }
+        return result;
+    }
 
     public List<SpecialPrice> getSpecialPrices() { return specialPrices; }
     public void setSpecialPrices(final List<SpecialPrice> specialPrices) { this.specialPrices = specialPrices; }

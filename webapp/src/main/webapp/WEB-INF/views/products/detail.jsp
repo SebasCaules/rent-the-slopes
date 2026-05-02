@@ -26,6 +26,13 @@
     <spring:message code="product.selfProvider.modal.title" var="prodSelfProviderModalTitle"/>
     <spring:message code="product.selfProvider.modal.desc"  var="prodSelfProviderModalDesc"/>
     <spring:message code="product.selfProvider.modal.cta"   var="prodSelfProviderModalCta"/>
+    <spring:message code="reviews.section.title" var="reviewsSectionTitle"/>
+    <spring:message code="reviews.empty.title"   var="reviewsEmptyTitle"/>
+    <spring:message code="reviews.empty.desc"    var="reviewsEmptyDesc"/>
+    <spring:message code="reviews.count.single"  var="reviewsCountSingle"/>
+    <spring:message code="reviews.count.many"    var="reviewsCountMany" arguments="${reviews.totalCount}"/>
+    <c:url var="reviewsCssUrl" value="/css/reviews.css" />
+    <link rel="stylesheet" href="${reviewsCssUrl}" />
     <title><c:out value="${publication.title}" /> — Rent The Slopes</title>
 </head>
 
@@ -175,6 +182,77 @@
 
         </div>
     </div>
+    </div>
+</section>
+
+<%-- ================================================================
+     REVIEWS
+     ================================================================ --%>
+<section class="section-secondary section-secondary--compact">
+    <div class="container">
+
+        <hr class="my-4" />
+
+        <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+            <h2 class="h4 mb-0"><c:out value="${reviewsSectionTitle}"/></h2>
+            <c:if test="${averageRating != null}">
+                <div class="review-summary">
+                    <span class="review-summary__stars" aria-hidden="true">
+                        <c:forEach var="i" begin="1" end="5">
+                            <i class="bi ${i le averageRating ? 'bi-star-fill' : 'bi-star'} review-summary__star"></i>
+                        </c:forEach>
+                    </span>
+                    <span class="review-summary__score"><c:out value="${averageRating}"/></span>
+                    <span class="review-summary__count">
+                        (<c:choose>
+                            <c:when test="${reviews.totalCount == 1}"><c:out value="${reviewsCountSingle}"/></c:when>
+                            <c:otherwise><c:out value="${reviewsCountMany}"/></c:otherwise>
+                        </c:choose>)
+                    </span>
+                </div>
+            </c:if>
+        </div>
+
+        <c:choose>
+            <c:when test="${reviews.totalCount == 0}">
+                <div class="d-flex flex-column align-items-center justify-content-center py-5 text-center">
+                    <i class="bi bi-chat-square-text review-empty__icon mb-3" aria-hidden="true"></i>
+                    <h3 class="h5 mb-2"><c:out value="${reviewsEmptyTitle}"/></h3>
+                    <p class="text-muted mb-0"><c:out value="${reviewsEmptyDesc}"/></p>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <div class="review-list mb-4">
+                    <c:forEach var="review" items="${reviews.content}">
+                        <div class="review-card">
+                            <div class="review-card__header">
+                                <div class="review-card__meta">
+                                    <span class="review-card__author">
+                                        <c:out value="${review.reviewer.name}"/> <c:out value="${review.reviewer.surname}"/>
+                                    </span>
+                                    <span class="review-card__date"><c:out value="${review.createdAtFormatted}"/></span>
+                                </div>
+                                <div class="review-card__stars" aria-label="${review.rating}/5">
+                                    <c:forEach var="i" begin="1" end="5">
+                                        <i class="bi ${i le review.rating ? 'bi-star-fill' : 'bi-star'} review-star ${i le review.rating ? 'review-star--filled' : 'review-star--empty'}"></i>
+                                    </c:forEach>
+                                </div>
+                            </div>
+                            <c:if test="${not empty review.comment}">
+                                <p class="review-card__comment"><c:out value="${review.comment}"/></p>
+                            </c:if>
+                        </div>
+                    </c:forEach>
+                </div>
+
+                <c:url var="reviewPaginationBase" value="/products/${publication.id}"/>
+                <paw:pagination
+                    currentPage="${reviews.pageNumber}"
+                    totalPages="${reviews.totalPages}"
+                    baseUrl="${reviewPaginationBase}?" />
+            </c:otherwise>
+        </c:choose>
+
     </div>
 </section>
 

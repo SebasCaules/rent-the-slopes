@@ -75,4 +75,17 @@ public class ImageJdbcDaoTest {
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
     }
+
+    @Test
+    public void testDeleteByIdWhenImageExists() {
+        // 1. Arrange
+        jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", new byte[]{1, 2, 3});
+        final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
+
+        // 2. Exercise
+        imageDao.deleteById(imageId);
+
+        // 3. Assert
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTable(jdbcTemplate, "images"));
+    }
 }

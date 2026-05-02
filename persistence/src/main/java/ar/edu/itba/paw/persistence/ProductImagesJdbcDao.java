@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Repository
 public class ProductImagesJdbcDao implements ProductImageDao {
@@ -40,9 +41,39 @@ public class ProductImagesJdbcDao implements ProductImageDao {
     @Override
     public List<Image> findByProductId(final Long productId) {
         return jdbcTemplate.query(
-                "SELECT i.id, i.bytes, pi.position FROM product_images pi JOIN images i ON i.id = pi.image_id WHERE pi.product_id = ? ORDER BY pi.position",
+                "SELECT i.id, i.bytes, pi.position FROM product_images pi JOIN images i ON i.id = pi.image_id WHERE pi.product_id = ? ORDER BY pi.position, pi.image_id",
                 (rs, rowNum) -> new Image(rs.getLong("id"), rs.getBytes("bytes"), rs.getInt("position")),
                 productId);
+    }
+
+    @Override
+    public List<Long> getImageIdsByProductId(final Long productId) {
+        return jdbcTemplate.queryForList(
+                "SELECT image_id FROM product_images WHERE product_id = ? ORDER BY position, image_id",
+                Long.class,
+                productId);
+    }
+
+    @Override
+    public void removeFromProduct(final Long productId, final Collection<Long> imageIds) {
+        if (imageIds == null || imageIds.isEmpty()) return;
+        final String placeholders = imageIds.stream().map(id -> "?").collect(Collectors.joining(","));
+        final List<Object> params = new ArrayList<>();
+        params.add(productId);
+        params.addAll(imageIds);
+        jdbcTemplate.update(
+                "DELETE FROM product_images WHERE product_id = ? AND image_id IN (" + placeholders + ")",
+                params.toArray());
+    }
+
+    @Override
+    public void setOrder(final Long productId, final List<Long> orderedImageIds) {
+        if (orderedImageIds == null || orderedImageIds.isEmpty()) return;
+        for (int i = 0; i < orderedImageIds.size(); i++) {
+            jdbcTemplate.update(
+                    "UPDATE product_images SET position = ? WHERE product_id = ? AND image_id = ?",
+                    i + 1, productId, orderedImageIds.get(i));
+        }
     }
 
     @Override
@@ -53,7 +84,7 @@ public class ProductImagesJdbcDao implements ProductImageDao {
         final List<Long> ids = new ArrayList<>(productIds);
         final String sql = "SELECT product_id, image_id, position FROM product_images"
                 + " WHERE product_id IN (" + String.join(",", Collections.nCopies(ids.size(), "?")) + ")"
-                + " ORDER BY product_id, position";
+                + " ORDER BY product_id, position, image_id";
         final Map<Long, List<Image>> result = new LinkedHashMap<>();
         jdbcTemplate.query(sql, (rs) -> {
             final long productId = rs.getLong("product_id");

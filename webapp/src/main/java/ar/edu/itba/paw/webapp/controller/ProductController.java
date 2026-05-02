@@ -1,13 +1,17 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
+import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
+import ar.edu.itba.paw.webapp.dto.ReviewView;
 import ar.edu.itba.paw.webapp.dto.SpecialPriceView;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
@@ -39,6 +43,7 @@ public class ProductController {
     private final PriceService priceService;
     private final RentService rentService;
     private final FavoriteService favoriteService;
+    private final ReviewService reviewService;
     private final ObjectMapper objectMapper;
 
     @Autowired
@@ -47,12 +52,14 @@ public class ProductController {
                              final PriceService priceService,
                              final RentService rentService,
                              final FavoriteService favoriteService,
+                             final ReviewService reviewService,
                              final ObjectMapper objectMapper) {
         this.productService = productService;
         this.blockService = blockService;
         this.priceService = priceService;
         this.rentService = rentService;
         this.favoriteService = favoriteService;
+        this.reviewService = reviewService;
         this.objectMapper = objectMapper;
     }
 
@@ -60,7 +67,8 @@ public class ProductController {
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
                                       @ModelAttribute("loggedUser") final User loggedUser,
-                                      @RequestParam(required = false) final String rentSent) {
+                                      @RequestParam(required = false) final String rentSent,
+                                      @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
         final Product product = productService.getProductById(id);
         rentForm.setProductId(id);
 
@@ -73,6 +81,8 @@ public class ProductController {
         if (loggedUser != null && !product.getProviderId().equals(loggedUser.getId())) {
             mav.addObject("isFavorite", favoriteService.isFavorite(loggedUser.getId(), id));
         }
+        mav.addObject("reviews", toViewPage(reviewService.getReviewsByProduct(id, reviewPage)));
+        mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;
     }
 
@@ -108,6 +118,8 @@ public class ProductController {
         mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
+        mav.addObject("reviews",       toViewPage(reviewService.getReviewsByProduct(id, 1)));
+        mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         if (selfProviderError) {
             mav.addObject("selfProviderError", true);
         }
@@ -146,5 +158,12 @@ public class ProductController {
         return priceService.findEffectiveDefaultPrice(productId)
                 .map(p -> p.getAmount().toPlainString())
                 .orElse("0");
+    }
+
+    private Page<ReviewView> toViewPage(final Page<Review> page) {
+        final List<ReviewView> views = page.getContent().stream()
+                .map(ReviewView::new)
+                .collect(Collectors.toList());
+        return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
     }
 }

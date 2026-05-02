@@ -1,0 +1,1 @@
+ALTER TABLE product_images DROP CONSTRAINT uq_product_image_position;

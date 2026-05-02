@@ -7,16 +7,13 @@
 <html>
     <head>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-        <spring:message code="edit.title"                 var="editTitle"/>
-        <spring:message code="edit.subtitle"              var="editSubtitle"/>
-        <spring:message code="edit.section.currentPhotos" var="editCurrentPhotos"/>
-        <spring:message code="edit.currentPhotos.desc"    var="editCurrentPhotosDesc"/>
-        <spring:message code="edit.photo.alt"             var="editPhotoAlt"/>
-        <spring:message code="edit.section.addPhotos"     var="editAddPhotos"/>
-        <spring:message code="edit.addPhotos.desc"        var="editAddPhotosDesc"/>
-        <spring:message code="edit.images.max"            var="editImagesMax"/>
-        <spring:message code="edit.btn.discard"           var="editBtnDiscard"/>
-        <spring:message code="edit.btn.save"              var="editBtnSave"/>
+        <spring:message code="edit.title"             var="editTitle"/>
+        <spring:message code="edit.subtitle"          var="editSubtitle"/>
+        <spring:message code="edit.section.addPhotos" var="editAddPhotos"/>
+        <spring:message code="edit.addPhotos.desc"    var="editAddPhotosDesc"/>
+        <spring:message code="edit.images.max"        var="editImagesMax"/>
+        <spring:message code="edit.btn.discard"       var="editBtnDiscard"/>
+        <spring:message code="edit.btn.save"          var="editBtnSave"/>
         <title><c:out value="${editTitle}"/> — Rent The Slopes</title>
         <c:url var="stylesCssUrl" value="/css/styles.css"/>
         <link rel="stylesheet" href="${stylesCssUrl}" />
@@ -42,20 +39,15 @@
                         </div>
                     </c:if>
 
+                    <%-- Galería interactiva de imágenes existentes --%>
                     <c:if test="${not empty publication.images}">
-                        <paw:form-section title="${editCurrentPhotos}" description="${editCurrentPhotosDesc}">
-                            <div class="image-preview-grid image-preview-grid--visible">
-                                <c:forEach var="img" items="${publication.images}">
-                                    <div class="image-preview-card">
-                                        <div class="image-preview-card__thumb-wrap">
-                                            <c:url var="thumbUrl" value="/images/${img.id}"/>
-                                            <img class="image-preview-card__thumb"
-                                                 src="${thumbUrl}"
-                                                 alt="${editPhotoAlt}" />
-                                        </div>
-                                    </div>
-                                </c:forEach>
-                            </div>
+                        <paw:form-section title="Fotos actuales" description="Reordenás arrastrando, eliminás con ✕.">
+                            <div id="edit-image-gallery" class="image-preview-grid"
+                                 data-context-path="${pageContext.request.contextPath}"></div>
+                            <script id="edit-image-data" type="application/json">[<c:forEach var="img" items="${publication.images}" varStatus="s">${img.id}<c:if test="${!s.last}">,</c:if></c:forEach>]</script>
+                            <%-- Los hidden inputs se sincronizan por JS --%>
+                            <div id="existing-image-inputs"></div>
+                            <form:errors path="productImages" cssClass="publish-field__error" element="span"/>
                         </paw:form-section>
                     </c:if>
 
@@ -84,6 +76,8 @@
                 window.__publishFormConfig = JSON.parse(el.dataset.config);
             })();
         </script>
+        <c:url var="editImagesJsUrl" value="/assets/js/edit-images.js"/>
+        <script src="${editImagesJsUrl}"></script>
         <c:url var="publishFormJsUrl" value="/assets/js/publish-form.js"/>
         <script src="${publishFormJsUrl}"></script>
 

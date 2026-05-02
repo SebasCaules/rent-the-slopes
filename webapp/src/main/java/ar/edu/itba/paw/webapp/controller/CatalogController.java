@@ -143,6 +143,7 @@ public class CatalogController {
 
             final String catSlug = key.substring(SIZE_PREFIX.length());
             final Category category;
+            // TODO: manejar excepciones fuera del controller
             try {
                 category = Category.fromSlug(catSlug);
             } catch (final IllegalArgumentException e) {

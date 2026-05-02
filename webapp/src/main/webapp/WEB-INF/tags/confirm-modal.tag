@@ -30,8 +30,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
-            <button type="button" class="btn-close position-absolute"
-                    style="top:1rem;right:1rem;z-index:1;"
+            <button type="button" class="btn-close position-absolute modal-close-corner"
                     data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
 
             <div class="px-4 pt-4 pb-0 text-center">

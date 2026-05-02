@@ -19,6 +19,7 @@
 <c:url var="publishCssUrl"     value="/css/publish.css" />
 <c:url var="dashboardCssUrl"   value="/css/dashboard.css" />
 <c:url var="footerCssUrl"      value="/css/footer.css" />
+<c:url var="inlineReplCssUrl"  value="/css/inline-replacements.css" />
 <c:url var="faviconUrl"        value="/assets/favicon.ico" />
 
 <meta charset="UTF-8">
@@ -55,6 +56,7 @@
 <link rel="stylesheet" href="${publishCssUrl}" />
 <link rel="stylesheet" href="${dashboardCssUrl}" />
 <link rel="stylesheet" href="${footerCssUrl}" />
+<link rel="stylesheet" href="${inlineReplCssUrl}" />
 <link rel="icon" href="${faviconUrl}">
 <script defer>
     (function () {

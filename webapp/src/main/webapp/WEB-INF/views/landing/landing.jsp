@@ -97,7 +97,7 @@
                     </div>
 
                     <div class="col-12 col-md-3">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow landing-step-icon">
                             <i class="bi bi-search"></i>
                         </div>
                         <paw:h3 text="${step1Title}"/>
@@ -105,11 +105,11 @@
                     </div>
 
                     <div class="col-12 col-md-1 d-flex align-items-center justify-content-center my-4 my-md-0 d-none d-md-flex">
-                        <i class="bi bi-arrow-right text-color-slate-400 fs-1" style="opacity: 0.3;"></i>
+                        <i class="bi bi-arrow-right text-color-slate-400 fs-1 landing-step-arrow"></i>
                     </div>
 
                     <div class="col-12 col-md-3">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow landing-step-icon">
                             <i class="bi bi-calendar2-check"></i>
                         </div>
                         <paw:h3 text="${step2Title}" />
@@ -117,11 +117,11 @@
                     </div>
 
                     <div class="col-12 col-md-1 d-flex align-items-center justify-content-center my-4 my-md-0 d-none d-md-flex">
-                        <i class="bi bi-arrow-right text-color-slate-400 fs-1" style="opacity: 0.3;"></i>
+                        <i class="bi bi-arrow-right text-color-slate-400 fs-1 landing-step-arrow"></i>
                     </div>
 
                     <div class="col-12 col-md-3">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow" style="width: 80px; height: 80px; font-size: 2.2rem; background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%); color: white;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 shadow landing-step-icon">
                             <i class="bi bi-stars"></i>
                         </div>
                         <paw:h3 text="${step3Title}" />

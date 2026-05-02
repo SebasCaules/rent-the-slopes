@@ -62,8 +62,8 @@
         <c:choose>
             <c:when test="${empty publications}">
                 <c:url var="publishUrl" value="/publish" />
-                <div class="d-flex flex-column align-items-center justify-content-center py-5" style="text-align: center;">
-                    <div style="font-size: 6rem; margin-bottom: 15px; color: #5c636a;">
+                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
+                    <div class="empty-state-icon">
                         <i class="bi bi-bag-x"></i>
                     </div>
                     <paw:h2 text="${mlEmptyTitle}" cssClass="mb-3 fw-bold" />

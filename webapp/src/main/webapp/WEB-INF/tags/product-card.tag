@@ -136,7 +136,7 @@
     <c:if test="${publication.status.name() != 'DELETED'}">
         <form id="toggle-status-form-${resolvedId}" method="post"
               action="${statusActionUrl}"
-              style="display:none;">
+              class="is-hidden">
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
             <c:choose>
                 <c:when test="${publication.status.name() == 'ACTIVE'}">
@@ -153,54 +153,49 @@
     <c:if test="${publication.status.name() != 'DELETED'}">
         <form id="delete-product-form-${resolvedId}" method="post"
               action="${statusActionUrl}"
-              style="display:none;">
+              class="is-hidden">
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
             <input type="hidden" name="status" value="DELETED" />
         </form>
     </c:if>
 
-    <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.65rem;">
+    <div class="product-card-status-row">
 
         <%-- Toggle switch (hidden for DELETED) --%>
         <c:choose>
             <c:when test="${publication.status.name() == 'ACTIVE'}">
-                <div class="form-check form-switch" style="flex:1;margin:0;display:flex;align-items:center;gap:0.45rem;padding-left:0;">
-                    <input class="form-check-input" type="checkbox" role="switch"
+                <div class="form-check form-switch product-card-status-form">
+                    <input class="form-check-input product-card-status-toggle" type="checkbox" role="switch"
                            id="status-toggle-${resolvedId}"
                            checked
                            data-pc-product-id="${resolvedId}"
-                           onchange="confirmPauseProductFromInput(event)"
-                           style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
-                    <label class="form-check-label" for="status-toggle-${resolvedId}"
-                           style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
+                           onchange="confirmPauseProductFromInput(event)" />
+                    <label class="form-check-label product-card-status-label" for="status-toggle-${resolvedId}">
                         <c:out value="${pcStatusActive}"/>
                     </label>
                 </div>
             </c:when>
             <c:when test="${publication.status.name() == 'PAUSED'}">
-                <div class="form-check form-switch" style="flex:1;margin:0;display:flex;align-items:center;gap:0.45rem;padding-left:0;">
-                    <input class="form-check-input" type="checkbox" role="switch"
+                <div class="form-check form-switch product-card-status-form">
+                    <input class="form-check-input product-card-status-toggle" type="checkbox" role="switch"
                            id="status-toggle-${resolvedId}"
                            data-pc-product-id="${resolvedId}"
-                           onchange="pcSubmitToggleForm(event)"
-                           style="cursor:pointer;width:2.2em;height:1.15em;margin:0;flex-shrink:0;" />
-                    <label class="form-check-label" for="status-toggle-${resolvedId}"
-                           style="font-size:0.79rem;line-height:1.2;cursor:pointer;">
+                           onchange="pcSubmitToggleForm(event)" />
+                    <label class="form-check-label product-card-status-label" for="status-toggle-${resolvedId}">
                         <c:out value="${pcStatusPaused}"/>
                     </label>
                 </div>
             </c:when>
             <c:otherwise>
                 <%-- DELETED: spacer so dropdown stays right-aligned --%>
-                <span style="flex:1;"></span>
+                <span class="product-card-status-spacer"></span>
             </c:otherwise>
         </c:choose>
 
         <%-- Three-dots dropdown --%>
         <div class="dropdown">
-            <button class="btn btn-custom btn-secondary-custom btn-sm-custom" type="button"
-                    data-bs-toggle="dropdown" aria-expanded="false"
-                    style="border-radius:9999px;padding:0.28rem 0.52rem;line-height:1;">
+            <button class="btn btn-custom btn-secondary-custom btn-sm-custom product-card-status-pill" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-three-dots-vertical"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end pc-dropdown-menu">

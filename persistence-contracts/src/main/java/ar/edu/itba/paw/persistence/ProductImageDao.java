@@ -12,5 +12,11 @@ public interface ProductImageDao {
 
     List<Image> findByProductId(Long productId);
 
+    List<Long> getImageIdsByProductId(Long productId);
+
     Map<Long, List<Image>> findByProductIds(Collection<Long> productIds);
+
+    void removeFromProduct(Long productId, Collection<Long> imageIds);
+
+    void setOrder(Long productId, List<Long> orderedImageIds);
 }

@@ -23,16 +23,16 @@
 
     <paw:auth-navbar />
 
-    <div class="container d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 65px);">
-        <div class="surface-card" style="width: 100%; max-width: 440px;">
+    <div class="container d-flex align-items-center justify-content-center auth-shell">
+        <div class="surface-card auth-card">
             <div class="p-4">
 
                 <div class="text-center mb-4">
-                    <div style="font-size: 2.5rem; color: var(--btn-cyan-500); margin-bottom: 0.5rem;">
+                    <div class="auth-icon-header">
                         <i class="bi bi-envelope-check"></i>
                     </div>
                     <paw:h2 text="${pageTitle}" cssClass="mb-2" />
-                    <p style="color: var(--slate-600); font-size: 0.9rem; margin-bottom: 0;">
+                    <p class="auth-info-text">
                         <c:out value="${descMsg}" />
                     </p>
                 </div>
@@ -44,9 +44,7 @@
                 <form action="${resendUrl}" method="post">
                     <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                     <input type="hidden" name="email" value="<c:out value="${email}" />" />
-                    <button type="submit"
-                            class="btn w-100"
-                            style="background: none; border: 1px solid var(--btn-cyan-600); color: var(--btn-cyan-600); font-weight: 600; font-size: 0.875rem; padding: 0.6rem 1rem; border-radius: 0.75rem;">
+                    <button type="submit" class="btn w-100 auth-cta-secondary">
                         <c:out value="${resendLabel}" />
                     </button>
                 </form>

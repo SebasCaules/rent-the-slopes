@@ -120,8 +120,7 @@
                         <spring:message code="manage.provider.proof.label" var="proofLabel"/>
                         <img src="<c:url value='/images/${paymentImageId}'/>"
                              alt="${fn:escapeXml(proofLabel)}"
-                             class="img-fluid rounded-3 border"
-                             style="max-height:320px;object-fit:contain;cursor:pointer;"
+                             class="img-fluid rounded-3 border payment-image-preview"
                              onclick="openPaymentLightbox(this.src)"/>
                     </div>
                 </c:if>
@@ -264,7 +263,7 @@
                         multiple="false"/>
                     <spring:message code="manage.payment.proof.preview.alt" var="previewAlt"/>
                     <spring:message code="manage.image.remove.aria"         var="removeImageAria"/>
-                    <div id="payment-proof-preview-wrap" class="payment-proof-preview-wrap" style="display:none">
+                    <div id="payment-proof-preview-wrap" class="payment-proof-preview-wrap is-hidden">
                         <img id="payment-proof-preview-img"
                              class="payment-proof-preview-img"
                              src=""
@@ -351,7 +350,7 @@
                                                            cssClass="w-100"/>
                                 </c:if>
                                 <c:if test="${empty providerAvailability}">
-                                    <div class="status-card status-card--approved w-100" style="max-width:none;flex-direction:column;align-items:center;text-align:center;">
+                                    <div class="status-card status-card--approved status-card--stack w-100">
                                         <div class="status-card__icon"><i class="bi bi-envelope-fill"></i></div>
                                         <p class="status-card__title mb-0">
                                             <spring:message code="manage.status.payment_accepted.no_delivery.contact"/>
@@ -455,7 +454,7 @@
                         </h5>
                     </div>
                     <div class="px-4 pt-3 pb-2 text-center">
-                        <p class="feedback-modal__body" style="margin:0 0 10px;">
+                        <p class="feedback-modal__body feedback-modal__body--gap">
                             <spring:message code="manage.result.accepted.contact"/>
                         </p>
                         <div class="renter-email-chip mx-auto">
@@ -640,7 +639,7 @@
             if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
             proofInput.value = "";
             if (previewImg)  { previewImg.src = ""; }
-            if (previewWrap) { previewWrap.style.display = "none"; }
+            if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             var root    = proofInput.closest("[data-upload-root=\"true\"]");
             var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
             if (summary) { summary.textContent = "No seleccionaste imágenes todavía."; }
@@ -656,11 +655,11 @@
                 if (summary)     { summary.textContent = proofInput.files[0].name; }
                 currentUrl = URL.createObjectURL(proofInput.files[0]);
                 if (previewImg)  { previewImg.src = currentUrl; }
-                if (previewWrap) { previewWrap.style.display = ""; }
+                if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
             } else {
                 if (summary)     { summary.textContent = "No seleccionaste imágenes todavía."; }
                 if (previewImg)  { previewImg.src = ""; }
-                if (previewWrap) { previewWrap.style.display = "none"; }
+                if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             }
         });
 

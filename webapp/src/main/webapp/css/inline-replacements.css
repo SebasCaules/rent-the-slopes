@@ -1,0 +1,246 @@
+/* === HIDDEN INITIAL STATE (no !important so JS toggles via style.display work) === */
+.is-hidden { display: none; }
+
+/* === MODAL CLOSE BUTTON CORNER (used by login, register, detail, confirm-modal) === */
+.modal-close-corner {
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+}
+
+/* === AUTH PAGES (login, register, reset-password, verify-email) === */
+.auth-shell {
+  min-height: calc(100vh - 65px);
+}
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+}
+.auth-card--wide {
+  max-width: 480px;
+}
+.auth-icon-header {
+  font-size: 2.5rem;
+  color: var(--btn-cyan-500);
+  margin-bottom: 0.5rem;
+}
+.auth-icon-header--lg {
+  font-size: 3rem;
+  margin-bottom: 0.75rem;
+}
+.auth-icon-header--neutral {
+  color: var(--slate-400);
+}
+.auth-link-bare {
+  color: var(--btn-cyan-600);
+  font-weight: 600;
+  text-decoration: none;
+}
+.auth-link-bare--sm {
+  font-size: 0.875rem;
+}
+.auth-meta-text {
+  font-size: 0.875rem;
+}
+.auth-meta-text__muted {
+  color: var(--slate-500);
+}
+.auth-secondary-text {
+  font-size: 0.875rem;
+  color: var(--slate-600);
+}
+.auth-info-text {
+  color: var(--slate-600);
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+.auth-info-text--lg {
+  color: var(--slate-600);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+.auth-info-text--inline {
+  color: var(--slate-600);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.auth-cta-secondary {
+  background: none;
+  border: 1px solid var(--btn-cyan-600);
+  color: var(--btn-cyan-600);
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+}
+
+/* === REGISTER IDENTITY-CONFLICT MODAL === */
+.identity-conflict__title {
+  color: var(--prussian-blue);
+}
+.identity-conflict__group-label {
+  font-size: 0.75rem;
+  color: var(--slate-500);
+  letter-spacing: 0.05em;
+}
+.identity-conflict__field-label {
+  font-size: 0.8rem;
+  color: var(--slate-500);
+}
+.identity-conflict__field-value {
+  color: var(--prussian-blue);
+}
+
+/* === ERROR PAGES (400, 403, 404, 413, 500) === */
+.error-page-shell {
+  min-height: 70vh;
+  text-align: center;
+}
+.error-page-icon {
+  font-size: 6rem;
+  margin-bottom: 15px;
+  color: var(--slate-500);
+}
+.error-page-icon--danger {
+  color: var(--color-danger);
+}
+
+/* === EMPTY STATE (my-listings) === */
+.empty-state-icon {
+  font-size: 6rem;
+  margin-bottom: 15px;
+  color: var(--slate-500);
+}
+.empty-state-shell {
+  text-align: center;
+}
+
+/* === LANDING STEPS === */
+.landing-step-icon {
+  width: 80px;
+  height: 80px;
+  font-size: 2.2rem;
+  background: linear-gradient(135deg, var(--btn-cyan-600) 0%, #0369a1 100%);
+  color: white;
+}
+.landing-step-arrow {
+  opacity: 0.3;
+}
+
+/* === RENT CARD === */
+.rent-card__media-link {
+  display: block;
+  position: relative;
+}
+.rent-card__title-link {
+  text-decoration: none;
+  color: inherit;
+}
+.rent-card__total-link {
+  text-decoration: none;
+  display: block;
+}
+.rent-card__total-row {
+  margin-top: auto;
+}
+
+/* === RENT STATUS BADGE === */
+.rent-status-badge-anchor {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+}
+
+/* === FOOTER === */
+.footer-divider-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.footer-logo-circle {
+  width: 56px;
+  height: 56px;
+  background: white;
+  box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+}
+.footer-favicon {
+  width: 32px;
+  height: 32px;
+}
+.footer-tagline {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  max-width: 420px;
+}
+.footer-section-heading {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+}
+.footer-link-item {
+  font-size: 0.8rem;
+  margin-bottom: 4px;
+}
+.footer-link-item--last {
+  font-size: 0.8rem;
+}
+.footer-copy {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* === RENT ACTION PANEL === */
+.payment-image-preview {
+  max-height: 320px;
+  object-fit: contain;
+  cursor: pointer;
+}
+.status-card--stack {
+  max-width: none;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.feedback-modal__body--gap {
+  margin: 0 0 10px;
+}
+
+/* === PRODUCT CARD STATUS ROW === */
+.product-card-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+.product-card-status-form {
+  flex: 1;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-left: 0;
+}
+.product-card-status-toggle {
+  cursor: pointer;
+  width: 2.2em;
+  height: 1.15em;
+  margin: 0;
+  flex-shrink: 0;
+}
+.product-card-status-label {
+  font-size: 0.79rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.product-card-status-spacer {
+  flex: 1;
+}
+.product-card-status-pill {
+  border-radius: 9999px;
+  padding: 0.28rem 0.52rem;
+  line-height: 1;
+}
+
+/* === IMAGE PREVIEW GRID (publish/edit) === */
+.image-preview-grid--visible {
+  display: grid;
+}

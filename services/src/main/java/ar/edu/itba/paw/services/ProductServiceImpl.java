@@ -118,8 +118,8 @@ public class ProductServiceImpl implements ProductService {
     public Product updateProduct(final Long productId, final Long userId, final String title,
                                  final String description, final Location location, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
-                                 final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
-                                 final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
+                                 final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
+                                 final BigDecimal price, final Currency currency, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
         getOwnedProduct(productId, userId);
 
         productDao.updateProduct(productId, title, description, location, condition, size,
@@ -161,13 +161,11 @@ public class ProductServiceImpl implements ProductService {
             }
         }
 
-        if (imageBytes != null && !imageBytes.isEmpty()) {
-            productImageService.addImages(productId, imageBytes);
-        }
+        productImageService.syncImages(productId, existingImageOrder, newImageBytes);
 
         LOGGER.info("Product updated id={} providerId={} status={} priceChanged={} imagesAdded={}",
                 productId, userId, status, priceChanged,
-                imageBytes != null ? imageBytes.size() : 0);
+                newImageBytes != null ? newImageBytes.size() : 0);
         return getProductById(productId);
     }
 

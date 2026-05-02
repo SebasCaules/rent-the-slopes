@@ -8,9 +8,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
-import java.sql.ResultSet;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -20,10 +18,12 @@ public class ImageJdbcDao implements ImageDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
 
-    private static final RowMapper<Image> IMAGE_ROW_MAPPER = (ResultSet rs, int rowNum) ->
+    private static final RowMapper<Image> IMAGE_ROW_MAPPER = (rs, rowNum) ->
             new Image(
                     rs.getLong("id"),
-                    rs.getBytes("bytes")
+                    rs.getBytes("bytes"),
+                    null,
+                    rs.getBoolean("protected")
             );
 
     @Autowired
@@ -36,13 +36,12 @@ public class ImageJdbcDao implements ImageDao {
 
     @Override
     public Image createImage(final byte[] bytes) {
+        return insertImage(bytes, false);
+    }
 
-        final Map<String, Object> values = new HashMap<>();
-        values.put("bytes", bytes);
-
-        final Number id = jdbcInsert.executeAndReturnKey(values);
-
-        return new Image(id.longValue(), bytes);
+    @Override
+    public Image createProtectedImage(final byte[] bytes) {
+        return insertImage(bytes, true);
     }
 
     @Override
@@ -52,34 +51,30 @@ public class ImageJdbcDao implements ImageDao {
     }
 
     @Override
-    public boolean isImageOfPublication(final Long imageId) {
+    public void grantAccess(final Long imageId, final Long userId) {
+        jdbcTemplate.update(
+                "INSERT INTO image_access (image_id, user_id) VALUES (?, ?)",
+                imageId, userId);
+    }
+
+    @Override
+    public boolean hasAccess(final Long imageId, final Long userId) {
         final Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM product_images WHERE image_id = ?",
-                Integer.class, imageId);
+                "SELECT COUNT(*) FROM image_access WHERE image_id = ? AND user_id = ?",
+                Integer.class, imageId, userId);
         return count != null && count > 0;
     }
 
     @Override
-    public Optional<long[]> findRentParticipantsByPaymentImageId(final Long imageId) {
-        final List<long[]> rows = jdbcTemplate.query(
-                "SELECT r.renter_id, p.provider_id " +
-                "FROM rents r " +
-                "JOIN products p ON p.id = r.product_id " +
-                "WHERE r.payment_image_id = ?",
-                (rs, i) -> new long[] { rs.getLong(1), rs.getLong(2) },
-                imageId);
-        if (rows.isEmpty()) return Optional.empty();
-        if (rows.size() > 1) {
-            throw new IllegalStateException("payment_image_id not unique: " + imageId);
-        }
-        return Optional.of(rows.get(0));
+    public void deleteById(final Long imageId) {
+        jdbcTemplate.update("DELETE FROM images WHERE id = ?", imageId);
     }
 
-    @Override
-    public boolean isProfilePicture(final Long imageId) {
-        final Integer count = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM users WHERE profile_picture_id = ?",
-                Integer.class, imageId);
-        return count != null && count > 0;
+    private Image insertImage(final byte[] bytes, final boolean isProtected) {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("bytes", bytes);
+        values.put("protected", isProtected);
+        final Number id = jdbcInsert.executeAndReturnKey(values);
+        return new Image(id.longValue(), bytes, null, isProtected);
     }
 }

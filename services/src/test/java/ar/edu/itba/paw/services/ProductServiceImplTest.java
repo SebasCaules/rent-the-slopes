@@ -291,9 +291,9 @@ public class ProductServiceImplTest {
         categoryFilters.put(Category.HELMET, Collections.emptySet());
 
         final CatalogCriteria input = new CatalogCriteria(
-                List.<Location>of(), categoryFilters,
-                List.<Gender>of(), List.<Condition>of(),
-                "  scarpa  ", 2);
+                Collections.emptyList(), categoryFilters,
+                Collections.emptyList(), Collections.emptyList(),
+                null, "  scarpa  ", 2);
 
         final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0);
         final CatalogCriteria[] forwarded = new CatalogCriteria[1];

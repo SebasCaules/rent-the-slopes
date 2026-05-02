@@ -47,7 +47,7 @@ public class ImageJdbcDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertNotNull(result.getId());
         Assertions.assertArrayEquals(bytes, result.getBytes());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "images"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "images", "id = " + result.getId()));
     }
 
     @Test

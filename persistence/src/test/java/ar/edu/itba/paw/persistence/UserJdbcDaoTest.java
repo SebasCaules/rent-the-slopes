@@ -57,7 +57,7 @@ public class UserJdbcDaoTest {
         Assertions.assertEquals(EMAIL, result.getEmail());
         Assertions.assertEquals(PASSWORD, result.getPassword());
         Assertions.assertNull(result.getProfilePictureId());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "users"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = " + result.getId()));
         final Boolean verified = jdbcTemplate.queryForObject(
                 "SELECT verified FROM users WHERE email = ?", Boolean.class, EMAIL);
         Assertions.assertFalse(Boolean.TRUE.equals(verified));

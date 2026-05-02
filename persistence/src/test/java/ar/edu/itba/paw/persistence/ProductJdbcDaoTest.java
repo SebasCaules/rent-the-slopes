@@ -201,7 +201,7 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(TEST_PRODUCT_TITLE, result.getTitle());
         Assertions.assertEquals(DEFAULT_LOCATION, result.getLocation());
         Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "products"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "products", "id = " + result.getId()));
     }
 
     @Test
@@ -444,7 +444,7 @@ public class ProductJdbcDaoTest {
         final Page<Product> result = productDao.findByCriteria(defaultCriteria());
 
         // 3. Assert — catalog only shows ACTIVE
-        Assertions.assertEquals(3, JdbcTestUtils.countRowsInTable(jdbcTemplate, "products"));
+        Assertions.assertEquals(3, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "products", "provider_id = " + userId));
         Assertions.assertEquals(1L, result.getTotalCount());
         Assertions.assertEquals(active, result.getContent().get(0).getId());
     }

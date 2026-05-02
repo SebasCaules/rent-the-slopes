@@ -168,6 +168,9 @@ Same three-step comment structure:
 2. `// 2. Exercise` — call the DAO method, store result in `final` variable
 3. `// 3. Assert` — validate with `Assertions.*` the returned object and `JdbcTestUtils.countRowsInTable(jdbcTemplate, "table_name")` to verify actual database state
 
+#### Foreign key handling
+
+
 ### Service Tests
 
 - Located in `services/src/test/`

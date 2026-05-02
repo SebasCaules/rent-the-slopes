@@ -69,13 +69,29 @@
                 <c:if test="${not empty loggedUser and not isOwner}">
                     <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
                     <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
-                    <form method="post" action="${favActionUrl}" style="margin:0;">
+                    <c:set var="favClasses" value="btn-fav-custom" />
+                    <c:if test="${isFavorite}"><c:set var="favClasses" value="${favClasses} btn-fav-active" /></c:if>
+                    <c:if test="${favoriteAdded}"><c:set var="favClasses" value="${favClasses} btn-fav--celebrate" /></c:if>
+                    <form method="post" action="${favActionUrl}" class="btn-fav-form">
                         <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                         <button type="submit"
-                                class="btn-fav-custom ${isFavorite ? 'btn-fav-active' : ''}"
+                                class="${favClasses}"
                                 title="${favBtnLabel}"
                                 aria-label="${favBtnLabel}">
-                            <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
+                            <span class="btn-fav-glow" aria-hidden="true"></span>
+                            <span class="btn-fav-burst" aria-hidden="true">
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <span class="btn-fav-spark"></span>
+                                <span class="btn-fav-spark"></span>
+                                <span class="btn-fav-spark"></span>
+                                <span class="btn-fav-spark"></span>
+                            </span>
+                            <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} btn-fav-icon" aria-hidden="true"></i>
                         </button>
                     </form>
                 </c:if>
@@ -355,6 +371,27 @@
             origUpdate();
             updatePriceSummary(instance.startDate, instance.endDate);
         };
+    });
+}());
+</script>
+
+<%-- Favorite button: hold the form submit briefly so the burst animation
+     plays before the page reloads. --%>
+<script>
+(function () {
+    var form = document.querySelector('.btn-fav-form');
+    if (!form) return;
+    var btn = form.querySelector('.btn-fav-custom');
+    if (!btn) return;
+
+    form.addEventListener('submit', function (e) {
+        if (btn.dataset.bursting === '1') return;
+        e.preventDefault();
+        btn.dataset.bursting = '1';
+        btn.classList.add('btn-fav--bursting');
+        // Long enough for the heart pop + particle flight, short enough to
+        // feel snappy.
+        window.setTimeout(function () { form.submit(); }, 520);
     });
 }());
 </script>

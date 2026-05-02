@@ -5,7 +5,8 @@
 
 <spring:message code="navbar.lang.toggle" var="toggleAriaLabel"/>
 
-<%-- Supported languages. Add a new "code:Native name" entry (and a messages_xx.properties) to extend. --%>
+<%-- Supported languages. Add a new "code:Native name" entry (and a messages_xx.properties) to extend.
+     Flags are mapped per code below — keep that switch in sync when adding a new language. --%>
 <c:set var="supportedLangs" value="es:Español,en:English,fr:Français"/>
 
 <div class="lang-toggle" id="langToggleRoot">
@@ -26,11 +27,19 @@
         <c:forTokens var="entry" items="${supportedLangs}" delims=",">
             <c:set var="code"       value="${fn:substringBefore(entry, ':')}"/>
             <c:set var="nativeName" value="${fn:substringAfter(entry, ':')}"/>
+            <c:choose>
+                <c:when test="${code eq 'es'}"><c:set var="flag" value="🇦🇷"/></c:when>
+                <c:when test="${code eq 'en'}"><c:set var="flag" value="🇺🇸"/></c:when>
+                <c:when test="${code eq 'fr'}"><c:set var="flag" value="🇫🇷"/></c:when>
+                <c:otherwise><c:set var="flag" value="🏳️"/></c:otherwise>
+            </c:choose>
             <li>
                 <button type="button"
                         class="lang-menu__item"
                         role="option"
-                        data-lang="${code}">
+                        data-lang="${code}"
+                        data-flag="${flag}">
+                    <span class="lang-menu__flag" aria-hidden="true"><c:out value="${flag}"/></span>
                     <span class="lang-menu__code"><c:out value="${fn:toUpperCase(code)}" /></span>
                     <span class="lang-menu__native"><c:out value="${nativeName}"/></span>
                     <i class="bi bi-check2 lang-menu__check" aria-hidden="true"></i>
@@ -92,9 +101,16 @@
     items.forEach(function (item, idx) {
         item.addEventListener('click', function () {
             var lang = item.getAttribute('data-lang');
-            var url  = new URL(window.location.href);
+
+            // Play the selection burst on the chosen flag, then navigate once
+            // the bounce has had time to read.
+            item.classList.add('lang-menu__item--picked');
+
+            var url = new URL(window.location.href);
             url.searchParams.set('lang', lang);
-            window.location.replace(url.toString());
+            setTimeout(function () {
+                window.location.replace(url.toString());
+            }, 380);
         });
         item.addEventListener('keydown', function (e) {
             if (e.key === 'ArrowDown') {

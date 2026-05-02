@@ -263,6 +263,7 @@
                         ctaNewLine="true"
                         multiple="false"/>
                     <spring:message code="manage.payment.proof.preview.alt" var="previewAlt"/>
+                    <spring:message code="manage.image.remove.aria"         var="removeImageAria"/>
                     <div id="payment-proof-preview-wrap" class="payment-proof-preview-wrap" style="display:none">
                         <img id="payment-proof-preview-img"
                              class="payment-proof-preview-img"
@@ -271,7 +272,7 @@
                         <button type="button"
                                 id="payment-proof-preview-del"
                                 class="payment-proof-preview-del"
-                                aria-label="Eliminar imagen">
+                                aria-label="${fn:escapeXml(removeImageAria)}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
                     </div>

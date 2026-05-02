@@ -400,6 +400,14 @@
   background: #fef3c7;
   color: #92400e;
   border-color: #fde68a;
+  /* Subtle "awaiting" pulse — calls attention to the row without strobing. */
+  animation: rent-badge-pulse 2.4s ease-in-out infinite;
+}
+
+/* The hourglass icon inside the pending badge nods slowly, like sand running. */
+.badge.rent-badge--pending .bi {
+  animation: rent-badge-hourglass 3.2s ease-in-out infinite;
+  transform-origin: center;
 }
 
 .badge.rent-badge--approved {
@@ -412,6 +420,53 @@
   background: #ffedd5;
   color: #9a3412;
   border-color: #fed7aa;
+  animation: rent-badge-pulse 2.4s ease-in-out infinite;
+}
+
+/* Credit-card icon on payment-pending bobs forward, hinting at "do this next". */
+.badge.rent-badge--payment-pending .bi {
+  animation: rent-badge-tilt 2.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes rent-badge-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.16);
+  }
+}
+
+.badge.rent-badge--payment-pending {
+  /* Override the pulse hue with the orange that matches its palette. */
+  animation-name: rent-badge-pulse-warm;
+}
+
+@keyframes rent-badge-pulse-warm {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+  50%      { box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.16); }
+}
+
+@keyframes rent-badge-hourglass {
+  0%, 100% { transform: rotate(0deg); }
+  35%      { transform: rotate(180deg); }
+  65%      { transform: rotate(180deg); }
+}
+
+@keyframes rent-badge-tilt {
+  0%, 100% { transform: rotate(0)     translateX(0); }
+  40%      { transform: rotate(-7deg) translateX(-1px); }
+  60%      { transform: rotate(7deg)  translateX(1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge.rent-badge--pending,
+  .badge.rent-badge--payment-pending,
+  .badge.rent-badge--pending .bi,
+  .badge.rent-badge--payment-pending .bi {
+    animation: none;
+  }
 }
 
 .badge.rent-badge--payment-accepted {

@@ -114,7 +114,16 @@
                     <c:if test="${not empty placeholder}">
                         <form:option value="" label="${placeholder}" />
                     </c:if>
-                    <form:options items="${options}" />
+                    <c:choose>
+                        <c:when test="${not empty msgKeyPrefix}">
+                            <c:forEach var="opt" items="${options}">
+                                <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}" text="${opt.displayName}"/></form:option>
+                            </c:forEach>
+                        </c:when>
+                        <c:otherwise>
+                            <form:options items="${options}" />
+                        </c:otherwise>
+                    </c:choose>
                 </form:select>
 
                 <span class="publish-select__icon" aria-hidden="true">

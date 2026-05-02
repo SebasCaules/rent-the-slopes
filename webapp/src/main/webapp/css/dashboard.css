@@ -286,8 +286,56 @@
 }
 
 .rts-toast__icon {
+  display: inline-flex;
   flex-shrink: 0;
   font-size: 1rem;
+  /* Toast-type-specific micro-animation, fired once with the toast entrance.
+     Defaults to a soft pulse for info; overridden per type below. */
+  animation: rts-toast-icon-pulse 0.9s ease-out 0.15s 1 both;
+}
+
+.rts-toast--success .rts-toast__icon {
+  animation: rts-toast-icon-pop 0.6s cubic-bezier(0.34, 1.8, 0.64, 1) 0.15s 1 both;
+}
+
+.rts-toast--error .rts-toast__icon {
+  animation: rts-toast-icon-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.15s 1 both;
+}
+
+.rts-toast--warning .rts-toast__icon {
+  animation: rts-toast-icon-tilt 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s 1 both;
+}
+
+@keyframes rts-toast-icon-pop {
+  0%   { transform: scale(0)   rotate(-25deg); }
+  60%  { transform: scale(1.3) rotate(10deg); }
+  85%  { transform: scale(0.92) rotate(-3deg); }
+  100% { transform: scale(1)   rotate(0); }
+}
+
+@keyframes rts-toast-icon-shake {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-3px); }
+  40%  { transform: translateX(3px); }
+  60%  { transform: translateX(-2px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes rts-toast-icon-tilt {
+  0%   { transform: rotate(-12deg) scale(0.7); }
+  60%  { transform: rotate(8deg)   scale(1.15); }
+  100% { transform: rotate(0)      scale(1); }
+}
+
+@keyframes rts-toast-icon-pulse {
+  0%   { transform: scale(0.7); opacity: 0.4; }
+  60%  { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rts-toast__icon { animation: none; }
 }
 
 .rts-toast__msg {

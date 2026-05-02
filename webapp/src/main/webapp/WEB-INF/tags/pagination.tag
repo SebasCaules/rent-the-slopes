@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="currentPage" required="true"  type="java.lang.Integer" %>
 <%@ attribute name="totalPages"  required="true"  type="java.lang.Integer" %>
@@ -12,7 +13,11 @@
     <c:set var="winStart" value="${currentPage - 1 lt 2            ? 2            : currentPage - 1}" />
     <c:set var="winEnd"   value="${currentPage + 1 gt totalPages-1 ? totalPages-1 : currentPage + 1}" />
 
-    <nav class="app-pagination d-flex justify-content-center my-4" aria-label="Paginación">
+    <spring:message code="pagination.nav.aria"  var="paginationNavAria"/>
+    <spring:message code="pagination.prev.aria" var="paginationPrevAria"/>
+    <spring:message code="pagination.next.aria" var="paginationNextAria"/>
+
+    <nav class="app-pagination d-flex justify-content-center my-4" aria-label="${paginationNavAria}">
         <ul class="pagination">
 
             <%-- Previous --%>
@@ -24,7 +29,7 @@
                 </c:when>
                 <c:otherwise>
                     <li class="page-item">
-                        <a class="page-link" href="${baseUrl}&page=${currentPage - 1}" aria-label="Página anterior">&laquo;</a>
+                        <a class="page-link" href="${baseUrl}&page=${currentPage - 1}" aria-label="${paginationPrevAria}">&laquo;</a>
                     </li>
                 </c:otherwise>
             </c:choose>
@@ -114,7 +119,7 @@
                 </c:when>
                 <c:otherwise>
                     <li class="page-item">
-                        <a class="page-link" href="${baseUrl}&page=${currentPage + 1}" aria-label="Página siguiente">&raquo;</a>
+                        <a class="page-link" href="${baseUrl}&page=${currentPage + 1}" aria-label="${paginationNextAria}">&raquo;</a>
                     </li>
                 </c:otherwise>
             </c:choose>

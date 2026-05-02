@@ -69,7 +69,13 @@ public class RentServiceImpl implements RentService{
                 .findFirst()
                 .map(Price::getId)
                 .orElse(null);
-        return rentDao.createRent(productId, block.getId(), renterId, priceId);
+        final Rent rent = rentDao.createRent(productId, block.getId(), renterId, priceId);
+        try {
+            emailService.sendRentRequest(buildEmailPayload(rent.getId()));
+        } catch (final RuntimeException e) {
+            LOGGER.warn("Failed to send rent-request email for rent {}", rent.getId(), e);
+        }
+        return rent;
     }
 
     @Override
@@ -327,9 +333,8 @@ public class RentServiceImpl implements RentService{
 
     // --- Email payload builder ---
 
-    @Override
     @Transactional(readOnly = true)
-    public RentEmailPayload buildEmailPayload(final Long rentId) {
+    private RentEmailPayload buildEmailPayload(final Long rentId) {
         final Rent rent = rentDao.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
         final Product product = java.util.Optional.ofNullable(rent.getProduct())

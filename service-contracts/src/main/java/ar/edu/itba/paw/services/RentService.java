@@ -2,7 +2,6 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.services.dto.RentEmailPayload;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -49,9 +48,6 @@ public interface RentService {
     /** Sends a 24-hour reminder email to renter and provider for every PAYMENT_ACCEPTED rent
      *  whose block_from is tomorrow and that hasn't been reminded yet. Idempotent. */
     void sendUpcomingRentReminders();
-
-    // Email payload builder
-    RentEmailPayload buildEmailPayload(final Long rentId);
 
     // Dashboard sidebar
     Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId);

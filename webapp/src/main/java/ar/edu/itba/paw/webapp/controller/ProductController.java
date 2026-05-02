@@ -1,14 +1,11 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
-import ar.edu.itba.paw.services.EmailService;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
-import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
@@ -38,7 +35,6 @@ public class ProductController {
     private final ProductService productService;
     private final BlockService blockService;
     private final RentService rentService;
-    private final EmailService emailService;
     private final FavoriteService favoriteService;
     private final ObjectMapper objectMapper;
 
@@ -46,13 +42,11 @@ public class ProductController {
     public ProductController(final ProductService productService,
                              final BlockService blockService,
                              final RentService rentService,
-                             final EmailService emailService,
                              final FavoriteService favoriteService,
                              final ObjectMapper objectMapper) {
         this.productService = productService;
         this.blockService = blockService;
         this.rentService = rentService;
-        this.emailService = emailService;
         this.favoriteService = favoriteService;
         this.objectMapper = objectMapper;
     }
@@ -84,15 +78,12 @@ public class ProductController {
             return renderProductDetailWithErrors(id, hasSelfProviderError(errors));
         }
 
-        final Rent rent;
         try {
-            rent = rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
+            rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
         } catch (AccessDeniedException e) {
             return renderProductDetailWithErrors(id, true);
         }
 
-        final RentEmailPayload payload = rentService.buildEmailPayload(rent.getId());
-        emailService.sendRentRequest(payload);
         return new ModelAndView("redirect:/dashboard/my-rents");
     }
 

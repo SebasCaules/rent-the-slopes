@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Page;
+
 import java.util.Set;
 
 public interface FavoriteDao {
@@ -11,4 +13,6 @@ public interface FavoriteDao {
     boolean isFavorite(Long userId, Long productId);
 
     Set<Long> findProductIdsByUser(Long userId);
+
+    Page<Long> findProductIdsByUser(Long userId, int pageNumber, int pageSize);
 }

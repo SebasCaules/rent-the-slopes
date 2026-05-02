@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Page;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -164,5 +165,56 @@ public class FavoriteJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindProductIdsByUserPaginatedWhenFirstPage() {
+        // 1. Arrange — 13 favorites; page 1 of size 12 returns 12 IDs
+        final Long userId = insertUser("[EMAIL1]@example.com");
+        final Long providerId = insertUser("[EMAIL2]@example.com");
+        for (int i = 0; i < 13; i++) {
+            final Long productId = insertProduct(providerId);
+            jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId);
+        }
+
+        // 2. Exercise
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 1, 12);
+
+        // 3. Assert
+        Assertions.assertEquals(13L, result.getTotalCount());
+        Assertions.assertEquals(12, result.getContent().size());
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(12, result.getPageSize());
+    }
+
+    @Test
+    public void testFindProductIdsByUserPaginatedWhenSecondPage() {
+        // 1. Arrange — 13 favorites; page 2 of size 12 returns 1 ID
+        final Long userId = insertUser("[EMAIL1]@example.com");
+        final Long providerId = insertUser("[EMAIL2]@example.com");
+        for (int i = 0; i < 13; i++) {
+            final Long productId = insertProduct(providerId);
+            jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId);
+        }
+
+        // 2. Exercise
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 2, 12);
+
+        // 3. Assert
+        Assertions.assertEquals(13L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getContent().size());
+    }
+
+    @Test
+    public void testFindProductIdsByUserPaginatedWhenEmpty() {
+        // 1. Arrange
+        final Long userId = insertUser("[EMAIL1]@example.com");
+
+        // 2. Exercise
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 1, 12);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
     }
 }

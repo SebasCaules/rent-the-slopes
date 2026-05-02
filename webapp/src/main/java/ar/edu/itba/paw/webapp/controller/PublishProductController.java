@@ -13,7 +13,8 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import javax.validation.Valid;
+import org.springframework.validation.annotation.Validated;
+import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
 
 @Controller
 public class PublishProductController {
@@ -38,15 +39,10 @@ public class PublishProductController {
 
     // POST del formulario: valida, transforma archivos y delega la creacion al service.
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
-    public ModelAndView createProduct(@Valid @ModelAttribute("publishForm") final PublishProductForm form,
+    public ModelAndView createProduct(@Validated(PublishGroup.class) @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
                                       @ModelAttribute("loggedUser") final User loggedUser,
                                       final RedirectAttributes redirectAttrs) {
-        if (form.getImageBytes().isEmpty() && !errors.hasErrors()) {
-            errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
-                    "Debes subir al menos una imagen.");
-        }
-
         if (errors.hasErrors()) {
             final ModelAndView mav = publishView();
             mav.addObject("publishForm", form);

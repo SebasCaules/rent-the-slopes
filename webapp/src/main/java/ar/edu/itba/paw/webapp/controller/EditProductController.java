@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import javax.validation.Valid;
+import org.springframework.validation.annotation.Validated;
+import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -51,18 +52,13 @@ public class EditProductController {
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.POST)
     public ModelAndView saveEdit(@PathVariable("id") final Long id,
-                                 @Valid @ModelAttribute("publishForm") final EditProductForm form,
+                                 @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
                                  final BindingResult errors,
                                  @ModelAttribute("loggedUser") final User loggedUser,
                                  final RedirectAttributes redirectAttrs) {
         final Product product = productService.getOwnedProduct(id, loggedUser.getId());
 
         if (errors.hasErrors()) {
-            return editView(product, id, form);
-        }
-
-        if (form.getExistingImageOrder().isEmpty() && form.getImageBytes().isEmpty()) {
-            errors.rejectValue("productImages", "validation.editProductForm.productImages.required");
             return editView(product, id, form);
         }
 

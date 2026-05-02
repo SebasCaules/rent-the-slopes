@@ -1,8 +1,12 @@
 package ar.edu.itba.paw.webapp.form;
 
+import ar.edu.itba.paw.webapp.validation.annotations.AtLeastOneImage;
+import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
+
 import java.util.ArrayList;
 import java.util.List;
 
+@AtLeastOneImage(groups = EditGroup.class)
 public class EditProductForm extends PublishProductForm {
 
     private List<Long> existingImageOrder = new ArrayList<>();

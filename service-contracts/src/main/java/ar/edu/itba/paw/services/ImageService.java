@@ -27,4 +27,6 @@ public interface ImageService {
      * @return wrapped image if accessible, empty otherwise
      */
     Optional<AccessibleImage> findAccessible(Long imageId, Long viewerUserId);
+
+    void deleteById(Long id);
 }

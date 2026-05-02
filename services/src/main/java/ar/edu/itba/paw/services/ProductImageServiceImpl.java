@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.persistence.ImageDao;
 import ar.edu.itba.paw.persistence.ProductImageDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,14 +18,11 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     private final ProductImageDao productImageDao;
     private final ImageService imageService;
-    private final ImageDao imageDao;
 
     @Autowired
-    public ProductImageServiceImpl(final ProductImageDao productImageDao, final ImageService imageService,
-                                   final ImageDao imageDao) {
+    public ProductImageServiceImpl(final ProductImageDao productImageDao, final ImageService imageService) {
         this.productImageDao = productImageDao;
         this.imageService = imageService;
-        this.imageDao = imageDao;
     }
 
     @Override
@@ -63,7 +59,7 @@ public class ProductImageServiceImpl implements ProductImageService {
             productImageDao.addImages(productId, newImages);
         }
         for (final Long id : toDelete) {
-            imageDao.deleteById(id);
+            imageService.deleteById(id);
         }
     }
 

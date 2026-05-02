@@ -74,6 +74,12 @@ public class ImageServiceImpl implements ImageService {
      * Primitive-typed comparison so a future refactor that mixes Long/long can't silently fall
      * back to reference equality and re-open the IDOR. Keep this signature in primitives only.
      */
+    @Override
+    @Transactional
+    public void deleteById(final Long id) {
+        imageDao.deleteById(id);
+    }
+
     private static boolean isParticipant(final long viewerId, final long renterId, final long providerId) {
         return viewerId == renterId || viewerId == providerId;
     }

@@ -11,8 +11,10 @@ import ar.edu.itba.paw.webapp.exception.ImageProcessingException;
 import ar.edu.itba.paw.webapp.validation.DateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
+import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
+import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,6 +32,7 @@ import java.util.stream.Collectors;
 
 @ProductSizeForCategory
 @NoOverlappingSpecialPrices
+@RequiredNewImages(groups = PublishGroup.class)
 public class PublishProductForm {
 
     @NotBlank

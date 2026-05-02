@@ -43,7 +43,7 @@
 <div class="rent-card-host">
 <div class="product-card">
     <%-- Imagen del Producto --%>
-    <a href="<c:url value='/rents/${rentData.rentId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
+    <a href="<c:url value='/rents/${rentData.rentId}'/>" class="product-card__image-wrapper rent-card__media-link" data-pc-id="rent-${rentData.rentId}">
 
         <c:choose>
             <c:when test="${not empty rentImages}">
@@ -103,7 +103,7 @@
     <div class="product-card__body">
         <%-- Título del Producto --%>
         <h3 class="product-card__title">
-            <a href="<c:url value='/rents/${rentData.rentId}'/>" style="text-decoration: none; color: inherit;"><c:out value="${rentData.productTitle}" /></a>
+            <a href="<c:url value='/rents/${rentData.rentId}'/>" class="rent-card__title-link"><c:out value="${rentData.productTitle}" /></a>
         </h3>
 
         <%-- Período de la reserva --%>
@@ -120,7 +120,7 @@
             </c:choose>
         </p>
 
-        <div style="margin-top: auto;">
+        <div class="rent-card__total-row">
             <div class="product-card__footer">
                 <span class="product-card__location">
                     <span class="product-card__location-icon" aria-hidden="true">
@@ -161,7 +161,7 @@
 
                     <%-- Provider: revisar comprobante de pago --%>
                     <c:when test="${role == 'provider' and status == 'PAYMENT_PENDING'}">
-                        <a href="${rentUrl}" style="text-decoration: none; display: block;">
+                        <a href="${rentUrl}" class="rent-card__total-link">
                             <paw:button text="${rcCtaReview}" variant="primary" cssClass="w-100"></paw:button>
                         </a>
                     </c:when>
@@ -183,7 +183,7 @@
 
                     <%-- Renter: subir comprobante --%>
                     <c:when test="${role == 'renter' and status == 'APPROVED'}">
-                        <a href="${rentUrl}" style="text-decoration: none; display: block;">
+                        <a href="${rentUrl}" class="rent-card__total-link">
                             <paw:button text="${rcCtaUpload}" variant="primary" cssClass="w-100"></paw:button>
                         </a>
                     </c:when>

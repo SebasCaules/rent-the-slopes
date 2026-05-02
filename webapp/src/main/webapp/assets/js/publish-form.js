@@ -61,8 +61,8 @@
 
         function setSizeError(msg) {
             if (!sizeErrorEl) return;
-            if (msg) { sizeErrorEl.textContent = msg; sizeErrorEl.style.display = ''; }
-            else { sizeErrorEl.textContent = ''; sizeErrorEl.style.display = 'none'; }
+            if (msg) { sizeErrorEl.textContent = msg; sizeErrorEl.classList.remove('is-hidden'); }
+            else { sizeErrorEl.textContent = ''; sizeErrorEl.classList.add('is-hidden'); }
         }
 
         function removeAt(index) {

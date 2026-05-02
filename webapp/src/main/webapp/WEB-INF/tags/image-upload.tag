@@ -67,7 +67,7 @@
                     </label>
                 </div>
                 <form:errors path="${path}" cssClass="publish-field__error publish-field__error--upload" element="p" />
-                <span class="publish-field__error publish-field__error--upload" data-size-error="true" style="display:none"></span>
+                <span class="publish-field__error publish-field__error--upload is-hidden" data-size-error="true"></span>
             </div>
         </spring:nestedPath>
     </c:when>
@@ -113,7 +113,7 @@
                 </label>
             </div>
             <form:errors path="${path}" cssClass="publish-field__error publish-field__error--upload" element="p" />
-            <span class="publish-field__error publish-field__error--upload" data-size-error="true" style="display:none"></span>
+            <span class="publish-field__error publish-field__error--upload is-hidden" data-size-error="true"></span>
         </div>
     </c:otherwise>
 </c:choose>

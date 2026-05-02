@@ -25,12 +25,12 @@
 
     <paw:auth-navbar />
 
-    <div class="container d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 65px);">
-        <div class="surface-card" style="width: 100%; max-width: 440px;">
+    <div class="container d-flex align-items-center justify-content-center auth-shell">
+        <div class="surface-card auth-card">
             <div class="p-4">
 
                 <div class="text-center mb-4">
-                    <div style="font-size: 2.5rem; color: var(--btn-cyan-500); margin-bottom: 0.5rem;">
+                    <div class="auth-icon-header">
                         <i class="bi bi-shield-lock"></i>
                     </div>
                     <paw:h2 text="${pageTitle}" cssClass="mb-0" />

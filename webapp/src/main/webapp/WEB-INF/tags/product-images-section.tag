@@ -18,5 +18,5 @@
         ctaText="${imgBrowseText}"
         description="${imgFormatsText}"
         hintText="${hintText}" />
-    <div id="image-preview-grid" class="image-preview-grid" style="display:none"></div>
+    <div id="image-preview-grid" class="image-preview-grid is-hidden"></div>
 </paw:form-section>

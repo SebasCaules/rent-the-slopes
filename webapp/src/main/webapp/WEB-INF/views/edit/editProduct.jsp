@@ -44,7 +44,7 @@
 
                     <c:if test="${not empty publication.images}">
                         <paw:form-section title="${editCurrentPhotos}" description="${editCurrentPhotosDesc}">
-                            <div class="image-preview-grid" style="display: grid;">
+                            <div class="image-preview-grid image-preview-grid--visible">
                                 <c:forEach var="img" items="${publication.images}">
                                     <div class="image-preview-card">
                                         <div class="image-preview-card__thumb-wrap">

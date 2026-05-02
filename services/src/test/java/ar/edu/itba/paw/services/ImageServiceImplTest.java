@@ -2,7 +2,6 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.persistence.ImageDao;
-import ar.edu.itba.paw.services.dto.AccessibleImage;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +38,22 @@ public class ImageServiceImplTest {
     }
 
     @Test
+    public void testCreateRestrictedImageWhenValidBytesThenReturnsProtectedImage() {
+        // 1. Arrange
+        final byte[] bytes = new byte[]{1, 2, 3};
+        final Image expected = new Image(10L, bytes, null, true);
+        Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
+
+        // 2. Exercise
+        final Image result = imageService.createRestrictedImage(bytes, 1L, 2L);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(10L, result.getId());
+        Assertions.assertTrue(result.isProtected());
+    }
+
+    @Test
     public void testFindByIdWhenImageExistsThenReturnsImage() {
         // 1. Arrange
         final Long id = 1L;
@@ -66,140 +81,30 @@ public class ImageServiceImplTest {
     }
 
     @Test
-    public void testFindAccessibleWhenImageOfPublicationThenReturnedAsPublicForAnonymous() {
+    public void testHasAccessWhenGrantExistsThenReturnsTrue() {
         // 1. Arrange
-        final Long imageId = 1L;
-        final Image image = new Image(imageId, new byte[]{1});
-        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(image));
-        Mockito.when(imageDao.isImageOfPublication(imageId)).thenReturn(true);
+        final Long imageId = 5L;
+        final Long userId = 42L;
+        Mockito.when(imageDao.hasAccess(imageId, userId)).thenReturn(true);
 
         // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(imageId, null);
+        final boolean result = imageService.hasAccess(imageId, userId);
 
         // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(imageId, result.get().getImage().getId());
-        Assertions.assertFalse(result.get().isPrivateImage());
+        Assertions.assertTrue(result);
     }
 
     @Test
-    public void testFindAccessibleWhenImageNotFoundThenEmpty() {
+    public void testHasAccessWhenNoGrantThenReturnsFalse() {
         // 1. Arrange
-        Mockito.when(imageDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+        final Long imageId = 5L;
+        final Long userId = 99L;
+        Mockito.when(imageDao.hasAccess(imageId, userId)).thenReturn(false);
 
         // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(999L, 42L);
+        final boolean result = imageService.hasAccess(imageId, userId);
 
         // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
-    public void testFindAccessibleWhenAnonymousAndPaymentProofThenEmpty() {
-        // 1. Arrange
-        final Long imageId = 2L;
-        final Image image = new Image(imageId, new byte[]{1});
-        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(image));
-        Mockito.when(imageDao.isImageOfPublication(imageId)).thenReturn(false);
-        Mockito.when(imageDao.isProfilePicture(imageId)).thenReturn(false);
-        Mockito.when(imageDao.findRentParticipantsByPaymentImageId(imageId))
-                .thenReturn(Optional.of(new long[]{42L, 43L}));
-
-        // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(imageId, null);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
-    public void testFindAccessibleWhenViewerIsRenterThenReturnedAsPrivate() {
-        // 1. Arrange
-        final Long imageId = 2L;
-        final Image image = new Image(imageId, new byte[]{1});
-        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(image));
-        Mockito.when(imageDao.isImageOfPublication(imageId)).thenReturn(false);
-        Mockito.when(imageDao.isProfilePicture(imageId)).thenReturn(false);
-        Mockito.when(imageDao.findRentParticipantsByPaymentImageId(imageId))
-                .thenReturn(Optional.of(new long[]{42L, 43L}));
-
-        // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(imageId, 42L);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertTrue(result.get().isPrivateImage());
-    }
-
-    @Test
-    public void testFindAccessibleWhenViewerIsProviderThenReturnedAsPrivate() {
-        // 1. Arrange
-        final Long imageId = 2L;
-        final Image image = new Image(imageId, new byte[]{1});
-        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(image));
-        Mockito.when(imageDao.isImageOfPublication(imageId)).thenReturn(false);
-        Mockito.when(imageDao.isProfilePicture(imageId)).thenReturn(false);
-        Mockito.when(imageDao.findRentParticipantsByPaymentImageId(imageId))
-                .thenReturn(Optional.of(new long[]{42L, 43L}));
-
-        // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(imageId, 43L);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertTrue(result.get().isPrivateImage());
-    }
-
-    @Test
-    public void testFindAccessibleWhenViewerIsThirdPartyThenEmpty() {
-        // 1. Arrange
-        final Long imageId = 2L;
-        final Image image = new Image(imageId, new byte[]{1});
-        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(image));
-        Mockito.when(imageDao.isImageOfPublication(imageId)).thenReturn(false);
-        Mockito.when(imageDao.isProfilePicture(imageId)).thenReturn(false);
-        Mockito.when(imageDao.findRentParticipantsByPaymentImageId(imageId))
-                .thenReturn(Optional.of(new long[]{42L, 43L}));
-
-        // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(imageId, 999L);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
-    public void testFindAccessibleWhenProfilePictureThenReturnedAsPublic() {
-        // 1. Arrange
-        final Long imageId = 3L;
-        final Image image = new Image(imageId, new byte[]{1});
-        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(image));
-        Mockito.when(imageDao.isImageOfPublication(imageId)).thenReturn(false);
-        Mockito.when(imageDao.isProfilePicture(imageId)).thenReturn(true);
-
-        // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(imageId, null);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertFalse(result.get().isPrivateImage());
-    }
-
-    @Test
-    public void testFindAccessibleWhenOrphanImageThenEmpty() {
-        // 1. Arrange
-        final Long imageId = 4L;
-        final Image image = new Image(imageId, new byte[]{1});
-        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(image));
-        Mockito.when(imageDao.isImageOfPublication(imageId)).thenReturn(false);
-        Mockito.when(imageDao.isProfilePicture(imageId)).thenReturn(false);
-        Mockito.when(imageDao.findRentParticipantsByPaymentImageId(imageId))
-                .thenReturn(Optional.empty());
-
-        // 2. Exercise
-        final Optional<AccessibleImage> result = imageService.findAccessible(imageId, 42L);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        Assertions.assertFalse(result);
     }
 }

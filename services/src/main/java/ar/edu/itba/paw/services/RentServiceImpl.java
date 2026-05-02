@@ -242,11 +242,15 @@ public class RentServiceImpl implements RentService{
             LOGGER.warn("Rejected initiatePayment rentId={}: status={} (expected APPROVED)", rentId, rent.getStatus());
             throw new InvalidRentStateException(rent.getStatus());
         }
-        final Image image = imageService.createImage(paymentProofBytes);
+        final Image image = imageService.createRestrictedImage(
+                paymentProofBytes,
+                rent.getRenterId(),
+                rent.getProduct().getProviderId());
         rentDao.updatePaymentImageId(rentId, image.getId());
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
-        LOGGER.info("Rent transitioned rentId={} {} -> {} (paymentImageId={})",
-                rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId());
+        LOGGER.info("Rent transitioned rentId={} {} -> {} (paymentImageId={} renterId={} providerId={})",
+                rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId(),
+                rent.getRenterId(), rent.getProduct().getProviderId());
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         try {
             emailService.sendPaymentInitiated(buildEmailPayload(rentId));

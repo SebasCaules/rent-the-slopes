@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -143,11 +144,11 @@ public class EditProductController {
                 product.getImages().stream().map(Image::getId).collect(Collectors.toList())
         );
         final LocalDate defaultEnd = LocalDate.of(9999, 12, 31);
-        final List<PublishProductForm.SpecialPrice> specials = priceService.findAllCurrentPrices(productId)
+        final List<EditProductForm.SpecialPrice> specials = priceService.findAllCurrentPrices(product.getId())
                 .stream()
                 .filter(p -> !defaultEnd.equals(p.getPriceTo()))
                 .map(p -> {
-                    final PublishProductForm.SpecialPrice sp = new PublishProductForm.SpecialPrice();
+                    final EditProductForm.SpecialPrice sp = new EditProductForm.SpecialPrice();
                     sp.setPriceFrom(p.getPriceFrom());
                     sp.setPriceTo(p.getPriceTo());
                     sp.setAmount(p.getAmount());

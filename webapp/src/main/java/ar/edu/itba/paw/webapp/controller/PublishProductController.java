@@ -14,22 +14,18 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
-import java.util.List;
 
 @Controller
 public class PublishProductController {
 
     private final ProductService productService;
     private final PublicationFormOptionsHelper formOptionsHelper;
-    private final PublicationFormInputHelper formInputHelper;
 
     @Autowired
     public PublishProductController(final ProductService productService,
-                                    final PublicationFormOptionsHelper formOptionsHelper,
-                                    final PublicationFormInputHelper formInputHelper) {
+                                    final PublicationFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
         this.formOptionsHelper = formOptionsHelper;
-        this.formInputHelper = formInputHelper;
     }
 
     // GET inicial: muestra la pantalla de publicar con un formulario vacio.
@@ -46,16 +42,11 @@ public class PublishProductController {
                                       final BindingResult errors,
                                       @ModelAttribute("loggedUser") final User loggedUser,
                                       final RedirectAttributes redirectAttrs) {
-        // Convierte solo archivos no vacios a bytes. Si falla un archivo, agrega error al BindingResult.
-        final List<byte[]> imageBytes = formInputHelper.extractImages(form.getProductImages(), errors);
-
-        // Regla de UI: para publicar exigimos al menos una imagen seleccionada.
-        if (imageBytes.isEmpty() && !errors.hasErrors()) {
+        if (form.getImageBytes().isEmpty() && !errors.hasErrors()) {
             errors.rejectValue("productImages", "validation.publishProductForm.productImages.required",
                     "Debes subir al menos una imagen.");
         }
 
-        // Si hubo errores de Bean Validation o de procesamiento de imagenes, re-renderiza la misma vista.
         if (errors.hasErrors()) {
             final ModelAndView mav = publishView();
             mav.addObject("publishForm", form);
@@ -64,15 +55,15 @@ public class PublishProductController {
 
         final Product product = productService.createProduct(
                 loggedUser.getId(),
-                formInputHelper.normalizeRequiredText(form.getTitle()),
-                formInputHelper.normalizeRequiredText(form.getDescription()),
+                form.getTitle().trim(),
+                form.getDescription().trim(),
                 form.getLocation(),
                 form.getCondition(),
                 form.getSize(),
-                formInputHelper.normalizeOptionalText(form.getBrand()),
+                form.getBrand() == null ? "" : form.getBrand().trim(),
                 form.getGender(),
                 form.getCategory(),
-                imageBytes,
+                form.getImageBytes(),
                 form.getPrice(),
                 form.getCurrency(),
                 form.getSpecialPriceDtos()

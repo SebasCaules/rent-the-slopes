@@ -17,14 +17,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
 import java.time.LocalDate;
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,17 +31,14 @@ public class EditProductController {
     private final ProductService productService;
     private final PriceService priceService;
     private final PublicationFormOptionsHelper formOptionsHelper;
-    private final PublicationFormInputHelper formInputHelper;
 
     @Autowired
     public EditProductController(final ProductService productService,
                                  final PriceService priceService,
-                                 final PublicationFormOptionsHelper formOptionsHelper,
-                                 final PublicationFormInputHelper formInputHelper) {
+                                 final PublicationFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
         this.priceService = priceService;
         this.formOptionsHelper = formOptionsHelper;
-        this.formInputHelper = formInputHelper;
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
@@ -63,12 +57,11 @@ public class EditProductController {
                                  final RedirectAttributes redirectAttrs) {
         final Product product = productService.getOwnedProduct(id, loggedUser.getId());
 
-        final List<byte[]> newImageBytes = extractNewImageBytes(form, errors);
         if (errors.hasErrors()) {
             return editView(product, id, form);
         }
 
-        if (form.getExistingImageOrder().isEmpty() && newImageBytes.isEmpty()) {
+        if (form.getExistingImageOrder().isEmpty() && form.getImageBytes().isEmpty()) {
             errors.rejectValue("productImages", "validation.editProductForm.productImages.required");
             return editView(product, id, form);
         }
@@ -76,16 +69,16 @@ public class EditProductController {
         productService.updateProduct(
                 id,
                 loggedUser.getId(),
-                formInputHelper.normalizeRequiredText(form.getTitle()),
-                formInputHelper.normalizeRequiredText(form.getDescription()),
+                form.getTitle().trim(),
+                form.getDescription().trim(),
                 form.getLocation(),
                 form.getCondition(),
                 form.getSize(),
-                formInputHelper.normalizeOptionalText(form.getBrand()),
+                form.getBrand() == null ? "" : form.getBrand().trim(),
                 form.getGender(),
                 form.getCategory(),
                 form.getExistingImageOrder(),
-                newImageBytes,
+                form.getImageBytes(),
                 form.getPrice(),
                 form.getCurrency(),
                 product.getStatus(),
@@ -109,20 +102,6 @@ public class EditProductController {
             default:      redirectAttrs.addFlashAttribute("editSuccess",     true); break;
         }
         return new ModelAndView("redirect:/my-listings");
-    }
-
-    private List<byte[]> extractNewImageBytes(final EditProductForm form, final BindingResult errors) {
-        final List<byte[]> result = new ArrayList<>();
-        for (final MultipartFile file : form.getProductImages()) {
-            if (file == null || file.isEmpty()) continue;
-            try {
-                result.add(file.getBytes());
-            } catch (final IOException ex) {
-                errors.rejectValue("productImages", "validation.publishProductForm.productImages.processing");
-                return List.of();
-            }
-        }
-        return result;
     }
 
     private EditProductForm buildFormFromProduct(final Product product) {

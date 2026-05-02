@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
+import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;

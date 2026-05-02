@@ -40,6 +40,7 @@ public final class RentManageView {
     private final long totalDays;
     private final String pricePerDay;
     private final String totalPrice;
+    private final boolean hasMultiplePricePeriods;
     private final String providerAvailability;
 
     private final List<String> progressNodes;
@@ -62,6 +63,7 @@ public final class RentManageView {
                            final long totalDays,
                            final String pricePerDay,
                            final String totalPrice,
+                           final boolean hasMultiplePricePeriods,
                            final String providerAvailability,
                            final List<String> progressNodes,
                            final List<String> progressConnectors) {
@@ -82,6 +84,7 @@ public final class RentManageView {
         this.totalDays = totalDays;
         this.pricePerDay = pricePerDay;
         this.totalPrice = totalPrice;
+        this.hasMultiplePricePeriods = hasMultiplePricePeriods;
         this.providerAvailability = providerAvailability;
         this.progressNodes = progressNodes == null
                 ? Collections.emptyList() : Collections.unmodifiableList(progressNodes);
@@ -90,7 +93,8 @@ public final class RentManageView {
     }
 
     public static RentManageView of(final Rent rent, final User renter,
-                                    final User provider, final Long viewerUserId) {
+                                    final User provider, final Long viewerUserId,
+                                    final boolean hasMultiplePricePeriods) {
         final Product product = rent.getProduct();
         final boolean isProvider = product != null && product.getProviderId().equals(viewerUserId);
 
@@ -102,15 +106,14 @@ public final class RentManageView {
         final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : null;
 
         final Price currentPrice = product != null ? product.getCurrentPrice() : null;
+        final BigDecimal rentTotal = rent.getTotalPrice();
+        final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
         final String pricePerDay;
-        final String totalPrice;
-        if (currentPrice != null && totalDays > 0) {
-            pricePerDay = currentPrice.getAmount().toPlainString();
-            totalPrice  = currentPrice.getAmount()
-                    .multiply(BigDecimal.valueOf(totalDays)).toPlainString();
+        if (rentTotal != null && totalDays > 0 && !hasMultiplePricePeriods) {
+            pricePerDay = rentTotal.divide(BigDecimal.valueOf(totalDays),
+                    2, java.math.RoundingMode.HALF_UP).toPlainString();
         } else {
             pricePerDay = null;
-            totalPrice  = null;
         }
 
         final String providerAvailability;
@@ -151,6 +154,7 @@ public final class RentManageView {
                 currentPrice,
                 dateFrom, dateTo, totalDays,
                 pricePerDay, totalPrice,
+                hasMultiplePricePeriods,
                 providerAvailability,
                 progress.nodes,
                 progress.connectors);
@@ -242,6 +246,7 @@ public final class RentManageView {
     public long getTotalDays() { return totalDays; }
     public String getPricePerDay() { return pricePerDay; }
     public String getTotalPrice() { return totalPrice; }
+    public boolean isHasMultiplePricePeriods() { return hasMultiplePricePeriods; }
     public String getProviderAvailability() { return providerAvailability; }
     public List<String> getProgressNodes() { return progressNodes; }
     public List<String> getProgressConnectors() { return progressConnectors; }

@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.dto;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -11,7 +10,6 @@ import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
 
@@ -48,8 +46,6 @@ public final class RentData {
 
     public static RentData of(final Rent rent, final User counterparty) {
         final Product product = rent.getProduct();
-        final BigDecimal totalPrice = computeTotalPrice(rent);
-        final Currency currency = resolveCurrency(rent);
         return new RentData(
                 rent.getId(),
                 rent.getStatus(),
@@ -62,28 +58,8 @@ public final class RentData {
                         : null,
                 rent.getBlock() != null ? rent.getBlock().getBlockFrom() : null,
                 rent.getBlock() != null ? rent.getBlock().getBlockTo()   : null,
-                totalPrice,
-                currency);
-    }
-
-    private static BigDecimal computeTotalPrice(final Rent rent) {
-        if (rent.getPriceId() == null || rent.getProduct() == null || rent.getBlock() == null) {
-            return null;
-        }
-        final Price price = rent.getProduct().getPrices().stream()
-                .filter(p -> p.getId().equals(rent.getPriceId()))
-                .findFirst()
-                .orElse(null);
-        if (price == null) return null;
-        final long days = ChronoUnit.DAYS.between(
-                rent.getBlock().getBlockFrom(), rent.getBlock().getBlockTo());
-        return price.getAmount().multiply(BigDecimal.valueOf(Math.max(1, days)));
-    }
-
-    private static Currency resolveCurrency(final Rent rent) {
-        if (rent.getProduct() == null) return Currency.ARS;
-        final Price current = rent.getProduct().getCurrentPrice();
-        return current != null ? current.getCurrency() : Currency.ARS;
+                rent.getTotalPrice(),
+                rent.getCurrency() != null ? rent.getCurrency() : Currency.ARS);
     }
 
     public Long getRentId() { return rentId; }

@@ -1,8 +1,10 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.RentNotFoundException;
 import ar.edu.itba.paw.services.UserService;
@@ -29,11 +31,14 @@ public class RentRequestController {
 
     private final RentService rentService;
     private final UserService userService;
+    private final PriceService priceService;
 
     @Autowired
-    public RentRequestController(final RentService rentService, final UserService userService) {
+    public RentRequestController(final RentService rentService, final UserService userService,
+                                 final PriceService priceService) {
         this.rentService = rentService;
         this.userService = userService;
+        this.priceService = priceService;
     }
 
     @ModelAttribute("initiatePaymentForm")
@@ -117,6 +122,10 @@ public class RentRequestController {
         final User provider = product != null
                 ? userService.findById(product.getProviderId()).orElse(null)
                 : null;
-        return RentManageView.of(rent, renter, provider, viewerUserId);
+        final Block block = rent.getBlock();
+        final boolean hasMultiplePricePeriods = product != null && block != null
+                && priceService.hasMultiplePriceSegments(product.getId(),
+                        block.getBlockFrom(), block.getBlockTo());
+        return RentManageView.of(rent, renter, provider, viewerUserId, hasMultiplePricePeriods);
     }
 }

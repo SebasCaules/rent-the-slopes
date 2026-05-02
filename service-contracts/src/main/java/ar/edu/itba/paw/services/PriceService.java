@@ -23,4 +23,7 @@ public interface PriceService {
     Optional<Price> findEffectiveDefaultPrice(Long productId);
 
     List<Price> findCurrentEffectiveSpecialPrices(Long productId);
+
+    /** True if more than one effective price applies during the inclusive [from, to] window. */
+    boolean hasMultiplePriceSegments(Long productId, LocalDate from, LocalDate to);
 }

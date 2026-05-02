@@ -333,9 +333,15 @@ prices = List.of(new Price(
 ### 4.1. `PriceService` (contract)
 **Archivo**: `service-contracts/.../PriceService.java`
 
-**Cambio**: quitar el parámetro `boolean isSpecial`:
+**Cambios**:
+- Quitar el parámetro `boolean isSpecial` de `createPrice`:
 ```java
 Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
+```
+- Agregar el método `findActiveSpecialPrices`:
+```java
+/** Returns deduplicated special prices, excluding tombstone rows (amount == current default). */
+List<Price> findActiveSpecialPrices(Long productId);
 ```
 
 ### 4.2. `PriceServiceImpl`
@@ -343,7 +349,7 @@ Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDat
 
 **Cambios**:
 
-1. **`createPrice`** (líneas 32–39):
+1. **`createPrice`** — quitar el parámetro `boolean isSpecial`, derivar del `priceTo`:
 ```java
 @Override
 @Transactional
@@ -356,7 +362,24 @@ public Price createPrice(final Long productId, final BigDecimal amount, final Cu
 }
 ```
 
-2. **`hasMultiplePriceSegments`** (líneas 86–116) — actualizar el cómputo de breakpoints y el comparator para tolerar `priceTo == null`:
+2. **`findActiveSpecialPrices`** — método nuevo (no estaba en el plan original); filtra los specials que son "tombstones" (el amount coincide con el default):
+```java
+@Override
+@Transactional(readOnly = true)
+public List<Price> findActiveSpecialPrices(final Long productId) {
+    final List<Price> specials = priceDao.findCurrentEffectiveSpecialPrices(productId);
+    final Optional<Price> defaultPrice = priceDao.findEffectiveDefaultPrice(productId);
+    if (!defaultPrice.isPresent()) return specials;
+    final BigDecimal defaultAmount = defaultPrice.get().getAmount();
+    return specials.stream()
+            .filter(p -> p.getAmount().compareTo(defaultAmount) != 0)
+            .collect(java.util.stream.Collectors.toList());
+}
+```
+
+**Por qué hace falta**: cuando se elimina un special, `updateProduct` inserta una fila "reset" con el amount del default en ese rango — así el special anterior pierde por `inserted_at`. Sin `findActiveSpecialPrices`, el formulario de edición mostraría esas filas reset como si fueran specials activos.
+
+3. **`hasMultiplePriceSegments`** — actualizar el cómputo de breakpoints y el comparator para tolerar `priceTo == null`:
 ```java
 for (final Price p : prices) {
     if (p.getPriceFrom().isAfter(from) && !p.getPriceFrom().isAfter(to)) {
@@ -385,7 +408,7 @@ final Price effective = prices.stream()
 
 **Cambios**:
 
-1. **`createProduct`** (líneas 92–114):
+1. **`createProduct`**:
 ```java
 priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);  // default → priceTo null
 if (specialPrices != null) {
@@ -396,17 +419,10 @@ if (specialPrices != null) {
 ```
 Borrar la línea `final LocalDate endOfTime = LocalDate.of(9999, 12, 31);`.
 
-2. **`updateProduct`** (líneas 118–172):
+2. **`updateProduct`** — usa los nuevos métodos de servicio en lugar de filtrar `allCurrent` manualmente:
 ```java
-final List<Price> allCurrent = priceService.findAllCurrentPrices(productId);
-
-final Price currentDefault = allCurrent.stream()
-        .filter(p -> p.getPriceTo() == null)
-        .max(java.util.Comparator.comparing(Price::getInsertedAt))
-        .orElse(null);
-final List<Price> currentSpecials = allCurrent.stream()
-        .filter(p -> p.getPriceTo() != null)
-        .collect(Collectors.toList());
+final Price currentDefault = priceService.findEffectiveDefaultPrice(productId).orElse(null);
+final List<Price> currentSpecials = priceService.findActiveSpecialPrices(productId);
 
 final boolean priceChanged = currentDefault == null || currentDefault.getAmount().compareTo(price) != 0;
 if (priceChanged) {
@@ -435,6 +451,8 @@ for (final Price old : currentSpecials) {
 ```
 
 Borrar las dos definiciones de `endOfTime`.
+
+**Diferencia respecto al plan original**: el plan manual filtraba `allCurrent` en el servicio (`.filter(p -> p.getPriceTo() == null)` / `.filter(p -> p.getPriceTo() != null)`). La implementación real delega en `findEffectiveDefaultPrice` y `findActiveSpecialPrices`, que encapsulan esa lógica más el filtrado de tombstones.
 
 ### 4.4. `RentServiceImpl.computeSegments`
 **Archivo**: `services/.../RentServiceImpl.java` (líneas 104–140)
@@ -561,8 +579,8 @@ Esperado: todos los tests pasan. Los persistence tests con HSQLDB validan las qu
 | `persistence/.../ProductJdbcDao.java` | `EFFECTIVE_PRICE_JOIN`, `CATALOG_SELECT`, `mapProductForCatalog` |
 | `persistence/src/test/java/.../PriceJdbcDaoTest.java` | fixtures sin `is_special` ni `9999-12-31` |
 | `persistence/src/test/java/.../ProductJdbcDaoTest.java` | fixtures sin `is_special` ni `9999-12-31` |
-| `service-contracts/.../PriceService.java` | `createPrice` sin `boolean isSpecial` |
-| `services/.../PriceServiceImpl.java` | `createPrice`, `hasMultiplePriceSegments` |
+| `service-contracts/.../PriceService.java` | `createPrice` sin `boolean isSpecial`; agregar `findActiveSpecialPrices` |
+| `services/.../PriceServiceImpl.java` | `createPrice`, nuevo `findActiveSpecialPrices`, `hasMultiplePriceSegments` |
 | `services/.../ProductServiceImpl.java` | `createProduct`, `updateProduct` (quitar `endOfTime`) |
 | `services/.../RentServiceImpl.java` | `computeSegments` |
 | `services/src/test/java/.../ProductServiceImplTest.java` | `buildDefaultPrice` con `null` |

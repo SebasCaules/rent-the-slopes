@@ -168,7 +168,69 @@ Same three-step comment structure:
 2. `// 2. Exercise` — call the DAO method, store result in `final` variable
 3. `// 3. Assert` — validate with `Assertions.*` the returned object and `JdbcTestUtils.countRowsInTable(jdbcTemplate, "table_name")` to verify actual database state
 
-#### Foreign key handling
+#### Read Operations (find, get, search, etc.)
+
+- Tests for read-only methods **MUST NOT insert data manually**.
+- These tests must rely exclusively on the dataset defined in `populator.sql`.
+
+##### Rationale
+
+- Avoids data duplication across tests  
+- Ensures consistency and predictability  
+- Uses a known and controlled dataset  
+- Leverages automatic reset via `@Transactional` + `@Rollback`  
+
+##### Rules
+
+- The `Arrange` section should be empty or limited to referencing existing data
+- Do not use helpers like `insertUser()` or `insertActiveProductWithDefaults()` in read tests
+- All IDs must correspond to records defined in `populator.sql`
+- Define constants in the test class that match those IDs
+
+##### Incorrect Example
+
+```java
+@Test
+public void testFindByProviderPaginatedWhenFirstPage() {
+    // 1. Arrange — 13 active products; page 1 of size 12 should return 12
+    final Long userId = insertUser();
+    for (int i = 0; i < 13; i++) {
+        insertActiveProductWithDefaults(userId);
+    }
+
+    // 2. Exercise
+    final Page<Product> result = productDao.findByProvider(userId, 1, 12);
+
+    // 3. Assert
+    Assertions.assertEquals(13L, result.getTotalCount());
+    Assertions.assertEquals(12, result.getContent().size());
+    Assertions.assertEquals(1, result.getPageNumber());
+    Assertions.assertEquals(12, result.getPageSize());
+}
+```
+
+##### Correct Approach
+Use a provider and products already defined in populator.sql
+Ensure that dataset already covers pagination scenarios (e.g., > pageSize items)
+
+```java
+@Test
+public void testFindByProviderPaginatedWhenFirstPage() {
+    // 1. Arrange
+    // No inserts — using data from populator.sql
+
+    final long providerId = PROVIDER_ID_WITH_MANY_PRODUCTS;
+
+    // 2. Exercise
+    final Page<Product> result = productDao.findByProvider(providerId, 1, 12);
+
+    // 3. Assert
+    Assertions.assertEquals(EXPECTED_TOTAL_PRODUCTS, result.getTotalCount());
+    Assertions.assertEquals(12, result.getContent().size());
+    Assertions.assertEquals(1, result.getPageNumber());
+    Assertions.assertEquals(12, result.getPageSize());
+}
+```
 
 
 ### Service Tests

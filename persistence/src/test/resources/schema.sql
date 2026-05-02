@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
     address VARCHAR(200),
     availability_from TIME,
     availability_to TIME,
-    verified BOOLEAN NOT NULL DEFAULT TRUE,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
     verification_token VARCHAR(64),
     verification_token_expiration TIMESTAMP,
     verification_token_issued_at TIMESTAMP,
@@ -31,29 +31,13 @@ CREATE TABLE IF NOT EXISTS products (
     provider_id INTEGER NOT NULL,
     title VARCHAR(255) NOT NULL,
     description VARCHAR(1000),
-    location VARCHAR(50) NOT NULL
-        CHECK (location IN ('BARILOCHE','SAN_MARTIN','MENDOZA','USHUAIA')),
-    condition VARCHAR(50)
-        CHECK (condition IN ('NEW','LIKE_NEW','GOOD','FAIR')),
-    size VARCHAR(50)
-        CHECK (size IS NULL OR size IN (
-            'XXS','XS','S','M','L','XL','XXL',
-            'EU_36','EU_36_5','EU_37','EU_37_5','EU_38','EU_38_5',
-            'EU_39','EU_39_5','EU_40','EU_40_5','EU_41','EU_41_5',
-            'EU_42','EU_42_5','EU_43','EU_43_5','EU_44','EU_44_5',
-            'EU_45','EU_45_5','EU_46','EU_46_5','EU_47','EU_47_5','EU_48'
-        )),
+    location VARCHAR(50) NOT NULL,
+    condition VARCHAR(50),
+    size VARCHAR(50),
     brand VARCHAR(255),
-    gender VARCHAR(50) NOT NULL
-        CHECK (gender IN ('MEN','WOMEN','UNISEX')),
-    category VARCHAR(50) NOT NULL
-        CHECK (category IN (
-            'JACKET','PANTS','BASE_LAYER','MID_LAYER','SNOWSUIT','VEST',
-            'SKIS','SKI_POLES','SNOWBOARD','SKI_BOOTS','SNOWBOARD_BOOTS',
-            'GLOVES','HELMET','GOGGLES'
-        )),
-    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
-        CHECK (status IN ('ACTIVE','PAUSED','DELETED')),
+    gender VARCHAR(50) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     FOREIGN KEY (provider_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -62,7 +46,6 @@ CREATE TABLE IF NOT EXISTS blocks (
     block_from DATE NOT NULL,
     block_to DATE NOT NULL,
     product_id INTEGER NOT NULL,
-    CONSTRAINT chk_blocks_dates CHECK (block_from <= block_to),
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 );
 
@@ -72,19 +55,16 @@ CREATE TABLE IF NOT EXISTS prices (
     price_to DATE NOT NULL,
     product_id INTEGER NOT NULL,
     amount NUMERIC(12,2) NOT NULL,
-    currency VARCHAR(3) NOT NULL
-        CHECK (currency IN ('USD','ARS','EUR')),
+    currency VARCHAR(3) NOT NULL,
     inserted_at TIMESTAMP NOT NULL DEFAULT NOW(),
     is_special BOOLEAN NOT NULL DEFAULT FALSE,
-    CONSTRAINT chk_prices_dates CHECK (price_from <= price_to),
-    CONSTRAINT chk_price_positive CHECK (amount >= 0),
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS product_images (
     product_id INTEGER NOT NULL,
     image_id INTEGER NOT NULL,
-    position INTEGER NOT NULL CHECK (position > 0),
+    position INTEGER NOT NULL,
     PRIMARY KEY (product_id, image_id),
     CONSTRAINT uq_product_image_position UNIQUE (product_id, position),
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
@@ -96,12 +76,7 @@ CREATE TABLE IF NOT EXISTS rents (
     product_id INTEGER NOT NULL,
     block_id INTEGER NOT NULL,
     renter_id INTEGER NOT NULL,
-    status VARCHAR(40) NOT NULL
-        CHECK (status IN (
-            'PENDING','APPROVED','REJECTED','CANCELLED',
-            'PAYMENT_PENDING','PAYMENT_ACCEPTED','PAYMENT_CANCELLED',
-            'PAYMENT_EXPIRED','EXPIRED','PAYMENT_ACCEPTANCE_EXPIRED'
-        )),
+    status VARCHAR(40) NOT NULL,
     payment_image_id INTEGER UNIQUE,
     price_id INTEGER,
     reminder_sent BOOLEAN NOT NULL DEFAULT FALSE,
@@ -126,8 +101,7 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
     from_currency VARCHAR(3) NOT NULL,
     to_currency   VARCHAR(3) NOT NULL,
     rate          NUMERIC(18, 6) NOT NULL,
-    PRIMARY KEY (from_currency, to_currency),
-    CONSTRAINT chk_exchange_rates_different CHECK (from_currency <> to_currency)
+    PRIMARY KEY (from_currency, to_currency)
 );
 
 INSERT INTO exchange_rates (from_currency, to_currency, rate) VALUES

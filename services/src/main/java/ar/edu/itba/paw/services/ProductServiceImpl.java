@@ -63,16 +63,22 @@ public class ProductServiceImpl implements ProductService {
         return product;
     }
 
+    private static final int MY_LISTINGS_PAGE_SIZE = 12;
+
     @Override
     @Transactional(readOnly = true)
-    public List<Product> getProductsByProvider(final Long userId) {
-        final List<Product> partials = productDao.findByProvider(userId);
-        if (partials.isEmpty()) return partials;
-        final List<Long> ids = partials.stream().map(Product::getId).collect(Collectors.toList());
+    public Page<Product> getProductsByProvider(final Long userId, final int pageNumber) {
+        final int page = pageNumber >= 1 ? pageNumber : 1;
+        final Page<Product> partialPage = productDao.findByProvider(userId, page, MY_LISTINGS_PAGE_SIZE);
+        if (partialPage.getContent().isEmpty()) {
+            return partialPage;
+        }
+        final List<Long> ids = partialPage.getContent().stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
-        return partials.stream()
+        final List<Product> products = partialPage.getContent().stream()
                 .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
                 .collect(Collectors.toList());
+        return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
     }
 
     @Override

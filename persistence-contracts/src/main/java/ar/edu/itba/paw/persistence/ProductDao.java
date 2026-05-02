@@ -24,6 +24,8 @@ public interface ProductDao {
 
     List<Product> findByProvider(Long providerId);
 
+    Page<Product> findByProvider(Long providerId, int pageNumber, int pageSize);
+
     List<Product> findByLocation(Location location);
 
     Optional<Product> updateProduct(Long productId, String title, String description,

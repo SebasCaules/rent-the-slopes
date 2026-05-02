@@ -104,17 +104,35 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
         final Product partial = buildPartialWithPrice(1L, price);
-        Mockito.when(productDao.findByProvider(1L)).thenReturn(List.of(partial));
+        final Page<Product> daoPage = new Page<>(List.of(partial), 1, 12, 1L);
+        Mockito.when(productDao.findByProvider(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
+                .thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
                 .thenReturn(Collections.emptyMap());
 
         // 2. Exercise
-        final List<Product> result = productService.getProductsByProvider(1L);
+        final Page<Product> result = productService.getProductsByProvider(1L, 1);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(1, result.size());
-        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getCurrentPrice().getAmount()));
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getContent().get(0).getCurrentPrice().getAmount()));
+    }
+
+    @Test
+    public void testGetProductsByProviderWhenPageNormalized() {
+        // 1. Arrange — page 0 must be treated as page 1
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(productDao.findByProvider(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
+                .thenReturn(daoPage);
+
+        // 2. Exercise
+        final Page<Product> result = productService.getProductsByProvider(1L, 0);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1, result.getPageNumber());
     }
 
     @Test

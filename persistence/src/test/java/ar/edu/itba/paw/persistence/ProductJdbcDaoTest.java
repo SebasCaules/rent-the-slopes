@@ -259,6 +259,70 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
+    public void testFindByProviderPaginatedWhenFirstPage() {
+        // 1. Arrange — 13 active products; page 1 of size 12 should return 12
+        final Long userId = insertUser();
+        for (int i = 0; i < 13; i++) {
+            insertActiveProductWithDefaults(userId);
+        }
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId, 1, 12);
+
+        // 3. Assert
+        Assertions.assertEquals(13L, result.getTotalCount());
+        Assertions.assertEquals(12, result.getContent().size());
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(12, result.getPageSize());
+    }
+
+    @Test
+    public void testFindByProviderPaginatedWhenSecondPage() {
+        // 1. Arrange — 13 active products; page 2 of size 12 should return 1
+        final Long userId = insertUser();
+        for (int i = 0; i < 13; i++) {
+            insertActiveProductWithDefaults(userId);
+        }
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId, 2, 12);
+
+        // 3. Assert
+        Assertions.assertEquals(13L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(2, result.getPageNumber());
+    }
+
+    @Test
+    public void testFindByProviderPaginatedWhenEmpty() {
+        // 1. Arrange
+        final Long userId = insertUser();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId, 1, 12);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByProviderPaginatedExcludesDeletedProducts() {
+        // 1. Arrange — one active and one deleted product
+        final Long userId = insertUser();
+        final Long active = insertActiveProductWithDefaults(userId);
+        insertProductWithStatus(userId, ProductStatus.DELETED);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId, 1, 12);
+
+        // 3. Assert — deleted product not counted or returned
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(active, result.getContent().get(0).getId());
+    }
+
+    @Test
     public void testFindByLocationWhenExists() {
         // 1. Arrange
         final Long userId = insertUser();

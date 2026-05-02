@@ -1,7 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
@@ -34,7 +33,7 @@
 
         <spring:message code="myListings.title"        var="myListingsTitle"/>
         <spring:message code="catalog.count.single"   var="mlCountSingle"/>
-        <spring:message code="catalog.count.many"     var="mlCountMany" arguments="${fn:length(publications)}"/>
+        <spring:message code="catalog.count.many"     var="mlCountMany" arguments="${page.totalCount}"/>
         <spring:message code="myListings.empty.title"  var="mlEmptyTitle"/>
         <spring:message code="myListings.empty.desc"   var="mlEmptyDesc"/>
         <spring:message code="myListings.empty.publish" var="mlEmptyPublish"/>
@@ -50,9 +49,8 @@
         <div class="mb-4">
             <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${myListingsTitle}"/></paw:h1>
 
-            <c:set var="productCount" value="${fn:length(publications)}" />
             <c:choose>
-                <c:when test="${productCount == 1}">
+                <c:when test="${page.totalCount == 1}">
                     <paw:p text="${mlCountSingle}" />
                 </c:when>
                 <c:otherwise>
@@ -87,6 +85,12 @@
                         </div>
                     </c:forEach>
                 </div>
+
+                <c:url var="myListingsUrl" value="/my-listings"/>
+                <paw:pagination
+                        currentPage="${page.pageNumber}"
+                        totalPages="${page.totalPages}"
+                        baseUrl="${myListingsUrl}?" />
             </c:otherwise>
         </c:choose>
     </div>

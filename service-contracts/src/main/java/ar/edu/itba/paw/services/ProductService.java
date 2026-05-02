@@ -21,7 +21,7 @@ public interface ProductService {
 
     Product getOwnedProduct(long productId, Long userId);
 
-    List<Product> getProductsByProvider(Long userId);
+    Page<Product> getProductsByProvider(Long userId, int pageNumber);
 
     Product createProduct(Long userId, String title, String description,
                           Location location, Condition condition, Size size,

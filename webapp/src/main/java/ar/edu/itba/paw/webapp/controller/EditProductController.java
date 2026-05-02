@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
+import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,10 +23,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import javax.validation.Valid;
 import org.springframework.validation.annotation.Validated;
 import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -124,12 +123,10 @@ public class EditProductController {
         form.setExistingImageOrder(
                 product.getImages().stream().map(Image::getId).collect(Collectors.toList())
         );
-        final LocalDate defaultEnd = LocalDate.of(9999, 12, 31);
-        final List<EditProductForm.SpecialPrice> specials = priceService.findAllCurrentPrices(product.getId())
-        final List<PublishProductForm.SpecialPrice> specials = priceService.findActiveSpecialPrices(productId)
+        final List<PublishProductForm.SpecialPrice> specials = priceService.findActiveSpecialPrices(product.getId())
                 .stream()
                 .map(p -> {
-                    final EditProductForm.SpecialPrice sp = new EditProductForm.SpecialPrice();
+                    final PublishProductForm.SpecialPrice sp = new PublishProductForm.SpecialPrice();
                     sp.setPriceFrom(p.getPriceFrom());
                     sp.setPriceTo(p.getPriceTo());
                     sp.setAmount(p.getAmount());

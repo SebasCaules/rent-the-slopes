@@ -1,4 +1,4 @@
-package ar.edu.itba.paw.services;
+package ar.edu.itba.paw.services.exceptions;
 
 import ar.edu.itba.paw.models.enums.RentStatus;
 

@@ -32,6 +32,7 @@ public final class RentManageView {
     private final long totalDays;
     private final String pricePerDay;
     private final String totalPrice;
+    private final boolean hasMultiplePricePeriods;
     private final String providerAvailability;
 
     // Progress bar visualization (computed in service, not in JSP).
@@ -55,6 +56,7 @@ public final class RentManageView {
                           final long totalDays,
                           final String pricePerDay,
                           final String totalPrice,
+                          final boolean hasMultiplePricePeriods,
                           final String providerAvailability,
                           final List<String> progressNodes,
                           final List<String> progressConnectors) {
@@ -75,6 +77,7 @@ public final class RentManageView {
         this.totalDays = totalDays;
         this.pricePerDay = pricePerDay;
         this.totalPrice = totalPrice;
+        this.hasMultiplePricePeriods = hasMultiplePricePeriods;
         this.providerAvailability = providerAvailability;
         this.progressNodes = progressNodes == null ? Collections.emptyList() : Collections.unmodifiableList(progressNodes);
         this.progressConnectors = progressConnectors == null ? Collections.emptyList() : Collections.unmodifiableList(progressConnectors);
@@ -97,6 +100,7 @@ public final class RentManageView {
     public long getTotalDays() { return totalDays; }
     public String getPricePerDay() { return pricePerDay; }
     public String getTotalPrice() { return totalPrice; }
+    public boolean isHasMultiplePricePeriods() { return hasMultiplePricePeriods; }
     public String getProviderAvailability() { return providerAvailability; }
     public List<String> getProgressNodes() { return progressNodes; }
     public List<String> getProgressConnectors() { return progressConnectors; }

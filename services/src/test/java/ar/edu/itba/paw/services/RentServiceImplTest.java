@@ -1,11 +1,13 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
@@ -19,8 +21,11 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -73,10 +78,13 @@ public class RentServiceImplTest {
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Block block = new Block(2L, startDate, endDate, 1L);
+        final Price price = new Price(1L, 1L, BigDecimal.valueOf(50), Currency.ARS,
+                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now(), false);
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
+        Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(List.of(price));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
-        Mockito.when(priceService.findByProductId(1L)).thenReturn(Collections.emptyList());
-        Mockito.when(rentDao.createRent(1L, 2L, 3L, null)).thenReturn(rent);
+        Mockito.when(rentDao.createRent(Mockito.eq(1L), Mockito.eq(2L), Mockito.eq(3L),
+                Mockito.any(BigDecimal.class), Mockito.eq(Currency.ARS))).thenReturn(rent);
 
         // 2. Exercise
         final Rent result = rentService.createRent(startDate, endDate, 1L, 3L);

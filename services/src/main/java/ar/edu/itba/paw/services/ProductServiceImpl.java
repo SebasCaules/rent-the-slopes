@@ -15,6 +15,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
@@ -24,9 +25,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -83,14 +86,21 @@ public class ProductServiceImpl implements ProductService {
     public Product createProduct(final Long userId, final String title, final String description,
                                  final Location location, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category,
-                                 final List<byte[]> imageBytes, final BigDecimal price, final Currency currency) {
+                                 final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
+                                 final List<SpecialPriceDto> specialPrices) {
         if (imageBytes == null || imageBytes.isEmpty()) {
             LOGGER.warn("Product creation rejected providerId={}: no images", userId);
             throw new IllegalArgumentException("A product requires at least one image");
         }
         final Product shell = productDao.createProduct(userId, title, description, location, condition,
                 size, brand, gender, category);
-        priceService.createPrice(shell.getId(), price, currency);
+        final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
+        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), endOfTime, false);
+        if (specialPrices != null) {
+            for (final SpecialPriceDto sp : specialPrices) {
+                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
+            }
+        }
         productImageService.addImages(shell.getId(), imageBytes);
         LOGGER.info("Product created id={} providerId={} category={} location={} images={}",
                 shell.getId(), userId, category, location, imageBytes.size());
@@ -103,17 +113,45 @@ public class ProductServiceImpl implements ProductService {
                                  final String description, final Location location, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
-                                 final ProductStatus status) {
-        final Product current = getOwnedProduct(productId, userId);
+                                 final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
+        getOwnedProduct(productId, userId);
 
         productDao.updateProduct(productId, title, description, location, condition, size,
                 brand, gender, category, status);
 
-        final Price currentPrice = current.getCurrentPrice();
-        final boolean priceChanged = currentPrice.getAmount().compareTo(price) != 0
-                || !currentPrice.getCurrency().equals(currency);
-        if (priceChanged) {
-            priceService.updatePrice(productId, price, currency);
+        final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
+        final List<Price> allCurrent = priceService.findAllCurrentPrices(productId);
+
+        final Price currentDefault = allCurrent.stream()
+                .filter(p -> endOfTime.equals(p.getPriceTo()))
+                .max(java.util.Comparator.comparing(Price::getInsertedAt))
+                .orElse(null);
+        final List<Price> currentSpecials = allCurrent.stream()
+                .filter(p -> !endOfTime.equals(p.getPriceTo()))
+                .collect(Collectors.toList());
+
+        if (currentDefault == null || currentDefault.getAmount().compareTo(price) != 0) {
+            priceService.createPrice(productId, price, currency, LocalDate.now(), endOfTime, false);
+        }
+
+        final List<SpecialPriceDto> submitted = specialPrices != null ? specialPrices : Collections.emptyList();
+
+        for (final SpecialPriceDto sp : submitted) {
+            final Price existing = currentSpecials.stream()
+                    .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
+                    .findFirst().orElse(null);
+            if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
+                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
+            }
+        }
+
+        for (final Price old : currentSpecials) {
+            final boolean stillPresent = submitted.stream()
+                    .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
+            if (!stillPresent) {
+                // Restore default rate for this slot; is_special=true so it supersedes the old special row
+                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo(), true);
+            }
         }
 
         if (imageBytes != null && !imageBytes.isEmpty()) {

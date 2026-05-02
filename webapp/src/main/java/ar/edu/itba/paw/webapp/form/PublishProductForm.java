@@ -6,19 +6,28 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.services.dto.SpecialPriceDto;
+import ar.edu.itba.paw.webapp.validation.DateRange;
+import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
-
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.validation.Valid;
 import javax.validation.constraints.DecimalMin;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @ProductSizeForCategory
+@NoOverlappingSpecialPrices
 public class PublishProductForm {
 
     @NotBlank
@@ -56,91 +65,78 @@ public class PublishProductForm {
     @ValidProductImages
     private List<MultipartFile> productImages = new ArrayList<>();
 
-    public String getTitle() {
-        return title;
+    @Valid
+    private List<SpecialPrice> specialPrices = new ArrayList<>();
+
+    @ValidDateRange(message = "{validation.specialPrice.dateRange.invalid}")
+    public static class SpecialPrice implements DateRange {
+
+        @NotNull
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        private LocalDate priceFrom;
+
+        @NotNull
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        private LocalDate priceTo;
+
+        @NotNull
+        @DecimalMin(value = "0.01")
+        private BigDecimal amount;
+
+        public LocalDate getPriceFrom() { return priceFrom; }
+        public void setPriceFrom(final LocalDate priceFrom) { this.priceFrom = priceFrom; }
+        public LocalDate getPriceTo() { return priceTo; }
+        public void setPriceTo(final LocalDate priceTo) { this.priceTo = priceTo; }
+        public BigDecimal getAmount() { return amount; }
+        public void setAmount(final BigDecimal amount) { this.amount = amount; }
+
+        @Override public LocalDate getRangeFrom() { return priceFrom; }
+        @Override public LocalDate getRangeTo() { return priceTo; }
+        @Override public String getRangeErrorField() { return "priceTo"; }
+
+        public SpecialPriceDto toDto() {
+            return new SpecialPriceDto(amount, priceFrom, priceTo);
+        }
     }
 
-    public void setTitle(final String title) {
-        this.title = title;
+    public List<SpecialPriceDto> getSpecialPriceDtos() {
+        if (specialPrices == null) return Collections.emptyList();
+        return specialPrices.stream().map(SpecialPrice::toDto).collect(Collectors.toList());
     }
 
-    public String getDescription() {
-        return description;
-    }
+    public String getTitle() { return title; }
+    public void setTitle(final String title) { this.title = title; }
 
-    public void setDescription(final String description) {
-        this.description = description;
-    }
+    public String getDescription() { return description; }
+    public void setDescription(final String description) { this.description = description; }
 
-    public BigDecimal getPrice() {
-        return price;
-    }
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(final BigDecimal price) { this.price = price; }
 
-    public void setPrice(final BigDecimal price) {
-        this.price = price;
-    }
+    public Currency getCurrency() { return currency; }
+    public void setCurrency(final Currency currency) { this.currency = currency; }
 
-    public Currency getCurrency() {
-        return currency;
-    }
+    public Location getLocation() { return location; }
+    public void setLocation(final Location location) { this.location = location; }
 
-    public void setCurrency(final Currency currency) {
-        this.currency = currency;
-    }
+    public Category getCategory() { return category; }
+    public void setCategory(final Category category) { this.category = category; }
 
-    public Location getLocation() {
-        return location;
-    }
+    public String getBrand() { return brand; }
+    public void setBrand(final String brand) { this.brand = brand; }
 
-    public void setLocation(final Location location) {
-        this.location = location;
-    }
+    public Size getSize() { return size; }
+    public void setSize(final Size size) { this.size = size; }
 
-    public Category getCategory() {
-        return category;
-    }
+    public Gender getGender() { return gender; }
+    public void setGender(final Gender gender) { this.gender = gender; }
 
-    public void setCategory(final Category category) {
-        this.category = category;
-    }
+    public Condition getCondition() { return condition; }
+    public void setCondition(final Condition condition) { this.condition = condition; }
 
-    public String getBrand() {
-        return brand;
-    }
+    public List<MultipartFile> getProductImages() { return productImages; }
+    public void setProductImages(final List<MultipartFile> productImages) { this.productImages = productImages; }
 
-    public void setBrand(final String brand) {
-        this.brand = brand;
-    }
-
-    public Size getSize() {
-        return size;
-    }
-
-    public void setSize(final Size size) {
-        this.size = size;
-    }
-
-    public Gender getGender() {
-        return gender;
-    }
-
-    public void setGender(final Gender gender) {
-        this.gender = gender;
-    }
-
-    public Condition getCondition() {
-        return condition;
-    }
-
-    public void setCondition(final Condition condition) {
-        this.condition = condition;
-    }
-
-    public List<MultipartFile> getProductImages() {
-        return productImages;
-    }
-
-    public void setProductImages(final List<MultipartFile> productImages) {
-        this.productImages = productImages;
-    }
+    public List<SpecialPrice> getSpecialPrices() { return specialPrices; }
+    public void setSpecialPrices(final List<SpecialPrice> specialPrices) { this.specialPrices = specialPrices; }
 }

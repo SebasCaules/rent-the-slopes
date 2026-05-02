@@ -74,7 +74,8 @@ public class PublishProductController {
                 form.getCategory(),
                 imageBytes,
                 form.getPrice(),
-                form.getCurrency()
+                form.getCurrency(),
+                form.getSpecialPriceDtos()
         );
 
         redirectAttrs.addFlashAttribute("publishSuccess", true);

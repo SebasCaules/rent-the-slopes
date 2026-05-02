@@ -96,14 +96,43 @@
 </div>
 
 <script>
-    var modalPricePerDay    = 0;
     var modalCurrencySymbol = '';
     (function () {
         var modalEl = document.getElementById('reservationModal');
         if (!modalEl) return;
-        modalPricePerDay    = parseFloat(modalEl.dataset.pricePerDay) || 0;
         modalCurrencySymbol = modalEl.dataset.currencySymbol || '';
     })();
+
+    function modalAddDays(isoDate, n) {
+        var d = new Date(isoDate + 'T00:00:00');
+        d.setDate(d.getDate() + n);
+        return d.toISOString().slice(0, 10);
+    }
+
+    function modalEffectiveAmount(isoDate) {
+        var specialPricesEl = document.getElementById('product-special-prices');
+        var specialPrices = specialPricesEl ? JSON.parse(specialPricesEl.textContent || '[]') : [];
+        var defaultAmount  = parseFloat(window.productDefaultAmount || '0');
+        var sp = specialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
+        return sp ? parseFloat(sp.amount) : defaultAmount;
+    }
+
+    function modalQuoteRange(fromIso, toIso) {
+        var segments = [];
+        var cur = null;
+        var d = fromIso;
+        while (d <= toIso) {
+            var amt = modalEffectiveAmount(d);
+            if (!cur || cur.amount !== amt) {
+                if (cur) segments.push(cur);
+                cur = { from: d, to: d, amount: amt, days: 1 };
+            } else { cur.to = d; cur.days++; }
+            d = modalAddDays(d, 1);
+        }
+        if (cur) segments.push(cur);
+        var total = segments.reduce(function (s, seg) { return s + seg.amount * seg.days; }, 0);
+        return { total: total, segments: segments };
+    }
 
     function updateModalPriceSummary(startDate, endDate) {
         var summaryEl = document.getElementById('modal-price-summary');
@@ -112,12 +141,19 @@
             summaryEl.classList.add('d-none');
             return;
         }
+        var fromIso = startDate.toISOString().slice(0, 10);
+        var toIso   = endDate.toISOString().slice(0, 10);
         var msPerDay  = 1000 * 60 * 60 * 24;
         var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
-        var total     = (modalPricePerDay * totalDays).toFixed(2);
-        document.getElementById('modal-summary-per-day').textContent = modalCurrencySymbol + ' ' + modalPricePerDay.toFixed(2);
+
+        var quote = modalQuoteRange(fromIso, toIso);
+        var total = quote.total > 0 ? quote.total : 0;
+        var singleSegment = quote.segments.length === 1;
+        var perDay = singleSegment ? quote.segments[0].amount : (total / totalDays);
+
+        document.getElementById('modal-summary-per-day').textContent = modalCurrencySymbol + ' ' + perDay.toFixed(2);
         document.getElementById('modal-summary-days').textContent    = '\u00d7 ' + totalDays;
-        document.getElementById('modal-summary-total').textContent   = modalCurrencySymbol + ' ' + total;
+        document.getElementById('modal-summary-total').textContent   = modalCurrencySymbol + ' ' + total.toFixed(2);
         summaryEl.classList.remove('d-none');
     }
 

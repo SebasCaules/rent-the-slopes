@@ -7,6 +7,8 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 public class Product {
@@ -59,6 +61,10 @@ public class Product {
     public List<Price> getPrices() { return prices; }
 
     public Price getCurrentPrice() {
-        return prices.get(prices.size() - 1);
+        final LocalDate today = LocalDate.now();
+        return prices.stream()
+                .filter(p -> !today.isBefore(p.getPriceFrom()) && !today.isAfter(p.getPriceTo()))
+                .max(Comparator.comparing(Price::getInsertedAt))
+                .orElse(prices.isEmpty() ? null : prices.get(prices.size() - 1));
     }
 }

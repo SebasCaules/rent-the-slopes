@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,20 +19,25 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 public class EditProductController {
 
     private final ProductService productService;
+    private final PriceService priceService;
     private final PublicationFormOptionsHelper formOptionsHelper;
     private final PublicationFormInputHelper formInputHelper;
 
     @Autowired
     public EditProductController(final ProductService productService,
+                                 final PriceService priceService,
                                  final PublicationFormOptionsHelper formOptionsHelper,
                                  final PublicationFormInputHelper formInputHelper) {
         this.productService = productService;
+        this.priceService = priceService;
         this.formOptionsHelper = formOptionsHelper;
         this.formInputHelper = formInputHelper;
     }
@@ -44,7 +50,7 @@ public class EditProductController {
     public ModelAndView editForm(@PathVariable("id") final Long id,
                                  @ModelAttribute("loggedUser") final User loggedUser) {
         final Product product = productService.getOwnedProduct(id, loggedUser.getId());
-        final PublishProductForm form = buildFormFromProduct(product);
+        final PublishProductForm form = buildFormFromProduct(product, id);
         return editView(product, id, form);
     }
 
@@ -75,7 +81,8 @@ public class EditProductController {
                 imageBytes,
                 form.getPrice(),
                 form.getCurrency(),
-                product.getStatus()
+                product.getStatus(),
+                form.getSpecialPriceDtos()
         );
 
         redirectAttrs.addFlashAttribute("editSuccess", true);
@@ -98,7 +105,7 @@ public class EditProductController {
         return new ModelAndView("redirect:/my-listings");
     }
 
-    private PublishProductForm buildFormFromProduct(final Product product) {
+    private PublishProductForm buildFormFromProduct(final Product product, final Long productId) {
         final Price currentPrice = product.getCurrentPrice();
         final PublishProductForm form = new PublishProductForm();
         form.setTitle(product.getTitle());
@@ -113,6 +120,19 @@ public class EditProductController {
             form.setPrice(currentPrice.getAmount());
             form.setCurrency(currentPrice.getCurrency());
         }
+        final LocalDate defaultEnd = LocalDate.of(9999, 12, 31);
+        final List<PublishProductForm.SpecialPrice> specials = priceService.findAllCurrentPrices(productId)
+                .stream()
+                .filter(p -> !defaultEnd.equals(p.getPriceTo()))
+                .map(p -> {
+                    final PublishProductForm.SpecialPrice sp = new PublishProductForm.SpecialPrice();
+                    sp.setPriceFrom(p.getPriceFrom());
+                    sp.setPriceTo(p.getPriceTo());
+                    sp.setAmount(p.getAmount());
+                    return sp;
+                })
+                .collect(Collectors.toList());
+        form.setSpecialPrices(specials);
         return form;
     }
 

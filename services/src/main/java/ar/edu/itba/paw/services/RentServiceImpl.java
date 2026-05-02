@@ -23,16 +23,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -69,16 +73,86 @@ public class RentServiceImpl implements RentService{
     @Transactional
     @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
-        final Block block = blockService.createBlock(startDate, endDate, productId);
-        final Long priceId = priceService.findByProductId(productId).stream()
-                .filter(p -> !startDate.isBefore(p.getPriceFrom()) && !startDate.isAfter(p.getPriceTo()))
-                .findFirst()
-                .map(Price::getId)
-                .orElse(null);
-        final Rent created = rentDao.createRent(productId, block.getId(), renterId, priceId);
+        final List<PriceSegment> segments = computeSegments(productId, startDate, endDate);
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} priceId={}",
                 created.getId(), productId, renterId, block.getId(), priceId);
-        return created;
+
+        BigDecimal total = BigDecimal.ZERO;
+        Currency currency = null;
+        for (final PriceSegment seg : segments) {
+            final long days = ChronoUnit.DAYS.between(seg.from, seg.to) + 1;
+            total = total.add(seg.amount.multiply(BigDecimal.valueOf(days)));
+            if (currency == null) {
+                currency = seg.currency;
+            }
+        }
+        if (currency == null) {
+            final Price fallback = priceService.findCurrentByProductId(productId).orElse(null);
+            currency = fallback != null ? fallback.getCurrency() : Currency.ARS;
+            if (segments.isEmpty()) {
+                total = fallback != null
+                        ? fallback.getAmount().multiply(BigDecimal.valueOf(ChronoUnit.DAYS.between(startDate, endDate) + 1))
+                        : BigDecimal.ZERO;
+            }
+        }
+
+        final Block block = blockService.createBlock(startDate, endDate, productId);
+        return rentDao.createRent(productId, block.getId(), renterId, total, currency);
+    }
+
+    private List<PriceSegment> computeSegments(final Long productId, final LocalDate startDate, final LocalDate endDate) {
+        final List<Price> prices = priceService.findOverlappingPrices(productId, startDate, endDate);
+
+        final TreeSet<LocalDate> bpSet = new TreeSet<>();
+        bpSet.add(startDate);
+        bpSet.add(endDate.plusDays(1));
+        for (final Price p : prices) {
+            if (p.getPriceFrom().isAfter(startDate) && !p.getPriceFrom().isAfter(endDate)) {
+                bpSet.add(p.getPriceFrom());
+            }
+            final LocalDate next = p.getPriceTo().plusDays(1);
+            if (next.isAfter(startDate) && !next.isAfter(endDate.plusDays(1))) {
+                bpSet.add(next);
+            }
+        }
+
+        final List<LocalDate> breakpoints = new ArrayList<>(bpSet);
+        final List<PriceSegment> segments = new ArrayList<>();
+        for (int i = 0; i < breakpoints.size() - 1; i++) {
+            final LocalDate segFrom = breakpoints.get(i);
+            final LocalDate segTo = breakpoints.get(i + 1).minusDays(1);
+            final Price eff = prices.stream()
+                    .filter(p -> !segFrom.isBefore(p.getPriceFrom()) && !segFrom.isAfter(p.getPriceTo()))
+                    .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
+                    .orElse(null);
+            if (eff == null) continue;
+            if (!segments.isEmpty()) {
+                final PriceSegment last = segments.get(segments.size() - 1);
+                if (last.priceId.equals(eff.getId())) {
+                    segments.set(segments.size() - 1, new PriceSegment(last.from, segTo, eff.getId(), eff.getAmount(), eff.getCurrency()));
+                    continue;
+                }
+            }
+            segments.add(new PriceSegment(segFrom, segTo, eff.getId(), eff.getAmount(), eff.getCurrency()));
+        }
+        return segments;
+    }
+
+    private static final class PriceSegment {
+        final LocalDate from;
+        final LocalDate to;
+        final Long priceId;
+        final BigDecimal amount;
+        final Currency currency;
+
+        PriceSegment(final LocalDate from, final LocalDate to, final Long priceId,
+                     final BigDecimal amount, final Currency currency) {
+            this.from = from;
+            this.to = to;
+            this.priceId = priceId;
+            this.amount = amount;
+            this.currency = currency;
+        }
     }
 
     @Override
@@ -317,9 +391,6 @@ public class RentServiceImpl implements RentService{
 
     private RentData toRentData(final Rent rent, final User counterparty) {
         final Product product = rent.getProduct();
-        final Price currentPrice = product != null ? product.getCurrentPrice() : null;
-        final Currency currency = currentPrice != null ? currentPrice.getCurrency() : Currency.ARS;
-        final BigDecimal totalPrice = computeTotalPrice(rent);
         return new RentData(
                 rent.getId(),
                 rent.getStatus(),
@@ -330,22 +401,8 @@ public class RentServiceImpl implements RentService{
                 counterparty.getName() + " " + counterparty.getSurname(),
                 rent.getBlock() != null ? rent.getBlock().getBlockFrom() : null,
                 rent.getBlock() != null ? rent.getBlock().getBlockTo()   : null,
-                totalPrice,
-                currency);
-    }
-
-    private BigDecimal computeTotalPrice(final Rent rent) {
-        if (rent.getPriceId() == null || rent.getProduct() == null || rent.getBlock() == null) {
-            return null;
-        }
-        final Price price = rent.getProduct().getPrices().stream()
-                .filter(p -> p.getId().equals(rent.getPriceId()))
-                .findFirst()
-                .orElse(null);
-        if (price == null) return null;
-        final long totalDays = ChronoUnit.DAYS.between(
-                rent.getBlock().getBlockFrom(), rent.getBlock().getBlockTo());
-        return price.getAmount().multiply(BigDecimal.valueOf(Math.max(1, totalDays)));
+                rent.getTotalPrice(),
+                rent.getCurrency());
     }
 
     // --- View / orchestration helpers ---
@@ -369,10 +426,11 @@ public class RentServiceImpl implements RentService{
         final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : "";
         final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : "";
 
-        final Price currentPrice = product.getCurrentPrice();
-        final BigDecimal amount = currentPrice != null ? currentPrice.getAmount() : BigDecimal.ZERO;
-        final String pricePerDay = amount.toPlainString();
-        final String totalPrice  = amount.multiply(BigDecimal.valueOf(totalDays)).toPlainString();
+        final BigDecimal rentTotal = rent.getTotalPrice() != null ? rent.getTotalPrice() : BigDecimal.ZERO;
+        final String pricePerDay = totalDays > 1
+                ? rentTotal.divide(BigDecimal.valueOf(totalDays), 2, RoundingMode.HALF_UP).toPlainString()
+                : rentTotal.toPlainString();
+        final String totalPrice  = rentTotal.toPlainString();
         final String manageUrl   = baseUrl + "/rents/" + rentId;
 
         return new RentEmailPayload(
@@ -402,15 +460,19 @@ public class RentServiceImpl implements RentService{
         final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : null;
         final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : null;
 
-        final Price currentPrice = product != null ? product.getCurrentPrice() : null;
-        final String pricePerDay;
-        final String totalPrice;
-        if (currentPrice != null && totalDays > 0) {
-            pricePerDay = currentPrice.getAmount().toPlainString();
-            totalPrice  = currentPrice.getAmount().multiply(BigDecimal.valueOf(totalDays)).toPlainString();
-        } else {
-            pricePerDay = null;
-            totalPrice  = null;
+        final BigDecimal rentTotal = rent.getTotalPrice();
+        final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
+        boolean hasMultiplePricePeriods = false;
+        String pricePerDay = null;
+        if (rentTotal != null && totalDays > 0 && block != null) {
+            final Long productId = product != null ? product.getId() : null;
+            if (productId != null) {
+                final List<PriceSegment> segments = computeSegments(productId, block.getBlockFrom(), block.getBlockTo());
+                hasMultiplePricePeriods = segments.size() > 1;
+            }
+            if (!hasMultiplePricePeriods) {
+                pricePerDay = rentTotal.divide(BigDecimal.valueOf(totalDays), 2, RoundingMode.HALF_UP).toPlainString();
+            }
         }
 
         final String providerAvailability;
@@ -446,9 +508,10 @@ public class RentServiceImpl implements RentService{
                 providerAddress,
                 providerCbu,
                 product,
-                currentPrice,
+                product != null ? product.getCurrentPrice() : null,
                 dateFrom, dateTo, totalDays,
                 pricePerDay, totalPrice,
+                hasMultiplePricePeriods,
                 providerAvailability,
                 progress.nodes,
                 progress.connectors);

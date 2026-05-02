@@ -279,9 +279,14 @@
     </script>
 </c:if>
 
+<script type="application/json" id="product-special-prices">${productSpecialPricesJson}</script>
+<script>
+    window.productDefaultAmount = '<c:out value="${productDefaultAmount}"/>';
+</script>
 <script>
 (function () {
-    var pricePerDay    = ${not empty publication.currentPrice.amount ? publication.currentPrice.amount : 0};
+    var specialPrices = JSON.parse(document.getElementById('product-special-prices').textContent || '[]');
+    var defaultAmount = parseFloat(window.productDefaultAmount || '0');
     var currencySymbol = '<c:out value="${publication.currentPrice.currency.symbol}" />';
 
     var summaryEl  = document.getElementById('price-summary');
@@ -289,18 +294,52 @@
     var daysEl     = document.getElementById('summary-days');
     var totalEl    = document.getElementById('summary-total');
 
+    function addDays(isoDate, n) {
+        var d = new Date(isoDate + 'T00:00:00');
+        d.setDate(d.getDate() + n);
+        return d.toISOString().slice(0, 10);
+    }
+
+    function effectiveAmount(isoDate) {
+        var sp = specialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
+        return sp ? parseFloat(sp.amount) : defaultAmount;
+    }
+
+    function quoteRange(fromIso, toIso) {
+        var segments = [];
+        var cur = null;
+        var d = fromIso;
+        while (d <= toIso) {
+            var amt = effectiveAmount(d);
+            if (!cur || cur.amount !== amt) {
+                if (cur) segments.push(cur);
+                cur = { from: d, to: d, amount: amt, days: 1 };
+            } else { cur.to = d; cur.days++; }
+            d = addDays(d, 1);
+        }
+        if (cur) segments.push(cur);
+        var total = segments.reduce(function (s, seg) { return s + seg.amount * seg.days; }, 0);
+        return { total: total, segments: segments };
+    }
+
     function updatePriceSummary(startDate, endDate) {
         if (!startDate || !endDate) {
             summaryEl.classList.add('d-none');
             return;
         }
+        var fromIso = startDate.toISOString().slice(0, 10);
+        var toIso   = endDate.toISOString().slice(0, 10);
         var msPerDay  = 1000 * 60 * 60 * 24;
         var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
-        var total     = (pricePerDay * totalDays).toFixed(2);
 
-        perDayEl.textContent = currencySymbol + ' ' + pricePerDay.toFixed(2);
-        daysEl.textContent   = '\u00d7 ' + totalDays;
-        totalEl.textContent  = currencySymbol + ' ' + total;
+        var quote = quoteRange(fromIso, toIso);
+        var total = quote.total > 0 ? quote.total : 0;
+        var singleSegment = quote.segments.length === 1;
+        var perDay = singleSegment ? quote.segments[0].amount : (total / totalDays);
+
+        if (perDayEl) perDayEl.textContent = currencySymbol + ' ' + perDay.toFixed(2);
+        if (daysEl)   daysEl.textContent   = '\u00d7 ' + totalDays;
+        if (totalEl)  totalEl.textContent  = currencySymbol + ' ' + total.toFixed(2);
         summaryEl.classList.remove('d-none');
     }
 

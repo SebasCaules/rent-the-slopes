@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,6 +37,7 @@ public class RentJdbcDao implements RentDao {
     private static final String BASE_SELECT =
         "SELECT r.id AS rent_id, r.product_id AS rent_product_id, r.block_id, " +
         "r.renter_id, r.status AS rent_status, r.payment_image_id, r.price_id, r.reminder_sent, " +
+        "r.total_price AS rent_total_price, r.currency AS rent_currency, " +
         "p.id AS product_id, p.provider_id, p.title, p.description, p.location, p.condition, p.size, " +
         "p.brand, p.gender, p.category, p.status AS product_status, " +
         "b.id AS b_id, b.block_from, b.block_to, b.product_id AS b_product_id, " +
@@ -64,19 +66,21 @@ public class RentJdbcDao implements RentDao {
     }
 
     @Override
-    public Rent createRent(final Long productId, final Long blockId, final Long renterId, final Long priceId) {
-
+    public Rent createRent(final Long productId, final Long blockId, final Long renterId,
+                           final BigDecimal totalPrice, final Currency currency) {
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("block_id", blockId);
         values.put("renter_id", renterId);
         values.put("status", RentStatus.PENDING.name());
-        values.put("price_id", priceId);
         values.put("reminder_sent", false);
+        values.put("total_price", totalPrice);
+        values.put("currency", currency.name());
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
 
-        return new Rent(id.longValue(), productId, blockId, renterId, RentStatus.PENDING, priceId);
+        return new Rent(id.longValue(), productId, null, blockId, null, renterId,
+                RentStatus.PENDING, null, null, false, totalPrice, currency);
     }
 
     @Override
@@ -231,6 +235,9 @@ public class RentJdbcDao implements RentDao {
                 row.paymentImageId = paymentImageId;
                 row.priceId = priceId;
                 row.reminderSent = rs.getBoolean("reminder_sent");
+                row.totalPrice = rs.getBigDecimal("rent_total_price");
+                final String rentCurrencyStr = rs.getString("rent_currency");
+                row.currency = rentCurrencyStr != null ? Currency.valueOf(rentCurrencyStr) : null;
 
                 rowMap.put(rentId, row);
             }
@@ -277,7 +284,9 @@ public class RentJdbcDao implements RentDao {
                 row.rentStatus,
                 row.paymentImageId,
                 row.priceId,
-                row.reminderSent
+                row.reminderSent,
+                row.totalPrice,
+                row.currency
             ));
         }
         return rents;
@@ -295,18 +304,21 @@ public class RentJdbcDao implements RentDao {
             placeholders.append('?');
             args[i++] = id;
         }
-        final String sql = "SELECT id, product_id, amount, currency, price_from, price_to FROM prices "
+        final String sql = "SELECT id, product_id, amount, currency, price_from, price_to, inserted_at, is_special FROM prices "
                 + "WHERE product_id IN (" + placeholders + ") ORDER BY product_id, price_from ASC";
 
         final Map<Long, List<Price>> result = new HashMap<>();
         jdbcTemplate.query(sql, args, (rs, rowNum) -> {
+            final java.sql.Timestamp insertedAtTs = rs.getTimestamp("inserted_at");
             final Price price = new Price(
                 rs.getLong("id"),
                 rs.getLong("product_id"),
                 rs.getBigDecimal("amount"),
                 Currency.valueOf(rs.getString("currency")),
                 rs.getDate("price_from").toLocalDate(),
-                rs.getDate("price_to").toLocalDate()
+                rs.getDate("price_to").toLocalDate(),
+                insertedAtTs != null ? insertedAtTs.toInstant() : null,
+                rs.getBoolean("is_special")
             );
             result.computeIfAbsent(price.getProductId(), k -> new ArrayList<>()).add(price);
             return price;
@@ -335,6 +347,8 @@ public class RentJdbcDao implements RentDao {
         Long paymentImageId;
         Long priceId;
         boolean reminderSent;
+        BigDecimal totalPrice;
+        Currency currency;
     }
 
     private static Size mapSize(final String name) {

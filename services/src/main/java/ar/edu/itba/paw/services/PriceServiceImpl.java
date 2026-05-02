@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PriceServiceImpl implements PriceService {
@@ -26,23 +28,48 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional
-    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency) {
-        final Price created = priceDao.createPrice(productId, amount, currency);
-        LOGGER.info("Price created id={} productId={} amount={} currency={}",
-                created.getId(), productId, amount, currency);
-        return created;
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
+                             final LocalDate priceFrom, final LocalDate priceTo, final boolean isSpecial) {
+        LOGGER.info("Price created id={} productId={} amount={} currency={} isSpecial={}",
+                created.getId(), productId, amount, currency, isSpecial);
+        return priceDao.createPrice(productId, amount, currency, priceFrom, priceTo, isSpecial);
     }
 
-    @Override
-    @Transactional
-    public void updatePrice(final Long productId, final BigDecimal amount, final Currency currency) {
-        priceDao.updatePrice(productId, amount, currency);
-        LOGGER.info("Price updated productId={} amount={} currency={}", productId, amount, currency);
-    }
 
     @Override
     @Transactional(readOnly = true)
     public List<Price> findByProductId(final Long productId) {
         return priceDao.findByProductId(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Price> findCurrentByProductId(final Long productId) {
+        return priceDao.findCurrentByProductId(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Price> findAllCurrentPrices(final Long productId) {
+        return priceDao.findAllCurrentPrices(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Price> findOverlappingPrices(final Long productId, final LocalDate startDate,
+                                             final LocalDate endDate) {
+        return priceDao.findOverlappingPrices(productId, startDate, endDate);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
+        return priceDao.findEffectiveDefaultPrice(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Price> findCurrentEffectiveSpecialPrices(final Long productId) {
+        return priceDao.findCurrentEffectiveSpecialPrices(productId);
     }
 }

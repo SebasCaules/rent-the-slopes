@@ -16,7 +16,7 @@ Review **submission** is out of scope.
 
 | # | File | Action |
 |---|------|--------|
-| 1 | `persistence/src/main/resources/db/migration/V15__add_reviews.sql` | Create |
+| 1 | `persistence/src/main/resources/db/migration/V17__add_reviews.sql` | Create |
 | 2 | `persistence/src/test/resources/schema.sql` | Modify (append reviews table) |
 | 3 | `models/src/main/java/ar/edu/itba/paw/models/Review.java` | Create |
 | 4 | `persistence-contracts/src/main/java/ar/edu/itba/paw/persistence/ReviewDao.java` | Create |
@@ -37,7 +37,7 @@ Review **submission** is out of scope.
 
 ## Step-by-Step Implementation
 
-### 1. Flyway Migration: `V15__add_reviews.sql`
+### 1. Flyway Migration: `V17__add_reviews.sql`
 
 ```sql
 CREATE TABLE reviews (

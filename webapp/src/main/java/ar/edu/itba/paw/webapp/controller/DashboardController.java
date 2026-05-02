@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.dto.RentData;
@@ -41,47 +42,61 @@ public class DashboardController {
 
     @RequestMapping("/dashboard/my-rents")
     public ModelAndView myRents(@AuthenticationPrincipal final AuthUser authUser,
-                                @RequestParam(value = "filter", required = false) final String[] filterParam) {
-        return buildView(filterParam, "renter", "rents",
+                                @RequestParam(value = "filter", required = false) final String[] filterParam,
+                                @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
+        return buildView(filterParam, pageNumber, "renter", "rents",
                 "/dashboard/my-rents", "dashboard.myRents.title",
                 rentService.getStatusCountsAsRenter(authUser.getUserId()),
-                selected -> rentService.getRenterRents(authUser.getUserId(), selected));
+                selected -> rentService.getRenterRents(authUser.getUserId(), selected, pageNumber));
     }
 
     @RequestMapping("/dashboard/my-products-rents")
     public ModelAndView myProductRents(@AuthenticationPrincipal final AuthUser authUser,
-                                       @RequestParam(value = "filter", required = false) final String[] filterParam) {
-        return buildView(filterParam, "provider", "received",
+                                       @RequestParam(value = "filter", required = false) final String[] filterParam,
+                                       @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
+        return buildView(filterParam, pageNumber, "provider", "received",
                 "/dashboard/my-products-rents", "dashboard.received.title",
                 rentService.getStatusCountsAsProvider(authUser.getUserId()),
-                selected -> rentService.getProviderRents(authUser.getUserId(), selected));
+                selected -> rentService.getProviderRents(authUser.getUserId(), selected, pageNumber));
     }
 
-    private ModelAndView buildView(final String[] filterParam, final String role, final String i18nPrefix,
+    private ModelAndView buildView(final String[] filterParam, final int pageNumber,
+                                   final String role, final String i18nPrefix,
                                    final String baseHref, final String pageTitleCode,
                                    final Map<RentStatus, Long> counts,
-                                   final java.util.function.Function<Set<RentStatus>, List<RentData>> fetch) {
+                                   final java.util.function.Function<Set<RentStatus>, Page<RentData>> fetch) {
         final Set<RentStatus> selected = parseFilters(filterParam);
-        final List<RentData> rents = fetch.apply(selected);
+        final Page<RentData> page = fetch.apply(selected);
 
         final List<SidebarNode> sections = new ArrayList<>();
         sections.add(buildActivas(i18nPrefix, selected, counts));
         sections.add(buildCerradas(i18nPrefix, selected, counts));
 
         final long totalCount = counts.values().stream().mapToLong(Long::longValue).sum();
+        final String filterQueryString = buildFilterQueryString(filterParam);
 
         final ModelAndView mav = new ModelAndView("dashboard/rents-list");
         mav.addObject("role", role);
         mav.addObject("baseHref", baseHref);
         mav.addObject("sections", sections);
-        mav.addObject("rents", rents);
+        mav.addObject("rents", page.getContent());
+        mav.addObject("page", page);
+        mav.addObject("filterQueryString", filterQueryString);
         mav.addObject("pageTitleCode", pageTitleCode);
         mav.addObject("emptyTitleCode", "dashboard." + i18nPrefix + ".empty.title");
         mav.addObject("emptyMessageCode", "dashboard." + i18nPrefix + ".empty.message");
         mav.addObject("hasFilters", !selected.isEmpty());
         mav.addObject("totalCount", totalCount);
-        mav.addObject("shownCount", (long) rents.size());
+        mav.addObject("shownCount", page.getTotalCount());
         return mav;
+    }
+
+    private static String buildFilterQueryString(final String[] filterParam) {
+        if (filterParam == null || filterParam.length == 0) return "";
+        return Arrays.stream(filterParam)
+                .filter(s -> s != null && !s.isEmpty())
+                .map(s -> "filter=" + s)
+                .collect(Collectors.joining("&"));
     }
 
     private static Set<RentStatus> parseFilters(final String[] filterParam) {

@@ -20,6 +20,7 @@ import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import ar.edu.itba.paw.models.Page;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.time.LocalDate;
 
 @Repository
@@ -49,8 +51,6 @@ public class RentJdbcDao implements RentDao {
         "LEFT JOIN images i ON i.id = pi.image_id";
 
     private static final String FIND_BY_ID_QUERY      = BASE_SELECT + " WHERE r.id = ? ORDER BY r.id, pi.position";
-    private static final String FIND_BY_RENTER_QUERY   = BASE_SELECT + " WHERE r.renter_id = ? ORDER BY r.id, pi.position";
-    private static final String FIND_BY_PROVIDER_QUERY = BASE_SELECT + " WHERE p.provider_id = ? ORDER BY r.id, pi.position";
     private static final String FIND_BY_STATUS_AND_BLOCK_FROM_QUERY =
         BASE_SELECT + " WHERE r.status = ? AND b.block_from = ? AND r.reminder_sent = ? ORDER BY r.id, pi.position";
 
@@ -151,13 +151,73 @@ public class RentJdbcDao implements RentDao {
     }
 
     @Override
-    public List<Rent> getRentsAsRenter(final Long renterId) {
-        return queryRents(FIND_BY_RENTER_QUERY, renterId);
+    public Page<Rent> getRentsAsRenter(final Long renterId, final Set<RentStatus> statusFilter,
+                                       final int pageNumber, final int pageSize) {
+        final String statusClause = buildStatusClause(statusFilter);
+        final Object[] countParams = buildParams(statusFilter, renterId);
+        final Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM rents r WHERE r.renter_id = ?" + statusClause,
+                Long.class, countParams);
+
+        final Object[] pageParams = buildParams(statusFilter, renterId, pageSize, (pageNumber - 1) * pageSize);
+        final List<Long> ids = jdbcTemplate.queryForList(
+                "SELECT r.id FROM rents r WHERE r.renter_id = ?" + statusClause
+                + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
+                Long.class, pageParams);
+
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, total != null ? total : 0L);
+        }
+        final List<Rent> rents = queryRents(
+                BASE_SELECT + " WHERE r.id IN (" + placeholders(ids.size()) + ") ORDER BY r.id DESC, pi.position",
+                ids.toArray());
+        return new Page<>(rents, pageNumber, pageSize, total != null ? total : 0L);
     }
 
     @Override
-    public List<Rent> getRentsAsProvider(final Long providerId) {
-        return queryRents(FIND_BY_PROVIDER_QUERY, providerId);
+    public Page<Rent> getRentsAsProvider(final Long providerId, final Set<RentStatus> statusFilter,
+                                         final int pageNumber, final int pageSize) {
+        final String statusClause = buildStatusClause(statusFilter);
+        final Object[] countParams = buildParams(statusFilter, providerId);
+        final Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM rents r JOIN products p ON p.id = r.product_id"
+                + " WHERE p.provider_id = ?" + statusClause,
+                Long.class, countParams);
+
+        final Object[] pageParams = buildParams(statusFilter, providerId, pageSize, (pageNumber - 1) * pageSize);
+        final List<Long> ids = jdbcTemplate.queryForList(
+                "SELECT r.id FROM rents r JOIN products p ON p.id = r.product_id"
+                + " WHERE p.provider_id = ?" + statusClause
+                + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
+                Long.class, pageParams);
+
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, total != null ? total : 0L);
+        }
+        final List<Rent> rents = queryRents(
+                BASE_SELECT + " WHERE r.id IN (" + placeholders(ids.size()) + ") ORDER BY r.id DESC, pi.position",
+                ids.toArray());
+        return new Page<>(rents, pageNumber, pageSize, total != null ? total : 0L);
+    }
+
+    private static String buildStatusClause(final Set<RentStatus> statusFilter) {
+        if (statusFilter == null || statusFilter.isEmpty()) return "";
+        return " AND r.status IN (" + String.join(",", Collections.nCopies(statusFilter.size(), "?")) + ")";
+    }
+
+    private static Object[] buildParams(final Set<RentStatus> statusFilter, final Object userId,
+                                        final Object... extra) {
+        final List<Object> params = new ArrayList<>();
+        params.add(userId);
+        if (statusFilter != null) {
+            statusFilter.forEach(s -> params.add(s.name()));
+        }
+        for (final Object e : extra) params.add(e);
+        return params.toArray();
+    }
+
+    private static String placeholders(final int count) {
+        return String.join(",", Collections.nCopies(count, "?"));
     }
 
     @Override

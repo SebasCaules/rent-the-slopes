@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
@@ -74,12 +75,18 @@ public class CatalogController {
         return Condition.values();
     }
 
+    @ModelAttribute("currencies")
+    public Currency[] currencies() {
+        return Currency.values();
+    }
+
     @RequestMapping(value = "/catalog", method = RequestMethod.GET)
     public ModelAndView catalog(
             @RequestParam(value = "location",  required = false) final List<String> locationSlugs,
             @RequestParam(value = "category",  required = false) final List<String> categorySlugs,
             @RequestParam(value = "gender",    required = false) final List<String> genderSlugs,
             @RequestParam(value = "condition", required = false) final List<String> conditionSlugs,
+            @RequestParam(value = "currency",  required = false) final List<String> currencySlugs,
             @RequestParam(value = "search",    required = false) final String query,
             @RequestParam(value = "orderBy",   required = false) final String orderBySlug,
             @RequestParam(value = "direction", required = false) final String directionSlug,
@@ -91,6 +98,7 @@ public class CatalogController {
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::fromSlug);
         final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::fromSlug);
         final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::fromSlug);
+        final List<Currency>  currencies = parseSlugs(currencySlugs,  Currency::fromSlug);
 
         final CatalogOrderBy  orderBy   = parseEnum(orderBySlug,   CatalogOrderBy::fromSlug);
         final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::fromSlug);
@@ -98,7 +106,7 @@ public class CatalogController {
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
         final CatalogCriteria criteria = new CatalogCriteria(
-                locations, categoryFilters, genders, conditions,
+                locations, categoryFilters, genders, conditions, currencies,
                 query, pageNumber, orderBy, direction
         );
 
@@ -115,7 +123,7 @@ public class CatalogController {
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
         mav.addObject("filterQueryString",          buildFilterQueryString(locationSlugs, categorySlugs,
-                genderSlugs, conditionSlugs, categoryFilters, query, orderBy, direction));
+                genderSlugs, conditionSlugs, currencySlugs, categoryFilters, query, orderBy, direction));
         mav.addObject("sortOptions",      SORT_OPTIONS);
         mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
@@ -162,6 +170,7 @@ public class CatalogController {
 
     private String buildFilterQueryString(final List<String> locations, final List<String> categories,
                                           final List<String> genders,   final List<String> conditions,
+                                          final List<String> currencies,
                                           final Map<Category, Set<Size>> categoryFilters,
                                           final String query,
                                           final CatalogOrderBy orderBy, final OrderDirection direction) {
@@ -170,6 +179,7 @@ public class CatalogController {
         appendMulti(sb, "category",  categories);
         appendMulti(sb, "gender",    genders);
         appendMulti(sb, "condition", conditions);
+        appendMulti(sb, "currency",  currencies);
         for (final Map.Entry<Category, Set<Size>> entry : categoryFilters.entrySet()) {
             final String paramName = SIZE_PREFIX + entry.getKey().getSlug();
             for (final Size size : entry.getValue()) {

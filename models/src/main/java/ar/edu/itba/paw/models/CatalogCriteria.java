@@ -3,6 +3,7 @@ package ar.edu.itba.paw.models;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
@@ -23,6 +24,7 @@ public class CatalogCriteria {
     private final Map<Category, Set<Size>>    categoryFilters;
     private final List<Gender>                genders;
     private final List<Condition>             conditions;
+    private final List<Currency>              currencies;
     private final String                      query;
     private final int                         pageNumber;
     private final CatalogOrderBy              orderBy;
@@ -31,20 +33,23 @@ public class CatalogCriteria {
     public CatalogCriteria(final List<Location> locations,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
+                           final List<Currency> currencies,
                            final String query,
                            final int pageNumber) {
-        this(locations, categoryFilters, genders, conditions, query, pageNumber, null, null);
+        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, null, null);
     }
 
     public CatalogCriteria(final List<Location> locations,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
+                           final List<Currency> currencies,
                            final String query,
                            final int pageNumber,
                            final CatalogOrderBy orderBy, final OrderDirection direction) {
-        this.locations  = locations  != null ? List.copyOf(locations)  : Collections.emptyList();
-        this.genders    = genders    != null ? List.copyOf(genders)    : Collections.emptyList();
-        this.conditions = conditions != null ? List.copyOf(conditions) : Collections.emptyList();
+        this.locations   = locations   != null ? List.copyOf(locations)   : Collections.emptyList();
+        this.genders     = genders     != null ? List.copyOf(genders)     : Collections.emptyList();
+        this.conditions  = conditions  != null ? List.copyOf(conditions)  : Collections.emptyList();
+        this.currencies  = currencies  != null ? List.copyOf(currencies)  : Collections.emptyList();
         this.categoryFilters = copyCategoryAndSizeFilters(categoryFilters);
         this.query      = query;
         this.pageNumber = pageNumber;
@@ -71,6 +76,7 @@ public class CatalogCriteria {
     public Map<Category, Set<Size>>    getCategoryFilters() { return categoryFilters; }
     public List<Gender>                getGenders()         { return genders; }
     public List<Condition>             getConditions()      { return conditions; }
+    public List<Currency>              getCurrencies()      { return currencies; }
     public String                      getQuery()           { return query; }
     public int                         getPageNumber()      { return pageNumber; }
     public int                         getPageSize()        { return PAGE_SIZE; }

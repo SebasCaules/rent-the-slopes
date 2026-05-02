@@ -39,16 +39,17 @@
                     <input type="hidden" name="orderBy"   id="hidden-orderBy"   value="${currentOrderBy}" />
                     <input type="hidden" name="direction" id="hidden-direction" value="${currentDirection}" />
 
-                    <spring:message code="filter.label.location" var="filterLabelLocation"/>
-                    <spring:message code="filter.label.category" var="filterLabelCategory"/>
-                    <spring:message code="filter.label.gender"   var="filterLabelGender"/>
+                    <spring:message code="filter.label.location"  var="filterLabelLocation"/>
+                    <spring:message code="filter.label.category"  var="filterLabelCategory"/>
+                    <spring:message code="filter.label.gender"    var="filterLabelGender"/>
                     <spring:message code="filter.label.condition" var="filterLabelCondition"/>
+                    <spring:message code="filter.label.currency"  var="filterLabelCurrency"/>
                     <spring:message code="filter.sizes.nested.title" var="filterSizesNestedTitle"/>
                     <spring:message code="filter.clear" var="filterClearLabel"/>
 
                     <%-- Clear-filters chip: shown only when at least one filter is active.
                          Preserves current sort (orderBy/direction) so clearing filters doesn't reset ordering. --%>
-                    <c:set var="hasFilters" value="${not empty criteria.locations or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions}"/>
+                    <c:set var="hasFilters" value="${not empty criteria.locations or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions or not empty criteria.currencies}"/>
                     <c:if test="${hasFilters}">
                         <c:url var="clearFiltersUrl" value="/catalog">
                             <c:if test="${not empty criteria.query}">
@@ -121,6 +122,17 @@
                                     checked="${criteria.conditions.contains(conditionOpt)}" />
                         </c:forEach>
                     </paw:filter-section>
+
+                    <paw:filter-section title="${filterLabelCurrency}" sectionId="currency" expanded="${not empty criteria.currencies}">
+                        <c:forEach var="currencyOpt" items="${currencies}">
+                            <spring:message code="enum.currency.${currencyOpt.slug}" var="currText" text="${currencyOpt.displayName}"/>
+                            <paw:filter-checkbox
+                                    text="${currText}"
+                                    name="currency"
+                                    value="${currencyOpt.slug}"
+                                    checked="${criteria.currencies.contains(currencyOpt)}" />
+                        </c:forEach>
+                    </paw:filter-section>
                 </paw:filter-panel>
             </form>
         </div>
@@ -142,6 +154,9 @@
                             </c:forEach>
                             <c:forEach var="condition" items="${criteria.conditions}">
                                 <input type="hidden" name="condition" value="${condition.slug}" />
+                            </c:forEach>
+                            <c:forEach var="currency" items="${criteria.currencies}">
+                                <input type="hidden" name="currency" value="${currency.slug}" />
                             </c:forEach>
                             <c:forEach var="catEntry" items="${criteria.categoryFilters}">
                                 <c:forEach var="sizeOpt" items="${catEntry.value}">

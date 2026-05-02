@@ -206,7 +206,7 @@ public class ProductServiceImpl implements ProductService {
 
         final CatalogCriteria normalized = new CatalogCriteria(
                 raw.getLocations(), raw.getCategoryFilters(),
-                raw.getGenders(), raw.getConditions(),
+                raw.getGenders(), raw.getConditions(), raw.getCurrencies(),
                 query, pageNumber,
                 raw.getOrderBy(), raw.getDirection()
         );

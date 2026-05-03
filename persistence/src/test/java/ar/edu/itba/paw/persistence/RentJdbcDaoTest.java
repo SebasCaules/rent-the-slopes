@@ -51,8 +51,9 @@ public class RentJdbcDaoTest {
     private static final long POPULATOR_PROVIDER_4_ID = 6L;
     private static final long POPULATOR_PROVIDER_5_ID = 5L;
     private static final long POPULATOR_PRODUCT_ID = 1L;
-    private static final long POPULATOR_CONFLICTING_PRODUCT_ID = 28L;
     private static final long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 30L;
+    private static final long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 31L;
+    private static final long POPULATOR_NO_RENT_PRODUCT_ID = 27L;
     private static final long POPULATOR_BLOCK_ID = 1L;
     private static final long POPULATOR_RENT_ID = 1L;
     private static final long POPULATOR_IMAGE_ID = 4L;
@@ -99,6 +100,62 @@ public class RentJdbcDaoTest {
     }
 
     @Test
+    public void testHasConflictingRentWhenActiveRentOverlaps() {
+        // 1. Arrange
+        final Long productId = 28L;
+        final LocalDate startDate = LocalDate.of(2026, 6, 2);
+        final LocalDate endDate = LocalDate.of(2026, 6, 6);
+
+        // 2. Exercise
+        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testHasConflictingRentWhenOnlyCancelledRentOverlaps() {
+        // 1. Arrange
+        final Long productId = POPULATOR_CANCELLED_RENT_PRODUCT_ID;
+        final LocalDate startDate = LocalDate.of(2026, 6, 2);
+        final LocalDate endDate = LocalDate.of(2026, 6, 6);
+
+        // 2. Exercise
+        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testHasConflictingRentWhenOnlyCancelledPaymentRentOverlaps() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID;
+        final LocalDate startDate = LocalDate.of(2026, 6, 2);
+        final LocalDate endDate = LocalDate.of(2026, 6, 6);
+
+        // 2. Exercise
+        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testHasConflictingRentWhenNoRentOverlaps() {
+        // 1. Arrange
+        final Long productId = POPULATOR_NO_RENT_PRODUCT_ID;
+        final LocalDate startDate = LocalDate.of(2026, 6, 2);
+        final LocalDate endDate = LocalDate.of(2026, 6, 6);
+
+        // 2. Exercise
+        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
     public void testFindByIdWhenExists() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
@@ -131,10 +188,24 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateStatus() {
+    public void testUpdateStatusWhenStatusChanges() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
         final RentStatus status = RentStatus.APPROVED;
+
+        // 2. Exercise
+        rentDao.updateStatus(rentId, status);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId + " AND status = " + sqlString(status.name())));
+    }
+
+    @Test
+    public void testUpdateStatusWhenStatusDoesNotChange() {
+        // 1. Arrange
+        final Long rentId = POPULATOR_RENT_ID;
+        final RentStatus status = RentStatus.PENDING;
 
         // 2. Exercise
         rentDao.updateStatus(rentId, status);
@@ -156,34 +227,6 @@ public class RentJdbcDaoTest {
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + rentId + " AND payment_image_id = " + imageId));
-    }
-
-    @Test
-    public void testHasConflictingRentWhenActiveRentOverlaps() {
-        // 1. Arrange
-        final Long productId = POPULATOR_CONFLICTING_PRODUCT_ID;
-        final LocalDate startDate = LocalDate.of(2026, 6, 2);
-        final LocalDate endDate = LocalDate.of(2026, 6, 6);
-
-        // 2. Exercise
-        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
-
-        // 3. Assert
-        Assertions.assertTrue(result);
-    }
-
-    @Test
-    public void testHasConflictingRentWhenOnlyCancelledRentOverlaps() {
-        // 1. Arrange
-        final Long productId = POPULATOR_CANCELLED_RENT_PRODUCT_ID;
-        final LocalDate startDate = LocalDate.of(2026, 6, 2);
-        final LocalDate endDate = LocalDate.of(2026, 6, 6);
-
-        // 2. Exercise
-        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
-
-        // 3. Assert
-        Assertions.assertFalse(result);
     }
 
     @Test

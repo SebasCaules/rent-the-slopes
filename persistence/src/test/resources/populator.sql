@@ -52,7 +52,8 @@ INSERT INTO products (id, provider_id, title, description, location, condition, 
     (27, 5, 'Fixture Block Without Rent', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (28, 5, 'Fixture Block Payment Pending', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (29, 5, 'Fixture Block Payment Accepted', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (30, 5, 'Fixture Block Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
+    (30, 5, 'Fixture Block Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (31, 5, 'Fixture Block Payment Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
@@ -93,7 +94,8 @@ INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (4, '2026-06-01', '2026-06-07', 27),
     (5, '2026-06-01', '2026-06-07', 28),
     (6, '2026-06-01', '2026-06-07', 29),
-    (7, '2026-06-01', '2026-06-07', 30);
+    (7, '2026-06-01', '2026-06-07', 30),
+    (8, '2026-06-01', '2026-06-07', 31);
 
 INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
     (1, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
@@ -118,7 +120,8 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (20, 17, 2, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
     (21, 28, 5, 4, 'PAYMENT_PENDING', 100.00, 'ARS'),
     (22, 29, 6, 4, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
-    (23, 30, 7, 4, 'CANCELLED', 100.00, 'ARS');
+    (23, 30, 7, 4, 'CANCELLED', 100.00, 'ARS'),
+    (24, 31, 8, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS');
 
 INSERT INTO product_images (product_id, image_id, position) VALUES
     (1, 1, 1),

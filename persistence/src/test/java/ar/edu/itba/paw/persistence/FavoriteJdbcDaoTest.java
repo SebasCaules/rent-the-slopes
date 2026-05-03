@@ -14,6 +14,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.util.List;
 import java.util.Set;
 
 @Rollback
@@ -21,6 +22,8 @@ import java.util.Set;
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = TestConfiguration.class)
 public class FavoriteJdbcDaoTest {
+
+    private static final String USER_FAVORITES_TABLE = "user_favorites";
 
     @Autowired
     private FavoriteDao favoriteDao;
@@ -30,90 +33,80 @@ public class FavoriteJdbcDaoTest {
 
     private JdbcTemplate jdbcTemplate;
 
+    private static final long POPULATOR_USER_ID = 2L;
+    private static final long POPULATOR_NO_FAV_USER_ID = 1L;
+    private static final long POPULATOR_TWO_FAV_USER_ID = 10L;
+    private static final long POPULATOR_FAV_PRODUCT_1 = 1L;
+    private static final long POPULATOR_FAV_PRODUCT_2 = 2L;
+    private static final long POPULATOR_TOTAL_FAVORITES = 13L;
+    private static final int PAGE_SIZE = 12;
+
     @BeforeEach
     public void setUp() {
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
-    private Long insertUser(final String email) {
-        jdbcTemplate.update("INSERT INTO users (name, surname, email, password) VALUES (?, ?, ?, ?)",
-                "[NAME]", "[SURNAME]", email, "[PASSWORD]");
-        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
-    }
-
-    private Long insertProduct(final Long providerId) {
-        jdbcTemplate.update(
-                "INSERT INTO products (provider_id, title, description, location, condition, size, brand, gender, category, status)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                providerId, "[TITLE]", "[DESCRIPTION]", "BARILOCHE", "NEW", "M", "[BRAND]", "MEN", "JACKET", "ACTIVE");
-        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM products", Long.class);
-    }
-
     @Test
     public void testAddFavoriteWhenNotFavorited() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        final Long productId = insertProduct(providerId);
+        final Long userId = POPULATOR_NO_FAV_USER_ID;
+        final Long productId = POPULATOR_FAV_PRODUCT_1;
 
         // 2. Exercise
         favoriteDao.addFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "user_favorites"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
+                "user_id = " + userId + " AND product_id = " + productId));
     }
 
     @Test
     public void testAddFavoriteWhenAlreadyFavorited() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        final Long productId = insertProduct(providerId);
-        jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId);
+        final Long userId = POPULATOR_USER_ID;
+        final Long productId = POPULATOR_FAV_PRODUCT_1;
 
         // 2. Exercise
         favoriteDao.addFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "user_favorites"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
+                "user_id = " + userId + " AND product_id = " + productId));
     }
 
     @Test
     public void testRemoveFavoriteWhenFavorited() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        final Long productId = insertProduct(providerId);
-        jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId);
+        final Long userId = POPULATOR_USER_ID;
+        final Long productId = POPULATOR_FAV_PRODUCT_1;
 
         // 2. Exercise
         favoriteDao.removeFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTable(jdbcTemplate, "user_favorites"));
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
+                "user_id = " + userId + " AND product_id = " + productId));
     }
 
     @Test
     public void testRemoveFavoriteWhenNotFavorited() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        final Long productId = insertProduct(providerId);
+        final Long userId = POPULATOR_NO_FAV_USER_ID;
+        final Long productId = POPULATOR_FAV_PRODUCT_1;
 
         // 2. Exercise
         favoriteDao.removeFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTable(jdbcTemplate, "user_favorites"));
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
+                "user_id = " + userId + " AND product_id = " + productId));
     }
 
     @Test
     public void testIsFavoriteWhenFavorited() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        final Long productId = insertProduct(providerId);
-        jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId);
+        final Long userId = POPULATOR_USER_ID;
+        final Long productId = POPULATOR_FAV_PRODUCT_1;
 
         // 2. Exercise
         final boolean result = favoriteDao.isFavorite(userId, productId);
@@ -125,9 +118,8 @@ public class FavoriteJdbcDaoTest {
     @Test
     public void testIsFavoriteWhenNotFavorited() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        final Long productId = insertProduct(providerId);
+        final Long userId = POPULATOR_NO_FAV_USER_ID;
+        final Long productId = POPULATOR_FAV_PRODUCT_1;
 
         // 2. Exercise
         final boolean result = favoriteDao.isFavorite(userId, productId);
@@ -139,26 +131,20 @@ public class FavoriteJdbcDaoTest {
     @Test
     public void testFindProductIdsByUserWhenHasFavorites() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        final Long productId1 = insertProduct(providerId);
-        final Long productId2 = insertProduct(providerId);
-        jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId1);
-        jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId2);
+        final Long userId = POPULATOR_TWO_FAV_USER_ID;
+        final Set<Long> expectedProductIds = Set.of(POPULATOR_FAV_PRODUCT_1, POPULATOR_FAV_PRODUCT_2);
 
         // 2. Exercise
         final Set<Long> result = favoriteDao.findProductIdsByUser(userId);
 
         // 3. Assert
-        Assertions.assertEquals(2, result.size());
-        Assertions.assertTrue(result.contains(productId1));
-        Assertions.assertTrue(result.contains(productId2));
+        Assertions.assertEquals(expectedProductIds, result);
     }
 
     @Test
     public void testFindProductIdsByUserWhenNoFavorites() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
+        final Long userId = POPULATOR_NO_FAV_USER_ID;
 
         // 2. Exercise
         final Set<Long> result = favoriteDao.findProductIdsByUser(userId);
@@ -169,52 +155,51 @@ public class FavoriteJdbcDaoTest {
 
     @Test
     public void testFindProductIdsByUserPaginatedWhenFirstPage() {
-        // 1. Arrange — 13 favorites; page 1 of size 12 returns 12 IDs
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        for (int i = 0; i < 13; i++) {
-            final Long productId = insertProduct(providerId);
-            jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId);
-        }
+        // 1. Arrange
+        final Long userId = POPULATOR_USER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L);
 
         // 2. Exercise
-        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 1, 12);
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(13L, result.getTotalCount());
-        Assertions.assertEquals(12, result.getContent().size());
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(12, result.getPageSize());
+        Assertions.assertEquals(POPULATOR_TOTAL_FAVORITES, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
     public void testFindProductIdsByUserPaginatedWhenSecondPage() {
-        // 1. Arrange — 13 favorites; page 2 of size 12 returns 1 ID
-        final Long userId = insertUser("[EMAIL1]@example.com");
-        final Long providerId = insertUser("[EMAIL2]@example.com");
-        for (int i = 0; i < 13; i++) {
-            final Long productId = insertProduct(providerId);
-            jdbcTemplate.update("INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)", userId, productId);
-        }
+        // 1. Arrange
+        final Long userId = POPULATOR_USER_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of(13L);
 
         // 2. Exercise
-        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 2, 12);
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(13L, result.getTotalCount());
-        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(POPULATOR_TOTAL_FAVORITES, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
     public void testFindProductIdsByUserPaginatedWhenEmpty() {
         // 1. Arrange
-        final Long userId = insertUser("[EMAIL1]@example.com");
+        final Long userId = POPULATOR_NO_FAV_USER_ID;
+        final int pageNumber = 1;
 
         // 2. Exercise
-        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 1, 12);
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 }

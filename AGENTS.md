@@ -22,6 +22,7 @@ This contract/implementation split enforces loose coupling and makes each layer 
 ### Database
 - PostgreSQL (production) via `postgresql` 42.2.5 driver
 - HSQLDB 2.3.1 (in-memory, tests only; uses `sql.syntax_pgs=true` for PostgreSQL compatibility)
+- Every Flyway migration that changes database structure or constraints must also update `persistence/src/test/resources/schema.sql` so the HSQLDB test schema matches the final migrated schema.
 
 ### Frontend
 - JSP views with JSTL 1.2
@@ -174,6 +175,9 @@ Same three-step comment structure:
 - When a DAO update method mutates multiple columns, every test for that method must assert all mutated columns itself. Do not split part of the assertion into a separate test that exercises the same DAO method.
 - For write-method tests, assert persisted state with `JdbcTestUtils.countRowsInTableWhere(...)`.
 - When a write-method test persists explicit values declared in `Arrange`, the `Assert` condition must compare the stored columns to those exact values; do not weaken the check to `IS NOT NULL` unless the method intentionally generates an unpredictable value.
+- When a DAO method returns a complete collection or map, declare the full expected collection/map in `Arrange` and compare it exactly in `Assert`. Do not assert only `size()` plus `contains(...)`, because that can miss unexpected extra or missing values.
+- When a DAO method returns a `Page`, assert both the pagination metadata and the page `content`. If the order is deterministic, declare the expected ordered content IDs/values in `Arrange` and compare them exactly to `result.getContent()`.
+- Page sizes used by persistence tests must be declared as class constants, e.g. `private static final int PAGE_SIZE = 12;`, and reused in Arrange, Exercise, and Assert instead of hardcoding numeric page-size literals.
 - Do **not** use `jdbcTemplate.queryForObject("SELECT ...")` in the `Assert` section of persistence tests. A persistence write assertion should be phrased as "there is exactly one row matching this persisted state".
 - Table names used in `JdbcTestUtils` calls must be class constants, e.g. `private static final String USERS_TABLE = "users";`, and reused instead of hardcoding the table string repeatedly.
 - Persistence tests that build SQL conditions with string literals must use a local helper equivalent to `private String sqlString(final String value) { return "'" + value.replace("'", "''") + "'"; }`; do not concatenate raw quoted values like `"status = '" + status + "'"`.

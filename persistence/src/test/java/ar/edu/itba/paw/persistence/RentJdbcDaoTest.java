@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -42,6 +43,7 @@ public class RentJdbcDaoTest {
 
     private static final BigDecimal DEFAULT_TOTAL = BigDecimal.valueOf(100.00);
     private static final Currency DEFAULT_CURRENCY = Currency.ARS;
+    private static final int PAGE_SIZE = 12;
 
     private static final long POPULATOR_PROVIDER_ID = 1L;
     private static final long POPULATOR_RENTER_A_ID = 2L;
@@ -49,8 +51,11 @@ public class RentJdbcDaoTest {
     private static final long POPULATOR_PROVIDER_4_ID = 6L;
     private static final long POPULATOR_PROVIDER_5_ID = 5L;
     private static final long POPULATOR_PRODUCT_ID = 1L;
+    private static final long POPULATOR_CONFLICTING_PRODUCT_ID = 28L;
+    private static final long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 30L;
     private static final long POPULATOR_BLOCK_ID = 1L;
     private static final long POPULATOR_RENT_ID = 1L;
+    private static final long POPULATOR_IMAGE_ID = 4L;
 
     private static final long RENTER_A_TOTAL_RENTS = 13L;
     private static final long RENTER_B_PENDING_COUNT = 2L;
@@ -63,19 +68,6 @@ public class RentJdbcDaoTest {
 
     private String sqlString(final String value) {
         return "'" + value.replace("'", "''") + "'";
-    }
-
-    private Long insertBlock(final Long productId) {
-        jdbcTemplate.update("INSERT INTO blocks (block_from, block_to, product_id) VALUES ('2026-06-01', '2026-06-07', ?)",
-                productId);
-        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM blocks", Long.class);
-    }
-
-    private Long insertRent(final Long productId, final Long blockId, final Long renterId, final String status) {
-        jdbcTemplate.update(
-                "INSERT INTO rents (product_id, block_id, renter_id, status, total_price, currency) VALUES (?, ?, ?, ?, ?, ?)",
-                productId, blockId, renterId, status, DEFAULT_TOTAL, DEFAULT_CURRENCY.name());
-        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM rents", Long.class);
     }
 
     @Test
@@ -96,7 +88,14 @@ public class RentJdbcDaoTest {
         Assertions.assertEquals(RentStatus.PENDING, result.getStatus());
         Assertions.assertEquals(0, DEFAULT_TOTAL.compareTo(result.getTotalPrice()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE, "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + result.getId()
+                        + " AND product_id = " + productId
+                        + " AND block_id = " + blockId
+                        + " AND renter_id = " + renterId
+                        + " AND status = " + sqlString(RentStatus.PENDING.name())
+                        + " AND total_price = " + DEFAULT_TOTAL
+                        + " AND currency = " + sqlString(DEFAULT_CURRENCY.name())));
     }
 
     @Test
@@ -135,21 +134,21 @@ public class RentJdbcDaoTest {
     public void testUpdateStatus() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
+        final RentStatus status = RentStatus.APPROVED;
 
         // 2. Exercise
-        rentDao.updateStatus(rentId, RentStatus.APPROVED);
+        rentDao.updateStatus(rentId, status);
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
-                "id = " + rentId + " AND status = " + sqlString(RentStatus.APPROVED.name())));
+                "id = " + rentId + " AND status = " + sqlString(status.name())));
     }
 
     @Test
     public void testUpdatePaymentImageId() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
-        jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", new byte[]{1, 2, 3});
-        final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
+        final Long imageId = POPULATOR_IMAGE_ID;
 
         // 2. Exercise
         rentDao.updatePaymentImageId(rentId, imageId);
@@ -162,13 +161,12 @@ public class RentJdbcDaoTest {
     @Test
     public void testHasConflictingRentWhenActiveRentOverlaps() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
-        final Long blockId = insertBlock(productId);
-        insertRent(productId, blockId, POPULATOR_RENTER_A_ID, "PENDING");
+        final Long productId = POPULATOR_CONFLICTING_PRODUCT_ID;
+        final LocalDate startDate = LocalDate.of(2026, 6, 2);
+        final LocalDate endDate = LocalDate.of(2026, 6, 6);
 
         // 2. Exercise
-        final boolean result = rentDao.hasConflictingRent(
-                productId, LocalDate.of(2026, 6, 2), LocalDate.of(2026, 6, 6));
+        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
 
         // 3. Assert
         Assertions.assertTrue(result);
@@ -177,13 +175,12 @@ public class RentJdbcDaoTest {
     @Test
     public void testHasConflictingRentWhenOnlyCancelledRentOverlaps() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
-        final Long blockId = insertBlock(productId);
-        insertRent(productId, blockId, POPULATOR_RENTER_A_ID, "CANCELLED");
+        final Long productId = POPULATOR_CANCELLED_RENT_PRODUCT_ID;
+        final LocalDate startDate = LocalDate.of(2026, 6, 2);
+        final LocalDate endDate = LocalDate.of(2026, 6, 6);
 
         // 2. Exercise
-        final boolean result = rentDao.hasConflictingRent(
-                productId, LocalDate.of(2026, 6, 2), LocalDate.of(2026, 6, 6));
+        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
 
         // 3. Assert
         Assertions.assertFalse(result);
@@ -200,7 +197,7 @@ public class RentJdbcDaoTest {
         // 3. Assert
         Assertions.assertEquals(2L, counts.get(RentStatus.PENDING));
         Assertions.assertEquals(1L, counts.get(RentStatus.APPROVED));
-        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_ACCEPTED));
+        Assertions.assertEquals(2L, counts.get(RentStatus.PAYMENT_ACCEPTED));
         Assertions.assertNull(counts.get(RentStatus.REJECTED));
     }
 
@@ -221,43 +218,53 @@ public class RentJdbcDaoTest {
     public void testGetRentsAsRenterPaginatedWhenFirstPage() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_A_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedRentIds = List.of(13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L);
 
         // 2. Exercise
-        final Page<Rent> result = rentDao.getRentsAsRenter(renterId, Collections.emptySet(), 1, 12);
+        final Page<Rent> result = rentDao.getRentsAsRenter(renterId, Collections.emptySet(), pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(12, result.getContent().size());
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
         Assertions.assertEquals(RENTER_A_TOTAL_RENTS, result.getTotalCount());
-        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
     public void testGetRentsAsRenterPaginatedWithStatusFilter() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedRentIds = List.of(15L, 14L);
 
         // 2. Exercise
-        final Page<Rent> result = rentDao.getRentsAsRenter(renterId, EnumSet.of(RentStatus.PENDING), 1, 12);
+        final Page<Rent> result = rentDao.getRentsAsRenter(renterId, EnumSet.of(RentStatus.PENDING), pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(RENTER_B_PENDING_COUNT, result.getContent().size());
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
         Assertions.assertEquals(RENTER_B_PENDING_COUNT, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
     public void testGetRentsAsProviderPaginatedWhenFirstPage() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedRentIds = List.of(13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L);
 
         // 2. Exercise
-        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, Collections.emptySet(), 1, 12);
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, Collections.emptySet(), pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(12, result.getContent().size());
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
         Assertions.assertEquals(PROVIDER1_TOTAL_RENTS, result.getTotalCount());
-        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
@@ -269,7 +276,7 @@ public class RentJdbcDaoTest {
         final Map<RentStatus, Long> counts = rentDao.countByStatusForProvider(providerId);
 
         // 3. Assert
-        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_PENDING));
+        Assertions.assertEquals(2L, counts.get(RentStatus.PAYMENT_PENDING));
         Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_ACCEPTANCE_EXPIRED));
     }
 }

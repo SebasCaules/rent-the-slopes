@@ -1,4 +1,3 @@
-/*
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Image;
@@ -24,6 +23,12 @@ import java.util.Optional;
 public class ImageJdbcDaoTest {
 
     private static final String IMAGES_TABLE = "images";
+    private static final String IMAGE_ACCESS_TABLE = "image_access";
+
+    private static final long POPULATOR_IMAGE_ID = 2L;
+    private static final long POPULATOR_DELETABLE_IMAGE_ID = 4L;
+    private static final long POPULATOR_USER_ID = 1L;
+    private static final byte[] POPULATOR_IMAGE_BYTES = new byte[]{10, 20, 30};
 
     @Autowired
     private ImageDao imageDao;
@@ -50,14 +55,32 @@ public class ImageJdbcDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertNotNull(result.getId());
         Assertions.assertArrayEquals(bytes, result.getBytes());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE, "id = " + result.getId()));
+        Assertions.assertFalse(result.isProtected());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + result.getId() + " AND protected = FALSE"));
+    }
+
+    @Test
+    public void testCreateProtectedImage() {
+        // 1. Arrange
+        final byte[] bytes = new byte[]{6, 7, 8};
+
+        // 2. Exercise
+        final Image result = imageDao.createProtectedImage(bytes);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertNotNull(result.getId());
+        Assertions.assertArrayEquals(bytes, result.getBytes());
+        Assertions.assertTrue(result.isProtected());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + result.getId() + " AND protected = TRUE"));
     }
 
     @Test
     public void testFindByIdWhenExists() {
         // 1. Arrange
-        jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", new byte[]{10, 20, 30});
-        final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
+        final Long imageId = POPULATOR_IMAGE_ID;
 
         // 2. Exercise
         final Optional<Image> result = imageDao.findById(imageId);
@@ -65,7 +88,8 @@ public class ImageJdbcDaoTest {
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(imageId, result.get().getId());
-        Assertions.assertArrayEquals(new byte[]{10, 20, 30}, result.get().getBytes());
+        Assertions.assertArrayEquals(POPULATOR_IMAGE_BYTES, result.get().getBytes());
+        Assertions.assertFalse(result.get().isProtected());
     }
 
     @Test
@@ -81,16 +105,55 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
+    public void testGrantAccess() {
+        // 1. Arrange
+        final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
+        final Long userId = POPULATOR_USER_ID;
+
+        // 2. Exercise
+        imageDao.grantAccess(imageId, userId);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGE_ACCESS_TABLE,
+                "image_id = " + imageId + " AND user_id = " + userId));
+    }
+
+    @Test
+    public void testHasAccessWhenExists() {
+        // 1. Arrange
+        final Long imageId = POPULATOR_IMAGE_ID;
+        final Long userId = POPULATOR_USER_ID;
+
+        // 2. Exercise
+        final boolean result = imageDao.hasAccess(imageId, userId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testHasAccessWhenNotExists() {
+        // 1. Arrange
+        final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
+        final Long userId = POPULATOR_USER_ID;
+
+        // 2. Exercise
+        final boolean result = imageDao.hasAccess(imageId, userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
     public void testDeleteByIdWhenImageExists() {
         // 1. Arrange
-        jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", new byte[]{1, 2, 3});
-        final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
+        final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
 
         // 2. Exercise
         imageDao.deleteById(imageId);
 
         // 3. Assert
-        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTable(jdbcTemplate, "images"));
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + imageId));
     }
 }
-*/

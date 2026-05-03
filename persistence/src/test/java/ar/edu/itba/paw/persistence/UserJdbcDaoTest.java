@@ -151,31 +151,28 @@ public class UserJdbcDaoTest {
     public void testFindByIdsWhenSomeMatch() {
         // 1. Arrange
         final List<Long> userIds = List.of(POPULATOR_VERIFIED_USER_ID, 999L, POPULATOR_UNVERIFIED_USER_ID);
+        final Set<Long> expectedUserIds = Set.of(POPULATOR_VERIFIED_USER_ID, POPULATOR_UNVERIFIED_USER_ID);
 
         // 2. Exercise
         final List<User> result = userDao.findByIds(userIds);
 
         // 3. Assert
         final Set<Long> resultIds = result.stream().map(User::getId).collect(Collectors.toSet());
-        Assertions.assertEquals(2, result.size());
-        Assertions.assertTrue(resultIds.contains(POPULATOR_VERIFIED_USER_ID));
-        Assertions.assertTrue(resultIds.contains(POPULATOR_UNVERIFIED_USER_ID));
+        Assertions.assertEquals(expectedUserIds, resultIds);
     }
 
     @Test
     public void testFindByIdsWhenAllMatch() {
         // 1. Arrange
         final List<Long> userIds = List.of(POPULATOR_VERIFIED_USER_ID, POPULATOR_RENTER_USER_ID, POPULATOR_UNVERIFIED_USER_ID);
+        final Set<Long> expectedUserIds = Set.of(POPULATOR_VERIFIED_USER_ID, POPULATOR_RENTER_USER_ID, POPULATOR_UNVERIFIED_USER_ID);
 
         // 2. Exercise
         final List<User> result = userDao.findByIds(userIds);
 
         // 3. Assert
         final Set<Long> resultIds = result.stream().map(User::getId).collect(Collectors.toSet());
-        Assertions.assertEquals(3, result.size());
-        Assertions.assertTrue(resultIds.contains(POPULATOR_VERIFIED_USER_ID));
-        Assertions.assertTrue(resultIds.contains(POPULATOR_RENTER_USER_ID));
-        Assertions.assertTrue(resultIds.contains(POPULATOR_UNVERIFIED_USER_ID));
+        Assertions.assertEquals(expectedUserIds, resultIds);
     }
 
     @Test

@@ -14,6 +14,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.util.List;
 import java.util.Set;
 
 @Rollback
@@ -34,9 +35,11 @@ public class FavoriteJdbcDaoTest {
 
     private static final long POPULATOR_USER_ID = 2L;
     private static final long POPULATOR_NO_FAV_USER_ID = 1L;
+    private static final long POPULATOR_TWO_FAV_USER_ID = 10L;
     private static final long POPULATOR_FAV_PRODUCT_1 = 1L;
     private static final long POPULATOR_FAV_PRODUCT_2 = 2L;
     private static final long POPULATOR_TOTAL_FAVORITES = 13L;
+    private static final int PAGE_SIZE = 12;
 
     @BeforeEach
     public void setUp() {
@@ -128,15 +131,14 @@ public class FavoriteJdbcDaoTest {
     @Test
     public void testFindProductIdsByUserWhenHasFavorites() {
         // 1. Arrange
-        final Long userId = POPULATOR_USER_ID;
+        final Long userId = POPULATOR_TWO_FAV_USER_ID;
+        final Set<Long> expectedProductIds = Set.of(POPULATOR_FAV_PRODUCT_1, POPULATOR_FAV_PRODUCT_2);
 
         // 2. Exercise
         final Set<Long> result = favoriteDao.findProductIdsByUser(userId);
 
         // 3. Assert
-        Assertions.assertEquals(POPULATOR_TOTAL_FAVORITES, result.size());
-        Assertions.assertTrue(result.contains(POPULATOR_FAV_PRODUCT_1));
-        Assertions.assertTrue(result.contains(POPULATOR_FAV_PRODUCT_2));
+        Assertions.assertEquals(expectedProductIds, result);
     }
 
     @Test
@@ -155,40 +157,49 @@ public class FavoriteJdbcDaoTest {
     public void testFindProductIdsByUserPaginatedWhenFirstPage() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L);
 
         // 2. Exercise
-        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 1, 12);
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_TOTAL_FAVORITES, result.getTotalCount());
-        Assertions.assertEquals(12, result.getContent().size());
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(12, result.getPageSize());
+        Assertions.assertEquals(expectedProductIds, result.getContent());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
     public void testFindProductIdsByUserPaginatedWhenSecondPage() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of(13L);
 
         // 2. Exercise
-        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 2, 12);
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_TOTAL_FAVORITES, result.getTotalCount());
-        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(expectedProductIds, result.getContent());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
     public void testFindProductIdsByUserPaginatedWhenEmpty() {
         // 1. Arrange
         final Long userId = POPULATOR_NO_FAV_USER_ID;
+        final int pageNumber = 1;
 
         // 2. Exercise
-        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, 1, 12);
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 }

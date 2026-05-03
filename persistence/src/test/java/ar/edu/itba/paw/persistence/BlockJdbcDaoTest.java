@@ -35,9 +35,14 @@ public class BlockJdbcDaoTest {
     private JdbcTemplate jdbcTemplate;
 
     private static final long POPULATOR_PRODUCT_ID = 1L;
-    private static final long POPULATOR_PRODUCT_NO_ACTIVE_BLOCKS_ID = 16L;
     private static final long POPULATOR_BLOCK_ID = 1L;
-    private static final long POPULATOR_RENTER_ID = 2L;
+    private static final long POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID = 27L;
+    private static final long POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID = 28L;
+    private static final long POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID = 29L;
+    private static final long POPULATOR_PRODUCT_CANCELLED_BLOCK_ID = 30L;
+    private static final long POPULATOR_BLOCK_WITHOUT_RENT_ID = 4L;
+    private static final long POPULATOR_PAYMENT_PENDING_BLOCK_ID = 5L;
+    private static final long POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID = 6L;
     private static final LocalDate POPULATOR_BLOCK_FROM = LocalDate.of(2025, 1, 1);
     private static final LocalDate POPULATOR_BLOCK_TO = LocalDate.of(2025, 1, 31);
 
@@ -46,15 +51,8 @@ public class BlockJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
-    private Long insertBlock(final Long productId) {
-        jdbcTemplate.update("INSERT INTO blocks (block_from, block_to, product_id) VALUES ('2026-06-01', '2026-06-07', ?)",
-                productId);
-        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM blocks", Long.class);
-    }
-
-    private void insertRent(final Long productId, final Long blockId, final String status) {
-        jdbcTemplate.update("INSERT INTO rents (product_id, block_id, renter_id, status, total_price, currency) VALUES (?, ?, ?, ?, 100.00, 'ARS')",
-                productId, blockId, POPULATOR_RENTER_ID, status);
+    private String sqlDate(final LocalDate value) {
+        return "DATE '" + value + "'";
     }
 
     @Test
@@ -72,7 +70,11 @@ public class BlockJdbcDaoTest {
         Assertions.assertEquals(blockFrom, result.getBlockFrom());
         Assertions.assertEquals(blockTo, result.getBlockTo());
         Assertions.assertEquals(productId, result.getProductId());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, BLOCKS_TABLE, "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, BLOCKS_TABLE,
+                "id = " + result.getId()
+                        + " AND product_id = " + productId
+                        + " AND block_from = " + sqlDate(blockFrom)
+                        + " AND block_to = " + sqlDate(blockTo)));
     }
 
     @Test
@@ -120,8 +122,8 @@ public class BlockJdbcDaoTest {
     @Test
     public void testGetBlocksByProductIdWhenNoActiveRent() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_NO_ACTIVE_BLOCKS_ID;
-        insertBlock(productId);
+        final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
+        final Long blockId = POPULATOR_BLOCK_WITHOUT_RENT_ID;
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
@@ -129,14 +131,14 @@ public class BlockJdbcDaoTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEmpty());
+        Assertions.assertFalse(result.stream().anyMatch(block -> block.getId().equals(blockId)));
     }
 
     @Test
     public void testGetBlocksByProductIdWhenBlockHasPaymentPendingRent() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_NO_ACTIVE_BLOCKS_ID;
-        final Long blockId = insertBlock(productId);
-        insertRent(productId, blockId, "PAYMENT_PENDING");
+        final Long productId = POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID;
+        final Long blockId = POPULATOR_PAYMENT_PENDING_BLOCK_ID;
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
@@ -150,9 +152,8 @@ public class BlockJdbcDaoTest {
     @Test
     public void testGetBlocksByProductIdWhenBlockHasPaymentAcceptedRent() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_NO_ACTIVE_BLOCKS_ID;
-        final Long blockId = insertBlock(productId);
-        insertRent(productId, blockId, "PAYMENT_ACCEPTED");
+        final Long productId = POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID;
+        final Long blockId = POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID;
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
@@ -166,9 +167,7 @@ public class BlockJdbcDaoTest {
     @Test
     public void testGetBlocksByProductIdWhenBlockHasCancelledRent() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_NO_ACTIVE_BLOCKS_ID;
-        final Long blockId = insertBlock(productId);
-        insertRent(productId, blockId, "CANCELLED");
+        final Long productId = POPULATOR_PRODUCT_CANCELLED_BLOCK_ID;
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
@@ -176,6 +175,5 @@ public class BlockJdbcDaoTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEmpty());
-        Assertions.assertFalse(result.stream().anyMatch(block -> block.getId().equals(blockId)));
     }
 }

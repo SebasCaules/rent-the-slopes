@@ -1,4 +1,8 @@
-INSERT INTO images (id, bytes) VALUES (1, X'010203');
+INSERT INTO images (id, bytes, protected) VALUES
+    (1, X'010203', FALSE),
+    (2, X'0A141E', FALSE),
+    (3, X'010203', FALSE),
+    (4, X'040506', FALSE);
 
 INSERT INTO users (
     id, name, surname, email, password, verified,
@@ -15,7 +19,8 @@ INSERT INTO users (
     (8, '[UNVERIFIED_WITH_VERIFICATION_TOKEN]', '[SURNAME]', 'verification-token@populator.test', '[PASSWORD]', FALSE,
      'verification-token-populator', '2026-04-21 10:30:00', '2026-04-20 10:30:00', NULL, NULL),
     (9, '[UNVERIFIED_WITH_RESET_TOKEN]', '[SURNAME]', 'reset-token@populator.test', '[PASSWORD]', FALSE,
-     NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00');
+     NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00'),
+    (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL);
 
 INSERT INTO products (id, provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES
     (1, 1, 'Campera Rossignol Hero', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', 'Rossignol', 'MEN', 'JACKET', 'ACTIVE'),
@@ -43,7 +48,11 @@ INSERT INTO products (id, provider_id, title, description, location, condition, 
     (23, 1, 'Fixture Price Duplicate Specials', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (24, 1, 'Fixture Price Multiple Specials', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (25, 1, 'Fixture Price Overlapping Rows', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (26, 1, 'Fixture Price Special Current Wins', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
+    (26, 1, 'Fixture Price Special Current Wins', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (27, 5, 'Fixture Block Without Rent', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (28, 5, 'Fixture Block Payment Pending', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (29, 5, 'Fixture Block Payment Accepted', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (30, 5, 'Fixture Block Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
@@ -80,7 +89,11 @@ INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inse
 INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (1, '2025-01-01', '2025-01-31', 1),
     (2, '2025-03-01', '2025-03-07', 17),
-    (3, '2025-04-01', '2025-04-07', 18);
+    (3, '2025-04-01', '2025-04-07', 18),
+    (4, '2026-06-01', '2026-06-07', 27),
+    (5, '2026-06-01', '2026-06-07', 28),
+    (6, '2026-06-01', '2026-06-07', 29),
+    (7, '2026-06-01', '2026-06-07', 30);
 
 INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
     (1, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
@@ -101,11 +114,33 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (16, 18, 3, 3, 'APPROVED', 100.00, 'ARS'),
     (17, 18, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
     (18, 17, 2, 3, 'PAYMENT_PENDING', 100.00, 'ARS'),
-    (19, 17, 2, 3, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS');
+    (19, 17, 2, 3, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
+    (20, 17, 2, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (21, 28, 5, 4, 'PAYMENT_PENDING', 100.00, 'ARS'),
+    (22, 29, 6, 4, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (23, 30, 7, 4, 'CANCELLED', 100.00, 'ARS');
+
+INSERT INTO product_images (product_id, image_id, position) VALUES
+    (1, 1, 1),
+    (1, 2, 2),
+    (1, 3, 3);
+
+INSERT INTO image_access (image_id, user_id) VALUES
+    (2, 1);
+
+INSERT INTO reviews (id, product_id, reviewer_id, rent_id, rating, comment, created_at) VALUES
+    (1, 1, 2, 1, 3, '[COMMENT_1]', '2024-01-01 10:00:00'),
+    (2, 1, 2, 2, 5, '[COMMENT_2]', '2024-06-01 10:00:00'),
+    (3, 1, 2, 3, 4, '[COMMENT_3]', '2024-05-01 10:00:00'),
+    (4, 1, 2, 4, 4, '[COMMENT_4]', '2024-04-01 10:00:00'),
+    (5, 1, 2, 5, 4, '[COMMENT_5]', '2024-03-01 10:00:00'),
+    (6, 1, 2, 6, 4, '[COMMENT_6]', '2024-02-01 10:00:00'),
+    (7, 17, 3, 20, 4, '[COMMENT_7]', '2024-07-01 10:00:00');
 
 INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3), (2, 4), (2, 5), (2, 6), (2, 7),
-    (2, 8), (2, 9), (2, 10), (2, 11), (2, 12), (2, 13);
+    (2, 8), (2, 9), (2, 10), (2, 11), (2, 12), (2, 13),
+    (10, 1), (10, 2);
 
 -- para que los tests que insertan datos no choquen con los datos iniciales
 ALTER TABLE images   ALTER COLUMN id RESTART WITH 100;
@@ -114,3 +149,4 @@ ALTER TABLE products ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE blocks   ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE prices   ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE rents    ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE reviews  ALTER COLUMN id RESTART WITH 100;

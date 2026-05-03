@@ -52,7 +52,7 @@ Same three-step comment structure:
 - When a write-method test persists explicit values declared in `Arrange`, the `Assert` condition must compare the stored columns to those exact values; do not weaken the check to `IS NOT NULL` unless the method intentionally generates an unpredictable value.
 - When a DAO method returns a complete collection or map, declare the full expected collection/map in `Arrange` and compare it exactly in `Assert`. Do not assert only `size()` plus `contains(...)`, because that can miss unexpected extra or missing values.
 - When a DAO method returns a `Page`, assert both the pagination metadata and the page `content`. If the order is deterministic, declare the expected ordered content IDs/values in `Arrange` and compare them exactly to `result.getContent()`.
-- Page sizes used by persistence tests must be declared as class constants, e.g. `private static final int PAGE_SIZE = 12;`, and reused in Arrange, Exercise, and Assert instead of hardcoding numeric page-size literals.
+- Page sizes used by persistence tests must be declared as class constants and set to `private static final int PAGE_SIZE = 2;` for pagination tests. Reuse that constant in Arrange, Exercise, and Assert instead of hardcoding numeric page-size literals.
 - Do **not** use `jdbcTemplate.queryForObject("SELECT ...")` in the `Assert` section of persistence tests. A persistence write assertion should be phrased as "there is exactly one row matching this persisted state".
 - Table names used in `JdbcTestUtils` calls must be class constants, e.g. `private static final String USERS_TABLE = "users";`, and reused instead of hardcoding the table string repeatedly.
 - Persistence tests that build SQL conditions with string literals must use a local helper equivalent to `private String sqlString(final String value) { return "'" + value.replace("'", "''") + "'"; }`; do not concatenate raw quoted values like `"status = '" + status + "'"`.
@@ -61,6 +61,20 @@ Same three-step comment structure:
 - Read-method tests (`find...`, `get...`, `search...`, etc.) must have every required row, token, status, timestamp, and relationship already prepared in `persistence/src/test/resources/populator.sql`.
 - Do not mutate tables in the `Arrange` section of read-method tests. No `JdbcTemplate.update(...)`, inserts, or helper writes are allowed there.
 - If a write-method test needs preconditions that are not in `populator.sql`, create them directly with `JdbcTemplate`, not through the DAO under test.
+
+#### Pagination Tests
+
+- To keep pagination tests simple and avoid inflating `populator.sql`, use `private static final int PAGE_SIZE = 2;` in pagination tests.
+- For each paginated DAO method, cover these 8 scenarios:
+  1. First page, no filters, no matches: returns empty content.
+  2. First page, no filters, with matches: returns matching content.
+  3. Second page, no filters, with matches and total matches greater than `PAGE_SIZE`: returns remaining content.
+  4. Second page, no filters, with matches but total matches less than or equal to `PAGE_SIZE`: returns empty content.
+  5. First page, with filters, no matches: returns empty content.
+  6. First page, with filters, with matches: returns matching content.
+  7. Second page, with filters, with matches and total filtered matches greater than `PAGE_SIZE`: returns remaining filtered content.
+  8. Second page, with filters, with matches but total filtered matches less than or equal to `PAGE_SIZE`: returns empty content.
+- In every pagination scenario, assert all pagination metadata (`pageNumber`, `pageSize`, `totalCount`) and exact ordered content IDs.
 
 #### Read Operations (find, get, search, etc.)
 

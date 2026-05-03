@@ -143,7 +143,8 @@ public class FavoriteServiceImplTest {
 
     @Test
     public void testGetFavoritesWhenPageNormalized() {
-        // 1. Arrange — page 0 must be treated as page 1
+        // 1. Arrange — page 0 must be treated as page 1; the eq(1) on the DAO call confirms
+        // the service clamps the page argument before delegating, not just the returned metadata
         final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
                 .thenReturn(emptyPage);
@@ -153,5 +154,36 @@ public class FavoriteServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testGetFavoritesWhenNegativePageNormalizedToOne() {
+        // 1. Arrange — negative page input must clamp to 1
+        final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
+                .thenReturn(emptyPage);
+
+        // 2. Exercise
+        final Page<Product> result = favoriteService.getFavorites(1L, -7);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testRemoveFavoriteDoesNotThrow() {
+        // 1. Arrange — pure passthrough to favoriteDao.removeFavorite
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> favoriteService.removeFavorite(1L, 10L));
+    }
+
+    @Test
+    public void testRemoveFavoritePropagatesDaoFailure() {
+        // 1. Arrange
+        Mockito.doThrow(new IllegalStateException("db unavailable"))
+                .when(favoriteDao).removeFavorite(1L, 10L);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(IllegalStateException.class, () -> favoriteService.removeFavorite(1L, 10L));
     }
 }

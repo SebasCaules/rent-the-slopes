@@ -292,7 +292,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.getEffectivePriceAt(LocalDate.now()).getAmount()));
     }
 
     @Test
@@ -312,7 +312,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(result.getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(result.getEffectivePriceAt(LocalDate.now()).getAmount()));
     }
 
     @Test

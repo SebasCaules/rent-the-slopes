@@ -64,6 +64,17 @@ public class EmailVerificationServiceImplTest {
     }
 
     @Test
+    public void testIssueTokenWhenIssuedAtBeyondCooldownDoesNotThrow() {
+        // 1. Arrange — cooldown is 60 seconds; an issuedAt from one hour ago must be allowed
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(TEST_USER));
+        Mockito.when(userService.findVerificationTokenIssuedAt(USER_ID))
+                .thenReturn(Optional.of(LocalDateTime.now().minusHours(1)));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> verificationService.issueToken(USER_ID));
+    }
+
+    @Test
     public void testVerifyByTokenWhenValidReturnsUser() {
         // 1. Arrange
         final User userWithToken = User.builder().id(USER_ID).name("Ana").surname("García")
@@ -124,6 +135,37 @@ public class EmailVerificationServiceImplTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testVerifyByTokenWhenEmptyStringReturnsEmpty() {
+        // 1. Arrange — guard short-circuits empty token without hitting the DAO
+
+        // 2. Exercise
+        final Optional<User> result = verificationService.verifyByToken("");
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testResendByEmailWhenEmailIsNullDoesNothing() {
+        // 1. Arrange — early return guard
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> verificationService.resendByEmail(null));
+    }
+
+    @Test
+    public void testResendByEmailWhenUserUnverifiedCompletesNormally() {
+        // 1. Arrange — unverified user with no prior issuance: resend issues a fresh token
+        final User unverified = User.builder().id(USER_ID).name("Ana").surname("García")
+                .email("ana@test.com").password("pw").verified(false).build();
+        Mockito.when(userService.findByEmail("ana@test.com")).thenReturn(Optional.of(unverified));
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(unverified));
+        Mockito.when(userService.findVerificationTokenIssuedAt(USER_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> verificationService.resendByEmail("ana@test.com"));
     }
 
     @Test

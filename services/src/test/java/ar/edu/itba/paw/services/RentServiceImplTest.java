@@ -13,7 +13,10 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.persistence.RentDao;
+import ar.edu.itba.paw.services.dto.RentData;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import org.junit.jupiter.api.Assertions;
@@ -225,10 +228,9 @@ public class RentServiceImplTest {
     public void testInitiatePaymentWhenApprovedThenReturnsPaymentPendingRent() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
-        final Product mockProduct = Mockito.mock(Product.class);
-        Mockito.when(mockProduct.getProviderId()).thenReturn(100L);
-        final Rent approved        = new Rent(1L, 10L, mockProduct, 20L, 30L, RentStatus.APPROVED, null);
-        final Rent paymentPending  = new Rent(1L, 10L, mockProduct, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
+        final Product product = productWithProvider(10L, 100L);
+        final Rent approved        = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
+        final Rent paymentPending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
         final Image image = new Image(99L, proofBytes);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(approved))
@@ -241,6 +243,7 @@ public class RentServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(RentStatus.PAYMENT_PENDING, result.getStatus());
+        Assertions.assertEquals(99L, result.getPaymentImageId());
     }
 
     @Test
@@ -546,6 +549,194 @@ public class RentServiceImplTest {
         Assertions.assertEquals(1, result.getContent().size());
         Assertions.assertEquals(1L, result.getTotalCount());
         Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testGetRenterRentsWhenPageBelowOneNormalizesToOne() {
+        // 1. Arrange — page=0 must be clamped to 1 before hitting the DAO
+        final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(rentDao.getRentsAsRenter(Mockito.eq(42L), Mockito.anySet(), Mockito.eq(1), Mockito.anyInt()))
+                .thenReturn(rentPage);
+
+        // 2. Exercise
+        final Page<Rent> result = rentService.getRenterRents(42L, Collections.emptySet(), 0);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testGetProviderRentsWhenPageBelowOneNormalizesToOne() {
+        // 1. Arrange — page=-5 must be clamped to 1 before hitting the DAO
+        final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(rentDao.getRentsAsProvider(Mockito.eq(55L), Mockito.anySet(), Mockito.eq(1), Mockito.anyInt()))
+                .thenReturn(rentPage);
+
+        // 2. Exercise
+        final Page<Rent> result = rentService.getProviderRents(55L, Collections.emptySet(), -5);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    // ===== Tests para respondToRent =====
+
+    @Test
+    public void testRespondToRentWhenAcceptedThenTransitionsToApproved() {
+        // 1. Arrange
+        final Product product = productWithProvider(10L, 100L);
+        final Rent pending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        final Rent approved = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(approved))
+                .thenReturn(Optional.of(approved));
+        Mockito.when(userService.findById(30L))
+                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L))
+                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+
+        // 2. Exercise
+        final Rent result = rentService.respondToRent(1L, true);
+
+        // 3. Assert
+        Assertions.assertEquals(RentStatus.APPROVED, result.getStatus());
+    }
+
+    @Test
+    public void testRespondToRentWhenRejectedThenTransitionsToRejected() {
+        // 1. Arrange
+        final Product product = productWithProvider(10L, 100L);
+        final Rent pending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        final Rent rejected = new Rent(1L, 10L, product, 20L, 30L, RentStatus.REJECTED, null);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(rejected))
+                .thenReturn(Optional.of(rejected));
+        Mockito.when(userService.findById(30L))
+                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L))
+                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+
+        // 2. Exercise
+        final Rent result = rentService.respondToRent(1L, false);
+
+        // 3. Assert
+        Assertions.assertEquals(RentStatus.REJECTED, result.getStatus());
+    }
+
+    // ===== Tests para cancelRent (participant check) =====
+
+    @Test
+    public void testCancelRentWhenUserIsNotParticipantThrowsForbidden() {
+        // 1. Arrange — neither renter (30L) nor provider (100L), so 999L cannot cancel
+        final Product product = productWithProvider(10L, 100L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class, () -> rentService.cancelRent(1L, 999L));
+    }
+
+    @Test
+    public void testCancelRentWhenRentDoesNotExistThrowsForbidden() {
+        // 1. Arrange — same Forbidden as non-participant: no info leak about existence
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class, () -> rentService.cancelRent(1L, 30L));
+    }
+
+    @Test
+    public void testCancelRentWhenProviderCancelsThenTransitionsToCancelled() {
+        // 1. Arrange — provider (100L) cancels their own approved rent
+        final Product product = productWithProvider(10L, 100L);
+        final Rent approved  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
+        final Rent cancelled = new Rent(1L, 10L, product, 20L, 30L, RentStatus.CANCELLED, null);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(approved))
+                .thenReturn(Optional.of(cancelled))
+                .thenReturn(Optional.of(cancelled));
+        Mockito.when(userService.findById(30L))
+                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L))
+                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+
+        // 2. Exercise
+        final Rent result = rentService.cancelRent(1L, 100L);
+
+        // 3. Assert
+        Assertions.assertEquals(RentStatus.CANCELLED, result.getStatus());
+    }
+
+    // ===== Tests para assembleAsRenter / assembleAsProvider =====
+
+    @Test
+    public void testAssembleAsRenterWhenEmptyListReturnsEmpty() {
+        // 1. Arrange — empty input short-circuits without hitting userService
+
+        // 2. Exercise
+        final List<RentData> result = rentService.assembleAsRenter(Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testAssembleAsRenterWhenNullListReturnsEmpty() {
+        // 1. Arrange — null defensiveness
+
+        // 2. Exercise
+        final List<RentData> result = rentService.assembleAsRenter(null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testAssembleAsRenterWhenCounterpartyExistsAttachesProvider() {
+        // 1. Arrange — for renter view, counterparty is the provider
+        final Product product = productWithProvider(10L, 100L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        final User provider = User.withCredentials(100L, "Pro", "Vider", "provider@test.com", "[P]", null);
+        Mockito.when(userService.findByIds(java.util.Set.of(100L))).thenReturn(List.of(provider));
+
+        // 2. Exercise
+        final List<RentData> result = rentService.assembleAsRenter(List.of(rent));
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("Pro Vider", result.get(0).getOtherUser());
+    }
+
+    @Test
+    public void testAssembleAsRenterWhenCounterpartyMissingDropsRent() {
+        // 1. Arrange — provider not returned by userService → rent dropped from output
+        final Product product = productWithProvider(10L, 100L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        Mockito.when(userService.findByIds(java.util.Set.of(100L))).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final List<RentData> result = rentService.assembleAsRenter(List.of(rent));
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testAssembleAsProviderWhenCounterpartyExistsAttachesRenter() {
+        // 1. Arrange — for provider view, counterparty is the renter
+        final Product product = productWithProvider(10L, 100L);
+        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        final User renter = User.withCredentials(30L, "Re", "Nter", "renter@test.com", "[P]", null);
+        Mockito.when(userService.findByIds(java.util.Set.of(30L))).thenReturn(List.of(renter));
+
+        // 2. Exercise
+        final List<RentData> result = rentService.assembleAsProvider(List.of(rent));
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("Re Nter", result.get(0).getOtherUser());
     }
 }
 

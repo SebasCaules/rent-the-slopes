@@ -62,6 +62,24 @@ public class PasswordResetServiceImplTest {
     }
 
     @Test
+    public void testRequestResetWhenEmailIsNullDoesNothing() {
+        // 1. Arrange — early return guard
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> passwordResetService.requestReset(null));
+    }
+
+    @Test
+    public void testRequestResetWhenUserExistsCompletesNormally() {
+        // 1. Arrange
+        final User user = User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]")
+                .email(EMAIL).password("[HASH]").verified(true).build();
+        Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> passwordResetService.requestReset(EMAIL));
+    }
+
+    @Test
     public void testIsTokenValidWhenValidReturnsTrue() {
         // 1. Arrange
         final User user = userWithValidResetToken();

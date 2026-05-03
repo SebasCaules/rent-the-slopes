@@ -107,4 +107,36 @@ public class ImageServiceImplTest {
         // 3. Assert
         Assertions.assertFalse(result);
     }
+
+    @Test
+    public void testCreateRestrictedImageWhenNoGrantedUsersThenReturnsImage() {
+        // 1. Arrange — varargs invoked with zero ids; the loop body never runs
+        final byte[] bytes = new byte[]{4, 5};
+        final Image expected = new Image(7L, bytes, null, true);
+        Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
+
+        // 2. Exercise
+        final Image result = imageService.createRestrictedImage(bytes);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(7L, result.getId());
+        Assertions.assertTrue(result.isProtected());
+    }
+
+    @Test
+    public void testDeleteByIdDoesNotThrow() {
+        // 1. Arrange
+        // 2. Exercise & 3. Assert — delegates to dao.deleteById, no return value
+        Assertions.assertDoesNotThrow(() -> imageService.deleteById(99L));
+    }
+
+    @Test
+    public void testDeleteByIdPropagatesDaoFailure() {
+        // 1. Arrange
+        Mockito.doThrow(new IllegalStateException("db unavailable")).when(imageDao).deleteById(99L);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(IllegalStateException.class, () -> imageService.deleteById(99L));
+    }
 }

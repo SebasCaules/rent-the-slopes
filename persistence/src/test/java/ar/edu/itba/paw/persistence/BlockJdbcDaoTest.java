@@ -94,9 +94,10 @@ public class BlockJdbcDaoTest {
     @Test
     public void testFindByIdWhenNotExists() {
         // 1. Arrange
+        final Long blockId = 999L;
 
         // 2. Exercise
-        final Optional<Block> result = blockDao.findById(999L);
+        final Optional<Block> result = blockDao.findById(blockId);
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());

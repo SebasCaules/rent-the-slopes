@@ -153,7 +153,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenProductHasPrices() {
+    public void testFindByProductIdWhenExists() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         insertExpiredPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY);
@@ -169,7 +169,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenProductHasNoPrice() {
+    public void testFindByProductIdWhenNotExists() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_NO_PRICE;
 

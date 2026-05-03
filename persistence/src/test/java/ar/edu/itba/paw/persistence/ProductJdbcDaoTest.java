@@ -91,6 +91,10 @@ public class ProductJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
+    private String sqlString(final String value) {
+        return "'" + value.replace("'", "''") + "'";
+    }
+
     private CatalogCriteria criteriaWithFilters(final List<Location> locations,
                                                 final Map<Category, Set<Size>> categoryFilters,
                                                 final List<Gender> genders,
@@ -161,16 +165,17 @@ public class ProductJdbcDaoTest {
     @Test
     public void testFindByIdWhenNotExists() {
         // 1. Arrange
+        final Long productId = 999L;
 
         // 2. Exercise
-        final Optional<Product> result = productDao.findById(999L);
+        final Optional<Product> result = productDao.findById(productId);
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
     }
 
     @Test
-    public void testFindByProviderWhenProductExists() {
+    public void testFindByProviderWhenExists() {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
 
@@ -184,7 +189,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProviderWhenNoProducts() {
+    public void testFindByProviderWhenNotExists() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_ID;
 
@@ -254,22 +259,24 @@ public class ProductJdbcDaoTest {
     @Test
     public void testFindByLocationWhenExists() {
         // 1. Arrange
+        final Location location = Location.BARILOCHE;
 
         // 2. Exercise
-        final List<Product> result = productDao.findByLocation(Location.BARILOCHE);
+        final List<Product> result = productDao.findByLocation(location);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(PRODUCTS_AT_BARILOCHE, result.size());
-        Assertions.assertTrue(result.stream().allMatch(product -> product.getLocation() == Location.BARILOCHE));
+        Assertions.assertTrue(result.stream().allMatch(product -> product.getLocation() == location));
     }
 
     @Test
-    public void testFindByLocationWhenNoResults() {
+    public void testFindByLocationWhenNotExists() {
         // 1. Arrange
+        final Location location = Location.SAN_MARTIN;
 
         // 2. Exercise
-        final List<Product> result = productDao.findByLocation(Location.SAN_MARTIN);
+        final List<Product> result = productDao.findByLocation(location);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -305,7 +312,7 @@ public class ProductJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
-                "id = " + productId + " AND status = '" + ProductStatus.PAUSED.name() + "'"));
+                "id = " + productId + " AND status = " + sqlString(ProductStatus.PAUSED.name())));
     }
 
     @Test

@@ -69,10 +69,11 @@ public class ImageJdbcDaoTest {
 
     @Test
     public void testFindByIdWhenNotExists() {
-        // 1. Arrange — tabla vacía
+        // 1. Arrange
+        final Long imageId = 999L;
 
         // 2. Exercise
-        final Optional<Image> result = imageDao.findById(999L);
+        final Optional<Image> result = imageDao.findById(imageId);
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());

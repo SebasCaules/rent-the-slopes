@@ -61,6 +61,10 @@ public class RentJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
+    private String sqlString(final String value) {
+        return "'" + value.replace("'", "''") + "'";
+    }
+
     private Long insertBlock(final Long productId) {
         jdbcTemplate.update("INSERT INTO blocks (block_from, block_to, product_id) VALUES ('2026-06-01', '2026-06-07', ?)",
                 productId);
@@ -118,9 +122,10 @@ public class RentJdbcDaoTest {
     @Test
     public void testFindByIdWhenNotExists() {
         // 1. Arrange
+        final Long rentId = 999L;
 
         // 2. Exercise
-        final Optional<Rent> result = rentDao.findById(999L);
+        final Optional<Rent> result = rentDao.findById(rentId);
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
@@ -136,7 +141,7 @@ public class RentJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
-                "id = " + rentId + " AND status = '" + RentStatus.APPROVED.name() + "'"));
+                "id = " + rentId + " AND status = " + sqlString(RentStatus.APPROVED.name())));
     }
 
     @Test

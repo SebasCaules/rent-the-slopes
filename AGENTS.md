@@ -163,7 +163,7 @@ public class SomeDaoTest {
 
 #### Test Structure (AAA)
 Same three-step comment structure:
-1. `// 1. Arrange` — declare input values as `final` constants using placeholder strings like `"[USERNAME]"`, `"[EMAIL]"`, `"[PASSWORD]"`
+1. `// 1. Arrange` — declare input values as `final` constants using placeholder strings like `"[USERNAME]"` and `"[PASSWORD]"`; emails are the exception and must be lowercase real-looking values without brackets, e.g. `"new-user@example.com"`
 2. `// 2. Exercise` — call the DAO method, store result in `final` variable
 3. `// 3. Assert` — validate returned objects with `Assertions.*`; for persisted write state, use `JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, TABLE_CONSTANT, "condition")`
 
@@ -171,16 +171,21 @@ Same three-step comment structure:
 
 - A persistence test must call only the DAO method being tested in the `Exercise` section.
 - Do **not** use another method of the same DAO in `Arrange` or `Assert`. For example, `testUpdateAvailability` must not call `findById`, `getAvailabilityFrom`, or `getAvailabilityTo` to verify the update.
+- When a DAO update method mutates multiple columns, every test for that method must assert all mutated columns itself. Do not split part of the assertion into a separate test that exercises the same DAO method.
 - For write-method tests, assert persisted state with `JdbcTestUtils.countRowsInTableWhere(...)`.
 - Do **not** use `jdbcTemplate.queryForObject("SELECT ...")` in the `Assert` section of persistence tests. A persistence write assertion should be phrased as "there is exactly one row matching this persisted state".
 - Table names used in `JdbcTestUtils` calls must be class constants, e.g. `private static final String USERS_TABLE = "users";`, and reused instead of hardcoding the table string repeatedly.
-- If a test needs preconditions that are not in `populator.sql`, create them directly with `JdbcTemplate`, not through the DAO under test.
-- For read-method tests, prefer `populator.sql` as the only data source. If a special dynamic fixture is absolutely necessary, insert/update it directly with `JdbcTemplate` and keep it local to the test transaction.
+- Persistence tests that build SQL conditions with string literals must use a local helper equivalent to `private String sqlString(final String value) { return "'" + value.replace("'", "''") + "'"; }`; do not concatenate raw quoted values like `"status = '" + status + "'"`.
+- If a value is passed to the method under test in `Exercise`, declare it in `Arrange`. This includes negative lookup values such as non-existent IDs, emails, verification tokens, and reset tokens; do not inline them in the method call.
+- For each `findBy...` method that has positive and negative tests, keep the `WhenExists` test first and the `WhenNotExists` test immediately below it.
+- Read-method tests (`find...`, `get...`, `search...`, etc.) must have every required row, token, status, timestamp, and relationship already prepared in `persistence/src/test/resources/populator.sql`.
+- Do not mutate tables in the `Arrange` section of read-method tests. No `JdbcTemplate.update(...)`, inserts, or helper writes are allowed there.
+- If a write-method test needs preconditions that are not in `populator.sql`, create them directly with `JdbcTemplate`, not through the DAO under test.
 
 #### Read Operations (find, get, search, etc.)
 
-- Tests for read-only methods **MUST NOT insert data manually**.
-- These tests must rely exclusively on the dataset defined in `populator.sql`.
+- Tests for read-only methods **MUST NOT insert or update data manually**.
+- These tests must rely exclusively on the dataset defined in `populator.sql`, which must already contain all required records and column values for the read scenario.
 
 ##### Rationale
 
@@ -191,8 +196,9 @@ Same three-step comment structure:
 
 ##### Rules
 
-- The `Arrange` section should be empty or limited to referencing existing data
+- The `Arrange` section should be empty or limited to declaring inputs that reference existing data
 - Do not use helpers like `insertUser()` or `insertActiveProductWithDefaults()` in read tests
+- Do not use `JdbcTemplate.update(...)`, manual inserts, or any other table mutation in read tests
 - All IDs must correspond to records defined in `populator.sql`
 - Define constants in the test class that match those IDs
 

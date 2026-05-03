@@ -514,16 +514,16 @@ public class UserJdbcDaoTest {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_USER_ID;
         final String token = "[RESET_TOKEN]";
-        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(1);
+        final LocalDateTime expiresAt = LocalDateTime.of(2026, 4, 21, 10, 30);
 
-        // 2. Exercise     
+        // 2. Exercise
         userDao.setResetToken(userId, token, expiresAt);
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
                 "id = " + userId
                         + " AND reset_token = " + sqlString(token)
-                        + " AND reset_token_expiration IS NOT NULL"));
+                        + " AND reset_token_expiration = " + sqlTimestamp(expiresAt)));
     }
 
     @Test

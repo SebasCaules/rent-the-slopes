@@ -3,6 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <!DOCTYPE html>
 <html>
@@ -272,8 +273,7 @@
             <hr class="my-4" />
             <h3 class="h5 mb-3"><c:out value="${reviewsFormTitle}"/></h3>
             <c:url var="reviewSubmitUrl" value="/products/${publication.id}/reviews"/>
-            <form method="post" action="${reviewSubmitUrl}" class="review-form">
-                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+            <form:form modelAttribute="reviewForm" action="${reviewSubmitUrl}" method="post" cssClass="review-form">
                 <input type="hidden" name="rentId" value="${eligibleRentId}" />
 
                 <div class="mb-3">
@@ -281,44 +281,26 @@
                     <div class="review-input-stars" role="group">
                         <c:forEach var="i" begin="1" end="5">
                             <c:set var="ratingValue" value="${6 - i}" />
-                            <input type="radio" id="star${ratingValue}" name="rating" value="${ratingValue}"
-                                   class="review-input-stars__radio"
-                                   <c:if test="${reviewForm.rating == ratingValue}">checked</c:if> />
+                            <form:radiobutton path="rating" id="star${ratingValue}" value="${ratingValue}"
+                                             cssClass="review-input-stars__radio" />
                             <label for="star${ratingValue}" class="review-input-stars__label" aria-label="${ratingValue}">
                                 <i class="bi bi-star-fill"></i>
                             </label>
                         </c:forEach>
                     </div>
-                    <spring:hasBindErrors name="reviewForm">
-                        <spring:bind path="reviewForm.rating">
-                            <c:if test="${not empty status.errorMessage}">
-                                <div class="invalid-feedback d-block">
-                                    <c:out value="${status.errorMessage}"/>
-                                </div>
-                            </c:if>
-                        </spring:bind>
-                    </spring:hasBindErrors>
+                    <form:errors path="rating" cssClass="publish-field__error" element="p" />
                 </div>
 
                 <div class="mb-3">
-                    <textarea name="comment" rows="3" maxlength="500"
-                              class="form-control"
-                              placeholder="${reviewsFormCommentPlaceholder}"><c:out value="${reviewForm.comment}"/></textarea>
-                    <spring:hasBindErrors name="reviewForm">
-                        <spring:bind path="reviewForm.comment">
-                            <c:if test="${not empty status.errorMessage}">
-                                <div class="invalid-feedback d-block">
-                                    <c:out value="${status.errorMessage}"/>
-                                </div>
-                            </c:if>
-                        </spring:bind>
-                    </spring:hasBindErrors>
+                    <form:textarea path="comment" rows="3" maxlength="500" cssClass="form-control"
+                                   placeholder="${reviewsFormCommentPlaceholder}" />
+                    <form:errors path="comment" cssClass="publish-field__error" element="p" />
                 </div>
 
                 <button type="submit" class="btn btn-custom btn-primary-custom btn-sm-custom">
                     <c:out value="${reviewsFormSubmit}"/>
                 </button>
-            </form>
+            </form:form>
         </c:if>
 
     </div>

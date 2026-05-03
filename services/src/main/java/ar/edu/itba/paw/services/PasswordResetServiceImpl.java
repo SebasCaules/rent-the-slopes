@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,25 +63,27 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean isTokenValid(final String token) {
-        return userService.findByResetToken(token)
+    public void validateToken(final String token) {
+        final boolean valid = userService.findByResetToken(token)
                 .map(User::hasValidResetToken)
                 .orElse(false);
+        if (!valid) {
+            throw new InvalidPasswordResetTokenException();
+        }
     }
 
     @Override
     @Transactional
-    public boolean resetPassword(final String token, final String newPassword) {
+    public void resetPassword(final String token, final String newPassword) {
         final Optional<User> opt = userService.findByResetToken(token).filter(User::hasValidResetToken);
         if (opt.isEmpty()) {
             LOGGER.warn("Password reset attempted with invalid or expired token");
-            return false;
+            throw new InvalidPasswordResetTokenException();
         }
         final User u = opt.get();
         userService.updatePassword(u.getId(), passwordEncoder.encode(newPassword));
         userService.clearResetToken(u.getId());
         LOGGER.info("Password reset completed for user id={}", u.getId());
-        return true;
     }
 
     private Locale resolveLocale(final User user) {

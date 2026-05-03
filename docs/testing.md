@@ -81,6 +81,13 @@ Same three-step comment structure:
 - Tests for read-only methods **MUST NOT insert or update data manually**.
 - These tests must rely exclusively on the dataset defined in `populator.sql`, which must already contain all required records and column values for the read scenario.
 
+#### Populator Domain Fixtures
+
+- Every product inserted in `persistence/src/test/resources/populator.sql` must have at least one default price row in the same file.
+- A default price row has `price_from` before the current date and `price_to = NULL`. Prefer a stable old date such as `2020-01-01`.
+- Do not add fixtures for impossible product states such as "product without price", "product with only special prices", or "product with only expired prices".
+- If a DAO test needs a negative lookup with no price rows, use a non-existent product ID instead of creating an invalid product fixture.
+
 ##### Rationale
 
 - Avoids data duplication across tests  

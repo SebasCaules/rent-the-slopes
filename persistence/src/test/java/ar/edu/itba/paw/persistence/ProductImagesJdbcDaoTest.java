@@ -27,8 +27,11 @@ public class ProductImagesJdbcDaoTest {
 
     private static final String PRODUCT_IMAGES_TABLE = "product_images";
 
-    private static final long POPULATOR_PRODUCT_ID = 1L;
+    private static final long POPULATOR_PRODUCT_ID_WITH_3_IMAGES = 1L;
     private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID = 2L;
+    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_2 = 3L;
+    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_3 = 4L;
+    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4 = 32L;
     private static final long POPULATOR_IMAGE_ID_1 = 1L;
     private static final long POPULATOR_IMAGE_ID_2 = 2L;
     private static final long POPULATOR_IMAGE_ID_3 = 3L;
@@ -48,7 +51,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testAddImagesWhenImagesExist() {
+    public void testAddImagesWhenProductHasNoPreviousImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
         final List<Image> images = List.of(new Image(POPULATOR_IMAGE_ID_4, null));
@@ -64,7 +67,25 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testAddImagesWhenEmptyListDoesNothing() {
+    public void testAddImagesWhenProductHasPreviousImages() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
+        final List<Image> images = List.of(new Image(POPULATOR_IMAGE_ID_4, null));
+
+        // 2. Exercise
+        productImageDao.addImages(productId, images);
+
+        // 3. Assert
+        Assertions.assertEquals(4, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_4
+                        + " AND position = 4"));
+    }
+
+    @Test
+    public void testAddImagesWhenEmptyListAndProductHasNoPreviousImagesDoesNothing() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
         final List<Image> images = Collections.emptyList();
@@ -78,9 +99,35 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
+    public void testAddImagesWhenEmptyListAndHasPreviousImagesDoesNothing() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
+        final List<Image> images = Collections.emptyList();
+
+        // 2. Exercise
+        productImageDao.addImages(productId, images);
+
+        // 3. Assert
+        Assertions.assertEquals(3, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_1
+                        + " AND position = 1"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_2
+                        + " AND position = 2"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_3
+                        + " AND position = 3"));
+    }
+
+    @Test
     public void testFindByProductIdWhenExists() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
+        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
 
         // 2. Exercise
         final List<Image> result = productImageDao.findByProductId(productId);
@@ -108,9 +155,9 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testGetImageIdsByProductIdWhenExists() {
+    public void testGetImageIdsByProductIdWhenProductHasImages() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
+        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
 
         // 2. Exercise
         final List<Long> result = productImageDao.getImageIdsByProductId(productId);
@@ -120,7 +167,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testGetImageIdsByProductIdWhenNotExists() {
+    public void testGetImageIdsByProductIdWhenProductHasNoImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
 
@@ -132,11 +179,16 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdsWhenSomeMatch() {
+    public void testFindByProductIdsWhenSomeMatchReturnsMap() {
         // 1. Arrange
-        final Collection<Long> productIds = List.of(POPULATOR_PRODUCT_ID, POPULATOR_PRODUCT_WITHOUT_IMAGES_ID);
+        final Collection<Long> productIds = List.of(
+                POPULATOR_PRODUCT_ID_WITH_3_IMAGES,
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID,
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_2,
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_3,
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4);
         final Map<Long, List<Long>> expectedImageIdsByProductId = Map.of(
-                POPULATOR_PRODUCT_ID, List.of(POPULATOR_IMAGE_ID_1, POPULATOR_IMAGE_ID_2, POPULATOR_IMAGE_ID_3));
+                POPULATOR_PRODUCT_ID_WITH_3_IMAGES, List.of(POPULATOR_IMAGE_ID_1, POPULATOR_IMAGE_ID_2, POPULATOR_IMAGE_ID_3));
 
         // 2. Exercise
         final Map<Long, List<Image>> result = productImageDao.findByProductIds(productIds);
@@ -150,9 +202,13 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdsWhenNoMatch() {
+    public void testFindByProductIdsWhenNoMatchReturnsEmptyMap() {
         // 1. Arrange
-        final Collection<Long> productIds = List.of(POPULATOR_PRODUCT_WITHOUT_IMAGES_ID);
+        final Collection<Long> productIds = List.of(
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID,
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_2,
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_3,
+                POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4);
 
         // 2. Exercise
         final Map<Long, List<Image>> result = productImageDao.findByProductIds(productIds);
@@ -162,7 +218,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdsWhenEmptyCollection() {
+    public void testFindByProductIdsWhenEmptyCollectionReturnsEmptyMap() {
         // 1. Arrange
         final Collection<Long> productIds = Collections.emptyList();
 
@@ -176,7 +232,7 @@ public class ProductImagesJdbcDaoTest {
     @Test
     public void testRemoveFromProductWhenSomeImagesExist() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
+        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Long> imageIds = List.of(POPULATOR_IMAGE_ID_1, POPULATOR_IMAGE_ID_3);
 
         // 2. Exercise
@@ -194,7 +250,7 @@ public class ProductImagesJdbcDaoTest {
     @Test
     public void testRemoveFromProductWhenEmptyListDoesNothing() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
+        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Long> imageIds = Collections.emptyList();
 
         // 2. Exercise
@@ -203,12 +259,24 @@ public class ProductImagesJdbcDaoTest {
         // 3. Assert
         Assertions.assertEquals(3, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
                 "product_id = " + productId));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_1
+                        + " AND position = 1"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_2
+                        + " AND position = 2"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_3
+                        + " AND position = 3"));
     }
 
     @Test
-    public void testSetOrderWhenImagesExist() {
+    public void testSetOrder() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
+        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Long> imageIds = List.of(POPULATOR_IMAGE_ID_3, POPULATOR_IMAGE_ID_2, POPULATOR_IMAGE_ID_1);
 
         // 2. Exercise

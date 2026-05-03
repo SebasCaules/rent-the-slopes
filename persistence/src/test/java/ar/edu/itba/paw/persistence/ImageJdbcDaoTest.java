@@ -145,7 +145,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testDeleteByIdWhenImageExists() {
+    public void testDeleteById() {
         // 1. Arrange
         final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
 

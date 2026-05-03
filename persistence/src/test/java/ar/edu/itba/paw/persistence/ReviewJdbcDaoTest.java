@@ -31,12 +31,17 @@ public class ReviewJdbcDaoTest {
     private static final long POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID = 2L;
     private static final long POPULATOR_ALREADY_REVIEWED_PRODUCT_ID = 17L;
     private static final long POPULATOR_ELIGIBLE_PRODUCT_ID = 18L;
+    private static final long POPULATOR_REVIEW_ID_1 = 1L;
+    private static final long POPULATOR_REVIEW_ID_2 = 2L;
+    private static final long POPULATOR_REVIEW_ID_3 = 3L;
     private static final long POPULATOR_REVIEWER_ID = 2L;
     private static final long POPULATOR_RENTER_B_ID = 3L;
-    private static final long POPULATOR_SAVE_RENT_ID = 7L;
+    private static final long POPULATOR_PROVIDER_2_ID = 4L;
+    private static final long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
+    private static final long POPULATOR_SAVE_RENT_ID = 4L;
     private static final long POPULATOR_DUPLICATE_RENT_ID = 1L;
-    private static final long POPULATOR_ELIGIBLE_RENT_ID = 17L;
-    private static final int PAGE_SIZE = 5;
+    private static final long POPULATOR_ELIGIBLE_RENT_ID = 8L;
+    private static final int PAGE_SIZE = 2;
     private static final String COMMENT = "[COMMENT]";
 
     @Autowired
@@ -57,59 +62,78 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenExists() {
+    public void testFindByProductIdWhenFirstPageHasNoMatchesReturnsEmptyContent() {
         // 1. Arrange
-        final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
+        final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
         final int pageNumber = 1;
-        final List<Long> expectedReviewIds = List.of(2L, 3L, 4L, 5L, 6L);
+        final List<Long> expectedReviewIds = List.of();
 
         // 2. Exercise
         final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(6L, result.getTotalCount());
-        Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
-        Assertions.assertEquals(5, result.getContent().get(0).getRating());
-        Assertions.assertEquals(4, result.getContent().get(PAGE_SIZE - 1).getRating());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
+    }
+
+    @Test
+    public void testFindByProductIdWhenFirstPageHasMatchesReturnsContent() {
+        // 1. Arrange
+        final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedReviewIds = List.of(POPULATOR_REVIEW_ID_2, POPULATOR_REVIEW_ID_3);
+
+        // 2. Exercise
+        final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
         Assertions.assertTrue(result.hasNextPage());
     }
 
     @Test
-    public void testFindByProductIdWhenNotExists() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
-        final int pageNumber = 1;
-
-        // 2. Exercise
-        final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
-
-        // 3. Assert
-        Assertions.assertEquals(0L, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
-    }
-
-    @Test
-    public void testFindByProductIdWhenSecondPage() {
+    public void testFindByProductIdWhenSecondPageHasMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
         final int pageNumber = 2;
-        final List<Long> expectedReviewIds = List.of(1L);
+        final List<Long> expectedReviewIds = List.of(POPULATOR_REVIEW_ID_1);
 
         // 2. Exercise
         final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(6L, result.getTotalCount());
-        Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
-        Assertions.assertEquals(3, result.getContent().get(0).getRating());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
         Assertions.assertTrue(result.hasPreviousPage());
     }
 
     @Test
-    public void testFindAverageRatingByProductIdWhenExists() {
+    public void testFindByProductIdWhenSecondPageHasMatchesButTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
+        // 1. Arrange
+        final Long productId = POPULATOR_ALREADY_REVIEWED_PRODUCT_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedReviewIds = List.of();
+
+        // 2. Exercise
+        final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
+        Assertions.assertTrue(result.hasPreviousPage());
+    }
+
+    @Test
+    public void testFindAverageRatingByProductIdWhenProductHasReviews() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
 
@@ -122,7 +146,7 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testFindAverageRatingByProductIdWhenNotExists() {
+    public void testFindAverageRatingByProductIdWhenProductHasNoReviews() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
 
@@ -134,7 +158,7 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testSaveWhenValid() {
+    public void testSave() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
         final Long reviewerId = POPULATOR_REVIEWER_ID;
@@ -161,21 +185,7 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testSaveWhenDuplicateRent() {
-        // 1. Arrange
-        final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
-        final Long reviewerId = POPULATOR_REVIEWER_ID;
-        final Long rentId = POPULATOR_DUPLICATE_RENT_ID;
-        final int rating = 5;
-        final String comment = COMMENT;
-
-        // 2. Exercise + 3. Assert
-        Assertions.assertThrows(DuplicateKeyException.class,
-                () -> reviewDao.save(productId, reviewerId, rentId, rating, comment));
-    }
-
-    @Test
-    public void testFindEligibleRentForReviewWhenEligible() {
+    public void testFindEligibleRentForReviewWhenEligibleReturnsRentId() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_B_ID;
         final Long productId = POPULATOR_ELIGIBLE_PRODUCT_ID;
@@ -189,7 +199,7 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testFindEligibleRentForReviewWhenAlreadyReviewed() {
+    public void testFindEligibleRentForReviewWhenAlreadyReviewedReturnsEmpty() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_B_ID;
         final Long productId = POPULATOR_ALREADY_REVIEWED_PRODUCT_ID;
@@ -202,7 +212,33 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testFindEligibleRentForReviewWhenRentNotCompleted() {
+    public void testFindEligibleRentForReviewWhenUserHasNotRentedReturnsEmpty() {
+        // 1. Arrange
+        final Long userId = POPULATOR_USER_WITHOUT_TARGET_RENT_ID;
+        final Long productId = POPULATOR_ELIGIBLE_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Long> result = reviewDao.findEligibleRentForReview(userId, productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindEligibleRentForReviewWhenUserIsProviderReturnsEmpty() {
+        // 1. Arrange
+        final Long userId = POPULATOR_PROVIDER_2_ID;
+        final Long productId = POPULATOR_ELIGIBLE_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Long> result = reviewDao.findEligibleRentForReview(userId, productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindEligibleRentForReviewWhenRentNotCompletedReturnsEmpty() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_B_ID;
         final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;

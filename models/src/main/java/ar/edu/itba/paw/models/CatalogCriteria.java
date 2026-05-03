@@ -27,6 +27,7 @@ public class CatalogCriteria {
     private final List<Currency>              currencies;
     private final String                      query;
     private final int                         pageNumber;
+    private final int                         pageSize;
     private final CatalogOrderBy              orderBy;
     private final OrderDirection              direction;
 
@@ -46,6 +47,17 @@ public class CatalogCriteria {
                            final String query,
                            final int pageNumber,
                            final CatalogOrderBy orderBy, final OrderDirection direction) {
+        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction);
+    }
+
+    public CatalogCriteria(final List<Location> locations,
+                           final Map<Category, Set<Size>> categoryFilters,
+                           final List<Gender> genders, final List<Condition> conditions,
+                           final List<Currency> currencies,
+                           final String query,
+                           final int pageNumber,
+                           final int pageSize,
+                           final CatalogOrderBy orderBy, final OrderDirection direction) {
         this.locations   = locations   != null ? List.copyOf(locations)   : Collections.emptyList();
         this.genders     = genders     != null ? List.copyOf(genders)     : Collections.emptyList();
         this.conditions  = conditions  != null ? List.copyOf(conditions)  : Collections.emptyList();
@@ -53,6 +65,7 @@ public class CatalogCriteria {
         this.categoryFilters = copyCategoryAndSizeFilters(categoryFilters);
         this.query      = query;
         this.pageNumber = pageNumber;
+        this.pageSize   = pageSize;
         this.orderBy    = orderBy;
         this.direction  = direction;
     }
@@ -79,7 +92,7 @@ public class CatalogCriteria {
     public List<Currency>              getCurrencies()      { return currencies; }
     public String                      getQuery()           { return query; }
     public int                         getPageNumber()      { return pageNumber; }
-    public int                         getPageSize()        { return PAGE_SIZE; }
+    public int                         getPageSize()        { return pageSize; }
     public CatalogOrderBy              getOrderBy()         { return orderBy; }
     public OrderDirection              getDirection()       { return direction; }
 

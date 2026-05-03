@@ -80,8 +80,7 @@ public class ProductJdbcDaoTest {
     private static final long MOST_EXPENSIVE_OVERALL_ID = 9L;
     private static final long CHEAPEST_USD_ID = 7L;
     private static final long MOST_EXPENSIVE_USD_ID = 9L;
-    private static final int PAGE_SIZE = 12;
-    private static final int LARGE_PAGE_SIZE = 20;
+    private static final int PAGE_SIZE = 2;
 
     @Autowired
     private ProductDao productDao;
@@ -104,7 +103,8 @@ public class ProductJdbcDaoTest {
                                                 final Map<Category, Set<Size>> categoryFilters,
                                                 final List<Gender> genders,
                                                 final List<Condition> conditions) {
-        return new CatalogCriteria(locations, categoryFilters, genders, conditions, null, null, 1);
+        return new CatalogCriteria(locations, categoryFilters, genders, conditions, null, null, 1,
+                PAGE_SIZE, null, null);
     }
 
     private CatalogCriteria defaultCriteria() {
@@ -121,7 +121,7 @@ public class ProductJdbcDaoTest {
         return new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, null, 1, orderBy, direction);
+                null, null, 1, PAGE_SIZE, orderBy, direction);
     }
 
     private CatalogCriteria criteriaWithCurrencyAndOrder(final List<Currency> currencies,
@@ -130,7 +130,7 @@ public class ProductJdbcDaoTest {
         return new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                currencies, null, 1, orderBy, direction);
+                currencies, null, 1, PAGE_SIZE, orderBy, direction);
     }
 
     @Test
@@ -233,7 +233,7 @@ public class ProductJdbcDaoTest {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 1;
-        final List<Long> expectedProductIds = List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L);
+        final List<Long> expectedProductIds = List.of(1L, 2L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByProvider(userId, pageNumber, PAGE_SIZE);
@@ -250,7 +250,7 @@ public class ProductJdbcDaoTest {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of(13L, 14L);
+        final List<Long> expectedProductIds = List.of(3L, 4L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByProvider(userId, pageNumber, PAGE_SIZE);
@@ -283,16 +283,17 @@ public class ProductJdbcDaoTest {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 1;
+        final int pageSize = 20;
         final List<Long> expectedProductIds = List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByProvider(userId, pageNumber, LARGE_PAGE_SIZE);
+        final Page<Product> result = productDao.findByProvider(userId, pageNumber, pageSize);
 
         // 3. Assert
         Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
-        Assertions.assertEquals(LARGE_PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(pageSize, result.getPageSize());
         Assertions.assertTrue(result.getContent().stream().noneMatch(product -> product.getStatus() == ProductStatus.DELETED));
     }
 
@@ -445,7 +446,7 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaWhenNoFilters() {
         // 1. Arrange
         final CatalogCriteria criteria = defaultCriteria();
-        final List<Long> expectedProductIds = List.of(8L, 9L, 2L, 3L, 10L, 1L, 12L, 7L, 6L, 11L, 4L, 13L);
+        final List<Long> expectedProductIds = List.of(8L, 9L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -516,7 +517,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                List.of(Currency.ARS, Currency.EUR), null, 1);
+                List.of(Currency.ARS, Currency.EUR), null, 1, PAGE_SIZE, null, null);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -531,7 +532,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, "ROSSIGNOL", 1);
+                null, "ROSSIGNOL", 1, PAGE_SIZE, null, null);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -547,7 +548,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, "   rossiGNOL   ", 1);
+                null, "   rossiGNOL   ", 1, PAGE_SIZE, null, null);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -563,7 +564,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, "   ", 1);
+                null, "   ", 1, PAGE_SIZE, null, null);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -578,7 +579,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, TEST_UNMATCHED_QUERY, 1);
+                null, TEST_UNMATCHED_QUERY, 1, PAGE_SIZE, null, null);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -663,11 +664,11 @@ public class ProductJdbcDaoTest {
     public void testFindByCriteriaPaginationReturnsCorrectSlice() {
         // 1. Arrange
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of(ALPHA_LAST_ID);
+        final List<Long> expectedProductIds = List.of(ALPHA_THIRD_ID, 3L);
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, null, pageNumber);
+                null, null, pageNumber, PAGE_SIZE, null, null);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -684,7 +685,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, null, pageNumber);
+                null, null, pageNumber, PAGE_SIZE, null, null);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -706,7 +707,6 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(ALPHA_FIRST_ID, result.getContent().get(0).getId());
         Assertions.assertEquals(ALPHA_SECOND_ID, result.getContent().get(1).getId());
-        Assertions.assertEquals(ALPHA_THIRD_ID, result.getContent().get(2).getId());
     }
 
     @Test
@@ -721,7 +721,6 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(ALPHA_LAST_ID, result.getContent().get(0).getId());
         Assertions.assertEquals(ALPHA_SECOND_LAST_ID, result.getContent().get(1).getId());
-        Assertions.assertEquals(ALPHA_THIRD_LAST_ID, result.getContent().get(2).getId());
     }
 
     @Test
@@ -735,7 +734,7 @@ public class ProductJdbcDaoTest {
         // 3. Assert
         Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(Condition.NEW, result.getContent().get(0).getCondition());
-        Assertions.assertEquals(Condition.FAIR, result.getContent().get(11).getCondition());
+        Assertions.assertEquals(Condition.NEW, result.getContent().get(1).getCondition());
     }
 
     @Test
@@ -749,7 +748,7 @@ public class ProductJdbcDaoTest {
         // 3. Assert
         Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(Condition.FAIR, result.getContent().get(0).getCondition());
-        Assertions.assertEquals(Condition.NEW, result.getContent().get(11).getCondition());
+        Assertions.assertEquals(Condition.FAIR, result.getContent().get(1).getCondition());
     }
 
     @Test
@@ -762,7 +761,7 @@ public class ProductJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(CHEAPEST_USD_ID, result.getContent().get(0).getId());
-        Assertions.assertEquals(MOST_EXPENSIVE_USD_ID, result.getContent().get(result.getContent().size() - 1).getId());
+        Assertions.assertEquals(2L, result.getContent().get(1).getId());
     }
 
     @Test
@@ -775,7 +774,7 @@ public class ProductJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(MOST_EXPENSIVE_USD_ID, result.getContent().get(0).getId());
-        Assertions.assertEquals(CHEAPEST_USD_ID, result.getContent().get(result.getContent().size() - 1).getId());
+        Assertions.assertEquals(5L, result.getContent().get(1).getId());
     }
 
     @Test
@@ -785,7 +784,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria secondPage = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, null, 2, CatalogOrderBy.PRICE, OrderDirection.ASC);
+                null, null, 7, PAGE_SIZE, CatalogOrderBy.PRICE, OrderDirection.ASC);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(firstPage);
@@ -804,7 +803,7 @@ public class ProductJdbcDaoTest {
         final CatalogCriteria secondPage = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(),
-                null, null, 2, CatalogOrderBy.PRICE, OrderDirection.DESC);
+                null, null, 7, PAGE_SIZE, CatalogOrderBy.PRICE, OrderDirection.DESC);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(firstPage);

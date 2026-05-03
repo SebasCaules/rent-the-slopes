@@ -38,8 +38,8 @@ public class FavoriteJdbcDaoTest {
     private static final long POPULATOR_TWO_FAV_USER_ID = 10L;
     private static final long POPULATOR_FAV_PRODUCT_1 = 1L;
     private static final long POPULATOR_FAV_PRODUCT_2 = 2L;
-    private static final long POPULATOR_TOTAL_FAVORITES = 13L;
-    private static final int PAGE_SIZE = 12;
+    private static final long POPULATOR_TOTAL_FAVORITES = 3L;
+    private static final int PAGE_SIZE = 2;
 
     @BeforeEach
     public void setUp() {
@@ -154,11 +154,11 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenFirstPage() {
+    public void testFindProductIdsByUserPaginatedWhenFirstPageWithMatches() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
         final int pageNumber = 1;
-        final List<Long> expectedProductIds = List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L);
+        final List<Long> expectedProductIds = List.of(1L, 2L);
 
         // 2. Exercise
         final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
@@ -171,11 +171,11 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenSecondPage() {
+    public void testFindProductIdsByUserPaginatedWhenSecondPageWithMatchesAndTotalGreaterThanPageSize() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of(13L);
+        final List<Long> expectedProductIds = List.of(3L);
 
         // 2. Exercise
         final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
@@ -188,7 +188,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenEmpty() {
+    public void testFindProductIdsByUserPaginatedWhenFirstPageNoMatches() {
         // 1. Arrange
         final Long userId = POPULATOR_NO_FAV_USER_ID;
         final int pageNumber = 1;
@@ -198,6 +198,22 @@ public class FavoriteJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindProductIdsByUserPaginatedWhenSecondPageAndTotalLessThanOrEqualToPageSize() {
+        // 1. Arrange
+        final Long userId = POPULATOR_TWO_FAV_USER_ID;
+        final int pageNumber = 2;
+
+        // 2. Exercise
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(PAGE_SIZE, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());

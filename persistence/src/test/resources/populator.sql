@@ -102,15 +102,6 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (2, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
     (3, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
     (4, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (5, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (6, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (7, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (8, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (9, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (10, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (11, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (12, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (13, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
     (14, 18, 3, 3, 'PENDING', 100.00, 'ARS'),
     (15, 18, 3, 3, 'PENDING', 100.00, 'ARS'),
     (16, 18, 3, 3, 'APPROVED', 100.00, 'ARS'),
@@ -137,14 +128,10 @@ INSERT INTO reviews (id, product_id, reviewer_id, rent_id, rating, comment, crea
     (1, 1, 2, 1, 3, '[COMMENT_1]', '2024-01-01 10:00:00'),
     (2, 1, 2, 2, 5, '[COMMENT_2]', '2024-06-01 10:00:00'),
     (3, 1, 2, 3, 4, '[COMMENT_3]', '2024-05-01 10:00:00'),
-    (4, 1, 2, 4, 4, '[COMMENT_4]', '2024-04-01 10:00:00'),
-    (5, 1, 2, 5, 4, '[COMMENT_5]', '2024-03-01 10:00:00'),
-    (6, 1, 2, 6, 4, '[COMMENT_6]', '2024-02-01 10:00:00'),
     (7, 17, 3, 20, 4, '[COMMENT_7]', '2024-07-01 10:00:00');
 
 INSERT INTO user_favorites (user_id, product_id) VALUES
-    (2, 1), (2, 2), (2, 3), (2, 4), (2, 5), (2, 6), (2, 7),
-    (2, 8), (2, 9), (2, 10), (2, 11), (2, 12), (2, 13),
+    (2, 1), (2, 2), (2, 3),
     (10, 1), (10, 2);
 
 -- para que los tests que insertan datos no choquen con los datos iniciales

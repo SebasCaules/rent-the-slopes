@@ -33,10 +33,10 @@ public class ReviewJdbcDaoTest {
     private static final long POPULATOR_ELIGIBLE_PRODUCT_ID = 18L;
     private static final long POPULATOR_REVIEWER_ID = 2L;
     private static final long POPULATOR_RENTER_B_ID = 3L;
-    private static final long POPULATOR_SAVE_RENT_ID = 7L;
+    private static final long POPULATOR_SAVE_RENT_ID = 4L;
     private static final long POPULATOR_DUPLICATE_RENT_ID = 1L;
     private static final long POPULATOR_ELIGIBLE_RENT_ID = 17L;
-    private static final int PAGE_SIZE = 5;
+    private static final int PAGE_SIZE = 2;
     private static final String COMMENT = "[COMMENT]";
 
     @Autowired
@@ -61,17 +61,18 @@ public class ReviewJdbcDaoTest {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
         final int pageNumber = 1;
-        final List<Long> expectedReviewIds = List.of(2L, 3L, 4L, 5L, 6L);
+        final List<Long> expectedReviewIds = List.of(2L, 3L);
 
         // 2. Exercise
         final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(6L, result.getTotalCount());
+        Assertions.assertEquals(3L, result.getTotalCount());
         Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
         Assertions.assertEquals(5, result.getContent().get(0).getRating());
         Assertions.assertEquals(4, result.getContent().get(PAGE_SIZE - 1).getRating());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
         Assertions.assertTrue(result.hasNextPage());
     }
 
@@ -88,6 +89,7 @@ public class ReviewJdbcDaoTest {
         Assertions.assertEquals(0L, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     @Test
@@ -101,10 +103,11 @@ public class ReviewJdbcDaoTest {
         final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(6L, result.getTotalCount());
+        Assertions.assertEquals(3L, result.getTotalCount());
         Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
         Assertions.assertEquals(3, result.getContent().get(0).getRating());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
         Assertions.assertTrue(result.hasPreviousPage());
     }
 

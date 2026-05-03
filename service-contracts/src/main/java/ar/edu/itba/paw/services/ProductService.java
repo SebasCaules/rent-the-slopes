@@ -35,8 +35,6 @@ public interface ProductService {
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, Currency currency, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
-    List<Product> findByLocation(Location location);
-
     void updateStatus(Long productId, Long userId, ProductStatus status);
 
     void validateSizeForCategory(Size size, Category category);

@@ -173,18 +173,6 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<Product> findByLocation(final Location location) {
-        final List<Product> partials = productDao.findByLocation(location);
-        if (partials.isEmpty()) return partials;
-        final List<Long> ids = partials.stream().map(Product::getId).collect(Collectors.toList());
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
-        return partials.stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
-                .collect(Collectors.toList());
-    }
-
-    @Override
     @Transactional
     public void updateStatus(final Long productId, final Long userId, final ProductStatus status) {
         getOwnedProduct(productId, userId);

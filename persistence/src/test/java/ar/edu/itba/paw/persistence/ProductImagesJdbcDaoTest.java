@@ -259,10 +259,22 @@ public class ProductImagesJdbcDaoTest {
         // 3. Assert
         Assertions.assertEquals(3, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
                 "product_id = " + productId));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_1
+                        + " AND position = 1"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_2
+                        + " AND position = 2"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
+                "product_id = " + productId
+                        + " AND image_id = " + POPULATOR_IMAGE_ID_3
+                        + " AND position = 3"));
     }
 
     @Test
-    public void testSetOrderWhenImagesExist() {
+    public void testSetOrder() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Long> imageIds = List.of(POPULATOR_IMAGE_ID_3, POPULATOR_IMAGE_ID_2, POPULATOR_IMAGE_ID_1);

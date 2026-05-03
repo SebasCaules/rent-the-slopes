@@ -101,7 +101,9 @@ public class ProductController {
                                      final BindingResult errors,
                                      @ModelAttribute("loggedUser") final User loggedUser) {
         if (errors.hasErrors()) {
-            return renderProductDetailWithErrors(id, false);
+            final ModelAndView mav = renderProductDetailWithErrors(id, false);
+            mav.addObject("eligibleRentId", form.getRentId());
+            return mav;
         }
         try {
             reviewService.createReview(loggedUser.getId(), form.getRentId(), form.getRating(), form.getComment());

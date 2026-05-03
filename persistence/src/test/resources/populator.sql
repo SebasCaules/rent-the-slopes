@@ -123,6 +123,8 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (23, 30, 7, 4, 'CANCELLED', 100.00, 'ARS'),
     (24, 31, 8, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS');
 
+UPDATE rents SET reminder_sent = TRUE WHERE id = 21;
+
 INSERT INTO product_images (product_id, image_id, position) VALUES
     (1, 1, 1),
     (1, 2, 2),

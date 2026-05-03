@@ -46,6 +46,8 @@ public class RentJdbcDaoTest {
     private static final int PAGE_SIZE = 12;
     private static final LocalDate CONFLICT_TEST_START_DATE = LocalDate.of(2026, 6, 2);
     private static final LocalDate CONFLICT_TEST_END_DATE = LocalDate.of(2026, 6, 6);
+    private static final LocalDate BLOCK2_BLOCK_FROM = LocalDate.of(2025, 3, 1);
+    private static final LocalDate REMINDER_SENT_RENT_BLOCK_FROM = LocalDate.of(2026, 6, 1);
 
     private static final long POPULATOR_PROVIDER_ID = 1L;
     private static final long POPULATOR_RENTER_A_ID = 2L;
@@ -158,6 +160,77 @@ public class RentJdbcDaoTest {
     }
 
     @Test
+    public void testFindRentsByStatusAndBlockFromWhenMatchingRentsExist() {
+        // 1. Arrange
+        final RentStatus status = RentStatus.PAYMENT_PENDING;
+        final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
+        final boolean reminderSent = false;
+        final List<Long> expectedRentIds = List.of(18L);
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusAndBlockFrom(status, blockFrom, reminderSent);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
+    public void testFindRentsByStatusAndBlockFromWhenReminderAlreadySent() {
+        // 1. Arrange
+        final RentStatus status = RentStatus.PAYMENT_PENDING;
+        final LocalDate blockFrom = REMINDER_SENT_RENT_BLOCK_FROM;
+        final boolean reminderSent = false;
+        final List<Long> expectedRentIds = List.of();
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusAndBlockFrom(status, blockFrom, reminderSent);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
+    public void testFindRentsByStatusesAndBlockFromWhenMultipleStatusesMatch() {
+        // 1. Arrange
+        final List<RentStatus> statuses = List.of(RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTANCE_EXPIRED);
+        final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
+        final List<Long> expectedRentIds = List.of(18L, 19L);
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusesAndBlockFrom(statuses, blockFrom);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
+    public void testFindRentsByStatusesAndBlockFromWhenNoRentsMatch() {
+        // 1. Arrange
+        final List<RentStatus> statuses = List.of(RentStatus.PENDING);
+        final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
+        final List<Long> expectedRentIds = List.of();
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusesAndBlockFrom(statuses, blockFrom);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
+    public void testMarkReminderSent() {
+        // 1. Arrange
+        final Long rentId = POPULATOR_RENT_ID;
+
+        // 2. Exercise
+        rentDao.markReminderSent(rentId);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId + " AND reminder_sent = TRUE"));
+    }
+
+    @Test
     public void testFindByIdWhenExists() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
@@ -260,7 +333,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenFirstPage() {
+    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterFirstPage() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_A_ID;
         final int pageNumber = 1;

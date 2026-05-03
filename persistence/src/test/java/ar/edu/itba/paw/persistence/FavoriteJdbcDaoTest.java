@@ -22,6 +22,8 @@ import java.util.Set;
 @ContextConfiguration(classes = TestConfiguration.class)
 public class FavoriteJdbcDaoTest {
 
+    private static final String USER_FAVORITES_TABLE = "user_favorites";
+
     @Autowired
     private FavoriteDao favoriteDao;
 
@@ -51,7 +53,7 @@ public class FavoriteJdbcDaoTest {
         favoriteDao.addFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "user_favorites",
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
                 "user_id = " + userId + " AND product_id = " + productId));
     }
 
@@ -65,7 +67,7 @@ public class FavoriteJdbcDaoTest {
         favoriteDao.addFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "user_favorites",
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
                 "user_id = " + userId + " AND product_id = " + productId));
     }
 
@@ -79,7 +81,7 @@ public class FavoriteJdbcDaoTest {
         favoriteDao.removeFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "user_favorites",
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
                 "user_id = " + userId + " AND product_id = " + productId));
     }
 
@@ -93,7 +95,7 @@ public class FavoriteJdbcDaoTest {
         favoriteDao.removeFavorite(userId, productId);
 
         // 3. Assert
-        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "user_favorites",
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
                 "user_id = " + userId + " AND product_id = " + productId));
     }
 

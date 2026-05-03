@@ -165,13 +165,15 @@ public class SomeDaoTest {
 Same three-step comment structure:
 1. `// 1. Arrange` — declare input values as `final` constants using placeholder strings like `"[USERNAME]"`, `"[EMAIL]"`, `"[PASSWORD]"`
 2. `// 2. Exercise` — call the DAO method, store result in `final` variable
-3. `// 3. Assert` — validate with `Assertions.*` the returned object and `JdbcTestUtils.countRowsInTable(jdbcTemplate, "table_name")` to verify actual database state
+3. `// 3. Assert` — validate returned objects with `Assertions.*`; for persisted write state, use `JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, TABLE_CONSTANT, "condition")`
 
 #### Unit Boundaries
 
 - A persistence test must call only the DAO method being tested in the `Exercise` section.
 - Do **not** use another method of the same DAO in `Arrange` or `Assert`. For example, `testUpdateAvailability` must not call `findById`, `getAvailabilityFrom`, or `getAvailabilityTo` to verify the update.
-- For write-method tests, assert persisted state directly with `JdbcTemplate`/`JdbcTestUtils`.
+- For write-method tests, assert persisted state with `JdbcTestUtils.countRowsInTableWhere(...)`.
+- Do **not** use `jdbcTemplate.queryForObject("SELECT ...")` in the `Assert` section of persistence tests. A persistence write assertion should be phrased as "there is exactly one row matching this persisted state".
+- Table names used in `JdbcTestUtils` calls must be class constants, e.g. `private static final String USERS_TABLE = "users";`, and reused instead of hardcoding the table string repeatedly.
 - If a test needs preconditions that are not in `populator.sql`, create them directly with `JdbcTemplate`, not through the DAO under test.
 - For read-method tests, prefer `populator.sql` as the only data source. If a special dynamic fixture is absolutely necessary, insert/update it directly with `JdbcTemplate` and keep it local to the test transaction.
 

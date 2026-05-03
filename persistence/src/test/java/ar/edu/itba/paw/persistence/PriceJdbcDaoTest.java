@@ -34,6 +34,8 @@ import java.util.Optional;
 @ContextConfiguration(classes = TestConfiguration.class)
 public class PriceJdbcDaoTest {
 
+    private static final String PRICES_TABLE = "prices";
+
     @Autowired
     private PriceDao priceDao;
 
@@ -112,7 +114,7 @@ public class PriceJdbcDaoTest {
         Assertions.assertEquals(DEFAULT_FROM, result.getPriceFrom());
         Assertions.assertEquals(DEFAULT_TO, result.getPriceTo());
         Assertions.assertFalse(result.isSpecial());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prices", "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRICES_TABLE, "id = " + result.getId()));
     }
 
     @Test
@@ -130,7 +132,7 @@ public class PriceJdbcDaoTest {
         Assertions.assertEquals(specialFrom, result.getPriceFrom());
         Assertions.assertEquals(specialTo, result.getPriceTo());
         Assertions.assertTrue(result.isSpecial());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "prices", "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRICES_TABLE, "id = " + result.getId()));
     }
 
     @Test

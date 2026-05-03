@@ -30,6 +30,8 @@ import java.util.Optional;
 @ContextConfiguration(classes = TestConfiguration.class)
 public class RentJdbcDaoTest {
 
+    private static final String RENTS_TABLE = "rents";
+
     @Autowired
     private RentDao rentDao;
 
@@ -90,7 +92,7 @@ public class RentJdbcDaoTest {
         Assertions.assertEquals(RentStatus.PENDING, result.getStatus());
         Assertions.assertEquals(0, DEFAULT_TOTAL.compareTo(result.getTotalPrice()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "rents", "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE, "id = " + result.getId()));
     }
 
     @Test
@@ -133,9 +135,8 @@ public class RentJdbcDaoTest {
         rentDao.updateStatus(rentId, RentStatus.APPROVED);
 
         // 3. Assert
-        final String status = jdbcTemplate.queryForObject(
-                "SELECT status FROM rents WHERE id = ?", String.class, rentId);
-        Assertions.assertEquals(RentStatus.APPROVED.name(), status);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId + " AND status = '" + RentStatus.APPROVED.name() + "'"));
     }
 
     @Test
@@ -149,9 +150,8 @@ public class RentJdbcDaoTest {
         rentDao.updatePaymentImageId(rentId, imageId);
 
         // 3. Assert
-        final Long storedImageId = jdbcTemplate.queryForObject(
-                "SELECT payment_image_id FROM rents WHERE id = ?", Long.class, rentId);
-        Assertions.assertEquals(imageId, storedImageId);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId + " AND payment_image_id = " + imageId));
     }
 
     @Test

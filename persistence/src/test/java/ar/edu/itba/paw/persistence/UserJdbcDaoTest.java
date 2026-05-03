@@ -18,7 +18,10 @@ import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Rollback
 @Transactional
@@ -30,11 +33,13 @@ public class UserJdbcDaoTest {
     private static final String SURNAME = "[SURNAME]";
     private static final String EMAIL = "email@example.com";
     private static final String PASSWORD = "[PASSWORD]";
+    private static final String USERS_TABLE = "users";
 
     private static final long POPULATOR_VERIFIED_USER_ID = 1L;
     private static final String POPULATOR_VERIFIED_USER_NAME = "[PROVIDER_1]";
     private static final String POPULATOR_VERIFIED_USER_SURNAME = "[SURNAME]";
     private static final String POPULATOR_VERIFIED_USER_EMAIL = "provider1@populator.test";
+    private static final long POPULATOR_RENTER_USER_ID = 2L;
     private static final long POPULATOR_UNVERIFIED_USER_ID = 7L;
     private static final long POPULATOR_IMAGE_ID = 1L;
 
@@ -51,6 +56,10 @@ public class UserJdbcDaoTest {
         jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
+    private String sqlString(final String value) {
+        return "'" + value.replace("'", "''") + "'";
+    }
+
     @Test
     public void testCreateUser() {
         // 1. Arrange
@@ -65,38 +74,14 @@ public class UserJdbcDaoTest {
         Assertions.assertEquals(EMAIL, result.getEmail());
         Assertions.assertEquals(PASSWORD, result.getPassword());
         Assertions.assertNull(result.getProfilePictureId());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = " + result.getId()));
-        final Boolean verified = jdbcTemplate.queryForObject(
-                "SELECT verified FROM users WHERE email = ?", Boolean.class, EMAIL);
-        Assertions.assertFalse(Boolean.TRUE.equals(verified));
-    }
-
-    @Test
-    public void testMarkVerifiedWhenUserIsAlreadyVerified() {
-        // 1. Arrange
-        final Long userId = POPULATOR_VERIFIED_USER_ID;
-
-        // 2. Exercise
-        userDao.markVerified(userId);
-
-        // 3. Assert
-        final Boolean verified = jdbcTemplate.queryForObject(
-                "SELECT verified FROM users WHERE id = ?", Boolean.class, userId);
-        Assertions.assertTrue(Boolean.TRUE.equals(verified));
-    }
-
-    @Test
-    public void testMarkVerifiedWhenUserIsNotVerified() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-
-        // 2. Exercise
-        userDao.markVerified(userId);
-
-        // 3. Assert
-        final Boolean verified = jdbcTemplate.queryForObject(
-                "SELECT verified FROM users WHERE id = ?", Boolean.class, userId);
-        Assertions.assertTrue(Boolean.TRUE.equals(verified));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + result.getId()
+                        + " AND name = " + sqlString(NAME)
+                        + " AND surname = " + sqlString(SURNAME)
+                        + " AND email = " + sqlString(EMAIL)
+                        + " AND password = " + sqlString(PASSWORD)
+                        + " AND profile_picture_id IS NULL"
+                        + " AND verified = FALSE"));
     }
 
     @Test
@@ -152,6 +137,78 @@ public class UserJdbcDaoTest {
     }
 
     @Test
+    public void testFindByIdsWhenNoMatch() {
+        // 1. Arrange
+        final List<Long> userIds = List.of(998L, 999L);
+
+        // 2. Exercise
+        final List<User> result = userDao.findByIds(userIds);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByIdsWhenSomeMatch() {
+        // 1. Arrange
+        final List<Long> userIds = List.of(POPULATOR_VERIFIED_USER_ID, 999L, POPULATOR_UNVERIFIED_USER_ID);
+
+        // 2. Exercise
+        final List<User> result = userDao.findByIds(userIds);
+
+        // 3. Assert
+        final Set<Long> resultIds = result.stream().map(User::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertTrue(resultIds.contains(POPULATOR_VERIFIED_USER_ID));
+        Assertions.assertTrue(resultIds.contains(POPULATOR_UNVERIFIED_USER_ID));
+    }
+
+    @Test
+    public void testFindByIdsWhenAllMatch() {
+        // 1. Arrange
+        final List<Long> userIds = List.of(POPULATOR_VERIFIED_USER_ID, POPULATOR_RENTER_USER_ID, POPULATOR_UNVERIFIED_USER_ID);
+
+        // 2. Exercise
+        final List<User> result = userDao.findByIds(userIds);
+
+        // 3. Assert
+        final Set<Long> resultIds = result.stream().map(User::getId).collect(Collectors.toSet());
+        Assertions.assertEquals(3, result.size());
+        Assertions.assertTrue(resultIds.contains(POPULATOR_VERIFIED_USER_ID));
+        Assertions.assertTrue(resultIds.contains(POPULATOR_RENTER_USER_ID));
+        Assertions.assertTrue(resultIds.contains(POPULATOR_UNVERIFIED_USER_ID));
+    }
+
+
+    @Test
+    public void testMarkVerifiedWhenUserIsAlreadyVerified() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        userDao.markVerified(userId);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND verified = TRUE"));
+    }
+
+    @Test
+    public void testMarkVerifiedWhenUserIsNotVerified() {
+        // 1. Arrange
+        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
+
+        // 2. Exercise
+        userDao.markVerified(userId);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND verified = TRUE"));
+    }
+
+    
+    @Test
     public void testUpdateName() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_USER_ID;
@@ -161,9 +218,8 @@ public class UserJdbcDaoTest {
         userDao.updateName(userId, newName);
 
         // 3. Assert
-        final String name = jdbcTemplate.queryForObject(
-                "SELECT name FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertEquals(newName, name);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND name = " + sqlString(newName)));
     }
 
     @Test
@@ -176,9 +232,8 @@ public class UserJdbcDaoTest {
         userDao.updateSurname(userId, newSurname);
 
         // 3. Assert
-        final String surname = jdbcTemplate.queryForObject(
-                "SELECT surname FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertEquals(newSurname, surname);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND surname = " + sqlString(newSurname)));
     }
 
     @Test
@@ -191,9 +246,8 @@ public class UserJdbcDaoTest {
         userDao.updateAddress(userId, newAddress);
 
         // 3. Assert
-        final String address = jdbcTemplate.queryForObject(
-                "SELECT address FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertEquals(newAddress, address);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND address = " + sqlString(newAddress)));
     }
 
     @Test
@@ -207,14 +261,10 @@ public class UserJdbcDaoTest {
         userDao.updateAvailability(userId, from, to);
 
         // 3. Assert
-        final Time storedFrom = jdbcTemplate.queryForObject(
-                "SELECT availability_from FROM users WHERE id = ?", Time.class, userId);
-        final Time storedTo = jdbcTemplate.queryForObject(
-                "SELECT availability_to FROM users WHERE id = ?", Time.class, userId);
-        Assertions.assertNotNull(storedFrom);
-        Assertions.assertNotNull(storedTo);
-        Assertions.assertEquals(from, storedFrom.toLocalTime());
-        Assertions.assertEquals(to, storedTo.toLocalTime());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND availability_from = TIME " + sqlString(Time.valueOf(from).toString())
+                        + " AND availability_to = TIME " + sqlString(Time.valueOf(to).toString())));
     }
 
     @Test
@@ -227,9 +277,8 @@ public class UserJdbcDaoTest {
         userDao.updateCbu(userId, cbu);
 
         // 3. Assert
-        final String stored = jdbcTemplate.queryForObject(
-                "SELECT cbu FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertEquals(cbu, stored);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND cbu = " + sqlString(cbu)));
     }
 
     @Test
@@ -241,9 +290,8 @@ public class UserJdbcDaoTest {
         userDao.updateProfilePicture(userId, POPULATOR_IMAGE_ID);
 
         // 3. Assert
-        final Long pictureId = jdbcTemplate.queryForObject(
-                "SELECT profile_picture_id FROM users WHERE id = ?", Long.class, userId);
-        Assertions.assertEquals(POPULATOR_IMAGE_ID, pictureId);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND profile_picture_id = " + POPULATOR_IMAGE_ID));
     }
 
     @Test
@@ -258,9 +306,8 @@ public class UserJdbcDaoTest {
         userDao.setVerificationToken(userId, token, expiresAt, issuedAt);
 
         // 3. Assert
-        final String stored = jdbcTemplate.queryForObject(
-                "SELECT verification_token FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertEquals(token, stored);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND verification_token = " + sqlString(token)));
     }
 
     @Test
@@ -335,12 +382,10 @@ public class UserJdbcDaoTest {
         userDao.markVerified(userId);
 
         // 3. Assert
-        final Boolean verified = jdbcTemplate.queryForObject(
-                "SELECT verified FROM users WHERE id = ?", Boolean.class, userId);
-        Assertions.assertTrue(Boolean.TRUE.equals(verified));
-        final String token = jdbcTemplate.queryForObject(
-                "SELECT verification_token FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertNull(token);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND verified = TRUE"
+                        + " AND verification_token IS NULL"));
     }
 
     @Test
@@ -356,21 +401,11 @@ public class UserJdbcDaoTest {
         userDao.clearVerificationToken(userId);
 
         // 3. Assert
-        final String token = jdbcTemplate.queryForObject(
-                "SELECT verification_token FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertNull(token);
-    }
-
-        @Test
-    public void testSetResetPasswordToken() {
-        //Preconditions
-        String newResetToken = "NEWRESETTOKEN";
-
-        //Exercise
-        userDao.setResetPasswordToken(PAT_ID, newResetToken, expirationDate);
-
-        //Postconditions
-        assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_TABLE, "reset_token = '" + newResetToken + "'"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND verification_token IS NULL"
+                        + " AND verification_token_expiration IS NULL"
+                        + " AND verification_token_issued_at IS NULL"));
     }
 
     @Test
@@ -384,12 +419,8 @@ public class UserJdbcDaoTest {
         userDao.setResetToken(userId, token, expiresAt);
 
         // 3. Assert
-        assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "users", "id = " + userId + " AND reset_token = '" + token + "'"));
-
-        
-        final String stored = jdbcTemplate.queryForObject(
-                "SELECT reset_token FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertEquals(token, stored);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND reset_token = " + sqlString(token)));
     }
 
     @Test
@@ -432,9 +463,10 @@ public class UserJdbcDaoTest {
         userDao.clearResetToken(userId);
 
         // 3. Assert
-        final String token = jdbcTemplate.queryForObject(
-                "SELECT reset_token FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertNull(token);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND reset_token IS NULL"
+                        + " AND reset_token_expiration IS NULL"));
     }
 
     @Test
@@ -446,8 +478,7 @@ public class UserJdbcDaoTest {
         userDao.updatePreferredLanguage(userId, "en");
 
         // 3. Assert
-        final String lang = jdbcTemplate.queryForObject(
-                "SELECT preferred_language FROM users WHERE id = ?", String.class, userId);
-        Assertions.assertEquals("en", lang);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND preferred_language = " + sqlString("en")));
     }
 }

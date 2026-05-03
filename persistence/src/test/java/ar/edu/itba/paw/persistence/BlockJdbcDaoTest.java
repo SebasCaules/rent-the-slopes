@@ -24,6 +24,8 @@ import java.util.Optional;
 @ContextConfiguration(classes = TestConfiguration.class)
 public class BlockJdbcDaoTest {
 
+    private static final String BLOCKS_TABLE = "blocks";
+
     @Autowired
     private BlockDao blockDao;
 
@@ -70,7 +72,7 @@ public class BlockJdbcDaoTest {
         Assertions.assertEquals(blockFrom, result.getBlockFrom());
         Assertions.assertEquals(blockTo, result.getBlockTo());
         Assertions.assertEquals(productId, result.getProductId());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "blocks", "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, BLOCKS_TABLE, "id = " + result.getId()));
     }
 
     @Test

@@ -38,6 +38,8 @@ import java.util.Set;
 @ContextConfiguration(classes = TestConfiguration.class)
 public class ProductJdbcDaoTest {
 
+    private static final String PRODUCTS_TABLE = "products";
+
     @Autowired
     private ProductDao productDao;
 
@@ -139,7 +141,7 @@ public class ProductJdbcDaoTest {
         Assertions.assertEquals(TEST_PRODUCT_TITLE, result.getTitle());
         Assertions.assertEquals(Location.BARILOCHE, result.getLocation());
         Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "products", "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE, "id = " + result.getId()));
     }
 
     @Test
@@ -302,9 +304,8 @@ public class ProductJdbcDaoTest {
         productDao.updateStatus(productId, ProductStatus.PAUSED);
 
         // 3. Assert
-        final String status = jdbcTemplate.queryForObject(
-                "SELECT status FROM products WHERE id = ?", String.class, productId);
-        Assertions.assertEquals(ProductStatus.PAUSED.name(), status);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + productId + " AND status = '" + ProductStatus.PAUSED.name() + "'"));
     }
 
     @Test

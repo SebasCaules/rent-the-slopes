@@ -22,6 +22,8 @@ import java.util.Optional;
 @ContextConfiguration(classes = TestConfiguration.class)
 public class ImageJdbcDaoTest {
 
+    private static final String IMAGES_TABLE = "images";
+
     @Autowired
     private ImageDao imageDao;
 
@@ -47,7 +49,7 @@ public class ImageJdbcDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertNotNull(result.getId());
         Assertions.assertArrayEquals(bytes, result.getBytes());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "images", "id = " + result.getId()));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE, "id = " + result.getId()));
     }
 
     @Test

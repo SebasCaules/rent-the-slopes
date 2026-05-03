@@ -125,11 +125,10 @@ public class WebAuthConfig {
             final String home = request.getContextPath() + "/";
             String target = home;
             if (saved != null) {
-                target = saved.getRedirectUrl();
+                final String raw = saved.getRedirectUrl();
                 cache.removeRequest(request, response);
-                if (!isSafeInternalUrl(target, request)) {
-                    target = home;
-                }
+                final String sanitized = AuthSupport.sanitizeInternalUrl(raw, request);
+                target = sanitized != null ? sanitized : home;
             }
             final String escaped = target
                     .replace("\\", "\\\\")
@@ -151,14 +150,6 @@ public class WebAuthConfig {
         handler.setExceptionMappings(mappings);
         handler.setDefaultFailureUrl("/login?error=true");
         return handler;
-    }
-
-    private static boolean isSafeInternalUrl(final String url, final javax.servlet.http.HttpServletRequest request) {
-        if (url == null || url.isEmpty()) return false;
-        final String loginPath = request.getContextPath() + "/login";
-        if (url.contains(loginPath)) return false;
-        if (url.contains("/.well-known/")) return false;
-        return true;
     }
 
 }

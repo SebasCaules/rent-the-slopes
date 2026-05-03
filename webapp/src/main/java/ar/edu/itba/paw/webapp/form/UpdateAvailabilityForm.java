@@ -12,6 +12,16 @@ import java.time.LocalTime;
 @AvailabilityRange
 public class UpdateAvailabilityForm {
 
+    // UX defaults shown when the user hasn't set their availability yet (9 AM → 6 PM).
+    private static final int DEFAULT_HOUR_FROM = 9;
+    private static final int DEFAULT_MINUTE_FROM = 0;
+    private static final String DEFAULT_PERIOD_FROM = "AM";
+    private static final int DEFAULT_HOUR_TO = 6;
+    private static final int DEFAULT_MINUTE_TO = 0;
+    private static final String DEFAULT_PERIOD_TO = "PM";
+    // If the resulting range is invalid (to ≤ from), shift `to` one hour past `from`, capped at this fallback.
+    private static final LocalTime END_OF_DAY_FALLBACK = LocalTime.of(23, 59);
+
     @NotNull
     @Min(1)
     @Max(12)
@@ -90,5 +100,41 @@ public class UpdateAvailabilityForm {
             form.setPeriodTo(h24 < 12 ? "AM" : "PM");
         }
         return form;
+    }
+
+    /**
+     * Returns true if all six fields are unset — typical when the form is rendered for the first time.
+     */
+    public boolean isUntouched() {
+        return hourFrom == null && minuteFrom == null && periodFrom == null
+                && hourTo == null && minuteTo == null && periodTo == null;
+    }
+
+    /**
+     * Populates this form with the user's stored availability, falling back to a 9 AM → 6 PM default for any unset
+     * field, and auto-corrects an invalid range (to ≤ from) by extending one hour past `from` (capped at 23:59).
+     * Encapsulates the prepopulation logic that previously lived in ProfileController.
+     */
+    public void populateDefaultsFor(final LocalTime userFrom, final LocalTime userTo) {
+        final UpdateAvailabilityForm prepopulated = fromLocalTimes(userFrom, userTo);
+        setHourFrom(prepopulated.getHourFrom() != null ? prepopulated.getHourFrom() : DEFAULT_HOUR_FROM);
+        setMinuteFrom(prepopulated.getMinuteFrom() != null ? prepopulated.getMinuteFrom() : DEFAULT_MINUTE_FROM);
+        setPeriodFrom(prepopulated.getPeriodFrom() != null ? prepopulated.getPeriodFrom() : DEFAULT_PERIOD_FROM);
+        setHourTo(prepopulated.getHourTo() != null ? prepopulated.getHourTo() : DEFAULT_HOUR_TO);
+        setMinuteTo(prepopulated.getMinuteTo() != null ? prepopulated.getMinuteTo() : DEFAULT_MINUTE_TO);
+        setPeriodTo(prepopulated.getPeriodTo() != null ? prepopulated.getPeriodTo() : DEFAULT_PERIOD_TO);
+
+        final LocalTime fromT = toLocalTimeFrom();
+        final LocalTime toT = toLocalTimeTo();
+        if (fromT != null && toT != null && !fromT.isBefore(toT)) {
+            LocalTime newTo = fromT.plusHours(1);
+            if (!newTo.isAfter(fromT)) {
+                newTo = END_OF_DAY_FALLBACK;
+            }
+            final UpdateAvailabilityForm fixed = fromLocalTimes(null, newTo);
+            setHourTo(fixed.getHourTo());
+            setMinuteTo(fixed.getMinuteTo());
+            setPeriodTo(fixed.getPeriodTo());
+        }
     }
 }

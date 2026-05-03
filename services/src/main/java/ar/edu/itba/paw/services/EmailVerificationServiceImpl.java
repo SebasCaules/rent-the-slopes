@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.persistence.UserDao;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.VerificationCooldownException;
 import org.slf4j.Logger;
@@ -24,15 +23,15 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private static final int TOKEN_TTL_HOURS = 24;
     private static final int RESEND_COOLDOWN_SECONDS = 60;
 
-    private final UserDao userDao;
+    private final UserService userService;
     private final EmailService emailService;
     private final String baseUrl;
 
     @Autowired
-    public EmailVerificationServiceImpl(final UserDao userDao,
+    public EmailVerificationServiceImpl(final UserService userService,
                                         final EmailService emailService,
                                         @Value("${app.base-url}") final String baseUrl) {
-        this.userDao = userDao;
+        this.userService = userService;
         this.emailService = emailService;
         this.baseUrl = baseUrl;
     }
@@ -40,10 +39,10 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Override
     @Transactional
     public void issueToken(final long userId) {
-        final User user = userDao.findById(userId)
+        final User user = userService.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
-        userDao.findVerificationTokenIssuedAt(userId).ifPresent(issuedAt -> {
+        userService.findVerificationTokenIssuedAt(userId).ifPresent(issuedAt -> {
             if (issuedAt != null && issuedAt.isAfter(LocalDateTime.now().minusSeconds(RESEND_COOLDOWN_SECONDS))) {
                 LOGGER.info("Verification token cooldown active for user id={}", userId);
                 throw new VerificationCooldownException();
@@ -52,7 +51,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
         final String token = UUID.randomUUID().toString();
         final LocalDateTime now = LocalDateTime.now();
-        userDao.setVerificationToken(userId, token, now.plusHours(TOKEN_TTL_HOURS), now);
+        userService.setVerificationToken(userId, token, now.plusHours(TOKEN_TTL_HOURS), now);
 
         // DB writes complete before triggering async email send
         final String verifyUrl = buildVerifyUrl(token);
@@ -67,11 +66,11 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         if (token == null || token.isEmpty()) {
             return Optional.empty();
         }
-        final Optional<User> verified = userDao.findByVerificationToken(token)
+        final Optional<User> verified = userService.findByVerificationToken(token)
                 .filter(User::hasValidVerificationToken)
                 .map(u -> {
-                    userDao.markVerified(u.getId());
-                    return userDao.findById(u.getId()).orElseThrow();
+                    userService.markVerified(u.getId());
+                    return userService.findById(u.getId()).orElseThrow();
                 });
         if (verified.isPresent()) {
             LOGGER.info("Email verified for user id={}", verified.get().getId());
@@ -87,7 +86,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         if (email == null) {
             return;
         }
-        userDao.findByEmail(email.trim().toLowerCase(Locale.ROOT)).ifPresent(user -> {
+        userService.findByEmail(email.trim().toLowerCase(Locale.ROOT)).ifPresent(user -> {
             if (user.isVerified()) {
                 return;
             }

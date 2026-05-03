@@ -117,7 +117,7 @@ public class ProductServiceImplTest {
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.getContent().size());
         Assertions.assertEquals(1L, result.getTotalCount());
-        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getContent().get(0).getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getContent().get(0).getEffectivePriceAt(java.time.LocalDate.now()).getAmount()));
     }
 
     @Test
@@ -192,7 +192,7 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(0, BigDecimal.valueOf(200).compareTo(result.getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, BigDecimal.valueOf(200).compareTo(result.getEffectivePriceAt(java.time.LocalDate.now()).getAmount()));
     }
 
     @Test
@@ -221,7 +221,7 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getEffectivePriceAt(java.time.LocalDate.now()).getAmount()));
     }
 
     @Test
@@ -240,7 +240,7 @@ public class ProductServiceImplTest {
         Assertions.assertNotNull(result);
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals(Location.BARILOCHE, result.get(0).getLocation());
-        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getEffectivePriceAt(java.time.LocalDate.now()).getAmount()));
     }
 
     @Test

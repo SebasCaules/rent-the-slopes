@@ -1,12 +1,9 @@
 package ar.edu.itba.paw.services;
 
-import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.FavoriteDao;
-import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,9 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class FavoriteServiceImpl implements FavoriteService {
@@ -25,22 +20,18 @@ public class FavoriteServiceImpl implements FavoriteService {
     private static final Logger LOGGER = LoggerFactory.getLogger(FavoriteServiceImpl.class);
 
     private final FavoriteDao favoriteDao;
-    private final ProductDao productDao;
-    private final ProductImageService productImageService;
+    private final ProductService productService;
 
     @Autowired
-    public FavoriteServiceImpl(final FavoriteDao favoriteDao, final ProductDao productDao,
-                               final ProductImageService productImageService) {
+    public FavoriteServiceImpl(final FavoriteDao favoriteDao, final ProductService productService) {
         this.favoriteDao = favoriteDao;
-        this.productDao = productDao;
-        this.productImageService = productImageService;
+        this.productService = productService;
     }
 
     @Transactional
     @Override
     public void addFavorite(final Long userId, final Long productId) {
-        final Product product = productDao.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        final Product product = productService.getProductById(productId);
         if (product.getProviderId().equals(userId)) {
             LOGGER.warn("Favorite rejected userId={} productId={}: owner cannot favorite own product", userId, productId);
             throw new ForbiddenException("Owners cannot add their own products to favorites");
@@ -72,16 +63,7 @@ public class FavoriteServiceImpl implements FavoriteService {
         if (idPage.getContent().isEmpty()) {
             return new Page<>(Collections.emptyList(), idPage.getPageNumber(), idPage.getPageSize(), idPage.getTotalCount());
         }
-        final List<Product> partials = productDao.findByIds(idPage.getContent());
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(idPage.getContent());
-        final List<Product> products = partials.stream()
-                .map(p -> new Product(p.getId(), p.getProviderId(), p.getTitle(),
-                        p.getDescription(), p.getLocation(), p.getCondition(),
-                        p.getSize(), p.getBrand(), p.getGender(), p.getCategory(),
-                        p.getStatus(),
-                        imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
-                        p.getPrices()))
-                .collect(Collectors.toList());
+        final List<Product> products = productService.findByIds(idPage.getContent());
         return new Page<>(products, idPage.getPageNumber(), idPage.getPageSize(), idPage.getTotalCount());
     }
 

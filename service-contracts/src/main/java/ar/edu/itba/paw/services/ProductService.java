@@ -13,6 +13,7 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 
 public interface ProductService {
@@ -20,6 +21,8 @@ public interface ProductService {
     Product getProductById(long productId);
 
     Product getOwnedProduct(long productId, Long userId);
+
+    List<Product> findByIds(Collection<Long> ids);
 
     Page<Product> getProductsByProvider(Long userId, int pageNumber);
 

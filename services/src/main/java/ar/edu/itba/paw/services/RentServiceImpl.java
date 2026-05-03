@@ -10,6 +10,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
+import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
@@ -30,13 +31,17 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 
 @Service
 public class RentServiceImpl implements RentService{
@@ -399,6 +404,38 @@ public class RentServiceImpl implements RentService{
     public Page<Rent> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber) {
         final int page = pageNumber >= 1 ? pageNumber : 1;
         return rentDao.getRentsAsProvider(providerId, filter, page, DASHBOARD_PAGE_SIZE);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentData> assembleAsRenter(final List<Rent> rents) {
+        // Renter view: counterparty is the provider of each rent's product.
+        return assembleRentData(rents, r -> r.getProduct() != null ? r.getProduct().getProviderId() : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentData> assembleAsProvider(final List<Rent> rents) {
+        // Provider view: counterparty is the renter of each rent.
+        return assembleRentData(rents, Rent::getRenterId);
+    }
+
+    private List<RentData> assembleRentData(final List<Rent> rents,
+                                            final Function<Rent, Long> counterpartyIdFn) {
+        if (rents == null || rents.isEmpty()) return Collections.emptyList();
+        final Set<Long> ids = new HashSet<>();
+        for (final Rent r : rents) {
+            final Long id = counterpartyIdFn.apply(r);
+            if (id != null) ids.add(id);
+        }
+        final Map<Long, User> byId = new HashMap<>();
+        for (final User u : userService.findByIds(ids)) byId.put(u.getId(), u);
+        final List<RentData> out = new ArrayList<>(rents.size());
+        for (final Rent r : rents) {
+            final User other = byId.get(counterpartyIdFn.apply(r));
+            if (other != null) out.add(RentData.of(r, other));
+        }
+        return out;
     }
 
     // --- Email payload builder ---

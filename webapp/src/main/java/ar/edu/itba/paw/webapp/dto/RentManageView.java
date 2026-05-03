@@ -105,7 +105,7 @@ public final class RentManageView {
         final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : null;
         final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : null;
 
-        final Price currentPrice = product != null ? product.getCurrentPrice() : null;
+        final Price currentPrice = product != null ? product.getEffectivePriceAt(java.time.LocalDate.now()) : null;
         final BigDecimal rentTotal = rent.getTotalPrice();
         final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
         final String pricePerDay;

@@ -64,7 +64,7 @@ public class EditProductController {
             return editView(product, id, form);
         }
 
-        final Price currentPrice = product.getCurrentPrice();
+        final Price currentPrice = product.getEffectivePriceAt(java.time.LocalDate.now());
         final Currency currency = currentPrice != null ? currentPrice.getCurrency() : form.getCurrency();
 
         productService.updateProduct(
@@ -106,7 +106,7 @@ public class EditProductController {
     }
 
     private EditProductForm buildFormFromProduct(final Product product) {
-        final Price currentPrice = product.getCurrentPrice();
+        final Price currentPrice = product.getEffectivePriceAt(java.time.LocalDate.now());
         final EditProductForm form = new EditProductForm();
         form.setTitle(product.getTitle());
         form.setDescription(product.getDescription());

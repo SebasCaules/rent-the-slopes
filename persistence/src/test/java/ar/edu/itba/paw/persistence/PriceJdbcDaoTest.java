@@ -57,7 +57,7 @@ public class PriceJdbcDaoTest {
 
     private static final String TEST_USER_NAME     = "[NAME]";
     private static final String TEST_USER_SURNAME  = "[SURNAME]";
-    private static final String TEST_USER_EMAIL    = "email@example.com";
+    private static final String TEST_USER_EMAIL    = "[EMAIL]@example.com";
     private static final String TEST_USER_PASSWORD = "[PASSWORD]";
     private static final String TEST_PRODUCT_TITLE = "[TITLE]";
     private static final String TEST_PRODUCT_DESC  = "[DESCRIPTION]";

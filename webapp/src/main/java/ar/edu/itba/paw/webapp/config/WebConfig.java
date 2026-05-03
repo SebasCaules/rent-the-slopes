@@ -70,10 +70,11 @@ public class WebConfig implements WebMvcConfigurer{
 
     @Bean(name = "multipartResolver")
     public CommonsMultipartResolver multipartResolver() {
+        // Aligned with PAW Directives §9: 10 MB per file, 30 MB total request (covers 3× max-size files).
         final CommonsMultipartResolver resolver = new CommonsMultipartResolver();
         resolver.setDefaultEncoding("UTF-8");
-        resolver.setMaxUploadSizePerFile(20L * 1024L * 1024L);
-        resolver.setMaxUploadSize(70L * 1024L * 1024L);
+        resolver.setMaxUploadSizePerFile(10L * 1024L * 1024L);
+        resolver.setMaxUploadSize(30L * 1024L * 1024L);
         return resolver;
     }
 
@@ -181,9 +182,13 @@ public class WebConfig implements WebMvcConfigurer{
     @Autowired
     private ar.edu.itba.paw.services.UserService userService;
 
+    @Value("${app.supported-langs}")
+    private String supportedLangsProperty;
+
     @Bean
     public PersistingLocaleChangeInterceptor localeChangeInterceptor() {
-        final PersistingLocaleChangeInterceptor interceptor = new PersistingLocaleChangeInterceptor(userService);
+        final PersistingLocaleChangeInterceptor interceptor =
+                new PersistingLocaleChangeInterceptor(userService, supportedLangsProperty);
         interceptor.setParamName("lang");
         return interceptor;
     }

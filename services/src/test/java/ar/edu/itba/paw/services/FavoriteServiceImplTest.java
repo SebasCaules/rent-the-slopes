@@ -11,7 +11,6 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.FavoriteDao;
-import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
@@ -27,8 +26,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
 public class FavoriteServiceImplTest {
@@ -37,10 +34,7 @@ public class FavoriteServiceImplTest {
     private FavoriteDao favoriteDao;
 
     @Mock
-    private ProductDao productDao;
-
-    @Mock
-    private ProductImageService productImageService;
+    private ProductService productService;
 
     @InjectMocks
     private FavoriteServiceImpl favoriteService;
@@ -60,7 +54,7 @@ public class FavoriteServiceImplTest {
         final Long userId = 1L;
         final Long productId = 10L;
         final Product pub = buildProduct(productId, 99L);
-        Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(pub));
+        Mockito.when(productService.getProductById(productId)).thenReturn(pub);
 
         // 2. Exercise & 3. Assert
         Assertions.assertDoesNotThrow(() -> favoriteService.addFavorite(userId, productId));
@@ -72,7 +66,7 @@ public class FavoriteServiceImplTest {
         final Long userId = 1L;
         final Long productId = 10L;
         final Product pub = buildProduct(productId, userId);
-        Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(pub));
+        Mockito.when(productService.getProductById(productId)).thenReturn(pub);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ForbiddenException.class, () -> favoriteService.addFavorite(userId, productId));
@@ -83,7 +77,8 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        Mockito.when(productDao.findById(productId)).thenReturn(Optional.empty());
+        Mockito.when(productService.getProductById(productId))
+                .thenThrow(new ResourceNotFoundException("Product not found"));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class, () -> favoriteService.addFavorite(userId, productId));
@@ -136,9 +131,7 @@ public class FavoriteServiceImplTest {
         final List<Product> pubs = List.of(buildProduct(10L, 99L), buildProduct(11L, 99L));
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(idPage);
-        Mockito.when(productDao.findByIds(ids)).thenReturn(pubs);
-        Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
-                .thenReturn(Collections.emptyMap());
+        Mockito.when(productService.findByIds(ids)).thenReturn(pubs);
 
         // 2. Exercise
         final Page<Product> result = favoriteService.getFavorites(1L, 1);

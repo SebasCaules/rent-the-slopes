@@ -55,6 +55,7 @@
     </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
+    <c:set var="currentPrice" value="${publication.getEffectivePriceAt(today)}" />
 
     <div class="row g-4">
 
@@ -109,8 +110,8 @@
                     <i class="bi bi-geo-alt-fill"></i>
                     <span><c:out value="${publication.location.displayName}" /></span>
                 </div>
-                <paw:price amount="${publication.currentPrice.amount}"
-                    currencySymbol="${publication.currentPrice.currency.symbol}"
+                <paw:price amount="${currentPrice.amount}"
+                    currencySymbol="${currentPrice.currency.symbol}"
                     cssClass="price--detail" />
             </div>
 
@@ -144,13 +145,13 @@
 
                         <paw:product-attribute-total
                             label="${prodTotal}"
-                            pricePerDay="${not empty publication.currentPrice.amount ? publication.currentPrice.amount : '0'}"
+                            pricePerDay="${not empty currentPrice.amount ? currentPrice.amount : '0'}"
                             totalDays="0"
                             totalPrice="0"
                             perDayLabel="${prodPerDay}"
                             totalDaysLabel="${prodTotalDays}"
-                            iconClass="${publication.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
-                            currencySymbol="${publication.currentPrice.currency.symbol}"
+                            iconClass="${currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
+                            currencySymbol="${currentPrice.currency.symbol}"
                             cssClass="d-none mb-3" />
 
                         <paw:button text="${prodRequestBooking}"
@@ -258,7 +259,7 @@
 
 <c:if test="${not isOwner}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-               priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.symbol}" />
+               priceAmount="${currentPrice.amount}" currencySymbol="${currentPrice.currency.symbol}" />
 </c:if>
 
 <div class="modal fade" id="selfRentModal" tabindex="-1" aria-hidden="true">
@@ -380,7 +381,7 @@
 (function () {
     var specialPrices = JSON.parse(document.getElementById('product-special-prices').textContent || '[]');
     var defaultAmount = parseFloat(window.productDefaultAmount || '0');
-    var currencySymbol = '<c:out value="${publication.currentPrice.currency.symbol}" />';
+    var currencySymbol = '<c:out value="${currentPrice.currency.symbol}" />';
 
     var summaryEl  = document.getElementById('price-summary');
     var perDayEl   = document.getElementById('summary-per-day');

@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +18,8 @@ import java.util.Set;
 
 @Repository
 public class FavoriteJdbcDao implements FavoriteDao {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(FavoriteJdbcDao.class);
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -34,7 +38,10 @@ public class FavoriteJdbcDao implements FavoriteDao {
         params.put("product_id", productId);
         try {
             jdbcInsert.execute(params);
-        } catch (final DuplicateKeyException ignored) {
+        } catch (final DuplicateKeyException e) {
+            // Idempotent: the (user_id, product_id) PK guarantees uniqueness, so a duplicate
+            // means the favorite already existed. Log for audit but do not surface to caller.
+            LOGGER.debug("Favorite already exists userId={} productId={}", userId, productId);
         }
     }
 

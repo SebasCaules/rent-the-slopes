@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -57,15 +58,32 @@ public class Product {
     public Gender getGender() { return gender; }
     public Category getCategory() { return category; }
     public ProductStatus getStatus() { return status; }
-    public List<Image> getImages() { return images; }
-    public List<Price> getPrices() { return prices; }
+    public List<Image> getImages() {
+        return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);
+    }
+    public List<Price> getPrices() {
+        return prices == null ? Collections.emptyList() : Collections.unmodifiableList(prices);
+    }
 
-    public Price getCurrentPrice() {
-        final LocalDate today = LocalDate.now();
+    /**
+     * Returns the price that applies for {@code date}, picking the most-recent special over default.
+     * EL-friendly so views can use {@code ${publication.getEffectivePriceAt(today)}} where
+     * {@code today} is supplied by {@code CurrentUserAdvice}.
+     */
+    public Price getEffectivePriceAt(final LocalDate date) {
+        return findEffectivePriceAt(prices, date);
+    }
+
+    /**
+     * Pure function: picks the price that applies on {@code date}. Tie-breaks special &gt; default,
+     * then most-recently inserted. Returns {@code null} if {@code prices} is empty.
+     */
+    public static Price findEffectivePriceAt(final List<Price> prices, final LocalDate date) {
+        if (prices == null || prices.isEmpty()) return null;
         return prices.stream()
-                .filter(p -> !today.isBefore(p.getPriceFrom())
-                          && (p.getPriceTo() == null || !today.isAfter(p.getPriceTo())))
+                .filter(p -> !date.isBefore(p.getPriceFrom())
+                          && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
                 .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
-                .orElse(prices.isEmpty() ? null : prices.get(prices.size() - 1));
+                .orElse(prices.get(prices.size() - 1));
     }
 }

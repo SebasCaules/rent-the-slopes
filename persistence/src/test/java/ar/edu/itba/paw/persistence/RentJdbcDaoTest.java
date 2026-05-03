@@ -325,6 +325,34 @@ public class RentJdbcDaoTest {
         Assertions.assertNull(counts.get(RentStatus.REJECTED));
     }
 
+        @Test
+    public void testCountByStatusForRenterWhenNoRents() {
+        // 1. Arrange
+        final Long renterId = POPULATOR_PROVIDER_ID;
+
+        // 2. Exercise
+        final Map<RentStatus, Long> counts = rentDao.countByStatusForRenter(renterId);
+
+        // 3. Assert
+        Assertions.assertNotNull(counts);
+        Assertions.assertTrue(counts.isEmpty());
+    }
+
+    @Test
+    public void testCountByStatusForProviderWhenMultipleRents() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_2_ID;
+
+        // 2. Exercise
+        final Map<RentStatus, Long> counts = rentDao.countByStatusForProvider(providerId);
+
+        // 3. Assert
+        Assertions.assertEquals(2L, counts.get(RentStatus.PENDING));
+        Assertions.assertEquals(1L, counts.get(RentStatus.APPROVED));
+        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_ACCEPTED));
+        Assertions.assertNull(counts.get(RentStatus.REJECTED));
+    }
+
     @Test
     public void testCountByStatusForProviderWhenNoRents() {
         // 1. Arrange

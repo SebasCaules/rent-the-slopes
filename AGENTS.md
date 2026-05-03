@@ -515,7 +515,6 @@ All implementation plans must be saved to `0_Plans/` in the project root before 
   - JSP → structure & content
   - CSS → styling
 
-
 ## Code Style Guidelines
 
 ### Access Modifiers

@@ -42,8 +42,6 @@ public class ReviewJdbcDaoTest {
     private static final long POPULATOR_DUPLICATE_RENT_ID = 1L;
     private static final long POPULATOR_ELIGIBLE_RENT_ID = 8L;
     private static final int PAGE_SIZE = 2;
-    private static final int FIRST_PAGE = 1;
-    private static final int SECOND_PAGE = 2;
     private static final String COMMENT = "[COMMENT]";
 
     @Autowired
@@ -67,7 +65,7 @@ public class ReviewJdbcDaoTest {
     public void testFindByProductIdWhenFirstPageHasNoMatchesReturnsEmptyContent() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
-        final int pageNumber = FIRST_PAGE;
+        final int pageNumber = 1;
         final List<Long> expectedReviewIds = List.of();
 
         // 2. Exercise
@@ -84,7 +82,7 @@ public class ReviewJdbcDaoTest {
     public void testFindByProductIdWhenFirstPageHasMatchesReturnsContent() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
-        final int pageNumber = FIRST_PAGE;
+        final int pageNumber = 1;
         final List<Long> expectedReviewIds = List.of(POPULATOR_REVIEW_ID_2, POPULATOR_REVIEW_ID_3);
 
         // 2. Exercise
@@ -102,7 +100,7 @@ public class ReviewJdbcDaoTest {
     public void testFindByProductIdWhenSecondPageHasMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
-        final int pageNumber = SECOND_PAGE;
+        final int pageNumber = 2;
         final List<Long> expectedReviewIds = List.of(POPULATOR_REVIEW_ID_1);
 
         // 2. Exercise
@@ -120,7 +118,7 @@ public class ReviewJdbcDaoTest {
     public void testFindByProductIdWhenSecondPageHasMatchesButTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
         // 1. Arrange
         final Long productId = POPULATOR_ALREADY_REVIEWED_PRODUCT_ID;
-        final int pageNumber = SECOND_PAGE;
+        final int pageNumber = 2;
         final List<Long> expectedReviewIds = List.of();
 
         // 2. Exercise

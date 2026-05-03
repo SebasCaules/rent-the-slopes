@@ -4,12 +4,12 @@ import java.util.EnumSet;
 import java.util.Set;
 
 public enum RentStatus implements HasDisplayName, HasSlug {
-    PENDING("pending", "Pendiente"),
-    APPROVED("approved", "Aprobado"),
+    PENDING("pending", "Pendiente"), //
+    APPROVED("approved", "Aprobado"), 
     REJECTED("rejected", "Rechazado"),
-    CANCELLED("cancelled", "Cancelado"),
-    PAYMENT_PENDING("payment-pending", "Pago pendiente"),
-    PAYMENT_ACCEPTED("payment-accepted", "Pago aceptado"),
+    CANCELLED("cancelled", "Cancelado"), //
+    PAYMENT_PENDING("payment-pending", "Pago pendiente"), //
+    PAYMENT_ACCEPTED("payment-accepted", "Pago aceptado"), //
     PAYMENT_CANCELLED("payment-cancelled", "Pago rechazado"),
     PAYMENT_EXPIRED("payment-expired", "Pago expirado"),
     EXPIRED("expired", "Expirado"),

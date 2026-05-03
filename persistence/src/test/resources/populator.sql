@@ -55,7 +55,13 @@ INSERT INTO products (id, provider_id, title, description, location, condition, 
     (29, 5, 'Fixture Block Payment Accepted', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (30, 5, 'Fixture Block Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (31, 5, 'Fixture Block Payment Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (32, 11, 'Fixture Provider Two Rents', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
+    (32, 11, 'Fixture Provider Two Rents', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (33, 5, 'Fixture Block Rejected', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (34, 5, 'Fixture Block Payment Rejected', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (35, 5, 'Fixture Block Payment Expired', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (36, 5, 'Fixture Block Expired', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (37, 5, 'Fixture Block Payment Acceptance Expired', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (38, 5, 'Fixture Block Approved', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
@@ -88,7 +94,13 @@ INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inse
     (28, '2026-05-15', '2026-05-20', 25, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (29, '2020-01-01', NULL, 26, 50.00, 'ARS', '2025-01-01 00:00:00'),
     (30, '2026-01-01', '2099-12-31', 26, 80.00, 'ARS', '2025-01-01 00:00:00'),
-    (31, '2020-01-01', NULL, 32, 100.00, 'ARS', '2025-01-01 00:00:00');
+    (31, '2020-01-01', NULL, 32, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (32, '2020-01-01', NULL, 33, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (33, '2020-01-01', NULL, 34, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (34, '2020-01-01', NULL, 35, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (35, '2020-01-01', NULL, 36, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (36, '2020-01-01', NULL, 37, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (37, '2020-01-01', NULL, 38, 100.00, 'ARS', '2025-01-01 00:00:00');
 
 INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (1, '2025-01-01', '2025-01-31', 1),
@@ -99,7 +111,13 @@ INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (6, '2026-06-01', '2026-06-07', 29),
     (7, '2026-06-01', '2026-06-07', 30),
     (8, '2026-06-01', '2026-06-07', 31),
-    (9, '2026-07-01', '2026-07-07', 32);
+    (9, '2026-07-01', '2026-07-07', 32),
+    (10, '2026-06-01', '2026-06-07', 33),
+    (11, '2026-06-01', '2026-06-07', 34),
+    (12, '2026-06-01', '2026-06-07', 35),
+    (13, '2026-06-01', '2026-06-07', 36),
+    (14, '2026-06-01', '2026-06-07', 37),
+    (15, '2026-06-01', '2026-06-07', 38);
 
 INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
     (1, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
@@ -118,7 +136,13 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (14, 30, 7, 4, 'CANCELLED', 100.00, 'ARS'),
     (15, 31, 8, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS'),
     (16, 32, 9, 6, 'PENDING', 100.00, 'ARS'),
-    (17, 32, 9, 6, 'APPROVED', 100.00, 'ARS');
+    (17, 32, 9, 6, 'APPROVED', 100.00, 'ARS'),
+    (18, 33, 10, 4, 'REJECTED', 100.00, 'ARS'),
+    (19, 34, 11, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS'),
+    (20, 35, 12, 4, 'PAYMENT_EXPIRED', 100.00, 'ARS'),
+    (21, 36, 13, 4, 'EXPIRED', 100.00, 'ARS'),
+    (22, 37, 14, 4, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
+    (23, 38, 15, 4, 'APPROVED', 100.00, 'ARS');
 
 UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
 

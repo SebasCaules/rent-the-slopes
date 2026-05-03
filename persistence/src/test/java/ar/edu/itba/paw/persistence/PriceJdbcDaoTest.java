@@ -31,11 +31,11 @@ public class PriceJdbcDaoTest {
     private static final String PRICES_TABLE = "prices";
 
     private static final long POPULATOR_PRODUCT_ID = 1L;
-    private static final long POPULATOR_PRODUCT_NO_PRICE_ID = 16L;
+    private static final long NON_EXISTENT_PRODUCT_ID = 999L;
     private static final long POPULATOR_PRODUCT_MIXED_PRICES_ID = 19L;
     private static final long POPULATOR_PRODUCT_LATEST_DEFAULT_ID = 20L;
-    private static final long POPULATOR_PRODUCT_ONLY_SPECIAL_ID = 21L;
-    private static final long POPULATOR_PRODUCT_ONLY_EXPIRED_ID = 22L;
+    private static final long POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID = 21L;
+    private static final long POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID = 22L;
     private static final long POPULATOR_PRODUCT_DUPLICATE_SPECIALS_ID = 23L;
     private static final long POPULATOR_PRODUCT_MULTIPLE_SPECIALS_ID = 24L;
     private static final long POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID = 25L;
@@ -149,7 +149,7 @@ public class PriceJdbcDaoTest {
     @Test
     public void testFindByProductIdWhenNotExists() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_NO_PRICE_ID;
+        final Long productId = NON_EXISTENT_PRODUCT_ID;
 
         // 2. Exercise
         final List<Price> result = priceDao.findByProductId(productId);
@@ -216,9 +216,9 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdWhenNoPriceExists() {
+    public void testFindCurrentByProductIdWhenNotExists() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_NO_PRICE_ID;
+        final Long productId = NON_EXISTENT_PRODUCT_ID;
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findCurrentByProductId(productId);
@@ -228,15 +228,17 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdWhenPriceIsExpired() {
+    public void testFindCurrentByProductIdWhenSpecialPriceIsExpiredReturnsDefault() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ONLY_EXPIRED_ID;
+        final Long productId = POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID;
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findCurrentByProductId(productId);
 
         // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.get().getAmount()));
+        Assertions.assertFalse(result.get().isSpecial());
     }
 
     @Test
@@ -254,9 +256,9 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdsWhenOnlySubsetHasCurrentPrice() {
+    public void testFindCurrentByProductIdsWhenOnlySubsetExists() {
         // 1. Arrange
-        final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, POPULATOR_PRODUCT_NO_PRICE_ID);
+        final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, NON_EXISTENT_PRODUCT_ID);
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentByProductIds(productIds);
@@ -293,7 +295,7 @@ public class PriceJdbcDaoTest {
     @Test
     public void testFindCurrentByProductIdsWhenNoneMatch() {
         // 1. Arrange
-        final Long productId = 999L;
+        final Long productId = NON_EXISTENT_PRODUCT_ID;
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentByProductIds(List.of(productId));
@@ -318,9 +320,9 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindEffectiveDefaultPriceWhenNoPrices() {
+    public void testFindEffectiveDefaultPriceWhenNotExists() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_NO_PRICE_ID;
+        final Long productId = NON_EXISTENT_PRODUCT_ID;
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
@@ -330,15 +332,17 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindEffectiveDefaultPriceWhenOnlySpecialExists() {
+    public void testFindEffectiveDefaultPriceWhenSpecialExistsReturnsDefault() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ONLY_SPECIAL_ID;
+        final Long productId = POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID;
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
 
         // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.get().getAmount()));
+        Assertions.assertFalse(result.get().isSpecial());
     }
 
     @Test
@@ -369,7 +373,7 @@ public class PriceJdbcDaoTest {
     @Test
     public void testFindCurrentEffectiveSpecialPricesWhenExpired() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ONLY_EXPIRED_ID;
+        final Long productId = POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID;
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
@@ -381,7 +385,7 @@ public class PriceJdbcDaoTest {
     @Test
     public void testFindCurrentEffectiveSpecialPricesWhenCurrentExists() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ONLY_SPECIAL_ID;
+        final Long productId = POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID;
 
         // 2. Exercise
         final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);

@@ -1,7 +1,7 @@
 # Catálogo de Planes — `0_Plans/`
 
 > Organizado por **tópico** → **tipo de plan**.  
-> Última actualización: 2026-05-03
+> Última actualización: 2026-05-03 (reorganización: 26 archivos sueltos al top-level movidos a `tests/persistence/`, `tests/services/` y `rents/`)
 
 ---
 
@@ -46,6 +46,7 @@
 | [plan_rents-dashboard-tabs.md](rents/plan_rents-dashboard-tabs.md) | Feature | Dashboard con tabs accionables y sub-tabs en "Rechazadas" |
 | [plan_rent-reminder-cron.md](rents/plan_rent-reminder-cron.md) | Feature | Cron job: mail recordatorio 24hs antes del inicio de la reserva |
 | [plan_rents-dashboard-refactor.md](rents/plan_rents-dashboard-refactor.md) | Refactor | Refactor de filtros y layout del dashboard (renter y provider) |
+| [plan_disambiguate-expired-rent-status.md](rents/plan_disambiguate-expired-rent-status.md) | Refactor | Desambiguar `RentStatus.EXPIRED` (caducada vs. completada) en la vista de manage |
 
 ---
 
@@ -75,6 +76,46 @@
 | [plan_ui-ux-overhaul.md](ui-ux/plan_ui-ux-overhaul.md) | Feature | Revisión integral de UI/UX para Sprint 2 |
 | [plan_dark-mode.md](ui-ux/plan_dark-mode.md) | Feature | Modo claro/oscuro con toggle en navbar |
 | [plan_implement-currency.md](ui-ux/plan_implement-currency.md) | Prompt | Display de moneda con símbolo ISO fusionado (AR$, US$, €) |
+
+---
+
+## `tests/` — Mejoras y convenciones de testing
+
+### `tests/persistence/` — Tests de persistencia (DAOs + populator)
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_align-all-persistence-tests.md](tests/persistence/plan_align-all-persistence-tests.md) | Refactor | Pasada general alineando todos los tests al template AAA + constantes |
+| [plan_align-test-schema-with-flyway.md](tests/persistence/plan_align-test-schema-with-flyway.md) | Refactor | Sincronizar `test/resources/schema.sql` con la última migración Flyway |
+| [plan_block-status-fixture-tests.md](tests/persistence/plan_block-status-fixture-tests.md) | Tests | Fixtures + tests para `Block` por estado |
+| [plan_complete-user-jdbc-dao-tests.md](tests/persistence/plan_complete-user-jdbc-dao-tests.md) | Tests | Cobertura completa de `UserJdbcDao` |
+| [plan_dao-pagination-page-size-2.md](tests/persistence/plan_dao-pagination-page-size-2.md) | Refactor | Standardizar `PAGE_SIZE = 2` en todos los tests de paginación |
+| [plan_exact-collection-assertions-persistence.md](tests/persistence/plan_exact-collection-assertions-persistence.md) | Refactor | Asserts exactos sobre colecciones (no `size + contains`) |
+| [plan_exact-page-content-assertions.md](tests/persistence/plan_exact-page-content-assertions.md) | Refactor | Asserts exactos sobre el `Page.content` con orden determinístico |
+| [plan_exact-reset-token-expiration-assert.md](tests/persistence/plan_exact-reset-token-expiration-assert.md) | Refactor | Asserts exactos para `reset_token_expiration` |
+| [plan_exact-token-timestamp-asserts.md](tests/persistence/plan_exact-token-timestamp-asserts.md) | Refactor | Asserts exactos para timestamps de tokens (issued_at / expires_at) |
+| [plan_fix-persistence-tests.md](tests/persistence/plan_fix-persistence-tests.md) | Bug Fix | Reparación general de tests rotos |
+| [plan_page-size-test-constants.md](tests/persistence/plan_page-size-test-constants.md) | Refactor | Extraer page sizes a constantes de clase |
+| [plan_persistence-test-sqlstring-findby-order.md](tests/persistence/plan_persistence-test-sqlstring-findby-order.md) | Refactor | Helper `sqlString()` y orden `WhenExists`/`WhenNotExists` para `findBy*` |
+| [plan_populator-default-price-invariant.md](tests/persistence/plan_populator-default-price-invariant.md) | Refactor | Invariante: todo `product` del populator tiene su default `price` |
+| [plan_populator-incremental-ids.md](tests/persistence/plan_populator-incremental-ids.md) | Refactor | IDs incrementales explícitos en `populator.sql` |
+| [plan_populator-token-fixtures.md](tests/persistence/plan_populator-token-fixtures.md) | Refactor | Fixtures de tokens (verification + reset) en el populator |
+| [plan_product-images-dao-tests.md](tests/persistence/plan_product-images-dao-tests.md) | Tests | Cobertura de `ProductImageDao` |
+| [plan_rent-dao-count-status-tests.md](tests/persistence/plan_rent-dao-count-status-tests.md) | Tests | Tests de `countByStatus*` en `RentDao` |
+| [plan_resolve-price-product-test-conflicts.md](tests/persistence/plan_resolve-price-product-test-conflicts.md) | Bug Fix | Conflictos cruzados entre tests de Price y Product |
+| [plan_review-eligible-rent-negative-tests.md](tests/persistence/plan_review-eligible-rent-negative-tests.md) | Tests | Casos negativos de `findEligibleRentForReview` |
+| [plan_review-pagination-test-conventions.md](tests/persistence/plan_review-pagination-test-conventions.md) | Refactor | Convenciones de paginación para los tests de Review |
+| [plan_test-arrange-value-conventions.md](tests/persistence/plan_test-arrange-value-conventions.md) | Refactor | Convenciones para valores en `Arrange` (placeholders + emails reales) |
+| [plan_unit-test-boundaries.md](tests/persistence/plan_unit-test-boundaries.md) | Refactor | Una sola llamada al método bajo test en `Exercise` |
+| [plan_user-find-by-ids-tests.md](tests/persistence/plan_user-find-by-ids-tests.md) | Tests | Tests para `UserDao.findByIds` |
+
+### `tests/services/` — Tests de servicios (Mockito)
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [prompt_service-tests-plan.md](tests/services/prompt_service-tests-plan.md) | Prompt | Prompt para producir el plan de tests de servicios |
+| [plan_product-service-tests.md](tests/services/plan_product-service-tests.md) | Tests | Plan de cleanup + cobertura de `ProductServiceImplTest` |
+| [product-service-tests.md](tests/services/product-service-tests.md) | Documentación | Documentación de qué cubre cada test de `ProductServiceImplTest` |
 
 ---
 

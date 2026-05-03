@@ -65,6 +65,10 @@ public class UserJdbcDaoTest {
         return "'" + value.replace("'", "''") + "'";
     }
 
+    private String sqlTimestamp(final LocalDateTime value) {
+        return "TIMESTAMP " + sqlString(Timestamp.valueOf(value).toString());
+    }
+
     @Test
     public void testCreateUser() {
         // 1. Arrange
@@ -410,8 +414,8 @@ public class UserJdbcDaoTest {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_USER_ID;
         final String token = "[VERIFICATION_TOKEN]";
-        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
-        final LocalDateTime issuedAt = LocalDateTime.now();
+        final LocalDateTime expiresAt = LocalDateTime.of(2026, 4, 21, 10, 30);
+        final LocalDateTime issuedAt = LocalDateTime.of(2026, 4, 20, 10, 30);
 
         // 2. Exercise
         userDao.setVerificationToken(userId, token, expiresAt, issuedAt);
@@ -420,8 +424,8 @@ public class UserJdbcDaoTest {
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
                 "id = " + userId
                         + " AND verification_token = " + sqlString(token)
-                        + " AND verification_token_expiration IS NOT NULL"
-                        + " AND verification_token_issued_at IS NOT NULL"));
+                        + " AND verification_token_expiration = " + sqlTimestamp(expiresAt)
+                        + " AND verification_token_issued_at = " + sqlTimestamp(issuedAt)));
     }
 
     @Test

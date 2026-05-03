@@ -149,13 +149,23 @@ public class UserJdbcDao implements UserDao {
     public void updateProfilePicture(final Long userId, final Long profilePictureId) {
         jdbcTemplate.update("UPDATE users SET profile_picture_id = ? WHERE id = ?", profilePictureId, userId);
     }
+    
+    @Override
+    public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
+        jdbcTemplate.update("UPDATE users SET preferred_language = ? WHERE id = ?", bcp47Tag, userId);
+    }
+
+    @Override
+    public void updateCbu(final Long userId, final String cbu) {
+        jdbcTemplate.update("UPDATE users SET cbu = ? WHERE id = ?", cbu, userId);
+    }
 
     @Override
     public void markVerified(final long userId) {
         jdbcTemplate.update(
                 "UPDATE users SET verified = TRUE, verification_token = NULL, " +
                 "verification_token_expiration = NULL, verification_token_issued_at = NULL WHERE id = ?",
-                userId);
+                userId); // el token no es reutilizable, se borra al verificar
     }
 
     @Override
@@ -213,15 +223,5 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate.update(
                 "UPDATE users SET reset_token = NULL, reset_token_expiration = NULL WHERE id = ?",
                 userId);
-    }
-
-    @Override
-    public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
-        jdbcTemplate.update("UPDATE users SET preferred_language = ? WHERE id = ?", bcp47Tag, userId);
-    }
-
-    @Override
-    public void updateCbu(final Long userId, final String cbu) {
-        jdbcTemplate.update("UPDATE users SET cbu = ? WHERE id = ?", cbu, userId);
     }
 }

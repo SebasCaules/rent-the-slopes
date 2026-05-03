@@ -46,6 +46,7 @@ public class TestConfiguration {
     private DatabasePopulator databasePopulator() {
         final ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
         populator.addScript(new ClassPathResource("/schema.sql"));
+        populator.addScript(new ClassPathResource("/populator.sql"));
         return populator;
     }
 }

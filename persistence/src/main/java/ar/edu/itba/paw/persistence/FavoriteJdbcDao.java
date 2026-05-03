@@ -63,7 +63,7 @@ public class FavoriteJdbcDao implements FavoriteDao {
     @Override
     public Set<Long> findProductIdsByUser(final Long userId) {
         return new LinkedHashSet<>(jdbcTemplate.query(
-                "SELECT product_id FROM user_favorites WHERE user_id = ?",
+                "SELECT product_id FROM user_favorites WHERE user_id = ? ORDER BY product_id ASC ",
                 (rs, n) -> rs.getLong("product_id"),
                 userId));
     }
@@ -75,7 +75,7 @@ public class FavoriteJdbcDao implements FavoriteDao {
                 Long.class, userId);
 
         final List<Long> ids = jdbcTemplate.query(
-                "SELECT product_id FROM user_favorites WHERE user_id = ? ORDER BY product_id DESC LIMIT ? OFFSET ?",
+                "SELECT product_id FROM user_favorites WHERE user_id = ? ORDER BY product_id ASC LIMIT ? OFFSET ?",
                 (rs, n) -> rs.getLong("product_id"),
                 userId, pageSize, (pageNumber - 1) * pageSize);
 

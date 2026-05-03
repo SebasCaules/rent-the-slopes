@@ -2,6 +2,8 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.persistence.BlockDao;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +14,9 @@ import java.util.Optional;
 
 @Service
 public class BlockServiceImpl implements BlockService{
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(BlockServiceImpl.class);
+
     private final BlockDao blockDao;
 
     @Autowired
@@ -22,7 +27,10 @@ public class BlockServiceImpl implements BlockService{
     @Override
     @Transactional
     public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final long productId){
-        return blockDao.createBlock(blockFrom, blockTo, productId);
+        final Block block = blockDao.createBlock(blockFrom, blockTo, productId);
+        LOGGER.info("Block created id={} productId={} from={} to={}",
+                block.getId(), productId, blockFrom, blockTo);
+        return block;
     }
 
     @Override

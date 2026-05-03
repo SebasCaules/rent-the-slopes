@@ -3,6 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <!DOCTYPE html>
 <html>
@@ -26,6 +27,21 @@
     <spring:message code="product.selfProvider.modal.title" var="prodSelfProviderModalTitle"/>
     <spring:message code="product.selfProvider.modal.desc"  var="prodSelfProviderModalDesc"/>
     <spring:message code="product.selfProvider.modal.cta"   var="prodSelfProviderModalCta"/>
+    <spring:message code="reviews.section.title"          var="reviewsSectionTitle"/>
+    <spring:message code="reviews.empty.title"             var="reviewsEmptyTitle"/>
+    <spring:message code="reviews.empty.desc"              var="reviewsEmptyDesc"/>
+    <spring:message code="reviews.count.single"            var="reviewsCountSingle"/>
+    <spring:message code="reviews.count.many"              var="reviewsCountMany" arguments="${reviews.totalCount}"/>
+    <spring:message code="reviews.form.title"              var="reviewsFormTitle"/>
+    <spring:message code="reviews.form.rating.label"       var="reviewsFormRatingLabel"/>
+    <spring:message code="reviews.form.comment.placeholder" var="reviewsFormCommentPlaceholder"/>
+    <spring:message code="reviews.form.submit"             var="reviewsFormSubmit"/>
+    <spring:message code="reviews.form.sent.title"         var="reviewsFormSentTitle"/>
+    <spring:message code="reviews.form.sent.desc"          var="reviewsFormSentDesc"/>
+    <spring:message code="reviews.form.error.title"        var="reviewsFormErrorTitle"/>
+    <spring:message code="reviews.form.error.desc"         var="reviewsFormErrorDesc"/>
+    <c:url var="reviewsCssUrl" value="/css/reviews.css" />
+    <link rel="stylesheet" href="${reviewsCssUrl}" />
     <title><c:out value="${publication.title}" /> — Rent The Slopes</title>
 </head>
 
@@ -34,7 +50,7 @@
 
 <paw:navbar />
 
-<section class="section-secondary section-secondary--compact">
+<section class="section-secondary ">
 
     <div class="container">
     <c:if test="${publishSuccess}">
@@ -46,38 +62,61 @@
     <c:if test="${favoriteRemoved}">
         <span class="d-none rts-flash" data-type="info"><spring:message code="favorite.flash.removed"/></span>
     </c:if>
+    <c:if test="${not empty reviewSent}">
+        <span class="d-none rts-flash" data-type="success"><c:out value="${reviewsFormSentTitle}"/></span>
+    </c:if>
+    <c:if test="${reviewError eq true}">
+        <span class="d-none rts-flash" data-type="danger"><c:out value="${reviewsFormErrorTitle}"/></span>
+    </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
 
     <div class="row g-4">
 
+        <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition" text="${publication.condition.displayName}"/>
+        <spring:message code="enum.category.${publication.category.slug}"   var="i18nCategory"  text="${publication.category.displayName}"/>
+        <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
+
         <div class="col-12 col-md-6">
-            <paw:image-carousel images="${publication.images}" />
+            <div class="product-detail__image-wrap">
+                <paw:image-carousel images="${publication.images}" />
+                <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug} product-detail__condition" />
+            </div>
         </div>
 
         <div class="col-12 col-md-6">
 
-            <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition" text="${publication.condition.displayName}"/>
-            <spring:message code="enum.category.${publication.category.slug}"   var="i18nCategory"  text="${publication.category.displayName}"/>
-            <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
-                <div class="d-flex align-items-center gap-2">
-                    <c:if test="${not empty loggedUser and not isOwner}">
-                        <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
-                        <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
-                        <form method="post" action="${favActionUrl}" style="margin:0;">
-                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
-                            <button type="submit"
-                                    class="btn-fav-custom ${isFavorite ? 'btn-fav-active' : ''}"
-                                    title="${favBtnLabel}"
-                                    aria-label="${favBtnLabel}">
-                                <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
-                            </button>
-                        </form>
-                    </c:if>
-                    <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug}" />
-                </div>
+                <c:if test="${not empty loggedUser and not isOwner}">
+                    <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
+                    <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
+                    <c:set var="favClasses" value="btn-fav-custom" />
+                    <c:if test="${isFavorite}"><c:set var="favClasses" value="${favClasses} btn-fav-active" /></c:if>
+                    <c:if test="${favoriteAdded}"><c:set var="favClasses" value="${favClasses} btn-fav--celebrate" /></c:if>
+                    <form method="post" action="${favActionUrl}" class="btn-fav-form">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                        <button type="submit"
+                                class="${favClasses}"
+                                title="${favBtnLabel}"
+                                aria-label="${favBtnLabel}">
+                            <span class="btn-fav-glow" aria-hidden="true"></span>
+                            <span class="btn-fav-burst" aria-hidden="true">
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                <span class="btn-fav-spark"></span>
+                                <span class="btn-fav-spark"></span>
+                                <span class="btn-fav-spark"></span>
+                                <span class="btn-fav-spark"></span>
+                            </span>
+                            <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} btn-fav-icon" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </c:if>
             </div>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
@@ -161,6 +200,112 @@
     </div>
 </section>
 
+<%-- ================================================================
+     REVIEWS
+     ================================================================ --%>
+<section class="section-secondary section-secondary--compact">
+    <div class="container">
+
+        <hr class="my-4" />
+
+        <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+            <paw:h2 text="${reviewsSectionTitle}" cssClass="mb-0" />
+            <c:if test="${averageRating != null}">
+                <div class="review-summary">
+                    <span class="review-summary__stars" aria-hidden="true">
+                        <c:forEach var="i" begin="1" end="5">
+                            <i class="bi ${i le averageRating ? 'bi-star-fill' : 'bi-star'} review-summary__star"></i>
+                        </c:forEach>
+                    </span>
+                    <span class="review-summary__score"><c:out value="${averageRating}"/></span>
+                    <span class="review-summary__count">
+                        (<c:choose>
+                            <c:when test="${reviews.totalCount == 1}"><c:out value="${reviewsCountSingle}"/></c:when>
+                            <c:otherwise><c:out value="${reviewsCountMany}"/></c:otherwise>
+                        </c:choose>)
+                    </span>
+                </div>
+            </c:if>
+        </div>
+
+        <c:choose>
+            <c:when test="${reviews.totalCount == 0}">
+                <div class="d-flex flex-column align-items-center justify-content-center py-5 text-center">
+                    <i class="bi bi-chat-square-text review-empty__icon mb-3" aria-hidden="true"></i>
+                    <h3 class="h5 mb-2"><c:out value="${reviewsEmptyTitle}"/></h3>
+                    <p class="text-muted mb-0"><c:out value="${reviewsEmptyDesc}"/></p>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <div class="review-list mb-4">
+                    <c:forEach var="review" items="${reviews.content}">
+                        <div class="review-card">
+                            <div class="review-card__header">
+                                <div class="review-card__meta">
+                                    <span class="review-card__author">
+                                        <c:out value="${review.reviewer.name}"/> <c:out value="${review.reviewer.surname}"/>
+                                    </span>
+                                    <span class="review-card__date"><c:out value="${review.createdAtFormatted}"/></span>
+                                </div>
+                                <div class="review-card__stars" aria-label="${review.rating}/5">
+                                    <c:forEach var="i" begin="1" end="5">
+                                        <i class="bi ${i le review.rating ? 'bi-star-fill' : 'bi-star'} review-star ${i le review.rating ? 'review-star--filled' : 'review-star--empty'}"></i>
+                                    </c:forEach>
+                                </div>
+                            </div>
+                            <c:if test="${not empty review.comment}">
+                                <p class="review-card__comment"><c:out value="${review.comment}"/></p>
+                            </c:if>
+                        </div>
+                    </c:forEach>
+                </div>
+
+                <c:url var="reviewPaginationBase" value="/products/${publication.id}"/>
+                <paw:pagination
+                    currentPage="${reviews.pageNumber}"
+                    totalPages="${reviews.totalPages}"
+                    baseUrl="${reviewPaginationBase}?" />
+            </c:otherwise>
+        </c:choose>
+
+        <%-- Review submission form --%>
+        <c:if test="${eligibleRentId != null}">
+            <hr class="my-4" />
+            <h3 class="h5 mb-3"><c:out value="${reviewsFormTitle}"/></h3>
+            <c:url var="reviewSubmitUrl" value="/products/${publication.id}/reviews"/>
+            <form:form modelAttribute="reviewForm" action="${reviewSubmitUrl}" method="post" cssClass="review-form">
+                <input type="hidden" name="rentId" value="${eligibleRentId}" />
+
+                <div class="mb-3">
+                    <span class="review-form__rating-label me-2"><c:out value="${reviewsFormRatingLabel}"/></span>
+                    <div class="review-input-stars" role="group">
+                        <c:forEach var="i" begin="1" end="5">
+                            <c:set var="ratingValue" value="${6 - i}" />
+                            <form:radiobutton path="rating" id="star${ratingValue}" value="${ratingValue}"
+                                             cssClass="review-input-stars__radio" />
+                            <label for="star${ratingValue}" class="review-input-stars__label" aria-label="${ratingValue}">
+                                <i class="bi bi-star-fill"></i>
+                            </label>
+                        </c:forEach>
+                    </div>
+                    <form:errors path="rating" cssClass="publish-field__error" element="p" />
+                </div>
+
+                <div class="mb-3">
+                    <form:textarea path="comment" rows="3" maxlength="500" cssClass="form-control"
+                                   placeholder="${reviewsFormCommentPlaceholder}" />
+                    <form:errors path="comment" cssClass="publish-field__error" element="p" />
+                </div>
+
+                <button type="submit" class="btn btn-custom btn-primary-custom btn-sm-custom">
+                    <c:out value="${reviewsFormSubmit}"/>
+                </button>
+            </form:form>
+        </c:if>
+
+    </div>
+</section>
+
 <c:if test="${not isOwner}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
                priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.symbol}" />
@@ -170,8 +315,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
-            <button type="button" class="btn-close position-absolute"
-                    style="top:1rem;right:1rem;z-index:1;"
+            <button type="button" class="btn-close position-absolute modal-close-corner"
                     data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
 
             <div class="px-4 pt-4 pb-0 text-center">
@@ -202,8 +346,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
-            <button type="button" class="btn-close position-absolute"
-                    style="top:1rem;right:1rem;z-index:1;"
+            <button type="button" class="btn-close position-absolute modal-close-corner"
                     data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
 
             <c:choose>
@@ -330,7 +473,7 @@
         var fromIso = startDate.toISOString().slice(0, 10);
         var toIso   = endDate.toISOString().slice(0, 10);
         var msPerDay  = 1000 * 60 * 60 * 24;
-        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
+        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay) + 1);
 
         var quote = quoteRange(fromIso, toIso);
         var total = quote.total > 0 ? quote.total : 0;
@@ -354,6 +497,27 @@
             origUpdate();
             updatePriceSummary(instance.startDate, instance.endDate);
         };
+    });
+}());
+</script>
+
+<%-- Favorite button: hold the form submit briefly so the burst animation
+     plays before the page reloads. --%>
+<script>
+(function () {
+    var form = document.querySelector('.btn-fav-form');
+    if (!form) return;
+    var btn = form.querySelector('.btn-fav-custom');
+    if (!btn) return;
+
+    form.addEventListener('submit', function (e) {
+        if (btn.dataset.bursting === '1') return;
+        e.preventDefault();
+        btn.dataset.bursting = '1';
+        btn.classList.add('btn-fav--bursting');
+        // Long enough for the heart pop + particle flight, short enough to
+        // feel snappy.
+        window.setTimeout(function () { form.submit(); }, 520);
     });
 }());
 </script>

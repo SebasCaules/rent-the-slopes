@@ -1,18 +1,23 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
-import ar.edu.itba.paw.services.EmailService;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
-import ar.edu.itba.paw.services.dto.RentEmailPayload;
+import ar.edu.itba.paw.services.ReviewService;
+import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
+import ar.edu.itba.paw.webapp.dto.ReviewView;
 import ar.edu.itba.paw.webapp.dto.SpecialPriceView;
 import ar.edu.itba.paw.webapp.form.RentForm;
+import ar.edu.itba.paw.webapp.form.ReviewForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +29,7 @@ import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -41,8 +47,8 @@ public class ProductController {
     private final BlockService blockService;
     private final PriceService priceService;
     private final RentService rentService;
-    private final EmailService emailService;
     private final FavoriteService favoriteService;
+    private final ReviewService reviewService;
     private final ObjectMapper objectMapper;
 
     @Autowired
@@ -50,15 +56,15 @@ public class ProductController {
                              final BlockService blockService,
                              final PriceService priceService,
                              final RentService rentService,
-                             final EmailService emailService,
                              final FavoriteService favoriteService,
+                             final ReviewService reviewService,
                              final ObjectMapper objectMapper) {
         this.productService = productService;
         this.blockService = blockService;
         this.priceService = priceService;
         this.rentService = rentService;
-        this.emailService = emailService;
         this.favoriteService = favoriteService;
+        this.reviewService = reviewService;
         this.objectMapper = objectMapper;
     }
 
@@ -66,7 +72,9 @@ public class ProductController {
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
                                       @ModelAttribute("loggedUser") final User loggedUser,
-                                      @RequestParam(required = false) final String rentSent) {
+                                      @RequestParam(required = false) final String rentSent,
+                                      @RequestParam(required = false) final String reviewSent,
+                                      @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
         final Product product = productService.getProductById(id);
         rentForm.setProductId(id);
 
@@ -76,10 +84,35 @@ public class ProductController {
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         mav.addObject("rentSent", rentSent);
+        mav.addObject("reviewSent", reviewSent);
         if (loggedUser != null && !product.getProviderId().equals(loggedUser.getId())) {
             mav.addObject("isFavorite", favoriteService.isFavorite(loggedUser.getId(), id));
+            reviewService.findEligibleRentForReview(loggedUser.getId(), id)
+                    .ifPresent(rentId -> mav.addObject("eligibleRentId", rentId));
         }
+        mav.addObject("reviews", toViewPage(reviewService.getReviewsByProduct(id, reviewPage)));
+        mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;
+    }
+
+    @PostMapping("/products/{id}/reviews")
+    public ModelAndView submitReview(@PathVariable("id") final Long id,
+                                     @Valid @ModelAttribute("reviewForm") final ReviewForm form,
+                                     final BindingResult errors,
+                                     @ModelAttribute("loggedUser") final User loggedUser) {
+        if (errors.hasErrors()) {
+            final ModelAndView mav = renderProductDetailWithErrors(id, false);
+            mav.addObject("eligibleRentId", form.getRentId());
+            return mav;
+        }
+        try {
+            reviewService.createReview(loggedUser.getId(), form.getRentId(), form.getRating(), form.getComment());
+        } catch (ForbiddenException | InvalidRentStateException | AlreadyReviewedException e) {
+            final ModelAndView mav = renderProductDetailWithErrors(id, false);
+            mav.addObject("reviewError", true);
+            return mav;
+        }
+        return new ModelAndView("redirect:/products/" + id + "?reviewSent=true");
     }
 
     @RequestMapping(value = "/products/{id}/rent", method = RequestMethod.POST)
@@ -91,15 +124,12 @@ public class ProductController {
             return renderProductDetailWithErrors(id, hasSelfProviderError(errors));
         }
 
-        final Rent rent;
         try {
-            rent = rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
+            rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
         } catch (AccessDeniedException e) {
             return renderProductDetailWithErrors(id, true);
         }
 
-        final RentEmailPayload payload = rentService.buildEmailPayload(rent.getId());
-        emailService.sendRentRequest(payload);
         return new ModelAndView("redirect:/dashboard/my-rents");
     }
 
@@ -117,10 +147,22 @@ public class ProductController {
         mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
+        mav.addObject("reviews",       toViewPage(reviewService.getReviewsByProduct(id, 1)));
+        mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         if (selfProviderError) {
             mav.addObject("selfProviderError", true);
         }
         return mav;
+    }
+
+    @ModelAttribute("rentForm")
+    public RentForm rentForm() {
+        return new RentForm();
+    }
+
+    @ModelAttribute("reviewForm")
+    public ReviewForm reviewForm() {
+        return new ReviewForm();
     }
 
     private boolean hasSelfProviderError(final BindingResult errors) {
@@ -155,5 +197,12 @@ public class ProductController {
         return priceService.findEffectiveDefaultPrice(productId)
                 .map(p -> p.getAmount().toPlainString())
                 .orElse("0");
+    }
+
+    private Page<ReviewView> toViewPage(final Page<Review> page) {
+        final List<ReviewView> views = page.getContent().stream()
+                .map(ReviewView::new)
+                .collect(Collectors.toList());
+        return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
     }
 }

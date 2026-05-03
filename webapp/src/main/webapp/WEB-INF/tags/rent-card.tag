@@ -6,7 +6,7 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%-- Atributos que el tag espera recibir --%>
-<%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.services.dto.RentData" %>
+<%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.webapp.dto.RentData" %>
 <%@ attribute name="role" required="true" type="java.lang.String" %>
 
 <spring:message code="rentCard.from"      var="rcFrom"/>
@@ -43,7 +43,7 @@
 <div class="rent-card-host">
 <div class="product-card">
     <%-- Imagen del Producto --%>
-    <a href="<c:url value='/rents/${rentData.rentId}'/>" class="product-card__image-wrapper" data-pc-id="rent-${rentData.rentId}" style="display: block; position: relative;">
+    <a href="<c:url value='/rents/${rentData.rentId}'/>" class="product-card__image-wrapper rent-card__media-link" data-pc-id="rent-${rentData.rentId}">
 
         <c:choose>
             <c:when test="${not empty rentImages}">
@@ -77,10 +77,33 @@
         </c:if>
     </a>
 
+    <%-- Banner superior para estados terminales: distingue el sub-estado dentro del filtro --%>
+    <c:if test="${isFinal}">
+        <c:set var="bannerIcon">
+            <c:choose>
+                <c:when test="${rentData.rentStatus.completed}">bi-check2-circle</c:when>
+                <c:when test="${rentData.rentStatus.expired}">bi-clock-history</c:when>
+                <c:otherwise>bi-x-circle</c:otherwise>
+            </c:choose>
+        </c:set>
+        <c:set var="bannerVariant">
+            <c:choose>
+                <c:when test="${rentData.rentStatus.completed}">success</c:when>
+                <c:when test="${rentData.rentStatus.expired}">warning</c:when>
+                <c:otherwise>danger</c:otherwise>
+            </c:choose>
+        </c:set>
+        <spring:message code="rentCard.outcome.${rentData.rentStatus.slug}.${role}" var="bannerText"/>
+        <div class="rent-card__banner rent-card__banner--${bannerVariant}" role="status">
+            <i class="bi ${bannerIcon}" aria-hidden="true"></i>
+            <span class="rent-card__banner-text"><c:out value="${bannerText}"/></span>
+        </div>
+    </c:if>
+
     <div class="product-card__body">
         <%-- Título del Producto --%>
         <h3 class="product-card__title">
-            <a href="<c:url value='/rents/${rentData.rentId}'/>" style="text-decoration: none; color: inherit;"><c:out value="${rentData.productTitle}" /></a>
+            <a href="<c:url value='/rents/${rentData.rentId}'/>" class="rent-card__title-link"><c:out value="${rentData.productTitle}" /></a>
         </h3>
 
         <%-- Período de la reserva --%>
@@ -97,7 +120,7 @@
             </c:choose>
         </p>
 
-        <div style="margin-top: auto;">
+        <div class="rent-card__total-row">
             <div class="product-card__footer">
                 <span class="product-card__location">
                     <span class="product-card__location-icon" aria-hidden="true">
@@ -138,7 +161,7 @@
 
                     <%-- Provider: revisar comprobante de pago --%>
                     <c:when test="${role == 'provider' and status == 'PAYMENT_PENDING'}">
-                        <a href="${rentUrl}" style="text-decoration: none; display: block;">
+                        <a href="${rentUrl}" class="rent-card__total-link">
                             <paw:button text="${rcCtaReview}" variant="primary" cssClass="w-100"></paw:button>
                         </a>
                     </c:when>
@@ -160,7 +183,7 @@
 
                     <%-- Renter: subir comprobante --%>
                     <c:when test="${role == 'renter' and status == 'APPROVED'}">
-                        <a href="${rentUrl}" style="text-decoration: none; display: block;">
+                        <a href="${rentUrl}" class="rent-card__total-link">
                             <paw:button text="${rcCtaUpload}" variant="primary" cssClass="w-100"></paw:button>
                         </a>
                     </c:when>
@@ -195,28 +218,7 @@
                         </div>
                     </c:when>
 
-                    <%-- Cualquier estado terminal: info chip con qué pasó (renter o provider) --%>
-                    <c:when test="${isFinal}">
-                        <c:set var="outcomeIcon">
-                            <c:choose>
-                                <c:when test="${rentData.rentStatus.completed}">bi-check2-circle</c:when>
-                                <c:when test="${rentData.rentStatus.expired}">bi-clock-history</c:when>
-                                <c:otherwise>bi-x-circle</c:otherwise>
-                            </c:choose>
-                        </c:set>
-                        <c:set var="outcomeVariant">
-                            <c:choose>
-                                <c:when test="${rentData.rentStatus.completed}">success</c:when>
-                                <c:when test="${rentData.rentStatus.expired}">muted</c:when>
-                                <c:otherwise>danger</c:otherwise>
-                            </c:choose>
-                        </c:set>
-                        <spring:message code="rentCard.outcome.${rentData.rentStatus.slug}.${role}" var="outcomeText"/>
-                        <div class="rent-card__info rent-card__info--${outcomeVariant}" role="status">
-                            <i class="bi ${outcomeIcon}" aria-hidden="true"></i>
-                            <span class="rent-card__info-text"><c:out value="${outcomeText}"/></span>
-                        </div>
-                    </c:when>
+                    <%-- Estados terminales: el banner superior ya muestra el outcome — sin acción al pie --%>
                 </c:choose>
             </div>
         </div>

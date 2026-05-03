@@ -203,16 +203,31 @@
 
 .product-card__favorite-badge {
   position: absolute;
-  top: 0.8rem;
-  left: 0.8rem;
+  top: 0.75rem;
+  left: 0.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.94);
   color: var(--cyan-600);
+  font-size: 0.95rem;
   line-height: 1;
+  box-shadow:
+    0 2px 6px rgba(11, 19, 43, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(8, 145, 178, 0.18);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   z-index: 10;
   pointer-events: none;
+}
+
+.product-card__favorite-badge .bi {
+  display: inline-flex;
+  line-height: 1;
 }
 
 .product-card__condition {
@@ -352,6 +367,10 @@
   font-weight: 500;
   line-height: 1.35;
   color: color-mix(in srgb, var(--prussian-blue) 58%, white);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .product-card__badges {
@@ -466,13 +485,15 @@
   position: absolute;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
-  padding: 0.22rem 0.6rem;
+  padding: 0.28rem 0.65rem;
   border-radius: 999px;
   font-size: 0.63rem;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.15;
   letter-spacing: 0.06em;
+  text-align: center;
   text-transform: uppercase;
   border: 1px solid transparent;
   backdrop-filter: blur(6px);
@@ -600,10 +621,9 @@
 
 .product-card__footer {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
   border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
 }
 
@@ -616,11 +636,24 @@
 }
 
 .product-card__footer .price {
+  align-self: flex-end;
   text-align: right;
   flex-shrink: 0;
 }
 
-/* ---------------- STATUS CARD (approved / rejected banner) ---------------- */
+:root[data-theme="dark"] .product-card__favorite-badge {
+  background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--btn-cyan-400);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-text) 18%, transparent),
+    0 0 0 1px rgba(34, 211, 238, 0.2);
+}
+
+/* ---------------- STATUS CARD (approved / rejected banner) ----------------
+   Plays a one-shot entrance animation when the page loads in the matching
+   state, so a successful action lands with weight (subtle stamp) and a
+   rejected one is acknowledged with a controlled shake. */
 
 .status-card {
   display: flex;
@@ -631,16 +664,40 @@
   width: 100%;
   max-width: 100%;
   border: 1px solid transparent;
+  animation: status-card-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .status-card--approved {
   background-color: var(--color-accent-soft);
   border-color: var(--color-accent-border);
+  animation: status-card-stamp 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .status-card--rejected {
   background-color: var(--color-danger-soft);
   border-color: var(--color-danger-border);
+  animation: status-card-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes status-card-in {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes status-card-stamp {
+  0%   { opacity: 0; transform: scale(0.7) rotate(-1.5deg); }
+  55%  { opacity: 1; transform: scale(1.04) rotate(0.6deg); }
+  80%  { transform: scale(0.99) rotate(-0.2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes status-card-shake {
+  0%   { opacity: 0; transform: translateX(0) scale(0.96); }
+  20%  { opacity: 1; transform: translateX(-6px) scale(1); }
+  40%  { transform: translateX(5px); }
+  60%  { transform: translateX(-3px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
 }
 
 .status-card__icon {
@@ -652,6 +709,48 @@
   height: 40px;
   border-radius: 50%;
   font-size: 1.2rem;
+  /* Icon enters slightly delayed so the card "lands" before the icon
+     punches in — a small choreography that reads as deliberate. */
+  animation: status-card-icon-in 0.5s cubic-bezier(0.34, 1.8, 0.64, 1) 0.18s both;
+}
+
+.status-card--approved .status-card__icon {
+  /* Approved icon settles with a satisfying pop. */
+  animation-name: status-card-icon-pop;
+}
+
+.status-card--rejected .status-card__icon {
+  /* Rejected icon comes in with a small wobble. */
+  animation-name: status-card-icon-tilt;
+}
+
+@keyframes status-card-icon-in {
+  0%   { opacity: 0; transform: scale(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes status-card-icon-pop {
+  0%   { opacity: 0; transform: scale(0)    rotate(-25deg); }
+  55%  { opacity: 1; transform: scale(1.18) rotate(8deg); }
+  80%  { transform: scale(0.95) rotate(-3deg); }
+  100% { transform: scale(1)    rotate(0); }
+}
+
+@keyframes status-card-icon-tilt {
+  0%   { opacity: 0; transform: scale(0.4) rotate(-30deg); }
+  60%  { opacity: 1; transform: scale(1.1) rotate(15deg); }
+  80%  { transform: scale(1) rotate(-6deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Honour reduced-motion users: keep the layout but skip the choreography. */
+@media (prefers-reduced-motion: reduce) {
+  .status-card,
+  .status-card--approved,
+  .status-card--rejected,
+  .status-card__icon {
+    animation: none;
+  }
 }
 
 .status-card--approved .status-card__icon {

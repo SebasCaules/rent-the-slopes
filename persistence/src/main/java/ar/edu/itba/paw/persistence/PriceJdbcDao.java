@@ -29,15 +29,15 @@ public class PriceJdbcDao implements PriceDao {
 
     private static final RowMapper<Price> PRICE_ROW_MAPPER = (ResultSet rs, int rowNum) -> {
         final Timestamp insertedAtTs = rs.getTimestamp("inserted_at");
+        final java.sql.Date priceToSql = rs.getDate("price_to");
         return new Price(
                 rs.getLong("id"),
                 rs.getLong("product_id"),
                 rs.getBigDecimal("amount"),
                 Currency.valueOf(rs.getString("currency")),
                 rs.getDate("price_from").toLocalDate(),
-                rs.getDate("price_to").toLocalDate(),
-                insertedAtTs != null ? insertedAtTs.toInstant() : null,
-                rs.getBoolean("is_special")
+                priceToSql != null ? priceToSql.toLocalDate() : null,
+                insertedAtTs != null ? insertedAtTs.toInstant() : null
         );
     };
 
@@ -46,22 +46,21 @@ public class PriceJdbcDao implements PriceDao {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
         this.pricesInsert = new SimpleJdbcInsert(dataSource)
                 .withTableName("prices")
-                .usingColumns("product_id", "amount", "currency", "price_from", "price_to", "is_special")
+                .usingColumns("product_id", "amount", "currency", "price_from", "price_to")
                 .usingGeneratedKeyColumns("id");
     }
 
     @Override
     public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
-                             final LocalDate priceFrom, final LocalDate priceTo, final boolean isSpecial) {
+                             final LocalDate priceFrom, final LocalDate priceTo) {
         final Map<String, Object> values = new HashMap<>();
         values.put("product_id", productId);
         values.put("amount", amount);
         values.put("currency", currency.name());
         values.put("price_from", java.sql.Date.valueOf(priceFrom));
-        values.put("price_to", java.sql.Date.valueOf(priceTo));
-        values.put("is_special", isSpecial);
+        values.put("price_to", priceTo != null ? java.sql.Date.valueOf(priceTo) : null);
         final Number priceId = pricesInsert.executeAndReturnKey(values);
-        return new Price(priceId.longValue(), productId, amount, currency, priceFrom, priceTo, null, isSpecial);
+        return new Price(priceId.longValue(), productId, amount, currency, priceFrom, priceTo, null);
     }
 
     @Override
@@ -75,8 +74,9 @@ public class PriceJdbcDao implements PriceDao {
     public Optional<Price> findCurrentByProductId(final Long productId) {
         return jdbcTemplate.query(
                 "SELECT * FROM prices WHERE product_id = ? " +
-                "AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE " +
-                "ORDER BY is_special DESC, inserted_at DESC LIMIT 1",
+                "AND price_from <= CURRENT_DATE " +
+                "AND (price_to IS NULL OR price_to >= CURRENT_DATE) " +
+                "ORDER BY CASE WHEN price_to IS NOT NULL THEN 1 ELSE 0 END DESC, inserted_at DESC LIMIT 1",
                 PRICE_ROW_MAPPER, productId).stream().findFirst();
     }
 
@@ -90,12 +90,14 @@ public class PriceJdbcDao implements PriceDao {
         final String sql =
                 "SELECT p.* FROM prices p " +
                 "WHERE p.product_id IN (" + placeholders + ") " +
-                "AND p.price_from <= CURRENT_DATE AND p.price_to >= CURRENT_DATE " +
+                "AND p.price_from <= CURRENT_DATE " +
+                "AND (p.price_to IS NULL OR p.price_to >= CURRENT_DATE) " +
                 "AND p.id = (" +
                 "  SELECT id FROM prices" +
                 "  WHERE product_id = p.product_id" +
-                "  AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE" +
-                "  ORDER BY is_special DESC, inserted_at DESC LIMIT 1" +
+                "  AND price_from <= CURRENT_DATE" +
+                "  AND (price_to IS NULL OR price_to >= CURRENT_DATE)" +
+                "  ORDER BY CASE WHEN price_to IS NOT NULL THEN 1 ELSE 0 END DESC, inserted_at DESC LIMIT 1" +
                 ")";
         return jdbcTemplate.query(sql, PRICE_ROW_MAPPER, ids.toArray());
     }
@@ -104,7 +106,7 @@ public class PriceJdbcDao implements PriceDao {
     public List<Price> findAllCurrentPrices(final Long productId) {
         return jdbcTemplate.query(
                 "SELECT * FROM prices WHERE product_id = ? " +
-                "AND (price_to = '9999-12-31' OR price_to >= CURRENT_DATE) " +
+                "AND (price_to IS NULL OR price_to >= CURRENT_DATE) " +
                 "ORDER BY price_from ASC",
                 PRICE_ROW_MAPPER, productId);
     }
@@ -114,7 +116,8 @@ public class PriceJdbcDao implements PriceDao {
                                              final LocalDate endDate) {
         return jdbcTemplate.query(
                 "SELECT * FROM prices WHERE product_id = ? " +
-                "AND price_from <= ? AND price_to >= ? " +
+                "AND price_from <= ? " +
+                "AND (price_to IS NULL OR price_to >= ?) " +
                 "ORDER BY inserted_at ASC",
                 PRICE_ROW_MAPPER,
                 productId,
@@ -126,7 +129,7 @@ public class PriceJdbcDao implements PriceDao {
     public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
         return jdbcTemplate.query(
                 "SELECT * FROM prices WHERE product_id = ? " +
-                "AND is_special = FALSE " +
+                "AND price_to IS NULL " +
                 "ORDER BY inserted_at DESC LIMIT 1",
                 PRICE_ROW_MAPPER, productId).stream().findFirst();
     }
@@ -136,14 +139,14 @@ public class PriceJdbcDao implements PriceDao {
         return jdbcTemplate.query(
                 "SELECT p.* FROM prices p " +
                 "WHERE p.product_id = ? " +
-                "AND p.is_special = TRUE " +
+                "AND p.price_to IS NOT NULL " +
                 "AND p.price_to >= CURRENT_DATE " +
                 "AND p.inserted_at = (" +
                 "  SELECT MAX(p2.inserted_at) FROM prices p2 " +
                 "  WHERE p2.product_id = p.product_id " +
                 "  AND p2.price_from = p.price_from " +
                 "  AND p2.price_to = p.price_to " +
-                "  AND p2.is_special = TRUE" +
+                "  AND p2.price_to IS NOT NULL" +
                 ") " +
                 "ORDER BY p.price_from ASC",
                 PRICE_ROW_MAPPER, productId);

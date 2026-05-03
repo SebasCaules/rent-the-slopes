@@ -44,12 +44,12 @@
 
     <paw:auth-navbar />
 
-    <div class="container d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 65px);">
-        <div class="surface-card" style="width: 100%; max-width: 440px;">
+    <div class="container d-flex align-items-center justify-content-center auth-shell">
+        <div class="surface-card auth-card">
             <div class="p-4">
 
                 <div class="text-center mb-4">
-                    <div style="font-size: 2.5rem; color: var(--btn-cyan-500); margin-bottom: 0.5rem;">
+                    <div class="auth-icon-header">
                         <i class="bi bi-person-circle"></i>
                     </div>
                     <paw:h2 text="${pageTitle}" cssClass="mb-0" />
@@ -86,14 +86,14 @@
 
                     <div class="text-end mb-3">
                         <a href="#" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal"
-                           style="font-size: 0.875rem; color: var(--btn-cyan-600); font-weight: 600; text-decoration: none;">
+                           class="auth-link-bare auth-link-bare--sm">
                             <c:out value="${forgotPasswordLabel}" />
                         </a>
                     </div>
 
                     <div class="form-check mb-4">
                         <form:checkbox path="rememberMe" id="login-rememberMe" cssClass="form-check-input" />
-                        <label for="login-rememberMe" class="form-check-label" style="font-size: 0.875rem; color: var(--slate-600);">
+                        <label for="login-rememberMe" class="form-check-label auth-secondary-text">
                             <c:out value="${rememberMeLabel}" />
                         </label>
                     </div>
@@ -102,9 +102,9 @@
 
                 </form:form>
 
-                <div class="text-center" style="font-size: 0.875rem;">
-                    <span style="color: var(--slate-500);"><c:out value="${noAccountLabel}" /></span>
-                    <a href="${registerUrl}" style="color: var(--btn-cyan-600); font-weight: 600; text-decoration: none;">
+                <div class="text-center auth-meta-text">
+                    <span class="auth-meta-text__muted"><c:out value="${noAccountLabel}" /></span>
+                    <a href="${registerUrl}" class="auth-link-bare">
                         <c:out value="${registerLabel}" />
                     </a>
                 </div>
@@ -117,8 +117,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
-                <button type="button" class="btn-close position-absolute"
-                        style="top:1rem;right:1rem;z-index:1;"
+                <button type="button" class="btn-close position-absolute modal-close-corner"
                         data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
 
                 <form:form modelAttribute="forgotPasswordForm" action="${forgotUrl}" method="post" cssClass="forgot-password-form">
@@ -160,8 +159,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
-                <button type="button" class="btn-close position-absolute"
-                        style="top:1rem;right:1rem;z-index:1;"
+                <button type="button" class="btn-close position-absolute modal-close-corner"
                         data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
 
                 <div class="px-4 pt-4 pb-0 text-center">

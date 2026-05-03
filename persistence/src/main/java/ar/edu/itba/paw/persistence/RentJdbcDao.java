@@ -364,21 +364,21 @@ public class RentJdbcDao implements RentDao {
             placeholders.append('?');
             args[i++] = id;
         }
-        final String sql = "SELECT id, product_id, amount, currency, price_from, price_to, inserted_at, is_special FROM prices "
+        final String sql = "SELECT id, product_id, amount, currency, price_from, price_to, inserted_at FROM prices "
                 + "WHERE product_id IN (" + placeholders + ") ORDER BY product_id, price_from ASC";
 
         final Map<Long, List<Price>> result = new HashMap<>();
         jdbcTemplate.query(sql, args, (rs, rowNum) -> {
             final java.sql.Timestamp insertedAtTs = rs.getTimestamp("inserted_at");
+            final java.sql.Date priceToSql = rs.getDate("price_to");
             final Price price = new Price(
                 rs.getLong("id"),
                 rs.getLong("product_id"),
                 rs.getBigDecimal("amount"),
                 Currency.valueOf(rs.getString("currency")),
                 rs.getDate("price_from").toLocalDate(),
-                rs.getDate("price_to").toLocalDate(),
-                insertedAtTs != null ? insertedAtTs.toInstant() : null,
-                rs.getBoolean("is_special")
+                priceToSql != null ? priceToSql.toLocalDate() : null,
+                insertedAtTs != null ? insertedAtTs.toInstant() : null
             );
             result.computeIfAbsent(price.getProductId(), k -> new ArrayList<>()).add(price);
             return price;

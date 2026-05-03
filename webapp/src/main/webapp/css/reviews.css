@@ -1,0 +1,144 @@
+/* ============================================================
+   REVIEWS — product detail review section
+   ============================================================ */
+
+/* ---------- Review list ---------- */
+
+.review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* ---------- Review card ---------- */
+
+.review-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+}
+
+.review-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.review-card__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.review-card__author {
+    font-size: 0.95rem;
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.review-card__date {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.review-card__stars {
+    display: inline-flex;
+    gap: 0.1rem;
+    flex-shrink: 0;
+}
+
+.review-card__comment {
+    font-size: 0.9rem;
+    color: var(--color-text);
+    line-height: 1.55;
+    margin-bottom: 0;
+}
+
+/* ---------- Star icons ---------- */
+
+.review-star {
+    font-size: 0.95rem;
+}
+
+.review-star--filled {
+    color: var(--color-warning);
+}
+
+.review-star--empty {
+    color: var(--color-text-subtle);
+}
+
+/* ---------- Aggregate summary (average + count) ---------- */
+
+.review-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.review-summary__stars {
+    display: inline-flex;
+    gap: 0.1rem;
+}
+
+.review-summary__star {
+    font-size: 1.1rem;
+    color: var(--color-warning);
+}
+
+.review-summary__score {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--color-text);
+}
+
+.review-summary__count {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+/* ---------- Empty state ---------- */
+
+.review-empty__icon {
+    font-size: 3rem;
+    color: var(--color-text-muted);
+}
+
+/* ---------- Review submission form ---------- */
+
+.review-form__rating-label {
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-weight: 500;
+    vertical-align: middle;
+}
+
+/* Star rating input: radio buttons hidden, labels styled as stars.
+   The ~ sibling combinator highlights all stars up to the selected one. */
+.review-input-stars {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 0.15rem;
+    vertical-align: middle;
+}
+
+.review-input-stars__radio {
+    display: none;
+}
+
+.review-input-stars__label {
+    font-size: 1.6rem;
+    color: var(--color-text-subtle);
+    cursor: pointer;
+    transition: color 0.1s;
+}
+
+.review-input-stars__label:hover,
+.review-input-stars__label:hover ~ .review-input-stars__label,
+.review-input-stars__radio:checked ~ .review-input-stars__label {
+    color: var(--color-warning);
+}

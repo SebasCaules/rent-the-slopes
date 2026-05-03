@@ -38,12 +38,12 @@
 
     <paw:auth-navbar />
 
-    <div class="container d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 65px);">
-        <div class="surface-card" style="width: 100%; max-width: 480px;">
+    <div class="container d-flex align-items-center justify-content-center auth-shell">
+        <div class="surface-card auth-card auth-card--wide">
             <div class="p-4">
 
                 <div class="text-center mb-4">
-                    <div style="font-size: 2.5rem; color: var(--btn-cyan-500); margin-bottom: 0.5rem;">
+                    <div class="auth-icon-header">
                         <i class="bi bi-person-circle"></i>
                     </div>
                     <paw:h2 text="${pageTitle}" cssClass="mb-0" />
@@ -81,9 +81,9 @@
 
                 </form:form>
 
-                <div class="text-center" style="font-size: 0.875rem;">
-                    <span style="color: var(--slate-500);"><c:out value="${hasAccountLabel}" /></span>
-                    <a href="${loginUrl}" style="color: var(--btn-cyan-600); font-weight: 600; text-decoration: none;">
+                <div class="text-center auth-meta-text">
+                    <span class="auth-meta-text__muted"><c:out value="${hasAccountLabel}" /></span>
+                    <a href="${loginUrl}" class="auth-link-bare">
                         <c:out value="${loginLabel}" />
                     </a>
                 </div>
@@ -98,13 +98,13 @@
                 <div class="modal-content border-0 shadow-lg rounded-4">
                     <div class="modal-body px-4 py-4">
                         <div class="text-center mb-4">
-                            <div style="font-size: 2.5rem; color: var(--btn-cyan-500); margin-bottom: 0.5rem;">
+                            <div class="auth-icon-header">
                                 <i class="bi bi-person-exclamation"></i>
                             </div>
-                            <h5 class="fw-bold mb-2" id="identityConflictModalLabel" style="color: var(--prussian-blue);">
+                            <h5 class="fw-bold mb-2 identity-conflict__title" id="identityConflictModalLabel">
                                 <c:out value="${conflictTitle}" />
                             </h5>
-                            <p style="color: var(--slate-600); font-size: 0.95rem; line-height: 1.5; margin-bottom: 0;">
+                            <p class="auth-info-text">
                                 <c:out value="${conflictSubtitle}" />
                             </p>
                         </div>
@@ -112,16 +112,16 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <div class="surface-card h-100 p-3">
-                                    <div class="text-uppercase fw-semibold mb-2" style="font-size: 0.75rem; color: var(--slate-500); letter-spacing: 0.05em;">
+                                    <div class="text-uppercase fw-semibold mb-2 identity-conflict__group-label">
                                         <c:out value="${conflictExistingLabel}" />
                                     </div>
                                     <div class="mb-2">
-                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictNameLabel}" /></div>
-                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${existingName}" /></div>
+                                        <div class="identity-conflict__field-label"><c:out value="${conflictNameLabel}" /></div>
+                                        <div class="fw-semibold identity-conflict__field-value"><c:out value="${existingName}" /></div>
                                     </div>
                                     <div class="mb-3">
-                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictSurnameLabel}" /></div>
-                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${existingSurname}" /></div>
+                                        <div class="identity-conflict__field-label"><c:out value="${conflictSurnameLabel}" /></div>
+                                        <div class="fw-semibold identity-conflict__field-value"><c:out value="${existingSurname}" /></div>
                                     </div>
                                     <button type="button"
                                             class="btn btn-custom btn-primary-custom btn-md-custom w-100"
@@ -132,16 +132,16 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="surface-card h-100 p-3">
-                                    <div class="text-uppercase fw-semibold mb-2" style="font-size: 0.75rem; color: var(--slate-500); letter-spacing: 0.05em;">
+                                    <div class="text-uppercase fw-semibold mb-2 identity-conflict__group-label">
                                         <c:out value="${conflictNewLabel}" />
                                     </div>
                                     <div class="mb-2">
-                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictNameLabel}" /></div>
-                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${newName}" /></div>
+                                        <div class="identity-conflict__field-label"><c:out value="${conflictNameLabel}" /></div>
+                                        <div class="fw-semibold identity-conflict__field-value"><c:out value="${newName}" /></div>
                                     </div>
                                     <div class="mb-3">
-                                        <div style="font-size: 0.8rem; color: var(--slate-500);"><c:out value="${conflictSurnameLabel}" /></div>
-                                        <div class="fw-semibold" style="color: var(--prussian-blue);"><c:out value="${newSurname}" /></div>
+                                        <div class="identity-conflict__field-label"><c:out value="${conflictSurnameLabel}" /></div>
+                                        <div class="fw-semibold identity-conflict__field-value"><c:out value="${newSurname}" /></div>
                                     </div>
                                     <button type="button"
                                             class="btn btn-custom btn-primary-custom btn-md-custom w-100"

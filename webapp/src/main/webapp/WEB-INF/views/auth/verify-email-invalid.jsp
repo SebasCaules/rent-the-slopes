@@ -22,16 +22,16 @@
 
     <paw:auth-navbar />
 
-    <div class="container d-flex align-items-center justify-content-center" style="min-height: calc(100vh - 65px);">
-        <div class="surface-card" style="width: 100%; max-width: 440px;">
+    <div class="container d-flex align-items-center justify-content-center auth-shell">
+        <div class="surface-card auth-card">
             <div class="p-4 text-center">
 
-                <div style="font-size: 3rem; color: var(--slate-400); margin-bottom: 0.75rem;">
+                <div class="auth-icon-header auth-icon-header--lg auth-icon-header--neutral">
                     <i class="bi bi-envelope-x"></i>
                 </div>
                 <paw:h2 text="${pageTitle}" cssClass="mb-3" />
 
-                <p style="color: var(--slate-600); font-size: 0.95rem; line-height: 1.5; margin-bottom: 1.5rem;">
+                <p class="auth-info-text--lg">
                     <c:out value="${invalidDesc}" />
                 </p>
 

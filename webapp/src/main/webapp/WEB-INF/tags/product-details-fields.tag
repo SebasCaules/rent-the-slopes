@@ -6,6 +6,7 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 
 <%@ attribute name="publishForm" required="false" type="ar.edu.itba.paw.webapp.form.PublishProductForm" %>
+<%@ attribute name="currencyEditable" required="false" type="java.lang.Boolean" %>
 
 <spring:message code="form.section.details"        var="sectionTitle"/>
 <spring:message code="form.label.title"            var="labelTitle"/>
@@ -40,83 +41,122 @@
 
     <div class="publish-grid publish-grid--two">
         <paw:text-input path="price" id="price" label="${labelPrice}" type="number" step="0.01" min="0.01" placeholder="${placeholderPrice}" />
-        <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" />
-        <paw:dropdown path="location" id="location" label="${labelLocation}" options="${locations}" placeholder="${placeholderSelect}" />
+        <c:choose>
+            <c:when test="${currencyEditable == false}">
+                <div class="publish-field">
+                    <span class="form-label publish-field__label"><c:out value="${labelCurrency}"/></span>
+                    <p class="form-control-plaintext publish-field__control">
+                        <spring:message code="enum.currency.${fn:toLowerCase(publishForm.currency)}"/>
+                    </p>
+                    <form:hidden path="currency"/>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.currency" />
+            </c:otherwise>
+        </c:choose>
+        <paw:dropdown path="location" id="location" label="${labelLocation}" options="${locations}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.location" />
         <paw:dropdown path="category" id="category" label="${labelCategory}" options="${categories}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.category" />
         <paw:text-input path="brand" id="brand" label="${labelBrand}" placeholder="${placeholderBrand}" />
-        <paw:dropdown path="size" id="size" label="${labelSize}" options="${sizes}" placeholder="${placeholderSelect}" />
+        <paw:dropdown path="size" id="size" label="${labelSize}" options="${sizes}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.size" />
         <paw:dropdown path="gender" id="gender" label="${labelGender}" options="${genders}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.gender" />
         <paw:dropdown path="condition" id="condition" label="${labelCondition}" options="${conditions}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.condition" />
     </div>
 
     <%-- Special Prices Panel --%>
-    <div class="publish-field mt-3">
-        <label class="publish-field__label"><c:out value="${labelSpecialPrices}"/></label>
-        <p class="publish-field__hint mb-2"><c:out value="${labelSpecialNote}"/></p>
+    <c:set var="hasSpecials" value="${not empty publishForm and not empty publishForm.specialPrices}" />
+    <div class="publish-special-prices">
+        <header class="publish-special-prices__header">
+            <h3 class="publish-special-prices__title"><c:out value="${labelSpecialPrices}"/></h3>
+            <p class="publish-special-prices__hint"><c:out value="${labelSpecialNote}"/></p>
+        </header>
 
         <%-- Cross-form error for overlapping special prices --%>
-        <form:errors path="specialPrices" cssClass="publish-field__error" element="p" />
+        <form:errors path="specialPrices" cssClass="publish-special-prices__alert" element="p" />
 
-        <div id="special-prices-list">
-            <c:choose>
-                <c:when test="${not empty publishForm and not empty publishForm.specialPrices}">
-                    <c:forEach var="sp" items="${publishForm.specialPrices}" varStatus="loop">
-                        <div class="special-price-row d-flex gap-2 align-items-start mb-2" data-index="${loop.index}">
-                            <div class="publish-field flex-fill">
-                                <label class="publish-field__label publish-field__label--sm"><c:out value="${labelSpFrom}"/></label>
-                                <form:input path="specialPrices[${loop.index}].priceFrom" type="date" cssClass="publish-field__control" />
+        <%-- Bottom-right toast when the validator catches overlapping ranges (e.g. after a payload injection bypassed the calendar JS). --%>
+        <spring:hasBindErrors name="publishForm">
+            <c:if test="${errors.hasFieldErrors('specialPrices')}">
+                <span class="d-none rts-flash" data-type="error"><spring:message code="validation.specialPrice.overlap"/></span>
+            </c:if>
+        </spring:hasBindErrors>
+
+        <div id="special-prices-list" class="publish-special-prices__list">
+            <p class="publish-special-prices__empty sp-empty-msg<c:if test='${hasSpecials}'> publish-special-prices__empty--hidden</c:if>">
+                <i class="bi bi-calendar-week" aria-hidden="true"></i>
+                <span><c:out value="${labelNoSpecials}"/></span>
+            </p>
+
+            <c:if test="${hasSpecials}">
+                <c:forEach var="sp" items="${publishForm.specialPrices}" varStatus="loop">
+                    <article class="publish-special-prices__card" data-index="${loop.index}">
+                        <div class="publish-special-prices__grid">
+                            <div class="publish-special-prices__range">
+                                <paw:calendar
+                                    id="sp-cal-${loop.index}"
+                                    startName="specialPrices[${loop.index}].priceFrom"
+                                    endName="specialPrices[${loop.index}].priceTo"
+                                    startValue="${sp.priceFrom}"
+                                    endValue="${sp.priceTo}" />
                                 <form:errors path="specialPrices[${loop.index}].priceFrom" cssClass="publish-field__error" element="p" />
-                            </div>
-                            <div class="publish-field flex-fill">
-                                <label class="publish-field__label publish-field__label--sm"><c:out value="${labelSpTo}"/></label>
-                                <form:input path="specialPrices[${loop.index}].priceTo" type="date" cssClass="publish-field__control" />
                                 <form:errors path="specialPrices[${loop.index}].priceTo" cssClass="publish-field__error" element="p" />
                             </div>
-                            <div class="publish-field flex-fill">
-                                <label class="publish-field__label publish-field__label--sm"><c:out value="${labelSpAmount}"/></label>
-                                <form:input path="specialPrices[${loop.index}].amount" type="number" step="0.01" min="0.01" cssClass="publish-field__control" />
+                            <div class="publish-field publish-special-prices__amount">
+                                <label for="sp-amount-${loop.index}" class="form-label publish-field__label"><c:out value="${labelSpAmount}"/></label>
+                                <form:input path="specialPrices[${loop.index}].amount"
+                                            id="sp-amount-${loop.index}"
+                                            type="number" step="0.01" min="0.01"
+                                            cssClass="form-control publish-field__control"
+                                            cssErrorClass="form-control publish-field__control publish-field__control--error" />
                                 <form:errors path="specialPrices[${loop.index}].amount" cssClass="publish-field__error" element="p" />
                             </div>
-                            <div class="publish-field flex-shrink-0 d-flex align-items-end pb-1">
-                                <button type="button" class="btn btn-sm btn-outline-danger sp-remove-btn" aria-label="${labelRemoveSpecial}">
+                            <div class="publish-special-prices__remove-wrap">
+                                <button type="button" class="publish-special-prices__remove sp-remove-btn" aria-label="${labelRemoveSpecial}" title="${labelRemoveSpecial}">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
-                    </c:forEach>
-                </c:when>
-                <c:otherwise>
-                    <p class="sp-empty-msg text-muted small"><c:out value="${labelNoSpecials}"/></p>
-                </c:otherwise>
-            </c:choose>
+                    </article>
+                </c:forEach>
+            </c:if>
         </div>
 
         <%-- Hidden template row — __INDEX__ is replaced by JS before appending --%>
         <template id="special-price-template">
-            <div class="special-price-row d-flex gap-2 align-items-start mb-2">
-                <div class="publish-field flex-fill">
-                    <label class="publish-field__label publish-field__label--sm"><c:out value="${labelSpFrom}"/></label>
-                    <input type="date" name="specialPrices[__INDEX__].priceFrom" class="publish-field__control" />
+            <article class="publish-special-prices__card">
+                <div class="publish-special-prices__grid">
+                    <div class="publish-special-prices__range">
+                        <paw:calendar
+                            id="sp-cal-__INDEX__"
+                            startName="specialPrices[__INDEX__].priceFrom"
+                            endName="specialPrices[__INDEX__].priceTo" />
+                    </div>
+                    <div class="publish-field publish-special-prices__amount">
+                        <label for="sp-amount-__INDEX__" class="form-label publish-field__label"><c:out value="${labelSpAmount}"/></label>
+                        <input type="number" id="sp-amount-__INDEX__" name="specialPrices[__INDEX__].amount" step="0.01" min="0.01" class="form-control publish-field__control" />
+                    </div>
+                    <div class="publish-special-prices__remove-wrap">
+                        <button type="button" class="publish-special-prices__remove sp-remove-btn" aria-label="${labelRemoveSpecial}" title="${labelRemoveSpecial}">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="publish-field flex-fill">
-                    <label class="publish-field__label publish-field__label--sm"><c:out value="${labelSpTo}"/></label>
-                    <input type="date" name="specialPrices[__INDEX__].priceTo" class="publish-field__control" />
-                </div>
-                <div class="publish-field flex-fill">
-                    <label class="publish-field__label publish-field__label--sm"><c:out value="${labelSpAmount}"/></label>
-                    <input type="number" step="0.01" min="0.01" name="specialPrices[__INDEX__].amount" class="publish-field__control" />
-                </div>
-                <div class="publish-field flex-shrink-0 d-flex align-items-end pb-1">
-                    <button type="button" class="btn btn-sm btn-outline-danger sp-remove-btn" aria-label="${labelRemoveSpecial}">
-                        <i class="bi bi-trash" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </div>
+            </article>
         </template>
 
-        <button type="button" id="sp-add-btn" class="btn btn-sm btn-outline-secondary mt-1">
-            <i class="bi bi-plus" aria-hidden="true"></i> <c:out value="${labelAddSpecial}"/>
-        </button>
+        <%-- Bootstrap calendar JS even when there are no existing rows so dynamically-added pickers can initialize.
+             Inert: hidden, tab-skipped, and uses startName/endName that won't bind to anything on PublishProductForm. --%>
+        <c:if test="${not hasSpecials}">
+            <div class="publish-special-prices__bootstrap" aria-hidden="true">
+                <paw:calendar id="sp-cal-bootstrap"
+                              startName="__spCalBootstrapStart"
+                              endName="__spCalBootstrapEnd" />
+            </div>
+        </c:if>
+
+        <div class="publish-special-prices__actions">
+            <paw:button id="sp-add-btn" variant="outline" size="sm" text="${labelAddSpecial}" cssClass="publish-special-prices__add-btn" />
+        </div>
     </div>
 </paw:form-section>
 
@@ -126,31 +166,68 @@
     var addBtn    = document.getElementById('sp-add-btn');
     var template  = document.getElementById('special-price-template');
     var emptyMsg  = list ? list.querySelector('.sp-empty-msg') : null;
+    var cardSelector = '.publish-special-prices__card';
+    var pickerSelector = '[data-calendar-picker]';
 
-    var counter   = list ? list.querySelectorAll('.special-price-row').length : 0;
+    var counter   = list ? list.querySelectorAll(cardSelector).length : 0;
+
+    function syncEmptyMsg() {
+        if (!emptyMsg || !list) return;
+        var hasRows = list.querySelectorAll(cardSelector).length > 0;
+        emptyMsg.classList.toggle('publish-special-prices__empty--hidden', hasRows);
+    }
+
+    function getCardEntries() {
+        if (!list) return [];
+        var cards = list.querySelectorAll(cardSelector);
+        var entries = [];
+        cards.forEach(function (card) {
+            var picker = card.querySelector(pickerSelector);
+            if (!picker) return;
+            var startInput = picker.querySelector('.calendar-picker__start-value');
+            var endInput   = picker.querySelector('.calendar-picker__end-value');
+            entries.push({
+                picker: picker,
+                from: startInput ? startInput.value : '',
+                to:   endInput   ? endInput.value   : ''
+            });
+        });
+        return entries;
+    }
+
+    function syncBlockedRanges() {
+        var entries = getCardEntries();
+        entries.forEach(function (entry) {
+            var blocked = [];
+            entries.forEach(function (other) {
+                if (other === entry) return;
+                if (!other.from || !other.to) return;
+                blocked.push({ from: other.from, to: other.to });
+            });
+            var instance = entry.picker._calendarInstance;
+            if (instance && typeof instance.setBlockedRanges === 'function') {
+                instance.setBlockedRanges(blocked);
+            }
+        });
+    }
 
     function removeRow(row) {
         row.remove();
         reindex();
-        if (list.querySelectorAll('.special-price-row').length === 0) {
-            if (!emptyMsg) {
-                emptyMsg = document.createElement('p');
-                emptyMsg.className = 'sp-empty-msg text-muted small';
-                emptyMsg.textContent = list.dataset.emptyMsg || '';
-                list.appendChild(emptyMsg);
-            } else {
-                emptyMsg.style.display = '';
-            }
-        }
+        syncEmptyMsg();
+        syncBlockedRanges();
     }
 
     function reindex() {
-        list.querySelectorAll('.special-price-row').forEach(function (row, idx) {
-            row.querySelectorAll('input').forEach(function (input) {
-                input.name = input.name.replace(/specialPrices\[\d+\]/, 'specialPrices[' + idx + ']');
+        list.querySelectorAll(cardSelector).forEach(function (card, idx) {
+            card.dataset.index = String(idx);
+            card.querySelectorAll('input').forEach(function (input) {
+                if (input.name) {
+                    input.name = input.name.replace(/specialPrices\[\d+\]/, 'specialPrices[' + idx + ']');
+                }
             });
         });
-        counter = list.querySelectorAll('.special-price-row').length;
+        counter = list.querySelectorAll(cardSelector).length;
     }
 
     function attachRemove(row) {
@@ -159,20 +236,28 @@
     }
 
     if (list) {
-        list.querySelectorAll('.special-price-row').forEach(attachRemove);
+        list.querySelectorAll(cardSelector).forEach(attachRemove);
+        list.addEventListener('calendar:change', syncBlockedRanges);
+        // Initial sync covers server-rendered rows that already had ranges (edit view).
+        syncBlockedRanges();
     }
 
     if (addBtn && template && list) {
         addBtn.addEventListener('click', function () {
-            if (emptyMsg) emptyMsg.style.display = 'none';
+            var idx = counter;
             var clone = template.content.cloneNode(true);
-            var row   = clone.querySelector('.special-price-row');
-            row.querySelectorAll('input').forEach(function (input) {
-                input.name = input.name.replace('__INDEX__', counter);
-            });
-            attachRemove(row);
+            var holder = document.createElement('div');
+            holder.appendChild(clone);
+            holder.innerHTML = holder.innerHTML.replace(/__INDEX__/g, String(idx));
+            var row = holder.firstElementChild;
             list.appendChild(row);
+            attachRemove(row);
             counter++;
+            syncEmptyMsg();
+            if (typeof window.initializeCalendarPickers === 'function') {
+                window.initializeCalendarPickers();
+            }
+            syncBlockedRanges();
         });
     }
 }());

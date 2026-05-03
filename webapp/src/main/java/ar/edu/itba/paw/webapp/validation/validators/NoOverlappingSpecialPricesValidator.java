@@ -34,6 +34,7 @@ public class NoOverlappingSpecialPricesValidator
                 if (!fromA.isAfter(toB) && !fromB.isAfter(toA)) {
                     context.disableDefaultConstraintViolation();
                     context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
+                            .addPropertyNode("specialPrices")
                             .addConstraintViolation();
                     return false;
                 }

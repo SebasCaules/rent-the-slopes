@@ -2,11 +2,17 @@
 <configuration>
 
     <property name="defaultPattern"
-              value="%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
+
+    <appender name="console-appender" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${defaultPattern:-}</pattern>
+        </encoder>
+    </appender>
 
     <appender name="root-appender" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <maxHistory>5</maxHistory>
+            <maxHistory>7</maxHistory>
             <fileNamePattern>logs/paw-2026a-10-warnings.%d{yyyy-MM-dd}.log</fileNamePattern>
         </rollingPolicy>
         <encoder>
@@ -16,7 +22,7 @@
 
     <appender name="paw-appender" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <maxHistory>5</maxHistory>
+            <maxHistory>7</maxHistory>
             <fileNamePattern>logs/paw-2026a-10.%d{yyyy-MM-dd}.log</fileNamePattern>
         </rollingPolicy>
         <encoder>
@@ -28,9 +34,10 @@
         <appender-ref ref="root-appender"/>
     </root>
 
-    <!-- Production level for ar.edu.itba. Override in dev with -Dar.edu.itba.log.level=DEBUG -->
-    <logger name="ar.edu.itba" level="${ar.edu.itba.log.level:-WARN}" additivity="false">
+    <!-- Default INFO for app code. Override with -Dar.edu.itba.log.level=DEBUG in dev. -->
+    <logger name="ar.edu.itba" level="${ar.edu.itba.log.level:-INFO}" additivity="false">
         <appender-ref ref="paw-appender"/>
+        <appender-ref ref="console-appender"/>
     </logger>
 
 </configuration>

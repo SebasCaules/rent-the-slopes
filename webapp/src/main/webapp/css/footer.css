@@ -10,10 +10,19 @@
 
 .footer-brand-title {
   color: var(--color-footer-title);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 1.4rem;
+  line-height: 1.2;
   margin-bottom: 0.25rem;
+}
+
+.footer-brand-underline {
+  width: 30px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-accent-hover);
+  margin-top: 5px;
 }
 
 .footer-brand-subtitle {

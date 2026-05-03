@@ -58,7 +58,7 @@
                                   label="${modalRentDates}"
                                   placeholder="${modalRentDatesPlaceholder}"
                                   cssClass="calendar-picker--modal" />
-                    <p id="modal-dates-error" class="publish-field__error" style="display:none;"><spring:message code="NotEmpty.rentForm.startDate" /></p>
+                    <p id="modal-dates-error" class="publish-field__error is-hidden"><spring:message code="NotEmpty.rentForm.startDate" /></p>
                     <form:errors path="startDate" cssClass="publish-field__error" element="p" />
                     <form:errors path="endDate" cssClass="publish-field__error" element="p" />
                 </div>
@@ -173,7 +173,7 @@
             );
         }
         var errEl = document.getElementById('modal-dates-error');
-        if (errEl) errEl.style.display = 'none';
+        if (errEl) errEl.classList.add('is-hidden');
         document.getElementById('reservationModal').classList.add('modal-overlay--visible');
     }
 
@@ -217,11 +217,11 @@
         var datesErrEl = document.getElementById('modal-dates-error');
         var calInput   = modalCal ? modalCal.querySelector('.calendar-picker__input') : null;
         if (!startVal || !endVal) {
-            if (datesErrEl) datesErrEl.style.display = '';
+            if (datesErrEl) datesErrEl.classList.remove('is-hidden');
             if (calInput) calInput.classList.add('publish-field__control--error');
             valid = false;
         } else {
-            if (datesErrEl) datesErrEl.style.display = 'none';
+            if (datesErrEl) datesErrEl.classList.add('is-hidden');
             if (calInput) calInput.classList.remove('publish-field__control--error');
         }
 
@@ -246,7 +246,7 @@
                 updateModalPriceSummary(instance.startDate, instance.endDate);
                 if (instance.startDate && instance.endDate) {
                     var errEl = document.getElementById('modal-dates-error');
-                    if (errEl) errEl.style.display = 'none';
+                    if (errEl) errEl.classList.add('is-hidden');
                     var calInput = modalCalPicker.querySelector('.calendar-picker__input');
                     if (calInput) calInput.classList.remove('publish-field__control--error');
                 }

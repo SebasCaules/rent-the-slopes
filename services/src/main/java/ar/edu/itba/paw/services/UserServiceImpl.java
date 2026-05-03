@@ -40,7 +40,7 @@ public class UserServiceImpl implements UserService {
     public User createUser(final String name, final String surname, final String email, final String rawPassword, final Long profilePictureId) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
         final User created = userDao.createUser(name, surname, email, hashedPassword, profilePictureId);
-        LOGGER.debug("Created user id={} email={}", created.getId(), created.getEmail());
+        LOGGER.info("User created id={} email={}", created.getId(), created.getEmail());
         return created;
     }
 
@@ -70,7 +70,7 @@ public class UserServiceImpl implements UserService {
     public void updatePassword(final Long userId, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
         userDao.updatePassword(userId, hashedPassword);
-        LOGGER.debug("Password updated for user id={}", userId);
+        LOGGER.info("Password updated for user id={}", userId);
     }
 
     @Override
@@ -78,7 +78,7 @@ public class UserServiceImpl implements UserService {
     public void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
         userDao.updateProfile(userId, name, surname, hashedPassword);
-        LOGGER.debug("Guest registration completed for user id={}", userId);
+        LOGGER.info("Guest registration completed for user id={}", userId);
     }
 
     @Override
@@ -96,7 +96,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User changePassword(final Long userId, final String newRawPassword) {
         userDao.updatePassword(userId, passwordEncoder.encode(newRawPassword));
-        LOGGER.debug("Password changed for user id={}", userId);
+        LOGGER.info("Password changed for user id={}", userId);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
@@ -105,6 +105,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User updateName(final Long userId, final String name) {
         userDao.updateName(userId, requireTrimmedNotBlank(name, "name"));
+        LOGGER.info("Profile name updated for user id={}", userId);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
@@ -113,6 +114,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User updateSurname(final Long userId, final String surname) {
         userDao.updateSurname(userId, requireTrimmedNotBlank(surname, "surname"));
+        LOGGER.info("Profile surname updated for user id={}", userId);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
@@ -128,6 +130,7 @@ public class UserServiceImpl implements UserService {
             normalized = trimmed.isEmpty() ? null : trimmed;
         }
         userDao.updateAddress(userId, normalized);
+        LOGGER.info("Address updated for user id={} cleared={}", userId, normalized == null);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
@@ -136,6 +139,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User updateAvailability(final Long userId, final LocalTime availabilityFrom, final LocalTime availabilityTo) {
         userDao.updateAvailability(userId, availabilityFrom, availabilityTo);
+        LOGGER.info("Availability updated for user id={}", userId);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
@@ -144,10 +148,12 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public Long updateProfilePicture(final Long userId, final byte[] imageBytes) {
         if (imageBytes == null || imageBytes.length == 0) {
+            LOGGER.warn("Profile picture rejected for user id={}: empty payload", userId);
             throw new InvalidUserException("profile picture is required");
         }
         final Image image = imageDao.createImage(imageBytes);
         userDao.updateProfilePicture(userId, image.getId());
+        LOGGER.info("Profile picture updated for user id={} imageId={}", userId, image.getId());
         return image.getId();
     }
 
@@ -155,6 +161,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
         userDao.updatePreferredLanguage(userId, bcp47Tag);
+        LOGGER.info("Preferred language updated for user id={} lang={}", userId, bcp47Tag);
     }
 
     @Override
@@ -168,6 +175,7 @@ public class UserServiceImpl implements UserService {
             normalized = trimmed.isEmpty() ? null : trimmed;
         }
         userDao.updateCbu(userId, normalized);
+        LOGGER.info("CBU updated for user id={} cleared={}", userId, normalized == null);
     }
 
     @Override
@@ -187,6 +195,7 @@ public class UserServiceImpl implements UserService {
         final boolean nameDiffers = !trimmedName.equals(user.getName()) || !trimmedSurname.equals(user.getSurname());
 
         if (nameDiffers && (identityChoice == null || identityChoice.isEmpty())) {
+            LOGGER.info("Guest registration identity conflict for user id={}", user.getId());
             return RegistrationResult.identityConflict(user.getName(), user.getSurname(), trimmedName, trimmedSurname);
         }
 
@@ -203,6 +212,7 @@ public class UserServiceImpl implements UserService {
         completeGuestRegistration(user.getId(), finalName, finalSurname, rawPassword);
         // Guest completion: mark verified so the user can log in immediately
         userDao.markVerified(user.getId());
+        LOGGER.info("Guest user linked and verified id={} email={}", user.getId(), user.getEmail());
         return RegistrationResult.completedGuest(user);
     }
 

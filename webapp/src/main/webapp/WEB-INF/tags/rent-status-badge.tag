@@ -57,7 +57,7 @@
 
 <spring:message code="${badgeKey}" var="badgeLabel" />
 
-<div style="position:absolute;top:12px;left:12px;z-index:10;">
+<div class="rent-status-badge-anchor">
     <span class="badge rent-badge rent-badge--${badgeModifier}">
         <i class="bi ${badgeIcon}" aria-hidden="true"></i>
         <c:out value="${badgeLabel}" />

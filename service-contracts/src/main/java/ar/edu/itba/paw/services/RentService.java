@@ -3,12 +3,8 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.services.dto.RentData;
-import ar.edu.itba.paw.services.dto.RentEmailPayload;
-import ar.edu.itba.paw.services.dto.RentManageView;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -35,13 +31,14 @@ public interface RentService {
     // Provider actions
     Rent approveRent(final Long rentId);
     Rent rejectRent(final Long rentId);
+    Rent respondToRent(final Long rentId, final boolean accepted);
     Rent acceptPayment(final Long rentId);
 
     // Renter actions
     Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes);
 
     // Either participant
-    Rent cancelRent(final Long rentId);
+    Rent cancelRent(final Long rentId, final Long userId);
     Rent cancelPayment(final Long rentId);
 
     // System (no auth required)
@@ -52,14 +49,10 @@ public interface RentService {
      *  whose block_from is tomorrow and that hasn't been reminded yet. Idempotent. */
     void sendUpcomingRentReminders();
 
-    // View / orchestration helpers — keep view rendering and email-context build out of controllers
-    RentManageView buildManageView(final Long rentId, final Long viewerUserId);
-    RentEmailPayload buildEmailPayload(final Long rentId);
-
     // Dashboard sidebar
     Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId);
     Map<RentStatus, Long> getStatusCountsAsProvider(final Long providerId);
     /** filter empty/null → no filter (all statuses). */
-    Page<RentData> getRenterRents(final Long renterId, final Set<RentStatus> filter, final int pageNumber);
-    Page<RentData> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber);
+    Page<Rent> getRenterRents(final Long renterId, final Set<RentStatus> filter, final int pageNumber);
+    Page<Rent> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber);
 }

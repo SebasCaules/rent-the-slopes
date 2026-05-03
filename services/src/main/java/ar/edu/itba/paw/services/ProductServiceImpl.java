@@ -18,6 +18,8 @@ import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class ProductServiceImpl implements ProductService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProductServiceImpl.class);
 
     private final ProductDao productDao;
     private final PriceService priceService;
@@ -58,6 +62,8 @@ public class ProductServiceImpl implements ProductService {
     public Product getOwnedProduct(final long productId, final Long userId) {
         final Product product = getProductById(productId);
         if (!product.getProviderId().equals(userId)) {
+            LOGGER.warn("Ownership violation on product id={} actorUserId={} ownerId={}",
+                    productId, userId, product.getProviderId());
             throw new ForbiddenException("You are not the owner of this product");
         }
         return product;
@@ -89,18 +95,20 @@ public class ProductServiceImpl implements ProductService {
                                  final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
                                  final List<SpecialPriceDto> specialPrices) {
         if (imageBytes == null || imageBytes.isEmpty()) {
+            LOGGER.warn("Product creation rejected providerId={}: no images", userId);
             throw new IllegalArgumentException("A product requires at least one image");
         }
         final Product shell = productDao.createProduct(userId, title, description, location, condition,
                 size, brand, gender, category);
-        final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
-        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), endOfTime, false);
+        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
-                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
+                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
         productImageService.addImages(shell.getId(), imageBytes);
+        LOGGER.info("Product created id={} providerId={} category={} location={} images={}",
+                shell.getId(), userId, category, location, imageBytes.size());
         return getProductById(shell.getId());
     }
 
@@ -109,52 +117,58 @@ public class ProductServiceImpl implements ProductService {
     public Product updateProduct(final Long productId, final Long userId, final String title,
                                  final String description, final Location location, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
-                                 final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
-                                 final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
+                                 final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
+                                 final BigDecimal price, final Currency currency, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
         getOwnedProduct(productId, userId);
 
         productDao.updateProduct(productId, title, description, location, condition, size,
                 brand, gender, category, status);
 
-        final LocalDate endOfTime = LocalDate.of(9999, 12, 31);
-        final List<Price> allCurrent = priceService.findAllCurrentPrices(productId);
+        final Price currentDefault = priceService.findEffectiveDefaultPrice(productId).orElse(null);
+        final BigDecimal oldDefaultAmount = currentDefault != null ? currentDefault.getAmount() : null;
 
-        final Price currentDefault = allCurrent.stream()
-                .filter(p -> endOfTime.equals(p.getPriceTo()))
-                .max(java.util.Comparator.comparing(Price::getInsertedAt))
-                .orElse(null);
-        final List<Price> currentSpecials = allCurrent.stream()
-                .filter(p -> !endOfTime.equals(p.getPriceTo()))
+        final List<Price> allCurrentSpecials = priceService.findCurrentEffectiveSpecialPrices(productId);
+        // Tombstones are specials that were inserted to neutralise a deleted special (amount == old default).
+        // Active specials are real user-defined price overrides.
+        final List<Price> tombstones = allCurrentSpecials.stream()
+                .filter(p -> oldDefaultAmount != null && p.getAmount().compareTo(oldDefaultAmount) == 0)
+                .collect(Collectors.toList());
+        final List<Price> activeSpecials = allCurrentSpecials.stream()
+                .filter(p -> oldDefaultAmount == null || p.getAmount().compareTo(oldDefaultAmount) != 0)
                 .collect(Collectors.toList());
 
-        if (currentDefault == null || currentDefault.getAmount().compareTo(price) != 0) {
-            priceService.createPrice(productId, price, currency, LocalDate.now(), endOfTime, false);
+        final boolean priceChanged = oldDefaultAmount == null || oldDefaultAmount.compareTo(price) != 0;
+        if (priceChanged) {
+            priceService.createPrice(productId, price, currency, LocalDate.now(), null);
+            for (final Price tombstone : tombstones) {
+                priceService.createPrice(productId, price, currency, tombstone.getPriceFrom(), tombstone.getPriceTo());
+            }
         }
 
         final List<SpecialPriceDto> submitted = specialPrices != null ? specialPrices : Collections.emptyList();
 
         for (final SpecialPriceDto sp : submitted) {
-            final Price existing = currentSpecials.stream()
+            final Price existing = activeSpecials.stream()
                     .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
                     .findFirst().orElse(null);
             if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
-                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo(), true);
+                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
 
-        for (final Price old : currentSpecials) {
+        for (final Price old : activeSpecials) {
             final boolean stillPresent = submitted.stream()
                     .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
             if (!stillPresent) {
-                // Restore default rate for this slot; is_special=true so it supersedes the old special row
-                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo(), true);
+                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo());
             }
         }
 
-        if (imageBytes != null && !imageBytes.isEmpty()) {
-            productImageService.addImages(productId, imageBytes);
-        }
+        productImageService.syncImages(productId, existingImageOrder, newImageBytes);
 
+        LOGGER.info("Product updated id={} providerId={} status={} priceChanged={} imagesAdded={}",
+                productId, userId, status, priceChanged,
+                newImageBytes != null ? newImageBytes.size() : 0);
         return getProductById(productId);
     }
 
@@ -175,6 +189,7 @@ public class ProductServiceImpl implements ProductService {
     public void updateStatus(final Long productId, final Long userId, final ProductStatus status) {
         getOwnedProduct(productId, userId);
         productDao.updateStatus(productId, status);
+        LOGGER.info("Product status updated id={} providerId={} status={}", productId, userId, status);
     }
 
     @Override
@@ -183,6 +198,7 @@ public class ProductServiceImpl implements ProductService {
 
         if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
             if (size != null) {
+                LOGGER.warn("Size validation failed: size={} not allowed for category={}", size, category);
                 throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.notAllowedForCategory}");
             }
             return;
@@ -190,9 +206,11 @@ public class ProductServiceImpl implements ProductService {
 
         if (group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR) {
             if (size == null) {
+                LOGGER.warn("Size validation failed: size required for category={}", category);
                 throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.required}");
             }
             if (!size.isValidForCategory(category)) {
+                LOGGER.warn("Size validation failed: size={} invalid for category={}", size, category);
                 throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.invalidForCategory}");
             }
         }

@@ -469,6 +469,24 @@
     } else {
       this.input.value = "";
     }
+
+    try {
+      this.root.dispatchEvent(new CustomEvent("calendar:change", {
+        bubbles: true,
+        detail: { from: this.startField.value, to: this.endField.value }
+      }));
+    } catch (e) {
+      var ev = document.createEvent("CustomEvent");
+      ev.initCustomEvent("calendar:change", true, false, { from: this.startField.value, to: this.endField.value });
+      this.root.dispatchEvent(ev);
+    }
+  };
+
+  CalendarPicker.prototype.setBlockedRanges = function (ranges) {
+    this.blockedRanges = (ranges || []).map(function (r) {
+      return { from: parseIsoDate(r.from), to: parseIsoDate(r.to) };
+    }).filter(function (r) { return r.from && r.to; });
+    this.render();
   };
 
   CalendarPicker.prototype.announce = function (message) {

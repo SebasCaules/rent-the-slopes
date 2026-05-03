@@ -10,6 +10,8 @@ public interface ProductImageService {
 
     void addImages(Long productId, List<byte[]> imageBytes);
 
+    void syncImages(Long productId, List<Long> existingOrder, List<byte[]> newImageBytes);
+
     List<Image> findByProductId(Long productId);
 
     Map<Long, List<Image>> findByProductIds(Collection<Long> productIds);

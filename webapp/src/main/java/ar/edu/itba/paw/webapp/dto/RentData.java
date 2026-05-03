@@ -1,15 +1,19 @@
-package ar.edu.itba.paw.services.dto;
+package ar.edu.itba.paw.webapp.dto;
 
 import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 
-public class RentData {
+public final class RentData {
     private final Long rentId;
     private final RentStatus rentStatus;
     private final Long productId;
@@ -22,10 +26,11 @@ public class RentData {
     private final BigDecimal priceAtRentTime;
     private final Currency currency;
 
-    public RentData(Long rentId, RentStatus rentStatus, Long productId, String productTitle,
-                    List<Image> productImages, Location location, String otherUser,
-                    LocalDate rentFrom, LocalDate rentTo, BigDecimal priceAtRentTime,
-                    Currency currency) {
+    private RentData(final Long rentId, final RentStatus rentStatus, final Long productId,
+                    final String productTitle, final List<Image> productImages,
+                    final Location location, final String otherUser,
+                    final LocalDate rentFrom, final LocalDate rentTo,
+                    final BigDecimal priceAtRentTime, final Currency currency) {
         this.rentId = rentId;
         this.rentStatus = rentStatus;
         this.productId = productId;
@@ -37,6 +42,24 @@ public class RentData {
         this.rentTo = rentTo;
         this.priceAtRentTime = priceAtRentTime;
         this.currency = currency;
+    }
+
+    public static RentData of(final Rent rent, final User counterparty) {
+        final Product product = rent.getProduct();
+        return new RentData(
+                rent.getId(),
+                rent.getStatus(),
+                product != null ? product.getId() : null,
+                product != null ? product.getTitle() : null,
+                product != null ? product.getImages() : Collections.emptyList(),
+                product != null ? product.getLocation() : null,
+                counterparty != null
+                        ? counterparty.getName() + " " + counterparty.getSurname()
+                        : null,
+                rent.getBlock() != null ? rent.getBlock().getBlockFrom() : null,
+                rent.getBlock() != null ? rent.getBlock().getBlockTo()   : null,
+                rent.getTotalPrice(),
+                rent.getCurrency() != null ? rent.getCurrency() : Currency.ARS);
     }
 
     public Long getRentId() { return rentId; }

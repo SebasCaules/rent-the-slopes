@@ -1,14 +1,18 @@
 package ar.edu.itba.paw.models.enums;
 
 public enum Currency implements HasDisplayName, HasSlug {
-    USD("usd", "USD $"), ARS("ars", "ARS $"), EUR("eur", "EUR €");
+    USD("usd", "USD $", "US$"),
+    ARS("ars", "ARS $", "AR$"),
+    EUR("eur", "EUR €", "EUR€");
 
     private final String slug;
     private final String displayName;
+    private final String symbol;
 
-    Currency(final String slug, final String displayName) {
+    Currency(final String slug, final String displayName, final String symbol) {
         this.slug = slug;
         this.displayName = displayName;
+        this.symbol = symbol;
     }
 
     @Override
@@ -26,6 +30,6 @@ public enum Currency implements HasDisplayName, HasSlug {
     }
 
     public String getSymbol() {
-        return displayName.substring(displayName.lastIndexOf(' ') + 1);
+        return symbol;
     }
 }

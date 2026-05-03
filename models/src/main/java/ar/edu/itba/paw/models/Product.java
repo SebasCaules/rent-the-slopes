@@ -63,8 +63,9 @@ public class Product {
     public Price getCurrentPrice() {
         final LocalDate today = LocalDate.now();
         return prices.stream()
-                .filter(p -> !today.isBefore(p.getPriceFrom()) && !today.isAfter(p.getPriceTo()))
-                .max(Comparator.comparing(Price::getInsertedAt))
+                .filter(p -> !today.isBefore(p.getPriceFrom())
+                          && (p.getPriceTo() == null || !today.isAfter(p.getPriceTo())))
+                .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
                 .orElse(prices.isEmpty() ? null : prices.get(prices.size() - 1));
     }
 }

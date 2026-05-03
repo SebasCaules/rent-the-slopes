@@ -6,7 +6,6 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -15,7 +14,8 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
-import ar.edu.itba.paw.services.dto.RentData;
+import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -88,7 +88,7 @@ public class RentServiceImplTest {
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Block block = new Block(2L, startDate, endDate, 1L);
         final Price price = new Price(1L, 1L, BigDecimal.valueOf(50), Currency.ARS,
-                LocalDate.of(2020, 1, 1), LocalDate.of(9999, 12, 31), Instant.now(), false);
+                LocalDate.of(2020, 1, 1), null, Instant.now());
         final Rent rent = new Rent(100L, 1L, 2L, 3L);
         Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(List.of(price));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
@@ -225,13 +225,15 @@ public class RentServiceImplTest {
     public void testInitiatePaymentWhenApprovedThenReturnsPaymentPendingRent() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
-        final Rent approved        = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
-        final Rent paymentPending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
+        final Product mockProduct = Mockito.mock(Product.class);
+        Mockito.when(mockProduct.getProviderId()).thenReturn(100L);
+        final Rent approved        = new Rent(1L, 10L, mockProduct, 20L, 30L, RentStatus.APPROVED, null);
+        final Rent paymentPending  = new Rent(1L, 10L, mockProduct, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
         final Image image = new Image(99L, proofBytes);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(approved))
                 .thenReturn(Optional.of(paymentPending));
-        Mockito.when(imageService.createImage(proofBytes)).thenReturn(image);
+        Mockito.when(imageService.createRestrictedImage(proofBytes, 30L, 100L)).thenReturn(image);
 
         // 2. Exercise
         final Rent result = rentService.initiatePayment(1L, proofBytes);
@@ -271,7 +273,7 @@ public class RentServiceImplTest {
                 .thenReturn(Optional.of(cancelled));
 
         // 2. Exercise
-        final Rent result = rentService.cancelRent(1L);
+        final Rent result = rentService.cancelRent(1L, 30L);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -285,7 +287,7 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
-        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelRent(1L));
+        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelRent(1L, 30L));
     }
 
     @Test
@@ -514,14 +516,11 @@ public class RentServiceImplTest {
         final Product product = productWithProvider(10L, 99L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 42L, RentStatus.PENDING, null);
         final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
-        final User provider = User.builder().id(99L).name("[NAME]").surname("[SURNAME]")
-                .email("[EMAIL]").password("[PASS]").build();
         Mockito.when(rentDao.getRentsAsRenter(Mockito.anyLong(), Mockito.anySet(), Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(rentPage);
-        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(Collections.singletonList(provider));
 
         // 2. Exercise
-        final Page<RentData> result = rentService.getRenterRents(42L, Collections.emptySet(), 1);
+        final Page<Rent> result = rentService.getRenterRents(42L, Collections.emptySet(), 1);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -536,14 +535,11 @@ public class RentServiceImplTest {
         final Product product = productWithProvider(10L, 55L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 77L, RentStatus.APPROVED, null);
         final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
-        final User renter = User.builder().id(77L).name("[NAME]").surname("[SURNAME]")
-                .email("[EMAIL]").password("[PASS]").build();
         Mockito.when(rentDao.getRentsAsProvider(Mockito.anyLong(), Mockito.anySet(), Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(rentPage);
-        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(Collections.singletonList(renter));
 
         // 2. Exercise
-        final Page<RentData> result = rentService.getProviderRents(55L, Collections.emptySet(), 1);
+        final Page<Rent> result = rentService.getProviderRents(55L, Collections.emptySet(), 1);
 
         // 3. Assert
         Assertions.assertNotNull(result);

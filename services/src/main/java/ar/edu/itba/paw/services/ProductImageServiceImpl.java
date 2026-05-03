@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductImageServiceImpl implements ProductImageService {
@@ -32,6 +34,33 @@ public class ProductImageServiceImpl implements ProductImageService {
             images.add(imageService.createImage(bytes));
         }
         productImageDao.addImages(productId, images);
+    }
+
+    @Override
+    @Transactional
+    public void syncImages(final Long productId, final List<Long> existingOrder, final List<byte[]> newImageBytes) {
+        final List<Long> current = productImageDao.getImageIdsByProductId(productId);
+        final Set<Long> keepIds = existingOrder == null ? Set.of() : Set.copyOf(existingOrder);
+        final List<Long> toDelete = current.stream()
+                .filter(id -> !keepIds.contains(id))
+                .collect(Collectors.toList());
+
+        if (!toDelete.isEmpty()) {
+            productImageDao.removeFromProduct(productId, toDelete);
+        }
+        if (existingOrder != null && !existingOrder.isEmpty()) {
+            productImageDao.setOrder(productId, existingOrder);
+        }
+        if (newImageBytes != null && !newImageBytes.isEmpty()) {
+            final List<Image> newImages = new ArrayList<>();
+            for (final byte[] bytes : newImageBytes) {
+                newImages.add(imageService.createImage(bytes));
+            }
+            productImageDao.addImages(productId, newImages);
+        }
+        for (final Long id : toDelete) {
+            imageService.deleteById(id);
+        }
     }
 
     @Override

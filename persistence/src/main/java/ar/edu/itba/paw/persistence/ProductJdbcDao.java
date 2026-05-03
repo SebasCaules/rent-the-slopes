@@ -75,11 +75,11 @@ public class ProductJdbcDao implements ProductDao {
     private static final String EFFECTIVE_PRICE_JOIN =
             " INNER JOIN prices pr ON pr.id = ("
             + "SELECT id FROM prices WHERE product_id = p.id"
-            + " AND price_from <= CURRENT_DATE AND price_to >= CURRENT_DATE"
-            + " ORDER BY is_special DESC, inserted_at DESC LIMIT 1)";
+            + " AND price_from <= CURRENT_DATE AND (price_to IS NULL OR price_to >= CURRENT_DATE)"
+            + " ORDER BY CASE WHEN price_to IS NOT NULL THEN 1 ELSE 0 END DESC, inserted_at DESC LIMIT 1)";
 
     private static final String CATALOG_SELECT =
-            "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to, pr.inserted_at AS price_inserted_at, pr.is_special AS price_is_special";
+            "SELECT p.*, pr.id AS price_id, pr.amount, pr.currency, pr.price_from, pr.price_to, pr.inserted_at AS price_inserted_at";
 
     @Override
     public List<Product> findByProvider(final Long providerId) {
@@ -213,14 +213,14 @@ public class ProductJdbcDao implements ProductDao {
         final long priceId = rs.getLong("price_id");
         if (!rs.wasNull()) {
             final java.sql.Timestamp insertedAtTs = rs.getTimestamp("price_inserted_at");
+            final java.sql.Date priceToSql = rs.getDate("price_to");
             prices = List.of(new Price(
                     priceId, productId,
                     rs.getBigDecimal("amount"),
                     Currency.valueOf(rs.getString("currency")),
                     rs.getDate("price_from").toLocalDate(),
-                    rs.getDate("price_to").toLocalDate(),
-                    insertedAtTs != null ? insertedAtTs.toInstant() : null,
-                    rs.getBoolean("price_is_special")
+                    priceToSql != null ? priceToSql.toLocalDate() : null,
+                    insertedAtTs != null ? insertedAtTs.toInstant() : null
             ));
         } else {
             prices = Collections.emptyList();
@@ -246,7 +246,7 @@ public class ProductJdbcDao implements ProductDao {
     private String buildPricesJoinForCount(final CatalogCriteria criteria) {
         if (criteria.getCurrencies().isEmpty()) return "";
         return " INNER JOIN prices pr ON pr.product_id = p.id"
-                + " AND pr.price_from <= CURRENT_DATE AND pr.price_to > CURRENT_DATE";
+                + " AND pr.price_from <= CURRENT_DATE AND (pr.price_to IS NULL OR pr.price_to > CURRENT_DATE)";
     }
 
     private String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {

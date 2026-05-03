@@ -34,7 +34,7 @@
 <section class=" section-secondary">
     <div class="container">
         <header class="dashboard-header">
-            <paw:h1 cssClass="dashboard-header__title"><c:out value="${pageTitle}"/></paw:h1>
+            <paw:h1 cssClass="publish-hero__title mb-4"><c:out value="${pageTitle}"/></paw:h1>
             <p class="dashboard-header__counter">
                 <i class="bi bi-collection" aria-hidden="true"></i>
                 <c:choose>

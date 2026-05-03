@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +18,7 @@ import java.util.UUID;
 public class PasswordResetServiceImplTest {
 
     @Mock
-    private UserDao userDao;
+    private UserService userService;
 
     @Mock
     private EmailService emailService;
@@ -29,12 +28,13 @@ public class PasswordResetServiceImplTest {
 
     private PasswordResetServiceImpl passwordResetService;
 
-    private static final String EMAIL = "user@test.com";
+    // Lowercase: service normalizes via toLowerCase before delegating to userService.findByEmail.
+    private static final String EMAIL = "[email]@test.com";
     private static final long USER_ID = 1L;
 
     @BeforeEach
     public void setUp() {
-        passwordResetService = new PasswordResetServiceImpl(userDao, emailService, passwordEncoder,
+        passwordResetService = new PasswordResetServiceImpl(userService, emailService, passwordEncoder,
                 "http://localhost:8080");
     }
 
@@ -55,7 +55,7 @@ public class PasswordResetServiceImplTest {
     @Test
     public void testRequestResetWhenUserMissingDoesNothing() {
         // 1. Arrange
-        Mockito.when(userDao.findByEmail(EMAIL)).thenReturn(Optional.empty());
+        Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         // 2. Exercise + 3. Assert
         Assertions.assertDoesNotThrow(() -> passwordResetService.requestReset(EMAIL));
@@ -65,7 +65,7 @@ public class PasswordResetServiceImplTest {
     public void testIsTokenValidWhenValidReturnsTrue() {
         // 1. Arrange
         final User user = userWithValidResetToken();
-        Mockito.when(userDao.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
+        Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
 
         // 2. Exercise
         final boolean result = passwordResetService.isTokenValid(user.getResetToken());
@@ -78,7 +78,7 @@ public class PasswordResetServiceImplTest {
     public void testIsTokenValidWhenExpiredReturnsFalse() {
         // 1. Arrange
         final User user = userWithExpiredResetToken();
-        Mockito.when(userDao.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
+        Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
 
         // 2. Exercise
         final boolean result = passwordResetService.isTokenValid(user.getResetToken());
@@ -90,7 +90,7 @@ public class PasswordResetServiceImplTest {
     @Test
     public void testIsTokenValidWhenUnknownReturnsFalse() {
         // 1. Arrange
-        Mockito.when(userDao.findByResetToken("bad-token")).thenReturn(Optional.empty());
+        Mockito.when(userService.findByResetToken("bad-token")).thenReturn(Optional.empty());
 
         // 2. Exercise
         final boolean result = passwordResetService.isTokenValid("bad-token");
@@ -103,7 +103,7 @@ public class PasswordResetServiceImplTest {
     public void testResetPasswordWhenValidReturnsTrue() {
         // 1. Arrange
         final User user = userWithValidResetToken();
-        Mockito.when(userDao.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
+        Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
         Mockito.when(passwordEncoder.encode(Mockito.anyString())).thenReturn("newHash");
 
         // 2. Exercise
@@ -116,7 +116,7 @@ public class PasswordResetServiceImplTest {
     @Test
     public void testResetPasswordWhenInvalidTokenReturnsFalse() {
         // 1. Arrange
-        Mockito.when(userDao.findByResetToken("bad-token")).thenReturn(Optional.empty());
+        Mockito.when(userService.findByResetToken("bad-token")).thenReturn(Optional.empty());
 
         // 2. Exercise
         final boolean result = passwordResetService.resetPassword("bad-token", "anything");
@@ -129,7 +129,7 @@ public class PasswordResetServiceImplTest {
     public void testResetPasswordWhenExpiredReturnsFalse() {
         // 1. Arrange
         final User user = userWithExpiredResetToken();
-        Mockito.when(userDao.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
+        Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
 
         // 2. Exercise
         final boolean result = passwordResetService.resetPassword(user.getResetToken(), "anything");

@@ -159,9 +159,18 @@
                                 </div>
                             </div>
                         </c:when>
-                        <c:when test="${rentStatus == 'EXPIRED'}">
-                            <div class="status-card status-card--approved">
-                                <div class="status-card__icon"><i class="bi bi-calendar-check"></i></div>
+                        <c:when test="${rentStatus == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
+                            <div class="status-card status-card--rejected">
+                                <div class="status-card__icon"><i class="bi bi-clock-history"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.payment_acceptance_expired.provider.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.payment_acceptance_expired.provider.body"/></p>
+                                </div>
+                            </div>
+                        </c:when>
+                        <c:when test="${rentStatus == 'EXPIRED' or rentStatus == 'PAYMENT_EXPIRED'}">
+                            <div class="status-card status-card--rejected">
+                                <div class="status-card__icon"><i class="bi bi-clock-history"></i></div>
                                 <div>
                                     <p class="status-card__title"><spring:message code="manage.status.expired.title"/></p>
                                     <p class="status-card__body mb-0"><spring:message code="manage.status.expired.body"/></p>
@@ -371,9 +380,18 @@
                                 </c:if>
                             </div>
                         </c:when>
-                        <c:when test="${rentStatus == 'EXPIRED'}">
-                            <div class="status-card status-card--approved">
-                                <div class="status-card__icon"><i class="bi bi-calendar-check"></i></div>
+                        <c:when test="${rentStatus == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
+                            <div class="status-card status-card--rejected">
+                                <div class="status-card__icon"><i class="bi bi-clock-history"></i></div>
+                                <div>
+                                    <p class="status-card__title"><spring:message code="manage.status.payment_acceptance_expired.renter.title"/></p>
+                                    <p class="status-card__body mb-0"><spring:message code="manage.status.payment_acceptance_expired.renter.body"/></p>
+                                </div>
+                            </div>
+                        </c:when>
+                        <c:when test="${rentStatus == 'EXPIRED' or rentStatus == 'PAYMENT_EXPIRED'}">
+                            <div class="status-card status-card--rejected">
+                                <div class="status-card__icon"><i class="bi bi-clock-history"></i></div>
                                 <div>
                                     <p class="status-card__title"><spring:message code="manage.status.expired.title"/></p>
                                     <p class="status-card__body mb-0"><spring:message code="manage.status.expired.body"/></p>

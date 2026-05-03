@@ -3,7 +3,6 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
-import ar.edu.itba.paw.persistence.ImageDao;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ public class UserServiceImplTest {
     private UserDao userDao;
 
     @Mock
-    private ImageDao imageDao;
+    private ImageService imageService;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -60,7 +59,7 @@ public class UserServiceImplTest {
 
     @Test
     public void testFindByEmailWhenUserExists() {
-        // 1. Arrange
+        // 1. Arrange — service normalizes to lowercase before hitting the DAO
         final String email = "[email]";
         final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(expected));
@@ -76,7 +75,7 @@ public class UserServiceImplTest {
 
     @Test
     public void testFindByEmailWhenUserDoesNotExist() {
-        // 1. Arrange
+        // 1. Arrange — service normalizes to lowercase before hitting the DAO
         final String email = "[email]";
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
 
@@ -308,7 +307,7 @@ public class UserServiceImplTest {
         // 1. Arrange
         final byte[] bytes = new byte[]{1, 2, 3};
         final Image image = new Image(55L, bytes);
-        Mockito.when(imageDao.createImage(bytes)).thenReturn(image);
+        Mockito.when(imageService.createImage(bytes)).thenReturn(image);
 
         // 2. Exercise
         final Long result = userService.updateProfilePicture(11L, bytes);

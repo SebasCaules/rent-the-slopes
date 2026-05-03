@@ -73,6 +73,19 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Product> findByIds(final java.util.Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) return Collections.emptyList();
+        final List<Product> partials = productDao.findByIds(new java.util.ArrayList<>(ids));
+        if (partials.isEmpty()) return Collections.emptyList();
+        final List<Long> resolvedIds = partials.stream().map(Product::getId).collect(Collectors.toList());
+        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(resolvedIds);
+        return partials.stream()
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<Product> getProductsByProvider(final Long userId, final int pageNumber) {
         final int page = pageNumber >= 1 ? pageNumber : 1;
         final Page<Product> partialPage = productDao.findByProvider(userId, page, MY_LISTINGS_PAGE_SIZE);

@@ -73,10 +73,12 @@
     <c:when test="${view.rentStatus == 'PAYMENT_ACCEPTED'}">
         <spring:message code="manage.progress.tip.step4.completed" var="tip4"/>
     </c:when>
-    <c:when test="${view.rentStatus == 'EXPIRED'}">
+    <c:when test="${view.rentStatus == 'EXPIRED'
+                 or view.rentStatus == 'PAYMENT_EXPIRED'
+                 or view.rentStatus == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
         <spring:message code="manage.progress.tip.step4.expired" var="tip4"/>
     </c:when>
-    <c:when test="${rentStatus == 'PAYMENT_CANCELLED' or rentStatus == 'PAYMENT_EXPIRED'}">
+    <c:when test="${view.rentStatus == 'PAYMENT_CANCELLED'}">
         <spring:message code="manage.progress.tip.step4.error" var="tip4"/>
     </c:when>
     <c:otherwise>

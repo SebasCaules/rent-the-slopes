@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
@@ -15,7 +16,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ar.edu.itba.paw.persistence.ImageDao;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -25,13 +25,13 @@ public class UserServiceImpl implements UserService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserDao userDao;
-    private final ImageDao imageDao;
+    private final ImageService imageService;
     private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserServiceImpl(final UserDao userDao, final ImageDao imageDao, final PasswordEncoder passwordEncoder) {
+    public UserServiceImpl(final UserDao userDao, final ImageService imageService, final PasswordEncoder passwordEncoder) {
         this.userDao = userDao;
-        this.imageDao = imageDao;
+        this.imageService = imageService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -151,7 +151,7 @@ public class UserServiceImpl implements UserService {
             LOGGER.warn("Profile picture rejected for user id={}: empty payload", userId);
             throw new InvalidUserException("profile picture is required");
         }
-        final Image image = imageDao.createImage(imageBytes);
+        final Image image = imageService.createImage(imageBytes);
         userDao.updateProfilePicture(userId, image.getId());
         LOGGER.info("Profile picture updated for user id={} imageId={}", userId, image.getId());
         return image.getId();
@@ -214,6 +214,49 @@ public class UserServiceImpl implements UserService {
         userDao.markVerified(user.getId());
         LOGGER.info("Guest user linked and verified id={} email={}", user.getId(), user.getEmail());
         return RegistrationResult.completedGuest(user);
+    }
+
+    @Override
+    @Transactional
+    public void setVerificationToken(final long userId, final String token,
+                                     final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
+        userDao.setVerificationToken(userId, token, expiresAt, issuedAt);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<LocalDateTime> findVerificationTokenIssuedAt(final long userId) {
+        return userDao.findVerificationTokenIssuedAt(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByVerificationToken(final String token) {
+        return userDao.findByVerificationToken(token);
+    }
+
+    @Override
+    @Transactional
+    public void markVerified(final long userId) {
+        userDao.markVerified(userId);
+    }
+
+    @Override
+    @Transactional
+    public void setResetToken(final long userId, final String token, final LocalDateTime expiresAt) {
+        userDao.setResetToken(userId, token, expiresAt);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByResetToken(final String token) {
+        return userDao.findByResetToken(token);
+    }
+
+    @Override
+    @Transactional
+    public void clearResetToken(final long userId) {
+        userDao.clearResetToken(userId);
     }
 
     private String requireTrimmedNotBlank(final String raw, final String field) {

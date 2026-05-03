@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.persistence.UserDao;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.VerificationCooldownException;
 import org.junit.jupiter.api.Assertions;
@@ -19,7 +18,7 @@ import java.util.Optional;
 public class EmailVerificationServiceImplTest {
 
     @Mock
-    private UserDao userDao;
+    private UserService userService;
 
     @Mock
     private EmailService emailService;
@@ -31,13 +30,13 @@ public class EmailVerificationServiceImplTest {
 
     @BeforeEach
     public void setUp() {
-        verificationService = new EmailVerificationServiceImpl(userDao, emailService, "http://localhost:8080");
+        verificationService = new EmailVerificationServiceImpl(userService, emailService, "http://localhost:8080");
     }
 
     @Test
     public void testIssueTokenWhenUserMissingThrowsResourceNotFound() {
         // 1. Arrange
-        Mockito.when(userDao.findById(USER_ID)).thenReturn(Optional.empty());
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.empty());
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class, () -> verificationService.issueToken(USER_ID));
@@ -46,8 +45,8 @@ public class EmailVerificationServiceImplTest {
     @Test
     public void testIssueTokenThrowsCooldownWhenRecentIssuedAt() {
         // 1. Arrange
-        Mockito.when(userDao.findById(USER_ID)).thenReturn(Optional.of(TEST_USER));
-        Mockito.when(userDao.findVerificationTokenIssuedAt(USER_ID))
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(TEST_USER));
+        Mockito.when(userService.findVerificationTokenIssuedAt(USER_ID))
                 .thenReturn(Optional.of(LocalDateTime.now().minusSeconds(30)));
 
         // 2. Exercise + 3. Assert
@@ -57,8 +56,8 @@ public class EmailVerificationServiceImplTest {
     @Test
     public void testIssueTokenWhenNoPriorIssuedAtDoesNotThrow() {
         // 1. Arrange
-        Mockito.when(userDao.findById(USER_ID)).thenReturn(Optional.of(TEST_USER));
-        Mockito.when(userDao.findVerificationTokenIssuedAt(USER_ID)).thenReturn(Optional.empty());
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(TEST_USER));
+        Mockito.when(userService.findVerificationTokenIssuedAt(USER_ID)).thenReturn(Optional.empty());
 
         // 2. Exercise + 3. Assert
         Assertions.assertDoesNotThrow(() -> verificationService.issueToken(USER_ID));
@@ -73,10 +72,10 @@ public class EmailVerificationServiceImplTest {
                 .verificationTokenExpiration(LocalDateTime.now().plusHours(1))
                 .verificationTokenIssuedAt(LocalDateTime.now().minusMinutes(5))
                 .build();
-        Mockito.when(userDao.findByVerificationToken("valid-token")).thenReturn(Optional.of(userWithToken));
+        Mockito.when(userService.findByVerificationToken("valid-token")).thenReturn(Optional.of(userWithToken));
         final User verifiedUser = User.builder().id(USER_ID).name("Ana").surname("García")
                 .email("ana@test.com").password("pw").verified(true).build();
-        Mockito.when(userDao.findById(USER_ID)).thenReturn(Optional.of(verifiedUser));
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(verifiedUser));
 
         // 2. Exercise
         final Optional<User> result = verificationService.verifyByToken("valid-token");
@@ -95,7 +94,7 @@ public class EmailVerificationServiceImplTest {
                 .verificationTokenExpiration(LocalDateTime.now().minusMinutes(5))
                 .verificationTokenIssuedAt(LocalDateTime.now().minusHours(1))
                 .build();
-        Mockito.when(userDao.findByVerificationToken("expired-token")).thenReturn(Optional.of(userWithExpiredToken));
+        Mockito.when(userService.findByVerificationToken("expired-token")).thenReturn(Optional.of(userWithExpiredToken));
 
         // 2. Exercise
         final Optional<User> result = verificationService.verifyByToken("expired-token");
@@ -107,7 +106,7 @@ public class EmailVerificationServiceImplTest {
     @Test
     public void testVerifyByTokenWhenUnknownReturnsEmpty() {
         // 1. Arrange
-        Mockito.when(userDao.findByVerificationToken("unknown")).thenReturn(Optional.empty());
+        Mockito.when(userService.findByVerificationToken("unknown")).thenReturn(Optional.empty());
 
         // 2. Exercise
         final Optional<User> result = verificationService.verifyByToken("unknown");
@@ -130,7 +129,7 @@ public class EmailVerificationServiceImplTest {
     @Test
     public void testResendByEmailSilentOnUnknownEmail() {
         // 1. Arrange
-        Mockito.when(userDao.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
+        Mockito.when(userService.findByEmail("nobody@test.com")).thenReturn(Optional.empty());
 
         // 2. Exercise + 3. Assert
         Assertions.assertDoesNotThrow(() -> verificationService.resendByEmail("nobody@test.com"));
@@ -141,7 +140,7 @@ public class EmailVerificationServiceImplTest {
         // 1. Arrange
         final User verified = User.builder().id(USER_ID).name("Ana").surname("García")
                 .email("ana@test.com").password("pw").verified(true).build();
-        Mockito.when(userDao.findByEmail("ana@test.com")).thenReturn(Optional.of(verified));
+        Mockito.when(userService.findByEmail("ana@test.com")).thenReturn(Optional.of(verified));
 
         // 2. Exercise + 3. Assert
         Assertions.assertDoesNotThrow(() -> verificationService.resendByEmail("ana@test.com"));

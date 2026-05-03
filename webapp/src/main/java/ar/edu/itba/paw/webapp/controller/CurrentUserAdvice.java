@@ -9,6 +9,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
+import java.time.LocalDate;
+
 @ControllerAdvice(basePackages = "ar.edu.itba.paw.webapp.controller")
 public class CurrentUserAdvice {
 
@@ -31,5 +33,15 @@ public class CurrentUserAdvice {
         }
         final AuthUser authUser = (AuthUser) principal;
         return userService.findById(authUser.getUserId()).orElse(authUser.getUser());
+    }
+
+    /**
+     * Exposes the current date to every JSP. Lets views resolve "current price" via
+     * {@code ${publication.getEffectivePriceAt(today)}} without baking {@code LocalDate.now()}
+     * into the {@link ar.edu.itba.paw.models.Product} model.
+     */
+    @ModelAttribute("today")
+    public LocalDate today() {
+        return LocalDate.now();
     }
 }

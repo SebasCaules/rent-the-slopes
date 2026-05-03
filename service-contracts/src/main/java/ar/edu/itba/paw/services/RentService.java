@@ -3,8 +3,10 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentStatus;
+import ar.edu.itba.paw.services.dto.RentData;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -55,4 +57,9 @@ public interface RentService {
     /** filter empty/null → no filter (all statuses). */
     Page<Rent> getRenterRents(final Long renterId, final Set<RentStatus> filter, final int pageNumber);
     Page<Rent> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber);
+
+    /** Assembles RentData by joining each rent with the counterparty user (provider for renter view). */
+    List<RentData> assembleAsRenter(final List<Rent> rents);
+    /** Assembles RentData by joining each rent with the counterparty user (renter for provider view). */
+    List<RentData> assembleAsProvider(final List<Rent> rents);
 }

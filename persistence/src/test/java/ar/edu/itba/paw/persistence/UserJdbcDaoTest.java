@@ -211,7 +211,166 @@ public class UserJdbcDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEmpty());
     }
+    
+    @Test
+    public void testUpdatePassword() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+        final String newPassword = "[NEW_PASSWORD]";
 
+        // 2. Exercise
+        userDao.updatePassword(userId, newPassword);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND password = " + sqlString(newPassword)));
+    }
+
+    @Test
+    public void testUpdateProfile() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+        final String newName = "[PROFILE_NAME]";
+        final String newSurname = "[PROFILE_SURNAME]";
+        final String newPassword = "[PROFILE_PASSWORD]";
+
+        // 2. Exercise
+        userDao.updateProfile(userId, newName, newSurname, newPassword);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND name = " + sqlString(newName)
+                        + " AND surname = " + sqlString(newSurname)
+                        + " AND password = " + sqlString(newPassword)));
+    }
+
+    @Test
+    public void testUpdateName() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+        final String newName = "[NEW_NAME]";
+
+        // 2. Exercise
+        userDao.updateName(userId, newName);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND name = " + sqlString(newName)));
+    }
+
+    @Test
+    public void testUpdateSurname() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+        final String newSurname = "[NEW_SURNAME]";
+
+        // 2. Exercise
+        userDao.updateSurname(userId, newSurname);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND surname = " + sqlString(newSurname)));
+    }
+
+    @Test
+    public void testUpdateAddress() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+        final String newAddress = "[ADDRESS]";
+
+        // 2. Exercise
+        userDao.updateAddress(userId, newAddress);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND address = " + sqlString(newAddress)));
+    }
+
+    @Test
+    public void testUpdateAddressWhenNull() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        userDao.updateAddress(userId, null);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND address IS NULL"));
+    }
+
+    @Test
+    public void testUpdateAvailability() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+        final LocalTime from = LocalTime.of(9, 0);
+        final LocalTime to = LocalTime.of(18, 30);
+
+        // 2. Exercise
+        userDao.updateAvailability(userId, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND availability_from = TIME " + sqlString(Time.valueOf(from).toString())
+                        + " AND availability_to = TIME " + sqlString(Time.valueOf(to).toString())));
+    }
+
+    @Test
+    public void testUpdateProfilePicture() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        userDao.updateProfilePicture(userId, POPULATOR_IMAGE_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND profile_picture_id = " + POPULATOR_IMAGE_ID));
+    }
+
+    @Test
+    public void testUpdateProfilePictureWhenNull() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        userDao.updateProfilePicture(userId, null);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND profile_picture_id IS NULL"));
+    }
+
+    @Test
+    public void testUpdatePreferredLanguage() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        userDao.updatePreferredLanguage(userId, "en");
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND preferred_language = " + sqlString("en")));
+    }
+
+    @Test
+    public void testUpdateCbu() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+        final String cbu = "[CBU]";
+
+        // 2. Exercise
+        userDao.updateCbu(userId, cbu);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND cbu = " + sqlString(cbu)));
+    }
+
+    
     @Test
     public void testMarkVerifiedWhenUserIsAlreadyVerified() {
         // 1. Arrange
@@ -244,164 +403,6 @@ public class UserJdbcDaoTest {
                         + " AND verification_token IS NULL"
                         + " AND verification_token_expiration IS NULL"
                         + " AND verification_token_issued_at IS NULL"));
-    }
-    
-    @Test
-    public void testUpdatePassword() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        final String newPassword = "[NEW_PASSWORD]";
-
-        // 2. Exercise
-        userDao.updatePassword(userId, newPassword);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND password = " + sqlString(newPassword)));
-    }
-
-    @Test
-    public void testUpdateProfile() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        final String newName = "[PROFILE_NAME]";
-        final String newSurname = "[PROFILE_SURNAME]";
-        final String newPassword = "[PROFILE_PASSWORD]";
-
-        // 2. Exercise
-        userDao.updateProfile(userId, newName, newSurname, newPassword);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId
-                        + " AND name = " + sqlString(newName)
-                        + " AND surname = " + sqlString(newSurname)
-                        + " AND password = " + sqlString(newPassword)));
-    }
-
-    @Test
-    public void testUpdateName() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        final String newName = "[NEW_NAME]";
-
-        // 2. Exercise
-        userDao.updateName(userId, newName);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND name = " + sqlString(newName)));
-    }
-
-    @Test
-    public void testUpdateSurname() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        final String newSurname = "[NEW_SURNAME]";
-
-        // 2. Exercise
-        userDao.updateSurname(userId, newSurname);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND surname = " + sqlString(newSurname)));
-    }
-
-    @Test
-    public void testUpdateAddress() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        final String newAddress = "[ADDRESS]";
-
-        // 2. Exercise
-        userDao.updateAddress(userId, newAddress);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND address = " + sqlString(newAddress)));
-    }
-
-    @Test
-    public void testUpdateAddressWhenNull() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-
-        // 2. Exercise
-        userDao.updateAddress(userId, null);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND address IS NULL"));
-    }
-
-    @Test
-    public void testUpdateAvailability() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        final LocalTime from = LocalTime.of(9, 0);
-        final LocalTime to = LocalTime.of(18, 30);
-
-        // 2. Exercise
-        userDao.updateAvailability(userId, from, to);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId
-                        + " AND availability_from = TIME " + sqlString(Time.valueOf(from).toString())
-                        + " AND availability_to = TIME " + sqlString(Time.valueOf(to).toString())));
-    }
-
-    @Test
-    public void testUpdateProfilePicture() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-
-        // 2. Exercise
-        userDao.updateProfilePicture(userId, POPULATOR_IMAGE_ID);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND profile_picture_id = " + POPULATOR_IMAGE_ID));
-    }
-
-    @Test
-    public void testUpdateProfilePictureWhenNull() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-
-        // 2. Exercise
-        userDao.updateProfilePicture(userId, null);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND profile_picture_id IS NULL"));
-    }
-
-    @Test
-    public void testUpdatePreferredLanguage() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-
-        // 2. Exercise
-        userDao.updatePreferredLanguage(userId, "en");
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND preferred_language = " + sqlString("en")));
-    }
-
-    @Test
-    public void testUpdateCbu() {
-        // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        final String cbu = "[CBU]";
-
-        // 2. Exercise
-        userDao.updateCbu(userId, cbu);
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
-                "id = " + userId + " AND cbu = " + sqlString(cbu)));
     }
 
     @Test

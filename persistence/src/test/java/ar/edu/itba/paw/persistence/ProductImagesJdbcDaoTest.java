@@ -155,7 +155,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testGetImageIdsByProductIdWhenExists() {
+    public void testGetImageIdsByProductIdWhenProductHasImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
 
@@ -167,7 +167,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testGetImageIdsByProductIdWhenNotExists() {
+    public void testGetImageIdsByProductIdWhenProductHasNoImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
 

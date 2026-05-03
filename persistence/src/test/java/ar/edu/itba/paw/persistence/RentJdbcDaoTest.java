@@ -171,7 +171,7 @@ public class RentJdbcDaoTest {
         final RentStatus status = RentStatus.PAYMENT_PENDING;
         final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
         final boolean reminderSent = false;
-        final List<Long> expectedRentIds = List.of(18L);
+        final List<Long> expectedRentIds = List.of(9L);
 
         // 2. Exercise
         final List<Rent> result = rentDao.findRentsByStatusAndBlockFrom(status, blockFrom, reminderSent);
@@ -200,7 +200,7 @@ public class RentJdbcDaoTest {
         // 1. Arrange
         final List<RentStatus> statuses = List.of(RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTANCE_EXPIRED);
         final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
-        final List<Long> expectedRentIds = List.of(18L, 19L);
+        final List<Long> expectedRentIds = List.of(9L, 10L);
 
         // 2. Exercise
         final List<Rent> result = rentDao.findRentsByStatusesAndBlockFrom(statuses, blockFrom);
@@ -438,7 +438,7 @@ public class RentJdbcDaoTest {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
         final int pageNumber = 1;
-        final List<Long> expectedRentIds = List.of(15L, 14L);
+        final List<Long> expectedRentIds = List.of(6L, 5L);
 
         // 2. Exercise
         final Page<Rent> result = rentDao.getRentsAsRenter(renterId, EnumSet.of(RentStatus.PENDING), pageNumber, PAGE_SIZE);
@@ -471,7 +471,7 @@ public class RentJdbcDaoTest {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
         final int pageNumber = 2;
-        final List<Long> expectedRentIds = List.of(14L);
+        final List<Long> expectedRentIds = List.of(5L);
 
         // 2. Exercise
         final Page<Rent> result = rentDao.getRentsAsRenter(renterId,
@@ -572,7 +572,7 @@ public class RentJdbcDaoTest {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_2_ID;
         final int pageNumber = 1;
-        final List<Long> expectedRentIds = List.of(15L, 14L);
+        final List<Long> expectedRentIds = List.of(6L, 5L);
 
         // 2. Exercise
         final Page<Rent> result = rentDao.getRentsAsProvider(providerId, EnumSet.of(RentStatus.PENDING), pageNumber, PAGE_SIZE);
@@ -605,7 +605,7 @@ public class RentJdbcDaoTest {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_2_ID;
         final int pageNumber = 2;
-        final List<Long> expectedRentIds = List.of(14L);
+        final List<Long> expectedRentIds = List.of(5L);
 
         // 2. Exercise
         final Page<Rent> result = rentDao.getRentsAsProvider(providerId,

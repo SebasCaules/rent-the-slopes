@@ -106,21 +106,21 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (2, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
     (3, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
     (4, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (14, 18, 3, 3, 'PENDING', 100.00, 'ARS'),
-    (15, 18, 3, 3, 'PENDING', 100.00, 'ARS'),
-    (16, 18, 3, 3, 'APPROVED', 100.00, 'ARS'),
-    (17, 18, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
-    (18, 17, 2, 3, 'PAYMENT_PENDING', 100.00, 'ARS'),
-    (19, 17, 2, 3, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
-    (20, 17, 2, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
-    (21, 28, 5, 4, 'PAYMENT_PENDING', 100.00, 'ARS'),
-    (22, 29, 6, 4, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
-    (23, 30, 7, 4, 'CANCELLED', 100.00, 'ARS'),
-    (24, 31, 8, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS'),
-    (25, 32, 9, 6, 'PENDING', 100.00, 'ARS'),
-    (26, 32, 9, 6, 'APPROVED', 100.00, 'ARS');
+    (5, 18, 3, 3, 'PENDING', 100.00, 'ARS'),
+    (6, 18, 3, 3, 'PENDING', 100.00, 'ARS'),
+    (7, 18, 3, 3, 'APPROVED', 100.00, 'ARS'),
+    (8, 18, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (9, 17, 2, 3, 'PAYMENT_PENDING', 100.00, 'ARS'),
+    (10, 17, 2, 3, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
+    (11, 17, 2, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (12, 28, 5, 4, 'PAYMENT_PENDING', 100.00, 'ARS'),
+    (13, 29, 6, 4, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (14, 30, 7, 4, 'CANCELLED', 100.00, 'ARS'),
+    (15, 31, 8, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS'),
+    (16, 32, 9, 6, 'PENDING', 100.00, 'ARS'),
+    (17, 32, 9, 6, 'APPROVED', 100.00, 'ARS');
 
-UPDATE rents SET reminder_sent = TRUE WHERE id = 21;
+UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
 
 INSERT INTO product_images (product_id, image_id, position) VALUES
     (1, 1, 1),
@@ -134,7 +134,7 @@ INSERT INTO reviews (id, product_id, reviewer_id, rent_id, rating, comment, crea
     (1, 1, 2, 1, 3, '[COMMENT_1]', '2024-01-01 10:00:00'),
     (2, 1, 2, 2, 5, '[COMMENT_2]', '2024-06-01 10:00:00'),
     (3, 1, 2, 3, 4, '[COMMENT_3]', '2024-05-01 10:00:00'),
-    (7, 17, 3, 20, 4, '[COMMENT_7]', '2024-07-01 10:00:00');
+    (4, 17, 3, 11, 4, '[COMMENT_7]', '2024-07-01 10:00:00');
 
 INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3),

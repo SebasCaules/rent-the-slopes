@@ -40,7 +40,7 @@ public class ReviewJdbcDaoTest {
     private static final long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
     private static final long POPULATOR_SAVE_RENT_ID = 4L;
     private static final long POPULATOR_DUPLICATE_RENT_ID = 1L;
-    private static final long POPULATOR_ELIGIBLE_RENT_ID = 17L;
+    private static final long POPULATOR_ELIGIBLE_RENT_ID = 8L;
     private static final int PAGE_SIZE = 2;
     private static final int FIRST_PAGE = 1;
     private static final int SECOND_PAGE = 2;

@@ -106,20 +106,6 @@ public class BlockJdbcDaoTest {
     }
 
     @Test
-    public void testGetBlocksByProductIdWhenBlockHasPendingRent() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertFalse(result.isEmpty());
-        Assertions.assertEquals(POPULATOR_BLOCK_ID, result.get(0).getId());
-    }
-
-    @Test
     public void testGetBlocksByProductIdWhenNoActiveRent() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
@@ -132,6 +118,20 @@ public class BlockJdbcDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEmpty());
         Assertions.assertFalse(result.stream().anyMatch(block -> block.getId().equals(blockId)));
+    }
+
+    @Test
+    public void testGetBlocksByProductIdWhenBlockHasPendingRent() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = blockDao.getBlocksByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertFalse(result.isEmpty());
+        Assertions.assertEquals(POPULATOR_BLOCK_ID, result.get(0).getId());
     }
 
     @Test

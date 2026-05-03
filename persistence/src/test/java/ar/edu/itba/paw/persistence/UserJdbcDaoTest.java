@@ -443,6 +443,19 @@ public class UserJdbcDaoTest {
     }
 
     @Test
+    public void testFindByVerificationTokenWhenNotExists() {
+        // 1. Arrange
+        final String token = "[NONEXISTENT_TOKEN]";
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByVerificationToken(token);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    
+    @Test
     public void testFindVerificationTokenIssuedAtReturnsStoredTimestamp() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID;
@@ -481,25 +494,9 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByVerificationTokenWhenNotExists() {
-        // 1. Arrange
-        final String token = "[NONEXISTENT_TOKEN]";
-
-        // 2. Exercise
-        final Optional<User> result = userDao.findByVerificationToken(token);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
     public void testClearVerificationTokenSetsColumnsToNull() {
         // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        jdbcTemplate.update(
-                "UPDATE users SET verification_token = ?, verification_token_expiration = ?, verification_token_issued_at = ? WHERE id = ?",
-                "[VERIFICATION_TOKEN]", Timestamp.valueOf(LocalDateTime.now().plusHours(1)),
-                Timestamp.valueOf(LocalDateTime.now()), userId);
+        final Long userId = POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID;
 
         // 2. Exercise
         userDao.clearVerificationToken(userId);
@@ -519,7 +516,7 @@ public class UserJdbcDaoTest {
         final String token = "[RESET_TOKEN]";
         final LocalDateTime expiresAt = LocalDateTime.now().plusHours(1);
 
-        // 2. Exercise
+        // 2. Exercise     
         userDao.setResetToken(userId, token, expiresAt);
 
         // 3. Assert
@@ -558,10 +555,7 @@ public class UserJdbcDaoTest {
     @Test
     public void testClearResetToken() {
         // 1. Arrange
-        final Long userId = POPULATOR_UNVERIFIED_USER_ID;
-        jdbcTemplate.update(
-                "UPDATE users SET reset_token = ?, reset_token_expiration = ? WHERE id = ?",
-                "[RESET_TOKEN]", Timestamp.valueOf(LocalDateTime.now().plusHours(1)), userId);
+        final Long userId = POPULATOR_UNVERIFIED_WITH_RESET_TOKEN_USER_ID;
 
         // 2. Exercise
         userDao.clearResetToken(userId);

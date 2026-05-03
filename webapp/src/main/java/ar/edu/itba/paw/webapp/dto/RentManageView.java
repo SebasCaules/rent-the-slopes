@@ -188,7 +188,6 @@ public final class RentManageView {
                 n3 = "active";
                 break;
             case PAYMENT_ACCEPTED:
-            case EXPIRED:
                 n1 = "done"; c1 = "done";
                 n2 = "done"; c2 = "done";
                 n3 = "done"; c3 = "done";
@@ -203,9 +202,14 @@ public final class RentManageView {
                 n2 = "done"; c2 = "done";
                 n3 = "error";
                 break;
+            // EXPIRED in production is reached only via the auto-expiry scheduler from
+            // PENDING/APPROVED/PAYMENT_PENDING, so it always means "the booking did not
+            // complete in time" — render as a failure at the latest step rather than as
+            // a happy completion.
             case PAYMENT_CANCELLED:
             case PAYMENT_EXPIRED:
             case PAYMENT_ACCEPTANCE_EXPIRED:
+            case EXPIRED:
                 n1 = "done"; c1 = "done";
                 n2 = "done"; c2 = "done";
                 n3 = "done"; c3 = "done";

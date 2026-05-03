@@ -38,6 +38,11 @@
         <c:set var="badgeKey"      value="rent.status.badge.payment-expired" />
         <c:set var="badgeIcon"     value="bi-clock-history" />
     </c:when>
+    <c:when test="${status.name() == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
+        <c:set var="badgeModifier" value="payment-expired" />
+        <c:set var="badgeKey"      value="rent.status.badge.payment-acceptance-expired" />
+        <c:set var="badgeIcon"     value="bi-clock-history" />
+    </c:when>
     <c:when test="${status.name() == 'REJECTED'}">
         <c:set var="badgeModifier" value="rejected" />
         <c:set var="badgeKey"      value="rent.status.badge.rejected" />
@@ -51,7 +56,7 @@
     <c:when test="${status.name() == 'EXPIRED'}">
         <c:set var="badgeModifier" value="expired" />
         <c:set var="badgeKey"      value="rent.status.badge.expired" />
-        <c:set var="badgeIcon"     value="bi-archive" />
+        <c:set var="badgeIcon"     value="bi-clock-history" />
     </c:when>
 </c:choose>
 

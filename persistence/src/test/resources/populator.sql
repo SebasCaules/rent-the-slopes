@@ -20,7 +20,8 @@ INSERT INTO users (
      'verification-token-populator', '2026-04-21 10:30:00', '2026-04-20 10:30:00', NULL, NULL),
     (9, '[UNVERIFIED_WITH_RESET_TOKEN]', '[SURNAME]', 'reset-token@populator.test', '[PASSWORD]', FALSE,
      NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00'),
-    (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL);
+    (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
+    (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL);
 
 INSERT INTO products (id, provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES
     (1, 1, 'Campera Rossignol Hero', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', 'Rossignol', 'MEN', 'JACKET', 'ACTIVE'),
@@ -53,7 +54,8 @@ INSERT INTO products (id, provider_id, title, description, location, condition, 
     (28, 5, 'Fixture Block Payment Pending', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (29, 5, 'Fixture Block Payment Accepted', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
     (30, 5, 'Fixture Block Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (31, 5, 'Fixture Block Payment Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
+    (31, 5, 'Fixture Block Payment Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
+    (32, 11, 'Fixture Provider Two Rents', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
@@ -85,7 +87,8 @@ INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inse
     (27, '2020-01-01', NULL, 25, 50.00, 'ARS', '2025-01-01 00:00:00'),
     (28, '2026-05-15', '2026-05-20', 25, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (29, '2020-01-01', NULL, 26, 50.00, 'ARS', '2025-01-01 00:00:00'),
-    (30, '2026-01-01', '2099-12-31', 26, 80.00, 'ARS', '2025-01-01 00:00:00');
+    (30, '2026-01-01', '2099-12-31', 26, 80.00, 'ARS', '2025-01-01 00:00:00'),
+    (31, '2020-01-01', NULL, 32, 100.00, 'ARS', '2025-01-01 00:00:00');
 
 INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (1, '2025-01-01', '2025-01-31', 1),
@@ -95,7 +98,8 @@ INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (5, '2026-06-01', '2026-06-07', 28),
     (6, '2026-06-01', '2026-06-07', 29),
     (7, '2026-06-01', '2026-06-07', 30),
-    (8, '2026-06-01', '2026-06-07', 31);
+    (8, '2026-06-01', '2026-06-07', 31),
+    (9, '2026-07-01', '2026-07-07', 32);
 
 INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
     (1, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
@@ -112,7 +116,9 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (21, 28, 5, 4, 'PAYMENT_PENDING', 100.00, 'ARS'),
     (22, 29, 6, 4, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
     (23, 30, 7, 4, 'CANCELLED', 100.00, 'ARS'),
-    (24, 31, 8, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS');
+    (24, 31, 8, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS'),
+    (25, 32, 9, 6, 'PENDING', 100.00, 'ARS'),
+    (26, 32, 9, 6, 'APPROVED', 100.00, 'ARS');
 
 UPDATE rents SET reminder_sent = TRUE WHERE id = 21;
 

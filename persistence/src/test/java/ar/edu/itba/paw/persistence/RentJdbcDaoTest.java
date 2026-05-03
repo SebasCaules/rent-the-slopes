@@ -52,6 +52,9 @@ public class RentJdbcDaoTest {
     private static final long POPULATOR_PROVIDER_ID = 1L;
     private static final long POPULATOR_RENTER_A_ID = 2L;
     private static final long POPULATOR_RENTER_B_ID = 3L;
+    private static final long POPULATOR_RENTER_C_ID = 6L;
+    private static final long POPULATOR_PROVIDER_2_ID = 4L;
+    private static final long POPULATOR_PROVIDER_TWO_RENTS_ID = 11L;
     private static final long POPULATOR_PROVIDER_4_ID = 6L;
     private static final long POPULATOR_PROVIDER_5_ID = 5L;
     private static final long POPULATOR_PRODUCT_ID = 1L;
@@ -63,8 +66,11 @@ public class RentJdbcDaoTest {
     private static final long POPULATOR_IMAGE_ID = 4L;
 
     private static final long RENTER_A_TOTAL_RENTS = 4L;
+    private static final long RENTER_C_TOTAL_RENTS = 2L;
     private static final long RENTER_B_PENDING_COUNT = 2L;
     private static final long PROVIDER1_TOTAL_RENTS = 4L;
+    private static final long PROVIDER2_PENDING_COUNT = 2L;
+    private static final long PROVIDER_TWO_RENTS_TOTAL_RENTS = 2L;
 
     @BeforeEach
     public void setUp() {
@@ -386,14 +392,14 @@ public class RentJdbcDaoTest {
     @Test
     public void testGetRentsAsRenterPaginatedWhenNoStatusFilterSecondPageAndTotalLessThanOrEqualToPageSize() {
         // 1. Arrange
-        final Long renterId = POPULATOR_PROVIDER_4_ID;
+        final Long renterId = POPULATOR_RENTER_C_ID;
         final int pageNumber = 2;
 
         // 2. Exercise
         final Page<Rent> result = rentDao.getRentsAsRenter(renterId, Collections.emptySet(), pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(RENTER_C_TOTAL_RENTS, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
@@ -467,7 +473,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenFirstPage() {
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterFirstPageWithMatches() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 1;
@@ -485,15 +491,119 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testCountByStatusForProviderJoinsByProductOwner() {
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSize() {
         // 1. Arrange
-        final Long providerId = POPULATOR_PROVIDER_5_ID;
+        final Long providerId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedRentIds = List.of(2L, 1L);
 
         // 2. Exercise
-        final Map<RentStatus, Long> counts = rentDao.countByStatusForProvider(providerId);
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, Collections.emptySet(), pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(2L, counts.get(RentStatus.PAYMENT_PENDING));
-        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_ACCEPTANCE_EXPIRED));
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(PROVIDER1_TOTAL_RENTS, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
+
+    @Test
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterFirstPageNoMatches() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_4_ID;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, Collections.emptySet(), pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterSecondPageAndTotalLessThanOrEqualToPageSize() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_TWO_RENTS_ID;
+        final int pageNumber = 2;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, Collections.emptySet(), pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(PROVIDER_TWO_RENTS_TOTAL_RENTS, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterFirstPageWithMatches() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_2_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedRentIds = List.of(15L, 14L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, EnumSet.of(RentStatus.PENDING), pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(PROVIDER2_PENDING_COUNT, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterFirstPageNoMatches() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_2_ID;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, EnumSet.of(RentStatus.REJECTED), pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSize() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_2_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedRentIds = List.of(14L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId,
+                EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED), pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterSecondPageAndTotalLessThanOrEqualToPageSize() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_2_ID;
+        final int pageNumber = 2;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.getRentsAsProvider(providerId, EnumSet.of(RentStatus.PENDING), pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(PROVIDER2_PENDING_COUNT, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
 }

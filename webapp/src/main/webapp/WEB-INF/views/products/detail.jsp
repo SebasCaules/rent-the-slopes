@@ -3,6 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <!DOCTYPE html>
 <html>
@@ -26,11 +27,19 @@
     <spring:message code="product.selfProvider.modal.title" var="prodSelfProviderModalTitle"/>
     <spring:message code="product.selfProvider.modal.desc"  var="prodSelfProviderModalDesc"/>
     <spring:message code="product.selfProvider.modal.cta"   var="prodSelfProviderModalCta"/>
-    <spring:message code="reviews.section.title" var="reviewsSectionTitle"/>
-    <spring:message code="reviews.empty.title"   var="reviewsEmptyTitle"/>
-    <spring:message code="reviews.empty.desc"    var="reviewsEmptyDesc"/>
-    <spring:message code="reviews.count.single"  var="reviewsCountSingle"/>
-    <spring:message code="reviews.count.many"    var="reviewsCountMany" arguments="${reviews.totalCount}"/>
+    <spring:message code="reviews.section.title"          var="reviewsSectionTitle"/>
+    <spring:message code="reviews.empty.title"             var="reviewsEmptyTitle"/>
+    <spring:message code="reviews.empty.desc"              var="reviewsEmptyDesc"/>
+    <spring:message code="reviews.count.single"            var="reviewsCountSingle"/>
+    <spring:message code="reviews.count.many"              var="reviewsCountMany" arguments="${reviews.totalCount}"/>
+    <spring:message code="reviews.form.title"              var="reviewsFormTitle"/>
+    <spring:message code="reviews.form.rating.label"       var="reviewsFormRatingLabel"/>
+    <spring:message code="reviews.form.comment.placeholder" var="reviewsFormCommentPlaceholder"/>
+    <spring:message code="reviews.form.submit"             var="reviewsFormSubmit"/>
+    <spring:message code="reviews.form.sent.title"         var="reviewsFormSentTitle"/>
+    <spring:message code="reviews.form.sent.desc"          var="reviewsFormSentDesc"/>
+    <spring:message code="reviews.form.error.title"        var="reviewsFormErrorTitle"/>
+    <spring:message code="reviews.form.error.desc"         var="reviewsFormErrorDesc"/>
     <c:url var="reviewsCssUrl" value="/css/reviews.css" />
     <link rel="stylesheet" href="${reviewsCssUrl}" />
     <title><c:out value="${publication.title}" /> — Rent The Slopes</title>
@@ -41,7 +50,7 @@
 
 <paw:navbar />
 
-<section class="section-secondary section-secondary--compact">
+<section class="section-secondary ">
 
     <div class="container">
     <c:if test="${publishSuccess}">
@@ -52,6 +61,12 @@
     </c:if>
     <c:if test="${favoriteRemoved}">
         <span class="d-none rts-flash" data-type="info"><spring:message code="favorite.flash.removed"/></span>
+    </c:if>
+    <c:if test="${not empty reviewSent}">
+        <span class="d-none rts-flash" data-type="success"><c:out value="${reviewsFormSentTitle}"/></span>
+    </c:if>
+    <c:if test="${reviewError eq true}">
+        <span class="d-none rts-flash" data-type="danger"><c:out value="${reviewsFormErrorTitle}"/></span>
     </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
@@ -195,7 +210,7 @@
         <hr class="my-4" />
 
         <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
-            <h2 class="h4 mb-0"><c:out value="${reviewsSectionTitle}"/></h2>
+            <paw:h2 text="${reviewsSectionTitle}" cssClass="mb-0" />
             <c:if test="${averageRating != null}">
                 <div class="review-summary">
                     <span class="review-summary__stars" aria-hidden="true">
@@ -253,6 +268,41 @@
                     baseUrl="${reviewPaginationBase}?" />
             </c:otherwise>
         </c:choose>
+
+        <%-- Review submission form --%>
+        <c:if test="${eligibleRentId != null}">
+            <hr class="my-4" />
+            <h3 class="h5 mb-3"><c:out value="${reviewsFormTitle}"/></h3>
+            <c:url var="reviewSubmitUrl" value="/products/${publication.id}/reviews"/>
+            <form:form modelAttribute="reviewForm" action="${reviewSubmitUrl}" method="post" cssClass="review-form">
+                <input type="hidden" name="rentId" value="${eligibleRentId}" />
+
+                <div class="mb-3">
+                    <span class="review-form__rating-label me-2"><c:out value="${reviewsFormRatingLabel}"/></span>
+                    <div class="review-input-stars" role="group">
+                        <c:forEach var="i" begin="1" end="5">
+                            <c:set var="ratingValue" value="${6 - i}" />
+                            <form:radiobutton path="rating" id="star${ratingValue}" value="${ratingValue}"
+                                             cssClass="review-input-stars__radio" />
+                            <label for="star${ratingValue}" class="review-input-stars__label" aria-label="${ratingValue}">
+                                <i class="bi bi-star-fill"></i>
+                            </label>
+                        </c:forEach>
+                    </div>
+                    <form:errors path="rating" cssClass="publish-field__error" element="p" />
+                </div>
+
+                <div class="mb-3">
+                    <form:textarea path="comment" rows="3" maxlength="500" cssClass="form-control"
+                                   placeholder="${reviewsFormCommentPlaceholder}" />
+                    <form:errors path="comment" cssClass="publish-field__error" element="p" />
+                </div>
+
+                <button type="submit" class="btn btn-custom btn-primary-custom btn-sm-custom">
+                    <c:out value="${reviewsFormSubmit}"/>
+                </button>
+            </form:form>
+        </c:if>
 
     </div>
 </section>

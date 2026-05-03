@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
@@ -59,10 +60,15 @@ public class ReviewJdbcDaoTest {
     }
 
     private Long insertRent(final Long productId, final Long blockId, final Long renterId) {
+        return insertRentWithStatus(productId, blockId, renterId, "PAYMENT_ACCEPTED");
+    }
+
+    private Long insertRentWithStatus(final Long productId, final Long blockId, final Long renterId,
+                                      final String status) {
         jdbcTemplate.update(
                 "INSERT INTO rents (product_id, block_id, renter_id, status, total_price, currency)"
                 + " VALUES (?, ?, ?, ?, ?, ?)",
-                productId, blockId, renterId, "PAYMENT_ACCEPTED", 1000.00, "ARS");
+                productId, blockId, renterId, status, 1000.00, "ARS");
         return jdbcTemplate.queryForObject("SELECT MAX(id) FROM rents", Long.class);
     }
 
@@ -229,5 +235,89 @@ public class ReviewJdbcDaoTest {
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(4.0, result.get(), 0.001);
+    }
+
+    @Test
+    public void testSaveWhenValid() {
+        // 1. Arrange
+        final Long providerId = insertUser("[EMAIL_PROVIDER]@example.com");
+        final Long reviewerId = insertUser("[EMAIL_REVIEWER]@example.com");
+        final Long productId = insertProduct(providerId);
+        final Long blockId = insertBlock(productId);
+        final Long rentId = insertRent(productId, blockId, reviewerId);
+
+        // 2. Exercise
+        final Review result = reviewDao.save(productId, reviewerId, rentId, 5, "[COMMENT]");
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(5, result.getRating());
+        Assertions.assertEquals("[COMMENT]", result.getComment());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, "reviews"));
+    }
+
+    @Test
+    public void testSaveWhenDuplicateRent() {
+        // 1. Arrange
+        final Long providerId = insertUser("[EMAIL_PROVIDER]@example.com");
+        final Long reviewerId = insertUser("[EMAIL_REVIEWER]@example.com");
+        final Long productId = insertProduct(providerId);
+        final Long blockId = insertBlock(productId);
+        final Long rentId = insertRent(productId, blockId, reviewerId);
+        insertReview(productId, reviewerId, rentId, 4, null);
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(DuplicateKeyException.class,
+                () -> reviewDao.save(productId, reviewerId, rentId, 5, null));
+    }
+
+    @Test
+    public void testFindEligibleRentWhenEligible() {
+        // 1. Arrange
+        final Long providerId = insertUser("[EMAIL_PROVIDER]@example.com");
+        final Long renterId = insertUser("[EMAIL_RENTER]@example.com");
+        final Long productId = insertProduct(providerId);
+        final Long blockId = insertBlock(productId);
+        final Long rentId = insertRent(productId, blockId, renterId);
+
+        // 2. Exercise
+        final Optional<Long> result = reviewDao.findEligibleRentForReview(renterId, productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(rentId, result.get());
+    }
+
+    @Test
+    public void testFindEligibleRentWhenAlreadyReviewed() {
+        // 1. Arrange
+        final Long providerId = insertUser("[EMAIL_PROVIDER]@example.com");
+        final Long renterId = insertUser("[EMAIL_RENTER]@example.com");
+        final Long productId = insertProduct(providerId);
+        final Long blockId = insertBlock(productId);
+        final Long rentId = insertRent(productId, blockId, renterId);
+        insertReview(productId, renterId, rentId, 4, null);
+
+        // 2. Exercise
+        final Optional<Long> result = reviewDao.findEligibleRentForReview(renterId, productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindEligibleRentWhenRentNotCompleted() {
+        // 1. Arrange
+        final Long providerId = insertUser("[EMAIL_PROVIDER]@example.com");
+        final Long renterId = insertUser("[EMAIL_RENTER]@example.com");
+        final Long productId = insertProduct(providerId);
+        final Long blockId = insertBlock(productId);
+        insertRentWithStatus(productId, blockId, renterId, "APPROVED");
+
+        // 2. Exercise
+        final Optional<Long> result = reviewDao.findEligibleRentForReview(renterId, productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
     }
 }

@@ -10,4 +10,8 @@ public interface ReviewService {
     Page<Review> getReviewsByProduct(long productId, int pageNumber);
 
     Optional<Double> getAverageRating(long productId);
+
+    Review createReview(long userId, long rentId, int rating, String comment);
+
+    Optional<Long> findEligibleRentForReview(long userId, long productId);
 }

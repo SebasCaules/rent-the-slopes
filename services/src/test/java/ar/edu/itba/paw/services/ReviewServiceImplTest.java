@@ -1,9 +1,15 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.ReviewDao;
+import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -22,6 +29,9 @@ public class ReviewServiceImplTest {
 
     @Mock
     private ReviewDao reviewDao;
+
+    @Mock
+    private RentService rentService;
 
     @InjectMocks
     private ReviewServiceImpl reviewService;
@@ -101,5 +111,67 @@ public class ReviewServiceImplTest {
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(4.0, result.get(), 0.001);
+    }
+
+    @Test
+    public void testCreateReviewWhenValid() {
+        // 1. Arrange
+        final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.PAYMENT_ACCEPTED);
+        final Review review = buildReview(1L, 10L, 5);
+        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
+        Mockito.when(reviewDao.save(10L, 42L, 1L, 5, "[COMMENT]")).thenReturn(review);
+
+        // 2. Exercise
+        final Review result = reviewService.createReview(42L, 1L, 5, "[COMMENT]");
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(5, result.getRating());
+    }
+
+    @Test
+    public void testCreateReviewWhenNotRenter() {
+        // 1. Arrange
+        final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> reviewService.createReview(99L, 1L, 5, null));
+    }
+
+    @Test
+    public void testCreateReviewWhenRentNotCompleted() {
+        // 1. Arrange
+        final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.APPROVED);
+        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidRentStateException.class,
+                () -> reviewService.createReview(42L, 1L, 5, null));
+    }
+
+    @Test
+    public void testCreateReviewWhenAlreadyReviewed() {
+        // 1. Arrange
+        final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
+        Mockito.when(reviewDao.save(Mockito.anyLong(), Mockito.anyLong(), Mockito.anyLong(),
+                        Mockito.anyInt(), Mockito.any()))
+                .thenThrow(new DuplicateKeyException("duplicate rent_id"));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(AlreadyReviewedException.class,
+                () -> reviewService.createReview(42L, 1L, 5, null));
+    }
+
+    @Test
+    public void testCreateReviewWhenRentNotFound() {
+        // 1. Arrange
+        Mockito.when(rentService.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(RentNotFoundException.class,
+                () -> reviewService.createReview(42L, 1L, 5, null));
     }
 }

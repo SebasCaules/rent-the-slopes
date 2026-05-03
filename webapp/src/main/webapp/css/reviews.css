@@ -107,3 +107,38 @@
     font-size: 3rem;
     color: var(--color-text-muted);
 }
+
+/* ---------- Review submission form ---------- */
+
+.review-form__rating-label {
+    font-size: 0.9rem;
+    color: var(--color-text);
+    font-weight: 500;
+    vertical-align: middle;
+}
+
+/* Star rating input: radio buttons hidden, labels styled as stars.
+   The ~ sibling combinator highlights all stars up to the selected one. */
+.review-input-stars {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 0.15rem;
+    vertical-align: middle;
+}
+
+.review-input-stars__radio {
+    display: none;
+}
+
+.review-input-stars__label {
+    font-size: 1.6rem;
+    color: var(--color-text-subtle);
+    cursor: pointer;
+    transition: color 0.1s;
+}
+
+.review-input-stars__label:hover,
+.review-input-stars__label:hover ~ .review-input-stars__label,
+.review-input-stars__radio:checked ~ .review-input-stars__label {
+    color: var(--color-warning);
+}

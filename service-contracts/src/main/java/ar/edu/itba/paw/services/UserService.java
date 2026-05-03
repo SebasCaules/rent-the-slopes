@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.services;
 
-import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
 
 import java.time.LocalDateTime;
@@ -17,7 +16,7 @@ public interface UserService {
     void updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 
-    RegistrationResult registerOrLinkGuest(String name, String surname, String email, String rawPassword, String identityChoice);
+    User registerOrLinkGuest(String name, String surname, String email, String rawPassword, String identityChoice);
 
     boolean verifyPassword(final String email, final String rawPassword);
 

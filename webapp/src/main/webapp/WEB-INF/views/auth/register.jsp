@@ -125,7 +125,7 @@
                                     </div>
                                     <button type="button"
                                             class="btn btn-custom btn-primary-custom btn-md-custom w-100"
-                                            onclick="submitIdentityChoice('EXISTING')">
+                                            onclick="submitIdentityChoice('${identityChoiceExisting}')">
                                         <c:out value="${conflictKeepLabel}" />
                                     </button>
                                 </div>
@@ -145,7 +145,7 @@
                                     </div>
                                     <button type="button"
                                             class="btn btn-custom btn-primary-custom btn-md-custom w-100"
-                                            onclick="submitIdentityChoice('NEW')">
+                                            onclick="submitIdentityChoice('${identityChoiceNew}')">
                                         <c:out value="${conflictKeepLabel}" />
                                     </button>
                                 </div>

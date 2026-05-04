@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.services.EmailVerificationService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
@@ -113,7 +114,10 @@ public class LoginController {
         if (form.getReturnUrl() == null || form.getReturnUrl().isEmpty()) {
             form.setReturnUrl(safeRefererPath(request.getHeader("Referer"), request));
         }
-        return new ModelAndView("auth/register");
+        final ModelAndView mav = new ModelAndView("auth/register");
+        mav.addObject("identityChoiceExisting", IdentityChoice.EXISTING.getValue());
+        mav.addObject("identityChoiceNew", IdentityChoice.NEW.getValue());
+        return mav;
     }
 
     private String safeRefererPath(final String referer, final HttpServletRequest request) {

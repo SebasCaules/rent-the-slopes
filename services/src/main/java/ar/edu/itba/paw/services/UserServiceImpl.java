@@ -10,6 +10,7 @@ import java.util.Optional;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
@@ -223,7 +224,7 @@ public class UserServiceImpl implements UserService {
 
         final String finalName;
         final String finalSurname;
-        if (!nameDiffers || "EXISTING".equals(identityChoice)) {
+        if (!nameDiffers || IdentityChoice.EXISTING.getValue().equals(identityChoice)) {
             finalName = user.getName();
             finalSurname = user.getSurname();
         } else {

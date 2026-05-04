@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 
@@ -22,7 +23,7 @@
             <c:set var="tabCount" value="${tabCounts[tabSlug]}" />
 
             <li>
-                <a href="${tabHref}"
+                <a href="${fn:escapeXml(tabHref)}"
                    class="paw-tab<c:if test='${isActive}'> paw-tab--active</c:if>"
                    role="tab"
                    aria-selected="${isActive}">

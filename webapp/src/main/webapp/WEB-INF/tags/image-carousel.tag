@@ -69,7 +69,7 @@
     var carouselImages = [<c:forEach var="image" items="${images}" varStatus="s"><c:out value="${image.id}"/><c:if test="${!s.last}">,</c:if></c:forEach>];
     var carouselIndex = 0;
 
-    var carouselCtx = '${ctx}';
+    var carouselCtx = "<c:out value='${ctx}' escapeXml='true'/>";
 
     function showImage(imageId) {
         carouselIndex = carouselImages.indexOf(imageId);

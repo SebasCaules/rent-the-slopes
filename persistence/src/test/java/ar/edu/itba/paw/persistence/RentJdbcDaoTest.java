@@ -58,9 +58,9 @@ public class RentJdbcDaoTest {
     private static final long POPULATOR_PROVIDER_4_ID = 6L;
     private static final long POPULATOR_PROVIDER_5_ID = 5L;
     private static final long POPULATOR_PRODUCT_ID = 1L;
-    private static final long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 30L;
-    private static final long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 31L;
-    private static final long POPULATOR_NO_RENT_PRODUCT_ID = 27L;
+    private static final long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 26L;
+    private static final long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 27L;
+    private static final long POPULATOR_NO_RENT_PRODUCT_ID = 23L;
     private static final long POPULATOR_BLOCK_ID = 1L;
     private static final long POPULATOR_RENT_ID = 1L;
     private static final long POPULATOR_IMAGE_ID = 4L;
@@ -112,7 +112,7 @@ public class RentJdbcDaoTest {
     @Test
     public void testHasConflictingRentWhenActiveRentOverlaps() {
         // 1. Arrange
-        final Long productId = 28L;
+        final Long productId = 24L;
         final LocalDate startDate = CONFLICT_TEST_START_DATE;
         final LocalDate endDate = CONFLICT_TEST_END_DATE;
 

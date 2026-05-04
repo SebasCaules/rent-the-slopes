@@ -31,7 +31,7 @@ public class ProductImagesJdbcDaoTest {
     private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID = 2L;
     private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_2 = 3L;
     private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_3 = 4L;
-    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4 = 32L;
+    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4 = 28L;
     private static final long POPULATOR_IMAGE_ID_1 = 1L;
     private static final long POPULATOR_IMAGE_ID_2 = 2L;
     private static final long POPULATOR_IMAGE_ID_3 = 3L;

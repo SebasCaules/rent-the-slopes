@@ -29,8 +29,8 @@ public class ReviewJdbcDaoTest {
 
     private static final long POPULATOR_REVIEWED_PRODUCT_ID = 1L;
     private static final long POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID = 2L;
-    private static final long POPULATOR_ALREADY_REVIEWED_PRODUCT_ID = 17L;
-    private static final long POPULATOR_ELIGIBLE_PRODUCT_ID = 18L;
+    private static final long POPULATOR_ALREADY_REVIEWED_PRODUCT_ID = 15L;
+    private static final long POPULATOR_ELIGIBLE_PRODUCT_ID = 16L;
     private static final long POPULATOR_REVIEW_ID_1 = 1L;
     private static final long POPULATOR_REVIEW_ID_2 = 2L;
     private static final long POPULATOR_REVIEW_ID_3 = 3L;

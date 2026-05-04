@@ -36,16 +36,16 @@ public class BlockJdbcDaoTest {
 
     private static final long POPULATOR_PRODUCT_ID = 1L;
     private static final long POPULATOR_BLOCK_ID = 1L;
-    private static final long POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID = 27L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID = 28L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID = 29L;
-    private static final long POPULATOR_PRODUCT_CANCELLED_BLOCK_ID = 30L;
-    private static final long POPULATOR_PRODUCT_REJECTED_BLOCK_ID = 33L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_REJECTED_BLOCK_ID = 34L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_EXPIRED_BLOCK_ID = 35L;
-    private static final long POPULATOR_PRODUCT_EXPIRED_BLOCK_ID = 36L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_ACCEPTANCE_EXPIRED_BLOCK_ID = 37L;
-    private static final long POPULATOR_PRODUCT_APPROVED_BLOCK_ID = 38L;
+    private static final long POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID = 23L;
+    private static final long POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID = 24L;
+    private static final long POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID = 25L;
+    private static final long POPULATOR_PRODUCT_CANCELLED_BLOCK_ID = 26L;
+    private static final long POPULATOR_PRODUCT_REJECTED_BLOCK_ID = 29L;
+    private static final long POPULATOR_PRODUCT_PAYMENT_REJECTED_BLOCK_ID = 30L;
+    private static final long POPULATOR_PRODUCT_PAYMENT_EXPIRED_BLOCK_ID = 31L;
+    private static final long POPULATOR_PRODUCT_EXPIRED_BLOCK_ID = 32L;
+    private static final long POPULATOR_PRODUCT_PAYMENT_ACCEPTANCE_EXPIRED_BLOCK_ID = 33L;
+    private static final long POPULATOR_PRODUCT_APPROVED_BLOCK_ID = 34L;
     private static final long POPULATOR_BLOCK_WITHOUT_RENT_ID = 4L;
     private static final long POPULATOR_PAYMENT_PENDING_BLOCK_ID = 5L;
     private static final long POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID = 6L;

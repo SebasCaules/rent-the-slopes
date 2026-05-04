@@ -632,6 +632,54 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(CatalogOrderBy.TITLE, forwarded.get().getOrderBy());
     }
 
+    // ===== getAllProductsPaginated =====
+
+    @Test
+    public void testGetAllProductsPaginatedWhenEmptyReturnsEmptyPage() {
+        // 1. Arrange
+        final Page<Product> empty = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(empty);
+
+        // 2. Exercise
+        final Page<Product> result = productService.getAllProductsPaginated(1);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testGetAllProductsPaginatedClampsInvalidPageNumberToOne() {
+        // 1. Arrange
+        final Page<Product> empty = new Page<>(Collections.emptyList(), 1, 12, 0L);
+        Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(empty);
+
+        // 2. Exercise
+        final Page<Product> result = productService.getAllProductsPaginated(0);
+
+        // 3. Assert — page 0 was clamped to 1 (verified by the matching mock + non-null result)
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testGetAllProductsPaginatedEnrichesWithImages() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        final Image image = buildImage(7L);
+        final Page<Product> partial = new Page<>(List.of(shell), 1, 12, 1L);
+        Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(partial);
+        Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+
+        // 2. Exercise
+        final Page<Product> result = productService.getAllProductsPaginated(1);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(List.of(image), result.getContent().get(0).getImages());
+    }
+
     // ===== adminForceDelete =====
 
     private User buildProvider() {
@@ -646,12 +694,8 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
-        // 2. Exercise
-        final Product result = productService.adminForceDelete(PRODUCT_ID);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
+        Assertions.assertDoesNotThrow(() -> productService.adminForceDelete(99L, PRODUCT_ID));
     }
 
     @Test
@@ -661,7 +705,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.adminForceDelete(PRODUCT_ID));
+                () -> productService.adminForceDelete(99L, PRODUCT_ID));
     }
 
     @Test
@@ -673,7 +717,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.adminForceDelete(PRODUCT_ID));
+                () -> productService.adminForceDelete(99L, PRODUCT_ID));
     }
 
     // ===== adminForcePause =====
@@ -685,12 +729,8 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
-        // 2. Exercise
-        final Product result = productService.adminForcePause(PRODUCT_ID);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
+        Assertions.assertDoesNotThrow(() -> productService.adminForcePause(99L, PRODUCT_ID));
     }
 
     @Test
@@ -700,7 +740,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.adminForcePause(PRODUCT_ID));
+                () -> productService.adminForcePause(99L, PRODUCT_ID));
     }
 
     @Test
@@ -712,6 +752,41 @@ public class ProductServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.adminForcePause(PRODUCT_ID));
+                () -> productService.adminForcePause(99L, PRODUCT_ID));
+    }
+
+    // ===== adminForceResume =====
+
+    @Test
+    public void testAdminForceResumeWhenProductAndProviderExistDoesNotThrow() {
+        // 1. Arrange
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
+
+        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
+        Assertions.assertDoesNotThrow(() -> productService.adminForceResume(99L, PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForceResumeWhenProductDoesNotExistThrowsResourceNotFound() {
+        // 1. Arrange
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForceResume(99L, PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForceResumeWhenProviderNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForceResume(99L, PRODUCT_ID));
     }
 }

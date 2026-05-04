@@ -8,9 +8,9 @@ import java.util.Map;
 
 public interface ProductImageService {
 
-    void addImages(Long productId, List<byte[]> imageBytes);
+    List<Long> addImages(Long productId, List<byte[]> imageBytes);
 
-    void syncImages(Long productId, List<Long> existingOrder, List<byte[]> newImageBytes);
+    List<Long> syncImages(Long productId, List<Long> existingOrder, List<byte[]> newImageBytes);
 
     List<Image> findByProductId(Long productId);
 

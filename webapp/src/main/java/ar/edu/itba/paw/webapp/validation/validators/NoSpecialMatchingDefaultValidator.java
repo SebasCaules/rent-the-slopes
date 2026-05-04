@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.webapp.validation.validators;
 
-import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 
@@ -8,10 +7,10 @@ import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
 public class NoSpecialMatchingDefaultValidator
-        implements ConstraintValidator<NoSpecialMatchingDefault, EditProductForm> {
+        implements ConstraintValidator<NoSpecialMatchingDefault, PublishProductForm> {
 
     @Override
-    public boolean isValid(final EditProductForm form, final ConstraintValidatorContext context) {
+    public boolean isValid(final PublishProductForm form, final ConstraintValidatorContext context) {
         if (form == null || form.getPrice() == null || form.getSpecialPrices() == null) {
             return true;
         }

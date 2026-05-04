@@ -28,9 +28,8 @@ public interface PriceService {
     /** Returns deduplicated special prices, excluding tombstone rows (amount == current default). */
     List<Price> findActiveSpecialPrices(Long productId);
 
-    /** True if more than one effective price applies during the inclusive [from, to] window. */
-    boolean hasMultiplePriceSegments(Long productId, LocalDate from, LocalDate to);
-
     /** Returns the price that applies for {@code date} on the given product. Always non-null by domain invariant. */
     Price getEffectivePriceAt(Product product, LocalDate date);
+
+    public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to);
 }

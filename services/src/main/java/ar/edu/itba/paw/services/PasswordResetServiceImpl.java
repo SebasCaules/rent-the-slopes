@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,6 +86,18 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         final User updated = userService.clearResetToken(u.getId());
         LOGGER.info("Password reset completed for user id={}", u.getId());
         return updated;
+    }
+
+    @Override
+    @Transactional
+    public void adminTriggerReset(final long actorUserId, final long targetUserId) {
+        final User target = userService.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
+        LOGGER.info("Admin action actor={} action=TRIGGER_PASSWORD_RESET target={}",
+                actorUserId, targetUserId);
+        // Reuse the same reset flow the user would trigger via "Forgot password".
+        // The user picks their own new password — admin never sees or sets it.
+        requestReset(target.getEmail());
     }
 
     private Locale resolveLocale(final User user) {

@@ -3,21 +3,16 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
-<spring:message code="admin.users.title"                   var="pageTitle"/>
-<spring:message code="admin.users.subtitle"                var="pageSubtitle"/>
-<spring:message code="admin.users.search.placeholder"      var="searchPlaceholder"/>
-<spring:message code="admin.users.search.button"           var="searchButton"/>
-<spring:message code="admin.users.empty"                   var="emptyTitle"/>
-<spring:message code="admin.users.action.promote"          var="promoteLabel"/>
-<spring:message code="admin.users.action.demote"           var="demoteLabel"/>
-<spring:message code="admin.products.delete.title"         var="dangerTitle"/>
-<spring:message code="admin.products.delete.subtitle"      var="dangerSubtitle"/>
-<spring:message code="admin.products.delete.idPlaceholder" var="productIdPlaceholder"/>
-<spring:message code="admin.products.delete.button"        var="dangerButton"/>
-<spring:message code="admin.products.pause.title"          var="pauseTitle"/>
-<spring:message code="admin.products.pause.subtitle"       var="pauseSubtitle"/>
-<spring:message code="admin.products.pause.idPlaceholder"  var="pauseProductIdPlaceholder"/>
-<spring:message code="admin.products.pause.button"         var="pauseButton"/>
+<spring:message code="admin.users.title"              var="pageTitle"/>
+<spring:message code="admin.users.subtitle"           var="pageSubtitle"/>
+<spring:message code="admin.users.search.placeholder" var="searchPlaceholder"/>
+<spring:message code="admin.users.search.button"      var="searchButton"/>
+<spring:message code="admin.users.empty"              var="emptyTitle"/>
+<spring:message code="admin.users.action.promote"     var="promoteLabel"/>
+<spring:message code="admin.users.action.demote"      var="demoteLabel"/>
+<spring:message code="admin.users.action.resetPassword" var="resetPasswordLabel"/>
+<spring:message code="admin.tab.users"                var="tabUsersLabel"/>
+<spring:message code="admin.tab.products"             var="tabProductsLabel"/>
 
 <!DOCTYPE html>
 <html>
@@ -32,14 +27,9 @@
 
 <paw:navbar />
 
-<c:if test="${not empty adminProductDeletedId}">
+<c:if test="${not empty adminPasswordResetSentForUserId}">
     <span class="d-none rts-flash" data-type="success">
-        <spring:message code="admin.products.flash.deleted" arguments="${adminProductDeletedId}"/>
-    </span>
-</c:if>
-<c:if test="${not empty adminProductPausedId}">
-    <span class="d-none rts-flash" data-type="success">
-        <spring:message code="admin.products.flash.paused" arguments="${adminProductPausedId}"/>
+        <spring:message code="admin.users.flash.passwordResetSent" arguments="${adminPasswordResetSentForUserId}"/>
     </span>
 </c:if>
 
@@ -50,6 +40,19 @@
             <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
+
+        <c:url var="usersTabUrl"    value="/admin/users"/>
+        <c:url var="productsTabUrl" value="/admin/products"/>
+        <nav class="admin-tabs" aria-label="Admin sections">
+            <a class="admin-tabs__link admin-tabs__link--active" href="${usersTabUrl}">
+                <i class="bi bi-people" aria-hidden="true"></i>
+                <span><c:out value="${tabUsersLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${productsTabUrl}">
+                <i class="bi bi-box-seam" aria-hidden="true"></i>
+                <span><c:out value="${tabProductsLabel}"/></span>
+            </a>
+        </nav>
 
         <c:url var="searchUrl" value="/admin/users"/>
         <form action="${searchUrl}" method="get" role="search" class="admin-toolbar">
@@ -80,24 +83,24 @@
                 </div>
             </c:when>
             <c:otherwise>
-                <div class="admin-users-table-wrap">
-                    <table class="admin-users-table">
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
                         <thead>
                         <tr>
-                            <th class="admin-users-table__id"><spring:message code="admin.users.column.id"/></th>
+                            <th class="admin-table__cell-id"><spring:message code="admin.users.column.id"/></th>
                             <th><spring:message code="admin.users.column.email"/></th>
                             <th><spring:message code="admin.users.column.name"/></th>
                             <th><spring:message code="admin.users.column.role"/></th>
-                            <th class="admin-users-table__actions"><spring:message code="admin.users.column.actions"/></th>
+                            <th class="admin-table__cell-actions"><spring:message code="admin.users.column.actions"/></th>
                         </tr>
                         </thead>
                         <tbody>
                         <c:forEach var="u" items="${usersPage.content}">
                             <c:set var="isAdmin" value="${adminUserIds.contains(u.id)}"/>
                             <tr>
-                                <td class="admin-users-table__id">#<c:out value="${u.id}"/></td>
-                                <td class="admin-users-table__email"><c:out value="${u.email}"/></td>
-                                <td class="admin-users-table__name">
+                                <td class="admin-table__cell-id">#<c:out value="${u.id}"/></td>
+                                <td class="admin-table__cell-email"><c:out value="${u.email}"/></td>
+                                <td class="admin-table__cell-name">
                                     <c:out value="${u.name}"/>&nbsp;<c:out value="${u.surname}"/>
                                 </td>
                                 <td>
@@ -114,12 +117,17 @@
                                         </c:otherwise>
                                     </c:choose>
                                 </td>
-                                <td class="admin-users-table__actions">
+                                <td class="admin-table__cell-actions">
+                                    <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
+                                    <form action="${resetUrl}" method="post" class="admin-table__action-form">
+                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                        <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
+                                    </form>
                                     <c:choose>
                                         <c:when test="${isAdmin}">
                                             <c:if test="${u.id != loggedUser.id}">
                                                 <c:url var="demoteUrl" value="/admin/users/${u.id}/demote"/>
-                                                <form action="${demoteUrl}" method="post" class="admin-users-table__action-form">
+                                                <form action="${demoteUrl}" method="post" class="admin-table__action-form">
                                                     <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                                     <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
                                                 </form>
@@ -127,7 +135,7 @@
                                         </c:when>
                                         <c:otherwise>
                                             <c:url var="promoteUrl" value="/admin/users/${u.id}/promote"/>
-                                            <form action="${promoteUrl}" method="post" class="admin-users-table__action-form">
+                                            <form action="${promoteUrl}" method="post" class="admin-table__action-form">
                                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                                 <paw:button text="${promoteLabel}" variant="outline" size="sm" type="submit"/>
                                             </form>
@@ -152,60 +160,6 @@
                 </c:if>
             </c:otherwise>
         </c:choose>
-
-        <div class="admin-mod-grid">
-
-            <section class="admin-mod-card admin-mod-card--warning" aria-label="${pauseTitle}">
-                <div class="admin-mod-card__header">
-                    <i class="bi bi-pause-circle-fill" aria-hidden="true"></i>
-                    <h2 class="admin-mod-card__title"><c:out value="${pauseTitle}"/></h2>
-                </div>
-                <p class="admin-mod-card__subtitle"><c:out value="${pauseSubtitle}"/></p>
-
-                <c:url var="forcePauseUrl" value="/admin/products/pause"/>
-                <form action="${forcePauseUrl}" method="post" class="admin-mod-card__form">
-                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                    <label for="forcePauseProductId" class="visually-hidden">
-                        <c:out value="${pauseProductIdPlaceholder}"/>
-                    </label>
-                    <input id="forcePauseProductId"
-                           type="number"
-                           name="productId"
-                           min="1"
-                           required
-                           placeholder="<c:out value='${pauseProductIdPlaceholder}'/>"
-                           aria-label="<c:out value='${pauseProductIdPlaceholder}'/>"
-                           class="admin-mod-card__input"/>
-                    <paw:button text="${pauseButton}" variant="secondary" size="md" type="submit"/>
-                </form>
-            </section>
-
-            <section class="admin-mod-card admin-mod-card--danger" aria-label="${dangerTitle}">
-                <div class="admin-mod-card__header">
-                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                    <h2 class="admin-mod-card__title"><c:out value="${dangerTitle}"/></h2>
-                </div>
-                <p class="admin-mod-card__subtitle"><c:out value="${dangerSubtitle}"/></p>
-
-                <c:url var="forceDeleteUrl" value="/admin/products/delete"/>
-                <form action="${forceDeleteUrl}" method="post" class="admin-mod-card__form">
-                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                    <label for="forceDeleteProductId" class="visually-hidden">
-                        <c:out value="${productIdPlaceholder}"/>
-                    </label>
-                    <input id="forceDeleteProductId"
-                           type="number"
-                           name="productId"
-                           min="1"
-                           required
-                           placeholder="<c:out value='${productIdPlaceholder}'/>"
-                           aria-label="<c:out value='${productIdPlaceholder}'/>"
-                           class="admin-mod-card__input"/>
-                    <paw:button text="${dangerButton}" variant="danger" size="md" type="submit"/>
-                </form>
-            </section>
-
-        </div>
 
     </div>
 </section>

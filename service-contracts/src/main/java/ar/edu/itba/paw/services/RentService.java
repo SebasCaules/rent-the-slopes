@@ -2,14 +2,13 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
-import ar.edu.itba.paw.models.enums.RentStatus;
+import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.services.dto.RentData;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 public interface RentService {
     Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId);
@@ -51,12 +50,14 @@ public interface RentService {
      *  whose block_from is tomorrow and that hasn't been reminded yet. Idempotent. */
     void sendUpcomingRentReminders();
 
-    // Dashboard sidebar
-    Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId);
-    Map<RentStatus, Long> getStatusCountsAsProvider(final Long providerId);
-    /** filter empty/null → no filter (all statuses). */
-    Page<Rent> getRenterRents(final Long renterId, final Set<RentStatus> filter, final int pageNumber);
-    Page<Rent> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber);
+    // Dashboard sidebar — counts per dashboard category (date-aware buckets).
+    Map<RentDashboardCategory, Long> getDashboardCountsAsRenter(final Long renterId);
+    Map<RentDashboardCategory, Long> getDashboardCountsAsProvider(final Long providerId);
+
+    /** Page of rents for the renter dashboard, filtered by category (date-aware). */
+    Page<Rent> getRenterDashboardRents(final Long renterId, final RentDashboardCategory category, final int pageNumber);
+    /** Page of rents for the provider dashboard, filtered by category (date-aware). */
+    Page<Rent> getProviderDashboardRents(final Long providerId, final RentDashboardCategory category, final int pageNumber);
 
     /** Assembles RentData by joining each rent with the counterparty user (provider for renter view). */
     List<RentData> assembleAsRenter(final List<Rent> rents);

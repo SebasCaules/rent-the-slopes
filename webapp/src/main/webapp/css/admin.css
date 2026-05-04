@@ -1,12 +1,12 @@
 /* ============================================================
-   ADMIN — page header, search toolbar, users table,
-           role badge, empty state, danger zone
+   ADMIN — page header, tabs, search toolbar, users/products
+           tables, role/status badges, empty state
    ============================================================ */
 
 /* ---------------- Header ---------------- */
 
 .admin-header {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .admin-header__subtitle {
@@ -14,6 +14,68 @@
   font-size: 1rem;
   color: var(--color-text-muted);
   max-width: 60ch;
+}
+
+/* ---------------- Tab nav (Users / Products) ---------------- */
+
+.admin-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  margin-bottom: 1.75rem;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+}
+
+.admin-tabs__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.6rem;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.admin-tabs__link:hover {
+  background: color-mix(in srgb, var(--color-accent-soft) 60%, transparent);
+  color: var(--color-text);
+}
+
+.admin-tabs__link--active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 8%, transparent);
+}
+
+.admin-tabs__link--active:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.admin-tabs__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-tabs__link--active .admin-tabs__count {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
 }
 
 /* ---------------- Search toolbar ---------------- */
@@ -63,9 +125,9 @@
   outline: none;
 }
 
-/* ---------------- Users table ---------------- */
+/* ---------------- Generic table wrapper (used by users + products) ---------------- */
 
-.admin-users-table-wrap {
+.admin-table-wrap {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;
@@ -73,14 +135,14 @@
   box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
 }
 
-.admin-users-table {
+.admin-table {
   width: 100%;
   margin: 0;
   border-collapse: separate;
   border-spacing: 0;
 }
 
-.admin-users-table thead th {
+.admin-table thead th {
   padding: 0.85rem 1.1rem;
   background: var(--color-surface-muted);
   border-bottom: 1px solid var(--color-border);
@@ -92,11 +154,11 @@
   text-align: left;
 }
 
-.admin-users-table thead th.admin-users-table__actions {
+.admin-table thead th.admin-table__cell-actions {
   text-align: right;
 }
 
-.admin-users-table tbody td {
+.admin-table tbody td {
   padding: 0.95rem 1.1rem;
   vertical-align: middle;
   border-bottom: 1px solid var(--color-border);
@@ -105,36 +167,91 @@
   transition: background-color 140ms ease;
 }
 
-.admin-users-table tbody tr:last-child td {
+.admin-table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.admin-users-table tbody tr:hover td {
+.admin-table tbody tr:hover td {
   background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
 }
 
-.admin-users-table__id {
+.admin-table__cell-id {
   width: 5rem;
   color: var(--color-text-subtle);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
-.admin-users-table__email {
-  font-weight: 600;
-}
-
-.admin-users-table__name {
-  color: var(--color-text-muted);
-}
-
-.admin-users-table__actions {
+.admin-table__cell-actions {
   text-align: right;
   white-space: nowrap;
 }
 
-.admin-users-table__action-form {
+.admin-table__action-form {
   display: inline-block;
+  margin-left: 0.35rem;
+}
+
+.admin-table__action-form:first-child {
+  margin-left: 0;
+}
+
+/* ---------------- Users table specifics ---------------- */
+
+.admin-table__cell-email {
+  font-weight: 600;
+}
+
+.admin-table__cell-name {
+  color: var(--color-text-muted);
+}
+
+/* ---------------- Products table specifics ---------------- */
+
+.admin-product-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 0.5rem;
+  object-fit: cover;
+  background: var(--color-surface-muted);
+  display: block;
+}
+
+.admin-product-thumb--placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-subtle);
+  font-size: 1.4rem;
+}
+
+.admin-table__cell-thumb {
+  width: 72px;
+}
+
+.admin-table__cell-title {
+  font-weight: 600;
+  max-width: 22rem;
+}
+
+.admin-table__cell-title small {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-text-subtle);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.admin-table__cell-provider {
+  color: var(--color-text-muted);
+}
+
+.admin-table__cell-provider small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
 }
 
 /* ---------------- Role badge ---------------- */
@@ -172,6 +289,47 @@
   border-color: var(--color-border);
 }
 
+/* ---------------- Status badge (product status) ---------------- */
+
+.admin-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.admin-status-badge::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-status-badge--active {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+
+.admin-status-badge--paused {
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+}
+
+.admin-status-badge--deleted {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
+}
+
 /* ---------------- Empty state ---------------- */
 
 .admin-empty {
@@ -200,94 +358,18 @@
   color: var(--color-text);
 }
 
-/* ---------------- Moderation actions (pause + delete grid) ---------------- */
-
-.admin-mod-grid {
-  margin-top: 3rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-}
-
-.admin-mod-card {
-  padding: 1.5rem 1.6rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 0.85rem;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
-}
-
-.admin-mod-card--warning {
-  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-warning) 12%, transparent);
-}
-
-.admin-mod-card--danger {
-  border-color: var(--color-danger-border);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-danger) 10%, transparent);
-}
-
-.admin-mod-card__header {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-bottom: 0.4rem;
-}
-
-.admin-mod-card--warning .admin-mod-card__header {
-  color: var(--color-warning);
-}
-
-.admin-mod-card--danger .admin-mod-card__header {
-  color: var(--color-danger-text);
-}
-
-.admin-mod-card__title {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.admin-mod-card__subtitle {
-  margin: 0 0 1.2rem;
-  color: var(--color-text-muted);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-
-.admin-mod-card__form {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.admin-mod-card__input {
-  width: 200px;
-  max-width: 100%;
-  padding: 0.55rem 0.75rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  font-size: 0.92rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.admin-mod-card--warning .admin-mod-card__input:focus {
-  outline: none;
-  border-color: var(--color-warning);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 22%, transparent);
-}
-
-.admin-mod-card--danger .admin-mod-card__input:focus {
-  outline: none;
-  border-color: var(--color-danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent);
-}
-
 /* ---------------- Responsive ---------------- */
+
+@media (max-width: 767.98px) {
+  .admin-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .admin-tabs__link {
+    flex: 1;
+    justify-content: center;
+  }
+}
 
 @media (max-width: 575.98px) {
   .admin-toolbar {
@@ -299,31 +381,27 @@
     padding: 0.6rem 0.5rem;
   }
 
-  .admin-users-table thead {
+  .admin-table thead {
     display: none;
   }
-  .admin-users-table tbody td {
-    padding: 0.6rem 1rem;
-  }
-  .admin-users-table tbody tr {
+  .admin-table tbody tr {
     display: block;
     padding: 0.5rem 0;
     border-bottom: 1px solid var(--color-border);
   }
-  .admin-users-table tbody tr:last-child {
+  .admin-table tbody tr:last-child {
     border-bottom: 0;
   }
-  .admin-users-table tbody td {
+  .admin-table tbody td {
     display: block;
     border-bottom: 0;
+    padding: 0.6rem 1rem;
   }
-  .admin-users-table__actions {
+  .admin-table__cell-actions {
     text-align: left;
   }
-}
-
-@media (max-width: 767.98px) {
-  .admin-mod-grid {
-    grid-template-columns: 1fr;
+  .admin-table__action-form {
+    margin-left: 0;
+    margin-right: 0.35rem;
   }
 }

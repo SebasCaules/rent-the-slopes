@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.PasswordResetService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +17,11 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/admin")
@@ -23,18 +29,23 @@ public class AdminController {
 
     private final UserService userService;
     private final ProductService productService;
+    private final PasswordResetService passwordResetService;
 
     @Autowired
     public AdminController(final UserService userService,
-                           final ProductService productService) {
+                           final ProductService productService,
+                           final PasswordResetService passwordResetService) {
         this.userService = userService;
         this.productService = productService;
+        this.passwordResetService = passwordResetService;
     }
 
     @RequestMapping(method = RequestMethod.GET)
     public ModelAndView index() {
         return new ModelAndView("redirect:/admin/users");
     }
+
+    // ===== Users tab =====
 
     @RequestMapping(value = "/users", method = RequestMethod.GET)
     public ModelAndView listUsers(@RequestParam(value = "query", required = false) final String query,
@@ -50,8 +61,9 @@ public class AdminController {
     }
 
     @RequestMapping(value = "/users/{userId}/promote", method = RequestMethod.POST)
-    public ModelAndView promote(@PathVariable("userId") final long userId) {
-        userService.promoteToAdmin(userId);
+    public ModelAndView promote(@PathVariable("userId") final long userId,
+                                @ModelAttribute("loggedUser") final User loggedUser) {
+        userService.promoteToAdmin(loggedUser.getId(), userId);
         return new ModelAndView("redirect:/admin/users");
     }
 
@@ -62,19 +74,58 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/users");
     }
 
-    @RequestMapping(value = "/products/delete", method = RequestMethod.POST)
-    public ModelAndView forceDeleteProduct(@RequestParam("productId") final long productId,
-                                           final RedirectAttributes ra) {
-        productService.adminForceDelete(productId);
-        ra.addFlashAttribute("adminProductDeletedId", productId);
+    @RequestMapping(value = "/users/{userId}/reset-password", method = RequestMethod.POST)
+    public ModelAndView resetUserPassword(@PathVariable("userId") final long userId,
+                                          @ModelAttribute("loggedUser") final User loggedUser,
+                                          final RedirectAttributes ra) {
+        passwordResetService.adminTriggerReset(loggedUser.getId(), userId);
+        ra.addFlashAttribute("adminPasswordResetSentForUserId", userId);
         return new ModelAndView("redirect:/admin/users");
     }
 
-    @RequestMapping(value = "/products/pause", method = RequestMethod.POST)
-    public ModelAndView forcePauseProduct(@RequestParam("productId") final long productId,
-                                          final RedirectAttributes ra) {
-        productService.adminForcePause(productId);
+    // ===== Products tab =====
+
+    @RequestMapping(value = "/products", method = RequestMethod.GET)
+    public ModelAndView listProducts(@RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
+        final Page<Product> productsPage = productService.getAllProductsPaginated(page);
+
+        final List<Long> providerIds = productsPage.getContent().stream()
+                .map(Product::getProviderId)
+                .distinct()
+                .collect(Collectors.toList());
+        final Map<Long, User> providersById = userService.findByIds(providerIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+
+        final ModelAndView mav = new ModelAndView("admin/products");
+        mav.addObject("productsPage", productsPage);
+        mav.addObject("providersById", providersById);
+        return mav;
+    }
+
+    @RequestMapping(value = "/products/{productId}/pause", method = RequestMethod.POST)
+    public ModelAndView pauseProduct(@PathVariable("productId") final long productId,
+                                     @ModelAttribute("loggedUser") final User loggedUser,
+                                     final RedirectAttributes ra) {
+        productService.adminForcePause(loggedUser.getId(), productId);
         ra.addFlashAttribute("adminProductPausedId", productId);
-        return new ModelAndView("redirect:/admin/users");
+        return new ModelAndView("redirect:/admin/products");
+    }
+
+    @RequestMapping(value = "/products/{productId}/resume", method = RequestMethod.POST)
+    public ModelAndView resumeProduct(@PathVariable("productId") final long productId,
+                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      final RedirectAttributes ra) {
+        productService.adminForceResume(loggedUser.getId(), productId);
+        ra.addFlashAttribute("adminProductResumedId", productId);
+        return new ModelAndView("redirect:/admin/products");
+    }
+
+    @RequestMapping(value = "/products/{productId}/delete", method = RequestMethod.POST)
+    public ModelAndView deleteProduct(@PathVariable("productId") final long productId,
+                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      final RedirectAttributes ra) {
+        productService.adminForceDelete(loggedUser.getId(), productId);
+        ra.addFlashAttribute("adminProductDeletedId", productId);
+        return new ModelAndView("redirect:/admin/products");
     }
 }

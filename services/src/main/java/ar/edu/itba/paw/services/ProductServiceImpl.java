@@ -92,6 +92,24 @@ public class ProductServiceImpl implements ProductService {
                 .collect(Collectors.toList());
     }
 
+    private static final int ADMIN_PRODUCTS_PAGE_SIZE = 12;
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Product> getAllProductsPaginated(final int pageNumber) {
+        final int page = pageNumber >= 1 ? pageNumber : 1;
+        final Page<Product> partialPage = productDao.findAllPaginated(page, ADMIN_PRODUCTS_PAGE_SIZE);
+        if (partialPage.getContent().isEmpty()) {
+            return partialPage;
+        }
+        final List<Long> ids = partialPage.getContent().stream().map(Product::getId).collect(Collectors.toList());
+        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final List<Product> products = partialPage.getContent().stream()
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
+                .collect(Collectors.toList());
+        return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Page<Product> getProductsByProvider(final Long userId, final int pageNumber) {
@@ -204,7 +222,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product adminForceDelete(final Long productId) {
+    public void adminForceDelete(final long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: this method is reachable only from
         // /admin/** endpoints, gated by hasRole("ADMIN") in WebAuthConfig.
         final Product product = productDao.findById(productId)
@@ -213,15 +231,15 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
 
         productDao.updateStatus(productId, ProductStatus.DELETED);
-        LOGGER.info("Admin force-delete product id={} providerId={}", productId, provider.getId());
+        LOGGER.info("Admin action actor={} action=FORCE_DELETE productId={} providerId={}",
+                actorUserId, productId, provider.getId());
         emailService.sendProductRemovedByAdmin(provider, product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
-        return getProductById(productId);
     }
 
     @Override
     @Transactional
-    public Product adminForcePause(final Long productId) {
+    public void adminForcePause(final long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
@@ -229,10 +247,26 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
 
         productDao.updateStatus(productId, ProductStatus.PAUSED);
-        LOGGER.info("Admin force-pause product id={} providerId={}", productId, provider.getId());
+        LOGGER.info("Admin action actor={} action=FORCE_PAUSE productId={} providerId={}",
+                actorUserId, productId, provider.getId());
         emailService.sendProductPausedByAdmin(provider, product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
-        return getProductById(productId);
+    }
+
+    @Override
+    @Transactional
+    public void adminForceResume(final long actorUserId, final Long productId) {
+        // Ownership intentionally NOT checked: same justification as adminForceDelete.
+        final Product product = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        final User provider = userService.findById(product.getProviderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
+
+        productDao.updateStatus(productId, ProductStatus.ACTIVE);
+        LOGGER.info("Admin action actor={} action=FORCE_RESUME productId={} providerId={}",
+                actorUserId, productId, provider.getId());
+        emailService.sendProductResumedByAdmin(provider, product.getTitle(),
+                parseLocale(provider.getPreferredLanguage()));
     }
 
     private static Locale parseLocale(final String tag) {

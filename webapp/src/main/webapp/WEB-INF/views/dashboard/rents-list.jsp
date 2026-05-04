@@ -29,6 +29,8 @@
 
 <c:set var="hasAnyRents"  value="${totalCount > 0}" />
 <c:set var="isActivasTab" value="${selectedTab eq 'activas'}" />
+<c:set var="isFinalizadasTab" value="${selectedTab eq 'finalizadas'}" />
+<c:set var="hasGroupedRows" value="${not empty groupedRows}" />
 
 <paw:navbar></paw:navbar>
 <section class=" section-secondary">
@@ -85,41 +87,55 @@
                         </div>
                     </c:when>
 
-                    <%-- ===== Activas: 3 filas (Por aceptar / Esperando comprobante / Revisar comprobante) ===== --%>
-                    <c:when test="${isActivasTab}">
+                    <%-- ===== Tabs con filas (Activas / Finalizadas) — cada fila colapsable ===== --%>
+                    <c:when test="${hasGroupedRows}">
                         <div class="dashboard-rows">
-                            <c:forEach var="row" items="${activeRows}">
+                            <c:forEach var="row" items="${groupedRows}">
                                 <c:set var="rowSlug"  value="${row.key}" />
                                 <c:set var="rowRents" value="${row.value}" />
                                 <section class="dashboard-row">
-                                    <header class="dashboard-row__header">
-                                        <h2 class="dashboard-row__title">
-                                            <spring:message code="dashboard.${i18nPrefix}.row.${rowSlug}" />
-                                        </h2>
-                                        <span class="dashboard-row__count<c:if test='${empty rowRents}'> dashboard-row__count--empty</c:if>">
-                                            <c:out value="${empty rowRents ? 0 : fn:length(rowRents)}" />
-                                        </span>
-                                    </header>
-                                    <c:choose>
-                                        <c:when test="${empty rowRents}">
-                                            <p class="dashboard-row__empty"><c:out value="${rowEmpty}" /></p>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <div class="row">
-                                                <c:forEach var="rentInfo" items="${rowRents}">
-                                                    <div class="col-12 col-sm-6 col-xl-4 mb-4">
-                                                        <paw:rent-card rentData="${rentInfo}" role="${role}" />
-                                                    </div>
-                                                </c:forEach>
-                                            </div>
-                                        </c:otherwise>
-                                    </c:choose>
+                                    <details class="dashboard-row__details" open>
+                                        <summary>
+                                            <header class="dashboard-row__header">
+                                                <h2 class="dashboard-row__title">
+                                                    <spring:message code="dashboard.${i18nPrefix}.row.${rowSlug}" />
+                                                </h2>
+                                                <span class="dashboard-row__count<c:if test='${empty rowRents}'> dashboard-row__count--empty</c:if>">
+                                                    <c:out value="${empty rowRents ? 0 : fn:length(rowRents)}" />
+                                                </span>
+                                                <i class="bi bi-chevron-down dashboard-row__chevron" aria-hidden="true"></i>
+                                            </header>
+                                        </summary>
+                                        <c:choose>
+                                            <c:when test="${empty rowRents}">
+                                                <p class="dashboard-row__empty"><c:out value="${rowEmpty}" /></p>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <div class="row">
+                                                    <c:forEach var="rentInfo" items="${rowRents}">
+                                                        <div class="col-12 col-sm-6 col-xl-4 mb-4">
+                                                            <paw:rent-card rentData="${rentInfo}" role="${role}" reviewableRentIds="${reviewableRentIds}" />
+                                                        </div>
+                                                    </c:forEach>
+                                                </div>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </details>
                                 </section>
                             </c:forEach>
                         </div>
+
+                        <%-- Activas no se pagina (suele caber); Finalizadas sí. --%>
+                        <c:if test="${isFinalizadasTab and page.totalPages > 1}">
+                            <c:set var="paginationBase" value="${baseHref}?${filterQueryString}"/>
+                            <paw:pagination
+                                    currentPage="${page.pageNumber}"
+                                    totalPages="${page.totalPages}"
+                                    baseUrl="${empty filterQueryString ? baseHref.concat('?') : paginationBase.concat('&')}" />
+                        </c:if>
                     </c:when>
 
-                    <%-- ===== Otros tabs (Finalizadas/Caducadas/Rechazadas): grilla normal ===== --%>
+                    <%-- ===== Otros tabs (Caducadas/Rechazadas): grilla normal ===== --%>
                     <c:otherwise>
                         <c:choose>
                             <c:when test="${empty rents}">
@@ -135,7 +151,7 @@
                                 <div class="row">
                                     <c:forEach var="rentInfo" items="${rents}">
                                         <div class="col-12 col-sm-6 col-xl-4 mb-4">
-                                            <paw:rent-card rentData="${rentInfo}" role="${role}" />
+                                            <paw:rent-card rentData="${rentInfo}" role="${role}" reviewableRentIds="${reviewableRentIds}" />
                                         </div>
                                     </c:forEach>
                                 </div>

@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,18 +28,19 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     @Override
     @Transactional
-    public void addImages(final Long productId, final List<byte[]> imageBytes) {
-        if (imageBytes == null || imageBytes.isEmpty()) return;
+    public List<Long> addImages(final Long productId, final List<byte[]> imageBytes) {
+        if (imageBytes == null || imageBytes.isEmpty()) return Collections.emptyList();
         final List<Image> images = new ArrayList<>();
         for (final byte[] bytes : imageBytes) {
             images.add(imageService.createImage(bytes));
         }
         productImageDao.addImages(productId, images);
+        return images.stream().map(Image::getId).collect(Collectors.toList());
     }
 
     @Override
     @Transactional
-    public void syncImages(final Long productId, final List<Long> existingOrder, final List<byte[]> newImageBytes) {
+    public List<Long> syncImages(final Long productId, final List<Long> existingOrder, final List<byte[]> newImageBytes) {
         final List<Long> current = productImageDao.getImageIdsByProductId(productId);
         final Set<Long> keepIds = existingOrder == null ? Set.of() : Set.copyOf(existingOrder);
         final List<Long> toDelete = current.stream()
@@ -51,16 +53,22 @@ public class ProductImageServiceImpl implements ProductImageService {
         if (existingOrder != null && !existingOrder.isEmpty()) {
             productImageDao.setOrder(productId, existingOrder);
         }
+        final List<Long> newImageIds = new ArrayList<>();
         if (newImageBytes != null && !newImageBytes.isEmpty()) {
             final List<Image> newImages = new ArrayList<>();
             for (final byte[] bytes : newImageBytes) {
                 newImages.add(imageService.createImage(bytes));
             }
             productImageDao.addImages(productId, newImages);
+            newImages.forEach(img -> newImageIds.add(img.getId()));
         }
         for (final Long id : toDelete) {
             imageService.deleteById(id);
         }
+        final List<Long> result = new ArrayList<>();
+        if (existingOrder != null) result.addAll(existingOrder);
+        result.addAll(newImageIds);
+        return result;
     }
 
     @Override

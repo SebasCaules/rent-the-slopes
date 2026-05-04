@@ -293,18 +293,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div class="row g-2 product-attributes-grid mb-0">
                     <div class="col-12">
                         <paw:product-attribute-total label="${totalLabel}"
-                                                     pricePerDay="${view.hasMultiplePricePeriods ? '' : view.pricePerDay}"
+                                                     pricePerDay="${view.pricePerDay}"
                                                      totalDays="${view.totalDays}"
                                                      totalPrice="${view.totalPrice}"
                                                      iconClass="${not empty view.currentPrice and view.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
                                                      currencySymbol="${not empty view.currentPrice ? view.currentPrice.currency.symbol : '$'}"/>
                     </div>
-                    <c:if test="${view.hasMultiplePricePeriods}">
-                        <div class="col-12">
-                            <spring:message code="manage.price.multiPeriod.note" var="multiPeriodNote"/>
-                            <paw:p text="${multiPeriodNote}" variant="meta" cssClass="mt-1 mb-0"/>
-                        </div>
-                    </c:if>
                 </div>
             </div>
         </div>

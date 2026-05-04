@@ -406,8 +406,13 @@
     color: var(--color-danger-text, #991b1b);
 }
 
+.rent-card__banner--info {
+    background: var(--color-info-soft, #dbeafe);
+    color: var(--color-info-text, #1e40af);
+}
+
 /* =============================================================================
-   Dashboard — 3-row layout (Activas)
+   Dashboard — collapsible rows (Activas y Finalizadas)
    ============================================================================= */
 
 .dashboard-rows {
@@ -419,7 +424,27 @@
 .dashboard-row {
     display: flex;
     flex-direction: column;
+}
+
+/* <details>/<summary> — colapsable nativo, sin JS. */
+.dashboard-row__details {
+    display: flex;
+    flex-direction: column;
     gap: 0.85rem;
+}
+
+.dashboard-row__details > summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.dashboard-row__details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-row__details > summary::marker {
+    content: '';
 }
 
 .dashboard-row__header {
@@ -428,6 +453,30 @@
     gap: 0.6rem;
     padding-bottom: 0.4rem;
     border-bottom: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+    transition: opacity 0.15s ease;
+}
+
+.dashboard-row__details > summary:hover .dashboard-row__header,
+.dashboard-row__details > summary:focus-visible .dashboard-row__header {
+    opacity: 0.85;
+}
+
+.dashboard-row__details > summary:focus-visible {
+    outline: 2px solid var(--color-accent, #3b82f6);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.dashboard-row__chevron {
+    margin-left: auto;
+    color: var(--color-text-subtle);
+    font-size: 0.95rem;
+    transition: transform 0.2s ease;
+    line-height: 1;
+}
+
+.dashboard-row__details[open] .dashboard-row__chevron {
+    transform: rotate(180deg);
 }
 
 .dashboard-row__title {

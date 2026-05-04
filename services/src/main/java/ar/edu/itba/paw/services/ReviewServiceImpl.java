@@ -12,14 +12,15 @@ import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 
 @Service
 public class ReviewServiceImpl implements ReviewService {
@@ -76,7 +77,19 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
+    public Optional<Long> findEligibleRentForReview(final long userId, final long productId) {
+        return reviewDao.findEligibleRentForReview(userId, productId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public boolean isEligibleForReview(final long userId, final long rentId) {
         return reviewDao.isEligibleForReview(userId, rentId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<Long> findReviewedRentIds(final long userId, final Collection<Long> rentIds) {
+        return reviewDao.findReviewedRentIds(userId, rentIds);
     }
 }

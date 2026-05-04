@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentData;
@@ -384,32 +385,34 @@ public class RentServiceImpl implements RentService{
 
     // --- Dashboard tabs ---
 
-    @Override
-    @Transactional(readOnly = true)
-    public Map<RentStatus, Long> getStatusCountsAsRenter(final Long renterId) {
-        return rentDao.countByStatusForRenter(renterId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Map<RentStatus, Long> getStatusCountsAsProvider(final Long providerId) {
-        return rentDao.countByStatusForProvider(providerId);
-    }
-
     private static final int DASHBOARD_PAGE_SIZE = 12;
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Rent> getRenterRents(final Long renterId, final Set<RentStatus> filter, final int pageNumber) {
-        final int page = pageNumber >= 1 ? pageNumber : 1;
-        return rentDao.getRentsAsRenter(renterId, filter, page, DASHBOARD_PAGE_SIZE);
+    public Map<RentDashboardCategory, Long> getDashboardCountsAsRenter(final Long renterId) {
+        return rentDao.countDashboardCategoriesForRenter(renterId, LocalDate.now());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Rent> getProviderRents(final Long providerId, final Set<RentStatus> filter, final int pageNumber) {
+    public Map<RentDashboardCategory, Long> getDashboardCountsAsProvider(final Long providerId) {
+        return rentDao.countDashboardCategoriesForProvider(providerId, LocalDate.now());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Rent> getRenterDashboardRents(final Long renterId, final RentDashboardCategory category,
+                                              final int pageNumber) {
         final int page = pageNumber >= 1 ? pageNumber : 1;
-        return rentDao.getRentsAsProvider(providerId, filter, page, DASHBOARD_PAGE_SIZE);
+        return rentDao.findDashboardRentsAsRenter(renterId, category, LocalDate.now(), page, DASHBOARD_PAGE_SIZE);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Rent> getProviderDashboardRents(final Long providerId, final RentDashboardCategory category,
+                                                final int pageNumber) {
+        final int page = pageNumber >= 1 ? pageNumber : 1;
+        return rentDao.findDashboardRentsAsProvider(providerId, category, LocalDate.now(), page, DASHBOARD_PAGE_SIZE);
     }
 
     @Override
@@ -436,10 +439,11 @@ public class RentServiceImpl implements RentService{
         }
         final Map<Long, User> byId = new HashMap<>();
         for (final User u : userService.findByIds(ids)) byId.put(u.getId(), u);
+        final LocalDate today = LocalDate.now();
         final List<RentData> out = new ArrayList<>(rents.size());
         for (final Rent r : rents) {
             final User other = byId.get(counterpartyIdFn.apply(r));
-            if (other != null) out.add(RentData.of(r, other));
+            if (other != null) out.add(RentData.of(r, other, today));
         }
         return out;
     }

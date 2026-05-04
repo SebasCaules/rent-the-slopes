@@ -675,4 +675,39 @@ public class ProductServiceImplTest {
         Assertions.assertThrows(ResourceNotFoundException.class,
                 () -> productService.adminForceDelete(PRODUCT_ID));
     }
+
+    // ===== adminForcePause =====
+
+    @Test
+    public void testAdminForcePauseWhenProductAndProviderExistDoesNotThrow() {
+        // 1. Arrange
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
+
+        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
+        Assertions.assertDoesNotThrow(() -> productService.adminForcePause(PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForcePauseWhenProductDoesNotExistThrowsResourceNotFound() {
+        // 1. Arrange
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForcePause(PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForcePauseWhenProviderNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForcePause(PRODUCT_ID));
+    }
 }

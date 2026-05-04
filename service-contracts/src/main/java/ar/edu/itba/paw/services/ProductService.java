@@ -43,6 +43,9 @@ public interface ProductService {
     /** Forces a product to DELETED bypassing ownership. Only callable from admin-protected endpoints. */
     void adminForceDelete(Long productId);
 
+    /** Forces a product to PAUSED bypassing ownership. Only callable from admin-protected endpoints. */
+    void adminForcePause(Long productId);
+
     void validateSizeForCategory(Size size, Category category);
 
     boolean existsById(Long productId);

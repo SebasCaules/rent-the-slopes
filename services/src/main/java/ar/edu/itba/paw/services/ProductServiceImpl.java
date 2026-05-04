@@ -217,6 +217,21 @@ public class ProductServiceImpl implements ProductService {
                 parseLocale(provider.getPreferredLanguage()));
     }
 
+    @Override
+    @Transactional
+    public void adminForcePause(final Long productId) {
+        // Ownership intentionally NOT checked: same justification as adminForceDelete.
+        final Product product = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        final User provider = userService.findById(product.getProviderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
+
+        productDao.updateStatus(productId, ProductStatus.PAUSED);
+        LOGGER.info("Admin force-pause product id={} providerId={}", productId, provider.getId());
+        emailService.sendProductPausedByAdmin(provider, product.getTitle(),
+                parseLocale(provider.getPreferredLanguage()));
+    }
+
     private static Locale parseLocale(final String tag) {
         if (tag == null || tag.trim().isEmpty()) {
             return Locale.forLanguageTag("es");

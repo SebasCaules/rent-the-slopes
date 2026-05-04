@@ -14,6 +14,10 @@
 <spring:message code="admin.products.delete.subtitle"      var="dangerSubtitle"/>
 <spring:message code="admin.products.delete.idPlaceholder" var="productIdPlaceholder"/>
 <spring:message code="admin.products.delete.button"        var="dangerButton"/>
+<spring:message code="admin.products.pause.title"          var="pauseTitle"/>
+<spring:message code="admin.products.pause.subtitle"       var="pauseSubtitle"/>
+<spring:message code="admin.products.pause.idPlaceholder"  var="pauseProductIdPlaceholder"/>
+<spring:message code="admin.products.pause.button"         var="pauseButton"/>
 
 <!DOCTYPE html>
 <html>
@@ -31,6 +35,11 @@
 <c:if test="${not empty adminProductDeletedId}">
     <span class="d-none rts-flash" data-type="success">
         <spring:message code="admin.products.flash.deleted" arguments="${adminProductDeletedId}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminProductPausedId}">
+    <span class="d-none rts-flash" data-type="success">
+        <spring:message code="admin.products.flash.paused" arguments="${adminProductPausedId}"/>
     </span>
 </c:if>
 
@@ -144,30 +153,59 @@
             </c:otherwise>
         </c:choose>
 
-        <section class="admin-danger-zone" aria-label="${dangerTitle}">
-            <div class="admin-danger-zone__header">
-                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                <h2 class="admin-danger-zone__title"><c:out value="${dangerTitle}"/></h2>
-            </div>
-            <p class="admin-danger-zone__subtitle"><c:out value="${dangerSubtitle}"/></p>
+        <div class="admin-mod-grid">
 
-            <c:url var="forceDeleteUrl" value="/admin/products/delete"/>
-            <form action="${forceDeleteUrl}" method="post" class="admin-danger-zone__form">
-                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                <label for="forceDeleteProductId" class="visually-hidden">
-                    <c:out value="${productIdPlaceholder}"/>
-                </label>
-                <input id="forceDeleteProductId"
-                       type="number"
-                       name="productId"
-                       min="1"
-                       required
-                       placeholder="<c:out value='${productIdPlaceholder}'/>"
-                       aria-label="<c:out value='${productIdPlaceholder}'/>"
-                       class="admin-danger-zone__input"/>
-                <paw:button text="${dangerButton}" variant="danger" size="md" type="submit"/>
-            </form>
-        </section>
+            <section class="admin-mod-card admin-mod-card--warning" aria-label="${pauseTitle}">
+                <div class="admin-mod-card__header">
+                    <i class="bi bi-pause-circle-fill" aria-hidden="true"></i>
+                    <h2 class="admin-mod-card__title"><c:out value="${pauseTitle}"/></h2>
+                </div>
+                <p class="admin-mod-card__subtitle"><c:out value="${pauseSubtitle}"/></p>
+
+                <c:url var="forcePauseUrl" value="/admin/products/pause"/>
+                <form action="${forcePauseUrl}" method="post" class="admin-mod-card__form">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                    <label for="forcePauseProductId" class="visually-hidden">
+                        <c:out value="${pauseProductIdPlaceholder}"/>
+                    </label>
+                    <input id="forcePauseProductId"
+                           type="number"
+                           name="productId"
+                           min="1"
+                           required
+                           placeholder="<c:out value='${pauseProductIdPlaceholder}'/>"
+                           aria-label="<c:out value='${pauseProductIdPlaceholder}'/>"
+                           class="admin-mod-card__input"/>
+                    <paw:button text="${pauseButton}" variant="secondary" size="md" type="submit"/>
+                </form>
+            </section>
+
+            <section class="admin-mod-card admin-mod-card--danger" aria-label="${dangerTitle}">
+                <div class="admin-mod-card__header">
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                    <h2 class="admin-mod-card__title"><c:out value="${dangerTitle}"/></h2>
+                </div>
+                <p class="admin-mod-card__subtitle"><c:out value="${dangerSubtitle}"/></p>
+
+                <c:url var="forceDeleteUrl" value="/admin/products/delete"/>
+                <form action="${forceDeleteUrl}" method="post" class="admin-mod-card__form">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                    <label for="forceDeleteProductId" class="visually-hidden">
+                        <c:out value="${productIdPlaceholder}"/>
+                    </label>
+                    <input id="forceDeleteProductId"
+                           type="number"
+                           name="productId"
+                           min="1"
+                           required
+                           placeholder="<c:out value='${productIdPlaceholder}'/>"
+                           aria-label="<c:out value='${productIdPlaceholder}'/>"
+                           class="admin-mod-card__input"/>
+                    <paw:button text="${dangerButton}" variant="danger" size="md" type="submit"/>
+                </form>
+            </section>
+
+        </div>
 
     </div>
 </section>

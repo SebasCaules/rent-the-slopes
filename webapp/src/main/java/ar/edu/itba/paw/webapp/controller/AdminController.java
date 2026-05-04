@@ -69,4 +69,12 @@ public class AdminController {
         ra.addFlashAttribute("adminProductDeletedId", productId);
         return new ModelAndView("redirect:/admin/users");
     }
+
+    @RequestMapping(value = "/products/pause", method = RequestMethod.POST)
+    public ModelAndView forcePauseProduct(@RequestParam("productId") final long productId,
+                                          final RedirectAttributes ra) {
+        productService.adminForcePause(productId);
+        ra.addFlashAttribute("adminProductPausedId", productId);
+        return new ModelAndView("redirect:/admin/users");
+    }
 }

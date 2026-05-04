@@ -200,48 +200,70 @@
   color: var(--color-text);
 }
 
-/* ---------------- Danger zone ---------------- */
+/* ---------------- Moderation actions (pause + delete grid) ---------------- */
 
-.admin-danger-zone {
+.admin-mod-grid {
   margin-top: 3rem;
-  padding: 1.5rem 1.6rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-danger-border);
-  border-radius: 0.85rem;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-danger) 8%, transparent);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
 }
 
-.admin-danger-zone__header {
+.admin-mod-card {
+  padding: 1.5rem 1.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
+}
+
+.admin-mod-card--warning {
+  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-warning) 12%, transparent);
+}
+
+.admin-mod-card--danger {
+  border-color: var(--color-danger-border);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+
+.admin-mod-card__header {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: var(--color-danger-text);
   margin-bottom: 0.4rem;
 }
 
-.admin-danger-zone__title {
+.admin-mod-card--warning .admin-mod-card__header {
+  color: var(--color-warning);
+}
+
+.admin-mod-card--danger .admin-mod-card__header {
+  color: var(--color-danger-text);
+}
+
+.admin-mod-card__title {
   margin: 0;
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
-.admin-danger-zone__subtitle {
+.admin-mod-card__subtitle {
   margin: 0 0 1.2rem;
   color: var(--color-text-muted);
   font-size: 0.92rem;
-  max-width: 60ch;
   line-height: 1.5;
 }
 
-.admin-danger-zone__form {
+.admin-mod-card__form {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   flex-wrap: wrap;
 }
 
-.admin-danger-zone__input {
+.admin-mod-card__input {
   width: 200px;
   max-width: 100%;
   padding: 0.55rem 0.75rem;
@@ -253,7 +275,13 @@
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.admin-danger-zone__input:focus {
+.admin-mod-card--warning .admin-mod-card__input:focus {
+  outline: none;
+  border-color: var(--color-warning);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 22%, transparent);
+}
+
+.admin-mod-card--danger .admin-mod-card__input:focus {
   outline: none;
   border-color: var(--color-danger);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent);
@@ -291,5 +319,11 @@
   }
   .admin-users-table__actions {
     text-align: left;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .admin-mod-grid {
+    grid-template-columns: 1fr;
   }
 }

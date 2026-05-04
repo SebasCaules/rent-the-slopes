@@ -47,7 +47,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testAddFavoriteWhenNotFavorited() {
+    public void testAddFavoriteWhenNotFavoritedReturnsPersistedFavorite() {
         // 1. Arrange
         final Long userId = POPULATOR_NO_FAV_USER_ID;
         final Long productId = POPULATOR_FAV_PRODUCT_1;
@@ -61,7 +61,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testAddFavoriteWhenAlreadyFavorited() {
+    public void testAddFavoriteWhenAlreadyFavoritedReturnsSingleFavorite() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
         final Long productId = POPULATOR_FAV_PRODUCT_1;
@@ -75,7 +75,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testRemoveFavoriteWhenFavorited() {
+    public void testRemoveFavoriteWhenFavoritedReturnsRemovedFavorite() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
         final Long productId = POPULATOR_FAV_PRODUCT_1;
@@ -89,7 +89,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testRemoveFavoriteWhenNotFavorited() {
+    public void testRemoveFavoriteWhenNotFavoritedReturnsNoFavorite() {
         // 1. Arrange
         final Long userId = POPULATOR_NO_FAV_USER_ID;
         final Long productId = POPULATOR_FAV_PRODUCT_1;
@@ -103,7 +103,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testIsFavoriteWhenFavorited() {
+    public void testIsFavoriteWhenFavoritedReturnsTrue() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
         final Long productId = POPULATOR_FAV_PRODUCT_1;
@@ -116,7 +116,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testIsFavoriteWhenNotFavorited() {
+    public void testIsFavoriteWhenNotFavoritedReturnsFalse() {
         // 1. Arrange
         final Long userId = POPULATOR_NO_FAV_USER_ID;
         final Long productId = POPULATOR_FAV_PRODUCT_1;
@@ -129,7 +129,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserWhenHasFavorites() {
+    public void testFindProductIdsByUserWhenHasFavoritesReturnsProductIds() {
         // 1. Arrange
         final Long userId = POPULATOR_TWO_FAV_USER_ID;
         final Set<Long> expectedProductIds = Set.of(POPULATOR_FAV_PRODUCT_1, POPULATOR_FAV_PRODUCT_2);
@@ -142,7 +142,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserWhenNoFavorites() {
+    public void testFindProductIdsByUserWhenNoFavoritesReturnsEmptySet() {
         // 1. Arrange
         final Long userId = POPULATOR_NO_FAV_USER_ID;
 
@@ -154,7 +154,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenFirstPageWithMatches() {
+    public void testFindProductIdsByUserPaginatedWhenFirstPageWithMatchesReturnsContent() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
         final int pageNumber = 1;
@@ -171,7 +171,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenSecondPageWithMatchesAndTotalGreaterThanPageSize() {
+    public void testFindProductIdsByUserPaginatedWhenSecondPageWithMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_ID;
         final int pageNumber = 2;
@@ -188,7 +188,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenFirstPageNoMatches() {
+    public void testFindProductIdsByUserPaginatedWhenFirstPageNoMatchesReturnsEmptyContent() {
         // 1. Arrange
         final Long userId = POPULATOR_NO_FAV_USER_ID;
         final int pageNumber = 1;
@@ -204,7 +204,7 @@ public class FavoriteJdbcDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenSecondPageAndTotalLessThanOrEqualToPageSize() {
+    public void testFindProductIdsByUserPaginatedWhenSecondPageAndTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
         // 1. Arrange
         final Long userId = POPULATOR_TWO_FAV_USER_ID;
         final int pageNumber = 2;

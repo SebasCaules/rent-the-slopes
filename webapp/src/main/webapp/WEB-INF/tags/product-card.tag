@@ -88,25 +88,16 @@
             <c:when test="${not empty loggedUser and loggedUser.id != publication.providerId}">
                 <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="pcFavLabel"/>
                 <c:url var="pcFavUrl" value="/favorites/${resolvedId}/${isFavorite ? 'remove' : 'add'}"/>
-                <button type="button"
-                        class="product-card__favorite-btn${isFavorite ? ' is-active' : ''}"
-                        data-pc-fav-url="${pcFavUrl}"
-                        data-pc-fav-add-url="<c:url value='/favorites/${resolvedId}/add'/>"
-                        data-pc-fav-remove-url="<c:url value='/favorites/${resolvedId}/remove'/>"
-                        data-pc-csrf-param="${_csrf.parameterName}"
-                        data-pc-csrf-token="${_csrf.token}"
-                        title="${pcFavLabel}"
-                        aria-label="${pcFavLabel}"
-                        aria-pressed="${isFavorite}"
-                        onclick="pcToggleFavorite(event)">
-                    <span class="product-card__favorite-burst" aria-hidden="true">
-                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
-                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
-                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
-                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
-                    </span>
-                    <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
-                </button>
+                <form method="post" action="${pcFavUrl}" class="product-card__favorite-form" onclick="event.stopPropagation()">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                    <button type="submit"
+                            class="product-card__favorite-btn${isFavorite ? ' is-active' : ''}"
+                            title="${pcFavLabel}"
+                            aria-label="${pcFavLabel}"
+                            aria-pressed="${isFavorite}">
+                        <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
+                    </button>
+                </form>
             </c:when>
             <c:when test="${isFavorite}">
                 <spring:message code="favorite.indicator" var="pcFavIndicator"/>
@@ -287,59 +278,5 @@
         }
     };
 
-    window.pcToggleFavorite = function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var btn = e.currentTarget;
-        if (btn.getAttribute('data-pc-fav-pending') === '1') return;
-        var url       = btn.getAttribute('data-pc-fav-url');
-        var addUrl    = btn.getAttribute('data-pc-fav-add-url');
-        var removeUrl = btn.getAttribute('data-pc-fav-remove-url');
-        var csrfParam = btn.getAttribute('data-pc-csrf-param');
-        var csrfToken = btn.getAttribute('data-pc-csrf-token');
-        if (!url || !csrfParam || !csrfToken) return;
-        btn.setAttribute('data-pc-fav-pending', '1');
-        var body = encodeURIComponent(csrfParam) + '=' + encodeURIComponent(csrfToken);
-        fetch(url, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: body
-        }).then(function (response) {
-            btn.removeAttribute('data-pc-fav-pending');
-            if (!response.ok) return;
-            var nowActive = !btn.classList.contains('is-active');
-            // Re-trigger animations: remove first, force reflow, then add the right class
-            btn.classList.remove('is-bursting', 'is-unfaving');
-            void btn.offsetWidth;
-            btn.classList.toggle('is-active', nowActive);
-            btn.setAttribute('aria-pressed', nowActive ? 'true' : 'false');
-            btn.setAttribute('data-pc-fav-url', nowActive ? removeUrl : addUrl);
-            var icon = btn.querySelector(':scope > .bi');
-            if (icon) {
-                icon.classList.toggle('bi-heart-fill', nowActive);
-                icon.classList.toggle('bi-heart', !nowActive);
-            }
-            btn.classList.add(nowActive ? 'is-bursting' : 'is-unfaving');
-        }).catch(function () {
-            btn.removeAttribute('data-pc-fav-pending');
-        });
-    };
-
-    // Strip the burst/unfav class once the animation finishes so it can replay next time.
-    document.addEventListener('animationend', function (e) {
-        var name = e.animationName;
-        if (name === 'pcFavHeartPop' || name === 'pcFavParticleFly1' ||
-            name === 'pcFavParticleFly2' || name === 'pcFavParticleFly3' ||
-            name === 'pcFavParticleFly4' || name === 'pcFavHeartShrink') {
-            var btn = e.target.closest('.product-card__favorite-btn');
-            if (!btn) return;
-            // Wait until all particles + the heart pop are done; the longest is ~0.55s.
-            // Use the heart pop / shrink as the gate — they always fire.
-            if (name === 'pcFavHeartPop' || name === 'pcFavHeartShrink') {
-                btn.classList.remove('is-bursting', 'is-unfaving');
-            }
-        }
-    });
 }());
 </script>

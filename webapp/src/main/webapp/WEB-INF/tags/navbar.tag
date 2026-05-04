@@ -29,12 +29,15 @@
 <c:url var="logoUrl" value="/assets/images/logo.png" />
 <c:url var="publishUrl" value="/publish"/>
 
+<spring:message code="navbar.logoAlt" var="navLogoAlt"/>
+<spring:message code="navbar.menu.toggle" var="navMenuToggle"/>
+
 <nav class="navbar navbar-expand-lg fixed-top">
     <div class="container-fluid navbar-container">
         <a class="navbar-brand" href="${homeUrl}">
             <img src="${logoUrl}"
                  class="navbar-logo"
-                 alt="Logo">
+                 alt="${navLogoAlt}">
             <div class="navbar-text">
                 <span class="navbar-title">RENT THE SLOPES</span>
                 <spring:message code="navbar.tagline" var="navTagline"/>
@@ -47,7 +50,7 @@
                 data-bs-target="#navbarSupportedContent"
                 aria-controls="navbarSupportedContent"
                 aria-expanded="false"
-                aria-label="Toggle navigation">
+                aria-label="${navMenuToggle}">
             <span class="navbar-toggler-icon"></span>
         </button>
 

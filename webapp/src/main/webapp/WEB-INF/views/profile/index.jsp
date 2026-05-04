@@ -32,6 +32,7 @@
 <spring:message code="profile.availability.drag.hour" var="dragHour" />
 <spring:message code="profile.availability.drag.minute" var="dragMinute" />
 <spring:message code="profile.availability.drag.period" var="dragPeriod" />
+<spring:message code="confirm.close" var="confirmClose" />
 
 <!DOCTYPE html>
 <html>
@@ -398,7 +399,7 @@
             <form:form modelAttribute="updatePictureForm" action="${photoActionUrl}" method="post" enctype="multipart/form-data" id="profilePhotoForm">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title" id="profilePhotoModalLabel"><spring:message code="profile.photo.modal.title" /></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
                 </div>
                 <div class="modal-body">
                     <div class="profile-modal__preview" id="profilePhotoPreview">
@@ -450,7 +451,7 @@
             <form:form modelAttribute="changePasswordForm" action="${passwordActionUrl}" method="post">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title" id="profilePasswordModalLabel"><spring:message code="profile.password.modal.title" /></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
                 </div>
                 <div class="modal-body">
                     <paw:text-input id="cpw-current" path="currentPassword" label="${cpwCurrentLabel}" type="password" />

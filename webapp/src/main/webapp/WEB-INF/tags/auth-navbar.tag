@@ -6,12 +6,14 @@
 <c:url var="homeUrl" value="/" />
 <c:url var="logoUrl" value="/assets/images/logo.png" />
 
+<spring:message code="navbar.logoAlt" var="authNavLogoAlt"/>
+
 <nav class="navbar navbar-expand-lg fixed-top">
     <div class="container-fluid navbar-container">
         <a class="navbar-brand" href="${homeUrl}">
             <img src="${logoUrl}"
                  class="navbar-logo"
-                 alt="Logo">
+                 alt="${authNavLogoAlt}">
             <div class="navbar-text">
                 <span class="navbar-title">RENT THE SLOPES</span>
                 <spring:message code="navbar.tagline" var="authNavTagline"/>

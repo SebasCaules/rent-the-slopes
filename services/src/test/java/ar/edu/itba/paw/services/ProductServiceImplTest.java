@@ -789,4 +789,60 @@ public class ProductServiceImplTest {
         Assertions.assertThrows(ResourceNotFoundException.class,
                 () -> productService.adminForceResume(99L, PRODUCT_ID));
     }
+
+    @Test
+    public void testExistsByIdWhenProductExistsReturnsTrue() {
+        // 1. Arrange
+        Mockito.when(productDao.existsById(PRODUCT_ID)).thenReturn(true);
+
+        // 2. Exercise
+        final boolean result = productService.existsById(PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsByIdWhenProductDoesNotExistReturnsFalse() {
+        // 1. Arrange
+        final Long missingId = 999L;
+        Mockito.when(productDao.existsById(missingId)).thenReturn(false);
+
+        // 2. Exercise
+        final boolean result = productService.existsById(missingId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testFindByIdsWhenIdsEmptyReturnsEmptyList() {
+        // 1. Arrange
+
+        // 2. Exercise
+        final List<Product> result = productService.findByIds(Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByIdsWhenIdsProvidedReturnsEnrichedProducts() {
+        // 1. Arrange
+        final List<Long> ids = List.of(PRODUCT_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Product partial = buildPartial(PRODUCT_ID, List.of(price));
+        final Image image = buildImage(1L);
+        Mockito.when(productDao.findByIds(List.of(PRODUCT_ID))).thenReturn(List.of(partial));
+        Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+
+        // 2. Exercise
+        final List<Product> result = productService.findByIds(ids);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(PRODUCT_ID, result.get(0).getId());
+        Assertions.assertEquals(List.of(image), result.get(0).getImages());
+    }
 }

@@ -68,6 +68,8 @@
 - **Contraseña:** G10_PAW2026a
 
 > Nota: Las credenciales son válidas tanto para la página de Rent The Slopes como para Gmail, lo que permite verificar el correcto funcionamiento de la aplicación y el envío/recepción de correos electrónicos.
+>
+> Para probar la funcionalidad de reseñas y calificaciones, busca en el catálogo: **"Botas Snowboard Burton Starstruck Boa Talle EU 36_5"** — este producto ya cuenta con reseñas de usuarios que se pueden visualizar.
 
 <p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 

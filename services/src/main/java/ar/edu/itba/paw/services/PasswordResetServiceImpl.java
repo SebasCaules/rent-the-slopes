@@ -66,7 +66,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Transactional(readOnly = true)
     public void validateToken(final String token) {
         final boolean valid = userService.findByResetToken(token)
-                .map(User::hasValidResetToken)
+                .map(u -> u.getResetTokenExpiration() != null && LocalDateTime.now().isBefore(u.getResetTokenExpiration()))
                 .orElse(false);
         if (!valid) {
             throw new InvalidPasswordResetTokenException();
@@ -76,7 +76,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     @Transactional
     public User resetPassword(final String token, final String newPassword) {
-        final Optional<User> opt = userService.findByResetToken(token).filter(User::hasValidResetToken);
+        final Optional<User> opt = userService.findByResetToken(token)
+                .filter(u -> u.getResetTokenExpiration() != null && LocalDateTime.now().isBefore(u.getResetTokenExpiration()));
         if (opt.isEmpty()) {
             LOGGER.warn("Password reset attempted with invalid or expired token");
             throw new InvalidPasswordResetTokenException();

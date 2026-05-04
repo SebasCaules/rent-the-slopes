@@ -15,6 +15,7 @@ import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
@@ -88,13 +89,7 @@ public class RentServiceImpl implements RentService{
             }
         }
         if (currency == null) {
-            final Price fallback = priceService.findCurrentByProductId(productId).orElse(null);
-            currency = fallback != null ? fallback.getCurrency() : Currency.ARS;
-            if (segments.isEmpty()) {
-                total = fallback != null
-                        ? fallback.getAmount().multiply(BigDecimal.valueOf(ChronoUnit.DAYS.between(startDate, endDate) + 1))
-                        : BigDecimal.ZERO;
-            }
+            throw new NoPriceForRentRangeException(productId, startDate, endDate);
         }
 
         final Block block = blockService.createBlock(startDate, endDate, productId);

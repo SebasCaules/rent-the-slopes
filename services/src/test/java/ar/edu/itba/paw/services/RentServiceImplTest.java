@@ -18,6 +18,7 @@ import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,17 @@ public class RentServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(100L, result.getId());
+    }
+
+    @Test
+    public void testCreateRentWhenNoPriceSegmentsThrowsException() {
+        // 1. Arrange
+        final LocalDate startDate = LocalDate.of(2026, 5, 1);
+        final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(NoPriceForRentRangeException.class, () -> rentService.createRent(startDate, endDate, 1L, 3L));
     }
 
     @Test

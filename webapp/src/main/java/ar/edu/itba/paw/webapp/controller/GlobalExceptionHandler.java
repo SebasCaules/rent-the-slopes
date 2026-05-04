@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -58,6 +59,13 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
     public ModelAndView handleFileTooLarge(final Exception ex) {
         return new ModelAndView("error/413");
+    }
+
+    @ExceptionHandler(NoPriceForRentRangeException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ModelAndView handleNoPriceForRentRange(final NoPriceForRentRangeException ex) {
+        LOGGER.error("Domain invariant violated: {}", ex.getMessage());
+        return new ModelAndView("error/500");
     }
 
     @ExceptionHandler(ForbiddenException.class)

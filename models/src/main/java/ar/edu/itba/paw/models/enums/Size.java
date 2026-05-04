@@ -57,6 +57,10 @@ public enum Size implements HasDisplayName, HasSlug {
         return HasSlug.fromSlug(slug, values(), "size");
     }
 
+    public static java.util.Optional<Size> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
+
     @Override
     public String getDisplayName() {
         return displayName;

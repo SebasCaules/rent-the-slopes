@@ -24,6 +24,10 @@ public enum Currency implements HasDisplayName, HasSlug {
         return HasSlug.fromSlug(slug, values(), "currency");
     }
 
+    public static java.util.Optional<Currency> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
+
     @Override
     public String getDisplayName() {
         return displayName;

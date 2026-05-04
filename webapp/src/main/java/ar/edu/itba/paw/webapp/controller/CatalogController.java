@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -101,14 +102,14 @@ public class CatalogController {
             @RequestParam                                            final MultiValueMap<String, String> allParams,
             @ModelAttribute("loggedUser")                           final User loggedUser) {
 
-        final List<Location>  locations  = parseSlugs(locationSlugs,  Location::fromSlug);
-        final List<Category>  categories = parseSlugs(categorySlugs,  Category::fromSlug);
-        final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::fromSlug);
-        final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::fromSlug);
-        final List<Currency>  currencies = parseSlugs(currencySlugs,  Currency::fromSlug);
+        final List<Location>  locations  = parseSlugs(locationSlugs,  Location::tryFromSlug);
+        final List<Category>  categories = parseSlugs(categorySlugs,  Category::tryFromSlug);
+        final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::tryFromSlug);
+        final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::tryFromSlug);
+        final List<Currency>  currencies = parseSlugs(currencySlugs,  Currency::tryFromSlug);
 
-        final CatalogOrderBy  orderBy   = parseEnum(orderBySlug,   CatalogOrderBy::fromSlug);
-        final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::fromSlug);
+        final CatalogOrderBy  orderBy   = parseEnum(orderBySlug,   CatalogOrderBy::tryFromSlug);
+        final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::tryFromSlug);
 
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
@@ -150,13 +151,9 @@ public class CatalogController {
             if (key == null || !key.startsWith(SIZE_PREFIX)) continue;
 
             final String catSlug = key.substring(SIZE_PREFIX.length());
-            final Category category;
-            // TODO: manejar excepciones fuera del controller
-            try {
-                category = Category.fromSlug(catSlug);
-            } catch (final IllegalArgumentException e) {
-                continue;
-            }
+            final Optional<Category> catOpt = Category.tryFromSlug(catSlug);
+            if (!catOpt.isPresent()) continue;
+            final Category category = catOpt.get();
 
             if (!filters.containsKey(category)) continue;
             if (!category.usesSize()) continue;
@@ -164,12 +161,9 @@ public class CatalogController {
             final Set<Size> sizes = filters.get(category);
             for (final String sizeSlug : entry.getValue()) {
                 if (sizeSlug == null || sizeSlug.isEmpty()) continue;
-                final Size size;
-                try {
-                    size = Size.fromSlug(sizeSlug);
-                } catch (final IllegalArgumentException e) {
-                    continue;
-                }
+                final Optional<Size> sizeOpt = Size.tryFromSlug(sizeSlug);
+                if (!sizeOpt.isPresent()) continue;
+                final Size size = sizeOpt.get();
                 if (!size.isValidForCategory(category)) continue;
                 sizes.add(size);
             }
@@ -227,26 +221,18 @@ public class CatalogController {
     }
 
     private <E> List<E> parseSlugs(final List<String> slugs,
-                                   final Function<String, E> parser) {
+                                   final Function<String, Optional<E>> parser) {
         if (slugs == null || slugs.isEmpty()) return Collections.emptyList();
         final List<E> result = new ArrayList<>();
         for (final String slug : slugs) {
-            try {
-                result.add(parser.apply(slug));
-            } catch (final IllegalArgumentException e) {
-                // ignore invalid filter values silently
-            }
+            parser.apply(slug).ifPresent(result::add);
         }
         return result;
     }
 
-    private <E> E parseEnum(final String slug, final Function<String, E> parser) {
+    private <E> E parseEnum(final String slug, final Function<String, Optional<E>> parser) {
         if (slug == null) return null;
-        try {
-            return parser.apply(slug);
-        } catch (final IllegalArgumentException e) {
-            return null;
-        }
+        return parser.apply(slug).orElse(null);
     }
 
     private Map<Long, Price> buildCurrentPricesMap(final List<Product> products) {

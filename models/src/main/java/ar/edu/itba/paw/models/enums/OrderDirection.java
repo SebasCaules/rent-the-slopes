@@ -18,4 +18,8 @@ public enum OrderDirection implements HasSlug {
     public static OrderDirection fromSlug(final String slug) {
         return HasSlug.fromSlug(slug, values(), "direction");
     }
+
+    public static java.util.Optional<OrderDirection> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
 }

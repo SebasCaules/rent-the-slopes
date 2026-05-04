@@ -8,7 +8,14 @@
 <html lang="es">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <spring:message code="manage.title" var="pageTitle"/>
+    <c:choose>
+        <c:when test="${view.historical}">
+            <spring:message code="manage.title.final" var="pageTitle"/>
+        </c:when>
+        <c:otherwise>
+            <spring:message code="manage.title" var="pageTitle"/>
+        </c:otherwise>
+    </c:choose>
     <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
 </head>
 <body class="page-bg">
@@ -152,8 +159,16 @@ document.addEventListener('DOMContentLoaded', function () {
 <div class="container">
 
     <div class="mb-3">
-        <spring:message code="manage.title"    var="manageTitle"/>
-        <spring:message code="manage.subtitle" var="manageSubtitle"/>
+        <c:choose>
+            <c:when test="${view.historical}">
+                <spring:message code="manage.title.final"    var="manageTitle"/>
+                <spring:message code="manage.subtitle.final" var="manageSubtitle"/>
+            </c:when>
+            <c:otherwise>
+                <spring:message code="manage.title"    var="manageTitle"/>
+                <spring:message code="manage.subtitle" var="manageSubtitle"/>
+            </c:otherwise>
+        </c:choose>
         <paw:h1 text="${manageTitle}" cssClass="mb-2"/>
         <paw:p text="${manageSubtitle}" color="slate-600"/>
     </div>

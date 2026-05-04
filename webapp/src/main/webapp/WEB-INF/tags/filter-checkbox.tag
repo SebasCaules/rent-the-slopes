@@ -50,7 +50,7 @@ también se seleccione el checkbox.
         type="checkbox"
         id="${inputId}"
         name="${name}"
-        value="${value}"
+        value="${fn:escapeXml(value)}"
         <c:if test="${checked eq true}">checked="checked"</c:if>
         <c:if test="${disabled eq true}">disabled="disabled"</c:if>
     />

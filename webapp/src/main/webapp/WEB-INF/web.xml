@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <web-app
-    version="2.4" id="PAW"
-    xmlns="http://java.sun.com/xml/ns/j2ee"
+    version="3.0" id="PAW"
+    xmlns="http://java.sun.com/xml/ns/javaee"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://java.sun.com/xml/ns/j2ee 
-    http://java.sun.com/xml/ns/j2ee/web-app_2_4.xsd">
+    xsi:schemaLocation="http://java.sun.com/xml/ns/javaee
+    http://java.sun.com/xml/ns/javaee/web-app_3_0.xsd">
   <display-name>PAW webapp 2026A</display-name>
 <context-param>
     <param-name>contextClass</param-name>
@@ -83,12 +83,11 @@
 <servlet>
     <servlet-name>dispatcher</servlet-name>
     <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
-    <load-on-startup>1</load-on-startup>
-
     <init-param>
         <param-name>contextClass</param-name>
         <param-value>org.springframework.web.context.support.AnnotationConfigWebApplicationContext</param-value>
     </init-param>
+    <load-on-startup>1</load-on-startup>
 </servlet>
 
 <servlet-mapping>
@@ -110,5 +109,14 @@
     <error-code>500</error-code>
     <location>/error/500</location>
 </error-page>
+
+<!--
+ Cookie-only session tracking. Without this the container falls back to
+ URL rewriting on the first request (no JSESSIONID cookie yet) and
+ appends ";jsessionid=..." to paths via encodeURL / encodeRedirectURL.
+-->
+<session-config>
+    <tracking-mode>COOKIE</tracking-mode>
+</session-config>
 
 </web-app>

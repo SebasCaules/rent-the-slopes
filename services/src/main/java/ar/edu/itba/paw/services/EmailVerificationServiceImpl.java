@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.VerificationCooldownException;
 import org.slf4j.Logger;
@@ -62,21 +63,21 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     @Override
     @Transactional
-    public Optional<User> verifyByToken(final String token) {
+    public User verifyByToken(final String token) {
         if (token == null || token.isEmpty()) {
-            return Optional.empty();
+            LOGGER.warn("Email verification attempted without token");
+            throw new InvalidVerificationTokenException();
         }
-        final Optional<User> verified = userService.findByVerificationToken(token)
-                .filter(User::hasValidVerificationToken)
-                .map(u -> {
-                    userService.markVerified(u.getId());
-                    return userService.findById(u.getId()).orElseThrow();
-                });
-        if (verified.isPresent()) {
-            LOGGER.info("Email verified for user id={}", verified.get().getId());
-        } else {
+        final Optional<User> opt = userService.findByVerificationToken(token)
+                .filter(User::hasValidVerificationToken);
+        if (opt.isEmpty()) {
             LOGGER.warn("Email verification failed: invalid or expired token");
+            throw new InvalidVerificationTokenException();
         }
+        final User u = opt.get();
+        userService.markVerified(u.getId());
+        final User verified = userService.findById(u.getId()).orElseThrow();
+        LOGGER.info("Email verified for user id={}", verified.getId());
         return verified;
     }
 

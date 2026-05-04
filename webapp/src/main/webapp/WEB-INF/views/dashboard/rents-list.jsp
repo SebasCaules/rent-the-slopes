@@ -33,6 +33,9 @@
 <paw:navbar></paw:navbar>
 <section class=" section-secondary">
     <div class="container">
+        <c:if test="${rentStateError}">
+            <span class="d-none rts-flash" data-type="error"><spring:message code="rent.flash.stateError"/></span>
+        </c:if>
         <header class="dashboard-header">
             <paw:h1 cssClass="publish-hero__title mb-4"><c:out value="${pageTitle}"/></paw:h1>
             <p class="dashboard-header__counter">

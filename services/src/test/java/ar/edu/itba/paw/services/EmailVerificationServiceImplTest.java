@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.VerificationCooldownException;
 import org.junit.jupiter.api.Assertions;
@@ -89,15 +90,15 @@ public class EmailVerificationServiceImplTest {
         Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(verifiedUser));
 
         // 2. Exercise
-        final Optional<User> result = verificationService.verifyByToken("valid-token");
+        final User result = verificationService.verifyByToken("valid-token");
 
         // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertTrue(result.get().isVerified());
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isVerified());
     }
 
     @Test
-    public void testVerifyByTokenWhenExpiredReturnsEmpty() {
+    public void testVerifyByTokenWhenExpiredThrows() {
         // 1. Arrange
         final User userWithExpiredToken = User.builder().id(USER_ID).name("Ana").surname("García")
                 .email("ana@test.com").password("pw").verified(false)
@@ -107,45 +108,37 @@ public class EmailVerificationServiceImplTest {
                 .build();
         Mockito.when(userService.findByVerificationToken("expired-token")).thenReturn(Optional.of(userWithExpiredToken));
 
-        // 2. Exercise
-        final Optional<User> result = verificationService.verifyByToken("expired-token");
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidVerificationTokenException.class,
+                () -> verificationService.verifyByToken("expired-token"));
     }
 
     @Test
-    public void testVerifyByTokenWhenUnknownReturnsEmpty() {
+    public void testVerifyByTokenWhenUnknownThrows() {
         // 1. Arrange
         Mockito.when(userService.findByVerificationToken("unknown")).thenReturn(Optional.empty());
 
-        // 2. Exercise
-        final Optional<User> result = verificationService.verifyByToken("unknown");
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidVerificationTokenException.class,
+                () -> verificationService.verifyByToken("unknown"));
     }
 
     @Test
-    public void testVerifyByTokenWhenNullReturnsEmpty() {
+    public void testVerifyByTokenWhenNullThrows() {
         // 1. Arrange — no setup needed
 
-        // 2. Exercise
-        final Optional<User> result = verificationService.verifyByToken(null);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidVerificationTokenException.class,
+                () -> verificationService.verifyByToken(null));
     }
 
     @Test
-    public void testVerifyByTokenWhenEmptyStringReturnsEmpty() {
-        // 1. Arrange — guard short-circuits empty token without hitting the DAO
+    public void testVerifyByTokenWhenEmptyStringThrows() {
+        // 1. Arrange — no setup needed
 
-        // 2. Exercise
-        final Optional<User> result = verificationService.verifyByToken("");
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidVerificationTokenException.class,
+                () -> verificationService.verifyByToken(""));
     }
 
     @Test

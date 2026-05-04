@@ -56,7 +56,8 @@ public class WebAuthConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
             .sessionManagement(session -> session
-                .invalidSessionUrl("/login"))
+                .invalidSessionUrl("/login")
+                .enableSessionUrlRewriting(false))
             .authorizeHttpRequests(auth -> auth
                 // Static resources and browser noise
                 .requestMatchers("/css/**", "/js/**", "/assets/**", "/images/**", "/favicon.ico").permitAll()

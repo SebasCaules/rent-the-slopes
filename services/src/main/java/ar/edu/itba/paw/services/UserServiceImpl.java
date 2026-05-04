@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Optional;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
+import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -180,15 +180,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public RegistrationResult registerOrLinkGuest(final String name, final String surname, final String email,
-                                                  final String rawPassword, final String identityChoice) {
+    public User registerOrLinkGuest(final String name, final String surname, final String email,
+                                    final String rawPassword, final String identityChoice) {
         final String trimmedName = name == null ? "" : name.trim();
         final String trimmedSurname = surname == null ? "" : surname.trim();
         final Optional<User> existing = findByEmail(email);
 
         if (existing.isEmpty()) {
-            final User created = createUser(trimmedName, trimmedSurname, email, rawPassword, null);
-            return RegistrationResult.created(created);
+            return createUser(trimmedName, trimmedSurname, email, rawPassword, null);
         }
 
         final User user = existing.get();
@@ -196,7 +195,7 @@ public class UserServiceImpl implements UserService {
 
         if (nameDiffers && (identityChoice == null || identityChoice.isEmpty())) {
             LOGGER.info("Guest registration identity conflict for user id={}", user.getId());
-            return RegistrationResult.identityConflict(user.getName(), user.getSurname(), trimmedName, trimmedSurname);
+            throw new IdentityConflictException(user.getName(), user.getSurname(), trimmedName, trimmedSurname);
         }
 
         final String finalName;
@@ -210,10 +209,10 @@ public class UserServiceImpl implements UserService {
         }
 
         completeGuestRegistration(user.getId(), finalName, finalSurname, rawPassword);
-        // Guest completion: mark verified so the user can log in immediately
         userDao.markVerified(user.getId());
-        LOGGER.info("Guest user linked and verified id={} email={}", user.getId(), user.getEmail());
-        return RegistrationResult.completedGuest(user);
+        final User completed = userDao.findById(user.getId()).orElseThrow();
+        LOGGER.info("Guest user linked and verified id={} email={}", completed.getId(), completed.getEmail());
+        return completed;
     }
 
     @Override

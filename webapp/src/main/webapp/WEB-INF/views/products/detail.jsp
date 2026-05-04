@@ -2,6 +2,7 @@
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <!DOCTYPE html>
@@ -212,7 +213,7 @@
                             <i class="bi ${i le averageRating ? 'bi-star-fill' : 'bi-star'} review-summary__star"></i>
                         </c:forEach>
                     </span>
-                    <span class="review-summary__score"><c:out value="${averageRating}"/></span>
+                    <span class="review-summary__score"><fmt:formatNumber value="${averageRating}" maxFractionDigits="1"/></span>
                     <span class="review-summary__count">
                         (<c:choose>
                             <c:when test="${reviews.totalCount == 1}"><c:out value="${reviewsCountSingle}"/></c:when>

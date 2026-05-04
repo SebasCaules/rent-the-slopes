@@ -242,7 +242,7 @@
 
                     <%-- Renter: reserva finalizada y elegible para reseña --%>
                     <c:when test="${canReview}">
-                        <a href="<c:url value='/products/${rentData.productId}#review-form'/>" class="rent-card__total-link">
+                        <a href="<c:url value='/rents/${rentData.rentId}/review'/>" class="rent-card__total-link">
                             <paw:button text="${rcCtaLeaveReview}" variant="primary" cssClass="w-100"></paw:button>
                         </a>
                     </c:when>

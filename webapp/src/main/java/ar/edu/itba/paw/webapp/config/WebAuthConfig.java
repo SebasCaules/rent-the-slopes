@@ -77,7 +77,7 @@ public class WebAuthConfig {
                 // Rent detail and actions — any participant (renter or provider); role enforcement is in the service layer
                 .requestMatchers("/rents/{rentId}", "/rents/{rentId}/**")
                     .access((supplier, ctx) -> new AuthorizationDecision(
-                        rentAccessHandler.canAccess(supplier.get(), ctx.getVariables().get("rentId"))))
+                        rentAccessHandler.canAccessAsParticipant(supplier.get(), ctx.getVariables().get("rentId"))))
                 // Admin-only area: must be matched BEFORE the catch-all to take effect.
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 // Everything else requires ROLE_USER

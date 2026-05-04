@@ -208,18 +208,21 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent approveRent(final Long rentId) {
         return transition(rentId, RentStatus.PENDING, RentStatus.APPROVED);
     }
 
     @Override
     @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent rejectRent(final Long rentId) {
         return transition(rentId, RentStatus.PENDING, RentStatus.REJECTED);
     }
 
     @Override
     @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent respondToRent(final Long rentId, final boolean accepted) {
         final Rent updated = accepted ? approveRent(rentId) : rejectRent(rentId);
         try {
@@ -232,6 +235,7 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent acceptPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED);
         try {
@@ -246,6 +250,7 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId.toString())")
     public Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.APPROVED) {
@@ -296,6 +301,7 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsParticipant(authentication, #rentId.toString())")
     public Rent cancelPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_CANCELLED);
         try {

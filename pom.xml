@@ -17,8 +17,7 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.source>21</maven.compiler.source>
-    <maven.compiler.target>21</maven.compiler.target>
+    <maven.compiler.release>21</maven.compiler.release>
     <spring.version>5.3.33</spring.version>
     <org.postgresql.version>42.2.5</org.postgresql.version>
     <junit.version>5.11.0</junit.version>
@@ -195,6 +194,7 @@
         <groupId>ch.qos.logback</groupId>
         <artifactId>logback-classic</artifactId>
         <version>${logback.version}</version>
+        <scope>test</scope>
       </dependency>
 
       <dependency>

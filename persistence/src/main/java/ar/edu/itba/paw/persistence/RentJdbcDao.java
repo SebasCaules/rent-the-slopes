@@ -503,7 +503,7 @@ public class RentJdbcDao implements RentDao {
         final String sql = "SELECT id, product_id, amount, currency, price_from, price_to, inserted_at FROM prices "
                 + "WHERE product_id IN (" + placeholders + ") ORDER BY product_id, price_from ASC";
 
-        final List<Price> prices = jdbcTemplate.query(sql, args, PriceJdbcDao.PRICE_ROW_MAPPER);
+        final List<Price> prices = jdbcTemplate.query(sql, PriceJdbcDao.PRICE_ROW_MAPPER, args);
         final Map<Long, List<Price>> result = new HashMap<>();
         for (final Price price : prices) {
             result.computeIfAbsent(price.getProductId(), k -> new ArrayList<>()).add(price);

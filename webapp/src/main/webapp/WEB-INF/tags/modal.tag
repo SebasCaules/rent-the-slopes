@@ -149,7 +149,7 @@
         var fromIso = startDate.toISOString().slice(0, 10);
         var toIso   = endDate.toISOString().slice(0, 10);
         var msPerDay  = 1000 * 60 * 60 * 24;
-        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay));
+        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay) + 1);
 
         var quote = modalQuoteRange(fromIso, toIso);
         var total = quote.total > 0 ? quote.total : 0;

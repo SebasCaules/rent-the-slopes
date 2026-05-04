@@ -177,7 +177,7 @@ public class WebConfig implements WebMvcConfigurer{
     public LocaleResolver localeResolver() {
         CookieLocaleResolver resolver = new CookieLocaleResolver();
         resolver.setCookieName("lang");
-        resolver.setDefaultLocale(new Locale("es"));
+        resolver.setDefaultLocale(Locale.of("es"));
         resolver.setCookieMaxAge(365 * 24 * 60 * 60);
         return resolver;
     }

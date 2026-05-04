@@ -27,7 +27,7 @@ public class PriceJdbcDao implements PriceDao {
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert pricesInsert;
 
-    private static final RowMapper<Price> PRICE_ROW_MAPPER = (ResultSet rs, int rowNum) -> {
+    static final RowMapper<Price> PRICE_ROW_MAPPER = (ResultSet rs, int rowNum) -> {
         final Timestamp insertedAtTs = rs.getTimestamp("inserted_at");
         final java.sql.Date priceToSql = rs.getDate("price_to");
         return new Price(

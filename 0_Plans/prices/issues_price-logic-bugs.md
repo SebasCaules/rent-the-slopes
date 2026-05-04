@@ -1,25 +1,8 @@
 # Price Logic Bug Report
 
-## Issue 1 — `hasMultiplePriceSegments` false positive with tombstones
+## ~~Issue 1 — `hasMultiplePriceSegments` false positive with tombstones~~ ✅ RESOLVED
 
-**Severity:** Medium — production-visible bug  
-**File:** `services/src/main/java/ar/edu/itba/paw/services/PriceServiceImpl.java` (~lines 114–130)
-
-### Description
-`hasMultiplePriceSegments` breaks the rental date range into segments and checks whether each segment is covered by a *different price ID*. The problem is that tombstone rows (special prices "deleted" by inserting a new row with `amount = currentDefaultAmount`) get their own price ID even though their amount is identical to the default price. This causes the method to incorrectly report multiple segments when all prices have the same effective amount.
-
-### Impact
-When a tombstone exists anywhere in the rental range, `hasMultiplePriceSegments` returns `true` even though the rate is uniform throughout. `RentManageView.pricePerDay` is set to `null` in this case, so the rent summary shows no daily price.
-
-### Suggested Fix
-Compare `amount` values instead of price IDs when deciding whether segments differ:
-
-```java
-// Instead of comparing price IDs:
-// distinctPriceIds.size() > 1
-// Compare amounts:
-distinctAmounts.size() > 1
-```
+**Resolution:** `hasMultiplePriceSegments` was deleted entirely. `RentManageView` now always computes `pricePerDay = rentTotal / totalDays`, making the variable-pricing guard unnecessary. The buggy code no longer exists.
 
 
 ## Issue 2 — Special price equal to default silently becomes a tombstone

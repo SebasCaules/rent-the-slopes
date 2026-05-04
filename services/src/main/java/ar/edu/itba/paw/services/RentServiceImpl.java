@@ -439,8 +439,10 @@ public class RentServiceImpl implements RentService{
         for (final Rent r : rents) {
             final Long counterpartyId = counterpartyIdFn.apply(r);
             final User other = byId.get(counterpartyId);
-            if (other == null)
-                throw new ResourceNotFoundException("counterparty missing for rent " + r.getId());
+            if (other == null) {
+                LOGGER.warn("Skipping rent {} because counterparty {} was not found", r.getId(), counterpartyId);
+                continue;
+            }
             out.add(RentData.of(r, other, today));
         }
         return out;

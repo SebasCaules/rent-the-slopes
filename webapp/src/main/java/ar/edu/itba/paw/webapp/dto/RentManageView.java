@@ -245,4 +245,5 @@ public final class RentManageView {
     public String getProviderAvailability() { return providerAvailability; }
     public List<String> getProgressNodes() { return progressNodes; }
     public List<String> getProgressConnectors() { return progressConnectors; }
+    public boolean isHistorical() { return rentStatus.isFinal(); }
 }

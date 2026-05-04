@@ -270,6 +270,8 @@
                         hintText="${proofHint}"
                         ctaNewLine="true"
                         multiple="false"/>
+                    <spring:message code="validation.paymentProof.size" var="proofSizeErrorMsg"/>
+                    <p id="payment-proof-size-error" class="text-danger small mt-1 is-hidden"><c:out value="${proofSizeErrorMsg}"/></p>
                     <spring:message code="manage.payment.proof.preview.alt" var="previewAlt"/>
                     <spring:message code="manage.image.remove.aria"         var="removeImageAria"/>
                     <div id="payment-proof-preview-wrap" class="payment-proof-preview-wrap is-hidden">
@@ -664,17 +666,26 @@
         }
 
         proofInput.addEventListener("change", function () {
-            var root    = proofInput.closest("[data-upload-root=\"true\"]");
-            var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
+            var root      = proofInput.closest("[data-upload-root=\"true\"]");
+            var summary   = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
+            var sizeError = document.getElementById("payment-proof-size-error");
 
             if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
 
             if (proofInput.files && proofInput.files.length > 0) {
-                if (summary)     { summary.textContent = proofInput.files[0].name; }
-                currentUrl = URL.createObjectURL(proofInput.files[0]);
+                var file = proofInput.files[0];
+                if (file.size > 10 * 1024 * 1024) {
+                    if (sizeError) { sizeError.classList.remove("is-hidden"); }
+                    clearPreview();
+                    return;
+                }
+                if (sizeError)   { sizeError.classList.add("is-hidden"); }
+                if (summary)     { summary.textContent = file.name; }
+                currentUrl = URL.createObjectURL(file);
                 if (previewImg)  { previewImg.src = currentUrl; }
                 if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
             } else {
+                if (sizeError)   { sizeError.classList.add("is-hidden"); }
                 if (summary)     { summary.textContent = "No seleccionaste imágenes todavía."; }
                 if (previewImg)  { previewImg.src = ""; }
                 if (previewWrap) { previewWrap.classList.add("is-hidden"); }

@@ -12,10 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.TreeSet;
 
 @Service
 public class PriceServiceImpl implements PriceService {
@@ -95,47 +93,5 @@ public class PriceServiceImpl implements PriceService {
         return product.getEffectivePriceAt(date).orElseThrow(
                 () -> new IllegalStateException("Product " + product.getId() + " has no effective price on " + date)
         );
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to) {
-        if (from == null || to == null || !to.isAfter(from.minusDays(1))) return false;
-        final List<Price> prices = priceDao.findOverlappingPrices(productId, from, to);
-        if (prices.size() <= 1) return false;
-
-        final TreeSet<LocalDate> breakpoints = new TreeSet<>();
-        breakpoints.add(from);
-        breakpoints.add(to.plusDays(1));
-        for (final Price p : prices) {
-            if (p.getPriceFrom().isAfter(from) && !p.getPriceFrom().isAfter(to)) {
-                breakpoints.add(p.getPriceFrom());
-            }
-            if (p.getPriceTo() != null) {
-                final LocalDate next = p.getPriceTo().plusDays(1);
-                if (next.isAfter(from) && !next.isAfter(to.plusDays(1))) {
-                    breakpoints.add(next);
-                }
-            }
-        }
-
-        Long previousPriceId = null;
-        int distinctSegments = 0;
-        final List<LocalDate> sorted = new java.util.ArrayList<>(breakpoints);
-        for (int i = 0; i < sorted.size() - 1; i++) {
-            final LocalDate segFrom = sorted.get(i);
-            final Price effective = prices.stream()
-                    .filter(p -> !segFrom.isBefore(p.getPriceFrom())
-                              && (p.getPriceTo() == null || !segFrom.isAfter(p.getPriceTo())))
-                    .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
-                    .orElse(null);
-            if (effective == null) continue;
-            if (previousPriceId == null || !previousPriceId.equals(effective.getId())) {
-                distinctSegments++;
-                previousPriceId = effective.getId();
-                if (distinctSegments > 1) return true;
-            }
-        }
-        return false;
     }
 }

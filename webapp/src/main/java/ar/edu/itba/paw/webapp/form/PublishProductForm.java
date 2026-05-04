@@ -10,6 +10,7 @@ import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.webapp.exception.ImageProcessingException;
 import ar.edu.itba.paw.webapp.validation.DateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
+import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
@@ -32,6 +33,7 @@ import java.util.stream.Collectors;
 
 @ProductSizeForCategory
 @NoOverlappingSpecialPrices
+@NoSpecialMatchingDefault
 @RequiredNewImages(groups = PublishGroup.class)
 public class PublishProductForm {
 

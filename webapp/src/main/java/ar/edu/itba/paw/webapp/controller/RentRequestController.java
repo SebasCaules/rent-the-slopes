@@ -175,13 +175,9 @@ public class RentRequestController {
         final User provider = product != null
                 ? userService.findById(product.getProviderId()).orElse(null)
                 : null;
-        final Block block = rent.getBlock();
-        final boolean hasMultiplePricePeriods = product != null && block != null
-                && priceService.hasMultiplePriceSegments(product.getId(),
-                        block.getBlockFrom(), block.getBlockTo());
         final Price currentPrice = product != null
                 ? priceService.getEffectivePriceAt(product, java.time.LocalDate.now())
                 : null;
-        return RentManageView.of(rent, renter, provider, viewerUserId, hasMultiplePricePeriods, currentPrice);
+        return RentManageView.of(rent, renter, provider, viewerUserId, currentPrice);
     }
 }

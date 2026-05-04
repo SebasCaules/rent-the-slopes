@@ -15,6 +15,7 @@ import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.dto.RentManageView;
 import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import ar.edu.itba.paw.webapp.form.ReviewForm;
+import ar.edu.itba.paw.webapp.form.RentResponseForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,8 +108,16 @@ public class RentRequestController {
 
     @PostMapping("/rents/{rentId}/respond")
     public ModelAndView respond(@PathVariable final Long rentId,
-                                @RequestParam final boolean accepted,
-                                final RedirectAttributes redirectAttrs) {
+                                @Valid @ModelAttribute("rentResponseForm") final RentResponseForm form,
+                                final BindingResult errors,
+                                final RedirectAttributes redirectAttrs,
+                                @AuthenticationPrincipal final AuthUser authUser) {
+        if (errors.hasErrors()) {
+            redirectAttrs.addFlashAttribute("responseError", true);
+            return new ModelAndView("redirect:/rents/" + rentId);
+        }
+        final boolean accepted = Boolean.TRUE.equals(form.getAccepted());
+        rentService.findOwnedByProvider(rentId, authUser.getUser().getId());
         rentService.respondToRent(rentId, accepted);
         redirectAttrs.addFlashAttribute("responded", accepted ? "accepted" : "rejected");
         return new ModelAndView("redirect:/rents/" + rentId);

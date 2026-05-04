@@ -5,7 +5,10 @@ import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
@@ -81,6 +84,13 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public List<User> findByIds(final Collection<Long> ids) {
         return userDao.findByIds(ids);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, User> findAsMapByIds(final Collection<Long> ids) {
+        return userDao.findByIds(ids).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
     }
 
     @Override

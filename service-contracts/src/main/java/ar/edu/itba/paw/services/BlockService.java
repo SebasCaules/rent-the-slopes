@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.BlockedDateRange;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -10,4 +11,5 @@ public interface BlockService {
     public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId);
     public Optional<Block> findById(final Long id);
     public List<Block> getBlocksByProductId(final Long productId);
+    public List<BlockedDateRange> getBlockedDateRanges(final Long productId);
 }

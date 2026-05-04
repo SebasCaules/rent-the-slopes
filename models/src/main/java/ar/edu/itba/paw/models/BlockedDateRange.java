@@ -1,4 +1,4 @@
-package ar.edu.itba.paw.webapp.dto;
+package ar.edu.itba.paw.models;
 
 import java.time.LocalDate;
 
@@ -7,7 +7,7 @@ public final class BlockedDateRange {
     private final String to;
 
     public BlockedDateRange(final LocalDate from, final LocalDate to) {
-        // ISO format yyyy-MM-dd is what the calendar JS expects (parseIsoDate).
+        // ISO format yyyy-MM-dd — contract with the calendar JS frontend.
         this.from = from != null ? from.toString() : null;
         this.to   = to   != null ? to.toString()   : null;
     }

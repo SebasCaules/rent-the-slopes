@@ -92,6 +92,14 @@ public class PublishProductForm {
         @DecimalMin(value = "0.01")
         private BigDecimal amount;
 
+        public SpecialPrice() {}
+
+        public SpecialPrice(final SpecialPriceDto dto) {
+            this.amount = dto.getAmount();
+            this.priceFrom = dto.getPriceFrom();
+            this.priceTo = dto.getPriceTo();
+        }
+
         public LocalDate getPriceFrom() { return priceFrom; }
         public void setPriceFrom(final LocalDate priceFrom) { this.priceFrom = priceFrom; }
         public LocalDate getPriceTo() { return priceTo; }

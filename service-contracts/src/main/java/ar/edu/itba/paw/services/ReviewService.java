@@ -2,6 +2,9 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Review;
+import ar.edu.itba.paw.models.ReviewView;
+
+import java.time.format.DateTimeFormatter;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -10,6 +13,8 @@ import java.util.Set;
 public interface ReviewService {
 
     Page<Review> getReviewsByProduct(Long productId, int pageNumber);
+
+    Page<ReviewView> getReviewViewsByProduct(Long productId, int pageNumber, DateTimeFormatter dateFormatter);
 
     Optional<Double> getAverageRating(Long productId);
 

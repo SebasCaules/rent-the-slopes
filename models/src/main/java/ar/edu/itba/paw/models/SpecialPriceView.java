@@ -1,6 +1,4 @@
-package ar.edu.itba.paw.webapp.dto;
-
-import ar.edu.itba.paw.models.Price;
+package ar.edu.itba.paw.models;
 
 public final class SpecialPriceView {
 

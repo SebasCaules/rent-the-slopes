@@ -122,15 +122,9 @@ public class EditProductController {
         form.setExistingImageOrder(
                 product.getImages().stream().map(Image::getId).collect(Collectors.toList())
         );
-        final List<PublishProductForm.SpecialPrice> specials = priceService.findActiveSpecialPrices(product.getId())
+        final List<PublishProductForm.SpecialPrice> specials = priceService.getActiveSpecialPricesAsDto(product.getId())
                 .stream()
-                .map(p -> {
-                    final PublishProductForm.SpecialPrice sp = new PublishProductForm.SpecialPrice();
-                    sp.setPriceFrom(p.getPriceFrom());
-                    sp.setPriceTo(p.getPriceTo());
-                    sp.setAmount(p.getAmount());
-                    return sp;
-                })
+                .map(PublishProductForm.SpecialPrice::new)
                 .collect(Collectors.toList());
         form.setSpecialPrices(specials);
         return form;

@@ -1,8 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.FavoriteService;
@@ -10,9 +9,6 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
-import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
-import ar.edu.itba.paw.webapp.dto.ReviewView;
-import ar.edu.itba.paw.webapp.dto.SpecialPriceView;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
@@ -40,11 +36,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Controller
 public class ProductController {
+
+    private static final DateTimeFormatter REVIEW_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ProductService productService;
     private final BlockService blockService;
@@ -89,7 +87,7 @@ public class ProductController {
         mav.addObject("rentSent", rentSent);
         favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
                 .ifPresent(fav -> mav.addObject("isFavorite", fav));
-        mav.addObject("reviews", toViewPage(reviewService.getReviewsByProduct(id, reviewPage)));
+        mav.addObject("reviews", reviewService.getReviewViewsByProduct(id, reviewPage, REVIEW_DATE_FORMATTER));
         mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;
     }
@@ -124,9 +122,7 @@ public class ProductController {
     @GetMapping(value = "/products/{id}/blocked-dates", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public List<BlockedDateRange> blockedDates(@PathVariable("id") final Long id) {
-        return blockService.getBlocksByProductId(id).stream()
-                .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
-                .collect(Collectors.toList());
+        return blockService.getBlockedDateRanges(id);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -166,7 +162,7 @@ public class ProductController {
         mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
-        mav.addObject("reviews",       toViewPage(reviewService.getReviewsByProduct(id, 1)));
+        mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1, REVIEW_DATE_FORMATTER));
         mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;
     }
@@ -190,30 +186,16 @@ public class ProductController {
     }
 
     private String blockedDatesJson(final Long productId) {
-        final List<BlockedDateRange> ranges = blockService.getBlocksByProductId(productId).stream()
-                .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
-                .collect(Collectors.toList());
-        return JsonUtils.writeOrFallback(objectMapper, ranges, "[]");
+        return JsonUtils.writeOrFallback(objectMapper, blockService.getBlockedDateRanges(productId), "[]");
     }
 
     private String productSpecialPricesJson(final Long productId) {
-        final List<SpecialPriceView> views = priceService.findCurrentEffectiveSpecialPrices(productId)
-                .stream()
-                .map(SpecialPriceView::new)
-                .collect(Collectors.toList());
-        return JsonUtils.writeOrFallback(objectMapper, views, "[]");
+        return JsonUtils.writeOrFallback(objectMapper, priceService.getSpecialPriceViews(productId), "[]");
     }
 
     private String productDefaultAmount(final Long productId) {
         return priceService.findEffectiveDefaultPrice(productId)
                 .map(p -> p.getAmount().toPlainString())
                 .orElse("0");
-    }
-
-    private Page<ReviewView> toViewPage(final Page<Review> page) {
-        final List<ReviewView> views = page.getContent().stream()
-                .map(ReviewView::new)
-                .collect(Collectors.toList());
-        return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
     }
 }

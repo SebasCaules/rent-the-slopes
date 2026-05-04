@@ -2,23 +2,23 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.SpecialPriceView;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
+import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
 
 @Service
 public class PriceServiceImpl implements PriceService {
@@ -82,6 +82,14 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<SpecialPriceView> getSpecialPriceViews(final Long productId) {
+        return priceDao.findCurrentEffectiveSpecialPrices(productId).stream()
+                .map(SpecialPriceView::new)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Price> findActiveSpecialPrices(final Long productId) {
         final List<Price> specials = priceDao.findCurrentEffectiveSpecialPrices(productId);
         final Optional<Price> defaultPrice = priceDao.findEffectiveDefaultPrice(productId);
@@ -90,6 +98,22 @@ public class PriceServiceImpl implements PriceService {
         return specials.stream()
                 .filter(p -> p.getAmount().compareTo(defaultAmount) != 0)
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Price> getCurrentPricesMap(final List<Product> products) {
+        final LocalDate today = LocalDate.now();
+        return products.stream()
+                .collect(Collectors.toMap(Product::getId, p -> getEffectivePriceAt(p, today)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SpecialPriceDto> getActiveSpecialPricesAsDto(final Long productId) {
+        return findActiveSpecialPrices(productId).stream()
+                .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
+                .collect(Collectors.toList());
     }
 
     @Override

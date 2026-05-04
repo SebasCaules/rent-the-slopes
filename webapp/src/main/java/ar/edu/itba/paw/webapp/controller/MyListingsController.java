@@ -14,10 +14,8 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Controller
 public class MyListingsController {
@@ -37,15 +35,11 @@ public class MyListingsController {
             @ModelAttribute("loggedUser") final User loggedUser,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
         final Page<Product> page = productService.getProductsByProvider(loggedUser.getId(), pageNumber);
-
         final List<Product> publications = page.getContent();
-        final Map<Long, Price> currentPrices = publications.stream()
-                .collect(Collectors.toMap(Product::getId,
-                        p -> priceService.getEffectivePriceAt(p, LocalDate.now())));
         final ModelAndView mav = new ModelAndView("my-listings/products");
         mav.addObject("page", page);
         mav.addObject("publications", publications);
-        mav.addObject("currentPrices", currentPrices);
+        mav.addObject("currentPrices", priceService.getCurrentPricesMap(publications));
         return mav;
     }
 }

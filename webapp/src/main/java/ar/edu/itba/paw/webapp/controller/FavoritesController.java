@@ -19,10 +19,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import java.net.URI;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Controller
 public class FavoritesController {
@@ -43,13 +41,10 @@ public class FavoritesController {
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
         final Page<Product> page = favoriteService.getFavorites(loggedUser.getId(), pageNumber);
         final List<Product> favorites = page.getContent();
-        final Map<Long, Price> currentPrices = favorites.stream()
-                .collect(Collectors.toMap(Product::getId,
-                        p -> priceService.getEffectivePriceAt(p, LocalDate.now())));
         final ModelAndView mav = new ModelAndView("favorites/favorites");
         mav.addObject("page", page);
         mav.addObject("favorites", favorites);
-        mav.addObject("currentPrices", currentPrices);
+        mav.addObject("currentPrices", priceService.getCurrentPricesMap(favorites));
         return mav;
     }
 

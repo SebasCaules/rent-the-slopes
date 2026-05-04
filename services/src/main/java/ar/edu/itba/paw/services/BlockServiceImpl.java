@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.persistence.BlockDao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class BlockServiceImpl implements BlockService{
@@ -43,5 +45,13 @@ public class BlockServiceImpl implements BlockService{
     @Transactional(readOnly = true)
     public List<Block> getBlocksByProductId(final Long productId) {
         return blockDao.getBlocksByProductId(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BlockedDateRange> getBlockedDateRanges(final Long productId) {
+        return blockDao.getBlocksByProductId(productId).stream()
+                .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
+                .collect(Collectors.toList());
     }
 }

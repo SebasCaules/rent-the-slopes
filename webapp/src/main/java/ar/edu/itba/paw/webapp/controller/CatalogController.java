@@ -35,8 +35,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.time.LocalDate;
 
 @Controller
 public class CatalogController {
@@ -127,7 +125,7 @@ public class CatalogController {
         final ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("page",                       resultPage);
         mav.addObject("publications",               resultPage.getContent());
-        mav.addObject("currentPrices",              buildCurrentPricesMap(resultPage.getContent()));
+        mav.addObject("currentPrices",              priceService.getCurrentPricesMap(resultPage.getContent()));
         mav.addObject("criteria",                   criteria);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
@@ -233,12 +231,6 @@ public class CatalogController {
     private <E> E parseEnum(final String slug, final Function<String, Optional<E>> parser) {
         if (slug == null) return null;
         return parser.apply(slug).orElse(null);
-    }
-
-    private Map<Long, Price> buildCurrentPricesMap(final List<Product> products) {
-        final LocalDate today = LocalDate.now();
-        return products.stream()
-                .collect(Collectors.toMap(Product::getId, p -> priceService.getEffectivePriceAt(p, today)));
     }
 
     private static Map<String, String> buildSortOptions() {

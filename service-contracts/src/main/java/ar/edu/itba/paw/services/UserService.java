@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface UserService {
@@ -14,6 +15,7 @@ public interface UserService {
     Optional<User> findByEmail(final String email);
     Optional<User> findById(final Long id);
     List<User> findByIds(Collection<Long> ids);
+    Map<Long, User> findAsMapByIds(Collection<Long> ids);
     Page<User> searchPaginated(String query, int pageNumber);
     User updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);

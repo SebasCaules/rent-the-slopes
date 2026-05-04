@@ -4,7 +4,12 @@ import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
+import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.persistence.ReviewDao;
+
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.stream.Collectors;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
@@ -43,6 +48,21 @@ public class ReviewServiceImpl implements ReviewService {
     public Page<Review> getReviewsByProduct(final Long productId, final int pageNumber) {
         final int page = Math.max(pageNumber, 1);
         return reviewDao.findByProductId(productId, page, PAGE_SIZE);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Page<ReviewView> getReviewViewsByProduct(final Long productId, final int pageNumber, final DateTimeFormatter dateFormatter) {
+        final Page<Review> page = getReviewsByProduct(productId, pageNumber);
+        final List<ReviewView> views = page.getContent().stream()
+                .map(r -> new ReviewView(
+                        r.getReviewer(),
+                        r.getRating(),
+                        r.getComment(),
+                        r.getCreatedAt() != null ? r.getCreatedAt().format(dateFormatter) : ""
+                ))
+                .collect(Collectors.toList());
+        return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
     }
 
     @Transactional(readOnly = true)

@@ -51,6 +51,7 @@ public class ProductJdbcDaoTest {
 
     private static final long POPULATOR_PROVIDER_ID = 1L;
     private static final long POPULATOR_RENTER_ID = 2L;
+    private static final long POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_ID = 4L;
     private static final long POPULATOR_ACTIVE_PRODUCT_ID = 1L;
     private static final long POPULATOR_ACTIVE_PRODUCT_ID_2 = 2L;
     private static final long POPULATOR_PAUSED_PRODUCT_ID = 14L;
@@ -67,6 +68,7 @@ public class ProductJdbcDaoTest {
     private static final long PRODUCTS_JACKET_SM_PANTS_LXL = 4L;
     private static final long PRODUCTS_JACKET_S_HELMET = 3L;
     private static final long PROVIDER_1_NON_DELETED_PRODUCTS = 14L;
+    private static final long PROVIDER_WITH_SINGLE_PRODUCT_NON_DELETED_PRODUCTS = 1L;
 
     private static final long ROSSIGNOL_PRODUCT_ID = 1L;
     private static final long COMBINED_FILTER_MATCH_ID = 2L;
@@ -175,7 +177,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenExists() {
+    public void testFindByIdWhenExistsReturnsProduct() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
 
@@ -189,7 +191,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenNotExists() {
+    public void testFindByIdWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final Long productId = 999L;
 
@@ -201,7 +203,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProviderWhenExists() {
+    public void testFindByProviderWhenExistsReturnsList() {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
 
@@ -216,7 +218,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProviderWhenNotExists() {
+    public void testFindByProviderWhenNotExistsReturnsEmptyList() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_ID;
 
@@ -229,7 +231,24 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProviderPaginatedWhenFirstPage() {
+    public void testFindByProviderPaginatedWhenFirstPageNoMatchesReturnsEmptyPage() {
+        // 1. Arrange
+        final Long userId = POPULATOR_RENTER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderPaginatedWhenFirstPageWithMatchesReturnsMatchingContent() {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 1;
@@ -239,14 +258,14 @@ public class ProductJdbcDaoTest {
         final Page<Product> result = productDao.findByProvider(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
-        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
     }
 
     @Test
-    public void testFindByProviderPaginatedWhenSecondPage() {
+    public void testFindByProviderPaginatedWhenSecondPageWithMatchesReturnsRemainingContent() {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 2;
@@ -256,45 +275,27 @@ public class ProductJdbcDaoTest {
         final Page<Product> result = productDao.findByProvider(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
-        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
     }
 
     @Test
-    public void testFindByProviderPaginatedWhenEmpty() {
+    public void testFindByProviderPaginatedWhenSecondPageWithAtMostPageSizeMatchesReturnsEmptyPage() {
         // 1. Arrange
-        final Long userId = POPULATOR_RENTER_ID;
-        final int pageNumber = 1;
+        final Long userId = POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByProvider(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(0L, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
-    }
-
-    @Test
-    public void testFindByProviderPaginatedExcludesDeletedProducts() {
-        // 1. Arrange
-        final Long userId = POPULATOR_PROVIDER_ID;
-        final int pageNumber = 1;
-        final int pageSize = 20;
-        final List<Long> expectedProductIds = List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L);
-
-        // 2. Exercise
-        final Page<Product> result = productDao.findByProvider(userId, pageNumber, pageSize);
-
-        // 3. Assert
-        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(PROVIDER_WITH_SINGLE_PRODUCT_NON_DELETED_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
-        Assertions.assertEquals(pageSize, result.getPageSize());
-        Assertions.assertTrue(result.getContent().stream().noneMatch(product -> product.getStatus() == ProductStatus.DELETED));
     }
 
     @Test

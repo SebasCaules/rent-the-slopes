@@ -216,7 +216,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindAllCurrentPricesWhenDefaultAndNonExpiredSpecialsExist() {
+    public void testFindAllCurrentPricesWhenDefaultAndNonExpiredSpecialsExistReturnsAllCurrentPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;
         final List<Price> expectedPrices = List.of(
@@ -234,7 +234,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdWhenCurrentPriceExists() {
+    public void testFindCurrentByProductIdWhenCurrentPriceExistsReturnsCurrentPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         final Price expectedPrice = new Price(1L, productId, BigDecimal.valueOf(100), Currency.ARS,
@@ -277,7 +277,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdWhenNotExists() {
+    public void testFindCurrentByProductIdWhenProductDoesNotExistReturnsEmptyOptional() {
         // 1. Arrange
         final Long productId = NON_EXISTENT_PRODUCT_ID;
         final Optional<Price> expectedPrice = Optional.empty();
@@ -304,7 +304,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdsWhenMultipleProductsExist() {
+    public void testFindCurrentByProductIdsWhenMultipleProductsExistReturnsAllCurrentPrices() {
         // 1. Arrange
         final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, POPULATOR_PRODUCT_MIXED_PRICES_ID);
         final List<Price> expectedPrices = List.of(
@@ -322,7 +322,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdsWhenOnlySubsetExists() {
+    public void testFindCurrentByProductIdsWhenOnlySubsetExistsReturnsOnlyCurrentPrices() {
         // 1. Arrange
         final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, NON_EXISTENT_PRODUCT_ID);
         final List<Price> expectedPrices = List.of(
@@ -338,7 +338,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdsWhenEmptyCollection() {
+    public void testFindCurrentByProductIdsWhenEmptyCollectionReturnsEmptyList() {
         // 1. Arrange
         final Collection<Long> productIds = Collections.emptyList();
         final List<Price> expectedPrices = List.of();
@@ -351,7 +351,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdsWhenNullCollection() {
+    public void testFindCurrentByProductIdsWhenNullCollectionReturnsEmptyList() {
         // 1. Arrange
         final Collection<Long> productIds = null;
         final List<Price> expectedPrices = List.of();
@@ -367,7 +367,9 @@ public class PriceJdbcDaoTest {
     public void testFindCurrentByProductIdsWhenNoneMatch() {
         // 1. Arrange
         final Long productId = NON_EXISTENT_PRODUCT_ID;
-        final List<Long> productIds = List.of(productId);
+        final Long productId2 = 1000L;
+        final Long productId3 = 1001L;
+        final List<Long> productIds = List.of(productId, productId2, productId3);
         final List<Price> expectedPrices = List.of();
 
         // 2. Exercise
@@ -378,7 +380,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindEffectiveDefaultPriceWhenExists() {
+    public void testFindEffectiveDefaultPriceWhenExistsReturnsPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         final Price expectedPrice = new Price(1L, productId, BigDecimal.valueOf(100), Currency.ARS,
@@ -392,7 +394,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindEffectiveDefaultPriceWhenNotExists() {
+    public void testFindEffectiveDefaultPriceWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final Long productId = NON_EXISTENT_PRODUCT_ID;
         final Optional<Price> expectedPrice = Optional.empty();
@@ -433,7 +435,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenNone() {
+    public void testFindCurrentEffectiveSpecialPricesWhenNoneReturnsEmptyList() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         final List<Price> expectedPrices = List.of();
@@ -446,7 +448,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenExpired() {
+    public void testFindCurrentEffectiveSpecialPricesWhenExpiredReturnsEmptyList() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID;
         final List<Price> expectedPrices = List.of();
@@ -459,7 +461,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenCurrentExists() {
+    public void testFindCurrentEffectiveSpecialPricesWhenCurrentExistsReturnsListOfPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID;
         final List<Price> expectedPrices = List.of(
@@ -493,7 +495,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenMultipleDistinctRanges() {
+    public void testFindCurrentEffectiveSpecialPricesWhenMultipleDistinctRangesReturnsListOfPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MULTIPLE_SPECIALS_ID;
         final List<Price> expectedPrices = List.of(
@@ -513,7 +515,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindOverlappingPricesWhenRowsTouchRange() {
+    public void testFindOverlappingPricesWhenRowsTouchRangeReturnsListOfPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID;
         final LocalDate startDate = LocalDate.of(2026, 5, 10);

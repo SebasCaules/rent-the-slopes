@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.models;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 public class Review {
     private final Long id;
@@ -47,5 +48,23 @@ public class Review {
 
     public User getReviewer() {
         return reviewer;
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Review)) return false;
+        final Review other = (Review) o;
+        return Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    @Override
+    public String toString() {
+        return "Review{id=" + id + ", productId=" + productId + ", rentId=" + rentId + ", rating=" + rating + "}";
     }
 }

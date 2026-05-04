@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.enums.UserRole;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Objects;
 
 public class User {
 
@@ -85,6 +86,24 @@ public class User {
     public String getPreferredLanguage() { return preferredLanguage; }
     public String getCbu() { return cbu; }
     public UserRole getRole() { return role; }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) return true;
+        if (!(o instanceof User)) return false;
+        final User other = (User) o;
+        return Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    @Override
+    public String toString() {
+        return "User{id=" + id + ", email=" + email + ", role=" + role + ", verified=" + verified + "}";
+    }
 
     public static class Builder {
         private Long id;

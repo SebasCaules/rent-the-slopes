@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.models;
 
+import java.util.Objects;
+
 public class Image {
 
     private final Long id;
@@ -26,4 +28,22 @@ public class Image {
     public byte[] getBytes() { return bytes; }
     public Integer getPosition() { return position; }
     public boolean isProtected() { return isProtected; }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Image)) return false;
+        final Image other = (Image) o;
+        return Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    @Override
+    public String toString() {
+        return "Image{id=" + id + ", position=" + position + ", isProtected=" + isProtected + "}";
+    }
 }

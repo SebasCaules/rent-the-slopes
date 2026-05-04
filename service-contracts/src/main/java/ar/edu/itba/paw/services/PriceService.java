@@ -41,5 +41,8 @@ public interface PriceService {
     /** Returns the price that applies for {@code date} on the given product. Always non-null by domain invariant. */
     Price getEffectivePriceAt(Product product, LocalDate date);
 
+    /** Returns the price effective today. Convenience wrapper — callers must not supply LocalDate.now() themselves. */
+    Price getCurrentPrice(Product product);
+
     public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to);
 }

@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Controller
 public class CatalogController {
@@ -231,6 +232,11 @@ public class CatalogController {
     private <E> E parseEnum(final String slug, final Function<String, Optional<E>> parser) {
         if (slug == null) return null;
         return parser.apply(slug).orElse(null);
+    }
+
+    private Map<Long, Price> buildCurrentPricesMap(final List<Product> products) {
+        return products.stream()
+                .collect(Collectors.toMap(Product::getId, p -> priceService.getCurrentPrice(p)));
     }
 
     private static Map<String, String> buildSortOptions() {

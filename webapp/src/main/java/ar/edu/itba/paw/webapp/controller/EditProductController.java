@@ -107,7 +107,7 @@ public class EditProductController {
     }
 
     private EditProductForm buildFormFromProduct(final Product product) {
-        final Price currentPrice = priceService.getEffectivePriceAt(product, java.time.LocalDate.now());
+        final Price currentPrice = priceService.getCurrentPrice(product);
         final EditProductForm form = new EditProductForm();
         form.setTitle(product.getTitle());
         form.setDescription(product.getDescription());

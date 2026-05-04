@@ -6,11 +6,9 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
-
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -91,9 +89,10 @@ public final class RentManageView {
 
     public static RentManageView of(final Rent rent, final User renter,
                                     final User provider, final Long viewerUserId,
-                                    final Price currentPrice) {
+                                    final Price currentPrice, final String pricePerDay,
+                                    final List<String> progressNodes, final List<String> progressConnectors) {
         final Product product = rent.getProduct();
-        final boolean isProvider = product != null && product.getProviderId().equals(viewerUserId);
+        final boolean isProvider = product.getProviderId().equals(viewerUserId);
 
         final Block block = rent.getBlock();
         final long totalDays = block != null
@@ -104,9 +103,6 @@ public final class RentManageView {
 
         final BigDecimal rentTotal = rent.getTotalPrice();
         final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
-        final String pricePerDay = rentTotal != null && totalDays > 0
-                ? rentTotal.divide(BigDecimal.valueOf(totalDays), 2, java.math.RoundingMode.HALF_UP).toPlainString()
-                : null;
 
         final String providerAvailability;
         if (provider != null
@@ -129,8 +125,6 @@ public final class RentManageView {
         final String providerAddress = provider != null ? provider.getAddress() : null;
         final String providerCbu     = provider != null ? provider.getCbu()     : null;
 
-        final ProgressResult progress = computeProgress(rent.getStatus());
-
         return new RentManageView(
                 rent.getId(),
                 rent.getStatus(),
@@ -147,8 +141,8 @@ public final class RentManageView {
                 dateFrom, dateTo, totalDays,
                 pricePerDay, totalPrice,
                 providerAvailability,
-                progress.nodes,
-                progress.connectors);
+                progressNodes,
+                progressConnectors);
     }
 
     private static String safeStr(final String s) {
@@ -159,69 +153,6 @@ public final class RentManageView {
         if (s == null) return null;
         final String t = s.trim();
         return t.isEmpty() ? null : t;
-    }
-
-    private static ProgressResult computeProgress(final RentStatus status) {
-        String n1 = "future", n2 = "future", n3 = "future", n4 = "future";
-        String c1 = "",       c2 = "",       c3 = "";
-
-        switch (status) {
-            case PENDING:
-                n1 = "active";
-                break;
-            case APPROVED:
-                n1 = "done"; c1 = "done";
-                n2 = "active";
-                break;
-            case PAYMENT_PENDING:
-                n1 = "done"; c1 = "done";
-                n2 = "done"; c2 = "done";
-                n3 = "active";
-                break;
-            case PAYMENT_ACCEPTED:
-                n1 = "done"; c1 = "done";
-                n2 = "done"; c2 = "done";
-                n3 = "done"; c3 = "done";
-                n4 = "done";
-                break;
-            case REJECTED:
-                n1 = "done"; c1 = "done";
-                n2 = "error";
-                break;
-            case CANCELLED:
-                n1 = "done"; c1 = "done";
-                n2 = "done"; c2 = "done";
-                n3 = "error";
-                break;
-            // EXPIRED in production is reached only via the auto-expiry scheduler from
-            // PENDING/APPROVED/PAYMENT_PENDING, so it always means "the booking did not
-            // complete in time" — render as a failure at the latest step rather than as
-            // a happy completion.
-            case PAYMENT_CANCELLED:
-            case PAYMENT_EXPIRED:
-            case PAYMENT_ACCEPTANCE_EXPIRED:
-            case EXPIRED:
-                n1 = "done"; c1 = "done";
-                n2 = "done"; c2 = "done";
-                n3 = "done"; c3 = "done";
-                n4 = "error";
-                break;
-            default:
-                break;
-        }
-        return new ProgressResult(
-                Arrays.asList(n1, n2, n3, n4),
-                Arrays.asList(c1, c2, c3));
-    }
-
-    private static final class ProgressResult {
-        private final List<String> nodes;
-        private final List<String> connectors;
-
-        private ProgressResult(final List<String> nodes, final List<String> connectors) {
-            this.nodes = nodes;
-            this.connectors = connectors;
-        }
     }
 
     public Long getRentId() { return rentId; }

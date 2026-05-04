@@ -402,6 +402,17 @@ public class RentServiceImpl implements RentService{
         return assembleRentData(rents, Rent::getRenterId);
     }
 
+    @Override
+    public String computePricePerDay(final Rent rent) {
+        final Block block = rent.getBlock();
+        final long totalDays = block != null
+                ? ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()) + 1
+                : 0;
+        final BigDecimal rentTotal = rent.getTotalPrice();
+        if (rentTotal == null || totalDays <= 0) return null;
+        return rentTotal.divide(BigDecimal.valueOf(totalDays), 2, RoundingMode.HALF_UP).toPlainString();
+    }
+
     private List<RentData> assembleRentData(final List<Rent> rents,
                                             final Function<Rent, Long> counterpartyIdFn) {
         if (rents == null || rents.isEmpty()) return Collections.emptyList();

@@ -63,4 +63,7 @@ public interface RentService {
     List<RentData> assembleAsRenter(final List<Rent> rents);
     /** Assembles RentData by joining each rent with the counterparty user (renter for provider view). */
     List<RentData> assembleAsProvider(final List<Rent> rents);
+
+    /** Returns the per-day price for this rent, or null if the rent has no total price or zero days. */
+    String computePricePerDay(Rent rent);
 }

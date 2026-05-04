@@ -124,6 +124,12 @@ public class PriceServiceImpl implements PriceService {
         );
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Price getCurrentPrice(final Product product) {
+        return getEffectivePriceAt(product, LocalDate.now());
+    }
+
     private static Optional<Price> selectEffectivePrice(final List<Price> prices, final LocalDate date) {
         if (prices == null || prices.isEmpty()) return Optional.empty();
         return Optional.of(

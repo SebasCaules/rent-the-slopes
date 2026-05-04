@@ -1416,3 +1416,134 @@
 :root[data-theme="dark"] .lang-menu {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
+
+/* ============================================================
+   NAVBAR — RESPONSIVE BREAKPOINTS
+   ============================================================ */
+
+/* Tablet / small desktop: tame the huge 7rem horizontal padding so the navbar
+   stops squeezing its contents between 992px and ~1280px. */
+@media (max-width: 1280px) {
+  .navbar-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+/* Below the lg breakpoint Bootstrap collapses the menu — switch to the mobile
+   layout for the brand and the collapsed menu. */
+@media (max-width: 991.98px) {
+  .navbar-container {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .navbar .navbar-brand .navbar-title {
+    font-size: 1.05rem;
+    letter-spacing: 0.08rem;
+  }
+
+  .navbar .navbar-brand .navbar-subtitle {
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+  }
+
+  /* The main nav (home / catalog / publish) keeps vertical stacking —
+     classic mobile menu pattern. */
+
+  /* The secondary nav (lang + theme toggles + profile) collapses to a single
+     horizontal "settings row" instead of stacking vertically. */
+  .navbar-collapse .navbar-nav.align-items-center {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Each list item inside the settings row sits inline, not full-width. */
+  .navbar-collapse .navbar-nav.align-items-center > .nav-item {
+    width: auto;
+  }
+
+  /* Theme toggle defaults to a 1rem right margin — kill it inside the
+     collapsed row, the gap handles spacing. */
+  .navbar-collapse .theme-toggle,
+  .navbar-collapse .lang-toggle {
+    margin: 0;
+  }
+
+  /* Profile dropdown opens absolute by default; constrain it inside the
+     collapsed panel so it doesn't escape off-screen on the right. */
+  .navbar-collapse .navbar-profile-menu {
+    right: auto;
+    left: 0;
+  }
+
+  /* Profile pill: keep it inline with the toggles instead of full-width. */
+  .navbar .navbar-profile {
+    align-self: flex-start;
+  }
+
+  /* Inside the collapsed menu the profile dropdown anchors to the bottom-right
+     of the pill; force it back inline so it doesn't escape the collapsed panel. */
+  .navbar-collapse .navbar-profile-menu {
+    position: static;
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+}
+
+/* Phones: tighten further, drop the tag-line, shorten the profile name. */
+@media (max-width: 575.98px) {
+  .navbar-container {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  .navbar .navbar-brand {
+    gap: 6px;
+  }
+
+  .navbar .navbar-brand .navbar-logo {
+    height: 32px;
+    max-height: 32px;
+  }
+
+  .navbar .navbar-brand .navbar-title {
+    font-size: 0.95rem;
+    letter-spacing: 0.06rem;
+  }
+
+  /* The "PAW Spring 2026" type tag-line is decorative — drop it on phones to
+     give the brand row real estate. */
+  .navbar .navbar-brand .navbar-subtitle {
+    display: none;
+  }
+
+  .navbar .navbar-profile {
+    padding: 0.28rem 0.55rem 0.28rem 0.32rem;
+    gap: 0.45rem;
+  }
+
+  .navbar .navbar-profile__avatar {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.85rem;
+  }
+
+  /* On very narrow phones the user's name eats too much width; clip it harder. */
+  .navbar .navbar-profile__name {
+    max-width: 6rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* Ultra-narrow (<360px): drop the profile name entirely, leave only the avatar. */
+@media (max-width: 360px) {
+  .navbar .navbar-profile__name {
+    display: none;
+  }
+}

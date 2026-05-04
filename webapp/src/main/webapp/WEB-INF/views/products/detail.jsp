@@ -315,15 +315,15 @@
     </script>
 </c:if>
 
-<script type="application/json" id="product-special-prices">${productSpecialPricesJson}</script>
 <div id="product-price-data"
      data-default-amount="${fn:escapeXml(productDefaultAmount)}"
      data-currency-symbol="${fn:escapeXml(currentPrice.currency.symbol)}"
+     data-special-prices="<c:out value='${productSpecialPricesJson}'/>"
      hidden></div>
 <script>
 (function () {
-    var specialPrices = JSON.parse(document.getElementById('product-special-prices').textContent || '[]');
     var priceData = document.getElementById('product-price-data').dataset;
+    var specialPrices = JSON.parse(priceData.specialPrices || '[]');
     var defaultAmount = parseFloat(priceData.defaultAmount || '0');
     var currencySymbol = priceData.currencySymbol || '';
 

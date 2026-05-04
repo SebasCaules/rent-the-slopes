@@ -204,11 +204,10 @@ public class ImageJdbcDaoTest {
     @Test
     public void testDeleteByIdsReturnsDeletedImages() {
         // 1. Arrange
-        final byte[] bytes1 = new byte[]{1, 2, 3};
-        final byte[] bytes2 = new byte[]{4, 5, 6};
-        final List<Image> images = imageDao.createImages(Arrays.asList(bytes1, bytes2));
-        final Long imageId1 = images.get(0).getId();
-        final Long imageId2 = images.get(1).getId();
+        final Long imageId1 = 100L;
+        final Long imageId2 = 101L;
+        jdbcTemplate.update("INSERT INTO images (id, bytes, protected) VALUES (?, ?, FALSE)", imageId1, new byte[]{1, 2, 3});
+        jdbcTemplate.update("INSERT INTO images (id, bytes, protected) VALUES (?, ?, FALSE)", imageId2, new byte[]{4, 5, 6});
 
         // 2. Exercise
         imageDao.deleteByIds(Arrays.asList(imageId1, imageId2));

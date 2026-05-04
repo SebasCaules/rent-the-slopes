@@ -119,13 +119,16 @@ INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (12, '2026-06-01', '2026-06-07', 31),
     (13, '2026-06-01', '2026-06-07', 32),
     (14, '2026-06-01', '2026-06-07', 33),
-    (15, '2026-06-01', '2026-06-07', 34);
+    (15, '2026-06-01', '2026-06-07', 34),
+    (16, '2024-01-01', '2024-01-31', 1),
+    (17, '2024-04-01', '2024-04-30', 1),
+    (18, '2024-07-01', '2024-07-31', 1);
 
 INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
     (1, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (2, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (3, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
-    (4, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
+    (2, 1, 16, 2, 'CANCELLED', 100.00, 'ARS'),
+    (3, 1, 17, 2, 'CANCELLED', 100.00, 'ARS'),
+    (4, 1, 18, 2, 'CANCELLED', 100.00, 'ARS'),
     (5, 16, 3, 3, 'PENDING', 100.00, 'ARS'),
     (6, 16, 3, 3, 'PENDING', 100.00, 'ARS'),
     (7, 16, 3, 3, 'APPROVED', 100.00, 'ARS'),
@@ -170,7 +173,7 @@ INSERT INTO user_favorites (user_id, product_id) VALUES
 ALTER TABLE images   ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE users    ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE products ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE blocks   ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE blocks   ALTER COLUMN id RESTART WITH 200;
 ALTER TABLE prices   ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE rents    ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE reviews  ALTER COLUMN id RESTART WITH 100;

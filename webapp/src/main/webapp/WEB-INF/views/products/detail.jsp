@@ -417,6 +417,10 @@
 }());
 </script>
 
+<c:if test="${publishSuccess}">
+<script>sessionStorage.setItem('fromPublishForm', '1');</script>
+</c:if>
+
 <paw:footer></paw:footer>
 </body>
 </html>

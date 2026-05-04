@@ -65,10 +65,11 @@ public class BlockServiceImplTest {
     @Test
     public void testFindByIdWhenBlockDoesNotExistThenReturnsEmpty() {
         // 1. Arrange
+        final Long blockId = 999L;
         Mockito.when(blockDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
 
         // 2. Exercise
-        final Optional<Block> result = blockService.findById(999L);
+        final Optional<Block> result = blockService.findById(blockId);
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
@@ -95,10 +96,11 @@ public class BlockServiceImplTest {
     @Test
     public void testGetBlocksByProductIdWhenNoBlocksThenReturnsEmptyList() {
         // 1. Arrange
+        final Long productId = 99L;
         Mockito.when(blockDao.getBlocksByProductId(Mockito.anyLong())).thenReturn(Collections.emptyList());
 
         // 2. Exercise
-        final List<Block> result = blockService.getBlocksByProductId(99L);
+        final List<Block> result = blockService.getBlocksByProductId(productId);
 
         // 3. Assert
         Assertions.assertNotNull(result);

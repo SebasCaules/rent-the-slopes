@@ -1,38 +1,72 @@
-# Rent The Slopes — PAW 2026A
+# Rent The Slopes - PAW 2026A
 
-## Logging
+El presente trabajo, realizado para la materia *Proyecto de Aplicaciones Web*, consiste en el desarrollo de una aplicación web para el alquiler de productos de nieve y montaña, unificando en un mismo sitio la publicación de artículos, la búsqueda de equipamiento y la gestión de reservas.
 
-La aplicación usa **SLF4J + Logback** para registrar lo que pasa en la capa de servicios.
+Cuenta principalmente con las siguientes funcionalidades:
 
-### Configuración
+- <b>Catálogo de Productos</b>: Se permite explorar un catálogo de publicaciones con filtros por ubicación, categoría, género, condición, moneda y talles, además de ordenamiento y paginación.
 
-`webapp/src/main/resources/logback.xml` define dos archivos rotativos en `webapp/logs/` y un appender de consola:
+- <b>Publicación y Edición de Productos</b>: Se permite a los usuarios crear, editar y administrar sus propias publicaciones con imágenes, precios e información asociada.
 
-| Archivo | Contenido | Nivel |
-|---|---|---|
-| `paw-2026a-10.YYYY-MM-DD.log` | Eventos de la app (`ar.edu.itba.*`) | `INFO` |
-| `paw-2026a-10-warnings.YYYY-MM-DD.log` | Logs de librerías externas | `WARN` |
+- <b>Gestión de Reservas</b>: Se permite a los usuarios solicitar alquileres, responder solicitudes, cancelar reservas y seguir el estado de cada operación desde su panel.
 
-- **Retención:** 7 días (rolling diario, los más viejos se borran solos).
-- **Consola:** los logs de la app también salen por stdout cuando se corre con `mvn jetty:run`.
-- **Override en dev:** `mvn jetty:run -Dar.edu.itba.log.level=DEBUG` baja el nivel para ver detalle fino sin tocar el XML.
-- **Patrón:** cada entrada incluye fecha completa (`yyyy-MM-dd HH:mm:ss.SSS`), thread, nivel, logger y mensaje.
+- <b>Sistema de Favoritos</b>: Se permite guardar publicaciones como favoritas para acceder a ellas rápidamente desde el perfil del usuario.
 
-### Qué se loguea
+- <b>Perfil y Panel de Usuario</b>: Se ofrece un espacio personal para ver el historial de publicaciones, reservas y actividad vinculada a la cuenta.
 
-Los `*ServiceImpl` registran tres tipos de eventos:
+- <b>Autenticación y Recuperación de Acceso</b>: Se incluyen registro, inicio de sesión, verificación de correo, recuperación de contraseña y sesión persistente.
 
-- **`INFO` — Mutaciones y cambios de estado.** Creaciones, ediciones, transiciones de `RentStatus`, envíos de email, emisión de tokens, etc. Suficiente para reconstruir qué pasó en una operación dada usando IDs.
-- **`WARN` — Reglas de negocio rechazadas.** Ownership violation, transición de rent inválida, validación de size/category fallida, intento de favoritear producto propio, token de verificación inválido o expirado.
-- **`ERROR` — Fallos inesperados.** Hoy cubre fallos de envío SMTP en `EmailServiceImpl` (antes se perdían silenciosamente porque `@Async` se come la excepción).
+- <b>Manejo de Imágenes</b>: Se permite subir y visualizar imágenes asociadas a las publicaciones para mejorar la experiencia de navegación.
 
-### Privacidad
+- <b>Notificaciones por Mail</b>: Se envían correos automáticos para verificaciones, recuperación de contraseña y actualizaciones relacionadas con reservas.
 
-Los logs **nunca** incluyen datos sensibles del usuario:
+- <b>Panel de Administración</b>: Se incluye un área de administración para gestionar usuarios y moderar la plataforma.
 
-- Sin nombre ni apellido
-- Sin dirección ni CBU
-- Sin tokens (verificación de email, reset de contraseña)
-- Sin contraseñas (ni hasheadas)
+<details>
+	<summary>Contenidos</summary>
+	<ol>
+		<li><a href="#tecnologías">Tecnologías</a></li>
+		<li><a href="#usuarios-de-testing">Usuarios de Testing</a></li>
+		<li><a href="#integrantes">Integrantes</a></li>
+	</ol>
+</details>
 
-Solo se registran identificadores (`userId`, `productId`, `rentId`, etc.) y el email del usuario cuando es relevante para el evento.
+## Tecnologías:
+
+- Java 21
+- Spring MVC 5.3.33
+- Spring JDBC 5.3.33
+- Bean Validation 2.0
+- PostgreSQL
+- HSQLDB para tests
+- JSP y JSTL
+- Maven
+- Jetty
+
+<p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
+
+## Usuarios de Testing:
+
+Si querés, acá podés documentar usuarios de prueba con distintos perfiles para facilitar la navegación por el sistema.
+
+### Usuario Comprador:
+- **Email:** ...
+- **Contraseña:** ...
+
+### Usuario Vendedor:
+- **Email:** ...
+- **Contraseña:** ...
+
+<p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
+
+## Integrantes:
+
+- [Sebastián Caules] ([LU]) - [mail]
+- [Josefina Ravera] ([LU]) - [mail]
+- [Magalí Gonzalez Porzio] ([LU]) - [mail]
+- [Tiago Heras] ([LU]) - [mail]
+- [Azul Grelle] ([65221]) - [agrelle@itba.edu.ar]
+
+
+<p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
+

@@ -116,7 +116,6 @@ public class BlockJdbcDaoTest {
     public void testGetBlocksByProductIdWhenNoActiveRentReturnsEmpty() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
-        final Long blockId = POPULATOR_BLOCK_WITHOUT_RENT_ID;
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
@@ -124,51 +123,45 @@ public class BlockJdbcDaoTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEmpty());
-        Assertions.assertFalse(result.stream().anyMatch(block -> block.getId().equals(blockId)));
     }
 
     @Test
     public void testGetBlocksByProductIdWhenBlockHasPendingRentReturnsBlock() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
+        final List<Long> expectedBlockIds = List.of(POPULATOR_BLOCK_ID);
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertFalse(result.isEmpty());
-        Assertions.assertEquals(POPULATOR_BLOCK_ID, result.get(0).getId());
+        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
     }
 
     @Test
     public void testGetBlocksByProductIdWhenBlockHasPaymentPendingRentReturnsBlock() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID;
-        final Long blockId = POPULATOR_PAYMENT_PENDING_BLOCK_ID;
+        final List<Long> expectedBlockIds = List.of(POPULATOR_PAYMENT_PENDING_BLOCK_ID);
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(1, result.size());
-        Assertions.assertTrue(result.stream().anyMatch(block -> block.getId().equals(blockId)));
+        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
     }
 
     @Test
     public void testGetBlocksByProductIdWhenBlockHasPaymentAcceptedRentReturnsBlock() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID;
-        final Long blockId = POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID;
+        final List<Long> expectedBlockIds = List.of(POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID);
 
         // 2. Exercise
         final List<Block> result = blockDao.getBlocksByProductId(productId);
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(1, result.size());
-        Assertions.assertTrue(result.stream().anyMatch(block -> block.getId().equals(blockId)));
+        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
     }
 
     @Test

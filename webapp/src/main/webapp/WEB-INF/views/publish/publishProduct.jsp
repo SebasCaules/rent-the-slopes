@@ -71,6 +71,13 @@
              hidden></div>
         <script>
             (function () {
+                if (sessionStorage.getItem('fromPublishForm')) {
+                    sessionStorage.removeItem('fromPublishForm');
+                    window.location.replace('/my-listings');
+                }
+            })();
+
+            (function () {
                 var el = document.getElementById('publish-form-config');
                 window.__publishFormConfig = JSON.parse(el.dataset.config);
             })();

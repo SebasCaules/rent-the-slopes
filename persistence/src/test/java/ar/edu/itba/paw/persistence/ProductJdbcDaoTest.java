@@ -83,7 +83,9 @@ public class ProductJdbcDaoTest {
     private static final Long CHEAPEST_OVERALL_ID = 6L;
     private static final Long MOST_EXPENSIVE_OVERALL_ID = 9L;
     private static final Long CHEAPEST_USD_ID = 7L;
+    private static final Long PRICE_ASC_USD_SECOND_ID = 2L;
     private static final Long MOST_EXPENSIVE_USD_ID = 9L;
+    private static final Long PRICE_DESC_USD_SECOND_ID = 5L;
     private static final int PAGE_SIZE = 2;
 
     @Autowired
@@ -811,7 +813,7 @@ public class ProductJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(CHEAPEST_USD_ID, result.getContent().get(0).getId());
-        Assertions.assertEquals(2L, result.getContent().get(1).getId());
+        Assertions.assertEquals(PRICE_ASC_USD_SECOND_ID, result.getContent().get(1).getId());
     }
 
     @Test
@@ -824,7 +826,7 @@ public class ProductJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(MOST_EXPENSIVE_USD_ID, result.getContent().get(0).getId());
-        Assertions.assertEquals(5L, result.getContent().get(1).getId());
+        Assertions.assertEquals(PRICE_DESC_USD_SECOND_ID, result.getContent().get(1).getId());
     }
 
     @Test

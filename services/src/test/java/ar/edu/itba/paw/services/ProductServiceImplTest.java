@@ -142,7 +142,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetProductByIdWhenNotExistsReturnsEmptyOptional() {
+    public void testGetProductByIdWhenNotExistsThrowsResourceNotFoundException() {
         // 1. Arrange
         final Long productId = 999L;
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.empty());
@@ -169,7 +169,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetOwnedProductWhenNotOwnerReturnsEmptyOptional() {
+    public void testGetOwnedProductWhenNotOwnerThrowsForbiddenException() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -457,7 +457,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateStatusWhenNotOwnerReturnsFalse() {
+    public void testUpdateStatusWhenNotOwnerThrowsForbiddenException() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);

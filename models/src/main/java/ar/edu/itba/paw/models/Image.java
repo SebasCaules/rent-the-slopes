@@ -7,15 +7,15 @@ public class Image {
     private final Integer position;
     private final boolean isProtected;
 
-    public Image(Long id, byte[] bytes) {
+    public Image(final Long id, final byte[] bytes) {
         this(id, bytes, null, false);
     }
 
-    public Image(Long id, byte[] bytes, Integer position) {
+    public Image(final Long id, final byte[] bytes, final Integer position) {
         this(id, bytes, position, false);
     }
 
-    public Image(Long id, byte[] bytes, Integer position, boolean isProtected) {
+    public Image(final Long id, final byte[] bytes, final Integer position, final boolean isProtected) {
         this.id = id;
         this.bytes = bytes;
         this.position = position;

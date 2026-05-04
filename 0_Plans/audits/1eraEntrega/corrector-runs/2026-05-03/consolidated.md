@@ -165,8 +165,8 @@ Riesgos materiales (aparte del descuento):
 
 ## 📁 Reportes detallados por capa
 
-- `0_Plans/audits/corrector-eyes-tp1-models-2026-05-03.md`
-- `0_Plans/audits/corrector-eyes-tp1-persistence-2026-05-03.md`
-- `0_Plans/audits/corrector-eyes-tp1-services-2026-05-03.md`
-- `0_Plans/audits/corrector-eyes-tp1-webapp-backend-2026-05-03.md`
-- `0_Plans/audits/corrector-eyes-tp1-webapp-frontend-2026-05-03.md`
+- [`by-layer/models.md`](by-layer/models.md)
+- [`by-layer/persistence.md`](by-layer/persistence.md)
+- [`by-layer/services.md`](by-layer/services.md)
+- [`by-layer/webapp-backend.md`](by-layer/webapp-backend.md)
+- [`by-layer/webapp-frontend.md`](by-layer/webapp-frontend.md)

@@ -40,20 +40,20 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
-    public Page<Review> getReviewsByProduct(final long productId, final int pageNumber) {
+    public Page<Review> getReviewsByProduct(final Long productId, final int pageNumber) {
         final int page = Math.max(pageNumber, 1);
         return reviewDao.findByProductId(productId, page, PAGE_SIZE);
     }
 
     @Transactional(readOnly = true)
     @Override
-    public Optional<Double> getAverageRating(final long productId) {
+    public Optional<Double> getAverageRating(final Long productId) {
         return reviewDao.findAverageRatingByProductId(productId);
     }
 
     @Transactional
     @Override
-    public Review createReview(final long userId, final long rentId, final int rating, final String comment) {
+    public Review createReview(final Long userId, final Long rentId, final int rating, final String comment) {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
         if (!rent.getRenterId().equals(userId)) {
@@ -77,19 +77,19 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
-    public Optional<Long> findEligibleRentForReview(final long userId, final long productId) {
+    public Optional<Long> findEligibleRentForReview(final Long userId, final Long productId) {
         return reviewDao.findEligibleRentForReview(userId, productId);
     }
 
     @Transactional(readOnly = true)
     @Override
-    public boolean isEligibleForReview(final long userId, final long rentId) {
+    public boolean isEligibleForReview(final Long userId, final Long rentId) {
         return reviewDao.isEligibleForReview(userId, rentId);
     }
 
     @Transactional(readOnly = true)
     @Override
-    public Set<Long> findReviewedRentIds(final long userId, final Collection<Long> rentIds) {
+    public Set<Long> findReviewedRentIds(final Long userId, final Collection<Long> rentIds) {
         return reviewDao.findReviewedRentIds(userId, rentIds);
     }
 }

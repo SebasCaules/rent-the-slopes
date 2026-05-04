@@ -9,15 +9,15 @@ import java.util.Set;
 
 public interface ReviewDao {
 
-    Page<Review> findByProductId(long productId, int pageNumber, int pageSize);
+    Page<Review> findByProductId(Long productId, int pageNumber, int pageSize);
 
-    Optional<Double> findAverageRatingByProductId(long productId);
+    Optional<Double> findAverageRatingByProductId(Long productId);
 
-    Review save(long productId, long reviewerId, long rentId, int rating, String comment);
+    Review save(Long productId, Long reviewerId, Long rentId, int rating, String comment);
 
-    Optional<Long> findEligibleRentForReview(long userId, long productId);
+    Optional<Long> findEligibleRentForReview(Long userId, Long productId);
 
     /** Returns the subset of {@code rentIds} for which {@code userId} already submitted a review. */
-    Set<Long> findReviewedRentIds(long userId, Collection<Long> rentIds);
-    boolean isEligibleForReview(long userId, long rentId);
+    Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);
+    boolean isEligibleForReview(Long userId, Long rentId);
 }

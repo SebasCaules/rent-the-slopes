@@ -39,7 +39,7 @@ public class ReviewServiceImplTest {
     @InjectMocks
     private ReviewServiceImpl reviewService;
 
-    private Review buildReview(final long id, final long productId, final int rating) {
+    private Review buildReview(final Long id, final Long productId, final int rating) {
         final User reviewer = User.builder().id(99L).name("[NAME]").surname("[SURNAME]").email("[EMAIL]").build();
         return new Review(id, productId, 10L, rating, "[COMMENT]", LocalDateTime.now(), reviewer);
     }

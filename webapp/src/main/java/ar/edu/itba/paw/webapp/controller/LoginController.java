@@ -78,13 +78,8 @@ public class LoginController {
                 form.getPassword(), form.getIdentityChoice());
 
         if (!user.isVerified()) {
-            LOGGER.debug("Registered new user id={} email={}", user.getId(), user.getEmail());
             userService.updatePreferredLanguage(user.getId(), locale.toLanguageTag());
-            try {
-                emailVerificationService.issueToken(user.getId());
-            } catch (final RuntimeException ex) {
-                LOGGER.error("Verification token issuance failed userId={} — user can request resend", user.getId(), ex);
-            }
+            emailVerificationService.issueToken(user.getId());
             return new ModelAndView("redirect:/verify-email/sent?email=" +
                     URLEncoder.encode(user.getEmail(), StandardCharsets.UTF_8));
         }

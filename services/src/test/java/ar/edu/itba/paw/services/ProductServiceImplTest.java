@@ -694,8 +694,12 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
-        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
-        Assertions.assertDoesNotThrow(() -> productService.adminForceDelete(99L, PRODUCT_ID));
+        // 2. Exercise
+        final Product result = productService.adminForceDelete(99L, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
     @Test
@@ -729,8 +733,12 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
-        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
-        Assertions.assertDoesNotThrow(() -> productService.adminForcePause(99L, PRODUCT_ID));
+        // 2. Exercise
+        final Product result = productService.adminForcePause(99L, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
     @Test
@@ -764,8 +772,12 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
-        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
-        Assertions.assertDoesNotThrow(() -> productService.adminForceResume(99L, PRODUCT_ID));
+        // 2. Exercise
+        final Product result = productService.adminForceResume(99L, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
     @Test

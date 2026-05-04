@@ -50,15 +50,18 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testAddFavoriteWhenUserIsNotProviderReturnsNormally() {
+    public void testAddFavoriteWhenUserIsNotProviderReturnsProduct() {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
         final Product pub = buildProduct(productId, 99L);
         Mockito.when(productService.getProductById(productId)).thenReturn(pub);
 
-        // 2. Exercise & 3. Assert
-        Assertions.assertDoesNotThrow(() -> favoriteService.addFavorite(userId, productId));
+        // 2. Exercise
+        final Product result = favoriteService.addFavorite(userId, productId);
+
+        // 3. Assert
+        Assertions.assertEquals(productId, result.getId());
     }
 
     @Test

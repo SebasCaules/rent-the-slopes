@@ -223,7 +223,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public void adminForceDelete(final Long actorUserId, final Long productId) {
+    public Product adminForceDelete(final Long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: this method is reachable only from
         // /admin/** endpoints, gated by hasRole("ADMIN") in WebAuthConfig.
         final Product product = productDao.findById(productId)
@@ -236,11 +236,12 @@ public class ProductServiceImpl implements ProductService {
                 actorUserId, productId, provider.getId());
         emailService.sendProductRemovedByAdmin(provider, product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
+        return product;
     }
 
     @Override
     @Transactional
-    public void adminForcePause(final Long actorUserId, final Long productId) {
+    public Product adminForcePause(final Long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
@@ -252,11 +253,12 @@ public class ProductServiceImpl implements ProductService {
                 actorUserId, productId, provider.getId());
         emailService.sendProductPausedByAdmin(provider, product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
+        return product;
     }
 
     @Override
     @Transactional
-    public void adminForceResume(final Long actorUserId, final Long productId) {
+    public Product adminForceResume(final Long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
@@ -268,6 +270,7 @@ public class ProductServiceImpl implements ProductService {
                 actorUserId, productId, provider.getId());
         emailService.sendProductResumedByAdmin(provider, product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
+        return product;
     }
 
     private static Locale parseLocale(final String tag) {

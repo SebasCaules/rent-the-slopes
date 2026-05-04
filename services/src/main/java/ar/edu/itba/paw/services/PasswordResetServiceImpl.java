@@ -41,16 +41,16 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     @Transactional
-    public void requestReset(final String email) {
+    public Optional<User> requestReset(final String email) {
         if (email == null) {
-            return;
+            return Optional.empty();
         }
         final String normalized = email.trim().toLowerCase(Locale.ROOT);
         final Optional<User> userOpt = userService.findByEmail(normalized);
         if (userOpt.isEmpty()) {
             // Do not log the email to avoid user-enumeration via logs.
             LOGGER.info("Password reset requested for unknown email (suppressed)");
-            return;
+            return Optional.empty();
         }
         final User user = userOpt.get();
         final String token = UUID.randomUUID().toString();
@@ -60,17 +60,15 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         final Locale locale = resolveLocale(user);
         emailService.sendPasswordResetLink(user.getEmail(), user.getName(), url, locale);
         LOGGER.info("Password reset token issued for user id={} ttlHours={}", user.getId(), TOKEN_TTL_HOURS);
+        return Optional.of(user);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public void validateToken(final String token) {
-        final boolean valid = userService.findByResetToken(token)
-                .map(u -> u.getResetTokenExpiration() != null && LocalDateTime.now().isBefore(u.getResetTokenExpiration()))
-                .orElse(false);
-        if (!valid) {
-            throw new InvalidPasswordResetTokenException();
-        }
+    public User validateToken(final String token) {
+        return userService.findByResetToken(token)
+                .filter(u -> u.getResetTokenExpiration() != null && LocalDateTime.now().isBefore(u.getResetTokenExpiration()))
+                .orElseThrow(InvalidPasswordResetTokenException::new);
     }
 
     @Override
@@ -91,7 +89,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     @Transactional
-    public void adminTriggerReset(final Long actorUserId, final Long targetUserId) {
+    public User adminTriggerReset(final Long actorUserId, final Long targetUserId) {
         final User target = userService.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
         LOGGER.info("Admin action actor={} action=TRIGGER_PASSWORD_RESET target={}",
@@ -99,6 +97,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         // Reuse the same reset flow the user would trigger via "Forgot password".
         // The user picks their own new password — admin never sees or sets it.
         requestReset(target.getEmail());
+        return target;
     }
 
     private Locale resolveLocale(final User user) {

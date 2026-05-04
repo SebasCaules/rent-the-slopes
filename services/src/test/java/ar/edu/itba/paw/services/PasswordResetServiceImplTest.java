@@ -55,40 +55,53 @@ public class PasswordResetServiceImplTest {
     }
 
     @Test
-    public void testRequestResetWhenUserMissingReturnsNoChanges() {
+    public void testRequestResetWhenUserMissingReturnsEmpty() {
         // 1. Arrange
         Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() -> passwordResetService.requestReset(EMAIL));
+        // 2. Exercise
+        final Optional<User> result = passwordResetService.requestReset(EMAIL);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test
-    public void testRequestResetWhenEmailIsNullReturnsNoChanges() {
-        // 1. Arrange — early return guard
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() -> passwordResetService.requestReset(null));
+    public void testRequestResetWhenEmailIsNullReturnsEmpty() {
+        // 1. Arrange
+        // 2. Exercise
+        final Optional<User> result = passwordResetService.requestReset(null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test
-    public void testRequestResetWhenUserExistsReturnsNormally() {
+    public void testRequestResetWhenUserExistsReturnsUser() {
         // 1. Arrange
         final User user = User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]")
                 .email(EMAIL).password("[HASH]").verified(true).build();
         Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.of(user));
 
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() -> passwordResetService.requestReset(EMAIL));
+        // 2. Exercise
+        final Optional<User> result = passwordResetService.requestReset(EMAIL);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(USER_ID, result.get().getId());
     }
 
     @Test
-    public void testValidateTokenWhenValidReturnsNormally() {
+    public void testValidateTokenWhenValidReturnsUser() {
         // 1. Arrange
         final User user = userWithValidResetToken();
         Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
 
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() -> passwordResetService.validateToken(user.getResetToken()));
+        // 2. Exercise
+        final User result = passwordResetService.validateToken(user.getResetToken());
+
+        // 3. Assert
+        Assertions.assertEquals(USER_ID, result.getId());
     }
 
     @Test
@@ -161,8 +174,11 @@ public class PasswordResetServiceImplTest {
         // requestReset internally calls findByEmail with the lowercased target email.
         Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.of(target));
 
-        // 2. Exercise & 3. Assert — happy path: user is found, reset email path is exercised.
-        Assertions.assertDoesNotThrow(() -> passwordResetService.adminTriggerReset(actorId, USER_ID));
+        // 2. Exercise
+        final User result = passwordResetService.adminTriggerReset(actorId, USER_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(USER_ID, result.getId());
     }
 
     @Test

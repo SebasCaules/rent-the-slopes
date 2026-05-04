@@ -39,7 +39,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     @Override
     @Transactional
-    public void issueToken(final Long userId) {
+    public User issueToken(final Long userId) {
         final User user = userService.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
@@ -59,6 +59,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         final Locale locale = resolveLocale(user);
         emailService.sendEmailVerification(user.getEmail(), user.getName(), verifyUrl, locale, TOKEN_TTL_HOURS);
         LOGGER.info("Verification token issued for user id={} ttlHours={}", userId, TOKEN_TTL_HOURS);
+        return user;
     }
 
     @Override
@@ -83,22 +84,24 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     @Override
     @Transactional
-    public void resendByEmail(final String email) {
+    public Optional<User> resendByEmail(final String email) {
         if (email == null) {
-            return;
+            return Optional.empty();
         }
-        userService.findByEmail(email.trim().toLowerCase(Locale.ROOT)).ifPresent(user -> {
-            if (user.isVerified()) {
-                return;
-            }
-            try {
-                issueToken(user.getId());
-            } catch (VerificationCooldownException e) {
-                // Cooldown: return silently — caller sees the same neutral flash to prevent
-                // user-enumeration via timing/response differences.
-                LOGGER.info("Verification resend cooldown hit for user id={}", user.getId());
-            }
-        });
+        final Optional<User> userOpt = userService.findByEmail(email.trim().toLowerCase(Locale.ROOT));
+        if (userOpt.isEmpty() || userOpt.get().isVerified()) {
+            return Optional.empty();
+        }
+        final User user = userOpt.get();
+        try {
+            issueToken(user.getId());
+            return Optional.of(user);
+        } catch (VerificationCooldownException e) {
+            // Cooldown: return silently — caller sees the same neutral flash to prevent
+            // user-enumeration via timing/response differences.
+            LOGGER.info("Verification resend cooldown hit for user id={}", user.getId());
+            return Optional.empty();
+        }
     }
 
     private Locale resolveLocale(final User user) {

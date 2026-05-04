@@ -31,7 +31,7 @@ public class FavoriteServiceImpl implements FavoriteService {
 
     @Transactional
     @Override
-    public void addFavorite(final Long userId, final Long productId) {
+    public Product addFavorite(final Long userId, final Long productId) {
         final Product product = productService.getProductById(productId);
         if (product.getProviderId().equals(userId)) {
             LOGGER.warn("Favorite rejected userId={} productId={}: owner cannot favorite own product", userId, productId);
@@ -39,6 +39,7 @@ public class FavoriteServiceImpl implements FavoriteService {
         }
         favoriteDao.addFavorite(userId, productId);
         LOGGER.info("Favorite added userId={} productId={}", userId, productId);
+        return product;
     }
 
     @Transactional

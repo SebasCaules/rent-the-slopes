@@ -45,15 +45,15 @@ public interface ProductService {
 
     /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
-    void adminForceDelete(Long actorUserId, Long productId);
+    Product adminForceDelete(Long actorUserId, Long productId);
 
     /** Forces a product to PAUSED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
-    void adminForcePause(Long actorUserId, Long productId);
+    Product adminForcePause(Long actorUserId, Long productId);
 
     /** Forces a product back to ACTIVE bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
-    void adminForceResume(Long actorUserId, Long productId);
+    Product adminForceResume(Long actorUserId, Long productId);
 
     void validateSizeForCategory(Size size, Category category);
 

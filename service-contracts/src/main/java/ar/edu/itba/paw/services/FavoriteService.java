@@ -8,7 +8,7 @@ import java.util.Set;
 
 public interface FavoriteService {
 
-    void addFavorite(Long userId, Long productId);
+    Product addFavorite(Long userId, Long productId);
 
     void removeFavorite(Long userId, Long productId);
 

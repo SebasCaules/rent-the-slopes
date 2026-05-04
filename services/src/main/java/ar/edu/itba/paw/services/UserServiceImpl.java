@@ -84,10 +84,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void updatePassword(final Long userId, final String rawPassword) {
+    public User updatePassword(final Long userId, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
         userDao.updatePassword(userId, hashedPassword);
         LOGGER.info("Password updated for user id={}", userId);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
@@ -176,14 +178,16 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
+    public User updatePreferredLanguage(final long userId, final String bcp47Tag) {
         userDao.updatePreferredLanguage(userId, bcp47Tag);
         LOGGER.info("Preferred language updated for user id={} lang={}", userId, bcp47Tag);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
     @Transactional
-    public void updateCbu(final Long userId, final String cbu) {
+    public User updateCbu(final Long userId, final String cbu) {
         final String normalized;
         if (cbu == null) {
             normalized = null;
@@ -193,6 +197,8 @@ public class UserServiceImpl implements UserService {
         }
         userDao.updateCbu(userId, normalized);
         LOGGER.info("CBU updated for user id={} cleared={}", userId, normalized == null);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
@@ -234,9 +240,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void setVerificationToken(final long userId, final String token,
+    public User setVerificationToken(final long userId, final String token,
                                      final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
         userDao.setVerificationToken(userId, token, expiresAt, issuedAt);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
@@ -253,14 +261,18 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void markVerified(final long userId) {
+    public User markVerified(final long userId) {
         userDao.markVerified(userId);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
     @Transactional
-    public void setResetToken(final long userId, final String token, final LocalDateTime expiresAt) {
+    public User setResetToken(final long userId, final String token, final LocalDateTime expiresAt) {
         userDao.setResetToken(userId, token, expiresAt);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override
@@ -271,8 +283,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void clearResetToken(final long userId) {
+    public User clearResetToken(final long userId) {
         userDao.clearResetToken(userId);
+        return userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     @Override

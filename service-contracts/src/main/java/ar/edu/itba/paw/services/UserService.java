@@ -15,7 +15,7 @@ public interface UserService {
     Optional<User> findById(final Long id);
     List<User> findByIds(Collection<Long> ids);
     Page<User> searchPaginated(String query, int pageNumber);
-    void updatePassword(final Long userId, final String rawPassword);
+    User updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 
     User registerOrLinkGuest(String name, String surname, String email, String rawPassword, String identityChoice);
@@ -34,20 +34,20 @@ public interface UserService {
 
     Long updateProfilePicture(final Long userId, final byte[] imageBytes);
 
-    void updatePreferredLanguage(long userId, String bcp47Tag);
+    User updatePreferredLanguage(long userId, String bcp47Tag);
 
-    void updateCbu(Long userId, String cbu);
+    User updateCbu(Long userId, String cbu);
 
     // Verification token operations (delegated to UserDao to keep single ownership of users table)
-    void setVerificationToken(long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);
+    User setVerificationToken(long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);
     Optional<LocalDateTime> findVerificationTokenIssuedAt(long userId);
     Optional<User> findByVerificationToken(String token);
-    void markVerified(long userId);
+    User markVerified(long userId);
 
     // Password reset token operations
-    void setResetToken(long userId, String token, LocalDateTime expiresAt);
+    User setResetToken(long userId, String token, LocalDateTime expiresAt);
     Optional<User> findByResetToken(String token);
-    void clearResetToken(long userId);
+    User clearResetToken(long userId);
 
     // --- Role operations (single role per user, stored in users.role) ---
 

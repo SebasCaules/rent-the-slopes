@@ -84,12 +84,31 @@
             <c:out value="${resolvedCondition}" />
         </span>
 
-        <c:if test="${isFavorite}">
-            <spring:message code="favorite.indicator" var="pcFavIndicator"/>
-            <span class="product-card__favorite-badge" title="${pcFavIndicator}" aria-label="${pcFavIndicator}">
-                <i class="bi bi-heart-fill" aria-hidden="true"></i>
-            </span>
-        </c:if>
+        <c:choose>
+            <c:when test="${not empty loggedUser and loggedUser.id != publication.providerId}">
+                <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="pcFavLabel"/>
+                <c:url var="pcFavUrl" value="/favorites/${resolvedId}/${isFavorite ? 'remove' : 'add'}"/>
+                <button type="button"
+                        class="product-card__favorite-btn${isFavorite ? ' is-active' : ''}"
+                        data-pc-fav-url="${pcFavUrl}"
+                        data-pc-fav-add-url="<c:url value='/favorites/${resolvedId}/add'/>"
+                        data-pc-fav-remove-url="<c:url value='/favorites/${resolvedId}/remove'/>"
+                        data-pc-csrf-param="${_csrf.parameterName}"
+                        data-pc-csrf-token="${_csrf.token}"
+                        title="${pcFavLabel}"
+                        aria-label="${pcFavLabel}"
+                        aria-pressed="${isFavorite}"
+                        onclick="pcToggleFavorite(event)">
+                    <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
+                </button>
+            </c:when>
+            <c:when test="${isFavorite}">
+                <spring:message code="favorite.indicator" var="pcFavIndicator"/>
+                <span class="product-card__favorite-badge" title="${pcFavIndicator}" aria-label="${pcFavIndicator}">
+                    <i class="bi bi-heart-fill" aria-hidden="true"></i>
+                </span>
+            </c:when>
+        </c:choose>
     </div>
 
     <div class="product-card__body">
@@ -260,6 +279,41 @@
         if (typeof window.confirmDeleteProduct === 'function') {
             window.confirmDeleteProduct(productId);
         }
+    };
+
+    window.pcToggleFavorite = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var btn = e.currentTarget;
+        if (btn.getAttribute('data-pc-fav-pending') === '1') return;
+        var url       = btn.getAttribute('data-pc-fav-url');
+        var addUrl    = btn.getAttribute('data-pc-fav-add-url');
+        var removeUrl = btn.getAttribute('data-pc-fav-remove-url');
+        var csrfParam = btn.getAttribute('data-pc-csrf-param');
+        var csrfToken = btn.getAttribute('data-pc-csrf-token');
+        if (!url || !csrfParam || !csrfToken) return;
+        btn.setAttribute('data-pc-fav-pending', '1');
+        var body = encodeURIComponent(csrfParam) + '=' + encodeURIComponent(csrfToken);
+        fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body
+        }).then(function (response) {
+            btn.removeAttribute('data-pc-fav-pending');
+            if (!response.ok) return;
+            var nowActive = !btn.classList.contains('is-active');
+            btn.classList.toggle('is-active', nowActive);
+            btn.setAttribute('aria-pressed', nowActive ? 'true' : 'false');
+            btn.setAttribute('data-pc-fav-url', nowActive ? removeUrl : addUrl);
+            var icon = btn.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('bi-heart-fill', nowActive);
+                icon.classList.toggle('bi-heart', !nowActive);
+            }
+        }).catch(function () {
+            btn.removeAttribute('data-pc-fav-pending');
+        });
     };
 }());
 </script>

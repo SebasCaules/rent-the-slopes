@@ -70,8 +70,20 @@ public class FavoritesController {
             if (uri.getHost() != null && !uri.getHost().equalsIgnoreCase(request.getServerName())) {
                 return fallback;
             }
-            final String path = uri.getPath();
-            return path != null && path.startsWith("/") ? path + (uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "") : fallback;
+            String path = uri.getPath();
+            if (path == null || !path.startsWith("/")) {
+                return fallback;
+            }
+            // Strip context path: Spring's "redirect:" already prepends it, so leaving the
+            // full absolute path here would duplicate it (e.g. /paw-2026a-10/paw-2026a-10/...).
+            final String contextPath = request.getContextPath();
+            if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+                path = path.substring(contextPath.length());
+                if (path.isEmpty()) {
+                    path = "/";
+                }
+            }
+            return path + (uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "");
         } catch (final IllegalArgumentException e) {
             return fallback;
         }

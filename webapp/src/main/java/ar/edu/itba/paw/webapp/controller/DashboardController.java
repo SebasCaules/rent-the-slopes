@@ -3,7 +3,6 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
-import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.services.dto.RentData;
@@ -19,10 +18,8 @@ import org.springframework.web.servlet.ModelAndView;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,16 +27,6 @@ import java.util.function.Function;
 
 @Controller
 public class DashboardController {
-
-    /** Order of the rows shown inside the "Activas" tab. */
-    private static final List<RentStatus> ACTIVE_ROW_ORDER =
-            RentStatus.valuesForDashboardCategory(RentDashboardCategory.ACTIVE);
-
-    /** Slugs of the rows shown inside the "Finalizadas" tab.
-     *  "confirmed" → PAYMENT_ACCEPTED with future block_to (rental period not yet over).
-     *  "completed" → PAYMENT_ACCEPTED with past block_to (rental finished). */
-    private static final String FINISHED_ROW_CONFIRMED = "confirmed";
-    private static final String FINISHED_ROW_COMPLETED = "completed";
 
     private final RentService rentService;
     private final ReviewService reviewService;
@@ -108,9 +95,9 @@ public class DashboardController {
         mav.addObject("reviewableRentIds", reviewableRentIds);
 
         if (selectedTab == RentFilterTab.ACTIVAS) {
-            mav.addObject("groupedRows", groupForActiveRows(rents));
+            mav.addObject("groupedRows", rentService.groupForActiveTab(rents));
         } else if (selectedTab == RentFilterTab.FINALIZADAS) {
-            mav.addObject("groupedRows", groupForFinishedRows(rents));
+            mav.addObject("groupedRows", rentService.groupForFinishedTab(rents));
         } else {
             mav.addObject("rents", rents);
         }
@@ -142,37 +129,4 @@ public class DashboardController {
         return result;
     }
 
-    /**
-     * Groups the active-tab rents by their RentStatus, preserving the row order
-     * (PENDING → APPROVED → PAYMENT_PENDING). Empty rows are kept so the UI can
-     * render placeholders.
-     */
-    private static Map<String, List<RentData>> groupForActiveRows(final List<RentData> rents) {
-        final Map<RentStatus, List<RentData>> bucket = new EnumMap<>(RentStatus.class);
-        for (final RentStatus s : ACTIVE_ROW_ORDER) bucket.put(s, new ArrayList<>());
-        for (final RentData r : rents) {
-            final List<RentData> list = bucket.get(r.getRentStatus());
-            if (list != null) list.add(r);
-        }
-        final Map<String, List<RentData>> ordered = new LinkedHashMap<>();
-        for (final RentStatus s : ACTIVE_ROW_ORDER) ordered.put(s.getSlug(), bucket.get(s));
-        return ordered;
-    }
-
-    /**
-     * Groups the finished-tab rents by date: "confirmed" (block_to >= today, paid + upcoming/in-progress)
-     * vs "completed" (block_to < today, paid + period over). Empty rows are kept.
-     */
-    private static Map<String, List<RentData>> groupForFinishedRows(final List<RentData> rents) {
-        final List<RentData> confirmed = new ArrayList<>();
-        final List<RentData> completed = new ArrayList<>();
-        for (final RentData r : rents) {
-            if (r.isFinished()) completed.add(r);
-            else                confirmed.add(r);
-        }
-        final Map<String, List<RentData>> ordered = new LinkedHashMap<>();
-        ordered.put(FINISHED_ROW_CONFIRMED, confirmed);
-        ordered.put(FINISHED_ROW_COMPLETED, completed);
-        return ordered;
-    }
 }

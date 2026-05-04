@@ -66,4 +66,16 @@ public interface RentService {
 
     /** Returns the per-day price for this rent, or null if the rent has no total price or zero days. */
     String computePricePerDay(Rent rent);
+
+    /**
+     * Groups rents for the "Activas" dashboard tab by RentStatus, preserving the
+     * canonical row order (PENDING → APPROVED → PAYMENT_PENDING). Empty rows are kept.
+     */
+    Map<String, List<RentData>> groupForActiveTab(final List<RentData> rents);
+
+    /**
+     * Groups rents for the "Finalizadas" dashboard tab: "confirmed" (block_to >= today)
+     * vs "completed" (block_to < today). Empty rows are kept.
+     */
+    Map<String, List<RentData>> groupForFinishedTab(final List<RentData> rents);
 }

@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
@@ -35,8 +36,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -411,6 +413,36 @@ public class RentServiceImpl implements RentService{
         final BigDecimal rentTotal = rent.getTotalPrice();
         if (rentTotal == null || totalDays <= 0) return null;
         return rentTotal.divide(BigDecimal.valueOf(totalDays), 2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private static final List<RentStatus> ACTIVE_ROW_ORDER =
+            RentStatus.valuesForDashboardCategory(RentDashboardCategory.ACTIVE);
+
+    @Override
+    public Map<String, List<RentData>> groupForActiveTab(final List<RentData> rents) {
+        final Map<RentStatus, List<RentData>> bucket = new EnumMap<>(RentStatus.class);
+        for (final RentStatus s : ACTIVE_ROW_ORDER) bucket.put(s, new ArrayList<>());
+        for (final RentData r : rents) {
+            final List<RentData> list = bucket.get(r.getRentStatus());
+            if (list != null) list.add(r);
+        }
+        final Map<String, List<RentData>> ordered = new LinkedHashMap<>();
+        for (final RentStatus s : ACTIVE_ROW_ORDER) ordered.put(s.getSlug(), bucket.get(s));
+        return ordered;
+    }
+
+    @Override
+    public Map<String, List<RentData>> groupForFinishedTab(final List<RentData> rents) {
+        final List<RentData> confirmed = new ArrayList<>();
+        final List<RentData> completed = new ArrayList<>();
+        for (final RentData r : rents) {
+            if (r.isFinished()) completed.add(r);
+            else                confirmed.add(r);
+        }
+        final Map<String, List<RentData>> ordered = new LinkedHashMap<>();
+        ordered.put(FinishedDashboardRow.CONFIRMED.getSlug(), confirmed);
+        ordered.put(FinishedDashboardRow.COMPLETED.getSlug(), completed);
+        return ordered;
     }
 
     private List<RentData> assembleRentData(final List<Rent> rents,

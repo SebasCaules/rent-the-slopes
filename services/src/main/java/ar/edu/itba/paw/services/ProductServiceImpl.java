@@ -28,9 +28,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+
+import ar.edu.itba.paw.models.User;
 
 @Service
 public class ProductServiceImpl implements ProductService {
@@ -40,13 +43,18 @@ public class ProductServiceImpl implements ProductService {
     private final ProductDao productDao;
     private final PriceService priceService;
     private final ProductImageService productImageService;
+    private final UserService userService;
+    private final EmailService emailService;
 
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
-                              final ProductImageService productImageService) {
+                              final ProductImageService productImageService,
+                              final UserService userService, final EmailService emailService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
+        this.userService = userService;
+        this.emailService = emailService;
     }
 
     @Override
@@ -191,6 +199,44 @@ public class ProductServiceImpl implements ProductService {
         getOwnedProduct(productId, userId);
         productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, userId, status);
+    }
+
+    @Override
+    @Transactional
+    public void adminForceDelete(final Long productId) {
+        // Ownership intentionally NOT checked: this method is reachable only from
+        // /admin/** endpoints, gated by hasRole("ADMIN") in WebAuthConfig.
+        final Product product = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        final User provider = userService.findById(product.getProviderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
+
+        productDao.updateStatus(productId, ProductStatus.DELETED);
+        LOGGER.info("Admin force-delete product id={} providerId={}", productId, provider.getId());
+        emailService.sendProductRemovedByAdmin(provider, product.getTitle(),
+                parseLocale(provider.getPreferredLanguage()));
+    }
+
+    @Override
+    @Transactional
+    public void adminForcePause(final Long productId) {
+        // Ownership intentionally NOT checked: same justification as adminForceDelete.
+        final Product product = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        final User provider = userService.findById(product.getProviderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
+
+        productDao.updateStatus(productId, ProductStatus.PAUSED);
+        LOGGER.info("Admin force-pause product id={} providerId={}", productId, provider.getId());
+        emailService.sendProductPausedByAdmin(provider, product.getTitle(),
+                parseLocale(provider.getPreferredLanguage()));
+    }
+
+    private static Locale parseLocale(final String tag) {
+        if (tag == null || tag.trim().isEmpty()) {
+            return Locale.forLanguageTag("es");
+        }
+        return Locale.forLanguageTag(tag);
     }
 
     @Override

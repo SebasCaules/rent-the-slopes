@@ -156,6 +156,9 @@
                             endName="endDate"
                             placeholder="${prodRentDatesPlaceholder}"
                             blockedRanges="${blockedDatesJson}"
+                            defaultPrice="${productDefaultAmount}"
+                            specialPricesJson="${productSpecialPricesJson}"
+                            currencySymbol="${currentPrice.currency.symbol}"
                             cssClass="mb-3" />
 
                         <paw:product-attribute-total
@@ -309,7 +312,8 @@
 
 <c:if test="${not isOwner}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-               priceAmount="${currentPrice.amount}" currencySymbol="${currentPrice.currency.symbol}" />
+               priceAmount="${currentPrice.amount}" currencySymbol="${currentPrice.currency.symbol}"
+               defaultPrice="${productDefaultAmount}" specialPricesJson="${productSpecialPricesJson}" />
 </c:if>
 
 <div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">

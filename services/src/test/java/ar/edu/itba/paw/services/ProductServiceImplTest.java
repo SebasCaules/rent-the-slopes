@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -60,6 +61,12 @@ public class ProductServiceImplTest {
 
     @Mock
     private ProductImageService productImageService;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private EmailService emailService;
 
     @InjectMocks
     private ProductServiceImpl productService;
@@ -627,5 +634,80 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(categoryFilters, forwarded.get().getCategoryFilters());
         Assertions.assertEquals("scarpa", forwarded.get().getQuery());
         Assertions.assertEquals(CatalogOrderBy.TITLE, forwarded.get().getOrderBy());
+    }
+
+    // ===== adminForceDelete =====
+
+    private User buildProvider() {
+        return User.builder().id(PROVIDER_ID).name("[NAME]").surname("[SURNAME]")
+                .email("provider@test.com").password("[HASH]").build();
+    }
+
+    @Test
+    public void testAdminForceDeleteWhenProductAndProviderExistDoesNotThrow() {
+        // 1. Arrange
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
+
+        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
+        Assertions.assertDoesNotThrow(() -> productService.adminForceDelete(PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForceDeleteWhenProductDoesNotExistThrowsResourceNotFound() {
+        // 1. Arrange
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForceDelete(PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForceDeleteWhenProviderNotFoundThrowsResourceNotFound() {
+        // 1. Arrange — product exists but its provider was deleted (FK CASCADE would prevent this in prod, defensive test)
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForceDelete(PRODUCT_ID));
+    }
+
+    // ===== adminForcePause =====
+
+    @Test
+    public void testAdminForcePauseWhenProductAndProviderExistDoesNotThrow() {
+        // 1. Arrange
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
+
+        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
+        Assertions.assertDoesNotThrow(() -> productService.adminForcePause(PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForcePauseWhenProductDoesNotExistThrowsResourceNotFound() {
+        // 1. Arrange
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForcePause(PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForcePauseWhenProviderNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForcePause(PRODUCT_ID));
     }
 }

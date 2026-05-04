@@ -5,13 +5,14 @@ import ar.edu.itba.paw.services.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
+import java.util.List;
 
 @Component
 public class UserDetailsService implements org.springframework.security.core.userdetails.UserDetailsService {
@@ -39,9 +40,9 @@ public class UserDetailsService implements org.springframework.security.core.use
             throw new UsernameNotFoundException("User has no password set: " + email);
         }
 
-        return new AuthUser(
-                user,
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        final List<GrantedAuthority> authorities = List.of(
+                new SimpleGrantedAuthority(user.getRole().getAuthority())
         );
+        return new AuthUser(user, authorities);
     }
 }

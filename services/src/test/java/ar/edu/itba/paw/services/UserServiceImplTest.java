@@ -2,7 +2,10 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
@@ -15,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,6 +35,9 @@ public class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private EmailService emailService;
 
     @Test
     public void testCreateUserReturnsCreatedUser() {
@@ -440,5 +447,151 @@ public class UserServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(7L, result.getId());
         Assertions.assertEquals("Beatriz", result.getName());
+    }
+
+    // ===== Role operations =====
+
+    private User userWithRole(final long id, final UserRole role) {
+        return User.builder().id(id).name("[NAME]").surname("[SURNAME]")
+                .email("user" + id + "@test.com").password("[HASH]").role(role).build();
+    }
+
+    @Test
+    public void testPromoteToAdminWhenNotAdminReturnsTrue() {
+        // 1. Arrange
+        final long userId = 2L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.USER)));
+
+        // 2. Exercise
+        final boolean result = userService.promoteToAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testPromoteToAdminWhenAlreadyAdminReturnsFalse() {
+        // 1. Arrange
+        final long userId = 1L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.ADMIN)));
+
+        // 2. Exercise
+        final boolean result = userService.promoteToAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testPromoteToAdminWhenUserNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final long userId = 999L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> userService.promoteToAdmin(userId));
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenSelfThrowsForbidden() {
+        // 1. Arrange
+        final long userId = 1L;
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> userService.demoteFromAdmin(userId, userId));
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenLastAdminThrowsForbidden() {
+        // 1. Arrange
+        final long actorId = 99L;
+        final long targetId = 1L;
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(targetId));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> userService.demoteFromAdmin(actorId, targetId));
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenOtherAdminExistsAndTargetIsAdminReturnsTrue() {
+        // 1. Arrange
+        final long actorId = 99L;
+        final long targetId = 1L;
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(targetId, actorId));
+
+        // 2. Exercise
+        final boolean result = userService.demoteFromAdmin(actorId, targetId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenTargetIsNotAdminReturnsFalse() {
+        // 1. Arrange
+        final long actorId = 99L;
+        final long targetId = 5L;
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(actorId, 7L));
+
+        // 2. Exercise
+        final boolean result = userService.demoteFromAdmin(actorId, targetId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsAdminWhenAdminReturnsTrue() {
+        // 1. Arrange
+        final long userId = 1L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.ADMIN)));
+
+        // 2. Exercise
+        final boolean result = userService.isAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsAdminWhenRegularUserReturnsFalse() {
+        // 1. Arrange
+        final long userId = 2L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.USER)));
+
+        // 2. Exercise
+        final boolean result = userService.isAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsAdminWhenUserNotFoundReturnsFalse() {
+        // 1. Arrange
+        final long userId = 999L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final boolean result = userService.isAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testFindAdminUserIdsReturnsDaoResult() {
+        // 1. Arrange
+        final List<Long> expected = List.of(1L, 7L);
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(expected);
+
+        // 2. Exercise
+        final List<Long> result = userService.findAdminUserIds();
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
     }
 }

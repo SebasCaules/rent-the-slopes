@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 
 import java.util.Locale;
@@ -25,4 +26,13 @@ public interface EmailService {
     void sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);
 
     void sendPasswordResetLink(String toEmail, String name, String resetUrl, Locale locale);
+
+    /** Notifies a user that an admin promoted them to admin role. */
+    void sendAdminPromoted(User user, Locale locale);
+
+    /** Notifies a provider that an admin force-deleted one of their products. */
+    void sendProductRemovedByAdmin(User provider, String productTitle, Locale locale);
+
+    /** Notifies a provider that an admin force-paused one of their products. */
+    void sendProductPausedByAdmin(User provider, String productTitle, Locale locale);
 }

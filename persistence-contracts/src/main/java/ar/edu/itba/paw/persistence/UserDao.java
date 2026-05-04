@@ -6,7 +6,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
 
 public interface UserDao {
 
@@ -19,6 +21,9 @@ public interface UserDao {
     /** Batch lookup. Returns the users whose ids are in the given collection. Avoids N+1 in
      *  callers that need to map a list of foreign keys to user data. */
     List<User> findByIds(final Collection<Long> ids);
+
+    /** Paginated search by email/name/surname (LIKE, case-insensitive). A null/blank query lists everyone. */
+    Page<User> searchPaginated(String query, int pageNumber, int pageSize);
 
     void updatePassword(final Long userId, final String hashedPassword);
 
@@ -57,4 +62,10 @@ public interface UserDao {
 
     // --- CBU ---
     void updateCbu(Long userId, String cbu);
+
+    // --- Role (single role per user, stored in users.role) ---
+    void updateRole(long userId, UserRole role);
+
+    /** Returns the ids of all users with the given role, ordered by id ASC. */
+    List<Long> findIdsByRole(UserRole role);
 }

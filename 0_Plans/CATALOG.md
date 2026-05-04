@@ -1,7 +1,18 @@
 # Catálogo de Planes — `0_Plans/`
 
-> Organizado por **tópico** → **tipo de plan**.  
-> Última actualización: 2026-05-03 (reorganización: 26 archivos sueltos al top-level movidos a `tests/persistence/`, `tests/services/` y `rents/`)
+> Índice plano de **todos** los planes del proyecto, organizado por **tópico** → **tipo**.
+> Para auditorías ver [`audits/README.md`](audits/README.md).
+> Última actualización: **2026-05-04**.
+
+---
+
+## Top-level
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [README.md](README.md) | Doc | Mapa de planes y auditorías; cómo navegar `0_Plans/` |
+| [CATALOG.md](CATALOG.md) | Doc | Este archivo |
+| [plan_error-handling-refactor.md](plan_error-handling-refactor.md) | Refactor | Refactor del manejo de errores cross-capa (`@ControllerAdvice`, exception types, mensajes) |
 
 ---
 
@@ -10,6 +21,7 @@
 | Archivo | Tipo | Descripción |
 |---|---|---|
 | [plan_auth-recovery-verification.md](auth/plan_auth-recovery-verification.md) | Feature | Forgot Password + verificación de email al registrarse |
+| [plan_admin-role.md](auth/plan_admin-role.md) | Feature | Rol ADMIN: tabla `user_roles` many-to-many, `<sec:authorize>`, `/admin/**` con `hasRole("ADMIN")`, bootstrap por property |
 | [fix-auth-flow.md](auth/fix-auth-flow.md) | Bug Fix | Reparar flujo de auth post-entrega (alineación con devolución TP1) |
 
 ---
@@ -20,6 +32,7 @@
 |---|---|---|
 | [fluctuating-prices.md](prices/fluctuating-prices.md) | Feature | Precio default + especiales por rango de fechas; total calculado al crear la reserva |
 | [plan_replace-is-special-with-nullable-price-to.md](prices/plan_replace-is-special-with-nullable-price-to.md) | Refactor | Eliminar `is_special` y centinela `9999-12-31`; reemplazar por `price_to` nullable |
+| [plan_effective-price-optional-return.md](prices/plan_effective-price-optional-return.md) | Refactor | `findEffectivePriceAt` devuelve `Optional<Price>` |
 | [fix-fluctuating-prices-is-special.md](prices/fix-fluctuating-prices-is-special.md) | Bug Fix | `is_special` no funcionaba dentro de una transacción (misma `inserted_at` para todas las filas) |
 | [fix-fluctuating-prices-bugs.md](prices/fix-fluctuating-prices-bugs.md) | Bug Fix | Dos bugs post-implementación de fluctuating prices |
 
@@ -85,13 +98,14 @@
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
+| [FOREIGN_KEY_HANDLING.md](tests/persistence/FOREIGN_KEY_HANDLING.md) | Doc | Patrón para tests de DAOs con `REFERENTIAL_INTEGRITY` activado |
 | [plan_align-all-persistence-tests.md](tests/persistence/plan_align-all-persistence-tests.md) | Refactor | Pasada general alineando todos los tests al template AAA + constantes |
 | [plan_align-test-schema-with-flyway.md](tests/persistence/plan_align-test-schema-with-flyway.md) | Refactor | Sincronizar `test/resources/schema.sql` con la última migración Flyway |
 | [plan_block-status-fixture-tests.md](tests/persistence/plan_block-status-fixture-tests.md) | Tests | Fixtures + tests para `Block` por estado |
 | [plan_complete-user-jdbc-dao-tests.md](tests/persistence/plan_complete-user-jdbc-dao-tests.md) | Tests | Cobertura completa de `UserJdbcDao` |
 | [plan_dao-pagination-page-size-2.md](tests/persistence/plan_dao-pagination-page-size-2.md) | Refactor | Standardizar `PAGE_SIZE = 2` en todos los tests de paginación |
 | [plan_exact-collection-assertions-persistence.md](tests/persistence/plan_exact-collection-assertions-persistence.md) | Refactor | Asserts exactos sobre colecciones (no `size + contains`) |
-| [plan_exact-page-content-assertions.md](tests/persistence/plan_exact-page-content-assertions.md) | Refactor | Asserts exactos sobre el `Page.content` con orden determinístico |
+| [plan_exact-page-content-assertions.md](tests/persistence/plan_exact-page-content-assertions.md) | Refactor | Asserts exactos sobre `Page.content` con orden determinístico |
 | [plan_exact-reset-token-expiration-assert.md](tests/persistence/plan_exact-reset-token-expiration-assert.md) | Refactor | Asserts exactos para `reset_token_expiration` |
 | [plan_exact-token-timestamp-asserts.md](tests/persistence/plan_exact-token-timestamp-asserts.md) | Refactor | Asserts exactos para timestamps de tokens (issued_at / expires_at) |
 | [plan_fix-persistence-tests.md](tests/persistence/plan_fix-persistence-tests.md) | Bug Fix | Reparación general de tests rotos |
@@ -115,31 +129,41 @@
 |---|---|---|
 | [prompt_service-tests-plan.md](tests/services/prompt_service-tests-plan.md) | Prompt | Prompt para producir el plan de tests de servicios |
 | [plan_product-service-tests.md](tests/services/plan_product-service-tests.md) | Tests | Plan de cleanup + cobertura de `ProductServiceImplTest` |
-| [product-service-tests.md](tests/services/product-service-tests.md) | Documentación | Documentación de qué cubre cada test de `ProductServiceImplTest` |
+| [product-service-tests.md](tests/services/product-service-tests.md) | Doc | Documentación de qué cubre cada test de `ProductServiceImplTest` |
 
 ---
 
-## `audits/` — Auditorías y Prompts
+## `audits/` — Auditorías
+
+> Detalle completo en [`audits/README.md`](audits/README.md).
+
+### Documentación
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
-| [audit_commit_617aa238.md](audits/audit_commit_617aa238.md) | Auditoría | Revisión exhaustiva del commit "Change Publication to Product" |
-| [prompt_logging-audit.md](audits/prompt_logging-audit.md) | Prompt | Auditoría completa de logging en el repo |
+| [audits/README.md](audits/README.md) | Doc | Cómo navegar las auditorías |
+| [audits/AUDIT_GUIDE.md](audits/AUDIT_GUIDE.md) | Doc | Guía canónica de cómo escribir un dictamen / changelog |
 
-### `audits/1eraEntrega/` — Hallazgos de la 1era Entrega
+### `audits/1eraEntrega/` — Auditorías de la 1era Entrega
 
-#### V1 — Dictamen forense original (Claudio)
+| Versión | Tipo | Reporte |
+|---|---|---|
+| **directives** | Doc | [`audits/1eraEntrega/directives.md`](audits/1eraEntrega/directives.md) — directivas del corrector para TP1 |
+| **V1** | Dictamen forense original | [`audits/1eraEntrega/V1/meta/TODO_1eraEntrega.md`](audits/1eraEntrega/V1/meta/TODO_1eraEntrega.md) (6 críticos · 9 altos · 19 medios/bajos) |
+| **V2** | Re-auditoría overseer | [`audits/1eraEntrega/V2/TODO_1eraEntrega.md`](audits/1eraEntrega/V2/TODO_1eraEntrega.md) + [`CHANGELOG.md`](audits/1eraEntrega/V2/CHANGELOG.md) |
+| **V3** | Re-auditoría + dynamic | [`audits/1eraEntrega/V3/TODO_1eraEntrega.md`](audits/1eraEntrega/V3/TODO_1eraEntrega.md) |
+| **corrector-runs/2026-05-03** | `/corrector-eyes` (5 capas en paralelo) | [`audits/1eraEntrega/corrector-runs/2026-05-03/consolidated.md`](audits/1eraEntrega/corrector-runs/2026-05-03/consolidated.md) — 21 graves · 40 código · 53 advertencias |
 
-| Subcarpeta | Contenido |
-|---|---|
-| `critica/` | 6 hallazgos críticos: IDOR, Open Redirect, ForbiddenException, CSRF, Mockito.verify, scriptlets |
-| `alta/` | 9 hallazgos de severidad alta: lógica en controllers, XSS en JS, @Transactional faltante, N+1, tests off |
-| `media-baja/` | 19 hallazgos medios/bajos: readOnly, enums hardcoded, ownership pattern, i18n, performance, naming |
-| `meta/` | Resumen de fixes, dictamen completo (rev. 3 + V2), análisis de warnings del build |
-
-#### V2 — Re-auditoría independiente (Overseer)
+### `audits/ad-hoc/` — Auditorías one-off
 
 | Archivo | Descripción |
 |---|---|
-| [CHANGELOG.md](audits/1eraEntrega/V2/CHANGELOG.md) | Fixes aplicados post-corrección |
-| [TODO_1eraEntrega.md](audits/1eraEntrega/V2/TODO_1eraEntrega.md) | Re-auditoría fresca e independiente |
+| [commit_617aa238.md](audits/ad-hoc/commit_617aa238.md) | Audit del commit "Change Publication to Product" |
+| [controllers_business-logic.md](audits/ad-hoc/controllers_business-logic.md) | Scan focalizado de lógica de negocio en controllers |
+| [corrector-eyes-sprint2-DISCARDED.md](audits/ad-hoc/corrector-eyes-sprint2-DISCARDED.md) | Pasada inicial de `/corrector-eyes` asumiendo Sprint 2 — descartada (entrega activa es TP1) |
+
+### `audits/prompts/` — Prompts reutilizables
+
+| Archivo | Descripción |
+|---|---|
+| [logging-audit.md](audits/prompts/logging-audit.md) | Prompt para auditar el logging del repo |

@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
@@ -144,6 +145,16 @@
                                         <span><spring:message code="navbar.favorites"/></span>
                                     </a>
                                 </li>
+                                <sec:authorize access="hasRole('ADMIN')">
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <c:url var="adminUrl" value="/admin/users"/>
+                                        <a class="dropdown-item navbar-profile-menu__item" href="${adminUrl}">
+                                            <i class="bi bi-shield-lock"></i>
+                                            <span><spring:message code="navbar.admin"/></span>
+                                        </a>
+                                    </li>
+                                </sec:authorize>
                                 <li><hr class="dropdown-divider" /></li>
                                 <li>
                                     <form action="${logoutUrl}" method="post" class="navbar-profile-menu__logout-form">

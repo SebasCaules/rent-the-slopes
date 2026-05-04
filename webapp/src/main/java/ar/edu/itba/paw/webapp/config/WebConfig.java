@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -179,7 +180,13 @@ public class WebConfig implements WebMvcConfigurer{
         return resolver;
     }
 
+    // @Lazy breaks a circular dependency:
+    // WebConfig defines messageSource() → EmailServiceImpl needs MessageSource → UserServiceImpl
+    // needs EmailService → WebConfig autowires UserService. The lazy proxy lets WebConfig finish
+    // initialization before UserService is actually resolved (only used by the interceptor at
+    // request time, never at startup).
     @Autowired
+    @Lazy
     private ar.edu.itba.paw.services.UserService userService;
 
     @Value("${app.supported-langs}")

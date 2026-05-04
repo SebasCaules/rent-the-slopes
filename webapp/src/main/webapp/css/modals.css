@@ -359,3 +359,10 @@
     width: 100%;
   }
 }
+
+/* Reservation modal: allow vertical scroll so the calendar popover doesn't get clipped */
+#reservationModal {
+  overflow-y: auto;
+  align-items: flex-start;
+  padding-block: 2rem;
+}

@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
@@ -127,7 +128,7 @@ public class ReviewJdbcDao implements ReviewDao {
                         "  AND NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.rent_id = r.id) " +
                         "ORDER BY r.id DESC LIMIT 1",
                 Long.class, userId, productId,
-                ar.edu.itba.paw.models.enums.RentStatus.PAYMENT_ACCEPTED.name());
+                RentStatus.PAYMENT_ACCEPTED.name());
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
@@ -138,11 +139,11 @@ public class ReviewJdbcDao implements ReviewDao {
                 "  SELECT 1 FROM rents r " +
                 "  JOIN blocks b ON b.id = r.block_id " +
                 "  WHERE r.id = ? AND r.renter_id = ? " +
-                "    AND r.status = 'PAYMENT_ACCEPTED' " +
+                "    AND r.status = ? " +
                 "    AND b.block_to < CURRENT_DATE " +
                 "    AND NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.rent_id = r.id)" +
                 ")",
-                Boolean.class, rentId, userId));
+                Boolean.class, rentId, userId, RentStatus.PAYMENT_ACCEPTED.name()));
     }
 
     @Override

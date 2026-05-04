@@ -153,12 +153,12 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;
         final List<Price> expectedPrices = List.of(
-                new Price(16L, productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                new Price(17L, productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                         LocalDate.of(1990, 1, 1), LocalDate.of(2000, 1, 1),
                         sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0))),
-                new Price(17L, productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                new Price(18L, productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                         DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 2, 0, 0, 0))),
-                new Price(18L, productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY,
+                new Price(19L, productId, SPECIAL_AMOUNT, DEFAULT_CURRENCY,
                         SPECIAL_FROM, SPECIAL_TO, sqlTimestamp(LocalDateTime.of(2025, 1, 3, 0, 0, 0)))
         );
 

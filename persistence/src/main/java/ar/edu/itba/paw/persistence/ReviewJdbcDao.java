@@ -122,10 +122,10 @@ public class ReviewJdbcDao implements ReviewDao {
     public Optional<Long> findEligibleRentForReview(final long userId, final long productId) {
         final List<Long> results = jdbcTemplate.queryForList(
                 "SELECT r.id FROM rents r " +
-                "WHERE r.renter_id = ? AND r.product_id = ? " +
-                "  AND r.status = ? " +
-                "  AND NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.rent_id = r.id) " +
-                "ORDER BY r.id DESC LIMIT 1",
+                        "WHERE r.renter_id = ? AND r.product_id = ? " +
+                        "  AND r.status = ? " +
+                        "  AND NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.rent_id = r.id) " +
+                        "ORDER BY r.id DESC LIMIT 1",
                 Long.class, userId, productId,
                 ar.edu.itba.paw.models.enums.RentStatus.PAYMENT_ACCEPTED.name());
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));

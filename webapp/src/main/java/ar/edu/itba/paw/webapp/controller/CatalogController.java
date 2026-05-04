@@ -12,7 +12,9 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.services.FavoriteService;
+import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -32,6 +34,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.time.LocalDate;
 
 @Controller
 public class CatalogController {
@@ -47,12 +51,15 @@ public class CatalogController {
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
+    private final PriceService priceService;
 
     @Autowired
     public CatalogController(final ProductService productService,
-                             final FavoriteService favoriteService) {
+                             final FavoriteService favoriteService,
+                             final PriceService priceService) {
         this.productService = productService;
         this.favoriteService = favoriteService;
+        this.priceService = priceService;
     }
 
     @ModelAttribute("locations")
@@ -119,6 +126,7 @@ public class CatalogController {
         final ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("page",                       resultPage);
         mav.addObject("publications",               resultPage.getContent());
+        mav.addObject("currentPrices",              buildCurrentPricesMap(resultPage.getContent()));
         mav.addObject("criteria",                   criteria);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
@@ -239,6 +247,12 @@ public class CatalogController {
         } catch (final IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private Map<Long, Price> buildCurrentPricesMap(final List<Product> products) {
+        final LocalDate today = LocalDate.now();
+        return products.stream()
+                .collect(Collectors.toMap(Product::getId, p -> priceService.getEffectivePriceAt(p, today)));
     }
 
     private static Map<String, String> buildSortOptions() {

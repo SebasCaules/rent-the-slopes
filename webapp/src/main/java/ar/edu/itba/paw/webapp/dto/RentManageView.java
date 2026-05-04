@@ -94,7 +94,8 @@ public final class RentManageView {
 
     public static RentManageView of(final Rent rent, final User renter,
                                     final User provider, final Long viewerUserId,
-                                    final boolean hasMultiplePricePeriods) {
+                                    final boolean hasMultiplePricePeriods,
+                                    final Price currentPrice) {
         final Product product = rent.getProduct();
         final boolean isProvider = product != null && product.getProviderId().equals(viewerUserId);
 
@@ -105,7 +106,6 @@ public final class RentManageView {
         final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : null;
         final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : null;
 
-        final Price currentPrice = product != null ? product.getEffectivePriceAt(java.time.LocalDate.now()) : null;
         final BigDecimal rentTotal = rent.getTotalPrice();
         final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
         final String pricePerDay;

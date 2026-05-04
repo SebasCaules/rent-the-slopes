@@ -70,7 +70,7 @@
     </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
-    <c:set var="currentPrice" value="${publication.getEffectivePriceAt(today)}" />
+    <%-- currentPrice is resolved by ProductController --%>
 
     <div class="row g-4">
 

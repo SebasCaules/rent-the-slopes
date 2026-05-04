@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 public class Product {
 
@@ -65,25 +66,18 @@ public class Product {
         return prices == null ? Collections.emptyList() : Collections.unmodifiableList(prices);
     }
 
-    /**
-     * Returns the price that applies for {@code date}, picking the most-recent special over default.
-     * EL-friendly so views can use {@code ${publication.getEffectivePriceAt(today)}} where
-     * {@code today} is supplied by {@code CurrentUserAdvice}.
-     */
-    public Price getEffectivePriceAt(final LocalDate date) {
+    public Optional<Price> getEffectivePriceAt(final LocalDate date) {
         return findEffectivePriceAt(prices, date);
     }
 
-    /**
-     * Pure function: picks the price that applies on {@code date}. Tie-breaks special &gt; default,
-     * then most-recently inserted. Returns {@code null} if {@code prices} is empty.
-     */
-    public static Price findEffectivePriceAt(final List<Price> prices, final LocalDate date) {
-        if (prices == null || prices.isEmpty()) return null;
-        return prices.stream()
-                .filter(p -> !date.isBefore(p.getPriceFrom())
-                          && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
-                .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
-                .orElse(prices.get(prices.size() - 1));
+    public static Optional<Price> findEffectivePriceAt(final List<Price> prices, final LocalDate date) {
+        if (prices == null || prices.isEmpty()) return Optional.empty();
+        return Optional.of(
+                prices.stream()
+                        .filter(p -> !date.isBefore(p.getPriceFrom())
+                                  && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
+                        .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
+                        .orElse(prices.get(prices.size() - 1))
+        );
     }
 }

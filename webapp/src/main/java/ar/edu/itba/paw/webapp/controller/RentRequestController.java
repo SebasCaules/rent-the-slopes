@@ -9,7 +9,6 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.services.UserService;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
@@ -109,10 +108,7 @@ public class RentRequestController {
     @PostMapping("/rents/{rentId}/respond")
     public ModelAndView respond(@PathVariable final Long rentId,
                                 @RequestParam final boolean accepted,
-                                final RedirectAttributes redirectAttrs,
-                                @AuthenticationPrincipal final AuthUser authUser) {
-        rentService.findOwnedByProvider(rentId, authUser.getUser().getId())
-                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
+                                final RedirectAttributes redirectAttrs) {
         rentService.respondToRent(rentId, accepted);
         redirectAttrs.addFlashAttribute("responded", accepted ? "accepted" : "rejected");
         return new ModelAndView("redirect:/rents/" + rentId);
@@ -128,17 +124,12 @@ public class RentRequestController {
             mav.addObject("view", buildManageView(rentId, authUser.getUser().getId()));
             return mav;
         }
-        rentService.findOwnedByRenter(rentId, authUser.getUser().getId())
-                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
         rentService.initiatePayment(rentId, form.getPaymentProof().getBytes());
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
     @PostMapping("/rents/{rentId}/accept-payment")
-    public ModelAndView acceptPayment(@PathVariable final Long rentId,
-                                      @AuthenticationPrincipal final AuthUser authUser) {
-        rentService.findOwnedByProvider(rentId, authUser.getUser().getId())
-                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
+    public ModelAndView acceptPayment(@PathVariable final Long rentId) {
         rentService.acceptPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }
@@ -151,10 +142,7 @@ public class RentRequestController {
     }
 
     @PostMapping("/rents/{rentId}/cancel-payment")
-    public ModelAndView cancelPayment(@PathVariable final Long rentId,
-                                      @AuthenticationPrincipal final AuthUser authUser) {
-        rentService.findOwnedByParticipant(rentId, authUser.getUser().getId())
-                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
+    public ModelAndView cancelPayment(@PathVariable final Long rentId) {
         rentService.cancelPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }

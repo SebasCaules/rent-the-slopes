@@ -62,25 +62,31 @@ public class ProductImageServiceImplTest {
     @Test
     public void testAddImagesWhenValidBytesReturnsCreatedIds() {
         // 1. Arrange
-        final byte[] bytes = new byte[]{9};
-        Mockito.when(imageService.createImage(bytes)).thenReturn(image(NEW_IMAGE_ID));
+        final byte[] bytes1 = new byte[]{9};
+        final byte[] bytes2 = new byte[]{8};
+        final Long newImageId2 = 100L;
+        final List<byte[]> bytes = Arrays.asList(bytes1, bytes2);
+        Mockito.when(imageService.createImages(bytes)).thenReturn(Arrays.asList(image(NEW_IMAGE_ID), image(newImageId2)));
+        Mockito.lenient().when(imageService.createImage(Mockito.any(byte[].class)))
+                .thenThrow(new IllegalStateException("single insert should not be used"));
 
         // 2. Exercise
-        final List<Long> result = productImageService.addImages(PRODUCT_ID, Collections.singletonList(bytes));
+        final List<Long> result = productImageService.addImages(PRODUCT_ID, bytes);
 
         // 3. Assert
-        Assertions.assertEquals(Collections.singletonList(NEW_IMAGE_ID), result);
+        Assertions.assertEquals(Arrays.asList(NEW_IMAGE_ID, newImageId2), result);
     }
 
     @Test
     public void testAddImagesPropagatesImageServiceFailureReturnsException() {
         // 1. Arrange
         final byte[] bytes = new byte[]{9};
-        Mockito.when(imageService.createImage(bytes)).thenThrow(new IllegalStateException("storage down"));
+        final List<byte[]> imageBytes = Collections.singletonList(bytes);
+        Mockito.when(imageService.createImages(imageBytes)).thenThrow(new IllegalStateException("storage down"));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(IllegalStateException.class, () ->
-                productImageService.addImages(PRODUCT_ID, Collections.singletonList(bytes)));
+                productImageService.addImages(PRODUCT_ID, imageBytes));
     }
 
     // --- syncImages ---
@@ -118,12 +124,15 @@ public class ProductImageServiceImplTest {
         // 1. Arrange
         final byte[] newBytes = new byte[]{9};
         final List<Long> existingOrder = Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2);
+        final List<byte[]> newImageBytes = Collections.singletonList(newBytes);
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenReturn(existingOrder);
-        Mockito.when(imageService.createImage(newBytes)).thenReturn(image(NEW_IMAGE_ID));
+        Mockito.when(imageService.createImages(newImageBytes)).thenReturn(Collections.singletonList(image(NEW_IMAGE_ID)));
+        Mockito.lenient().when(imageService.createImage(Mockito.any(byte[].class)))
+                .thenThrow(new IllegalStateException("single insert should not be used"));
 
         // 2. Exercise
-        final List<Long> result = productImageService.syncImages(PRODUCT_ID, existingOrder, Collections.singletonList(newBytes));
+        final List<Long> result = productImageService.syncImages(PRODUCT_ID, existingOrder, newImageBytes);
 
         // 3. Assert
         Assertions.assertEquals(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2, NEW_IMAGE_ID), result);
@@ -133,12 +142,15 @@ public class ProductImageServiceImplTest {
     public void testSyncImagesWhenAllDeletedAndNewAddedReturnsOnlyNew() {
         // 1. Arrange
         final byte[] newBytes = new byte[]{7};
+        final List<byte[]> newImageBytes = Collections.singletonList(newBytes);
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2));
-        Mockito.when(imageService.createImage(newBytes)).thenReturn(image(NEW_IMAGE_ID));
+        Mockito.when(imageService.createImages(newImageBytes)).thenReturn(Collections.singletonList(image(NEW_IMAGE_ID)));
+        Mockito.lenient().doThrow(new IllegalStateException("single delete should not be used"))
+                .when(imageService).deleteById(Mockito.anyLong());
 
         // 2. Exercise
-        final List<Long> result = productImageService.syncImages(PRODUCT_ID, Collections.emptyList(), Collections.singletonList(newBytes));
+        final List<Long> result = productImageService.syncImages(PRODUCT_ID, Collections.emptyList(), newImageBytes);
 
         // 3. Assert
         Assertions.assertEquals(Collections.singletonList(NEW_IMAGE_ID), result);

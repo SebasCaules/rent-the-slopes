@@ -125,14 +125,14 @@ public class ImageServiceImplTest {
     }
 
     @Test
-    public void testDeleteByIdDoesNotThrow() {
+    public void testDeleteByIdReturnsNormally() {
         // 1. Arrange
         // 2. Exercise & 3. Assert — delegates to dao.deleteById, no return value
         Assertions.assertDoesNotThrow(() -> imageService.deleteById(99L));
     }
 
     @Test
-    public void testDeleteByIdPropagatesDaoFailure() {
+    public void testDeleteByIdPropagatesDaoFailureReturnsException() {
         // 1. Arrange
         Mockito.doThrow(new IllegalStateException("db unavailable")).when(imageDao).deleteById(99L);
 

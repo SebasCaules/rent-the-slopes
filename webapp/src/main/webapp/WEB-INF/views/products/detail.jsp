@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <!DOCTYPE html>
@@ -340,14 +341,16 @@
 </c:if>
 
 <script type="application/json" id="product-special-prices">${productSpecialPricesJson}</script>
-<script>
-    window.productDefaultAmount = '<c:out value="${productDefaultAmount}"/>';
-</script>
+<div id="product-price-data"
+     data-default-amount="${fn:escapeXml(productDefaultAmount)}"
+     data-currency-symbol="${fn:escapeXml(currentPrice.currency.symbol)}"
+     hidden></div>
 <script>
 (function () {
     var specialPrices = JSON.parse(document.getElementById('product-special-prices').textContent || '[]');
-    var defaultAmount = parseFloat(window.productDefaultAmount || '0');
-    var currencySymbol = '<c:out value="${currentPrice.currency.symbol}" />';
+    var priceData = document.getElementById('product-price-data').dataset;
+    var defaultAmount = parseFloat(priceData.defaultAmount || '0');
+    var currencySymbol = priceData.currencySymbol || '';
 
     var summaryEl  = document.getElementById('price-summary');
     var perDayEl   = document.getElementById('summary-per-day');

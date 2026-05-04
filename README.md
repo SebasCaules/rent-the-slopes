@@ -26,9 +26,13 @@
 
 - <b>Sistema de Favoritos</b>: Se permite guardar y quitar publicaciones como favoritas para acceder a ellas rápidamente desde el perfil del usuario.
 
+- <b>Modo Claro/Oscuro</b>: Se incluye un selector de tema para alternar entre una interfaz clara y una oscura, mejorando la comodidad visual según la preferencia del usuario.
+
 - <b>Perfil y Panel de Usuario</b>: Los usuarios pueden registrarse e iniciar sesión, editar su perfil, cambiar su contraseña y acceder a un panel personal donde gestionan sus productos, reservas y favoritos.
 
 - <b>Autenticación y Recuperación de Acceso</b>: Se incluyen registro, inicio de sesión, verificación de correo, recuperación de contraseña y sesión persistente.
+
+- <b>Reseñas y Calificaciones</b>: Los renters pueden dejar valoraciones sobre sus experiencias, aportando referencias para otros usuarios y ayudando a medir la calidad del servicio.
 
 - <b>Internacionalización</b>: La plataforma ofrece soporte multiidioma en español, inglés y francés, según la preferencia del usuario.
 

@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class FavoriteServiceImplTest {
@@ -168,6 +169,55 @@ public class FavoriteServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    // --- findFavoriteStatus ---
+
+    @Test
+    public void testFindFavoriteStatusWhenViewerIsProviderReturnsEmpty() {
+        // 1. Arrange
+        final Long viewerId = 1L;
+        final Long productId = 10L;
+        final Product product = buildProduct(productId, viewerId);
+        Mockito.when(productService.getProductById(productId)).thenReturn(product);
+
+        // 2. Exercise
+        final Optional<Boolean> result = favoriteService.findFavoriteStatus(viewerId, productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindFavoriteStatusWhenFavoritedReturnsTrue() {
+        // 1. Arrange
+        final Long viewerId = 1L;
+        final Long productId = 10L;
+        final Product product = buildProduct(productId, 99L);
+        Mockito.when(productService.getProductById(productId)).thenReturn(product);
+        Mockito.when(favoriteDao.isFavorite(viewerId, productId)).thenReturn(true);
+
+        // 2. Exercise
+        final Optional<Boolean> result = favoriteService.findFavoriteStatus(viewerId, productId);
+
+        // 3. Assert
+        Assertions.assertEquals(Optional.of(true), result);
+    }
+
+    @Test
+    public void testFindFavoriteStatusWhenNotFavoritedReturnsFalse() {
+        // 1. Arrange
+        final Long viewerId = 1L;
+        final Long productId = 10L;
+        final Product product = buildProduct(productId, 99L);
+        Mockito.when(productService.getProductById(productId)).thenReturn(product);
+        Mockito.when(favoriteDao.isFavorite(viewerId, productId)).thenReturn(false);
+
+        // 2. Exercise
+        final Optional<Boolean> result = favoriteService.findFavoriteStatus(viewerId, productId);
+
+        // 3. Assert
+        Assertions.assertEquals(Optional.of(false), result);
     }
 
     @Test

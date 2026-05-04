@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -51,6 +52,16 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Override
     public boolean isFavorite(final Long userId, final Long productId) {
         return favoriteDao.isFavorite(userId, productId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<Boolean> findFavoriteStatus(final Long viewerId, final Long productId) {
+        final Product product = productService.getProductById(productId);
+        if (product.getProviderId().equals(viewerId)) {
+            return Optional.empty();
+        }
+        return Optional.of(favoriteDao.isFavorite(viewerId, productId));
     }
 
     private static final int FAVORITES_PAGE_SIZE = 12;

@@ -22,11 +22,14 @@ public class FavoriteJdbcDao implements FavoriteDao {
 
     @Override
     public void addFavorite(final Long userId, final Long productId) {
-        jdbcTemplate.update(
-                "INSERT INTO user_favorites (user_id, product_id) " +
-                "SELECT ?, ? WHERE NOT EXISTS (" +
-                "  SELECT 1 FROM user_favorites WHERE user_id = ? AND product_id = ?)",
-                userId, productId, userId, productId);
+        final Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM user_favorites WHERE user_id = ? AND product_id = ?",
+                Integer.class, userId, productId);
+        if (count == null || count == 0) {
+            jdbcTemplate.update(
+                    "INSERT INTO user_favorites (user_id, product_id) VALUES (?, ?)",
+                    userId, productId);
+        }
     }
 
     @Override

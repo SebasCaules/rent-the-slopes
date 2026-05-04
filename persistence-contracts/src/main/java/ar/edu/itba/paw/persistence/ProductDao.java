@@ -29,8 +29,6 @@ public interface ProductDao {
     /** Admin moderation listing — paginated across ALL products and statuses, newest first. */
     Page<Product> findAllPaginated(int pageNumber, int pageSize);
 
-    List<Product> findByLocation(Location location);
-
     Optional<Product> updateProduct(Long productId, String title, String description,
                                     Location location, Condition condition, Size size,
                                     String brand, Gender gender, Category category,

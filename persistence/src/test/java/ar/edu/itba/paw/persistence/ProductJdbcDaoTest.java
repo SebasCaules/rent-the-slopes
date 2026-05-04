@@ -350,33 +350,6 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByLocationWhenExistsReturnsProducts() {
-        // 1. Arrange
-        final Location location = Location.BARILOCHE;
-
-        // 2. Exercise
-        final List<Product> result = productDao.findByLocation(location);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(PRODUCTS_AT_BARILOCHE, result.size());
-        Assertions.assertTrue(result.stream().allMatch(product -> product.getLocation() == location));
-    }
-
-    @Test
-    public void testFindByLocationWhenNotExistsReturnsEmptyList() {
-        // 1. Arrange
-        final Location location = Location.SAN_MARTIN;
-
-        // 2. Exercise
-        final List<Product> result = productDao.findByLocation(location);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertTrue(result.isEmpty());
-    }
-
-    @Test
     public void testUpdateProductFieldsReturnsUpdatedProduct() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;

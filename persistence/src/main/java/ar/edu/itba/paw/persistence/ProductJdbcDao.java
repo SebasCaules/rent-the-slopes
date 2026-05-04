@@ -125,17 +125,6 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     @Override
-    public List<Product> findByLocation(final Location location) {
-        final String sql = CATALOG_SELECT
-                + " FROM products p"
-                + EFFECTIVE_PRICE_JOIN
-                + " WHERE p.location = ? AND p.status = ?"
-                + " ORDER BY p.id";
-        return jdbcTemplate.query(sql, this::mapProductForCatalog,
-                location.name(), ProductStatus.ACTIVE.name());
-    }
-
-    @Override
     public Optional<Product> updateProduct(final Long productId, final String title, final String description,
                                            final Location location, final Condition condition, final Size size,
                                            final String brand, final Gender gender, final Category category,

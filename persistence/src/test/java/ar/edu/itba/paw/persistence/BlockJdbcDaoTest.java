@@ -63,7 +63,7 @@ public class BlockJdbcDaoTest {
     }
 
     @Test
-    public void testCreateBlock() {
+    public void testCreateBlockReturnsBlock() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         final LocalDate blockFrom = LocalDate.of(2026, 7, 1);

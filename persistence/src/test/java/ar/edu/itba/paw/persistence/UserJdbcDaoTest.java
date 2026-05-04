@@ -70,7 +70,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testCreateUser() {
+    public void testCreateUserReturnsUser() {
         // 1. Arrange
 
         // 2. Exercise
@@ -94,7 +94,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByEmailWhenExists() {
+    public void testFindByEmailWhenExistsReturnsUser() {
         // 1. Arrange
         final String email = POPULATOR_VERIFIED_USER_EMAIL;
 
@@ -109,7 +109,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByEmailWhenNotExists() {
+    public void testFindByEmailWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final String email = "non-existent@example.com";
 
@@ -121,7 +121,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenExists() {
+    public void testFindByIdWhenExistsReturnsUser() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
@@ -136,7 +136,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenNotExists() {
+    public void testFindByIdWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final Long userId = 999L;
 
@@ -148,7 +148,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenSomeMatch() {
+    public void testFindByIdsWhenSomeMatchReturnsUsers() {
         // 1. Arrange
         final List<Long> userIds = List.of(POPULATOR_VERIFIED_USER_ID, 999L, POPULATOR_UNVERIFIED_USER_ID);
         final Set<Long> expectedUserIds = Set.of(POPULATOR_VERIFIED_USER_ID, POPULATOR_UNVERIFIED_USER_ID);
@@ -162,7 +162,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenAllMatch() {
+    public void testFindByIdsWhenAllMatchReturnsUsers() {
         // 1. Arrange
         final List<Long> userIds = List.of(POPULATOR_VERIFIED_USER_ID, POPULATOR_RENTER_USER_ID, POPULATOR_UNVERIFIED_USER_ID);
         final Set<Long> expectedUserIds = Set.of(POPULATOR_VERIFIED_USER_ID, POPULATOR_RENTER_USER_ID, POPULATOR_UNVERIFIED_USER_ID);
@@ -176,7 +176,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenNoMatch() {
+    public void testFindByIdsWhenNoMatchReturnsEmptyList() {
         // 1. Arrange
         final List<Long> userIds = List.of(998L, 999L);
 
@@ -189,7 +189,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenNullCollection() {
+    public void testFindByIdsWhenNullCollectionReturnsEmptyList() {
         // 1. Arrange
 
         // 2. Exercise
@@ -201,7 +201,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenEmptyCollection() {
+    public void testFindByIdsWhenEmptyCollectionReturnsEmptyList() {
         // 1. Arrange
         final List<Long> userIds = List.of();
 
@@ -214,7 +214,7 @@ public class UserJdbcDaoTest {
     }
     
     @Test
-    public void testUpdatePassword() {
+    public void testUpdatePasswordReturnsUpdatedPassword() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
         final String newPassword = "[NEW_PASSWORD]";
@@ -228,7 +228,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateProfile() {
+    public void testUpdateProfileReturnsUpdatedProfile() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
         final String newName = "[PROFILE_NAME]";
@@ -247,7 +247,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateName() {
+    public void testUpdateNameReturnsUpdatedName() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
         final String newName = "[NEW_NAME]";
@@ -261,7 +261,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateSurname() {
+    public void testUpdateSurnameReturnsUpdatedSurname() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
         final String newSurname = "[NEW_SURNAME]";
@@ -275,7 +275,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateAddress() {
+    public void testUpdateAddressReturnsUpdatedAddress() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
         final String newAddress = "[ADDRESS]";
@@ -289,7 +289,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateAddressWhenNull() {
+    public void testUpdateAddressWhenNullReturnsNullAddress() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
@@ -302,7 +302,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateAvailability() {
+    public void testUpdateAvailabilityReturnsUpdatedAvailability() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
         final LocalTime from = LocalTime.of(9, 0);
@@ -319,7 +319,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateProfilePicture() {
+    public void testUpdateProfilePictureReturnsUpdatedProfilePicture() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
@@ -332,7 +332,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateProfilePictureWhenNull() {
+    public void testUpdateProfilePictureWhenNullReturnsNullProfilePicture() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
@@ -345,7 +345,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdatePreferredLanguage() {
+    public void testUpdatePreferredLanguageReturnsUpdatedPreferredLanguage() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
@@ -358,7 +358,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateCbu() {
+    public void testUpdateCbuReturnsUpdatedCbu() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
         final String cbu = "[CBU]";
@@ -373,7 +373,7 @@ public class UserJdbcDaoTest {
 
     
     @Test
-    public void testMarkVerifiedWhenUserIsAlreadyVerified() {
+    public void testMarkVerifiedWhenUserIsAlreadyVerifiedReturnsVerifiedUser() {
         // 1. Arrange
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
@@ -390,7 +390,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testMarkVerifiedWhenUserIsNotVerified() {
+    public void testMarkVerifiedWhenUserIsNotVerifiedReturnsVerifiedUser() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID;
 
@@ -407,7 +407,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testSetVerificationToken() {
+    public void testSetVerificationTokenReturnsPersistedToken() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_USER_ID;
         final String token = "[VERIFICATION_TOKEN]";
@@ -426,7 +426,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByVerificationTokenWhenExists() {
+    public void testFindByVerificationTokenWhenExistsReturnsUser() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID;
         final String token = POPULATOR_VERIFICATION_TOKEN;
@@ -440,7 +440,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByVerificationTokenWhenNotExists() {
+    public void testFindByVerificationTokenWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final String token = "[NONEXISTENT_TOKEN]";
 
@@ -491,7 +491,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testClearVerificationTokenSetsColumnsToNull() {
+    public void testClearVerificationTokenSetsColumnsToNullReturnsClearedToken() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID;
 
@@ -507,7 +507,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testSetResetToken() {
+    public void testSetResetTokenReturnsPersistedToken() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_USER_ID;
         final String token = "[RESET_TOKEN]";
@@ -524,7 +524,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByResetTokenWhenExists() {
+    public void testFindByResetTokenWhenExistsReturnsUser() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_WITH_RESET_TOKEN_USER_ID;
         final String token = POPULATOR_RESET_TOKEN;
@@ -538,7 +538,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testFindByResetTokenWhenNotExists() {
+    public void testFindByResetTokenWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final String token = "[NONEXISTENT_RESET_TOKEN]";
 
@@ -550,7 +550,7 @@ public class UserJdbcDaoTest {
     }
 
     @Test
-    public void testClearResetToken() {
+    public void testClearResetTokenReturnsClearedToken() {
         // 1. Arrange
         final Long userId = POPULATOR_UNVERIFIED_WITH_RESET_TOKEN_USER_ID;
 

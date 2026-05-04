@@ -82,7 +82,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testCreateRent() {
+    public void testCreateRentReturnsRent() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         final Long blockId = POPULATOR_BLOCK_ID;
@@ -110,7 +110,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testHasConflictingRentWhenActiveRentOverlaps() {
+    public void testHasConflictingRentWhenActiveRentOverlapsReturnsTrue() {
         // 1. Arrange
         final Long productId = 24L;
         final LocalDate startDate = CONFLICT_TEST_START_DATE;
@@ -124,7 +124,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testHasConflictingRentWhenOnlyCancelledRentOverlaps() {
+    public void testHasConflictingRentWhenOnlyCancelledRentOverlapsReturnsFalse() {
         // 1. Arrange
         final Long productId = POPULATOR_CANCELLED_RENT_PRODUCT_ID;
         final LocalDate startDate = CONFLICT_TEST_START_DATE;
@@ -138,7 +138,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testHasConflictingRentWhenOnlyCancelledPaymentRentOverlaps() {
+    public void testHasConflictingRentWhenOnlyCancelledPaymentRentOverlapsReturnsFalse() {
         // 1. Arrange
         final Long productId = POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID;
         final LocalDate startDate = CONFLICT_TEST_START_DATE;
@@ -152,7 +152,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testHasConflictingRentWhenNoRentOverlaps() {
+    public void testHasConflictingRentWhenNoRentOverlapsReturnsFalse() {
         // 1. Arrange
         final Long productId = POPULATOR_NO_RENT_PRODUCT_ID;
         final LocalDate startDate = CONFLICT_TEST_START_DATE;
@@ -166,7 +166,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testFindRentsByStatusAndBlockFromWhenMatchingRentsExist() {
+    public void testFindRentsByStatusAndBlockFromWhenMatchingRentsExistReturnsRents() {
         // 1. Arrange
         final RentStatus status = RentStatus.PAYMENT_PENDING;
         final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
@@ -181,7 +181,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testFindRentsByStatusAndBlockFromWhenReminderAlreadySent() {
+    public void testFindRentsByStatusAndBlockFromWhenReminderAlreadySentReturnsEmptyList() {
         // 1. Arrange
         final RentStatus status = RentStatus.PAYMENT_PENDING;
         final LocalDate blockFrom = REMINDER_SENT_RENT_BLOCK_FROM;
@@ -196,7 +196,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testFindRentsByStatusesAndBlockFromWhenMultipleStatusesMatch() {
+    public void testFindRentsByStatusesAndBlockFromWhenMultipleStatusesMatchReturnsRents() {
         // 1. Arrange
         final List<RentStatus> statuses = List.of(RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTANCE_EXPIRED);
         final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
@@ -210,7 +210,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testFindRentsByStatusesAndBlockFromWhenNoRentsMatch() {
+    public void testFindRentsByStatusesAndBlockFromWhenNoRentsMatchReturnsEmptyList() {
         // 1. Arrange
         final List<RentStatus> statuses = List.of(RentStatus.PENDING);
         final LocalDate blockFrom = BLOCK2_BLOCK_FROM;
@@ -224,7 +224,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testMarkReminderSent() {
+    public void testMarkReminderSentReturnsUpdatedReminderFlag() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
 
@@ -237,7 +237,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenExists() {
+    public void testFindByIdWhenExistsReturnsRent() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
 
@@ -257,7 +257,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenNotExists() {
+    public void testFindByIdWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final Long rentId = 999L;
 
@@ -269,7 +269,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateStatusWhenStatusChanges() {
+    public void testUpdateStatusWhenStatusChangesReturnsUpdatedStatus() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
         final RentStatus status = RentStatus.APPROVED;
@@ -283,7 +283,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateStatusWhenStatusDoesNotChange() {
+    public void testUpdateStatusWhenStatusDoesNotChangeReturnsSameStatus() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
         final RentStatus status = RentStatus.PENDING;
@@ -297,7 +297,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testUpdatePaymentImageId() {
+    public void testUpdatePaymentImageIdReturnsUpdatedPaymentImage() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
         final Long imageId = POPULATOR_IMAGE_ID;
@@ -311,7 +311,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testCountByStatusForRenterWhenMultipleStatuses() {
+    public void testCountByStatusForRenterWhenMultipleStatusesReturnsCounts() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
 
@@ -326,7 +326,7 @@ public class RentJdbcDaoTest {
     }
 
         @Test
-    public void testCountByStatusForRenterWhenNoRents() {
+    public void testCountByStatusForRenterWhenNoRentsReturnsEmptyMap() {
         // 1. Arrange
         final Long renterId = POPULATOR_PROVIDER_ID;
 
@@ -339,7 +339,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testCountByStatusForProviderWhenMultipleRents() {
+    public void testCountByStatusForProviderWhenMultipleRentsReturnsCounts() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_2_ID;
 
@@ -354,7 +354,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testCountByStatusForProviderWhenNoRents() {
+    public void testCountByStatusForProviderWhenNoRentsReturnsEmptyMap() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_4_ID;
 
@@ -367,7 +367,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterFirstPageWithMatches() {
+    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterFirstPageWithMatchesReturnsContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_A_ID;
         final int pageNumber = 1;
@@ -385,7 +385,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSize() {
+    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_A_ID;
         final int pageNumber = 2;
@@ -402,7 +402,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterFirstPageNoMatches() {
+    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterFirstPageNoMatchesReturnsEmptyContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 1;
@@ -418,7 +418,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterSecondPageAndTotalLessThanOrEqualToPageSize() {
+    public void testGetRentsAsRenterPaginatedWhenNoStatusFilterSecondPageAndTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_C_ID;
         final int pageNumber = 2;
@@ -434,7 +434,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenStatusFilterFirstPageWithMatches() {
+    public void testGetRentsAsRenterPaginatedWhenStatusFilterFirstPageWithMatchesReturnsContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
         final int pageNumber = 1;
@@ -451,7 +451,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenStatusFilterFirstPageNoMatches() {
+    public void testGetRentsAsRenterPaginatedWhenStatusFilterFirstPageNoMatchesReturnsEmptyContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
         final int pageNumber = 1;
@@ -467,7 +467,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSize() {
+    public void testGetRentsAsRenterPaginatedWhenStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
         final int pageNumber = 2;
@@ -485,7 +485,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsRenterPaginatedWhenStatusFilterSecondPageAndTotalLessThanOrEqualToPageSize() {
+    public void testGetRentsAsRenterPaginatedWhenStatusFilterSecondPageAndTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
         // 1. Arrange
         final Long renterId = POPULATOR_RENTER_B_ID;
         final int pageNumber = 2;
@@ -501,7 +501,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterFirstPageWithMatches() {
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterFirstPageWithMatchesReturnsContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 1;
@@ -519,7 +519,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSize() {
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 2;
@@ -536,7 +536,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterFirstPageNoMatches() {
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterFirstPageNoMatchesReturnsEmptyContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_4_ID;
         final int pageNumber = 1;
@@ -552,7 +552,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterSecondPageAndTotalLessThanOrEqualToPageSize() {
+    public void testGetRentsAsProviderPaginatedWhenNoStatusFilterSecondPageAndTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_TWO_RENTS_ID;
         final int pageNumber = 2;
@@ -568,7 +568,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenStatusFilterFirstPageWithMatches() {
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterFirstPageWithMatchesReturnsContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_2_ID;
         final int pageNumber = 1;
@@ -585,7 +585,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenStatusFilterFirstPageNoMatches() {
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterFirstPageNoMatchesReturnsEmptyContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_2_ID;
         final int pageNumber = 1;
@@ -601,7 +601,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSize() {
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterSecondPageWithMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_2_ID;
         final int pageNumber = 2;
@@ -619,7 +619,7 @@ public class RentJdbcDaoTest {
     }
 
     @Test
-    public void testGetRentsAsProviderPaginatedWhenStatusFilterSecondPageAndTotalLessThanOrEqualToPageSize() {
+    public void testGetRentsAsProviderPaginatedWhenStatusFilterSecondPageAndTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
         // 1. Arrange
         final Long providerId = POPULATOR_PROVIDER_2_ID;
         final int pageNumber = 2;

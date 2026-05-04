@@ -136,7 +136,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testCreateProduct() {
+    public void testCreateProductReturnsProduct() {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
         final Location location = Location.BARILOCHE;
@@ -299,7 +299,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByLocationWhenExists() {
+    public void testFindByLocationWhenExistsReturnsProducts() {
         // 1. Arrange
         final Location location = Location.BARILOCHE;
 
@@ -313,7 +313,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByLocationWhenNotExists() {
+    public void testFindByLocationWhenNotExistsReturnsEmptyList() {
         // 1. Arrange
         final Location location = Location.SAN_MARTIN;
 
@@ -326,7 +326,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateProductFields() {
+    public void testUpdateProductFieldsReturnsUpdatedProduct() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
         final Location location = Location.MENDOZA;
@@ -366,7 +366,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testUpdateStatus() {
+    public void testUpdateStatusReturnsUpdatedStatus() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
         final ProductStatus status = ProductStatus.PAUSED;
@@ -380,7 +380,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testExistsByIdWhenExists() {
+    public void testExistsByIdWhenExistsReturnsTrue() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
 
@@ -392,7 +392,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testExistsByIdWhenNotExists() {
+    public void testExistsByIdWhenNotExistsReturnsFalse() {
         // 1. Arrange
         final Long productId = 999L;
 
@@ -404,7 +404,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenNoMatch() {
+    public void testFindByIdsWhenNoMatchReturnsEmptyList() {
         // 1. Arrange
         final List<Long> productIds = List.of(999L, 1000L);
 
@@ -416,7 +416,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenSomeMatch() {
+    public void testFindByIdsWhenSomeMatchReturnsProducts() {
         // 1. Arrange
         final List<Long> productIds = List.of(POPULATOR_ACTIVE_PRODUCT_ID, 999L, POPULATOR_PAUSED_PRODUCT_ID);
         final Set<Long> expectedProductIds = Set.of(POPULATOR_ACTIVE_PRODUCT_ID, POPULATOR_PAUSED_PRODUCT_ID);
@@ -430,7 +430,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdsWhenAllMatch() {
+    public void testFindByIdsWhenAllMatchReturnsProducts() {
         // 1. Arrange
         final List<Long> productIds = List.of(POPULATOR_ACTIVE_PRODUCT_ID, POPULATOR_ACTIVE_PRODUCT_ID_2, POPULATOR_PAUSED_PRODUCT_ID);
         final Set<Long> expectedProductIds = Set.of(POPULATOR_ACTIVE_PRODUCT_ID, POPULATOR_ACTIVE_PRODUCT_ID_2, POPULATOR_PAUSED_PRODUCT_ID);
@@ -444,7 +444,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenNoFilters() {
+    public void testFindByCriteriaWhenNoFiltersReturnsProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = defaultCriteria();
         final List<Long> expectedProductIds = List.of(8L, 9L);
@@ -458,7 +458,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaExcludesNonActiveProducts() {
+    public void testFindByCriteriaReturnsOnlyActiveProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = defaultCriteria();
 
@@ -471,7 +471,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenLocationFilterMatches() {
+    public void testFindByCriteriaWhenLocationFilterMatchesReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithFilters(
                 List.of(Location.BARILOCHE, Location.USHUAIA), Collections.emptyMap(),
@@ -485,7 +485,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenGenderFilterMatches() {
+    public void testFindByCriteriaWhenGenderFilterMatchesReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithFilters(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -499,7 +499,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenConditionFilterMatches() {
+    public void testFindByCriteriaWhenConditionFilterMatchesReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithFilters(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -513,7 +513,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenCurrencyFilterMatches() {
+    public void testFindByCriteriaWhenCurrencyFilterMatchesReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -528,7 +528,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenSearchQueryMatchesTitleCaseInsensitive() {
+    public void testFindByCriteriaWhenSearchQueryMatchesTitleCaseInsensitiveReturnsMatchingProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -544,7 +544,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenSearchQueryHasSurroundingSpaces() {
+    public void testFindByCriteriaWhenSearchQueryHasSurroundingSpacesReturnsMatchingProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -560,7 +560,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenSearchQueryIsBlank() {
+    public void testFindByCriteriaWhenSearchQueryIsBlankReturnsAllProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -575,7 +575,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenSearchQueryHasNoMatches() {
+    public void testFindByCriteriaWhenSearchQueryHasNoMatchesReturnsEmptyContent() {
         // 1. Arrange
         final CatalogCriteria criteria = new CatalogCriteria(
                 Collections.emptyList(), Collections.emptyMap(),
@@ -591,7 +591,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenCategoryWithoutSizesSelected() {
+    public void testFindByCriteriaWhenCategoryWithoutSizesSelectedReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithCategoryFilters(Map.of(Category.JACKET, Collections.emptySet()));
 
@@ -603,7 +603,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenCategoryWithSpecificSizes() {
+    public void testFindByCriteriaWhenCategoryWithSpecificSizesReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithCategoryFilters(Map.of(Category.JACKET, Set.of(Size.S, Size.M)));
 
@@ -615,7 +615,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenMultipleCategoriesWithDistinctSizes() {
+    public void testFindByCriteriaWhenMultipleCategoriesWithDistinctSizesReturnsFilteredProducts() {
         // 1. Arrange
         final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
         filters.put(Category.JACKET, Set.of(Size.S, Size.M));
@@ -630,7 +630,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaWhenMixedWithAndWithoutSizeCategories() {
+    public void testFindByCriteriaWhenMixedWithAndWithoutSizeCategoriesReturnsFilteredProducts() {
         // 1. Arrange
         final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
         filters.put(Category.JACKET, Set.of(Size.S));
@@ -645,7 +645,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaCombinesMultipleParameters() {
+    public void testFindByCriteriaCombinesMultipleParametersReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithFilters(
                 List.of(Location.BARILOCHE),
@@ -697,7 +697,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByTitleAscByDefault() {
+    public void testFindByCriteriaOrdersByTitleAscByDefaultReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = defaultCriteria();
 
@@ -711,7 +711,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByTitleDesc() {
+    public void testFindByCriteriaOrdersByTitleDescReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.TITLE, OrderDirection.DESC);
 
@@ -725,7 +725,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByConditionAsc() {
+    public void testFindByCriteriaOrdersByConditionAscReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.CONDITION, OrderDirection.ASC);
 
@@ -739,7 +739,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByConditionDesc() {
+    public void testFindByCriteriaOrdersByConditionDescReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.CONDITION, OrderDirection.DESC);
 
@@ -753,7 +753,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByPriceAscWhenAllSameCurrency() {
+    public void testFindByCriteriaOrdersByPriceAscWhenAllSameCurrencyReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithCurrencyAndOrder(List.of(Currency.USD), CatalogOrderBy.PRICE, OrderDirection.ASC);
 
@@ -766,7 +766,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByPriceDescWhenAllSameCurrency() {
+    public void testFindByCriteriaOrdersByPriceDescWhenAllSameCurrencyReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithCurrencyAndOrder(List.of(Currency.USD), CatalogOrderBy.PRICE, OrderDirection.DESC);
 
@@ -779,7 +779,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByPriceAscWithMixedCurrencies() {
+    public void testFindByCriteriaOrdersByPriceAscWithMixedCurrenciesReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria firstPage = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.ASC);
         final CatalogCriteria secondPage = new CatalogCriteria(
@@ -798,7 +798,7 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByPriceDescWithMixedCurrencies() {
+    public void testFindByCriteriaOrdersByPriceDescWithMixedCurrenciesReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria firstPage = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.DESC);
         final CatalogCriteria secondPage = new CatalogCriteria(

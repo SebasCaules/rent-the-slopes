@@ -51,7 +51,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testAddImagesWhenProductHasNoPreviousImages() {
+    public void testAddImagesWhenProductHasNoPreviousImagesReturnsPersistedImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
         final List<Image> images = List.of(new Image(POPULATOR_IMAGE_ID_4, null));
@@ -67,7 +67,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testAddImagesWhenProductHasPreviousImages() {
+    public void testAddImagesWhenProductHasPreviousImagesReturnsAppendedImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Image> images = List.of(new Image(POPULATOR_IMAGE_ID_4, null));
@@ -85,7 +85,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testAddImagesWhenEmptyListAndProductHasNoPreviousImagesDoesNothing() {
+    public void testAddImagesWhenEmptyListAndProductHasNoPreviousImagesReturnsNoChanges() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
         final List<Image> images = Collections.emptyList();
@@ -99,7 +99,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testAddImagesWhenEmptyListAndHasPreviousImagesDoesNothing() {
+    public void testAddImagesWhenEmptyListAndHasPreviousImagesReturnsNoChanges() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Image> images = Collections.emptyList();
@@ -125,7 +125,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenExists() {
+    public void testFindByProductIdWhenExistsReturnsImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
 
@@ -143,7 +143,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenNotExists() {
+    public void testFindByProductIdWhenNotExistsReturnsEmptyList() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
 
@@ -155,7 +155,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testGetImageIdsByProductIdWhenProductHasImages() {
+    public void testGetImageIdsByProductIdWhenProductHasImagesReturnsImageIds() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
 
@@ -167,7 +167,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testGetImageIdsByProductIdWhenProductHasNoImages() {
+    public void testGetImageIdsByProductIdWhenProductHasNoImagesReturnsEmptyList() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
 
@@ -230,7 +230,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testRemoveFromProductWhenSomeImagesExist() {
+    public void testRemoveFromProductWhenSomeImagesExistReturnsRemainingImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Long> imageIds = List.of(POPULATOR_IMAGE_ID_1, POPULATOR_IMAGE_ID_3);
@@ -248,7 +248,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testRemoveFromProductWhenEmptyListDoesNothing() {
+    public void testRemoveFromProductWhenEmptyListReturnsNoChanges() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Long> imageIds = Collections.emptyList();
@@ -274,7 +274,7 @@ public class ProductImagesJdbcDaoTest {
     }
 
     @Test
-    public void testSetOrder() {
+    public void testSetOrderReturnsReorderedImages() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
         final List<Long> imageIds = List.of(POPULATOR_IMAGE_ID_3, POPULATOR_IMAGE_ID_2, POPULATOR_IMAGE_ID_1);

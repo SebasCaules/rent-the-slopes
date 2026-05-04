@@ -133,7 +133,7 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testFindAverageRatingByProductIdWhenProductHasReviews() {
+    public void testFindAverageRatingByProductIdWhenProductHasReviewsReturnsAverageRating() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
 
@@ -146,7 +146,7 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testFindAverageRatingByProductIdWhenProductHasNoReviews() {
+    public void testFindAverageRatingByProductIdWhenProductHasNoReviewsReturnsEmptyOptional() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
 
@@ -158,7 +158,7 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testSave() {
+    public void testSaveReturnsReview() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
         final Long reviewerId = POPULATOR_REVIEWER_ID;

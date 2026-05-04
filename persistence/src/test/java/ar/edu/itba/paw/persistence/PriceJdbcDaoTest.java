@@ -38,6 +38,8 @@ public class PriceJdbcDaoTest {
 
     private static final long POPULATOR_PRODUCT_ID = 1L;
     private static final long NON_EXISTENT_PRODUCT_ID = 999L;
+    private static final long NON_EXISTENT_PRODUCT_ID_2 = 1000L;
+    private static final long NON_EXISTENT_PRODUCT_ID_3 = 1001L;
     private static final long POPULATOR_PRODUCT_MIXED_PRICES_ID = 17L;
     private static final long POPULATOR_PRODUCT_LATEST_DEFAULT_ID = 18L;
     private static final long POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID = 17L;
@@ -129,7 +131,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testCreatePriceWhenDefaultRange() {
+    public void testCreatePriceWhenDefaultRangeReturnsDefaultPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         final LocalDate priceTo = null;
@@ -155,7 +157,7 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testCreatePriceWhenSpecialRange() {
+    public void testCreatePriceWhenSpecialRangeReturnsSpecialPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
         final LocalDate priceFrom = LocalDate.of(2026, 5, 15);
@@ -364,11 +366,11 @@ public class PriceJdbcDaoTest {
     }
 
     @Test
-    public void testFindCurrentByProductIdsWhenNoneMatch() {
+    public void testFindCurrentByProductIdsWhenNoneMatchReturnsEmptyList() {
         // 1. Arrange
         final Long productId = NON_EXISTENT_PRODUCT_ID;
-        final Long productId2 = 1000L;
-        final Long productId3 = 1001L;
+        final Long productId2 = NON_EXISTENT_PRODUCT_ID_2;
+        final Long productId3 = NON_EXISTENT_PRODUCT_ID_3;
         final List<Long> productIds = List.of(productId, productId2, productId3);
         final List<Price> expectedPrices = List.of();
 

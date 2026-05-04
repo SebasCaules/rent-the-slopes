@@ -85,6 +85,7 @@
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
+| [FOREIGN_KEY_HANDLING.md](tests/persistence/FOREIGN_KEY_HANDLING.md) | Documentación | Patrón para tests de DAOs con `REFERENTIAL_INTEGRITY` activado (schema, populator, asserts) |
 | [plan_align-all-persistence-tests.md](tests/persistence/plan_align-all-persistence-tests.md) | Refactor | Pasada general alineando todos los tests al template AAA + constantes |
 | [plan_align-test-schema-with-flyway.md](tests/persistence/plan_align-test-schema-with-flyway.md) | Refactor | Sincronizar `test/resources/schema.sql` con la última migración Flyway |
 | [plan_block-status-fixture-tests.md](tests/persistence/plan_block-status-fixture-tests.md) | Tests | Fixtures + tests para `Block` por estado |

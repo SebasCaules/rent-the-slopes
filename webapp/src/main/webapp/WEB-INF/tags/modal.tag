@@ -4,6 +4,8 @@
 <%@ attribute name="blockedDates" required="false" type="java.lang.String" %>
 <%@ attribute name="priceAmount" required="false" type="java.lang.String" %>
 <%@ attribute name="currencySymbol" required="false" type="java.lang.String" %>
+<%@ attribute name="defaultPrice" required="false" type="java.lang.String" %>
+<%@ attribute name="specialPricesJson" required="false" type="java.lang.String" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
@@ -55,6 +57,9 @@
                                   startName="startDate"
                                   endName="endDate"
                                   blockedRanges="${blockedDates}"
+                                  defaultPrice="${defaultPrice}"
+                                  specialPricesJson="${specialPricesJson}"
+                                  currencySymbol="${currencySymbol}"
                                   label="${modalRentDates}"
                                   placeholder="${modalRentDatesPlaceholder}"
                                   cssClass="calendar-picker--modal" />

@@ -14,6 +14,9 @@
 <%@ attribute name="endValue"     required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="cssClass"     required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="blockedRanges" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="defaultPrice"      required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="specialPricesJson" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="currencySymbol"    required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <spring:message code="calendar.label"              var="defaultLabel"/>
 <spring:message code="calendar.placeholder"        var="defaultPlaceholder"/>
@@ -39,6 +42,9 @@
 <c:set var="resolvedStartName"    value="${not empty startName    ? startName    : 'startDate'}" />
 <c:set var="resolvedEndName"      value="${not empty endName      ? endName      : 'endDate'}" />
 <c:set var="resolvedBlockedRanges" value="${not empty blockedRanges ? blockedRanges : '[]'}" />
+<c:set var="resolvedSpecialPrices" value="${not empty specialPricesJson ? specialPricesJson : '[]'}" />
+<c:set var="resolvedDefaultPrice"  value="${not empty defaultPrice ? defaultPrice : ''}" />
+<c:set var="resolvedCurrency"      value="${not empty currencySymbol ? currencySymbol : ''}" />
 <c:set var="wrapperClass"         value="calendar-picker" />
 <c:if test="${not empty cssClass}">
     <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
@@ -50,6 +56,9 @@
     data-min="${fn:escapeXml(min)}"
     data-max="${fn:escapeXml(max)}"
     data-blocked-ranges='${resolvedBlockedRanges}'
+    data-special-prices='${resolvedSpecialPrices}'
+    data-default-price="${fn:escapeXml(resolvedDefaultPrice)}"
+    data-currency-symbol="${fn:escapeXml(resolvedCurrency)}"
     data-months="${fn:escapeXml(calMonths)}"
     data-msg-cleared="${fn:escapeXml(calMsgCleared)}"
     data-msg-start-selected="${fn:escapeXml(calMsgStartSelected)}"
@@ -240,6 +249,25 @@
       this.blockedRanges = [];
     }
 
+    var rawDefault = root.getAttribute("data-default-price");
+    this.defaultPrice = (rawDefault !== null && rawDefault !== "") ? parseFloat(rawDefault) : null;
+
+    var rawSymbol = root.getAttribute("data-currency-symbol") || "";
+    var compactSymbols = { "AR$": "$", "US$": "U$", "EUR€": "€" };
+    this.currencySymbol = compactSymbols[rawSymbol] || rawSymbol;
+
+    try {
+      this.specialPrices = JSON.parse(root.getAttribute("data-special-prices") || "[]");
+    } catch (e) {
+      this.specialPrices = [];
+    }
+
+    this.hasPricing = this.defaultPrice !== null && !Number.isNaN(this.defaultPrice);
+
+    if (this.hasPricing) {
+      root.classList.add("calendar-picker--with-prices");
+    }
+
     this.startDate = parseIsoDate(this.startField.value);
     this.endDate = parseIsoDate(this.endField.value);
     this.hoverDate = null;
@@ -377,6 +405,32 @@
   CalendarPicker.prototype.changeYear = function (diff) {
     this.viewDate = new Date(this.viewDate.getFullYear() + diff, this.viewDate.getMonth(), 1);
     this.render();
+  };
+
+  CalendarPicker.prototype.effectivePriceAt = function (isoDate) {
+    if (!this.hasPricing) {
+      return null;
+    }
+    for (var i = 0; i < this.specialPrices.length; i++) {
+      var p = this.specialPrices[i];
+      if (p.from <= isoDate && p.to >= isoDate) {
+        return parseFloat(p.amount);
+      }
+    }
+    return this.defaultPrice;
+  };
+
+  CalendarPicker.prototype.formatPriceLabel = function (amount) {
+    if (amount < 1000) {
+      return String(Math.round(amount));
+    }
+    var k = amount / 1000;
+    if (k >= 10) {
+      return Math.round(k) + "k";
+    }
+    var oneDecimal = Math.round(k * 10) / 10;
+    var label = oneDecimal % 1 === 0 ? String(oneDecimal) : oneDecimal.toFixed(1);
+    return label + "k";
   };
 
   CalendarPicker.prototype.isBlocked = function (date) {
@@ -522,10 +576,34 @@
       var isStart = sameDay(currentDate, self.startDate);
       var isEnd = sameDay(currentDate, self.endDate);
       var isPreviewEnd = !!(previewEnd && sameDay(currentDate, previewEnd));
+      var isoDate = formatIsoDate(currentDate);
+      var disabled = self.isDisabled(currentDate);
+
       button.type = "button";
       button.className = "calendar-picker__day";
-      button.textContent = String(dayNumber);
-      button.dataset.date = formatIsoDate(currentDate);
+      button.dataset.date = isoDate;
+
+      var numberSpan = document.createElement("span");
+      numberSpan.className = "calendar-picker__day-number";
+      numberSpan.textContent = String(dayNumber);
+      button.appendChild(numberSpan);
+
+      if (self.hasPricing && !disabled && !isOutsideMonth) {
+        var amount = self.effectivePriceAt(isoDate);
+        if (amount !== null && !Number.isNaN(amount) && amount > 0) {
+          var priceSpan = document.createElement("span");
+          priceSpan.className = "calendar-picker__day-price";
+          if (self.currencySymbol) {
+            var currencySpan = document.createElement("span");
+            currencySpan.className = "calendar-picker__day-currency";
+            currencySpan.textContent = self.currencySymbol;
+            priceSpan.appendChild(currencySpan);
+          }
+          priceSpan.appendChild(document.createTextNode(self.formatPriceLabel(amount)));
+          button.appendChild(priceSpan);
+          button.classList.add("calendar-picker__day--has-price");
+        }
+      }
 
       if (isOutsideMonth) {
         button.classList.add("calendar-picker__day--outside-month");
@@ -559,7 +637,7 @@
         button.classList.add("calendar-picker__day--range-end");
       }
 
-      if (self.isDisabled(currentDate)) {
+      if (disabled) {
         button.disabled = true;
       }
 
@@ -604,12 +682,10 @@
   var _openPopoverOrig = CalendarPicker.prototype.openPopover;
   CalendarPicker.prototype.openPopover = function () {
     _openPopoverOrig.call(this);
-    if (!this.root.closest('#reservationModal')) {
-      var popover = this.popover;
-      setTimeout(function () {
-        popover.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 0);
-    }
+    var popover = this.popover;
+    setTimeout(function () {
+      popover.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 0);
   };
 
   function initializeCalendarPickers() {

@@ -296,7 +296,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
@@ -317,7 +317,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
@@ -340,7 +340,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, List.of(specialPriceDto));
 
         // 3. Assert
@@ -363,7 +363,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
@@ -389,7 +389,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
@@ -415,7 +415,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                existingOrder, newImages, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                existingOrder, newImages, DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
@@ -434,7 +434,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Executable exercise = () -> productService.updateProduct(PRODUCT_ID, OTHER_USER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert

@@ -157,7 +157,7 @@ public class ProductServiceImpl implements ProductService {
                                  final String description, final Location location, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
-                                 final BigDecimal price, final Currency currency, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
+                                 final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
         getOwnedProduct(productId, userId);
 
         productDao.updateProduct(productId, title, description, location, condition, size,
@@ -165,6 +165,7 @@ public class ProductServiceImpl implements ProductService {
 
         final Price currentDefault = priceService.findEffectiveDefaultPrice(productId).orElse(null);
         final BigDecimal oldDefaultAmount = currentDefault != null ? currentDefault.getAmount() : null;
+        final Currency currency = currentDefault != null ? currentDefault.getCurrency() : null;
 
         final List<Price> allCurrentSpecials = priceService.findCurrentEffectiveSpecialPrices(productId);
         // Tombstones are specials that were inserted to neutralise a deleted special (amount == old default).

@@ -168,13 +168,11 @@
                         <div class="rent-card__action-pair">
                             <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post"
                                   onsubmit="this.querySelector('[type=submit]').disabled=true">
-                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                 <input type="hidden" name="accepted" value="false"/>
                                 <paw:button text="${rcReject}" variant="danger-soft" type="submit" cssClass="w-100"></paw:button>
                             </form>
                             <form action="<c:url value='/rents/${rentData.rentId}/respond'/>" method="post"
                                   onsubmit="this.querySelector('[type=submit]').disabled=true">
-                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                 <input type="hidden" name="accepted" value="true"/>
                                 <paw:button text="${rcAccept}" variant="primary" type="submit" cssClass="w-100"></paw:button>
                             </form>

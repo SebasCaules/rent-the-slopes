@@ -93,8 +93,6 @@
                         data-pc-fav-url="${pcFavUrl}"
                         data-pc-fav-add-url="<c:url value='/favorites/${resolvedId}/add'/>"
                         data-pc-fav-remove-url="<c:url value='/favorites/${resolvedId}/remove'/>"
-                        data-pc-csrf-param="${_csrf.parameterName}"
-                        data-pc-csrf-token="${_csrf.token}"
                         title="${pcFavLabel}"
                         aria-label="${pcFavLabel}"
                         aria-pressed="${isFavorite}"
@@ -162,7 +160,6 @@
         <form id="toggle-status-form-${resolvedId}" method="post"
               action="${statusActionUrl}"
               class="is-hidden">
-            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
             <c:choose>
                 <c:when test="${publication.status.name() == 'ACTIVE'}">
                     <input type="hidden" name="status" value="PAUSED" />
@@ -179,7 +176,6 @@
         <form id="delete-product-form-${resolvedId}" method="post"
               action="${statusActionUrl}"
               class="is-hidden">
-            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
             <input type="hidden" name="status" value="DELETED" />
         </form>
     </c:if>
@@ -295,16 +291,11 @@
         var url       = btn.getAttribute('data-pc-fav-url');
         var addUrl    = btn.getAttribute('data-pc-fav-add-url');
         var removeUrl = btn.getAttribute('data-pc-fav-remove-url');
-        var csrfParam = btn.getAttribute('data-pc-csrf-param');
-        var csrfToken = btn.getAttribute('data-pc-csrf-token');
-        if (!url || !csrfParam || !csrfToken) return;
+        if (!url) return;
         btn.setAttribute('data-pc-fav-pending', '1');
-        var body = encodeURIComponent(csrfParam) + '=' + encodeURIComponent(csrfToken);
         fetch(url, {
             method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: body
+            credentials: 'same-origin'
         }).then(function (response) {
             btn.removeAttribute('data-pc-fav-pending');
             if (!response.ok) return;

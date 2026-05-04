@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -181,6 +182,7 @@ public class WebConfig implements WebMvcConfigurer{
         return resolver;
     }
 
+    @Lazy
     @Autowired
     private PersistingLocaleChangeInterceptor localeChangeInterceptor;
 

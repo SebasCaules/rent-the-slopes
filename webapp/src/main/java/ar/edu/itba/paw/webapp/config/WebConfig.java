@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -47,7 +46,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @EnableTransactionManagement
 @EnableAsync
 @EnableScheduling
-@ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.webapp.auth", "ar.edu.itba.paw.webapp.util", "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})
+@ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.webapp.auth", "ar.edu.itba.paw.webapp.util",
+                    "ar.edu.itba.paw.webapp.validation.validators", "ar.edu.itba.paw.webapp.interceptor",
+                    "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})
 @Configuration
 @PropertySource("classpath:application.properties")
 public class WebConfig implements WebMvcConfigurer{
@@ -180,29 +181,12 @@ public class WebConfig implements WebMvcConfigurer{
         return resolver;
     }
 
-    // @Lazy breaks a circular dependency:
-    // WebConfig defines messageSource() → EmailServiceImpl needs MessageSource → UserServiceImpl
-    // needs EmailService → WebConfig autowires UserService. The lazy proxy lets WebConfig finish
-    // initialization before UserService is actually resolved (only used by the interceptor at
-    // request time, never at startup).
     @Autowired
-    @Lazy
-    private ar.edu.itba.paw.services.UserService userService;
-
-    @Value("${app.supported-langs}")
-    private String supportedLangsProperty;
-
-    @Bean
-    public PersistingLocaleChangeInterceptor localeChangeInterceptor() {
-        final PersistingLocaleChangeInterceptor interceptor =
-                new PersistingLocaleChangeInterceptor(userService, supportedLangsProperty);
-        interceptor.setParamName("lang");
-        return interceptor;
-    }
+    private PersistingLocaleChangeInterceptor localeChangeInterceptor;
 
     @Override
-    public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(localeChangeInterceptor());
+    public void addInterceptors(final InterceptorRegistry registry) {
+        registry.addInterceptor(localeChangeInterceptor);
     }
 
     @Override

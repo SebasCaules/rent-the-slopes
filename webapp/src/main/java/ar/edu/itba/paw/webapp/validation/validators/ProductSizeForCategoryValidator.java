@@ -7,10 +7,12 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+@Component
 public class ProductSizeForCategoryValidator implements ConstraintValidator<ProductSizeForCategory, PublishProductForm> {
 
     @Autowired

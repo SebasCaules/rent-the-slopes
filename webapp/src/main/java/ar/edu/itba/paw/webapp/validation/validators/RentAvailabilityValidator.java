@@ -4,10 +4,12 @@ import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidRentAvailability;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+@Component
 public class RentAvailabilityValidator implements ConstraintValidator<ValidRentAvailability, RentForm> {
 
     @Autowired

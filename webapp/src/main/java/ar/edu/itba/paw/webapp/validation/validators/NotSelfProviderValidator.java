@@ -8,10 +8,12 @@ import ar.edu.itba.paw.webapp.validation.annotations.NotSelfProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
+@Component
 public class NotSelfProviderValidator implements ConstraintValidator<NotSelfProvider, RentForm> {
 
     @Autowired

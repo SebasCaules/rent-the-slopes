@@ -3,8 +3,11 @@ package ar.edu.itba.paw.webapp.interceptor;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 
 import javax.servlet.ServletException;
@@ -15,14 +18,19 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
+@Component
 public class PersistingLocaleChangeInterceptor extends LocaleChangeInterceptor {
 
     private final UserService userService;
     private final Set<String> supportedLangs;
 
-    public PersistingLocaleChangeInterceptor(final UserService userService, final String supportedLangsCsv) {
+    @Autowired
+    public PersistingLocaleChangeInterceptor(
+            final UserService userService,
+            @Value("${app.supported-langs}") final String supportedLangsCsv) {
         this.userService = userService;
         this.supportedLangs = parseSupportedLangs(supportedLangsCsv);
+        setParamName("lang");
     }
 
     private static Set<String> parseSupportedLangs(final String csv) {

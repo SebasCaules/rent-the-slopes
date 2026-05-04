@@ -163,9 +163,10 @@ public class ProductController {
     }
 
     private ModelAndView renderProductDetail(final Long id) {
+        final Product product = productService.getProductById(id);
         final ModelAndView mav = new ModelAndView("products/detail");
-        mav.addObject("publication", detailProduct);
-        mav.addObject("currentPrice",             priceService.getEffectivePriceAt(detailProduct, java.time.LocalDate.now()));
+        mav.addObject("publication", product);
+        mav.addObject("currentPrice",             priceService.getEffectivePriceAt(product, java.time.LocalDate.now()));
         mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));

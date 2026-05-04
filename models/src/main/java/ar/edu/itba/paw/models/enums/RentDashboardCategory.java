@@ -2,13 +2,14 @@ package ar.edu.itba.paw.models.enums;
 
 /**
  * Classification of a rent for the renter/provider dashboard sidebar.
- * Date-aware: PAYMENT_ACCEPTED rents split between {@link #ACTIVE} (block_to >= today)
- * and {@link #FINISHED} (block_to < today).
+ * The {@link #FINISHED} bucket holds every PAYMENT_ACCEPTED rent (paid and confirmed); the
+ * dashboard view further splits it into two rows ("confirmed-upcoming" vs "completed") using
+ * the rent's block_to date.
  */
 public enum RentDashboardCategory {
-    /** PENDING + APPROVED + PAYMENT_PENDING + PAYMENT_ACCEPTED with block_to >= today. */
+    /** PENDING + APPROVED + PAYMENT_PENDING. */
     ACTIVE,
-    /** PAYMENT_ACCEPTED with block_to < today. */
+    /** All PAYMENT_ACCEPTED rents (the view splits by block_to vs today into 2 rows). */
     FINISHED,
     /** EXPIRED + PAYMENT_EXPIRED + PAYMENT_ACCEPTANCE_EXPIRED. */
     EXPIRED,

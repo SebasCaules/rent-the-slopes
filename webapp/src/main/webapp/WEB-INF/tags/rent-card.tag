@@ -25,7 +25,6 @@
 <spring:message code="rentCard.info.awaitingApproval" var="rcInfoAwaitApproval"/>
 <spring:message code="rentCard.info.awaitingPayment"  var="rcInfoAwaitPayment"/>
 <spring:message code="rentCard.info.paymentInReview"  var="rcInfoPaymentReview"/>
-<spring:message code="rentCard.info.confirmedUpcoming"  var="rcInfoConfirmedUpcoming"/>
 <spring:message code="rentCard.info.iconAria"         var="rcInfoIconAria"/>
 <spring:message code="productCard.prev"   var="rcPrevText"/>
 <spring:message code="productCard.next"   var="rcNextText"/>
@@ -38,9 +37,13 @@
 
 <c:set var="rentImages" value="${rentData.productImages}" />
 <c:set var="hasMultiple" value="${not empty rentImages and fn:length(rentImages) gt 1}" />
-<%-- Terminal = el rent ya no admite acciones desde el dashboard:
-     rejected/expired siempre, PAYMENT_ACCEPTED solo cuando la fecha de fin pasó. --%>
+<%-- Confirmed-upcoming = pago aceptado pero la fecha de inicio/fin todavía no pasó. --%>
+<c:set var="isConfirmedUpcoming" value="${rentData.rentStatus.completed and not rentData.finished}" />
+<%-- Terminal = el rent ya no admite acciones (rejected/expired siempre,
+     PAYMENT_ACCEPTED solo si la fecha de fin pasó). Controla la visibilidad del kebab. --%>
 <c:set var="isTerminal"  value="${rentData.rentStatus.rejected or rentData.rentStatus.expired or rentData.finished}" />
+<%-- showBanner = mostrar banner superior. Incluye confirmed-upcoming (con copy distinto). --%>
+<c:set var="showBanner"  value="${isTerminal or isConfirmedUpcoming}" />
 <c:set var="canReview"   value="${role == 'renter' and rentData.finished and not empty reviewableRentIds and reviewableRentIds.contains(rentData.rentId)}" />
 
 <%-- The host wraps the card AND the kebab as siblings.
@@ -83,12 +86,15 @@
         </c:if>
     </a>
 
-    <%-- Banner superior para estados terminales: distingue el sub-estado dentro del filtro.
-         Para PAYMENT_ACCEPTED ongoing (sin fecha terminal) NO se muestra: la reserva está confirmada
-         pero no completada todavía. --%>
-    <c:if test="${isTerminal}">
+    <%-- Banner superior. Variantes:
+         - confirmed-upcoming (info, calendario): pago aceptado, esperando que llegue la fecha.
+         - completed (success, check): el alquiler ya ocurrió.
+         - expired (warning, reloj): la reserva caducó por timeout.
+         - rejected/cancelled (danger, X): la reserva no se concretó. --%>
+    <c:if test="${showBanner}">
         <c:set var="bannerIcon">
             <c:choose>
+                <c:when test="${isConfirmedUpcoming}">bi-calendar-check</c:when>
                 <c:when test="${rentData.finished}">bi-check2-circle</c:when>
                 <c:when test="${rentData.rentStatus.expired}">bi-clock-history</c:when>
                 <c:otherwise>bi-x-circle</c:otherwise>
@@ -96,12 +102,20 @@
         </c:set>
         <c:set var="bannerVariant">
             <c:choose>
+                <c:when test="${isConfirmedUpcoming}">info</c:when>
                 <c:when test="${rentData.finished}">success</c:when>
                 <c:when test="${rentData.rentStatus.expired}">warning</c:when>
                 <c:otherwise>danger</c:otherwise>
             </c:choose>
         </c:set>
-        <spring:message code="rentCard.outcome.${rentData.rentStatus.slug}.${role}" var="bannerText"/>
+        <c:choose>
+            <c:when test="${isConfirmedUpcoming}">
+                <spring:message code="rentCard.outcome.confirmed-upcoming.${role}" var="bannerText"/>
+            </c:when>
+            <c:otherwise>
+                <spring:message code="rentCard.outcome.${rentData.rentStatus.slug}.${role}" var="bannerText"/>
+            </c:otherwise>
+        </c:choose>
         <div class="rent-card__banner rent-card__banner--${bannerVariant}" role="status">
             <i class="bi ${bannerIcon}" aria-hidden="true"></i>
             <span class="rent-card__banner-text"><c:out value="${bannerText}"/></span>
@@ -233,14 +247,8 @@
                         </a>
                     </c:when>
 
-                    <%-- Renter o Provider: PAYMENT_ACCEPTED ongoing (reserva confirmada, fecha futura/en curso) --%>
-                    <c:when test="${status == 'PAYMENT_ACCEPTED' and not rentData.finished}">
-                        <div class="rent-card__info" role="status">
-                            <span class="rent-card__info-text"><c:out value="${rcInfoConfirmedUpcoming}"/></span>
-                        </div>
-                    </c:when>
-
-                    <%-- Estados terminales: el banner superior ya muestra el outcome — sin acción al pie --%>
+                    <%-- Estados con banner (terminal o confirmed-upcoming): el banner superior
+                         ya comunica el estado — sin acción al pie. --%>
                 </c:choose>
             </div>
         </div>

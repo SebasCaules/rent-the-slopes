@@ -10,8 +10,10 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
+import ar.edu.itba.paw.webapp.form.UpdateProductStatusForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 
+import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -19,7 +21,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -92,9 +93,14 @@ public class EditProductController {
 
     @RequestMapping(value = "/products/{id}/status", method = RequestMethod.POST)
     public ModelAndView updateStatus(@PathVariable("id") final Long id,
-                                     @RequestParam("status") final ProductStatus status,
+                                     @Valid @ModelAttribute("updateProductStatusForm") final UpdateProductStatusForm form,
+                                     final BindingResult errors,
                                      @ModelAttribute("loggedUser") final User loggedUser,
                                      final RedirectAttributes redirectAttrs) {
+        if (errors.hasErrors()) {
+            return new ModelAndView("redirect:/my-listings");
+        }
+        final ProductStatus status = form.getStatus();
         productService.updateStatus(id, loggedUser.getId(), status);
         switch (status) {
             case ACTIVE:  redirectAttrs.addFlashAttribute("statusActivated", true); break;

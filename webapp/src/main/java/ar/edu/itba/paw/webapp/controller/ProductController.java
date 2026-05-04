@@ -9,20 +9,15 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
-import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.form.ReviewForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.ObjectError;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,9 +27,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -123,35 +116,6 @@ public class ProductController {
     @ResponseBody
     public List<BlockedDateRange> blockedDates(@PathVariable("id") final Long id) {
         return blockService.getBlockedDateRanges(id);
-    }
-
-    @ExceptionHandler(AccessDeniedException.class)
-    public ModelAndView handleSelfProvider(final AccessDeniedException ex,
-                                           final HttpServletRequest request,
-                                           final RedirectAttributes ra) {
-        ra.addFlashAttribute("selfProviderError", true);
-        final String productId = extractProductId(request.getRequestURI());
-        return new ModelAndView("redirect:/products/" + productId);
-    }
-
-    @ExceptionHandler({ForbiddenException.class, AlreadyReviewedException.class, InvalidRentStateException.class})
-    public ModelAndView handleReviewError(final Exception ex,
-                                          final HttpServletRequest request,
-                                          final RedirectAttributes ra) {
-        ra.addFlashAttribute("reviewError", true);
-        final String productId = extractProductId(request.getRequestURI());
-        return new ModelAndView("redirect:/products/" + productId);
-    }
-
-    private String extractProductId(final String uri) {
-        // URI pattern: /products/{id}/reviews or /products/{id}/rent → extract {id}
-        final String[] parts = uri.split("/");
-        for (int i = 0; i < parts.length - 1; i++) {
-            if ("products".equals(parts[i])) {
-                return parts[i + 1];
-            }
-        }
-        return "";
     }
 
     private ModelAndView renderProductDetail(final Long id) {

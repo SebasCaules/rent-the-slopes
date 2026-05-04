@@ -4,7 +4,6 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.services.EmailVerificationService;
 import ar.edu.itba.paw.services.UserService;
-import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.webapp.form.ForgotPasswordForm;
 import ar.edu.itba.paw.webapp.form.LoginForm;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
@@ -14,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -96,21 +94,7 @@ public class LoginController {
         return new ModelAndView("redirect:/");
     }
 
-    @ExceptionHandler(IdentityConflictException.class)
-    public ModelAndView handleIdentityConflict(final IdentityConflictException ex,
-                                               final HttpServletRequest request) {
-        LOGGER.debug("Registration identity conflict: existing names=[{} {}] new names=[{} {}]",
-                ex.getExistingName(), ex.getExistingSurname(), ex.getNewName(), ex.getNewSurname());
-        final ModelAndView mav = showRegister(new RegisterForm(), request);
-        mav.addObject("showIdentityModal", true);
-        mav.addObject("existingName", ex.getExistingName());
-        mav.addObject("existingSurname", ex.getExistingSurname());
-        mav.addObject("newName", ex.getNewName());
-        mav.addObject("newSurname", ex.getNewSurname());
-        return mav;
-    }
-
-    private ModelAndView showRegister(final RegisterForm form, final HttpServletRequest request) {
+    ModelAndView showRegister(final RegisterForm form, final HttpServletRequest request) {
         if (form.getReturnUrl() == null || form.getReturnUrl().isEmpty()) {
             form.setReturnUrl(safeRefererPath(request.getHeader("Referer"), request));
         }
@@ -120,7 +104,7 @@ public class LoginController {
         return mav;
     }
 
-    private String safeRefererPath(final String referer, final HttpServletRequest request) {
+    String safeRefererPath(final String referer, final HttpServletRequest request) {
         final String safe = AuthSupport.sanitizeInternalUrl(referer, request);
         return safe != null ? safe : request.getContextPath() + "/";
     }

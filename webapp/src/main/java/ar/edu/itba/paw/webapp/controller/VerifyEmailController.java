@@ -2,14 +2,12 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.EmailVerificationService;
-import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.webapp.form.ResendVerifyEmailForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -67,9 +65,4 @@ public class VerifyEmailController {
                 URLEncoder.encode(email, StandardCharsets.UTF_8));
     }
 
-    @ExceptionHandler(InvalidVerificationTokenException.class)
-    public ModelAndView handleInvalidToken(final InvalidVerificationTokenException ex) {
-        LOGGER.warn("Email verification attempted with invalid or expired token");
-        return new ModelAndView("auth/verify-email-invalid");
-    }
 }

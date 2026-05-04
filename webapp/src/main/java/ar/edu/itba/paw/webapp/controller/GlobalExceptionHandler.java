@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
@@ -73,6 +75,19 @@ public class GlobalExceptionHandler {
     public ModelAndView handle403(final ForbiddenException ex) {
         LOGGER.warn("Forbidden access: {}", ex.getMessage());
         return new ModelAndView("error/403");
+    }
+
+    @ExceptionHandler(InvalidPasswordResetTokenException.class)
+    @ResponseStatus(HttpStatus.GONE)
+    public ModelAndView handleInvalidPasswordResetToken(final InvalidPasswordResetTokenException ex) {
+        LOGGER.warn("Reset password page accessed with invalid or expired token");
+        return new ModelAndView("auth/reset-password-invalid");
+    }
+
+    @ExceptionHandler(InvalidVerificationTokenException.class)
+    public ModelAndView handleInvalidVerificationToken(final InvalidVerificationTokenException ex) {
+        LOGGER.warn("Email verification attempted with invalid or expired token");
+        return new ModelAndView("auth/verify-email-invalid");
     }
 
     @ExceptionHandler(Exception.class)

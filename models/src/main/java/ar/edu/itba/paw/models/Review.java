@@ -3,15 +3,15 @@ package ar.edu.itba.paw.models;
 import java.time.LocalDateTime;
 
 public class Review {
-    private final long id;
-    private final long productId;
-    private final long rentId;
+    private final Long id;
+    private final Long productId;
+    private final Long rentId;
     private final int rating;
     private final String comment;
     private final LocalDateTime createdAt;
     private final User reviewer;
 
-    public Review(final long id, final long productId, final long rentId, final int rating, final String comment, final LocalDateTime createdAt, final User reviewer) {
+    public Review(final Long id, final Long productId, final Long rentId, final int rating, final String comment, final LocalDateTime createdAt, final User reviewer) {
         this.id = id;
         this.productId = productId;
         this.rentId = rentId;
@@ -21,15 +21,15 @@ public class Review {
         this.reviewer = reviewer;
     }
     
-    public long getId() {
+    public Long getId() {
         return id;
     }
 
-    public long getProductId() {
+    public Long getProductId() {
         return productId;
     }
 
-    public long getRentId() {
+    public Long getRentId() {
         return rentId;
     }
 

@@ -79,7 +79,7 @@
                         <div class="col-12 col-md-6 col-xl-3">
                             <paw:product-card
                                     publication="${publication}"
-                                    price="${publication.getEffectivePriceAt(today)}"
+                                    price="${currentPrices[publication.id]}"
                                     editUrl="${editUrl}"
                                     />
                         </div>

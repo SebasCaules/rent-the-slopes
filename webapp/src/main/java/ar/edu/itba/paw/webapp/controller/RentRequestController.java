@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -140,6 +141,9 @@ public class RentRequestController {
         final boolean hasMultiplePricePeriods = product != null && block != null
                 && priceService.hasMultiplePriceSegments(product.getId(),
                         block.getBlockFrom(), block.getBlockTo());
-        return RentManageView.of(rent, renter, provider, viewerUserId, hasMultiplePricePeriods);
+        final Price currentPrice = product != null
+                ? priceService.getEffectivePriceAt(product, java.time.LocalDate.now())
+                : null;
+        return RentManageView.of(rent, renter, provider, viewerUserId, hasMultiplePricePeriods, currentPrice);
     }
 }

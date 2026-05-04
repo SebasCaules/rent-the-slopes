@@ -63,7 +63,7 @@
                         <div class="col-12 col-sm-6 col-xl-4">
                             <paw:product-card
                                     publication="${publication}"
-                                    price="${publication.getEffectivePriceAt(today)}"
+                                    price="${currentPrices[publication.id]}"
                                     isFavorite="${true}" />
                         </div>
                     </c:forEach>

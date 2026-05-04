@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.slf4j.Logger;
@@ -86,6 +87,14 @@ public class PriceServiceImpl implements PriceService {
         return specials.stream()
                 .filter(p -> p.getAmount().compareTo(defaultAmount) != 0)
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Price getEffectivePriceAt(final Product product, final LocalDate date) {
+        return product.getEffectivePriceAt(date).orElseThrow(
+                () -> new IllegalStateException("Product " + product.getId() + " has no effective price on " + date)
+        );
     }
 
     @Override

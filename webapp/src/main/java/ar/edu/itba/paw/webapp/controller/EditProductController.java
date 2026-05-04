@@ -64,8 +64,8 @@ public class EditProductController {
             return editView(product, id, form);
         }
 
-        final Price currentPrice = product.getEffectivePriceAt(java.time.LocalDate.now());
-        final Currency currency = currentPrice != null ? currentPrice.getCurrency() : form.getCurrency();
+        final Price currentPrice = priceService.getEffectivePriceAt(product, java.time.LocalDate.now());
+        final Currency currency = currentPrice.getCurrency();
 
         productService.updateProduct(
                 id,
@@ -106,7 +106,7 @@ public class EditProductController {
     }
 
     private EditProductForm buildFormFromProduct(final Product product) {
-        final Price currentPrice = product.getEffectivePriceAt(java.time.LocalDate.now());
+        final Price currentPrice = priceService.getEffectivePriceAt(product, java.time.LocalDate.now());
         final EditProductForm form = new EditProductForm();
         form.setTitle(product.getTitle());
         form.setDescription(product.getDescription());
@@ -116,10 +116,8 @@ public class EditProductController {
         form.setBrand(product.getBrand());
         form.setGender(product.getGender());
         form.setCategory(product.getCategory());
-        if (currentPrice != null) {
-            form.setPrice(currentPrice.getAmount());
-            form.setCurrency(currentPrice.getCurrency());
-        }
+        form.setPrice(currentPrice.getAmount());
+        form.setCurrency(currentPrice.getCurrency());
         form.setExistingImageOrder(
                 product.getImages().stream().map(Image::getId).collect(Collectors.toList())
         );

@@ -98,7 +98,6 @@
                                     endName="specialPrices[${loop.index}].priceTo"
                                     startValue="${sp.priceFrom}"
                                     endValue="${sp.priceTo}" />
-                                <form:errors path="specialPrices[${loop.index}].priceFrom" cssClass="publish-field__error" element="p" />
                                 <form:errors path="specialPrices[${loop.index}].priceTo" cssClass="publish-field__error" element="p" />
                             </div>
                             <div class="publish-field publish-special-prices__amount">

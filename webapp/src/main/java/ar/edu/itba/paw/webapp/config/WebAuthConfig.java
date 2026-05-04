@@ -78,6 +78,8 @@ public class WebAuthConfig {
                 .requestMatchers("/rents/{rentId}", "/rents/{rentId}/**")
                     .access((supplier, ctx) -> new AuthorizationDecision(
                         rentAccessHandler.canAccess(supplier.get(), ctx.getVariables().get("rentId"))))
+                // Admin-only area: must be matched BEFORE the catch-all to take effect.
+                .requestMatchers("/admin/**").hasRole("ADMIN")
                 // Everything else requires ROLE_USER
                 .anyRequest().hasRole("USER")
             )

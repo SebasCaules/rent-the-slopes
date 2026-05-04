@@ -19,7 +19,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
 
 @Repository
 public class UserJdbcDao implements UserDao {
@@ -27,7 +29,7 @@ public class UserJdbcDao implements UserDao {
     private static final String SELECT_USER_COLUMNS =
             "SELECT id, name, surname, email, password, profile_picture_id, address, availability_from, availability_to, " +
             "verified, verification_token, verification_token_expiration, verification_token_issued_at, " +
-            "reset_token, reset_token_expiration, preferred_language, cbu FROM users";
+            "reset_token, reset_token_expiration, preferred_language, cbu, role FROM users";
 
     private final JdbcTemplate jdbcTemplate;
     private final SimpleJdbcInsert jdbcInsert;
@@ -57,6 +59,7 @@ public class UserJdbcDao implements UserDao {
                 .resetTokenExpiration(resetExp == null ? null : resetExp.toLocalDateTime())
                 .preferredLanguage(rs.getString("preferred_language"))
                 .cbu(rs.getString("cbu"))
+                .role(UserRole.fromAuthority(rs.getString("role")))
                 .build();
     };
 
@@ -75,6 +78,7 @@ public class UserJdbcDao implements UserDao {
         values.put("password", hashedPassword);
         values.put("profile_picture_id", profilePictureId);
         values.put("verified", false);
+        values.put("role", UserRole.USER.getAuthority());
 
         final Number id = jdbcInsert.executeAndReturnKey(values);
         return User.builder()
@@ -85,6 +89,7 @@ public class UserJdbcDao implements UserDao {
                 .password(hashedPassword)
                 .profilePictureId(profilePictureId)
                 .verified(false)
+                .role(UserRole.USER)
                 .build();
     }
 
@@ -108,6 +113,43 @@ public class UserJdbcDao implements UserDao {
         return jdbcTemplate.query(
                 SELECT_USER_COLUMNS + " WHERE id IN (" + placeholders + ")",
                 USER_ROW_MAPPER, params);
+    }
+
+    @Override
+    public Page<User> searchPaginated(final String query, final int pageNumber, final int pageSize) {
+        final String trimmed = query == null ? "" : query.trim();
+        final boolean hasQuery = !trimmed.isEmpty();
+        // Escape LIKE wildcards (%, _) with backslash so user input is treated as literal text.
+        final String escaped = trimmed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        final String pattern = "%" + escaped.toLowerCase() + "%";
+
+        final String whereClause = hasQuery
+                ? " WHERE LOWER(email) LIKE ? ESCAPE '\\' OR LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(surname) LIKE ? ESCAPE '\\'"
+                : "";
+
+        final Long total;
+        if (hasQuery) {
+            total = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM users" + whereClause,
+                    Long.class, pattern, pattern, pattern);
+        } else {
+            total = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM users",
+                    Long.class);
+        }
+
+        final int offset = Math.max(0, (pageNumber - 1) * pageSize);
+        final List<User> content;
+        if (hasQuery) {
+            content = jdbcTemplate.query(
+                    SELECT_USER_COLUMNS + whereClause + " ORDER BY id ASC LIMIT ? OFFSET ?",
+                    USER_ROW_MAPPER, pattern, pattern, pattern, pageSize, offset);
+        } else {
+            content = jdbcTemplate.query(
+                    SELECT_USER_COLUMNS + " ORDER BY id ASC LIMIT ? OFFSET ?",
+                    USER_ROW_MAPPER, pageSize, offset);
+        }
+        return new Page<>(content, pageNumber, pageSize, total != null ? total : 0L);
     }
 
     @Override
@@ -223,5 +265,18 @@ public class UserJdbcDao implements UserDao {
         jdbcTemplate.update(
                 "UPDATE users SET reset_token = NULL, reset_token_expiration = NULL WHERE id = ?",
                 userId);
+    }
+
+    @Override
+    public void updateRole(final long userId, final UserRole role) {
+        jdbcTemplate.update("UPDATE users SET role = ? WHERE id = ?", role.getAuthority(), userId);
+    }
+
+    @Override
+    public List<Long> findIdsByRole(final UserRole role) {
+        return jdbcTemplate.query(
+                "SELECT id FROM users WHERE role = ? ORDER BY id ASC",
+                (rs, rowNum) -> rs.getLong("id"),
+                role.getAuthority());
     }
 }

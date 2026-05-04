@@ -264,10 +264,10 @@
   display: none;
 }
 
-/* Calendar inside reservation modal: single month, popover above the input */
+/* Calendar inside reservation modal: single month, popover below the input */
 .calendar-picker--modal .calendar-picker__popover {
-  top: auto;
-  bottom: calc(100% + 0.55rem);
+  top: calc(100% + 0.55rem);
+  bottom: auto;
   min-width: 100%;
   width: max-content;
 }
@@ -451,4 +451,79 @@
 
 .calendar-picker--modal .calendar-picker__input:focus {
   border-color: var(--color-accent-hover);
+}
+
+.calendar-picker--with-prices:not(.calendar-picker--modal) .calendar-picker__popover {
+  min-width: 36rem;
+}
+
+.calendar-picker--with-prices .calendar-picker__day,
+.calendar-picker--with-prices .calendar-picker__day--empty {
+  height: 3.4rem;
+}
+
+.calendar-picker--with-prices .calendar-picker__grid {
+  gap: 0.15rem;
+}
+
+.calendar-picker--with-prices .calendar-picker__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.2rem 0.1rem;
+  min-width: 0;
+}
+
+.calendar-picker__day-number {
+  font-size: 0.86rem;
+  font-weight: 550;
+  line-height: 1;
+}
+
+.calendar-picker__day-price {
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1;
+  color: color-mix(in srgb, var(--prussian-blue) 60%, white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.calendar-picker__day-currency {
+  font-size: 0.9em;
+  font-weight: 500;
+  margin-right: 0.1em;
+  opacity: 0.9;
+  vertical-align: baseline;
+}
+
+.calendar-picker__day--selected .calendar-picker__day-price,
+.calendar-picker__day--range-single .calendar-picker__day-price,
+.calendar-picker__day--range-start .calendar-picker__day-price,
+.calendar-picker__day--range-end .calendar-picker__day-price,
+.calendar-picker__day--hover-end .calendar-picker__day-price {
+  color: color-mix(in srgb, white 85%, transparent);
+}
+
+.calendar-picker__day:disabled .calendar-picker__day-price {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .calendar-picker--with-prices:not(.calendar-picker--modal) .calendar-picker__popover {
+    min-width: 0;
+  }
+
+  .calendar-picker--with-prices .calendar-picker__day,
+  .calendar-picker--with-prices .calendar-picker__day--empty {
+    height: 2.9rem;
+  }
+
+  .calendar-picker__day-price {
+    font-size: 0.6rem;
+  }
 }

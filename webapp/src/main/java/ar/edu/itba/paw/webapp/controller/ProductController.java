@@ -21,7 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,7 +31,9 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -75,6 +77,7 @@ public class ProductController {
 
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
+        mav.addObject("currentPrice",             priceService.getEffectivePriceAt(product, java.time.LocalDate.now()));
         mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
@@ -87,21 +90,30 @@ public class ProductController {
         return mav;
     }
 
+    @PostMapping("/products/{id}/reviews")
+    public ModelAndView submitReview(@PathVariable("id") final Long id,
+                                     @Valid @ModelAttribute("reviewForm") final ReviewForm form,
+                                     final BindingResult errors,
+                                     @ModelAttribute("loggedUser") final User loggedUser) {
+        if (errors.hasErrors()) {
+            final ModelAndView mav = renderProductDetail(id);
+            mav.addObject("eligibleRentId", form.getRentId());
+            return mav;
+        }
+        reviewService.createReview(loggedUser.getId(), form.getRentId(), form.getRating(), form.getComment());
+        return new ModelAndView("redirect:/products/" + id + "?reviewSent=true");
+    }
+
     @RequestMapping(value = "/products/{id}/rent", method = RequestMethod.POST)
     public ModelAndView rentProduct(@PathVariable("id") final Long id,
                                     @Valid @ModelAttribute("rentForm") final RentForm rentForm,
                                     final BindingResult errors,
                                     @ModelAttribute("loggedUser") final User loggedUser) {
         if (errors.hasErrors()) {
-            return renderProductDetailWithErrors(id, hasSelfProviderError(errors));
+            return renderProductDetail(id);
         }
 
-        try {
-            rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
-        } catch (AccessDeniedException e) {
-            return renderProductDetailWithErrors(id, true);
-        }
-
+        rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
         return new ModelAndView("redirect:/dashboard/my-rents");
     }
 
@@ -113,17 +125,45 @@ public class ProductController {
                 .collect(Collectors.toList());
     }
 
-    private ModelAndView renderProductDetailWithErrors(final Long id, final boolean selfProviderError) {
+    @ExceptionHandler(AccessDeniedException.class)
+    public ModelAndView handleSelfProvider(final AccessDeniedException ex,
+                                           final HttpServletRequest request,
+                                           final RedirectAttributes ra) {
+        ra.addFlashAttribute("selfProviderError", true);
+        final String productId = extractProductId(request.getRequestURI());
+        return new ModelAndView("redirect:/products/" + productId);
+    }
+
+    @ExceptionHandler({ForbiddenException.class, AlreadyReviewedException.class, InvalidRentStateException.class})
+    public ModelAndView handleReviewError(final Exception ex,
+                                          final HttpServletRequest request,
+                                          final RedirectAttributes ra) {
+        ra.addFlashAttribute("reviewError", true);
+        final String productId = extractProductId(request.getRequestURI());
+        return new ModelAndView("redirect:/products/" + productId);
+    }
+
+    private String extractProductId(final String uri) {
+        // URI pattern: /products/{id}/reviews or /products/{id}/rent → extract {id}
+        final String[] parts = uri.split("/");
+        for (int i = 0; i < parts.length - 1; i++) {
+            if ("products".equals(parts[i])) {
+                return parts[i + 1];
+            }
+        }
+        return "";
+    }
+
+    private ModelAndView renderProductDetail(final Long id) {
+        final Product product = productService.getProductById(id);
         final ModelAndView mav = new ModelAndView("products/detail");
-        mav.addObject("publication", productService.getProductById(id));
+        mav.addObject("publication", product);
+        mav.addObject("currentPrice",             priceService.getEffectivePriceAt(product, java.time.LocalDate.now()));
         mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         mav.addObject("reviews",       toViewPage(reviewService.getReviewsByProduct(id, 1)));
         mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
-        if (selfProviderError) {
-            mav.addObject("selfProviderError", true);
-        }
         return mav;
     }
 

@@ -342,3 +342,27 @@
     animation: none;
   }
 }
+
+/* Confirm modal buttons — reduce padding to fit within modal width */
+.modal .btn-md-custom {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* Stack buttons vertically on small screens */
+@media (max-width: 480px) {
+  .modal .d-flex.justify-content-center {
+    flex-direction: column;
+  }
+
+  .modal .btn-md-custom {
+    width: 100%;
+  }
+}
+
+/* Reservation modal: allow vertical scroll so the calendar popover doesn't get clipped */
+#reservationModal {
+  overflow-y: auto;
+  align-items: flex-start;
+  padding-block: 2rem;
+}

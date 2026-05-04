@@ -24,7 +24,9 @@ CREATE TABLE IF NOT EXISTS users (
     reset_token_expiration TIMESTAMP,
     preferred_language VARCHAR(10),
     cbu VARCHAR(64),
-    FOREIGN KEY (profile_picture_id) REFERENCES images(id) ON DELETE SET NULL
+    role VARCHAR(32) NOT NULL DEFAULT 'ROLE_USER',
+    FOREIGN KEY (profile_picture_id) REFERENCES images(id) ON DELETE SET NULL,
+    CONSTRAINT chk_users_role CHECK (role IN ('ROLE_USER', 'ROLE_ADMIN'))
 );
 
 CREATE TABLE IF NOT EXISTS image_access (

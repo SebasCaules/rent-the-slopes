@@ -1,8 +1,11 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
@@ -15,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,6 +35,9 @@ public class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private EmailService emailService;
 
     @Test
     public void testCreateUserReturnsCreatedUser() {
@@ -354,7 +361,7 @@ public class UserServiceImplTest {
 
     @Test
     public void testRegisterOrLinkGuestWhenEmailDoesNotExistCreatesNewUser() {
-        // 1. Arrange — no user with that email → registerOrLinkGuest delegates to createUser
+        // 1. Arrange
         final String email = "new@test.com";
         final String hashed = "[HASHED]";
         final User created = User.withCredentials(1L, "Ana", "Pérez", email, hashed, null);
@@ -363,77 +370,228 @@ public class UserServiceImplTest {
         Mockito.when(userDao.createUser("Ana", "Pérez", email, hashed, null)).thenReturn(created);
 
         // 2. Exercise
-        final RegistrationResult result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
+        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
 
         // 3. Assert
-        Assertions.assertEquals(RegistrationResult.Status.CREATED, result.getStatus());
-        Assertions.assertEquals(1L, result.getUser().getId());
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1L, result.getId());
+        Assertions.assertFalse(result.isVerified());
     }
 
     @Test
     public void testRegisterOrLinkGuestWhenEmailExistsAndNameMatchesCompletesGuest() {
-        // 1. Arrange — existing guest with same name/surname is linked transparently
+        // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        final User verified = User.builder().id(7L).name("Ana").surname("Pérez").email(email).password("[HASHED]").verified(true).build();
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
         Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(verified));
 
         // 2. Exercise
-        final RegistrationResult result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
+        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
 
         // 3. Assert
-        Assertions.assertEquals(RegistrationResult.Status.COMPLETED_GUEST, result.getStatus());
-        Assertions.assertEquals(7L, result.getUser().getId());
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(7L, result.getId());
+        Assertions.assertTrue(result.isVerified());
     }
 
     @Test
-    public void testRegisterOrLinkGuestWhenEmailExistsAndNameDiffersWithoutChoiceReturnsConflict() {
-        // 1. Arrange — name mismatch + null choice forces the user to disambiguate
+    public void testRegisterOrLinkGuestWhenEmailExistsAndNameDiffersWithoutChoiceThrowsConflict() {
+        // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
 
-        // 2. Exercise
-        final RegistrationResult result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", null);
-
-        // 3. Assert
-        Assertions.assertEquals(RegistrationResult.Status.IDENTITY_CONFLICT, result.getStatus());
-        Assertions.assertEquals("Ana", result.getExistingName());
-        Assertions.assertEquals("Pérez", result.getExistingSurname());
-        Assertions.assertEquals("Beatriz", result.getNewName());
-        Assertions.assertEquals("García", result.getNewSurname());
+        // 2. Exercise + 3. Assert
+        final IdentityConflictException ex = Assertions.assertThrows(IdentityConflictException.class,
+                () -> userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", null));
+        Assertions.assertEquals("Ana", ex.getExistingName());
+        Assertions.assertEquals("Pérez", ex.getExistingSurname());
+        Assertions.assertEquals("Beatriz", ex.getNewName());
+        Assertions.assertEquals("García", ex.getNewSurname());
     }
 
     @Test
     public void testRegisterOrLinkGuestWhenChoiceIsExistingKeepsExistingName() {
-        // 1. Arrange — name mismatch + choice "EXISTING" keeps the original profile
+        // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        final User completed = User.builder().id(7L).name("Ana").surname("Pérez").email(email).password("[HASHED]").verified(true).build();
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
         Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(completed));
 
         // 2. Exercise
-        final RegistrationResult result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "EXISTING");
+        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "EXISTING");
 
         // 3. Assert
-        Assertions.assertEquals(RegistrationResult.Status.COMPLETED_GUEST, result.getStatus());
-        Assertions.assertEquals("Ana", result.getUser().getName());
-        Assertions.assertEquals("Pérez", result.getUser().getSurname());
+        Assertions.assertEquals("Ana", result.getName());
+        Assertions.assertEquals("Pérez", result.getSurname());
     }
 
     @Test
     public void testRegisterOrLinkGuestWhenChoiceIsNewUsesSubmittedName() {
-        // 1. Arrange — name mismatch + any non-EXISTING choice (e.g. "NEW") adopts the new name
+        // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        final User completed = User.builder().id(7L).name("Beatriz").surname("García").email(email).password("[HASHED]").verified(true).build();
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
         Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(completed));
 
         // 2. Exercise
-        final RegistrationResult result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "NEW");
+        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "NEW");
 
         // 3. Assert
-        Assertions.assertEquals(RegistrationResult.Status.COMPLETED_GUEST, result.getStatus());
-        Assertions.assertEquals(7L, result.getUser().getId());
+        Assertions.assertEquals(7L, result.getId());
+        Assertions.assertEquals("Beatriz", result.getName());
+    }
+
+    // ===== Role operations =====
+
+    private User userWithRole(final long id, final UserRole role) {
+        return User.builder().id(id).name("[NAME]").surname("[SURNAME]")
+                .email("user" + id + "@test.com").password("[HASH]").role(role).build();
+    }
+
+    @Test
+    public void testPromoteToAdminWhenNotAdminReturnsTrue() {
+        // 1. Arrange
+        final long userId = 2L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.USER)));
+
+        // 2. Exercise
+        final boolean result = userService.promoteToAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testPromoteToAdminWhenAlreadyAdminReturnsFalse() {
+        // 1. Arrange
+        final long userId = 1L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.ADMIN)));
+
+        // 2. Exercise
+        final boolean result = userService.promoteToAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testPromoteToAdminWhenUserNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final long userId = 999L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> userService.promoteToAdmin(userId));
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenSelfThrowsForbidden() {
+        // 1. Arrange
+        final long userId = 1L;
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> userService.demoteFromAdmin(userId, userId));
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenLastAdminThrowsForbidden() {
+        // 1. Arrange
+        final long actorId = 99L;
+        final long targetId = 1L;
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(targetId));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> userService.demoteFromAdmin(actorId, targetId));
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenOtherAdminExistsAndTargetIsAdminReturnsTrue() {
+        // 1. Arrange
+        final long actorId = 99L;
+        final long targetId = 1L;
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(targetId, actorId));
+
+        // 2. Exercise
+        final boolean result = userService.demoteFromAdmin(actorId, targetId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testDemoteFromAdminWhenTargetIsNotAdminReturnsFalse() {
+        // 1. Arrange
+        final long actorId = 99L;
+        final long targetId = 5L;
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(actorId, 7L));
+
+        // 2. Exercise
+        final boolean result = userService.demoteFromAdmin(actorId, targetId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsAdminWhenAdminReturnsTrue() {
+        // 1. Arrange
+        final long userId = 1L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.ADMIN)));
+
+        // 2. Exercise
+        final boolean result = userService.isAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsAdminWhenRegularUserReturnsFalse() {
+        // 1. Arrange
+        final long userId = 2L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.USER)));
+
+        // 2. Exercise
+        final boolean result = userService.isAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsAdminWhenUserNotFoundReturnsFalse() {
+        // 1. Arrange
+        final long userId = 999L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final boolean result = userService.isAdmin(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testFindAdminUserIdsReturnsDaoResult() {
+        // 1. Arrange
+        final List<Long> expected = List.of(1L, 7L);
+        Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(expected);
+
+        // 2. Exercise
+        final List<Long> result = userService.findAdminUserIds();
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
     }
 }

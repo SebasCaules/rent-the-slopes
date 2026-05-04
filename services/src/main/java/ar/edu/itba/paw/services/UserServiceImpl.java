@@ -4,12 +4,16 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.RegistrationResult;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,24 +28,37 @@ public class UserServiceImpl implements UserService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
+    private static final int USERS_SEARCH_PAGE_SIZE = 20;
+
     private final UserDao userDao;
     private final ImageService imageService;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     @Autowired
-    public UserServiceImpl(final UserDao userDao, final ImageService imageService, final PasswordEncoder passwordEncoder) {
+    public UserServiceImpl(final UserDao userDao, final ImageService imageService,
+                           final PasswordEncoder passwordEncoder, final EmailService emailService) {
         this.userDao = userDao;
         this.imageService = imageService;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     @Override
     @Transactional
     public User createUser(final String name, final String surname, final String email, final String rawPassword, final Long profilePictureId) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
+        // Default role ROLE_USER is set by UserJdbcDao.createUser (and the SQL DEFAULT).
         final User created = userDao.createUser(name, surname, email, hashedPassword, profilePictureId);
         LOGGER.info("User created id={} email={}", created.getId(), created.getEmail());
         return created;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<User> searchPaginated(final String query, final int pageNumber) {
+        final int normalizedPage = pageNumber < 1 ? 1 : pageNumber;
+        return userDao.searchPaginated(query, normalizedPage, USERS_SEARCH_PAGE_SIZE);
     }
 
     @Override
@@ -180,15 +197,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public RegistrationResult registerOrLinkGuest(final String name, final String surname, final String email,
-                                                  final String rawPassword, final String identityChoice) {
+    public User registerOrLinkGuest(final String name, final String surname, final String email,
+                                    final String rawPassword, final String identityChoice) {
         final String trimmedName = name == null ? "" : name.trim();
         final String trimmedSurname = surname == null ? "" : surname.trim();
         final Optional<User> existing = findByEmail(email);
 
         if (existing.isEmpty()) {
-            final User created = createUser(trimmedName, trimmedSurname, email, rawPassword, null);
-            return RegistrationResult.created(created);
+            return createUser(trimmedName, trimmedSurname, email, rawPassword, null);
         }
 
         final User user = existing.get();
@@ -196,7 +212,7 @@ public class UserServiceImpl implements UserService {
 
         if (nameDiffers && (identityChoice == null || identityChoice.isEmpty())) {
             LOGGER.info("Guest registration identity conflict for user id={}", user.getId());
-            return RegistrationResult.identityConflict(user.getName(), user.getSurname(), trimmedName, trimmedSurname);
+            throw new IdentityConflictException(user.getName(), user.getSurname(), trimmedName, trimmedSurname);
         }
 
         final String finalName;
@@ -210,10 +226,10 @@ public class UserServiceImpl implements UserService {
         }
 
         completeGuestRegistration(user.getId(), finalName, finalSurname, rawPassword);
-        // Guest completion: mark verified so the user can log in immediately
         userDao.markVerified(user.getId());
-        LOGGER.info("Guest user linked and verified id={} email={}", user.getId(), user.getEmail());
-        return RegistrationResult.completedGuest(user);
+        final User completed = userDao.findById(user.getId()).orElseThrow();
+        LOGGER.info("Guest user linked and verified id={} email={}", completed.getId(), completed.getEmail());
+        return completed;
     }
 
     @Override
@@ -257,6 +273,61 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void clearResetToken(final long userId) {
         userDao.clearResetToken(userId);
+    }
+
+    @Override
+    @Transactional
+    public boolean promoteToAdmin(final long userId) {
+        final User user = userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        if (user.getRole() == UserRole.ADMIN) {
+            return false;
+        }
+        userDao.updateRole(userId, UserRole.ADMIN);
+        LOGGER.info("User promoted to admin userId={}", userId);
+        emailService.sendAdminPromoted(user, parseLocale(user.getPreferredLanguage()));
+        return true;
+    }
+
+    @Override
+    @Transactional
+    public boolean demoteFromAdmin(final long actingUserId, final long targetUserId) {
+        if (actingUserId == targetUserId) {
+            LOGGER.warn("Demote rejected: actor cannot demote self userId={}", actingUserId);
+            throw new ForbiddenException("Admins cannot demote themselves");
+        }
+        final List<Long> currentAdmins = userDao.findIdsByRole(UserRole.ADMIN);
+        if (currentAdmins.size() <= 1 && currentAdmins.contains(targetUserId)) {
+            LOGGER.warn("Demote rejected: would leave system with no admins targetId={}", targetUserId);
+            throw new ForbiddenException("Cannot remove the last admin");
+        }
+        if (!currentAdmins.contains(targetUserId)) {
+            return false;
+        }
+        userDao.updateRole(targetUserId, UserRole.USER);
+        LOGGER.info("Admin role removed actorId={} targetId={}", actingUserId, targetUserId);
+        return true;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isAdmin(final long userId) {
+        return userDao.findById(userId)
+                .map(u -> u.getRole() == UserRole.ADMIN)
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findAdminUserIds() {
+        return userDao.findIdsByRole(UserRole.ADMIN);
+    }
+
+    private static Locale parseLocale(final String tag) {
+        if (tag == null || tag.trim().isEmpty()) {
+            return Locale.forLanguageTag("es");
+        }
+        return Locale.forLanguageTag(tag);
     }
 
     private String requireTrimmedNotBlank(final String raw, final String field) {

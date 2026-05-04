@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,79 +81,65 @@ public class PasswordResetServiceImplTest {
     }
 
     @Test
-    public void testIsTokenValidWhenValidReturnsTrue() {
+    public void testValidateTokenWhenValidDoesNotThrow() {
         // 1. Arrange
         final User user = userWithValidResetToken();
         Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
 
-        // 2. Exercise
-        final boolean result = passwordResetService.isTokenValid(user.getResetToken());
-
-        // 3. Assert
-        Assertions.assertTrue(result);
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> passwordResetService.validateToken(user.getResetToken()));
     }
 
     @Test
-    public void testIsTokenValidWhenExpiredReturnsFalse() {
+    public void testValidateTokenWhenExpiredThrows() {
         // 1. Arrange
         final User user = userWithExpiredResetToken();
         Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
 
-        // 2. Exercise
-        final boolean result = passwordResetService.isTokenValid(user.getResetToken());
-
-        // 3. Assert
-        Assertions.assertFalse(result);
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidPasswordResetTokenException.class,
+                () -> passwordResetService.validateToken(user.getResetToken()));
     }
 
     @Test
-    public void testIsTokenValidWhenUnknownReturnsFalse() {
+    public void testValidateTokenWhenUnknownThrows() {
         // 1. Arrange
         Mockito.when(userService.findByResetToken("bad-token")).thenReturn(Optional.empty());
 
-        // 2. Exercise
-        final boolean result = passwordResetService.isTokenValid("bad-token");
-
-        // 3. Assert
-        Assertions.assertFalse(result);
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidPasswordResetTokenException.class,
+                () -> passwordResetService.validateToken("bad-token"));
     }
 
     @Test
-    public void testResetPasswordWhenValidReturnsTrue() {
+    public void testResetPasswordWhenValidDoesNotThrow() {
         // 1. Arrange
         final User user = userWithValidResetToken();
         Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
         Mockito.when(passwordEncoder.encode(Mockito.anyString())).thenReturn("newHash");
 
-        // 2. Exercise
-        final boolean result = passwordResetService.resetPassword(user.getResetToken(), "newPassword123");
-
-        // 3. Assert
-        Assertions.assertTrue(result);
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> passwordResetService.resetPassword(user.getResetToken(), "newPassword123"));
     }
 
     @Test
-    public void testResetPasswordWhenInvalidTokenReturnsFalse() {
+    public void testResetPasswordWhenInvalidTokenThrows() {
         // 1. Arrange
         Mockito.when(userService.findByResetToken("bad-token")).thenReturn(Optional.empty());
 
-        // 2. Exercise
-        final boolean result = passwordResetService.resetPassword("bad-token", "anything");
-
-        // 3. Assert
-        Assertions.assertFalse(result);
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidPasswordResetTokenException.class,
+                () -> passwordResetService.resetPassword("bad-token", "anything"));
     }
 
     @Test
-    public void testResetPasswordWhenExpiredReturnsFalse() {
+    public void testResetPasswordWhenExpiredThrows() {
         // 1. Arrange
         final User user = userWithExpiredResetToken();
         Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
 
-        // 2. Exercise
-        final boolean result = passwordResetService.resetPassword(user.getResetToken(), "anything");
-
-        // 3. Assert
-        Assertions.assertFalse(result);
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidPasswordResetTokenException.class,
+                () -> passwordResetService.resetPassword(user.getResetToken(), "anything"));
     }
 }

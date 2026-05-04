@@ -99,6 +99,12 @@
                         aria-label="${pcFavLabel}"
                         aria-pressed="${isFavorite}"
                         onclick="pcToggleFavorite(event)">
+                    <span class="product-card__favorite-burst" aria-hidden="true">
+                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
+                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
+                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
+                        <i class="bi bi-heart-fill product-card__favorite-particle"></i>
+                    </span>
                     <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
                 </button>
             </c:when>
@@ -303,17 +309,37 @@
             btn.removeAttribute('data-pc-fav-pending');
             if (!response.ok) return;
             var nowActive = !btn.classList.contains('is-active');
+            // Re-trigger animations: remove first, force reflow, then add the right class
+            btn.classList.remove('is-bursting', 'is-unfaving');
+            void btn.offsetWidth;
             btn.classList.toggle('is-active', nowActive);
             btn.setAttribute('aria-pressed', nowActive ? 'true' : 'false');
             btn.setAttribute('data-pc-fav-url', nowActive ? removeUrl : addUrl);
-            var icon = btn.querySelector('i');
+            var icon = btn.querySelector(':scope > .bi');
             if (icon) {
                 icon.classList.toggle('bi-heart-fill', nowActive);
                 icon.classList.toggle('bi-heart', !nowActive);
             }
+            btn.classList.add(nowActive ? 'is-bursting' : 'is-unfaving');
         }).catch(function () {
             btn.removeAttribute('data-pc-fav-pending');
         });
     };
+
+    // Strip the burst/unfav class once the animation finishes so it can replay next time.
+    document.addEventListener('animationend', function (e) {
+        var name = e.animationName;
+        if (name === 'pcFavHeartPop' || name === 'pcFavParticleFly1' ||
+            name === 'pcFavParticleFly2' || name === 'pcFavParticleFly3' ||
+            name === 'pcFavParticleFly4' || name === 'pcFavHeartShrink') {
+            var btn = e.target.closest('.product-card__favorite-btn');
+            if (!btn) return;
+            // Wait until all particles + the heart pop are done; the longest is ~0.55s.
+            // Use the heart pop / shrink as the gate — they always fire.
+            if (name === 'pcFavHeartPop' || name === 'pcFavHeartShrink') {
+                btn.classList.remove('is-bursting', 'is-unfaving');
+            }
+        }
+    });
 }());
 </script>

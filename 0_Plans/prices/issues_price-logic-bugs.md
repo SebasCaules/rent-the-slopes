@@ -5,24 +5,18 @@
 **Resolution:** `hasMultiplePriceSegments` was deleted entirely. `RentManageView` now always computes `pricePerDay = rentTotal / totalDays`, making the variable-pricing guard unnecessary. The buggy code no longer exists.
 
 
-## Issue 2 — Special price equal to default silently becomes a tombstone
+## ~~Issue 2 — Special price equal to default silently becomes a tombstone~~ ✅ RESOLVED
 
-**Severity:** Medium — silent UX bug  
-**File:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java` (~lines 146–148)
+**Resolution:** `@NoSpecialMatchingDefault` was added to `PublishProductForm` (it was previously only on `EditProductForm`), and the validator type parameter was broadened from `EditProductForm` to `PublishProductForm` so it covers both flows.
 
-### Description
-When saving special prices, the service checks `amount.compareTo(currentDefault.getAmount()) == 0` and, if true, inserts a tombstone instead of the intended special price. This condition is also triggered when a user *intentionally* enters a special price whose rate happens to match the current default.
-
-The special price disappears from the UI without any feedback to the user — the form reloads and the entry is simply gone.
-
-### Impact
-Users cannot set a special price that equals the default price. There is no error message or explanation. This is confusing and may cause accidental data loss if the user intended to lock a rate for a date range (even at the same amount).
-
-### Suggested Fix
-Tombstoning should only be triggered when the user explicitly removes an existing special price, not when a newly entered price amount coincidentally matches the default. A dedicated removal action (e.g. the trash button) should be the only path to tombstone insertion.
+The root cause was one edit cycle delayed: the service inserts the special price normally, but on the *next* edit it classifies it as a tombstone (because `amount == oldDefaultAmount`) and it silently disappears from the form. The form validation now blocks the submission upfront with a validation error, so this state is never created.
 
 
-## Issue 3 — `createPrice` returns a `Price` with `insertedAt = null`
+## ~~Issue 3 — `createPrice` returns a `Price` with `insertedAt = null`~~ ✅ RESOLVED
+
+**Resolution:** After `executeAndReturnKey`, the row is re-fetched by its generated `id` via `queryForObject`, so the returned `Price` has the database-populated `inserted_at`.
+
+---
 
 **Severity:** Low — fragile, not currently observable  
 **File:** `persistence/src/main/java/ar/edu/itba/paw/persistence/PriceJdbcDao.java` (~line 63)

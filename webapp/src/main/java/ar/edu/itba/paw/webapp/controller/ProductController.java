@@ -10,12 +10,12 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
-import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.webapp.dto.BlockedDateRange;
 import ar.edu.itba.paw.webapp.dto.ReviewView;
 import ar.edu.itba.paw.webapp.dto.SpecialPriceView;
+import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.form.ReviewForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
@@ -25,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -75,7 +76,6 @@ public class ProductController {
                                       @ModelAttribute("rentForm") final RentForm rentForm,
                                       @ModelAttribute("loggedUser") final User loggedUser,
                                       @RequestParam(required = false) final String rentSent,
-                                      @RequestParam(required = false) final String reviewSent,
                                       @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
         final Product product = productService.getProductById(id);
         rentForm.setProductId(id);
@@ -87,11 +87,8 @@ public class ProductController {
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         mav.addObject("rentSent", rentSent);
-        mav.addObject("reviewSent", reviewSent);
         if (loggedUser != null && !product.getProviderId().equals(loggedUser.getId())) {
             mav.addObject("isFavorite", favoriteService.isFavorite(loggedUser.getId(), id));
-            reviewService.findEligibleRentForReview(loggedUser.getId(), id)
-                    .ifPresent(rentId -> mav.addObject("eligibleRentId", rentId));
         }
         mav.addObject("reviews", toViewPage(reviewService.getReviewsByProduct(id, reviewPage)));
         mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
@@ -175,6 +172,24 @@ public class ProductController {
         return mav;
     }
 
+    @ModelAttribute("rentForm")
+    public RentForm rentForm() {
+        return new RentForm();
+    }
+
+    private boolean hasSelfProviderError(final BindingResult errors) {
+        for (final ObjectError error : errors.getAllErrors()) {
+            final String[] codes = error.getCodes();
+            if (codes == null) continue;
+            for (final String code : codes) {
+                if (code != null && code.startsWith("NotSelfProvider")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private String blockedDatesJson(final Long productId) {
         final List<BlockedDateRange> ranges = blockService.getBlocksByProductId(productId).stream()
                 .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
@@ -194,11 +209,6 @@ public class ProductController {
         return priceService.findEffectiveDefaultPrice(productId)
                 .map(p -> p.getAmount().toPlainString())
                 .orElse("0");
-    }
-
-    @ModelAttribute("reviewForm")
-    public ReviewForm reviewForm() {
-        return new ReviewForm();
     }
 
     private Page<ReviewView> toViewPage(final Page<Review> page) {

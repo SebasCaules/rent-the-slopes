@@ -20,4 +20,5 @@ public interface ReviewService {
     /** Returns the subset of {@code rentIds} that already have a review by {@code userId}.
      *  Empty input → empty output. Used by the dashboard to hide the review CTA on already-reviewed rents. */
     Set<Long> findReviewedRentIds(long userId, Collection<Long> rentIds);
+    boolean isEligibleForReview(long userId, long rentId);
 }

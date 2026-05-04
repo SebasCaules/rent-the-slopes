@@ -44,7 +44,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testCreateImage() {
+    public void testCreateImageReturnsPublicImage() {
         // 1. Arrange
         final byte[] bytes = new byte[]{1, 2, 3, 4, 5};
 
@@ -61,7 +61,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testCreateProtectedImage() {
+    public void testCreateProtectedImageReturnsProtectedImage() {
         // 1. Arrange
         final byte[] bytes = new byte[]{6, 7, 8};
 
@@ -78,7 +78,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenExists() {
+    public void testFindByIdWhenExistsReturnsImage() {
         // 1. Arrange
         final Long imageId = POPULATOR_IMAGE_ID;
 
@@ -93,7 +93,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testFindByIdWhenNotExists() {
+    public void testFindByIdWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final Long imageId = 999L;
 
@@ -105,7 +105,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testGrantAccess() {
+    public void testGrantAccessReturnsPersistedAccess() {
         // 1. Arrange
         final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
         final Long userId = POPULATOR_USER_ID;
@@ -119,7 +119,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testHasAccessWhenExists() {
+    public void testHasAccessWhenExistsReturnsTrue() {
         // 1. Arrange
         final Long imageId = POPULATOR_IMAGE_ID;
         final Long userId = POPULATOR_USER_ID;
@@ -132,7 +132,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testHasAccessWhenNotExists() {
+    public void testHasAccessWhenNotExistsReturnsFalse() {
         // 1. Arrange
         final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
         final Long userId = POPULATOR_USER_ID;
@@ -145,7 +145,7 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
-    public void testDeleteById() {
+    public void testDeleteByIdReturnsDeletedImage() {
         // 1. Arrange
         final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
 

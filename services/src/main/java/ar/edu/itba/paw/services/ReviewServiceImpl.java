@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
@@ -8,6 +9,10 @@ import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
+import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
+
+import java.time.LocalDate;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +64,10 @@ public class ReviewServiceImpl implements ReviewService {
         if (!rent.getStatus().isCompleted()) {
             throw new InvalidRentStateException(rent.getStatus());
         }
+        final Block block = rent.getBlock();
+        if (block == null || !LocalDate.now().isAfter(block.getBlockTo())) {
+            throw new RentPeriodNotEndedException();
+        }
         try {
             final Review review = reviewDao.save(rent.getProductId(), userId, rentId, rating, comment);
             LOGGER.info("Review created rentId={} productId={} rating={}", rentId, rent.getProductId(), rating);
@@ -70,8 +79,8 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
-    public Optional<Long> findEligibleRentForReview(final long userId, final long productId) {
-        return reviewDao.findEligibleRentForReview(userId, productId);
+    public boolean isEligibleForReview(final long userId, final long rentId) {
+        return reviewDao.isEligibleForReview(userId, rentId);
     }
 
     @Transactional(readOnly = true)

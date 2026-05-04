@@ -321,10 +321,13 @@
 </div>
 
 <c:url var="productCanonicalUrl" value="/products/${publication.id}" />
+<div id="product-navigation-data"
+     data-canonical-url="${fn:escapeXml(productCanonicalUrl)}"
+     hidden></div>
 
 <spring:hasBindErrors name="rentForm">
     <script>
-        history.replaceState(null, '', '${productCanonicalUrl}');
+        history.replaceState(null, '', document.getElementById('product-navigation-data').dataset.canonicalUrl);
         document.addEventListener('DOMContentLoaded', function() {
             openModal();
         });
@@ -333,7 +336,7 @@
 
 <c:if test="${not empty rentSent}">
     <script>
-        history.replaceState(null, '', '${productCanonicalUrl}');
+        history.replaceState(null, '', document.getElementById('product-navigation-data').dataset.canonicalUrl);
         document.addEventListener('DOMContentLoaded', function() {
             new bootstrap.Modal(document.getElementById('rentSentModal')).show();
         });

@@ -196,4 +196,28 @@ public class ReviewServiceImplTest {
         Assertions.assertThrows(RentNotFoundException.class,
                 () -> reviewService.createReview(42L, 1L, 5, null));
     }
+
+    @Test
+    public void testIsEligibleForReviewWhenEligibleReturnsTrue() {
+        // 1. Arrange
+        Mockito.when(reviewDao.isEligibleForReview(42L, 1L)).thenReturn(true);
+
+        // 2. Exercise
+        final boolean result = reviewService.isEligibleForReview(42L, 1L);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsEligibleForReviewWhenNotEligibleReturnsFalse() {
+        // 1. Arrange
+        Mockito.when(reviewDao.isEligibleForReview(42L, 1L)).thenReturn(false);
+
+        // 2. Exercise
+        final boolean result = reviewService.isEligibleForReview(42L, 1L);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
 }

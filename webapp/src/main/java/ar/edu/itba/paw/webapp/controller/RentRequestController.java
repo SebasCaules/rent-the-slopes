@@ -6,12 +6,14 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.RentService;
+import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.dto.RentManageView;
 import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
+import ar.edu.itba.paw.webapp.form.ReviewForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -32,13 +34,15 @@ public class RentRequestController {
     private final RentService rentService;
     private final UserService userService;
     private final PriceService priceService;
+    private final ReviewService reviewService;
 
     @Autowired
     public RentRequestController(final RentService rentService, final UserService userService,
-                                 final PriceService priceService) {
+                                 final PriceService priceService, final ReviewService reviewService) {
         this.rentService = rentService;
         this.userService = userService;
         this.priceService = priceService;
+        this.reviewService = reviewService;
     }
 
     @ModelAttribute("initiatePaymentForm")
@@ -55,10 +59,44 @@ public class RentRequestController {
 
     @GetMapping("/rents/{rentId}")
     public ModelAndView manage(@PathVariable final Long rentId,
+                               @RequestParam(required = false) final String reviewSent,
                                @AuthenticationPrincipal final AuthUser authUser) {
+        final long userId = authUser.getUser().getId();
         final ModelAndView mav = new ModelAndView("rent/manage");
-        mav.addObject("view", buildManageView(rentId, authUser.getUser().getId()));
+        mav.addObject("view", buildManageView(rentId, userId));
+        mav.addObject("canReview", reviewService.isEligibleForReview(userId, rentId));
+        mav.addObject("reviewSent", reviewSent);
         return mav;
+    }
+
+    @GetMapping("/rents/{rentId}/review")
+    public ModelAndView reviewForm(@PathVariable final Long rentId,
+                                   @AuthenticationPrincipal final AuthUser authUser) {
+        if (!reviewService.isEligibleForReview(authUser.getUser().getId(), rentId)) {
+            return new ModelAndView("redirect:/rents/" + rentId);
+        }
+        final ModelAndView mav = new ModelAndView("rent/review");
+        mav.addObject("rentId", rentId);
+        return mav;
+    }
+
+    @PostMapping("/rents/{rentId}/review")
+    public ModelAndView submitReview(@PathVariable final Long rentId,
+                                     @Valid @ModelAttribute("reviewForm") final ReviewForm form,
+                                     final BindingResult errors,
+                                     @AuthenticationPrincipal final AuthUser authUser) {
+        if (errors.hasErrors()) {
+            final ModelAndView mav = new ModelAndView("rent/review");
+            mav.addObject("rentId", rentId);
+            return mav;
+        }
+        reviewService.createReview(authUser.getUser().getId(), rentId, form.getRating(), form.getComment());
+        return new ModelAndView("redirect:/rents/" + rentId + "?reviewSent=true");
+    }
+
+    @ModelAttribute("reviewForm")
+    public ReviewForm reviewForm() {
+        return new ReviewForm();
     }
 
     @PostMapping("/rents/{rentId}/respond")

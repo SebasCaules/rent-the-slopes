@@ -13,5 +13,5 @@ public interface ReviewService {
 
     Review createReview(long userId, long rentId, int rating, String comment);
 
-    Optional<Long> findEligibleRentForReview(long userId, long productId);
+    boolean isEligibleForReview(long userId, long rentId);
 }

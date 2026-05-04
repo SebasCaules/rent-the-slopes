@@ -14,6 +14,7 @@
 <%@ attribute name="providerCbu"    required="false" type="java.lang.String" %>
 <%@ attribute name="providerEmail"  required="false" type="java.lang.String" %>
 <%@ attribute name="providerAvailability" required="false" type="java.lang.String" %>
+<%@ attribute name="canReview"           required="false" type="java.lang.Boolean" %>
 
 <%-- ======================================================================
      ACTION AREA: depends on isProvider + rentStatus
@@ -379,6 +380,11 @@
                                             </div>
                                         </div>
                                     </div>
+                                </c:if>
+                                <c:if test="${canReview}">
+                                    <c:url var="reviewUrl" value="/rents/${rentId}/review"/>
+                                    <spring:message code="manage.review.cta" var="reviewCta"/>
+                                    <paw:button text="${reviewCta}" variant="primary" href="${reviewUrl}" cssClass="mt-2"/>
                                 </c:if>
                             </div>
                         </c:when>

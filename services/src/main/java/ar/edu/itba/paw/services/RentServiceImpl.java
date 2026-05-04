@@ -413,32 +413,35 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional(readOnly = true)
     public List<RentData> assembleAsRenter(final List<Rent> rents) {
-        // Renter view: counterparty is the provider of each rent's product.
-        return assembleRentData(rents, r -> r.getProduct() != null ? r.getProduct().getProviderId() : null);
+        return assembleRentData(rents, r -> {
+            if (r.getProduct() == null)
+                throw new ResourceNotFoundException("product missing for rent " + r.getId());
+            return r.getProduct().getProviderId();
+        });
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<RentData> assembleAsProvider(final List<Rent> rents) {
-        // Provider view: counterparty is the renter of each rent.
         return assembleRentData(rents, Rent::getRenterId);
     }
 
     private List<RentData> assembleRentData(final List<Rent> rents,
                                             final Function<Rent, Long> counterpartyIdFn) {
         if (rents == null || rents.isEmpty()) return Collections.emptyList();
-        final Set<Long> ids = new HashSet<>();
-        for (final Rent r : rents) {
-            final Long id = counterpartyIdFn.apply(r);
-            if (id != null) ids.add(id);
-        }
+        final Set<Long> ids = rents.stream()
+                .map(counterpartyIdFn)
+                .collect(java.util.stream.Collectors.toSet());
         final Map<Long, User> byId = new HashMap<>();
         for (final User u : userService.findByIds(ids)) byId.put(u.getId(), u);
         final LocalDate today = LocalDate.now();
         final List<RentData> out = new ArrayList<>(rents.size());
         for (final Rent r : rents) {
-            final User other = byId.get(counterpartyIdFn.apply(r));
-            if (other != null) out.add(RentData.of(r, other, today));
+            final Long counterpartyId = counterpartyIdFn.apply(r);
+            final User other = byId.get(counterpartyId);
+            if (other == null)
+                throw new ResourceNotFoundException("counterparty missing for rent " + r.getId());
+            out.add(RentData.of(r, other, today));
         }
         return out;
     }

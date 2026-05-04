@@ -59,7 +59,7 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Override
     public Optional<Boolean> findFavoriteStatus(final Long viewerId, final Long productId) {
         final Product product = productService.getProductById(productId);
-        if (product.getProviderId().equals(viewerId)) {
+        if (viewerId == null || product.getProviderId().equals(viewerId)) {
             return Optional.empty();
         }
         return Optional.of(favoriteDao.isFavorite(viewerId, productId));

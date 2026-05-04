@@ -87,10 +87,8 @@ public class ProductController {
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         mav.addObject("rentSent", rentSent);
-        if (loggedUser != null) {
-            favoriteService.findFavoriteStatus(loggedUser.getId(), id)
-                    .ifPresent(fav -> mav.addObject("isFavorite", fav));
-        }
+        favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
+                .ifPresent(fav -> mav.addObject("isFavorite", fav));
         mav.addObject("reviews", toViewPage(reviewService.getReviewsByProduct(id, reviewPage)));
         mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;

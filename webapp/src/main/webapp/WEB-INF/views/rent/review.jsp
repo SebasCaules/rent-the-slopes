@@ -66,5 +66,7 @@
 </section>
 
 <paw:footer/>
+<c:url var="reviewFormJsUrl" value="/assets/js/review-form.js"/>
+<script src="${reviewFormJsUrl}"></script>
 </body>
 </html>

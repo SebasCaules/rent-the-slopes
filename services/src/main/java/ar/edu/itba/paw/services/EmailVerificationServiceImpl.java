@@ -69,7 +69,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             throw new InvalidVerificationTokenException();
         }
         final Optional<User> opt = userService.findByVerificationToken(token)
-                .filter(User::hasValidVerificationToken);
+                .filter(u -> u.getVerificationTokenExpiration() != null
+                          && LocalDateTime.now().isBefore(u.getVerificationTokenExpiration()));
         if (opt.isEmpty()) {
             LOGGER.warn("Email verification failed: invalid or expired token");
             throw new InvalidVerificationTokenException();

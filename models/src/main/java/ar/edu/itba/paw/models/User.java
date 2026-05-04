@@ -86,18 +86,6 @@ public class User {
     public String getCbu() { return cbu; }
     public UserRole getRole() { return role; }
 
-    public boolean hasValidVerificationToken() {
-        return verificationToken != null
-                && verificationTokenExpiration != null
-                && LocalDateTime.now().isBefore(verificationTokenExpiration);
-    }
-
-    public boolean hasValidResetToken() {
-        return resetToken != null
-                && resetTokenExpiration != null
-                && LocalDateTime.now().isBefore(resetTokenExpiration);
-    }
-
     public static class Builder {
         private Long id;
         private String name;

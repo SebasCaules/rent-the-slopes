@@ -191,7 +191,7 @@
             setSizeError(oversized ? 'Cada imagen no puede superar los ' + MAX_SIZE_MB + ' MB.' : null);
             var existingKeys = new Set(orderedFiles.map(fileKey));
             incoming.forEach(function (f) {
-                if (orderedFiles.length < MAX && !existingKeys.has(fileKey(f))) {
+                if (orderedFiles.length < MAX && !existingKeys.has(fileKey(f)) && f.size <= MAX_SIZE_BYTES) {
                     orderedFiles.push(f);
                     existingKeys.add(fileKey(f));
                 }
@@ -336,6 +336,7 @@
             var size        = document.getElementById('size');
 
             if (REQUIRE_PHOTOS && orderedFiles.length === 0)                  return false;
+            if (orderedFiles.some(function (f) { return f.size > MAX_SIZE_BYTES; })) return false;
             if (!title       || !title.value.trim())                          return false;
             if (!description || !description.value.trim())                    return false;
             if (!price       || !price.value || parseFloat(price.value) <= 0) return false;
@@ -377,7 +378,7 @@
                     showNumberError(input, 'Ingresá un valor numérico válido.');
                 }
             });
-            if (!blocked) {
+            if (!blocked && !e.defaultPrevented) {
                 var submitBtn = form.querySelector('[type="submit"]');
                 if (submitBtn) submitBtn.disabled = true;
             }

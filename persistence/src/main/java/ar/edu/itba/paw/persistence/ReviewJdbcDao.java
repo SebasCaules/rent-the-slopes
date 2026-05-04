@@ -115,14 +115,16 @@ public class ReviewJdbcDao implements ReviewDao {
     }
 
     @Override
-    public Optional<Long> findEligibleRentForReview(final long userId, final long productId) {
-        final List<Long> results = jdbcTemplate.queryForList(
-                "SELECT r.id FROM rents r " +
-                "WHERE r.renter_id = ? AND r.product_id = ? " +
-                "  AND r.status = 'PAYMENT_ACCEPTED' " +
-                "  AND NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.rent_id = r.id) " +
-                "ORDER BY r.id DESC LIMIT 1",
-                Long.class, userId, productId);
-        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
+    public boolean isEligibleForReview(final long userId, final long rentId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS(" +
+                "  SELECT 1 FROM rents r " +
+                "  JOIN blocks b ON b.id = r.block_id " +
+                "  WHERE r.id = ? AND r.renter_id = ? " +
+                "    AND r.status = 'PAYMENT_ACCEPTED' " +
+                "    AND b.block_to < CURRENT_DATE " +
+                "    AND NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.rent_id = r.id)" +
+                ")",
+                Boolean.class, rentId, userId));
     }
 }

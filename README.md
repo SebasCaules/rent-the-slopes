@@ -1,37 +1,45 @@
 # Rent The Slopes - PAW 2026A
 
-El presente trabajo, realizado para la materia *Proyecto de Aplicaciones Web*, consiste en el desarrollo de una aplicación web para el alquiler de productos de nieve y montaña, unificando en un mismo sitio la publicación de artículos, la búsqueda de equipamiento y la gestión de reservas.
-
-Cuenta principalmente con las siguientes funcionalidades:
-
-- <b>Catálogo de Productos</b>: Se permite explorar un catálogo de publicaciones con filtros por ubicación, categoría, género, condición, moneda y talles, además de ordenamiento y paginación.
-
-- <b>Publicación y Edición de Productos</b>: Se permite a los usuarios crear, editar y administrar sus propias publicaciones con imágenes, precios e información asociada.
-
-- <b>Gestión de Reservas</b>: Se permite a los usuarios solicitar alquileres, responder solicitudes, cancelar reservas y seguir el estado de cada operación desde su panel.
-
-- <b>Sistema de Favoritos</b>: Se permite guardar publicaciones como favoritas para acceder a ellas rápidamente desde el perfil del usuario.
-
-- <b>Perfil y Panel de Usuario</b>: Se ofrece un espacio personal para ver el historial de publicaciones, reservas y actividad vinculada a la cuenta.
-
-- <b>Autenticación y Recuperación de Acceso</b>: Se incluyen registro, inicio de sesión, verificación de correo, recuperación de contraseña y sesión persistente.
-
-- <b>Manejo de Imágenes</b>: Se permite subir y visualizar imágenes asociadas a las publicaciones para mejorar la experiencia de navegación.
-
-- <b>Notificaciones por Mail</b>: Se envían correos automáticos para verificaciones, recuperación de contraseña y actualizaciones relacionadas con reservas.
-
-- <b>Panel de Administración</b>: Se incluye un área de administración para gestionar usuarios y moderar la plataforma.
+**Rent The Slopes** es una aplicación web para el alquiler de equipamiento de nieve y montaña. La plataforma conecta **proveedores**, que publican productos, con **renters**, que buscan alquilarlos, centralizando la búsqueda, la gestión de reservas y el seguimiento de las operaciones en un único sistema.
 
 <details>
 	<summary>Contenidos</summary>
 	<ol>
+		<li><a href="#funcionalidades-implementadas">Funcionalidades implementadas</a></li>
 		<li><a href="#tecnologías">Tecnologías</a></li>
 		<li><a href="#usuarios-de-testing">Usuarios de Testing</a></li>
 		<li><a href="#integrantes">Integrantes</a></li>
 	</ol>
 </details>
 
-## Tecnologías:
+## Funcionalidades implementadas
+
+- <b>Catálogo de Productos</b>: Se permite explorar un catálogo de publicaciones con filtros por ubicación, categoría, género, condición, moneda y talles dependientes de la categoría. También incluye ordenamiento por precio, título o condición, búsqueda por título y paginación.
+
+- <b>Publicación y Edición de Productos</b>: Se permite a los usuarios crear, editar, pausar y eliminar sus propias publicaciones con imágenes, precios e información asociada.
+
+- <b>Precios Especiales por Fecha</b>: Los proveedores pueden configurar precios especiales para rangos de fechas específicos, de modo que el valor de una publicación se ajuste automáticamente según temporada alta, temporada baja u otros períodos particulares.
+
+- <b>Gestión de Reservas</b>: Se permite a los usuarios solicitar alquileres, responder solicitudes, cancelar reservas antes del pago y seguir el estado de cada operación desde su panel.
+
+- <b>Flujo de Pago Manual</b>: Los proveedores pueden configurar su CVU para recibir pagos por transferencia, mientras que los renters pueden visualizar esa información, subir comprobantes de pago y confirmar la operación. A su vez, los proveedores pueden validar o rechazar dichos comprobantes.
+
+- <b>Sistema de Favoritos</b>: Se permite guardar y quitar publicaciones como favoritas para acceder a ellas rápidamente desde el perfil del usuario.
+
+- <b>Perfil y Panel de Usuario</b>: Los usuarios pueden registrarse e iniciar sesión, editar su perfil, cambiar su contraseña y acceder a un panel personal donde gestionan sus productos, reservas y favoritos.
+
+- <b>Autenticación y Recuperación de Acceso</b>: Se incluyen registro, inicio de sesión, verificación de correo, recuperación de contraseña y sesión persistente.
+
+- <b>Internacionalización</b>: La plataforma ofrece soporte multiidioma en español, inglés y francés, según la preferencia del usuario.
+
+- <b>Notificaciones por Mail</b>: Se envían correos automáticos para la verificación de cuenta, la recuperación de contraseña y las notificaciones relacionadas con el estado de las reservas.
+
+- <b>Panel de Administración</b>: Se incluye un área de administración para usuarios admin, orientada a la gestión de usuarios y la moderación de contenido dentro de la plataforma.
+
+<p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
+
+
+## Tecnologías
 
 - Java 21
 - Spring MVC 5.3.33
@@ -45,28 +53,27 @@ Cuenta principalmente con las siguientes funcionalidades:
 
 <p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 
-## Usuarios de Testing:
+## Usuarios de Testing
 
-Si querés, acá podés documentar usuarios de prueba con distintos perfiles para facilitar la navegación por el sistema.
+### Usuario Normal:
+- **Email:** demo.paw2026a.10@gmail.com
+- **Contraseña:** G10_PAW2026a
 
-### Usuario Comprador:
-- **Email:** ...
-- **Contraseña:** ...
+### Usuario Admin:
+- **Email:** admin.paw2026a.10@gmail.com
+- **Contraseña:** G10_PAW2026a
 
-### Usuario Vendedor:
-- **Email:** ...
-- **Contraseña:** ...
+> Nota: Las credenciales son válidas tanto para la página de Rent The Slopes como para Gmail, lo que permite verificar el correcto funcionamiento de la aplicación y el envío/recepción de correos electrónicos.
 
 <p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 
-## Integrantes:
+## Integrantes
 
-- [Sebastián Caules] ([LU]) - [mail]
-- [Josefina Ravera] ([LU]) - [mail]
-- [Magalí Gonzalez Porzio] ([LU]) - [mail]
-- [Tiago Heras] ([LU]) - [mail]
-- [Azul Grelle] ([65221]) - [agrelle@itba.edu.ar]
-
+- Sebastián Caules (64331) - scaules@itba.edu.ar
+- Josefina Ravera (65690) - jravera@itba.edu.ar
+- Magalí Gonzalez Porzio (64028) - mgonzalezporzio@itba.edu.ar
+- Tiago Heras (65627) - theras@itba.edu.ar
+- Azul Grelle (65221) - agrelle@itba.edu.ar
 
 <p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 

@@ -12,7 +12,6 @@ public interface ImageService {
 
     List<Image> createImages(List<byte[]> bytes);
 
-    /** Creates a protected image and atomically grants access to every userId in the list. */
     Image createRestrictedImage(byte[] bytes, Long... grantedUserIds);
 
     Optional<Image> findById(Long id);

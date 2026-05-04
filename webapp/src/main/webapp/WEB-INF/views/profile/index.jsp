@@ -401,7 +401,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="profile-modal__preview" id="profilePhotoPreview">
+                    <div class="profile-modal__preview" id="profilePhotoPreview" data-preview-alt="${fn:escapeXml(photoAltPreview)}">
                         <c:choose>
                             <c:when test="${not empty loggedUser.profilePictureId}">
                                 <c:url var="avatarUrlModal" value="/images/${loggedUser.profilePictureId}" />
@@ -524,7 +524,7 @@
                 reader.onload = function (e) {
                     var img = document.createElement('img');
                     img.src = e.target.result;
-                    img.alt = '${fn:escapeXml(photoAltPreview)}';
+                    img.alt = photoPreview.dataset.previewAlt || '';
                     photoPreview.innerHTML = '';
                     photoPreview.appendChild(img);
                 };

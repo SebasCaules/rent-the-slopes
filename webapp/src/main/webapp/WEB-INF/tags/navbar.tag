@@ -31,6 +31,7 @@
 
 <spring:message code="navbar.logoAlt" var="navLogoAlt"/>
 <spring:message code="navbar.menu.toggle" var="navMenuToggle"/>
+<spring:message code="navbar.avatar.alt" var="navAvatarAlt"/>
 
 <nav class="navbar navbar-expand-lg fixed-top">
     <div class="container-fluid navbar-container">
@@ -99,7 +100,7 @@
                                     <c:choose>
                                         <c:when test="${not empty loggedUser.profilePictureId}">
                                             <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePictureId}" />
-                                            <img src="${navbarAvatarUrl}" alt="" class="navbar-profile__avatar-img" />
+                                            <img src="${navbarAvatarUrl}" alt="${navAvatarAlt}" class="navbar-profile__avatar-img" />
                                         </c:when>
                                         <c:otherwise>
                                             <i class="bi bi-person-fill"></i>

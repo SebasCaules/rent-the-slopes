@@ -55,8 +55,8 @@
     data-calendar-picker
     data-min="${fn:escapeXml(min)}"
     data-max="${fn:escapeXml(max)}"
-    data-blocked-ranges='${resolvedBlockedRanges}'
-    data-special-prices='${resolvedSpecialPrices}'
+    data-blocked-ranges="${fn:escapeXml(resolvedBlockedRanges)}"
+    data-special-prices="${fn:escapeXml(resolvedSpecialPrices)}"
     data-default-price="${fn:escapeXml(resolvedDefaultPrice)}"
     data-currency-symbol="${fn:escapeXml(resolvedCurrency)}"
     data-months="${fn:escapeXml(calMonths)}"

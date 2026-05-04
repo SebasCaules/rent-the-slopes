@@ -154,36 +154,12 @@
         </div>
     </div>
 
-    <div class="modal fade" id="forgotSentModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
-
-                <button type="button" class="btn-close position-absolute modal-close-corner"
-                        data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
-
-                <div class="px-4 pt-4 pb-0 text-center">
-                    <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
-                        <i class="bi bi-envelope-check-fill feedback-modal__icon-glyph"></i>
-                    </div>
-                    <h5 class="feedback-modal__title mb-0"><c:out value="${forgotSentTitle}"/></h5>
-                </div>
-                <div class="px-4 pt-3 pb-2 text-center">
-                    <p class="feedback-modal__body">
-                        <c:out value="${forgotSentDesc}"/>
-                    </p>
-                </div>
-
-                <div class="d-flex justify-content-center px-4 pb-4 pt-2">
-                    <button type="button"
-                            class="btn btn-custom btn-primary-custom btn-md-custom px-4"
-                            data-bs-dismiss="modal">
-                        <c:out value="${forgotSentUnderstood}"/>
-                    </button>
-                </div>
-
-            </div>
-        </div>
-    </div>
+    <paw:feedback-modal modalId="forgotSentModal"
+                        iconClass="bi bi-envelope-check-fill"
+                        iconTone="success"
+                        title="${forgotSentTitle}"
+                        body="${forgotSentDesc}"
+                        ctaText="${forgotSentUnderstood}" />
 
     <script>
         (function () {
@@ -217,35 +193,16 @@
     </c:if>
 
     <c:if test="${resetSuccess}">
-        <spring:message code="auth.reset.success.title" var="resetSuccessTitle" />
-        <spring:message code="auth.reset.success.desc" var="resetSuccessDesc" />
+        <spring:message code="auth.reset.success.title"   var="resetSuccessTitle" />
+        <spring:message code="auth.reset.success.desc"    var="resetSuccessDesc" />
         <spring:message code="auth.reset.success.goLogin" var="resetSuccessGoLogin" />
-        <div class="modal fade" id="resetSuccessModal" tabindex="-1" aria-hidden="true"
-             data-bs-backdrop="static" data-bs-keyboard="false">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content border-0 shadow-lg rounded-4">
-                    <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
-                            <i class="bi bi-check-circle-fill feedback-modal__icon-glyph"></i>
-                        </div>
-                        <h5 class="feedback-modal__title mb-0">
-                            <c:out value="${resetSuccessTitle}" />
-                        </h5>
-                    </div>
-                    <div class="px-4 pt-3 pb-2 text-center">
-                        <p class="feedback-modal__body mb-0">
-                            <c:out value="${resetSuccessDesc}" />
-                        </p>
-                    </div>
-                    <div class="d-flex justify-content-center px-4 pb-4 pt-2">
-                        <button type="button" class="btn btn-custom btn-primary-custom btn-md-custom px-4"
-                                data-bs-dismiss="modal">
-                            <c:out value="${resetSuccessGoLogin}" />
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <paw:feedback-modal modalId="resetSuccessModal"
+                            iconClass="bi bi-check-circle-fill"
+                            iconTone="success"
+                            title="${resetSuccessTitle}"
+                            body="${resetSuccessDesc}"
+                            ctaText="${resetSuccessGoLogin}"
+                            staticBackdrop="${true}" />
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 new bootstrap.Modal(document.getElementById('resetSuccessModal')).show();

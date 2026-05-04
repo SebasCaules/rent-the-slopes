@@ -1,4 +1,5 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
@@ -90,6 +91,8 @@
                            title="${conflictModalTitle}"
                            confirmText="${conflictModalConfirm}"
                            cancelText="${conflictModalCancel}" />
+        <div hidden id="special-default-conflict-modal-data"
+             data-body="${fn:escapeXml(conflictModalBody)}"></div>
 
         <script>
         (function () {
@@ -98,7 +101,8 @@
             var modalEl   = document.getElementById('special-default-conflict-modal');
             var confirmBtn = document.getElementById('special-default-conflict-modal-confirm-btn');
             var bodyEl    = document.getElementById('special-default-conflict-modal-body');
-            var conflictBodyMsg = '<c:out value="${conflictModalBody}"/>';
+            var modalData = document.getElementById('special-default-conflict-modal-data');
+            var conflictBodyMsg = modalData ? (modalData.dataset.body || '') : '';
 
             if (!form || !priceInput || !modalEl || !confirmBtn) return;
 

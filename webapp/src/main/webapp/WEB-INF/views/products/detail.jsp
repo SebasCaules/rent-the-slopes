@@ -271,53 +271,26 @@
                defaultPrice="${productDefaultAmount}" specialPricesJson="${productSpecialPricesJson}" />
 </c:if>
 
-<div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
-
-            <button type="button" class="btn-close position-absolute modal-close-corner"
-                    data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
-
-            <c:choose>
-                <c:when test="${rentSent eq 'true'}">
-                    <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
-                            <i class="bi bi-send-check-fill feedback-modal__icon-glyph"></i>
-                        </div>
-                        <h5 class="feedback-modal__title mb-0"><c:out value="${prodSentSuccessTitle}"/></h5>
-                    </div>
-                    <div class="px-4 pt-3 pb-2 text-center">
-                        <p class="feedback-modal__body">
-                            <c:out value="${prodSentSuccessDesc}"/>
-                        </p>
-                    </div>
-                </c:when>
-                <c:otherwise>
-                    <div class="px-4 pt-4 pb-0 text-center">
-                        <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
-                            <i class="bi bi-x-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
-                        </div>
-                        <h5 class="feedback-modal__title mb-0"><c:out value="${prodSentErrorTitle}"/></h5>
-                    </div>
-                    <div class="px-4 pt-3 pb-2 text-center">
-                        <p class="feedback-modal__body">
-                            <c:out value="${prodSentErrorDesc}"/>
-                        </p>
-                    </div>
-                </c:otherwise>
-            </c:choose>
-
-            <div class="d-flex justify-content-center px-4 pb-4 pt-2">
-                <button type="button"
-                        class="btn btn-custom btn-primary-custom btn-md-custom px-4"
-                        data-bs-dismiss="modal">
-                    <c:out value="${prodSentUnderstood}"/>
-                </button>
-            </div>
-
-        </div>
-    </div>
-</div>
+<c:choose>
+    <c:when test="${rentSent eq 'true'}">
+        <c:set var="rentSentIconClass" value="bi bi-send-check-fill" />
+        <c:set var="rentSentIconTone"  value="success" />
+        <c:set var="rentSentTitle"     value="${prodSentSuccessTitle}" />
+        <c:set var="rentSentBody"      value="${prodSentSuccessDesc}" />
+    </c:when>
+    <c:otherwise>
+        <c:set var="rentSentIconClass" value="bi bi-x-circle-fill" />
+        <c:set var="rentSentIconTone"  value="danger" />
+        <c:set var="rentSentTitle"     value="${prodSentErrorTitle}" />
+        <c:set var="rentSentBody"      value="${prodSentErrorDesc}" />
+    </c:otherwise>
+</c:choose>
+<paw:feedback-modal modalId="rentSentModal"
+                    iconClass="${rentSentIconClass}"
+                    iconTone="${rentSentIconTone}"
+                    title="${rentSentTitle}"
+                    body="${rentSentBody}"
+                    ctaText="${prodSentUnderstood}" />
 
 <c:url var="productCanonicalUrl" value="/products/${publication.id}" />
 <div id="product-navigation-data"

@@ -10,6 +10,7 @@
 <spring:message code="footer.links.catalog"          var="linkCatalog" />
 <spring:message code="footer.links.publish"          var="linkPublish" />
 <spring:message code="footer.copyright"              var="copyright" />
+<spring:message code="footer.faviconAlt"             var="faviconAlt" />
 <spring:message code="enum.location.bariloche"       var="locBariloche" />
 <spring:message code="enum.location.san-martin"      var="locSanMartin" />
 <spring:message code="enum.location.mendoza"         var="locMendoza" />
@@ -24,7 +25,7 @@
             <div class="col-12 col-lg-6 pe-lg-5 mb-4 mb-lg-0 text-center text-lg-start">
                 <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-3">
                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle me-3 footer-logo-circle">
-                        <img src="<c:url value='/assets/favicon.ico'/>" alt="Favicon" class="footer-favicon" />
+                        <img src="<c:url value='/assets/favicon.ico'/>" alt="${faviconAlt}" class="footer-favicon" />
                     </div>
                     <div class="d-flex flex-column align-items-start">
                         <span class="footer-brand-title mb-0">RENT THE SLOPES</span>

@@ -215,8 +215,8 @@ public final class RentManageView {
     }
 
     private static final class ProgressResult {
-        final List<String> nodes;
-        final List<String> connectors;
+        private final List<String> nodes;
+        private final List<String> connectors;
 
         private ProgressResult(final List<String> nodes, final List<String> connectors) {
             this.nodes = nodes;

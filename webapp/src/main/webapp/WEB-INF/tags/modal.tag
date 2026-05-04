@@ -24,10 +24,14 @@
 
 <c:set var="resolvedPriceAmount" value="${not empty priceAmount ? priceAmount : '0'}" />
 <c:set var="resolvedCurrencySymbol" value="${not empty currencySymbol ? currencySymbol : ''}" />
+<c:set var="resolvedDefaultPrice" value="${not empty defaultPrice ? defaultPrice : resolvedPriceAmount}" />
+<c:set var="resolvedSpecialPricesJson" value="${not empty specialPricesJson ? specialPricesJson : '[]'}" />
 
 <div class="modal-overlay" id="reservationModal"
      data-price-per-day="<c:out value='${resolvedPriceAmount}'/>"
-     data-currency-symbol="<c:out value='${resolvedCurrencySymbol}'/>">
+     data-currency-symbol="<c:out value='${resolvedCurrencySymbol}'/>"
+     data-default-price="<c:out value='${resolvedDefaultPrice}'/>"
+     data-special-prices="<c:out value='${resolvedSpecialPricesJson}'/>">
     <div class="modal-box">
 
         <div class="modal-box__header">
@@ -102,10 +106,18 @@
 
 <script>
     var modalCurrencySymbol = '';
+    var modalDefaultAmount = 0;
+    var modalSpecialPrices = [];
     (function () {
         var modalEl = document.getElementById('reservationModal');
         if (!modalEl) return;
         modalCurrencySymbol = modalEl.dataset.currencySymbol || '';
+        modalDefaultAmount = parseFloat(modalEl.dataset.defaultPrice || modalEl.dataset.pricePerDay || '0') || 0;
+        try {
+            modalSpecialPrices = JSON.parse(modalEl.dataset.specialPrices || '[]');
+        } catch (e) {
+            modalSpecialPrices = [];
+        }
     })();
 
     function modalAddDays(isoDate, n) {
@@ -115,11 +127,8 @@
     }
 
     function modalEffectiveAmount(isoDate) {
-        var specialPricesEl = document.getElementById('product-special-prices');
-        var specialPrices = specialPricesEl ? JSON.parse(specialPricesEl.textContent || '[]') : [];
-        var defaultAmount  = parseFloat(window.productDefaultAmount || '0');
-        var sp = specialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
-        return sp ? parseFloat(sp.amount) : defaultAmount;
+        var sp = modalSpecialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
+        return sp ? parseFloat(sp.amount) : modalDefaultAmount;
     }
 
     function modalQuoteRange(fromIso, toIso) {

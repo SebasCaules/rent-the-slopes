@@ -37,7 +37,7 @@ public class UserJdbcDaoTest {
     private static final String PASSWORD = "[PASSWORD]";
     private static final String USERS_TABLE = "users";
     private static final int PAGE_SIZE = 2;
-    private static final long POPULATOR_TOTAL_USERS = 11L;
+    private static final Long POPULATOR_TOTAL_USERS = 11L;
 
     private static final Long POPULATOR_VERIFIED_USER_ID = 1L; // also ROLE_ADMIN in populator
     private static final Long POPULATOR_UNVERIFIED_USER_ID = 7L;

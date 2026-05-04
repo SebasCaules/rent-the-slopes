@@ -36,18 +36,18 @@ public class PriceJdbcDaoTest {
 
     private static final String PRICES_TABLE = "prices";
 
-    private static final long POPULATOR_PRODUCT_ID = 1L;
-    private static final long NON_EXISTENT_PRODUCT_ID = 999L;
-    private static final long NON_EXISTENT_PRODUCT_ID_2 = 1000L;
-    private static final long NON_EXISTENT_PRODUCT_ID_3 = 1001L;
-    private static final long POPULATOR_PRODUCT_MIXED_PRICES_ID = 17L;
-    private static final long POPULATOR_PRODUCT_LATEST_DEFAULT_ID = 18L;
-    private static final long POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID = 17L;
-    private static final long POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID = 19L;
-    private static final long POPULATOR_PRODUCT_DUPLICATE_SPECIALS_ID = 20L;
-    private static final long POPULATOR_PRODUCT_MULTIPLE_SPECIALS_ID = 21L;
-    private static final long POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID = 22L;
-    private static final long POPULATOR_PRODUCT_SPECIAL_CURRENT_WINS_ID = 22L;
+    private static final Long POPULATOR_PRODUCT_ID = 1L;
+    private static final Long NON_EXISTENT_PRODUCT_ID = 999L;
+    private static final Long NON_EXISTENT_PRODUCT_ID_2 = 1000L;
+    private static final Long NON_EXISTENT_PRODUCT_ID_3 = 1001L;
+    private static final Long POPULATOR_PRODUCT_MIXED_PRICES_ID = 17L;
+    private static final Long POPULATOR_PRODUCT_LATEST_DEFAULT_ID = 18L;
+    private static final Long POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID = 17L;
+    private static final Long POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID = 19L;
+    private static final Long POPULATOR_PRODUCT_DUPLICATE_SPECIALS_ID = 20L;
+    private static final Long POPULATOR_PRODUCT_MULTIPLE_SPECIALS_ID = 21L;
+    private static final Long POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID = 22L;
+    private static final Long POPULATOR_PRODUCT_SPECIAL_CURRENT_WINS_ID = 22L;
 
     private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(50);
     private static final BigDecimal UPDATED_AMOUNT = BigDecimal.valueOf(100);

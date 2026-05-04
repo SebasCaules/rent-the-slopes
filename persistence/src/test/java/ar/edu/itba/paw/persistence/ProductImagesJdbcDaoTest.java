@@ -27,15 +27,15 @@ public class ProductImagesJdbcDaoTest {
 
     private static final String PRODUCT_IMAGES_TABLE = "product_images";
 
-    private static final long POPULATOR_PRODUCT_ID_WITH_3_IMAGES = 1L;
-    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID = 2L;
-    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_2 = 3L;
-    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_3 = 4L;
-    private static final long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4 = 28L;
-    private static final long POPULATOR_IMAGE_ID_1 = 1L;
-    private static final long POPULATOR_IMAGE_ID_2 = 2L;
-    private static final long POPULATOR_IMAGE_ID_3 = 3L;
-    private static final long POPULATOR_IMAGE_ID_4 = 4L;
+    private static final Long POPULATOR_PRODUCT_ID_WITH_3_IMAGES = 1L;
+    private static final Long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID = 2L;
+    private static final Long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_2 = 3L;
+    private static final Long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_3 = 4L;
+    private static final Long POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4 = 28L;
+    private static final Long POPULATOR_IMAGE_ID_1 = 1L;
+    private static final Long POPULATOR_IMAGE_ID_2 = 2L;
+    private static final Long POPULATOR_IMAGE_ID_3 = 3L;
+    private static final Long POPULATOR_IMAGE_ID_4 = 4L;
 
     @Autowired
     private ProductImageDao productImageDao;

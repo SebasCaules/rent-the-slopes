@@ -26,7 +26,7 @@ public class EmailVerificationServiceImplTest {
 
     private EmailVerificationServiceImpl verificationService;
 
-    private static final long USER_ID = 1L;
+    private static final Long USER_ID = 1L;
     private static final User TEST_USER = User.withCredentials(USER_ID, "Ana", "García", "ana@test.com", "pw", null);
 
     @BeforeEach

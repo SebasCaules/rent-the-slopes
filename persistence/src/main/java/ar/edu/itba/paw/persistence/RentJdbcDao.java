@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.time.LocalDate;
 
 @Repository
@@ -250,44 +249,27 @@ public class RentJdbcDao implements RentDao {
     // ---- Dashboard (category-aware, date-aware) ---------------------------------------------------------
 
     private static final class CategoryClause {
-        final String sql;
-        final Object[] params;
-        CategoryClause(final String sql, final Object[] params) {
+        private final String sql;
+        private final Object[] params;
+
+        private CategoryClause(final String sql, final Object[] params) {
             this.sql = sql;
             this.params = params;
         }
     }
 
     private static CategoryClause buildCategoryClause(final RentDashboardCategory category) {
-        switch (category) {
-            case ACTIVE:
-                return new CategoryClause(
-                        " AND r.status IN (?, ?, ?)",
-                        new Object[]{
-                                RentStatus.PENDING.name(),
-                                RentStatus.APPROVED.name(),
-                                RentStatus.PAYMENT_PENDING.name()});
-            case FINISHED:
-                return new CategoryClause(
-                        " AND r.status = ?",
-                        new Object[]{RentStatus.PAYMENT_ACCEPTED.name()});
-            case EXPIRED:
-                return new CategoryClause(
-                        " AND r.status IN (?, ?, ?)",
-                        new Object[]{
-                                RentStatus.EXPIRED.name(),
-                                RentStatus.PAYMENT_EXPIRED.name(),
-                                RentStatus.PAYMENT_ACCEPTANCE_EXPIRED.name()});
-            case REJECTED:
-                return new CategoryClause(
-                        " AND r.status IN (?, ?, ?)",
-                        new Object[]{
-                                RentStatus.REJECTED.name(),
-                                RentStatus.CANCELLED.name(),
-                                RentStatus.PAYMENT_CANCELLED.name()});
-            default:
-                throw new IllegalArgumentException("Unknown dashboard category: " + category);
+        final List<RentStatus> statuses = statusesForDashboardCategory(category);
+        if (statuses.isEmpty()) {
+            throw new IllegalArgumentException("Dashboard category has no rent statuses: " + category);
         }
+        return new CategoryClause(
+                " AND r.status IN (" + placeholders(statuses.size()) + ")",
+                statuses.stream().map(RentStatus::name).toArray());
+    }
+
+    private static List<RentStatus> statusesForDashboardCategory(final RentDashboardCategory category) {
+        return RentStatus.valuesForDashboardCategory(category);
     }
 
     private static Object[] concat(final Object first, final Object[] rest, final Object... tail) {
@@ -352,25 +334,19 @@ public class RentJdbcDao implements RentDao {
 
     private static final String DASHBOARD_COUNTS_SELECT =
             "SELECT "
-            + "  SUM(CASE WHEN r.status IN (?, ?, ?) THEN 1 ELSE 0 END) AS active_count,"
-            + "  SUM(CASE WHEN r.status = ? THEN 1 ELSE 0 END) AS finished_count,"
-            + "  SUM(CASE WHEN r.status IN (?, ?, ?) THEN 1 ELSE 0 END) AS expired_count,"
-            + "  SUM(CASE WHEN r.status IN (?, ?, ?) THEN 1 ELSE 0 END) AS rejected_count "
+            + dashboardCountExpression(RentDashboardCategory.ACTIVE, "active_count") + ","
+            + dashboardCountExpression(RentDashboardCategory.FINISHED, "finished_count") + ","
+            + dashboardCountExpression(RentDashboardCategory.EXPIRED, "expired_count") + ","
+            + dashboardCountExpression(RentDashboardCategory.REJECTED, "rejected_count") + " "
             + "FROM rents r";
 
     private Map<RentDashboardCategory, Long> queryDashboardCounts(final String sql, final Object... whereParams) {
-        final Object[] params = new Object[10 + whereParams.length];
-        params[0] = RentStatus.PENDING.name();
-        params[1] = RentStatus.APPROVED.name();
-        params[2] = RentStatus.PAYMENT_PENDING.name();
-        params[3] = RentStatus.PAYMENT_ACCEPTED.name();
-        params[4] = RentStatus.EXPIRED.name();
-        params[5] = RentStatus.PAYMENT_EXPIRED.name();
-        params[6] = RentStatus.PAYMENT_ACCEPTANCE_EXPIRED.name();
-        params[7] = RentStatus.REJECTED.name();
-        params[8] = RentStatus.CANCELLED.name();
-        params[9] = RentStatus.PAYMENT_CANCELLED.name();
-        System.arraycopy(whereParams, 0, params, 10, whereParams.length);
+        final List<Object> params = new ArrayList<>();
+        addDashboardCategoryParams(params, RentDashboardCategory.ACTIVE);
+        addDashboardCategoryParams(params, RentDashboardCategory.FINISHED);
+        addDashboardCategoryParams(params, RentDashboardCategory.EXPIRED);
+        addDashboardCategoryParams(params, RentDashboardCategory.REJECTED);
+        Collections.addAll(params, whereParams);
 
         final Map<RentDashboardCategory, Long> result = new EnumMap<>(RentDashboardCategory.class);
         jdbcTemplate.query(sql, rs -> {
@@ -378,8 +354,19 @@ public class RentJdbcDao implements RentDao {
             result.put(RentDashboardCategory.FINISHED, rs.getLong("finished_count"));
             result.put(RentDashboardCategory.EXPIRED,  rs.getLong("expired_count"));
             result.put(RentDashboardCategory.REJECTED, rs.getLong("rejected_count"));
-        }, params);
+        }, params.toArray());
         return result;
+    }
+
+    private static String dashboardCountExpression(final RentDashboardCategory category, final String alias) {
+        return "  SUM(CASE WHEN r.status IN (" + placeholders(statusesForDashboardCategory(category).size())
+                + ") THEN 1 ELSE 0 END) AS " + alias;
+    }
+
+    private static void addDashboardCategoryParams(final List<Object> params, final RentDashboardCategory category) {
+        statusesForDashboardCategory(category).stream()
+                .map(RentStatus::name)
+                .forEach(params::add);
     }
 
     @Override
@@ -401,7 +388,7 @@ public class RentJdbcDao implements RentDao {
         final Set<Long> productIds = new HashSet<>();
 
         jdbcTemplate.query(sql, (rs) -> {
-            final long rentId = rs.getLong("rent_id");
+            final Long rentId = rs.getLong("rent_id");
 
             if (!rowMap.containsKey(rentId)) {
                 imagesMap.put(rentId, new ArrayList<>());
@@ -409,7 +396,7 @@ public class RentJdbcDao implements RentDao {
                 final long paymentImageIdVal = rs.getLong("payment_image_id");
                 final Long paymentImageId = rs.wasNull() ? null : paymentImageIdVal;
 
-                final long productId = rs.getLong("product_id");
+                final Long productId = rs.getLong("product_id");
                 productIds.add(productId);
 
                 final long priceIdVal = rs.getLong("price_id");
@@ -536,12 +523,12 @@ public class RentJdbcDao implements RentDao {
     }
 
     private static final class RentRow {
-        long rentId;
-        long rentProductId;
-        long blockId;
-        long renterId;
-        long productId;
-        long providerId;
+        Long rentId;
+        Long rentProductId;
+        Long blockId;
+        Long renterId;
+        Long productId;
+        Long providerId;
         String title;
         String description;
         Location location;

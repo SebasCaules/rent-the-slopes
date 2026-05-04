@@ -39,18 +39,18 @@ public class UserJdbcDaoTest {
     private static final int PAGE_SIZE = 2;
     private static final long POPULATOR_TOTAL_USERS = 11L;
 
-    private static final long POPULATOR_VERIFIED_USER_ID = 1L; // also ROLE_ADMIN in populator
-    private static final long POPULATOR_UNVERIFIED_USER_ID = 7L;
-    private static final long POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID = 8L;
-    private static final long POPULATOR_UNVERIFIED_WITH_RESET_TOKEN_USER_ID = 9L;
+    private static final Long POPULATOR_VERIFIED_USER_ID = 1L; // also ROLE_ADMIN in populator
+    private static final Long POPULATOR_UNVERIFIED_USER_ID = 7L;
+    private static final Long POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID = 8L;
+    private static final Long POPULATOR_UNVERIFIED_WITH_RESET_TOKEN_USER_ID = 9L;
     private static final String POPULATOR_VERIFIED_USER_NAME = "[PROVIDER_1]";
     private static final String POPULATOR_VERIFIED_USER_SURNAME = "[SURNAME]";
     private static final String POPULATOR_VERIFIED_USER_EMAIL = "provider1@populator.test";
     private static final String POPULATOR_VERIFICATION_TOKEN = "verification-token-populator";
     private static final LocalDateTime POPULATOR_VERIFICATION_TOKEN_ISSUED_AT = LocalDateTime.of(2026, 4, 20, 10, 30);
     private static final String POPULATOR_RESET_TOKEN = "reset-token-populator";
-    private static final long POPULATOR_RENTER_USER_ID = 2L;
-    private static final long POPULATOR_IMAGE_ID = 1L;
+    private static final Long POPULATOR_RENTER_USER_ID = 2L;
+    private static final Long POPULATOR_IMAGE_ID = 1L;
 
     @Autowired
     private UserDao userDao;
@@ -666,7 +666,7 @@ public class UserJdbcDaoTest {
     @Test
     public void testUpdateRoleToAdmin() {
         // 1. Arrange — user 2 is ROLE_USER in populator
-        final long userId = POPULATOR_RENTER_USER_ID;
+        final Long userId = POPULATOR_RENTER_USER_ID;
 
         // 2. Exercise
         userDao.updateRole(userId, UserRole.ADMIN);
@@ -679,7 +679,7 @@ public class UserJdbcDaoTest {
     @Test
     public void testUpdateRoleToUser() {
         // 1. Arrange — user 1 is ROLE_ADMIN in populator
-        final long userId = POPULATOR_VERIFIED_USER_ID;
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
 
         // 2. Exercise
         userDao.updateRole(userId, UserRole.USER);

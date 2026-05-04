@@ -33,12 +33,12 @@ public class FavoriteJdbcDaoTest {
 
     private JdbcTemplate jdbcTemplate;
 
-    private static final long POPULATOR_USER_ID = 2L;
-    private static final long POPULATOR_NO_FAV_USER_ID = 1L;
-    private static final long POPULATOR_TWO_FAV_USER_ID = 10L;
-    private static final long POPULATOR_FAV_PRODUCT_1 = 1L;
-    private static final long POPULATOR_FAV_PRODUCT_2 = 2L;
-    private static final long POPULATOR_TOTAL_FAVORITES = 3L;
+    private static final Long POPULATOR_USER_ID = 2L;
+    private static final Long POPULATOR_NO_FAV_USER_ID = 1L;
+    private static final Long POPULATOR_TWO_FAV_USER_ID = 10L;
+    private static final Long POPULATOR_FAV_PRODUCT_1 = 1L;
+    private static final Long POPULATOR_FAV_PRODUCT_2 = 2L;
+    private static final Long POPULATOR_TOTAL_FAVORITES = 3L;
     private static final int PAGE_SIZE = 2;
 
     @BeforeEach

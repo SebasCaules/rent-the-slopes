@@ -49,28 +49,28 @@ public class RentJdbcDaoTest {
     private static final LocalDate BLOCK2_BLOCK_FROM = LocalDate.of(2025, 3, 1);
     private static final LocalDate REMINDER_SENT_RENT_BLOCK_FROM = LocalDate.of(2026, 6, 1);
 
-    private static final long POPULATOR_PROVIDER_ID = 1L;
-    private static final long POPULATOR_RENTER_A_ID = 2L;
-    private static final long POPULATOR_RENTER_B_ID = 3L;
-    private static final long POPULATOR_RENTER_C_ID = 6L;
-    private static final long POPULATOR_PROVIDER_2_ID = 4L;
-    private static final long POPULATOR_PROVIDER_TWO_RENTS_ID = 11L;
-    private static final long POPULATOR_PROVIDER_4_ID = 6L;
-    private static final long POPULATOR_PROVIDER_5_ID = 5L;
-    private static final long POPULATOR_PRODUCT_ID = 1L;
-    private static final long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 26L;
-    private static final long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 27L;
-    private static final long POPULATOR_NO_RENT_PRODUCT_ID = 23L;
-    private static final long POPULATOR_BLOCK_ID = 1L;
-    private static final long POPULATOR_RENT_ID = 1L;
-    private static final long POPULATOR_IMAGE_ID = 4L;
+    private static final Long POPULATOR_PROVIDER_ID = 1L;
+    private static final Long POPULATOR_RENTER_A_ID = 2L;
+    private static final Long POPULATOR_RENTER_B_ID = 3L;
+    private static final Long POPULATOR_RENTER_C_ID = 6L;
+    private static final Long POPULATOR_PROVIDER_2_ID = 4L;
+    private static final Long POPULATOR_PROVIDER_TWO_RENTS_ID = 11L;
+    private static final Long POPULATOR_PROVIDER_4_ID = 6L;
+    private static final Long POPULATOR_PROVIDER_5_ID = 5L;
+    private static final Long POPULATOR_PRODUCT_ID = 1L;
+    private static final Long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 26L;
+    private static final Long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 27L;
+    private static final Long POPULATOR_NO_RENT_PRODUCT_ID = 23L;
+    private static final Long POPULATOR_BLOCK_ID = 1L;
+    private static final Long POPULATOR_RENT_ID = 1L;
+    private static final Long POPULATOR_IMAGE_ID = 4L;
 
-    private static final long RENTER_A_TOTAL_RENTS = 4L;
-    private static final long RENTER_C_TOTAL_RENTS = 2L;
-    private static final long RENTER_B_PENDING_COUNT = 2L;
-    private static final long PROVIDER1_TOTAL_RENTS = 4L;
-    private static final long PROVIDER2_PENDING_COUNT = 2L;
-    private static final long PROVIDER_TWO_RENTS_TOTAL_RENTS = 2L;
+    private static final Long RENTER_A_TOTAL_RENTS = 4L;
+    private static final Long RENTER_C_TOTAL_RENTS = 2L;
+    private static final Long RENTER_B_PENDING_COUNT = 2L;
+    private static final Long PROVIDER1_TOTAL_RENTS = 4L;
+    private static final Long PROVIDER2_PENDING_COUNT = 2L;
+    private static final Long PROVIDER_TWO_RENTS_TOTAL_RENTS = 2L;
 
     @BeforeEach
     public void setUp() {

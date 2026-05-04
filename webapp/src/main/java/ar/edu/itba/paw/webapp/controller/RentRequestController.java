@@ -68,7 +68,7 @@ public class RentRequestController {
     public ModelAndView manage(@PathVariable final Long rentId,
                                @RequestParam(required = false) final String reviewSent,
                                @AuthenticationPrincipal final AuthUser authUser) {
-        final long userId = authUser.getUser().getId();
+        final Long userId = authUser.getUser().getId();
         final ModelAndView mav = new ModelAndView("rent/manage");
         mav.addObject("view", buildManageView(rentId, userId));
         mav.addObject("canReview", reviewService.isEligibleForReview(userId, rentId));

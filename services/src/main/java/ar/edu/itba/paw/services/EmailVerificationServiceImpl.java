@@ -39,7 +39,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     @Override
     @Transactional
-    public void issueToken(final long userId) {
+    public void issueToken(final Long userId) {
         final User user = userService.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 

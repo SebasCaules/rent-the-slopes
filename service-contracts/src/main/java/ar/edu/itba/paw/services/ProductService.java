@@ -18,9 +18,9 @@ import java.util.List;
 
 public interface ProductService {
 
-    Product getProductById(long productId); 
+    Product getProductById(Long productId); 
 
-    Product getOwnedProduct(long productId, Long userId);
+    Product getOwnedProduct(Long productId, Long userId);
 
     List<Product> findByIds(Collection<Long> ids);
 
@@ -45,15 +45,15 @@ public interface ProductService {
 
     /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
-    void adminForceDelete(long actorUserId, Long productId);
+    void adminForceDelete(Long actorUserId, Long productId);
 
     /** Forces a product to PAUSED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
-    void adminForcePause(long actorUserId, Long productId);
+    void adminForcePause(Long actorUserId, Long productId);
 
     /** Forces a product back to ACTIVE bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
-    void adminForceResume(long actorUserId, Long productId);
+    void adminForceResume(Long actorUserId, Long productId);
 
     void validateSizeForCategory(Size size, Category category);
 

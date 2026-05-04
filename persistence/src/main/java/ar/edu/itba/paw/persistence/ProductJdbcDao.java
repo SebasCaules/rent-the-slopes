@@ -222,10 +222,10 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     private Product mapProductForCatalog(final ResultSet rs, final int rowNum) throws SQLException {
-        final long productId = rs.getLong("id");
+        final Long productId = rs.getLong("id");
 
         final List<Price> prices;
-        final long priceId = rs.getLong("price_id");
+        final Long priceId = rs.getLong("price_id");
         if (!rs.wasNull()) {
             final java.sql.Timestamp insertedAtTs = rs.getTimestamp("price_inserted_at");
             final java.sql.Date priceToSql = rs.getDate("price_to");

@@ -144,7 +144,7 @@ public class ProductServiceImplTest {
     @Test
     public void testGetProductByIdWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
-        final long productId = 999L;
+        final Long productId = 999L;
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.empty());
 
         // 2. Exercise

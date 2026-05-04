@@ -87,7 +87,7 @@ public class ProductImagesJdbcDao implements ProductImageDao {
                 + " ORDER BY product_id, position, image_id";
         final Map<Long, List<Image>> result = new LinkedHashMap<>();
         jdbcTemplate.query(sql, (rs) -> {
-            final long productId = rs.getLong("product_id");
+            final Long productId = rs.getLong("product_id");
             result.computeIfAbsent(productId, k -> new ArrayList<>())
                   .add(new Image(rs.getLong("image_id"), null, rs.getInt("position")));
         }, ids.toArray());

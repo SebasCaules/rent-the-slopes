@@ -27,23 +27,23 @@ public class ReviewJdbcDaoTest {
 
     private static final String REVIEWS_TABLE = "reviews";
 
-    private static final long POPULATOR_REVIEWED_PRODUCT_ID = 1L;
-    private static final long POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID = 2L;
-    private static final long POPULATOR_ALREADY_REVIEWED_PRODUCT_ID = 15L;
-    private static final long POPULATOR_ELIGIBLE_PRODUCT_ID = 16L;
-    private static final long POPULATOR_REVIEW_ID_1 = 1L;
-    private static final long POPULATOR_REVIEW_ID_2 = 2L;
-    private static final long POPULATOR_REVIEW_ID_3 = 3L;
-    private static final long POPULATOR_REVIEWER_ID = 2L;
-    private static final long POPULATOR_RENTER_B_ID = 3L;
-    private static final long POPULATOR_RENTER_C_ID = 4L;
-    private static final long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
-    private static final long POPULATOR_SAVE_RENT_ID = 4L;
-    private static final long POPULATOR_DUPLICATE_RENT_ID = 1L;
-    private static final long POPULATOR_ELIGIBLE_RENT_ID = 8L;
-    private static final long POPULATOR_ALREADY_REVIEWED_RENT_ID = 11L;
-    private static final long POPULATOR_NOT_COMPLETED_RENT_ID = 7L;
-    private static final long POPULATOR_FUTURE_BLOCK_RENT_ID = 13L;
+    private static final Long POPULATOR_REVIEWED_PRODUCT_ID = 1L;
+    private static final Long POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID = 2L;
+    private static final Long POPULATOR_ALREADY_REVIEWED_PRODUCT_ID = 15L;
+    private static final Long POPULATOR_ELIGIBLE_PRODUCT_ID = 16L;
+    private static final Long POPULATOR_REVIEW_ID_1 = 1L;
+    private static final Long POPULATOR_REVIEW_ID_2 = 2L;
+    private static final Long POPULATOR_REVIEW_ID_3 = 3L;
+    private static final Long POPULATOR_REVIEWER_ID = 2L;
+    private static final Long POPULATOR_RENTER_B_ID = 3L;
+    private static final Long POPULATOR_RENTER_C_ID = 4L;
+    private static final Long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
+    private static final Long POPULATOR_SAVE_RENT_ID = 4L;
+    private static final Long POPULATOR_DUPLICATE_RENT_ID = 1L;
+    private static final Long POPULATOR_ELIGIBLE_RENT_ID = 8L;
+    private static final Long POPULATOR_ALREADY_REVIEWED_RENT_ID = 11L;
+    private static final Long POPULATOR_NOT_COMPLETED_RENT_ID = 7L;
+    private static final Long POPULATOR_FUTURE_BLOCK_RENT_ID = 13L;
     private static final int PAGE_SIZE = 2;
     private static final String COMMENT = "[COMMENT]";
 

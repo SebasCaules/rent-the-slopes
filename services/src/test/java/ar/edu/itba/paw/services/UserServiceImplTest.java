@@ -355,7 +355,7 @@ public class UserServiceImplTest {
     @Test
     public void testUpdatePreferredLanguageWhenUserExistsReturnsUser() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
         final String bcp47Tag = "[LANG]";
         final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
@@ -417,7 +417,7 @@ public class UserServiceImplTest {
     @Test
     public void testMarkVerifiedWhenUserExistsReturnsUser() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
         final User expected = User.builder().id(userId).name("[NAME]").surname("[SURNAME]")
                 .email("[EMAIL]").password("[PASS]").verified(true).build();
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
@@ -433,7 +433,7 @@ public class UserServiceImplTest {
     @Test
     public void testSetVerificationTokenWhenUserExistsReturnsUser() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
         final String token = "[TOKEN]";
         final LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
         final LocalDateTime issuedAt = LocalDateTime.now();
@@ -451,7 +451,7 @@ public class UserServiceImplTest {
     @Test
     public void testSetResetTokenWhenUserExistsReturnsUser() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
         final String token = "[TOKEN]";
         final LocalDateTime expiresAt = LocalDateTime.now().plusHours(1);
         final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
@@ -468,7 +468,7 @@ public class UserServiceImplTest {
     @Test
     public void testClearResetTokenWhenUserExistsReturnsUser() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
         final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
 
@@ -574,7 +574,7 @@ public class UserServiceImplTest {
 
     // ===== Role operations =====
 
-    private User userWithRole(final long id, final UserRole role) {
+    private User userWithRole(final Long id, final UserRole role) {
         return User.builder().id(id).name("[NAME]").surname("[SURNAME]")
                 .email("user" + id + "@test.com").password("[HASH]").role(role).build();
     }
@@ -582,7 +582,7 @@ public class UserServiceImplTest {
     @Test
     public void testPromoteToAdminWhenNotAdminReturnsTrue() {
         // 1. Arrange
-        final long userId = 2L;
+        final Long userId = 2L;
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.USER)));
 
         // 2. Exercise
@@ -595,7 +595,7 @@ public class UserServiceImplTest {
     @Test
     public void testPromoteToAdminWhenAlreadyAdminReturnsFalse() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.ADMIN)));
 
         // 2. Exercise
@@ -608,7 +608,7 @@ public class UserServiceImplTest {
     @Test
     public void testPromoteToAdminWhenUserNotFoundReturnsResourceNotFoundException() {
         // 1. Arrange
-        final long userId = 999L;
+        final Long userId = 999L;
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
 
         // 2. Exercise & 3. Assert
@@ -619,7 +619,7 @@ public class UserServiceImplTest {
     @Test
     public void testDemoteFromAdminWhenSelfReturnsForbiddenException() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ForbiddenException.class,
@@ -629,8 +629,8 @@ public class UserServiceImplTest {
     @Test
     public void testDemoteFromAdminWhenLastAdminReturnsForbiddenException() {
         // 1. Arrange
-        final long actorId = 99L;
-        final long targetId = 1L;
+        final Long actorId = 99L;
+        final Long targetId = 1L;
         Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(targetId));
 
         // 2. Exercise & 3. Assert
@@ -641,8 +641,8 @@ public class UserServiceImplTest {
     @Test
     public void testDemoteFromAdminWhenOtherAdminExistsAndTargetIsAdminReturnsTrue() {
         // 1. Arrange
-        final long actorId = 99L;
-        final long targetId = 1L;
+        final Long actorId = 99L;
+        final Long targetId = 1L;
         Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(targetId, actorId));
 
         // 2. Exercise
@@ -655,8 +655,8 @@ public class UserServiceImplTest {
     @Test
     public void testDemoteFromAdminWhenTargetIsNotAdminReturnsFalse() {
         // 1. Arrange
-        final long actorId = 99L;
-        final long targetId = 5L;
+        final Long actorId = 99L;
+        final Long targetId = 5L;
         Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(actorId, 7L));
 
         // 2. Exercise
@@ -669,7 +669,7 @@ public class UserServiceImplTest {
     @Test
     public void testIsAdminWhenAdminReturnsTrue() {
         // 1. Arrange
-        final long userId = 1L;
+        final Long userId = 1L;
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.ADMIN)));
 
         // 2. Exercise
@@ -682,7 +682,7 @@ public class UserServiceImplTest {
     @Test
     public void testIsAdminWhenRegularUserReturnsFalse() {
         // 1. Arrange
-        final long userId = 2L;
+        final Long userId = 2L;
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.USER)));
 
         // 2. Exercise
@@ -695,7 +695,7 @@ public class UserServiceImplTest {
     @Test
     public void testIsAdminWhenUserNotFoundReturnsFalse() {
         // 1. Arrange
-        final long userId = 999L;
+        final Long userId = 999L;
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
 
         // 2. Exercise

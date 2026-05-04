@@ -34,22 +34,22 @@ public class BlockJdbcDaoTest {
 
     private JdbcTemplate jdbcTemplate;
 
-    private static final long POPULATOR_PRODUCT_ID = 1L;
-    private static final long POPULATOR_BLOCK_ID = 1L;
-    private static final long POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID = 23L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID = 24L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID = 25L;
-    private static final long POPULATOR_PRODUCT_CANCELLED_BLOCK_ID = 26L;
-    private static final long POPULATOR_PRODUCT_REJECTED_BLOCK_ID = 29L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_REJECTED_BLOCK_ID = 30L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_EXPIRED_BLOCK_ID = 31L;
-    private static final long POPULATOR_PRODUCT_EXPIRED_BLOCK_ID = 32L;
-    private static final long POPULATOR_PRODUCT_PAYMENT_ACCEPTANCE_EXPIRED_BLOCK_ID = 33L;
-    private static final long POPULATOR_PRODUCT_APPROVED_BLOCK_ID = 34L;
-    private static final long POPULATOR_BLOCK_WITHOUT_RENT_ID = 4L;
-    private static final long POPULATOR_PAYMENT_PENDING_BLOCK_ID = 5L;
-    private static final long POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID = 6L;
-    private static final long POPULATOR_APPROVED_BLOCK_ID = 15L;
+    private static final Long POPULATOR_PRODUCT_ID = 1L;
+    private static final Long POPULATOR_BLOCK_ID = 1L;
+    private static final Long POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID = 23L;
+    private static final Long POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID = 24L;
+    private static final Long POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID = 25L;
+    private static final Long POPULATOR_PRODUCT_CANCELLED_BLOCK_ID = 26L;
+    private static final Long POPULATOR_PRODUCT_REJECTED_BLOCK_ID = 29L;
+    private static final Long POPULATOR_PRODUCT_PAYMENT_REJECTED_BLOCK_ID = 30L;
+    private static final Long POPULATOR_PRODUCT_PAYMENT_EXPIRED_BLOCK_ID = 31L;
+    private static final Long POPULATOR_PRODUCT_EXPIRED_BLOCK_ID = 32L;
+    private static final Long POPULATOR_PRODUCT_PAYMENT_ACCEPTANCE_EXPIRED_BLOCK_ID = 33L;
+    private static final Long POPULATOR_PRODUCT_APPROVED_BLOCK_ID = 34L;
+    private static final Long POPULATOR_BLOCK_WITHOUT_RENT_ID = 4L;
+    private static final Long POPULATOR_PAYMENT_PENDING_BLOCK_ID = 5L;
+    private static final Long POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID = 6L;
+    private static final Long POPULATOR_APPROVED_BLOCK_ID = 15L;
     private static final LocalDate POPULATOR_BLOCK_FROM = LocalDate.of(2025, 1, 1);
     private static final LocalDate POPULATOR_BLOCK_TO = LocalDate.of(2025, 1, 31);
 

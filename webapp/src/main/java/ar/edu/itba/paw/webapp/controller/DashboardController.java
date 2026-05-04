@@ -32,8 +32,8 @@ import java.util.function.Function;
 public class DashboardController {
 
     /** Order of the rows shown inside the "Activas" tab. */
-    private static final List<RentStatus> ACTIVE_ROW_ORDER = Arrays.asList(
-            RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
+    private static final List<RentStatus> ACTIVE_ROW_ORDER =
+            RentStatus.valuesForDashboardCategory(RentDashboardCategory.ACTIVE);
 
     /** Slugs of the rows shown inside the "Finalizadas" tab.
      *  "confirmed" → PAYMENT_ACCEPTED with future block_to (rental period not yet over).

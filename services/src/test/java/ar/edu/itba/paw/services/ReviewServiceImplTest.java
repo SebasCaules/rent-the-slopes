@@ -44,7 +44,7 @@ public class ReviewServiceImplTest {
         return new Review(id, productId, 10L, rating, "[COMMENT]", LocalDateTime.now(), reviewer);
     }
 
-    private Rent buildCompletedRent(final long rentId, final long productId, final long renterId) {
+    private Rent buildCompletedRent(final Long rentId, final Long productId, final Long renterId) {
         final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), productId);
         return new Rent(rentId, productId, null, 5L, block, renterId,
                 RentStatus.PAYMENT_ACCEPTED, null, null, false, null, null);

@@ -59,7 +59,7 @@ public class PriceJdbcDao implements PriceDao {
         values.put("currency", currency.name());
         values.put("price_from", java.sql.Date.valueOf(priceFrom));
         values.put("price_to", priceTo != null ? java.sql.Date.valueOf(priceTo) : null);
-        final long priceId = pricesInsert.executeAndReturnKey(values).longValue();
+        final Long priceId = pricesInsert.executeAndReturnKey(values).longValue();
         return jdbcTemplate.queryForObject(
                 "SELECT * FROM prices WHERE id = ?", PRICE_ROW_MAPPER, priceId);
     }

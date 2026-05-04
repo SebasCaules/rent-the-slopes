@@ -12,5 +12,5 @@ public interface PasswordResetService {
 
     /** Admin-triggered: lookup the target user, log the audit, fire a reset email so the user
      *  can pick their own new password. Throws ResourceNotFoundException if the user does not exist. */
-    void adminTriggerReset(long actorUserId, long targetUserId);
+    void adminTriggerReset(Long actorUserId, Long targetUserId);
 }

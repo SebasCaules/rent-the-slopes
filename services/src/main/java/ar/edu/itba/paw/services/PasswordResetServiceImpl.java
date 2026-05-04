@@ -90,7 +90,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     @Transactional
-    public void adminTriggerReset(final long actorUserId, final long targetUserId) {
+    public void adminTriggerReset(final Long actorUserId, final Long targetUserId) {
         final User target = userService.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
         LOGGER.info("Admin action actor={} action=TRIGGER_PASSWORD_RESET target={}",

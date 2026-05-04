@@ -33,7 +33,7 @@ public class ProductImageServiceImplTest {
     @InjectMocks
     private ProductImageServiceImpl productImageService;
 
-    private static Image image(final long id) {
+    private static Image image(final Long id) {
         return new Image(id, new byte[]{1}, 1);
     }
 

@@ -34,34 +34,34 @@ public interface UserService {
 
     Long updateProfilePicture(final Long userId, final byte[] imageBytes);
 
-    User updatePreferredLanguage(long userId, String bcp47Tag);
+    User updatePreferredLanguage(Long userId, String bcp47Tag);
 
     User updateCbu(Long userId, String cbu);
 
     // Verification token operations (delegated to UserDao to keep single ownership of users table)
-    User setVerificationToken(long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);
-    Optional<LocalDateTime> findVerificationTokenIssuedAt(long userId);
+    User setVerificationToken(Long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);
+    Optional<LocalDateTime> findVerificationTokenIssuedAt(Long userId);
     Optional<User> findByVerificationToken(String token);
-    User markVerified(long userId);
+    User markVerified(Long userId);
 
     // Password reset token operations
-    User setResetToken(long userId, String token, LocalDateTime expiresAt);
+    User setResetToken(Long userId, String token, LocalDateTime expiresAt);
     Optional<User> findByResetToken(String token);
-    User clearResetToken(long userId);
+    User clearResetToken(Long userId);
 
     // --- Role operations (single role per user, stored in users.role) ---
 
     /** Promotes targetUserId to admin. actorUserId identifies who performed the action (for audit logs).
      *  Use 0 for system-initiated promotions (e.g. AdminBootstrap).
      *  Returns true if it was newly promoted, false if already admin. */
-    boolean promoteToAdmin(long actorUserId, long targetUserId);
+    boolean promoteToAdmin(Long actorUserId, Long targetUserId);
 
     /** Removes ROLE_ADMIN from targetUserId. Returns true if removed, false if the user wasn't admin.
      *  Throws ForbiddenException if the actor tries to demote themselves or if doing so would
      *  leave the system without admins. */
-    boolean demoteFromAdmin(long actingUserId, long targetUserId);
+    boolean demoteFromAdmin(Long actingUserId, Long targetUserId);
 
-    boolean isAdmin(long userId);
+    boolean isAdmin(Long userId);
 
     List<Long> findAdminUserIds();
 }

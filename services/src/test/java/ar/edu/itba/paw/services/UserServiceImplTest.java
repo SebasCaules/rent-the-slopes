@@ -718,4 +718,103 @@ public class UserServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(expected, result);
     }
+
+     @Test
+    public void testFindByIdsReturnsDaoResult() {
+        // 1. Arrange
+        final List<Long> ids = List.of(1L, 2L);
+        final User u1 = User.withCredentials(1L, "[NAME]", "[SURNAME]", "user1@example.com", "[PASS]", null);
+        final User u2 = User.withCredentials(2L, "[NAME]", "[SURNAME]", "user2@example.com", "[PASS]", null);
+        Mockito.when(userDao.findByIds(ids)).thenReturn(List.of(u1, u2));
+
+        // 2. Exercise
+        final List<User> result = userService.findByIds(ids);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(u1, u2), result);
+    }
+
+    @Test
+    public void testFindByVerificationTokenWhenTokenExistsReturnsUser() {
+        // 1. Arrange
+        final String token = "[TOKEN]";
+        final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", "user@example.com", "[PASS]", null);
+        Mockito.when(userDao.findByVerificationToken(token)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByVerificationToken(token);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(expected.getId(), result.get().getId());
+    }
+
+    @Test
+    public void testFindByVerificationTokenWhenTokenDoesNotExistReturnsEmptyOptional() {
+        // 1. Arrange
+        final String token = "[TOKEN]";
+        Mockito.when(userDao.findByVerificationToken(token)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByVerificationToken(token);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindByResetTokenWhenTokenExistsReturnsUser() {
+        // 1. Arrange
+        final String token = "[TOKEN]";
+        final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", "user@example.com", "[PASS]", null);
+        Mockito.when(userDao.findByResetToken(token)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByResetToken(token);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(expected.getId(), result.get().getId());
+    }
+
+    @Test
+    public void testFindByResetTokenWhenTokenDoesNotExistReturnsEmptyOptional() {
+        // 1. Arrange
+        final String token = "[TOKEN]";
+        Mockito.when(userDao.findByResetToken(token)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByResetToken(token);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindVerificationTokenIssuedAtWhenUserExistsReturnsDateTime() {
+        // 1. Arrange
+        final Long userId = 1L;
+        final LocalDateTime issuedAt = LocalDateTime.of(2026, 1, 1, 10, 0);
+        Mockito.when(userDao.findVerificationTokenIssuedAt(userId)).thenReturn(Optional.of(issuedAt));
+
+        // 2. Exercise
+        final Optional<LocalDateTime> result = userService.findVerificationTokenIssuedAt(userId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(issuedAt, result.get());
+    }
+
+    @Test
+    public void testFindVerificationTokenIssuedAtWhenUserDoesNotExistReturnsEmptyOptional() {
+        // 1. Arrange
+        final Long userId = 999L;
+        Mockito.when(userDao.findVerificationTokenIssuedAt(userId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<LocalDateTime> result = userService.findVerificationTokenIssuedAt(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
 }

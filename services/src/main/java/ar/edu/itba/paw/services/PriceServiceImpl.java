@@ -92,8 +92,19 @@ public class PriceServiceImpl implements PriceService {
     @Override
     @Transactional(readOnly = true)
     public Price getEffectivePriceAt(final Product product, final LocalDate date) {
-        return product.getEffectivePriceAt(date).orElseThrow(
+        return selectEffectivePrice(product.getPrices(), date).orElseThrow(
                 () -> new IllegalStateException("Product " + product.getId() + " has no effective price on " + date)
+        );
+    }
+
+    private static Optional<Price> selectEffectivePrice(final List<Price> prices, final LocalDate date) {
+        if (prices == null || prices.isEmpty()) return Optional.empty();
+        return Optional.of(
+                prices.stream()
+                        .filter(p -> !date.isBefore(p.getPriceFrom())
+                                  && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
+                        .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
+                        .orElse(prices.get(prices.size() - 1))
         );
     }
 
@@ -124,11 +135,7 @@ public class PriceServiceImpl implements PriceService {
         final List<LocalDate> sorted = new java.util.ArrayList<>(breakpoints);
         for (int i = 0; i < sorted.size() - 1; i++) {
             final LocalDate segFrom = sorted.get(i);
-            final Price effective = prices.stream()
-                    .filter(p -> !segFrom.isBefore(p.getPriceFrom())
-                              && (p.getPriceTo() == null || !segFrom.isAfter(p.getPriceTo())))
-                    .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
-                    .orElse(null);
+            final Price effective = selectEffectivePrice(prices, segFrom).orElse(null);
             if (effective == null) continue;
             if (previousPriceId == null || !previousPriceId.equals(effective.getId())) {
                 distinctSegments++;

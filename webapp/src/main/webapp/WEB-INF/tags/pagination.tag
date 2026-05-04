@@ -29,7 +29,7 @@
                 </c:when>
                 <c:otherwise>
                     <li class="page-item">
-                        <a class="page-link" href="${baseUrl}&page=${currentPage - 1}" aria-label="${paginationPrevAria}">&laquo;</a>
+                        <a class="page-link" href="${baseUrl}&amp;page=${currentPage - 1}" aria-label="${paginationPrevAria}">&laquo;</a>
                     </li>
                 </c:otherwise>
             </c:choose>
@@ -45,7 +45,7 @@
                                     <span class="page-link"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="page-link" href="${baseUrl}&page=${i}"><c:out value="${i}" /></a>
+                                    <a class="page-link" href="${baseUrl}&amp;page=${i}"><c:out value="${i}" /></a>
                                 </c:otherwise>
                             </c:choose>
                         </li>
@@ -62,7 +62,7 @@
                                 <span class="page-link">1</span>
                             </c:when>
                             <c:otherwise>
-                                <a class="page-link" href="${baseUrl}&page=1">1</a>
+                                <a class="page-link" href="${baseUrl}&amp;page=1">1</a>
                             </c:otherwise>
                         </c:choose>
                     </li>
@@ -82,7 +82,7 @@
                                     <span class="page-link"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="page-link" href="${baseUrl}&page=${i}"><c:out value="${i}" /></a>
+                                    <a class="page-link" href="${baseUrl}&amp;page=${i}"><c:out value="${i}" /></a>
                                 </c:otherwise>
                             </c:choose>
                         </li>
@@ -102,7 +102,7 @@
                                 <span class="page-link"><c:out value="${totalPages}" /></span>
                             </c:when>
                             <c:otherwise>
-                                <a class="page-link" href="${baseUrl}&page=${totalPages}"><c:out value="${totalPages}" /></a>
+                                <a class="page-link" href="${baseUrl}&amp;page=${totalPages}"><c:out value="${totalPages}" /></a>
                             </c:otherwise>
                         </c:choose>
                     </li>
@@ -119,7 +119,7 @@
                 </c:when>
                 <c:otherwise>
                     <li class="page-item">
-                        <a class="page-link" href="${baseUrl}&page=${currentPage + 1}" aria-label="${paginationNextAria}">&raquo;</a>
+                        <a class="page-link" href="${baseUrl}&amp;page=${currentPage + 1}" aria-label="${paginationNextAria}">&raquo;</a>
                     </li>
                 </c:otherwise>
             </c:choose>

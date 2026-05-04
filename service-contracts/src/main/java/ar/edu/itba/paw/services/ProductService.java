@@ -18,7 +18,7 @@ import java.util.List;
 
 public interface ProductService {
 
-    Product getProductById(long productId);
+    Product getProductById(long productId); 
 
     Product getOwnedProduct(long productId, Long userId);
 
@@ -41,7 +41,7 @@ public interface ProductService {
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, Currency currency, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
-    void updateStatus(Long productId, Long userId, ProductStatus status);
+    Product updateStatus(Long productId, Long userId, ProductStatus status);
 
     /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */

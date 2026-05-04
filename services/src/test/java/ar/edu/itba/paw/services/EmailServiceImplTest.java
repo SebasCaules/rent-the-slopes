@@ -44,7 +44,7 @@ public class EmailServiceImplTest {
     }
 
     @Test
-    public void testSendRentRequestThrowsWhenRenterNameBlank() {
+    public void testSendRentRequestWhenRenterNameBlankReturnsException() {
         // 1. Arrange — empty renter name
         final RentEmailPayload payload = payloadOf("", "Pérez", "01/01/2026", "05/01/2026");
 
@@ -53,7 +53,7 @@ public class EmailServiceImplTest {
     }
 
     @Test
-    public void testSendRentRequestThrowsWhenDateFormatInvalid() {
+    public void testSendRentRequestWhenDateFormatInvalidReturnsException() {
         // 1. Arrange — malformed dateFrom
         final RentEmailPayload payload = payloadOf("Ana", "Pérez", "2026-01-01", "05/01/2026");
 
@@ -62,7 +62,7 @@ public class EmailServiceImplTest {
     }
 
     @Test
-    public void testSendRentRequestThrowsWhenDateNotCalendarValid() {
+    public void testSendRentRequestWhenDateNotCalendarValidReturnsException() {
         // 1. Arrange — 30 de febrero
         final RentEmailPayload payload = payloadOf("Ana", "Pérez", "30/02/2026", "05/03/2026");
 
@@ -71,7 +71,7 @@ public class EmailServiceImplTest {
     }
 
     @Test
-    public void testSendEmailVerificationThrowsWhenUrlBlank() {
+    public void testSendEmailVerificationWhenUrlBlankReturnsException() {
         // 1. Arrange — empty verify URL
 
         // 2. Exercise + 3. Assert
@@ -80,7 +80,7 @@ public class EmailServiceImplTest {
     }
 
     @Test
-    public void testSendPasswordResetLinkUsesFallbackWhenLocaleNull() {
+    public void testSendPasswordResetLinkWhenLocaleNullReturnsFallbackEmail() {
         // 1. Arrange
         Mockito.when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((javax.mail.Session) null));
         Mockito.when(messageSource.getMessage(Mockito.anyString(), Mockito.any(), Mockito.any(Locale.class)))

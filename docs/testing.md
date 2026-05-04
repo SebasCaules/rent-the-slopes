@@ -7,7 +7,8 @@
   1. `// 1. Arrange`
   2. `// 2. Exercise`
   3. `// 3. Assert`
-- Naming: `test<MethodName>When<Condition>`
+- Naming: `test<MethodName>When<Condition>Returns<ExpectedOutcome>`
+- e.g. `testFindByIdWhenUserExistsReturnsUser`, `testFindByIdWhenUserDoesNotExistReturnsEmptyOptional`
 - Every test must be unitary: it exercises exactly one public method of the class under test. Do **not** call another method of the same DAO/service to prepare data or assert the result.
 
 ### Persistence Tests 

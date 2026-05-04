@@ -73,7 +73,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testAddImagesPropagatesImageServiceFailure() {
+    public void testAddImagesPropagatesImageServiceFailureReturnsException() {
         // 1. Arrange
         final byte[] bytes = new byte[]{9};
         Mockito.when(imageService.createImage(bytes)).thenThrow(new IllegalStateException("storage down"));
@@ -158,7 +158,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testSyncImagesPropagatesDaoFailure() {
+    public void testSyncImagesPropagatesDaoFailureReturnsException() {
         // 1. Arrange
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenThrow(new IllegalStateException("db unavailable"));

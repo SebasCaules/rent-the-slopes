@@ -41,8 +41,28 @@ public class RentAccessHandler {
         }
     }
 
+    /** Returns true if the authenticated user is the provider of the rent's product. */
+    public boolean canAccessAsProvider(final Authentication auth, final String rentIdStr) {
+        final Long userId = resolveUserId(auth);
+        if (userId == null) return false;
+        final Optional<Rent> rentOpt = resolveRent(rentIdStr);
+        if (rentOpt.isEmpty()) return false;
+        final Rent rent = rentOpt.get();
+        return rent.getProduct() != null && rent.getProduct().getProviderId().equals(userId);
+    }
+
+    /** Returns true if the authenticated user is the renter of the rent. */
+    public boolean canAccessAsRenter(final Authentication auth, final String rentIdStr) {
+        final Long userId = resolveUserId(auth);
+        if (userId == null) return false;
+        final Optional<Rent> rentOpt = resolveRent(rentIdStr);
+        if (rentOpt.isEmpty()) return false;
+        final Rent rent = rentOpt.get();
+        return rent.getRenterId().equals(userId);
+    }
+
     /** Returns true if the authenticated user is a participant (renter OR provider) of the rent. */
-    public boolean canAccess(final Authentication auth, final String rentIdStr) {
+    public boolean canAccessAsParticipant(final Authentication auth, final String rentIdStr) {
         final Long userId = resolveUserId(auth);
         if (userId == null) return false;
         final Optional<Rent> rentOpt = resolveRent(rentIdStr);

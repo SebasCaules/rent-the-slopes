@@ -88,7 +88,7 @@ public class PriceServiceImplTest {
     }
 
     @Test
-    public void testFindActiveSpecialPricesWhenSpecialMatchesDefaultThenFiltersIt() {
+    public void testFindActiveSpecialPricesWhenSpecialMatchesDefaultThenReturnsFilteredSpecials() {
         // 1. Arrange — special at the same amount as default is not "active" (provides no discount)
         final Price discount = specialPrice(2L, DISCOUNT_AMOUNT, LocalDate.of(2026, 1, 1),
                 LocalDate.of(2026, 1, 31), Instant.parse("2025-12-01T00:00:00Z"));

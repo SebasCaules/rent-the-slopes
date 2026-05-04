@@ -9,6 +9,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -90,8 +95,57 @@ public class PriceServiceImpl implements PriceService {
     @Override
     @Transactional(readOnly = true)
     public Price getEffectivePriceAt(final Product product, final LocalDate date) {
-        return product.getEffectivePriceAt(date).orElseThrow(
+        return selectEffectivePrice(product.getPrices(), date).orElseThrow(
                 () -> new IllegalStateException("Product " + product.getId() + " has no effective price on " + date)
         );
+    }
+
+    private static Optional<Price> selectEffectivePrice(final List<Price> prices, final LocalDate date) {
+        if (prices == null || prices.isEmpty()) return Optional.empty();
+        return Optional.of(
+                prices.stream()
+                        .filter(p -> !date.isBefore(p.getPriceFrom())
+                                  && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
+                        .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
+                        .orElse(prices.get(prices.size() - 1))
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to) {
+        if (from == null || to == null || !to.isAfter(from.minusDays(1))) return false;
+        final List<Price> prices = priceDao.findOverlappingPrices(productId, from, to);
+        if (prices.size() <= 1) return false;
+
+        final TreeSet<LocalDate> breakpoints = new TreeSet<>();
+        breakpoints.add(from);
+        breakpoints.add(to.plusDays(1));
+        for (final Price p : prices) {
+            if (p.getPriceFrom().isAfter(from) && !p.getPriceFrom().isAfter(to)) {
+                breakpoints.add(p.getPriceFrom());
+            }
+            if (p.getPriceTo() != null) {
+                final LocalDate next = p.getPriceTo().plusDays(1);
+                if (next.isAfter(from) && !next.isAfter(to.plusDays(1))) {
+                    breakpoints.add(next);
+                }
+            }
+        }
+
+        Long previousPriceId = null;
+        int distinctSegments = 0;
+        final List<LocalDate> sorted = new java.util.ArrayList<>(breakpoints);
+        for (int i = 0; i < sorted.size() - 1; i++) {
+            final LocalDate segFrom = sorted.get(i);
+            final Price effective = selectEffectivePrice(prices, segFrom).orElse(null);
+            if (effective == null) continue;
+            if (previousPriceId == null || !previousPriceId.equals(effective.getId())) {
+                distinctSegments++;
+                previousPriceId = effective.getId();
+                if (distinctSegments > 1) return true;
+            }
+        }
+        return false;
     }
 }

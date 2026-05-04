@@ -75,8 +75,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             throw new InvalidVerificationTokenException();
         }
         final User u = opt.get();
-        userService.markVerified(u.getId());
-        final User verified = userService.findById(u.getId()).orElseThrow();
+        final User verified = userService.markVerified(u.getId());
         LOGGER.info("Email verified for user id={}", verified.getId());
         return verified;
     }

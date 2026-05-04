@@ -49,7 +49,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testAddFavoriteWhenUserIsNotProvider() {
+    public void testAddFavoriteWhenUserIsNotProviderReturnsNormally() {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
@@ -61,7 +61,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testAddFavoriteWhenUserIsProvider() {
+    public void testAddFavoriteWhenUserIsProviderReturnsException() {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
@@ -73,7 +73,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testAddFavoriteWhenProductNotFound() {
+    public void testAddFavoriteWhenProductNotFoundReturnsException() {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
@@ -85,7 +85,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testIsFavoriteWhenFavorited() {
+    public void testIsFavoriteWhenFavoritedReturnsTrue() {
         // 1. Arrange
         Mockito.when(favoriteDao.isFavorite(Mockito.anyLong(), Mockito.anyLong())).thenReturn(true);
 
@@ -97,7 +97,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testIsFavoriteWhenNotFavorited() {
+    public void testIsFavoriteWhenNotFavoritedReturnsFalse() {
         // 1. Arrange
         Mockito.when(favoriteDao.isFavorite(Mockito.anyLong(), Mockito.anyLong())).thenReturn(false);
 
@@ -109,7 +109,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testGetFavoritesWhenNoFavorites() {
+    public void testGetFavoritesWhenNoFavoritesReturnsEmptyPage() {
         // 1. Arrange
         final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
@@ -124,7 +124,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testGetFavoritesWhenHasFavorites() {
+    public void testGetFavoritesWhenHasFavoritesReturnsPage() {
         // 1. Arrange
         final List<Long> ids = List.of(10L, 11L);
         final Page<Long> idPage = new Page<>(ids, 1, 12, 2L);
@@ -142,7 +142,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testGetFavoritesWhenPageNormalized() {
+    public void testGetFavoritesWhenPageNormalizedReturnsFirstPage() {
         // 1. Arrange — page 0 must be treated as page 1; the eq(1) on the DAO call confirms
         // the service clamps the page argument before delegating, not just the returned metadata
         final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
@@ -157,7 +157,7 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testGetFavoritesWhenNegativePageNormalizedToOne() {
+    public void testGetFavoritesWhenNegativePageNormalizedToOneReturnsFirstPage() {
         // 1. Arrange — negative page input must clamp to 1
         final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
@@ -171,14 +171,14 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testRemoveFavoriteDoesNotThrow() {
+    public void testRemoveFavoriteReturnsNormally() {
         // 1. Arrange — pure passthrough to favoriteDao.removeFavorite
         // 2. Exercise & 3. Assert
         Assertions.assertDoesNotThrow(() -> favoriteService.removeFavorite(1L, 10L));
     }
 
     @Test
-    public void testRemoveFavoritePropagatesDaoFailure() {
+    public void testRemoveFavoritePropagatesDaoFailureReturnsException() {
         // 1. Arrange
         Mockito.doThrow(new IllegalStateException("db unavailable"))
                 .when(favoriteDao).removeFavorite(1L, 10L);

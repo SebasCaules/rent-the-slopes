@@ -51,7 +51,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testGetReviewsByProductWhenNoReviews() {
+    public void testGetReviewsByProductWhenNoReviewsReturnsEmptyPage() {
         // 1. Arrange
         final Page<Review> emptyPage = new Page<>(Collections.emptyList(), 1, 5, 0L);
         Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
@@ -66,7 +66,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testGetReviewsByProductWhenHasReviews() {
+    public void testGetReviewsByProductWhenHasReviewsReturnsPage() {
         // 1. Arrange
         final List<Review> reviews = List.of(buildReview(1L, 10L, 4), buildReview(2L, 10L, 5));
         final Page<Review> page = new Page<>(reviews, 1, 5, 2L);
@@ -82,7 +82,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testGetReviewsByProductNormalizesPageBelowOne() {
+    public void testGetReviewsByProductNormalizesPageBelowOneReturnsFirstPage() {
         // 1. Arrange
         final Page<Review> emptyPage = new Page<>(Collections.emptyList(), 1, 5, 0L);
         Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
@@ -96,7 +96,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testGetAverageRatingWhenNoReviews() {
+    public void testGetAverageRatingWhenNoReviewsReturnsEmptyOptional() {
         // 1. Arrange
         Mockito.when(reviewDao.findAverageRatingByProductId(Mockito.anyLong()))
                 .thenReturn(Optional.empty());
@@ -109,7 +109,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testGetAverageRatingWhenReviewsExist() {
+    public void testGetAverageRatingWhenReviewsExistReturnsAverageRating() {
         // 1. Arrange
         Mockito.when(reviewDao.findAverageRatingByProductId(Mockito.anyLong()))
                 .thenReturn(Optional.of(4.0));
@@ -123,7 +123,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testCreateReviewWhenValid() {
+    public void testCreateReviewWhenValidReturnsReview() {
         // 1. Arrange
         final Rent rent = buildCompletedRent(1L, 10L, 42L);
         final Review review = buildReview(1L, 10L, 5);
@@ -139,7 +139,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testCreateReviewWhenRentPeriodNotEnded() {
+    public void testCreateReviewWhenRentPeriodNotEndedReturnsException() {
         // 1. Arrange
         final Block block = new Block(5L, LocalDate.now().minusDays(1), LocalDate.now(), 10L);
         final Rent rent = new Rent(1L, 10L, null, 5L, block, 42L,
@@ -152,7 +152,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testCreateReviewWhenNotRenter() {
+    public void testCreateReviewWhenNotRenterReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.PAYMENT_ACCEPTED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
@@ -163,7 +163,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testCreateReviewWhenRentNotCompleted() {
+    public void testCreateReviewWhenRentNotCompletedReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.APPROVED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
@@ -174,7 +174,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testCreateReviewWhenAlreadyReviewed() {
+    public void testCreateReviewWhenAlreadyReviewedReturnsException() {
         // 1. Arrange
         final Rent rent = buildCompletedRent(1L, 10L, 42L);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
@@ -188,7 +188,7 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testCreateReviewWhenRentNotFound() {
+    public void testCreateReviewWhenRentNotFoundReturnsException() {
         // 1. Arrange
         Mockito.when(rentService.findById(Mockito.anyLong())).thenReturn(Optional.empty());
 

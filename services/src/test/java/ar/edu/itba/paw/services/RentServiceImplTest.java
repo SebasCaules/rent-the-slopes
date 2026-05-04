@@ -59,7 +59,7 @@ public class RentServiceImplTest {
     private EmailService emailService;
 
     @Test
-    public void testFindByIdWhenRentExists() {
+    public void testFindByIdWhenRentExistsReturnsRent() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -73,7 +73,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testFindByIdWhenRentDoesNotExist() {
+    public void testFindByIdWhenRentDoesNotExistReturnsEmptyOptional() {
         // 1. Arrange
         Mockito.when(rentDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
 
@@ -85,7 +85,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCreateRent() {
+    public void testCreateRentReturnsRent() {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
@@ -107,7 +107,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testHasConflictingRentWhenConflictExists() {
+    public void testHasConflictingRentWhenConflictExistsReturnsTrue() {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 6, 1);
         final LocalDate endDate = LocalDate.of(2026, 6, 7);
@@ -121,7 +121,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testHasConflictingRentWhenNoConflictExists() {
+    public void testHasConflictingRentWhenNoConflictExistsReturnsFalse() {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 6, 1);
         final LocalDate endDate = LocalDate.of(2026, 6, 7);
@@ -152,7 +152,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testApproveRentWhenInvalidState() {
+    public void testApproveRentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -162,7 +162,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testApproveRentWhenNotFound() {
+    public void testApproveRentWhenNotFoundReturnsException() {
         // 1. Arrange
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
 
@@ -188,7 +188,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testRejectRentWhenInvalidState() {
+    public void testRejectRentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -215,7 +215,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testAcceptPaymentWhenInvalidState() {
+    public void testAcceptPaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -247,7 +247,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testInitiatePaymentWhenInvalidState() {
+    public void testInitiatePaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
@@ -258,7 +258,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testInitiatePaymentWhenNotFound() {
+    public void testInitiatePaymentWhenNotFoundReturnsException() {
         // 1. Arrange
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
 
@@ -284,7 +284,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCancelRentWhenInvalidState() {
+    public void testCancelRentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -311,7 +311,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCancelPaymentWhenInvalidState() {
+    public void testCancelPaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -338,7 +338,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testExpirePaymentWhenInvalidState() {
+    public void testExpirePaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -348,7 +348,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testExpirePaymentWhenNotFound() {
+    public void testExpirePaymentWhenNotFoundReturnsException() {
         // 1. Arrange
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
 
@@ -374,7 +374,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testExpireRentWhenInvalidState() {
+    public void testExpireRentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -384,7 +384,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testExpireRentWhenNotFound() {
+    public void testExpireRentWhenNotFoundReturnsException() {
         // 1. Arrange
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
 
@@ -417,7 +417,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testFindOwnedByProviderWhenUserIsNotProviderThenEmpty() {
+    public void testFindOwnedByProviderWhenUserIsNotProviderThenReturnsEmptyOptional() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
@@ -431,7 +431,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testFindOwnedByProviderWhenRentDoesNotExistThenEmpty() {
+    public void testFindOwnedByProviderWhenRentDoesNotExistThenReturnsEmptyOptional() {
         // 1. Arrange — rent missing returns the SAME empty as ownership-fail (no info leak)
         Mockito.when(rentDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
 
@@ -457,7 +457,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testFindOwnedByRenterWhenUserIsNotRenterThenEmpty() {
+    public void testFindOwnedByRenterWhenUserIsNotRenterThenReturnsEmptyOptional() {
         // 1. Arrange
         final Rent rent = new Rent(1L, 10L, 20L, 42L, RentStatus.PENDING);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
@@ -498,7 +498,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testFindOwnedByParticipantWhenUserIsThirdPartyThenEmpty() {
+    public void testFindOwnedByParticipantWhenUserIsThirdPartyThenReturnsEmptyOptional() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
@@ -514,7 +514,7 @@ public class RentServiceImplTest {
     // ===== Tests para getRenterDashboardRents / getProviderDashboardRents =====
 
     @Test
-    public void testGetRenterDashboardRentsWhenPaginated() {
+    public void testGetRenterRentsWhenPaginatedReturnsPage() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 99L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 42L, RentStatus.PENDING, null);
@@ -537,7 +537,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testGetProviderDashboardRentsWhenPaginated() {
+    public void testGetProviderRentsWhenPaginatedReturnsPage() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 55L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 77L, RentStatus.APPROVED, null);
@@ -560,7 +560,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testGetRenterDashboardRentsWhenPageBelowOneNormalizesToOne() {
+    public void testGetRenterRentsWhenPageBelowOneNormalizesToOneReturnsFirstPage() {
         // 1. Arrange — page=0 must be clamped to 1 before hitting the DAO
         final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
         Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.eq(42L),
@@ -578,7 +578,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testGetProviderDashboardRentsWhenPageBelowOneNormalizesToOne() {
+    public void testGetProviderRentsWhenPageBelowOneNormalizesToOneReturnsFirstPage() {
         // 1. Arrange — page=-5 must be clamped to 1 before hitting the DAO
         final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
         Mockito.when(rentDao.findDashboardRentsAsProvider(Mockito.eq(55L),
@@ -598,7 +598,7 @@ public class RentServiceImplTest {
     // ===== Tests para respondToRent =====
 
     @Test
-    public void testRespondToRentWhenAcceptedThenTransitionsToApproved() {
+    public void testRespondToRentWhenAcceptedThenReturnsApprovedRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
         final Rent pending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
@@ -620,7 +620,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testRespondToRentWhenRejectedThenTransitionsToRejected() {
+    public void testRespondToRentWhenRejectedThenReturnsRejectedRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
         final Rent pending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
@@ -644,7 +644,7 @@ public class RentServiceImplTest {
     // ===== Tests para cancelRent (participant check) =====
 
     @Test
-    public void testCancelRentWhenUserIsNotParticipantThrowsForbidden() {
+    public void testCancelRentWhenUserIsNotParticipantReturnsForbiddenException() {
         // 1. Arrange — neither renter (30L) nor provider (100L), so 999L cannot cancel
         final Product product = productWithProvider(10L, 100L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
@@ -655,7 +655,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCancelRentWhenRentDoesNotExistThrowsForbidden() {
+    public void testCancelRentWhenRentDoesNotExistReturnsForbiddenException() {
         // 1. Arrange — same Forbidden as non-participant: no info leak about existence
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
 
@@ -664,7 +664,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCancelRentWhenProviderCancelsThenTransitionsToCancelled() {
+    public void testCancelRentWhenProviderCancelsThenReturnsCancelledRent() {
         // 1. Arrange — provider (100L) cancels their own approved rent
         final Product product = productWithProvider(10L, 100L);
         final Rent approved  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
@@ -710,7 +710,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testAssembleAsRenterWhenCounterpartyExistsAttachesProvider() {
+    public void testAssembleAsRenterWhenCounterpartyExistsReturnsRentWithProvider() {
         // 1. Arrange — for renter view, counterparty is the provider
         final Product product = productWithProvider(10L, 100L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
@@ -726,7 +726,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testAssembleAsRenterWhenCounterpartyMissingDropsRent() {
+    public void testAssembleAsRenterWhenCounterpartyMissingReturnsEmptyList() {
         // 1. Arrange — provider not returned by userService → rent dropped from output
         final Product product = productWithProvider(10L, 100L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
@@ -740,7 +740,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testAssembleAsProviderWhenCounterpartyExistsAttachesRenter() {
+    public void testAssembleAsProviderWhenCounterpartyExistsReturnsRentWithRenter() {
         // 1. Arrange — for provider view, counterparty is the renter
         final Product product = productWithProvider(10L, 100L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);

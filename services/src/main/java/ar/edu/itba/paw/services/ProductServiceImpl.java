@@ -213,10 +213,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public void updateStatus(final Long productId, final Long userId, final ProductStatus status) {
+    public Product updateStatus(final Long productId, final Long userId, final ProductStatus status) {
         getOwnedProduct(productId, userId);
         productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, userId, status);
+        return getProductById(productId);
     }
 
     @Override

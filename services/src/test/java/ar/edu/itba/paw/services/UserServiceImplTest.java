@@ -17,6 +17,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -66,7 +67,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testFindByEmailWhenUserExists() {
+    public void testFindByEmailWhenUserExistsReturnsUser() {
         // 1. Arrange — service normalizes to lowercase before hitting the DAO
         final String email = "[email]";
         final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
@@ -82,7 +83,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testFindByEmailWhenUserDoesNotExist() {
+    public void testFindByEmailWhenUserDoesNotExistReturnsEmptyOptional() {
         // 1. Arrange — service normalizes to lowercase before hitting the DAO
         final String email = "[email]";
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
@@ -95,7 +96,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testFindByIdWhenUserExists() {
+    public void testFindByIdWhenUserExistsReturnsUser() {
         // 1. Arrange
         final Long id = 1L;
         final User expected = User.withCredentials(id, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASSWORD]", 1L);
@@ -111,7 +112,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testFindByIdWhenUserDoesNotExist() {
+    public void testFindByIdWhenUserDoesNotExistReturnsEmptyOptional() {
         // 1. Arrange
         final Long id = 1L;
         Mockito.when(userDao.findById(id)).thenReturn(Optional.empty());
@@ -325,7 +326,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateProfilePictureWhenEmptyBytesThenThrows() {
+    public void testUpdateProfilePictureWhenEmptyBytesThenReturnsException() {
         // 1. Arrange
 
         // 2. Exercise & 3. Assert
@@ -334,33 +335,155 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateCbuWhenUserExistsThenDoesNotThrow() {
+    public void testUpdatePasswordWhenUserExistsReturnsUser() {
+        // 1. Arrange
+        final Long userId = 1L;
+        final String rawPassword = "[RAW_PASSWORD]";
+        final String hashedPassword = "[HASHED_PASSWORD]";
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", hashedPassword, null);
+        Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.updatePassword(userId, rawPassword);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+    }
+
+    @Test
+    public void testUpdatePreferredLanguageWhenUserExistsReturnsUser() {
+        // 1. Arrange
+        final long userId = 1L;
+        final String bcp47Tag = "[LANG]";
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.updatePreferredLanguage(userId, bcp47Tag);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+    }
+
+    @Test
+    public void testUpdateCbuWhenUserExistsReturnsUser() {
         // 1. Arrange
         final Long userId = 1L;
         final String cbu = "[CBU]";
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
 
-        // 2. Exercise & 3. Assert
-        Assertions.assertDoesNotThrow(() -> userService.updateCbu(userId, cbu));
+        // 2. Exercise
+        final User result = userService.updateCbu(userId, cbu);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
     }
 
     @Test
-    public void testUpdateCbuWhenNullDoesNotThrow() {
+    public void testUpdateCbuWhenNullReturnsUser() {
         // 1. Arrange — null is normalized to null before hitting the DAO
-        // 2. Exercise & 3. Assert
-        Assertions.assertDoesNotThrow(() -> userService.updateCbu(1L, null));
+        final Long userId = 1L;
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.updateCbu(userId, null);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
     }
 
     @Test
-    public void testUpdateCbuWhenBlankDoesNotThrow() {
+    public void testUpdateCbuWhenBlankReturnsUser() {
         // 1. Arrange — whitespace-only is normalized to null before hitting the DAO
-        // 2. Exercise & 3. Assert
-        Assertions.assertDoesNotThrow(() -> userService.updateCbu(1L, "   "));
+        final Long userId = 1L;
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.updateCbu(userId, "   ");
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+    }
+
+    @Test
+    public void testMarkVerifiedWhenUserExistsReturnsUser() {
+        // 1. Arrange
+        final long userId = 1L;
+        final User expected = User.builder().id(userId).name("[NAME]").surname("[SURNAME]")
+                .email("[EMAIL]").password("[PASS]").verified(true).build();
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.markVerified(userId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isVerified());
+    }
+
+    @Test
+    public void testSetVerificationTokenWhenUserExistsReturnsUser() {
+        // 1. Arrange
+        final long userId = 1L;
+        final String token = "[TOKEN]";
+        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
+        final LocalDateTime issuedAt = LocalDateTime.now();
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.setVerificationToken(userId, token, expiresAt, issuedAt);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+    }
+
+    @Test
+    public void testSetResetTokenWhenUserExistsReturnsUser() {
+        // 1. Arrange
+        final long userId = 1L;
+        final String token = "[TOKEN]";
+        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(1);
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.setResetToken(userId, token, expiresAt);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+    }
+
+    @Test
+    public void testClearResetTokenWhenUserExistsReturnsUser() {
+        // 1. Arrange
+        final long userId = 1L;
+        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "[EMAIL]", "[PASS]", null);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final User result = userService.clearResetToken(userId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
     }
 
     // ===== Tests para registerOrLinkGuest (lógica de negocio real con 4 ramas) =====
 
     @Test
-    public void testRegisterOrLinkGuestWhenEmailDoesNotExistCreatesNewUser() {
+    public void testRegisterOrLinkGuestWhenEmailDoesNotExistReturnsNewUser() {
         // 1. Arrange
         final String email = "new@test.com";
         final String hashed = "[HASHED]";
@@ -379,7 +502,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testRegisterOrLinkGuestWhenEmailExistsAndNameMatchesCompletesGuest() {
+    public void testRegisterOrLinkGuestWhenEmailExistsAndNameMatchesReturnsGuestUser() {
         // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
@@ -398,7 +521,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testRegisterOrLinkGuestWhenEmailExistsAndNameDiffersWithoutChoiceThrowsConflict() {
+    public void testRegisterOrLinkGuestWhenEmailExistsAndNameDiffersWithoutChoiceReturnsConflictException() {
         // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
@@ -414,7 +537,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testRegisterOrLinkGuestWhenChoiceIsExistingKeepsExistingName() {
+    public void testRegisterOrLinkGuestWhenChoiceIsExistingReturnsExistingName() {
         // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
@@ -432,7 +555,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testRegisterOrLinkGuestWhenChoiceIsNewUsesSubmittedName() {
+    public void testRegisterOrLinkGuestWhenChoiceIsNewReturnsSubmittedName() {
         // 1. Arrange
         final String email = "guest@test.com";
         final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
@@ -483,7 +606,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testPromoteToAdminWhenUserNotFoundThrowsResourceNotFound() {
+    public void testPromoteToAdminWhenUserNotFoundReturnsResourceNotFoundException() {
         // 1. Arrange
         final long userId = 999L;
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
@@ -494,7 +617,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testDemoteFromAdminWhenSelfThrowsForbidden() {
+    public void testDemoteFromAdminWhenSelfReturnsForbiddenException() {
         // 1. Arrange
         final long userId = 1L;
 
@@ -504,7 +627,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testDemoteFromAdminWhenLastAdminThrowsForbidden() {
+    public void testDemoteFromAdminWhenLastAdminReturnsForbiddenException() {
         // 1. Arrange
         final long actorId = 99L;
         final long targetId = 1L;

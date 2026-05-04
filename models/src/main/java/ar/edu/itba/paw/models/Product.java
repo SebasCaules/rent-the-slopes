@@ -7,11 +7,8 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
-import java.time.LocalDate;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 public class Product {
 
@@ -66,18 +63,4 @@ public class Product {
         return prices == null ? Collections.emptyList() : Collections.unmodifiableList(prices);
     }
 
-    public Optional<Price> getEffectivePriceAt(final LocalDate date) {
-        return findEffectivePriceAt(prices, date);
-    }
-
-    public static Optional<Price> findEffectivePriceAt(final List<Price> prices, final LocalDate date) {
-        if (prices == null || prices.isEmpty()) return Optional.empty();
-        return Optional.of(
-                prices.stream()
-                        .filter(p -> !date.isBefore(p.getPriceFrom())
-                                  && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
-                        .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
-                        .orElse(prices.get(prices.size() - 1))
-        );
-    }
 }

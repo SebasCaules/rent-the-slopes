@@ -2,7 +2,6 @@ package ar.edu.itba.paw.webapp.validation.validators;
 
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.validation.annotations.NotSelfProvider;
@@ -29,12 +28,11 @@ public class NotSelfProviderValidator implements ConstraintValidator<NotSelfProv
             return true;
         }
 
-        final Product product;
-        try {
-            product = productService.getProductById(form.getProductId());
-        } catch (ResourceNotFoundException e) {
+        if (!productService.existsById(form.getProductId())) {
             return true;
         }
+
+        final Product product = productService.getProductById(form.getProductId());
 
         if (!product.getProviderId().equals(userId)) {
             return true;

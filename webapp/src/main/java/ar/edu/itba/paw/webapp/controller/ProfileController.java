@@ -194,34 +194,8 @@ public class ProfileController {
         if (addressForm != null && addressForm.getAddress() == null) {
             addressForm.setAddress(loggedUser.getAddress());
         }
-        if (availabilityForm != null
-                && availabilityForm.getHourFrom() == null
-                && availabilityForm.getMinuteFrom() == null
-                && availabilityForm.getPeriodFrom() == null
-                && availabilityForm.getHourTo() == null
-                && availabilityForm.getMinuteTo() == null
-                && availabilityForm.getPeriodTo() == null) {
-            final UpdateAvailabilityForm prepopulated = UpdateAvailabilityForm.fromLocalTimes(
-                    loggedUser.getAvailabilityFrom(), loggedUser.getAvailabilityTo());
-            availabilityForm.setHourFrom(prepopulated.getHourFrom() != null ? prepopulated.getHourFrom() : 9);
-            availabilityForm.setMinuteFrom(prepopulated.getMinuteFrom() != null ? prepopulated.getMinuteFrom() : 0);
-            availabilityForm.setPeriodFrom(prepopulated.getPeriodFrom() != null ? prepopulated.getPeriodFrom() : "AM");
-            availabilityForm.setHourTo(prepopulated.getHourTo() != null ? prepopulated.getHourTo() : 6);
-            availabilityForm.setMinuteTo(prepopulated.getMinuteTo() != null ? prepopulated.getMinuteTo() : 0);
-            availabilityForm.setPeriodTo(prepopulated.getPeriodTo() != null ? prepopulated.getPeriodTo() : "PM");
-
-            final java.time.LocalTime fromT = availabilityForm.toLocalTimeFrom();
-            final java.time.LocalTime toT = availabilityForm.toLocalTimeTo();
-            if (fromT != null && toT != null && !fromT.isBefore(toT)) {
-                java.time.LocalTime newTo = fromT.plusHours(1);
-                if (!newTo.isAfter(fromT)) {
-                    newTo = java.time.LocalTime.of(23, 59);
-                }
-                final UpdateAvailabilityForm fixed = UpdateAvailabilityForm.fromLocalTimes(null, newTo);
-                availabilityForm.setHourTo(fixed.getHourTo());
-                availabilityForm.setMinuteTo(fixed.getMinuteTo());
-                availabilityForm.setPeriodTo(fixed.getPeriodTo());
-            }
+        if (availabilityForm != null && availabilityForm.isUntouched()) {
+            availabilityForm.populateDefaultsFor(loggedUser.getAvailabilityFrom(), loggedUser.getAvailabilityTo());
         }
         if (cbuForm != null && cbuForm.getCbu() == null) {
             cbuForm.setCbu(loggedUser.getCbu());

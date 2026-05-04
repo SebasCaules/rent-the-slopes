@@ -2,12 +2,14 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.EmailVerificationService;
+import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.webapp.form.ResendVerifyEmailForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -19,7 +21,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 
 @Controller
 public class VerifyEmailController {
@@ -48,17 +49,9 @@ public class VerifyEmailController {
                                final HttpServletRequest request,
                                final HttpServletResponse response,
                                final RedirectAttributes ra) {
-        if (token == null || token.isEmpty()) {
-            LOGGER.warn("Email verification attempted without token");
-            return new ModelAndView("auth/verify-email-invalid");
-        }
-        final Optional<User> opt = verificationService.verifyByToken(token);
-        if (opt.isEmpty()) {
-            LOGGER.warn("Email verification attempted with invalid or expired token");
-            return new ModelAndView("auth/verify-email-invalid");
-        }
-        LOGGER.debug("Email verified for user id={}", opt.get().getId());
-        AuthSupport.autoLogin(userDetailsService, opt.get().getEmail(), request, response);
+        final User user = verificationService.verifyByToken(token);
+        LOGGER.debug("Email verified for user id={}", user.getId());
+        AuthSupport.autoLogin(userDetailsService, user.getEmail(), request, response);
         ra.addFlashAttribute("verifySuccess", true);
         return new ModelAndView("redirect:/");
     }
@@ -72,5 +65,11 @@ public class VerifyEmailController {
         ra.addFlashAttribute("resendSent", true);
         return new ModelAndView("redirect:/verify-email/sent?email=" +
                 URLEncoder.encode(email, StandardCharsets.UTF_8));
+    }
+
+    @ExceptionHandler(InvalidVerificationTokenException.class)
+    public ModelAndView handleInvalidToken(final InvalidVerificationTokenException ex) {
+        LOGGER.warn("Email verification attempted with invalid or expired token");
+        return new ModelAndView("auth/verify-email-invalid");
     }
 }

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -8,14 +9,18 @@ import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.dto.RentManageView;
 import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +33,8 @@ import javax.validation.Valid;
 
 @Controller
 public class RentRequestController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RentRequestController.class);
 
     private final RentService rentService;
     private final UserService userService;
@@ -114,6 +121,14 @@ public class RentRequestController {
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    @ExceptionHandler(InvalidRentStateException.class)
+    public ModelAndView handleInvalidRentState(final InvalidRentStateException ex,
+                                               final RedirectAttributes ra) {
+        LOGGER.warn("Invalid rent state transition attempted: {}", ex.getMessage());
+        ra.addFlashAttribute("rentStateError", true);
+        return new ModelAndView("redirect:/dashboard/my-rents");
+    }
+
     private RentManageView buildManageView(final Long rentId, final Long viewerUserId) {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
@@ -126,6 +141,9 @@ public class RentRequestController {
         final boolean hasMultiplePricePeriods = product != null && block != null
                 && priceService.hasMultiplePriceSegments(product.getId(),
                         block.getBlockFrom(), block.getBlockTo());
-        return RentManageView.of(rent, renter, provider, viewerUserId, hasMultiplePricePeriods);
+        final Price currentPrice = product != null
+                ? priceService.getEffectivePriceAt(product, java.time.LocalDate.now())
+                : null;
+        return RentManageView.of(rent, renter, provider, viewerUserId, hasMultiplePricePeriods, currentPrice);
     }
 }

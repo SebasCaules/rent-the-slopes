@@ -24,9 +24,6 @@
     <spring:message code="product.sent.error.desc"    var="prodSentErrorDesc"/>
     <spring:message code="product.sent.understood"    var="prodSentUnderstood"/>
     <spring:message code="product.selfProvider.disabled"    var="prodSelfProviderDisabled"/>
-    <spring:message code="product.selfProvider.modal.title" var="prodSelfProviderModalTitle"/>
-    <spring:message code="product.selfProvider.modal.desc"  var="prodSelfProviderModalDesc"/>
-    <spring:message code="product.selfProvider.modal.cta"   var="prodSelfProviderModalCta"/>
     <spring:message code="reviews.section.title"          var="reviewsSectionTitle"/>
     <spring:message code="reviews.empty.title"             var="reviewsEmptyTitle"/>
     <spring:message code="reviews.empty.desc"              var="reviewsEmptyDesc"/>
@@ -68,8 +65,12 @@
     <c:if test="${reviewError eq true}">
         <span class="d-none rts-flash" data-type="danger"><c:out value="${reviewsFormErrorTitle}"/></span>
     </c:if>
+    <c:if test="${selfProviderError}">
+        <span class="d-none rts-flash" data-type="error"><spring:message code="product.flash.selfProviderError"/></span>
+    </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
+    <%-- currentPrice is resolved by ProductController --%>
 
     <div class="row g-4">
 
@@ -124,8 +125,8 @@
                     <i class="bi bi-geo-alt-fill"></i>
                     <span><c:out value="${publication.location.displayName}" /></span>
                 </div>
-                <paw:price amount="${publication.currentPrice.amount}"
-                    currencySymbol="${publication.currentPrice.currency.symbol}"
+                <paw:price amount="${currentPrice.amount}"
+                    currencySymbol="${currentPrice.currency.symbol}"
                     cssClass="price--detail" />
             </div>
 
@@ -159,13 +160,13 @@
 
                         <paw:product-attribute-total
                             label="${prodTotal}"
-                            pricePerDay="${not empty publication.currentPrice.amount ? publication.currentPrice.amount : '0'}"
+                            pricePerDay="${not empty currentPrice.amount ? currentPrice.amount : '0'}"
                             totalDays="0"
                             totalPrice="0"
                             perDayLabel="${prodPerDay}"
                             totalDaysLabel="${prodTotalDays}"
-                            iconClass="${publication.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
-                            currencySymbol="${publication.currentPrice.currency.symbol}"
+                            iconClass="${currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
+                            currencySymbol="${currentPrice.currency.symbol}"
                             cssClass="d-none mb-3" />
 
                         <paw:button text="${prodRequestBooking}"
@@ -308,39 +309,8 @@
 
 <c:if test="${not isOwner}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-               priceAmount="${publication.currentPrice.amount}" currencySymbol="${publication.currentPrice.currency.symbol}" />
+               priceAmount="${currentPrice.amount}" currencySymbol="${currentPrice.currency.symbol}" />
 </c:if>
-
-<div class="modal fade" id="selfRentModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
-
-            <button type="button" class="btn-close position-absolute modal-close-corner"
-                    data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
-
-            <div class="px-4 pt-4 pb-0 text-center">
-                <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
-                    <i class="bi bi-x-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
-                </div>
-                <h5 class="feedback-modal__title mb-0"><c:out value="${prodSelfProviderModalTitle}"/></h5>
-            </div>
-            <div class="px-4 pt-3 pb-2 text-center">
-                <p class="feedback-modal__body">
-                    <c:out value="${prodSelfProviderModalDesc}"/>
-                </p>
-            </div>
-
-            <div class="d-flex justify-content-center px-4 pb-4 pt-2">
-                <c:url var="myListingsUrl" value="/my-listings" />
-                <a href="${myListingsUrl}"
-                   class="btn btn-custom btn-primary-custom btn-md-custom px-4">
-                    <c:out value="${prodSelfProviderModalCta}"/>
-                </a>
-            </div>
-
-        </div>
-    </div>
-</div>
 
 <div class="modal fade" id="rentSentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -392,26 +362,14 @@
 
 <c:url var="productCanonicalUrl" value="/products/${publication.id}" />
 
-<c:choose>
-    <c:when test="${selfProviderError eq true}">
-        <script>
-            history.replaceState(null, '', '${productCanonicalUrl}');
-            document.addEventListener('DOMContentLoaded', function() {
-                new bootstrap.Modal(document.getElementById('selfRentModal')).show();
-            });
-        </script>
-    </c:when>
-    <c:otherwise>
-        <spring:hasBindErrors name="rentForm">
-            <script>
-                history.replaceState(null, '', '${productCanonicalUrl}');
-                document.addEventListener('DOMContentLoaded', function() {
-                    openModal();
-                });
-            </script>
-        </spring:hasBindErrors>
-    </c:otherwise>
-</c:choose>
+<spring:hasBindErrors name="rentForm">
+    <script>
+        history.replaceState(null, '', '${productCanonicalUrl}');
+        document.addEventListener('DOMContentLoaded', function() {
+            openModal();
+        });
+    </script>
+</spring:hasBindErrors>
 
 <c:if test="${not empty rentSent}">
     <script>
@@ -430,7 +388,7 @@
 (function () {
     var specialPrices = JSON.parse(document.getElementById('product-special-prices').textContent || '[]');
     var defaultAmount = parseFloat(window.productDefaultAmount || '0');
-    var currencySymbol = '<c:out value="${publication.currentPrice.currency.symbol}" />';
+    var currencySymbol = '<c:out value="${currentPrice.currency.symbol}" />';
 
     var summaryEl  = document.getElementById('price-summary');
     var perDayEl   = document.getElementById('summary-per-day');

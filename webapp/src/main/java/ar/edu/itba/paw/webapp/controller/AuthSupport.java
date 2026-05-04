@@ -50,7 +50,7 @@ public final class AuthSupport {
         applyPreferredLocale(userDetails, RequestContextUtils.getLocaleResolver(request), request, response);
     }
 
-    static String sanitizeInternalUrl(final String url, final HttpServletRequest request) {
+    public static String sanitizeInternalUrl(final String url, final HttpServletRequest request) {
         if (url == null || url.isEmpty()) return null;
         final String contextPath = request.getContextPath();
         String path;

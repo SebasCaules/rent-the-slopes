@@ -32,4 +32,6 @@ public class CurrentUserAdvice {
         final AuthUser authUser = (AuthUser) principal;
         return userService.findById(authUser.getUserId()).orElse(authUser.getUser());
     }
+
+
 }

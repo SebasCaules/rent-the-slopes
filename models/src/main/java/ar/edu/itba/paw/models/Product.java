@@ -8,8 +8,10 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 public class Product {
 
@@ -57,15 +59,25 @@ public class Product {
     public Gender getGender() { return gender; }
     public Category getCategory() { return category; }
     public ProductStatus getStatus() { return status; }
-    public List<Image> getImages() { return images; }
-    public List<Price> getPrices() { return prices; }
+    public List<Image> getImages() {
+        return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);
+    }
+    public List<Price> getPrices() {
+        return prices == null ? Collections.emptyList() : Collections.unmodifiableList(prices);
+    }
 
-    public Price getCurrentPrice() {
-        final LocalDate today = LocalDate.now();
-        return prices.stream()
-                .filter(p -> !today.isBefore(p.getPriceFrom())
-                          && (p.getPriceTo() == null || !today.isAfter(p.getPriceTo())))
-                .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
-                .orElse(prices.isEmpty() ? null : prices.get(prices.size() - 1));
+    public Optional<Price> getEffectivePriceAt(final LocalDate date) {
+        return findEffectivePriceAt(prices, date);
+    }
+
+    public static Optional<Price> findEffectivePriceAt(final List<Price> prices, final LocalDate date) {
+        if (prices == null || prices.isEmpty()) return Optional.empty();
+        return Optional.of(
+                prices.stream()
+                        .filter(p -> !date.isBefore(p.getPriceFrom())
+                                  && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
+                        .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
+                        .orElse(prices.get(prices.size() - 1))
+        );
     }
 }

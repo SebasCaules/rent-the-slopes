@@ -2,8 +2,8 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
-import ar.edu.itba.paw.persistence.ImageDao;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ public class UserServiceImplTest {
     private UserDao userDao;
 
     @Mock
-    private ImageDao imageDao;
+    private ImageService imageService;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -60,7 +60,7 @@ public class UserServiceImplTest {
 
     @Test
     public void testFindByEmailWhenUserExists() {
-        // 1. Arrange
+        // 1. Arrange — service normalizes to lowercase before hitting the DAO
         final String email = "[email]";
         final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(expected));
@@ -76,7 +76,7 @@ public class UserServiceImplTest {
 
     @Test
     public void testFindByEmailWhenUserDoesNotExist() {
-        // 1. Arrange
+        // 1. Arrange — service normalizes to lowercase before hitting the DAO
         final String email = "[email]";
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
 
@@ -308,7 +308,7 @@ public class UserServiceImplTest {
         // 1. Arrange
         final byte[] bytes = new byte[]{1, 2, 3};
         final Image image = new Image(55L, bytes);
-        Mockito.when(imageDao.createImage(bytes)).thenReturn(image);
+        Mockito.when(imageService.createImage(bytes)).thenReturn(image);
 
         // 2. Exercise
         final Long result = userService.updateProfilePicture(11L, bytes);
@@ -334,5 +334,111 @@ public class UserServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertDoesNotThrow(() -> userService.updateCbu(userId, cbu));
+    }
+
+    @Test
+    public void testUpdateCbuWhenNullDoesNotThrow() {
+        // 1. Arrange — null is normalized to null before hitting the DAO
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> userService.updateCbu(1L, null));
+    }
+
+    @Test
+    public void testUpdateCbuWhenBlankDoesNotThrow() {
+        // 1. Arrange — whitespace-only is normalized to null before hitting the DAO
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> userService.updateCbu(1L, "   "));
+    }
+
+    // ===== Tests para registerOrLinkGuest (lógica de negocio real con 4 ramas) =====
+
+    @Test
+    public void testRegisterOrLinkGuestWhenEmailDoesNotExistCreatesNewUser() {
+        // 1. Arrange
+        final String email = "new@test.com";
+        final String hashed = "[HASHED]";
+        final User created = User.withCredentials(1L, "Ana", "Pérez", email, hashed, null);
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
+        Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn(hashed);
+        Mockito.when(userDao.createUser("Ana", "Pérez", email, hashed, null)).thenReturn(created);
+
+        // 2. Exercise
+        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1L, result.getId());
+        Assertions.assertFalse(result.isVerified());
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenEmailExistsAndNameMatchesCompletesGuest() {
+        // 1. Arrange
+        final String email = "guest@test.com";
+        final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        final User verified = User.builder().id(7L).name("Ana").surname("Pérez").email(email).password("[HASHED]").verified(true).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
+        Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(verified));
+
+        // 2. Exercise
+        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(7L, result.getId());
+        Assertions.assertTrue(result.isVerified());
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenEmailExistsAndNameDiffersWithoutChoiceThrowsConflict() {
+        // 1. Arrange
+        final String email = "guest@test.com";
+        final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
+
+        // 2. Exercise + 3. Assert
+        final IdentityConflictException ex = Assertions.assertThrows(IdentityConflictException.class,
+                () -> userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", null));
+        Assertions.assertEquals("Ana", ex.getExistingName());
+        Assertions.assertEquals("Pérez", ex.getExistingSurname());
+        Assertions.assertEquals("Beatriz", ex.getNewName());
+        Assertions.assertEquals("García", ex.getNewSurname());
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenChoiceIsExistingKeepsExistingName() {
+        // 1. Arrange
+        final String email = "guest@test.com";
+        final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        final User completed = User.builder().id(7L).name("Ana").surname("Pérez").email(email).password("[HASHED]").verified(true).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
+        Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(completed));
+
+        // 2. Exercise
+        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "EXISTING");
+
+        // 3. Assert
+        Assertions.assertEquals("Ana", result.getName());
+        Assertions.assertEquals("Pérez", result.getSurname());
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenChoiceIsNewUsesSubmittedName() {
+        // 1. Arrange
+        final String email = "guest@test.com";
+        final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        final User completed = User.builder().id(7L).name("Beatriz").surname("García").email(email).password("[HASHED]").verified(true).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
+        Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(7L)).thenReturn(Optional.of(completed));
+
+        // 2. Exercise
+        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "NEW");
+
+        // 3. Assert
+        Assertions.assertEquals(7L, result.getId());
+        Assertions.assertEquals("Beatriz", result.getName());
     }
 }

@@ -4,7 +4,7 @@ public interface PasswordResetService {
 
     void requestReset(String email);
 
-    boolean isTokenValid(String token);
+    void validateToken(String token);
 
-    boolean resetPassword(String token, String newPassword);
+    void resetPassword(String token, String newPassword);
 }

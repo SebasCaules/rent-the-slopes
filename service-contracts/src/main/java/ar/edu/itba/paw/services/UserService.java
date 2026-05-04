@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.services;
 
-import ar.edu.itba.paw.models.RegistrationResult;
 import ar.edu.itba.paw.models.User;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
@@ -16,7 +16,7 @@ public interface UserService {
     void updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 
-    RegistrationResult registerOrLinkGuest(String name, String surname, String email, String rawPassword, String identityChoice);
+    User registerOrLinkGuest(String name, String surname, String email, String rawPassword, String identityChoice);
 
     boolean verifyPassword(final String email, final String rawPassword);
 
@@ -35,4 +35,15 @@ public interface UserService {
     void updatePreferredLanguage(long userId, String bcp47Tag);
 
     void updateCbu(Long userId, String cbu);
+
+    // Verification token operations (delegated to UserDao to keep single ownership of users table)
+    void setVerificationToken(long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);
+    Optional<LocalDateTime> findVerificationTokenIssuedAt(long userId);
+    Optional<User> findByVerificationToken(String token);
+    void markVerified(long userId);
+
+    // Password reset token operations
+    void setResetToken(long userId, String token, LocalDateTime expiresAt);
+    Optional<User> findByResetToken(String token);
+    void clearResetToken(long userId);
 }

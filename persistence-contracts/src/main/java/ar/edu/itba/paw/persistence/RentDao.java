@@ -13,8 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 
 public interface RentDao {
-    public Rent createRent(final Long productId, final Long blockId, final Long renterId,
-                           final BigDecimal totalPrice, final Currency currency);
+    Rent createRent(final Long productId, final Long blockId, final Long renterId,
+                    final BigDecimal totalPrice, final Currency currency);
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);

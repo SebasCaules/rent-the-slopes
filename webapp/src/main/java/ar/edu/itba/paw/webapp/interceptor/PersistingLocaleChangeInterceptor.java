@@ -10,13 +10,29 @@ import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
 public class PersistingLocaleChangeInterceptor extends LocaleChangeInterceptor {
 
     private final UserService userService;
+    private final Set<String> supportedLangs;
 
-    public PersistingLocaleChangeInterceptor(final UserService userService) {
+    public PersistingLocaleChangeInterceptor(final UserService userService, final String supportedLangsCsv) {
         this.userService = userService;
+        this.supportedLangs = parseSupportedLangs(supportedLangsCsv);
+    }
+
+    private static Set<String> parseSupportedLangs(final String csv) {
+        if (csv == null || csv.trim().isEmpty()) return Collections.emptySet();
+        final Set<String> out = new HashSet<>();
+        for (final String tag : Arrays.asList(csv.split(","))) {
+            final String trimmed = tag.trim();
+            if (!trimmed.isEmpty()) out.add(trimmed);
+        }
+        return Collections.unmodifiableSet(out);
     }
 
     @Override
@@ -27,6 +43,9 @@ public class PersistingLocaleChangeInterceptor extends LocaleChangeInterceptor {
 
         final String langParam = request.getParameter(getParamName());
         if (langParam == null || langParam.isEmpty()) {
+            return proceed;
+        }
+        if (!supportedLangs.contains(langParam)) {
             return proceed;
         }
 

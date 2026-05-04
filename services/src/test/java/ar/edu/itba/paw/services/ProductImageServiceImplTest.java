@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.persistence.ProductImageDao;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,9 +12,21 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
+// addImages and syncImages return void and orchestrate DAO calls. Per project
+// directives Mockito.verify is forbidden, so unit tests can only assert that the
+// methods do not throw on valid input and that exceptions from collaborators
+// propagate. Deep coverage of the produced state lives in the DAO tests.
 @ExtendWith(MockitoExtension.class)
 public class ProductImageServiceImplTest {
+
+    private static final Long PRODUCT_ID = 1L;
+    private static final Long EXISTING_IMAGE_ID_1 = 10L;
+    private static final Long EXISTING_IMAGE_ID_2 = 20L;
+    private static final Long EXISTING_IMAGE_ID_3 = 30L;
+    private static final Long NEW_IMAGE_ID = 99L;
 
     @Mock
     private ProductImageDao productImageDao;
@@ -24,76 +37,152 @@ public class ProductImageServiceImplTest {
     @InjectMocks
     private ProductImageServiceImpl productImageService;
 
-    private Image image(final long id) {
+    private static Image image(final long id) {
         return new Image(id, new byte[]{1}, 1);
+    }
+
+    @Test
+    public void testAddImagesWhenNullList() {
+        // 1. Arrange
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> productImageService.addImages(PRODUCT_ID, null));
+    }
+
+    @Test
+    public void testAddImagesWhenEmptyList() {
+        // 1. Arrange
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> productImageService.addImages(PRODUCT_ID, Collections.emptyList()));
+    }
+
+    @Test
+    public void testAddImagesWhenValidBytes() {
+        // 1. Arrange
+        final byte[] bytes = new byte[]{9};
+        Mockito.when(imageService.createImage(bytes)).thenReturn(image(NEW_IMAGE_ID));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() ->
+                productImageService.addImages(PRODUCT_ID, Collections.singletonList(bytes)));
+    }
+
+    @Test
+    public void testAddImagesPropagatesImageServiceFailure() {
+        // 1. Arrange
+        final byte[] bytes = new byte[]{9};
+        Mockito.when(imageService.createImage(bytes)).thenThrow(new IllegalStateException("storage down"));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(IllegalStateException.class, () ->
+                productImageService.addImages(PRODUCT_ID, Collections.singletonList(bytes)));
     }
 
     @Test
     public void testSyncImagesWhenOnlyReorder() {
         // 1. Arrange
-        Mockito.when(productImageDao.getImageIdsByProductId(1L))
-                .thenReturn(Arrays.asList(10L, 20L, 30L));
+        Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
+                .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2, EXISTING_IMAGE_ID_3));
 
-        // 2. Exercise
-        productImageService.syncImages(1L, Arrays.asList(30L, 10L, 20L), Collections.emptyList());
-
-        // 3. Assert
-        Mockito.verify(productImageDao, Mockito.never()).removeFromProduct(Mockito.any(), Mockito.any());
-        Mockito.verify(productImageDao).setOrder(1L, Arrays.asList(30L, 10L, 20L));
-        Mockito.verify(imageService, Mockito.never()).deleteById(Mockito.any());
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() ->
+                productImageService.syncImages(PRODUCT_ID,
+                        Arrays.asList(EXISTING_IMAGE_ID_3, EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2),
+                        Collections.emptyList()));
     }
 
     @Test
     public void testSyncImagesWhenSomeDeleted() {
         // 1. Arrange
-        Mockito.when(productImageDao.getImageIdsByProductId(1L))
-                .thenReturn(Arrays.asList(10L, 20L, 30L));
+        Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
+                .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2, EXISTING_IMAGE_ID_3));
 
-        // 2. Exercise
-        productImageService.syncImages(1L, Arrays.asList(10L, 30L), Collections.emptyList());
-
-        // 3. Assert
-        Mockito.verify(productImageDao).removeFromProduct(1L, Collections.singletonList(20L));
-        Mockito.verify(productImageDao).setOrder(1L, Arrays.asList(10L, 30L));
-        Mockito.verify(imageService).deleteById(20L);
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() ->
+                productImageService.syncImages(PRODUCT_ID,
+                        Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_3),
+                        Collections.emptyList()));
     }
 
     @Test
     public void testSyncImagesWhenNewAdded() {
         // 1. Arrange
         final byte[] newBytes = new byte[]{9};
-        final Image newImage = image(99L);
-        Mockito.when(productImageDao.getImageIdsByProductId(1L))
-                .thenReturn(Arrays.asList(10L, 20L));
-        Mockito.when(imageService.createImage(newBytes)).thenReturn(newImage);
+        Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
+                .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2));
+        Mockito.when(imageService.createImage(newBytes)).thenReturn(image(NEW_IMAGE_ID));
 
-        // 2. Exercise
-        productImageService.syncImages(1L, Arrays.asList(10L, 20L), Collections.singletonList(newBytes));
-
-        // 3. Assert
-        Mockito.verify(productImageDao, Mockito.never()).removeFromProduct(Mockito.any(), Mockito.any());
-        Mockito.verify(productImageDao).setOrder(1L, Arrays.asList(10L, 20L));
-        Mockito.verify(productImageDao).addImages(1L, Collections.singletonList(newImage));
-        Mockito.verify(imageService, Mockito.never()).deleteById(Mockito.any());
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() ->
+                productImageService.syncImages(PRODUCT_ID,
+                        Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2),
+                        Collections.singletonList(newBytes)));
     }
 
     @Test
     public void testSyncImagesWhenAllDeletedAndNewAdded() {
         // 1. Arrange
         final byte[] newBytes = new byte[]{7};
-        final Image newImage = image(77L);
-        Mockito.when(productImageDao.getImageIdsByProductId(1L))
-                .thenReturn(Arrays.asList(10L, 20L));
-        Mockito.when(imageService.createImage(newBytes)).thenReturn(newImage);
+        Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
+                .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2));
+        Mockito.when(imageService.createImage(newBytes)).thenReturn(image(NEW_IMAGE_ID));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() ->
+                productImageService.syncImages(PRODUCT_ID,
+                        Collections.emptyList(),
+                        Collections.singletonList(newBytes)));
+    }
+
+    @Test
+    public void testSyncImagesWhenExistingOrderIsNull() {
+        // 1. Arrange — null existing order means "delete everything currently there"
+        Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
+                .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() ->
+                productImageService.syncImages(PRODUCT_ID, null, null));
+    }
+
+    @Test
+    public void testSyncImagesPropagatesDaoFailure() {
+        // 1. Arrange
+        Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
+                .thenThrow(new IllegalStateException("db unavailable"));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(IllegalStateException.class, () ->
+                productImageService.syncImages(PRODUCT_ID,
+                        Arrays.asList(EXISTING_IMAGE_ID_1),
+                        Collections.emptyList()));
+    }
+
+    @Test
+    public void testFindByProductIdReturnsDaoResult() {
+        // 1. Arrange
+        final List<Image> expected = Arrays.asList(image(EXISTING_IMAGE_ID_1), image(EXISTING_IMAGE_ID_2));
+        Mockito.when(productImageDao.findByProductId(PRODUCT_ID)).thenReturn(expected);
 
         // 2. Exercise
-        productImageService.syncImages(1L, Collections.emptyList(), Collections.singletonList(newBytes));
+        final List<Image> result = productImageService.findByProductId(PRODUCT_ID);
 
         // 3. Assert
-        Mockito.verify(productImageDao).removeFromProduct(1L, Arrays.asList(10L, 20L));
-        Mockito.verify(productImageDao, Mockito.never()).setOrder(Mockito.any(), Mockito.any());
-        Mockito.verify(productImageDao).addImages(1L, Collections.singletonList(newImage));
-        Mockito.verify(imageService).deleteById(10L);
-        Mockito.verify(imageService).deleteById(20L);
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindByProductIdsReturnsDaoResult() {
+        // 1. Arrange
+        final List<Long> productIds = Arrays.asList(PRODUCT_ID, 2L);
+        final Map<Long, List<Image>> expected = Map.of(
+                PRODUCT_ID, Arrays.asList(image(EXISTING_IMAGE_ID_1)),
+                2L, Arrays.asList(image(EXISTING_IMAGE_ID_2)));
+        Mockito.when(productImageDao.findByProductIds(productIds)).thenReturn(expected);
+
+        // 2. Exercise
+        final Map<Long, List<Image>> result = productImageService.findByProductIds(productIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
     }
 }

@@ -1,23 +1,28 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.function.Executable;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -32,9 +37,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceImplTest {
+
+    private static final Long PRODUCT_ID = 1L;
+    private static final Long PROVIDER_ID = 10L;
+    private static final Long OTHER_USER_ID = 20L;
+    private static final int MY_LISTINGS_PAGE_SIZE = 12;
+    private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(100);
+    private static final BigDecimal UPDATED_AMOUNT = BigDecimal.valueOf(200);
+    private static final Currency DEFAULT_CURRENCY = Currency.ARS;
+    private static final LocalDate DEFAULT_FROM = LocalDate.of(2020, 1, 1);
+    private static final Instant INSERTED_AT = Instant.parse("2026-01-01T00:00:00Z");
 
     @Mock
     private ProductDao productDao;
@@ -49,289 +65,567 @@ public class ProductServiceImplTest {
     private ProductServiceImpl productService;
 
     private Product buildShell(final Long id) {
-        return new Product(id, 1L, "[TITLE]", "[DESC]",
+        return buildShell(id, PROVIDER_ID);
+    }
+
+    private Product buildShell(final Long id, final Long providerId) {
+        return new Product(id, providerId, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), Collections.emptyList());
     }
 
-    private Price buildDefaultPrice(final Long productId, final BigDecimal amount, final Currency currency) {
-        return new Price(1L, productId, amount, currency,
-                LocalDate.of(2020, 1, 1), null, Instant.now());
-    }
-
-    private Product buildPartialWithPrice(final Long id, final Price price) {
-        return new Product(id, 1L, "[TITLE]", "[DESC]",
+    private Product buildPartial(final Long id, final List<Price> prices) {
+        return new Product(id, PROVIDER_ID, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.ACTIVE, Collections.emptyList(), List.of(price));
+                ProductStatus.ACTIVE, Collections.emptyList(), prices);
     }
 
-    private void mockAssemble(final Long productId, final Product shell, final List<Price> prices) {
+    private Price buildPrice(final Long id, final Long productId, final BigDecimal amount,
+                             final LocalDate from, final LocalDate to) {
+        return new Price(id, productId, amount, DEFAULT_CURRENCY, from, to, INSERTED_AT.plusSeconds(id));
+    }
+
+    private Price buildDefaultPrice(final Long productId, final BigDecimal amount) {
+        return buildPrice(1L, productId, amount, DEFAULT_FROM, null);
+    }
+
+    private Image buildImage(final Long id) {
+        return new Image(id, new byte[]{id.byteValue()}, id.intValue());
+    }
+
+    private void mockAssemble(final Long productId, final Product shell,
+                              final List<Price> prices, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
         Mockito.when(priceService.findByProductId(productId)).thenReturn(prices);
-        Mockito.when(productImageService.findByProductId(productId)).thenReturn(Collections.emptyList());
+        Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
+    }
+
+    private void mockAssembleTwice(final Long productId, final Product shell,
+                                   final List<Price> firstPrices, final List<Price> secondPrices) {
+        Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.findByProductId(productId)).thenReturn(firstPrices).thenReturn(secondPrices);
+        Mockito.when(productImageService.findByProductId(productId))
+                .thenReturn(Collections.emptyList()).thenReturn(Collections.emptyList());
+    }
+
+    private void mockUpdatePreconditions(final Product shell, final Price currentDefault,
+                                         final List<Price> currentSpecials, final List<Price> returnedPrices) {
+        mockAssembleTwice(PRODUCT_ID, shell, List.of(currentDefault), returnedPrices);
+        Mockito.when(priceService.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(currentDefault));
+        Mockito.when(priceService.findCurrentEffectiveSpecialPrices(PRODUCT_ID)).thenReturn(currentSpecials);
     }
 
     @Test
     public void testGetProductByIdWhenExists() {
         // 1. Arrange
-        final Product shell = buildShell(1L);
-        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        mockAssemble(1L, shell, List.of(price));
+        final Product shell = buildShell(PRODUCT_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Image image = buildImage(1L);
+        mockAssemble(PRODUCT_ID, shell, List.of(price), List.of(image));
 
         // 2. Exercise
-        final Product result = productService.getProductById(1L);
+        final Product result = productService.getProductById(PRODUCT_ID);
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(1L, result.getId());
-        Assertions.assertFalse(result.getPrices().isEmpty());
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(List.of(price), result.getPrices());
+        Assertions.assertEquals(List.of(image), result.getImages());
     }
 
     @Test
     public void testGetProductByIdWhenNotExists() {
         // 1. Arrange
-        Mockito.when(productDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+        final long productId = 999L;
+        Mockito.when(productDao.findById(productId)).thenReturn(Optional.empty());
 
-        // 2. Exercise + Assert
-        Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.getProductById(999L));
+        // 2. Exercise
+        final Executable exercise = () -> productService.getProductById(productId);
+
+        // 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class, exercise);
     }
 
     @Test
-    public void testGetProductsByProvider() {
+    public void testGetOwnedProductWhenOwner() {
         // 1. Arrange
-        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        final Product partial = buildPartialWithPrice(1L, price);
-        final Page<Product> daoPage = new Page<>(List.of(partial), 1, 12, 1L);
-        Mockito.when(productDao.findByProvider(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
-                .thenReturn(daoPage);
-        Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
-                .thenReturn(Collections.emptyMap());
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
 
         // 2. Exercise
-        final Page<Product> result = productService.getProductsByProvider(1L, 1);
+        final Product result = productService.getOwnedProduct(PRODUCT_ID, PROVIDER_ID);
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(1, result.getContent().size());
-        Assertions.assertEquals(1L, result.getTotalCount());
-        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getContent().get(0).getCurrentPrice().getAmount()));
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
     @Test
-    public void testGetProductsByProviderWhenPageNormalized() {
-        // 1. Arrange — page 0 must be treated as page 1
-        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(productDao.findByProvider(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(daoPage);
+    public void testGetOwnedProductWhenNotOwner() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
 
         // 2. Exercise
-        final Page<Product> result = productService.getProductsByProvider(1L, 0);
+        final Executable exercise = () -> productService.getOwnedProduct(PRODUCT_ID, OTHER_USER_ID);
 
         // 3. Assert
-        Assertions.assertNotNull(result);
+        Assertions.assertThrows(ForbiddenException.class, exercise);
+    }
+
+    @Test
+    public void testGetProductsByProviderWhenHasProducts() {
+        // 1. Arrange
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Product partial = buildPartial(PRODUCT_ID, List.of(price));
+        final Image image = buildImage(1L);
+        final Page<Product> daoPage = new Page<>(List.of(partial), 2, MY_LISTINGS_PAGE_SIZE, 15L);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID, 2, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
+        Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+
+        // 2. Exercise
+        final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 2);
+
+        // 3. Assert
+        Assertions.assertEquals(2, result.getPageNumber());
+        Assertions.assertEquals(15L, result.getTotalCount());
+        Assertions.assertEquals(List.of(image), result.getContent().get(0).getImages());
+    }
+
+    @Test
+    public void testGetProductsByProviderWhenNoProducts() {
+        // 1. Arrange
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
+
+        // 2. Exercise
+        final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 1);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(0L, result.getTotalCount());
+    }
+
+    @Test
+    public void testGetProductsByProviderWhenPageNumberInvalid() {
+        // 1. Arrange
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
+
+        // 2. Exercise
+        final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 0);
+
+        // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
     }
 
     @Test
-    public void testCreateProduct() {
+    public void testCreateProductWhenValid() {
         // 1. Arrange
-        final Product shell = buildShell(1L);
-        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        Mockito.when(productDao.createProduct(
-                Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
-                Mockito.any(), Mockito.any(), Mockito.any(),
-                Mockito.anyString(), Mockito.any(), Mockito.any()))
+        final Product shell = buildShell(PRODUCT_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final List<byte[]> imageBytes = List.of(new byte[]{1});
+        final AtomicReference<List<byte[]>> persistedImages = new AtomicReference<>();
+        Mockito.when(productDao.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]", Location.BARILOCHE,
+                Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET)).thenReturn(shell);
+        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(price);
+        Mockito.doAnswer(invocation -> {
+            persistedImages.set(invocation.getArgument(1));
+            return null;
+        }).when(productImageService).addImages(PRODUCT_ID, imageBytes);
+        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+
+        // 2. Exercise
+        final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(imageBytes, persistedImages.get());
+    }
+
+    @Test
+    public void testCreateProductWhenHasSpecialPrices() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        final LocalDate specialFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate specialTo = LocalDate.of(2026, 6, 5);
+        final SpecialPriceDto specialPriceDto = new SpecialPriceDto(BigDecimal.valueOf(150), specialFrom, specialTo);
+        final List<byte[]> imageBytes = List.of(new byte[]{1});
+        final Price defaultPrice = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Price specialPrice = buildPrice(2L, PRODUCT_ID, BigDecimal.valueOf(150), specialFrom, specialTo);
+        Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
+                Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any()))
                 .thenReturn(shell);
-        Mockito.when(priceService.createPrice(
-                Mockito.anyLong(), Mockito.any(), Mockito.any(),
-                Mockito.any(LocalDate.class), Mockito.isNull()))
-                .thenReturn(price);
-        mockAssemble(1L, shell, List.of(price));
+        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(defaultPrice);
+        Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
+                specialFrom, specialTo)).thenReturn(specialPrice);
+        Mockito.doAnswer(invocation -> null).when(productImageService).addImages(PRODUCT_ID, imageBytes);
+        mockAssemble(PRODUCT_ID, shell, List.of(defaultPrice, specialPrice), Collections.emptyList());
 
         // 2. Exercise
-        final Product result = productService.createProduct(
-                1L, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M,
-                "[BRAND]", Gender.MEN, Category.JACKET,
-                List.of(new byte[]{1}), BigDecimal.valueOf(100), Currency.ARS,
-                Collections.emptyList());
+        final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto));
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(1L, result.getId());
-        Assertions.assertFalse(result.getPrices().isEmpty());
+        Assertions.assertEquals(2, result.getPrices().size());
     }
 
     @Test
-    public void testUpdateProductWhenPriceChangesThenReturnsNewPrice() {
+    public void testUpdateProductWhenPriceUnchanged() {
         // 1. Arrange
-        final Product shell = buildShell(1L);
-        final Price price100 = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        final Price price200 = buildDefaultPrice(1L, BigDecimal.valueOf(200), Currency.ARS);
-        Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.findEffectiveDefaultPrice(1L)).thenReturn(Optional.of(price100));
-        Mockito.when(priceService.findCurrentEffectiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
-        Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price200));
-        Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
-        Mockito.when(productDao.updateProduct(
-                Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
-                Mockito.any(), Mockito.any(), Mockito.any(),
-                Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
-                .thenReturn(Optional.of(shell));
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        mockUpdatePreconditions(shell, price, Collections.emptyList(), List.of(price));
+        Mockito.when(priceService.getEffectivePriceAt(Mockito.any(Product.class), Mockito.any(LocalDate.class))).thenReturn(price);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(
-                1L, 1L, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M,
-                "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), BigDecimal.valueOf(200), Currency.ARS,
+        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(0, BigDecimal.valueOf(200).compareTo(result.getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(priceService.getEffectivePriceAt(result, LocalDate.now()).getAmount()));
     }
 
     @Test
-    public void testUpdateProductWhenPriceUnchangedThenReturnsSamePrice() {
+    public void testUpdateProductWhenPriceChanges() {
         // 1. Arrange
-        final Product shell = buildShell(1L);
-        final Price price100 = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        Mockito.when(productDao.findById(1L)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.findEffectiveDefaultPrice(1L)).thenReturn(Optional.of(price100));
-        Mockito.when(priceService.findCurrentEffectiveSpecialPrices(1L)).thenReturn(Collections.emptyList());
-        Mockito.when(priceService.findByProductId(1L)).thenReturn(List.of(price100));
-        Mockito.when(productImageService.findByProductId(1L)).thenReturn(Collections.emptyList());
-        Mockito.when(productDao.updateProduct(
-                Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
-                Mockito.any(), Mockito.any(), Mockito.any(),
-                Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
-                .thenReturn(Optional.of(shell));
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price oldPrice = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Price newPrice = buildDefaultPrice(PRODUCT_ID, UPDATED_AMOUNT);
+        mockUpdatePreconditions(shell, oldPrice, Collections.emptyList(), List.of(newPrice));
+        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(newPrice);
+        Mockito.when(priceService.getEffectivePriceAt(Mockito.any(Product.class), Mockito.any(LocalDate.class))).thenReturn(newPrice);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(
-                1L, 1L, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M,
-                "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), BigDecimal.valueOf(100), Currency.ARS,
+        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.getCurrentPrice().getAmount()));
+        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(priceService.getEffectivePriceAt(result, LocalDate.now()).getAmount()));
     }
 
     @Test
-    public void testFindByLocation() {
+    public void testUpdateProductWhenSubmittedSpecialPriceIsNew() {
         // 1. Arrange
-        final Price price = buildDefaultPrice(1L, BigDecimal.valueOf(100), Currency.ARS);
-        final Product partial = buildPartialWithPrice(1L, price);
-        Mockito.when(productDao.findByLocation(Location.BARILOCHE)).thenReturn(List.of(partial));
-        Mockito.when(productImageService.findByProductIds(Mockito.anyCollection()))
-                .thenReturn(Collections.emptyMap());
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price defaultPrice = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final LocalDate specialFrom = LocalDate.of(2026, 7, 1);
+        final LocalDate specialTo = LocalDate.of(2026, 7, 7);
+        final SpecialPriceDto specialPriceDto = new SpecialPriceDto(BigDecimal.valueOf(150), specialFrom, specialTo);
+        final Price specialPrice = buildPrice(2L, PRODUCT_ID, BigDecimal.valueOf(150), specialFrom, specialTo);
+        mockUpdatePreconditions(shell, defaultPrice, Collections.emptyList(), List.of(defaultPrice, specialPrice));
+        Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
+                specialFrom, specialTo)).thenReturn(specialPrice);
 
         // 2. Exercise
-        final List<Product> result = productService.findByLocation(Location.BARILOCHE);
+        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                ProductStatus.ACTIVE, List.of(specialPriceDto));
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(1, result.size());
-        Assertions.assertEquals(Location.BARILOCHE, result.get(0).getLocation());
-        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(result.get(0).getCurrentPrice().getAmount()));
+        Assertions.assertEquals(2, result.getPrices().size());
     }
 
     @Test
-    public void testExistsByIdWhenExists() {
+    public void testUpdateProductWhenSpecialPriceIsRemoved() {
         // 1. Arrange
-        Mockito.when(productDao.existsById(1L)).thenReturn(true);
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final LocalDate specialFrom = LocalDate.of(2026, 8, 1);
+        final LocalDate specialTo = LocalDate.of(2026, 8, 7);
+        final Price defaultPrice = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Price activeSpecial = buildPrice(2L, PRODUCT_ID, BigDecimal.valueOf(150), specialFrom, specialTo);
+        final Price tombstone = buildPrice(3L, PRODUCT_ID, DEFAULT_AMOUNT, specialFrom, specialTo);
+        mockUpdatePreconditions(shell, defaultPrice, List.of(activeSpecial), List.of(defaultPrice, tombstone));
+        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                specialFrom, specialTo)).thenReturn(tombstone);
 
         // 2. Exercise
-        final boolean result = productService.existsById(1L);
+        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertTrue(result);
+        Assertions.assertEquals(tombstone, result.getPrices().get(1));
     }
 
     @Test
-    public void testExistsByIdWhenNotExists() {
+    public void testUpdateProductWhenPriceChangesAndTombstoneExists() {
         // 1. Arrange
-        Mockito.when(productDao.existsById(Mockito.anyLong())).thenReturn(false);
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final LocalDate specialFrom = LocalDate.of(2026, 9, 1);
+        final LocalDate specialTo = LocalDate.of(2026, 9, 7);
+        final Price oldDefault = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Price oldTombstone = buildPrice(2L, PRODUCT_ID, DEFAULT_AMOUNT, specialFrom, specialTo);
+        final Price newDefault = buildDefaultPrice(PRODUCT_ID, UPDATED_AMOUNT);
+        final Price newTombstone = buildPrice(3L, PRODUCT_ID, UPDATED_AMOUNT, specialFrom, specialTo);
+        mockUpdatePreconditions(shell, oldDefault, List.of(oldTombstone), List.of(newDefault, newTombstone));
+        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(newDefault);
+        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+                specialFrom, specialTo)).thenReturn(newTombstone);
 
         // 2. Exercise
-        final boolean result = productService.existsById(999L);
+        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT, DEFAULT_CURRENCY,
+                ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertFalse(result);
+        Assertions.assertEquals(newTombstone, result.getPrices().get(1));
+    }
+
+    @Test
+    public void testUpdateProductWhenImagesChange() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final List<Long> existingOrder = List.of(3L, 1L);
+        final List<byte[]> newImages = List.of(new byte[]{9});
+        final AtomicReference<List<Long>> syncedOrder = new AtomicReference<>();
+        final AtomicReference<List<byte[]>> syncedImages = new AtomicReference<>();
+        mockUpdatePreconditions(shell, price, Collections.emptyList(), List.of(price));
+        Mockito.doAnswer(invocation -> {
+            syncedOrder.set(invocation.getArgument(1));
+            syncedImages.set(invocation.getArgument(2));
+            return null;
+        }).when(productImageService).syncImages(PRODUCT_ID, existingOrder, newImages);
+
+        // 2. Exercise
+        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                existingOrder, newImages, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                ProductStatus.ACTIVE, Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(existingOrder, syncedOrder.get());
+        Assertions.assertEquals(newImages, syncedImages.get());
+    }
+
+    @Test
+    public void testUpdateProductWhenNotOwner() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.updateProduct(PRODUCT_ID, OTHER_USER_ID, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                ProductStatus.ACTIVE, Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertThrows(ForbiddenException.class, exercise);
+    }
+
+    @Test
+    public void testUpdateStatusWhenOwner() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final AtomicReference<ProductStatus> updatedStatus = new AtomicReference<>();
+        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+        Mockito.doAnswer(invocation -> {
+            updatedStatus.set(invocation.getArgument(1));
+            return null;
+        }).when(productDao).updateStatus(PRODUCT_ID, ProductStatus.PAUSED);
+
+        // 2. Exercise
+        productService.updateStatus(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
+
+        // 3. Assert
+        Assertions.assertEquals(ProductStatus.PAUSED, updatedStatus.get());
+    }
+
+    @Test
+    public void testUpdateStatusWhenNotOwner() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.updateStatus(PRODUCT_ID, OTHER_USER_ID, ProductStatus.PAUSED);
+
+        // 3. Assert
+        Assertions.assertThrows(ForbiddenException.class, exercise);
     }
 
     @Test
     public void testValidateSizeForCategoryWhenClothingAndSizeValid() {
-        // 1. Arrange — Category.JACKET (CLOTHING group), Size.M is valid
+        // 1. Arrange
 
-        // 2. Exercise + Assert (no exception thrown)
-        Assertions.assertDoesNotThrow(
-                () -> productService.validateSizeForCategory(Size.M, Category.JACKET));
+        // 2. Exercise
+        final Executable exercise = () -> productService.validateSizeForCategory(Size.M, Category.JACKET);
+
+        // 3. Assert
+        Assertions.assertDoesNotThrow(exercise);
     }
 
     @Test
     public void testValidateSizeForCategoryWhenClothingAndSizeNull() {
         // 1. Arrange
 
-        // 2. Exercise + Assert
-        Assertions.assertThrows(InvalidSizeForCategoryException.class,
-                () -> productService.validateSizeForCategory(null, Category.JACKET));
+        // 2. Exercise
+        final Executable exercise = () -> productService.validateSizeForCategory(null, Category.JACKET);
+
+        // 3. Assert
+        Assertions.assertThrows(InvalidSizeForCategoryException.class, exercise);
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNotNull() {
+    public void testValidateSizeForCategoryWhenClothingAndFootwearSize() {
         // 1. Arrange
 
-        // 2. Exercise + Assert
-        Assertions.assertThrows(InvalidSizeForCategoryException.class,
-                () -> productService.validateSizeForCategory(Size.M, Category.GOGGLES));
+        // 2. Exercise
+        final Executable exercise = () -> productService.validateSizeForCategory(Size.EU_42, Category.JACKET);
+
+        // 3. Assert
+        Assertions.assertThrows(InvalidSizeForCategoryException.class, exercise);
+    }
+
+    @Test
+    public void testValidateSizeForCategoryWhenFootwearAndSizeValid() {
+        // 1. Arrange
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.validateSizeForCategory(Size.EU_42, Category.SKI_BOOTS);
+
+        // 3. Assert
+        Assertions.assertDoesNotThrow(exercise);
     }
 
     @Test
     public void testValidateSizeForCategoryWhenAccessoriesAndSizeNull() {
         // 1. Arrange
 
-        // 2. Exercise + Assert (no exception)
-        Assertions.assertDoesNotThrow(
-                () -> productService.validateSizeForCategory(null, Category.GOGGLES));
+        // 2. Exercise
+        final Executable exercise = () -> productService.validateSizeForCategory(null, Category.GOGGLES);
+
+        // 3. Assert
+        Assertions.assertDoesNotThrow(exercise);
     }
 
     @Test
-    public void testSearchCatalogPassesCategoryFiltersThrough() {
+    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNotNull() {
         // 1. Arrange
-        final Map<Category, Set<Size>> categoryFilters = new LinkedHashMap<>();
-        categoryFilters.put(Category.JACKET, Set.of(Size.S, Size.M));
-        categoryFilters.put(Category.HELMET, Collections.emptySet());
 
-        final CatalogCriteria input = new CatalogCriteria(
-                Collections.emptyList(), categoryFilters,
-                Collections.emptyList(), Collections.emptyList(),
-                null, "  scarpa  ", 2);
+        // 2. Exercise
+        final Executable exercise = () -> productService.validateSizeForCategory(Size.M, Category.GOGGLES);
 
-        final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0);
-        final CatalogCriteria[] forwarded = new CatalogCriteria[1];
-        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class)))
-                .thenAnswer(invocation -> {
-                    forwarded[0] = invocation.getArgument(0);
-                    return emptyPage;
-                });
+        // 3. Assert
+        Assertions.assertThrows(InvalidSizeForCategoryException.class, exercise);
+    }
+
+    @Test
+    public void testValidateSizeForCategoryWhenEquipmentAndSizeNull() {
+        // 1. Arrange
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.validateSizeForCategory(null, Category.SKIS);
+
+        // 3. Assert
+        Assertions.assertDoesNotThrow(exercise);
+    }
+
+    @Test
+    public void testSearchCatalogWhenHasProducts() {
+        // 1. Arrange
+        final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
+        final Product partial = buildPartial(PRODUCT_ID, List.of(price));
+        final Image image = buildImage(1L);
+        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
+        final Page<Product> daoPage = new Page<>(List.of(partial), 1, CatalogCriteria.PAGE_SIZE, 1L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
+        Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
 
         // 2. Exercise
         final Page<Product> result = productService.searchCatalog(input);
 
         // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertNotNull(forwarded[0]);
-        Assertions.assertEquals(categoryFilters, forwarded[0].getCategoryFilters());
-        Assertions.assertEquals("scarpa", forwarded[0].getQuery());
-        Assertions.assertEquals(2, forwarded[0].getPageNumber());
-        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, forwarded[0].getPageSize());
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(List.of(image), result.getContent().get(0).getImages());
+    }
+
+    @Test
+    public void testSearchCatalogWhenNoProducts() {
+        // 1. Arrange
+        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
+
+        // 2. Exercise
+        final Page<Product> result = productService.searchCatalog(input);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(0L, result.getTotalCount());
+    }
+
+    @Test
+    public void testSearchCatalogWhenInputNeedsNormalization() {
+        // 1. Arrange
+        final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
+        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
+                "   ", 0, CatalogOrderBy.PRICE, OrderDirection.DESC);
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
+            forwarded.set(invocation.getArgument(0));
+            return daoPage;
+        });
+
+        // 2. Exercise
+        final Page<Product> result = productService.searchCatalog(input);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertNull(forwarded.get().getQuery());
+        Assertions.assertEquals(1, forwarded.get().getPageNumber());
+    }
+
+    @Test
+    public void testSearchCatalogWhenFiltersProvided() {
+        // 1. Arrange
+        final Map<Category, Set<Size>> categoryFilters = new LinkedHashMap<>();
+        final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
+        categoryFilters.put(Category.JACKET, Set.of(Size.S, Size.M));
+        categoryFilters.put(Category.HELMET, Collections.emptySet());
+        final CatalogCriteria input = new CatalogCriteria(List.of(Location.BARILOCHE), categoryFilters,
+                List.of(Gender.MEN), List.of(Condition.NEW), List.of(DEFAULT_CURRENCY),
+                "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC);
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
+            forwarded.set(invocation.getArgument(0));
+            return daoPage;
+        });
+
+        // 2. Exercise
+        final Page<Product> result = productService.searchCatalog(input);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(categoryFilters, forwarded.get().getCategoryFilters());
+        Assertions.assertEquals("scarpa", forwarded.get().getQuery());
+        Assertions.assertEquals(CatalogOrderBy.TITLE, forwarded.get().getOrderBy());
     }
 }

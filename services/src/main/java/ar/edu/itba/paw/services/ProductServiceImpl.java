@@ -195,15 +195,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public void updateStatus(final Long productId, final Long userId, final ProductStatus status) {
+    public Product updateStatus(final Long productId, final Long userId, final ProductStatus status) {
         getOwnedProduct(productId, userId);
         productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, userId, status);
+        return getProductById(productId);
     }
 
     @Override
     @Transactional
-    public void adminForceDelete(final Long productId) {
+    public Product adminForceDelete(final Long productId) {
         // Ownership intentionally NOT checked: this method is reachable only from
         // /admin/** endpoints, gated by hasRole("ADMIN") in WebAuthConfig.
         final Product product = productDao.findById(productId)
@@ -215,11 +216,12 @@ public class ProductServiceImpl implements ProductService {
         LOGGER.info("Admin force-delete product id={} providerId={}", productId, provider.getId());
         emailService.sendProductRemovedByAdmin(provider, product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
+        return getProductById(productId);
     }
 
     @Override
     @Transactional
-    public void adminForcePause(final Long productId) {
+    public Product adminForcePause(final Long productId) {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
@@ -230,6 +232,7 @@ public class ProductServiceImpl implements ProductService {
         LOGGER.info("Admin force-pause product id={} providerId={}", productId, provider.getId());
         emailService.sendProductPausedByAdmin(provider, product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
+        return getProductById(productId);
     }
 
     private static Locale parseLocale(final String tag) {

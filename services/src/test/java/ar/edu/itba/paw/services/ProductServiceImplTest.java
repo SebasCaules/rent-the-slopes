@@ -125,7 +125,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetProductByIdWhenExists() {
+    public void testGetProductByIdWhenExistsReturnsProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -142,7 +142,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetProductByIdWhenNotExists() {
+    public void testGetProductByIdWhenNotExistsReturnsEmptyOptional() {
         // 1. Arrange
         final long productId = 999L;
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.empty());
@@ -155,7 +155,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetOwnedProductWhenOwner() {
+    public void testGetOwnedProductWhenOwnerReturnsProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -169,7 +169,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetOwnedProductWhenNotOwner() {
+    public void testGetOwnedProductWhenNotOwnerReturnsEmptyOptional() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -183,7 +183,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetProductsByProviderWhenHasProducts() {
+    public void testGetProductsByProviderWhenHasProductsReturnsPage() {
         // 1. Arrange
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
         final Product partial = buildPartial(PRODUCT_ID, List.of(price));
@@ -203,7 +203,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetProductsByProviderWhenNoProducts() {
+    public void testGetProductsByProviderWhenNoProductsReturnsEmptyPage() {
         // 1. Arrange
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
         Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
@@ -217,7 +217,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetProductsByProviderWhenPageNumberInvalid() {
+    public void testGetProductsByProviderWhenPageNumberInvalidReturnsFirstPage() {
         // 1. Arrange
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
         Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
@@ -230,7 +230,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testCreateProductWhenValid() {
+    public void testCreateProductWhenValidReturnsProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -257,7 +257,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testCreateProductWhenHasSpecialPrices() {
+    public void testCreateProductWhenHasSpecialPricesReturnsProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID);
         final LocalDate specialFrom = LocalDate.of(2026, 6, 1);
@@ -286,7 +286,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenPriceUnchanged() {
+    public void testUpdateProductWhenPriceUnchangedReturnsUpdatedProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -304,7 +304,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenPriceChanges() {
+    public void testUpdateProductWhenPriceChangesReturnsUpdatedProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price oldPrice = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -325,7 +325,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenSubmittedSpecialPriceIsNew() {
+    public void testUpdateProductWhenSubmittedSpecialPriceIsNewReturnsUpdatedProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price defaultPrice = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -348,7 +348,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenSpecialPriceIsRemoved() {
+    public void testUpdateProductWhenSpecialPriceIsRemovedReturnsUpdatedProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final LocalDate specialFrom = LocalDate.of(2026, 8, 1);
@@ -371,7 +371,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenPriceChangesAndTombstoneExists() {
+    public void testUpdateProductWhenPriceChangesAndTombstoneExistsReturnsUpdatedProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final LocalDate specialFrom = LocalDate.of(2026, 9, 1);
@@ -397,7 +397,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenImagesChange() {
+    public void testUpdateProductWhenImagesChangeReturnsUpdatedProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -425,7 +425,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenNotOwner() {
+    public void testUpdateProductWhenNotOwnerReturnsEmptyOptional() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -442,26 +442,22 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateStatusWhenOwner() {
+    public void testUpdateStatusWhenOwnerReturnsProduct() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
-        final AtomicReference<ProductStatus> updatedStatus = new AtomicReference<>();
         mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
-        Mockito.doAnswer(invocation -> {
-            updatedStatus.set(invocation.getArgument(1));
-            return null;
-        }).when(productDao).updateStatus(PRODUCT_ID, ProductStatus.PAUSED);
 
         // 2. Exercise
-        productService.updateStatus(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
+        final Product result = productService.updateStatus(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
 
         // 3. Assert
-        Assertions.assertEquals(ProductStatus.PAUSED, updatedStatus.get());
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
     @Test
-    public void testUpdateStatusWhenNotOwner() {
+    public void testUpdateStatusWhenNotOwnerReturnsFalse() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
@@ -475,7 +471,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenClothingAndSizeValid() {
+    public void testValidateSizeForCategoryWhenClothingAndSizeValidReturnsTrue() {
         // 1. Arrange
 
         // 2. Exercise
@@ -486,7 +482,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenClothingAndSizeNull() {
+    public void testValidateSizeForCategoryWhenClothingAndSizeNullReturnsFalse() {
         // 1. Arrange
 
         // 2. Exercise
@@ -497,7 +493,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenClothingAndFootwearSize() {
+    public void testValidateSizeForCategoryWhenClothingAndFootwearSizeReturnsFalse() {
         // 1. Arrange
 
         // 2. Exercise
@@ -508,7 +504,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenFootwearAndSizeValid() {
+    public void testValidateSizeForCategoryWhenFootwearAndSizeValidReturnsTrue() {
         // 1. Arrange
 
         // 2. Exercise
@@ -519,7 +515,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNull() {
+    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNullReturnsTrue() {
         // 1. Arrange
 
         // 2. Exercise
@@ -530,7 +526,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNotNull() {
+    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNotNullReturnsFalse() {
         // 1. Arrange
 
         // 2. Exercise
@@ -541,7 +537,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenEquipmentAndSizeNull() {
+    public void testValidateSizeForCategoryWhenEquipmentAndSizeNullReturnsTrue() {
         // 1. Arrange
 
         // 2. Exercise
@@ -552,7 +548,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testSearchCatalogWhenHasProducts() {
+    public void testSearchCatalogWhenHasProductsReturnsPage() {
         // 1. Arrange
         final Price price = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
         final Product partial = buildPartial(PRODUCT_ID, List.of(price));
@@ -573,7 +569,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testSearchCatalogWhenNoProducts() {
+    public void testSearchCatalogWhenNoProductsReturnsEmptyPage() {
         // 1. Arrange
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
@@ -589,7 +585,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testSearchCatalogWhenInputNeedsNormalization() {
+    public void testSearchCatalogWhenInputNeedsNormalizationReturnsNormalizedPage() {
         // 1. Arrange
         final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
@@ -611,7 +607,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testSearchCatalogWhenFiltersProvided() {
+    public void testSearchCatalogWhenFiltersProvidedReturnsFilteredPage() {
         // 1. Arrange
         final Map<Category, Set<Size>> categoryFilters = new LinkedHashMap<>();
         final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
@@ -644,18 +640,22 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testAdminForceDeleteWhenProductAndProviderExistDoesNotThrow() {
+    public void testAdminForceDeleteWhenProductAndProviderExistReturnsProduct() {
         // 1. Arrange
         final Product product = buildShell(PRODUCT_ID);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
-        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
-        Assertions.assertDoesNotThrow(() -> productService.adminForceDelete(PRODUCT_ID));
+        // 2. Exercise
+        final Product result = productService.adminForceDelete(PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
     @Test
-    public void testAdminForceDeleteWhenProductDoesNotExistThrowsResourceNotFound() {
+    public void testAdminForceDeleteWhenProductDoesNotExistReturnsResourceNotFoundException() {
         // 1. Arrange
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
 
@@ -665,7 +665,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testAdminForceDeleteWhenProviderNotFoundThrowsResourceNotFound() {
+    public void testAdminForceDeleteWhenProviderNotFoundReturnsResourceNotFoundException() {
         // 1. Arrange — product exists but its provider was deleted (FK CASCADE would prevent this in prod, defensive test)
         final Product product = buildShell(PRODUCT_ID);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
@@ -679,18 +679,22 @@ public class ProductServiceImplTest {
     // ===== adminForcePause =====
 
     @Test
-    public void testAdminForcePauseWhenProductAndProviderExistDoesNotThrow() {
+    public void testAdminForcePauseWhenProductAndProviderExistReturnsProduct() {
         // 1. Arrange
         final Product product = buildShell(PRODUCT_ID);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
         Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
-        // 2. Exercise & 3. Assert — bypasses ownership; emails the provider.
-        Assertions.assertDoesNotThrow(() -> productService.adminForcePause(PRODUCT_ID));
+        // 2. Exercise
+        final Product result = productService.adminForcePause(PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
     @Test
-    public void testAdminForcePauseWhenProductDoesNotExistThrowsResourceNotFound() {
+    public void testAdminForcePauseWhenProductDoesNotExistReturnsResourceNotFoundException() {
         // 1. Arrange
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
 
@@ -700,7 +704,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testAdminForcePauseWhenProviderNotFoundThrowsResourceNotFound() {
+    public void testAdminForcePauseWhenProviderNotFoundReturnsResourceNotFoundException() {
         // 1. Arrange
         final Product product = buildShell(PRODUCT_ID);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));

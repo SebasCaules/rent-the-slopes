@@ -38,13 +38,13 @@ public interface ProductService {
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, Currency currency, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
-    void updateStatus(Long productId, Long userId, ProductStatus status);
+    Product updateStatus(Long productId, Long userId, ProductStatus status);
 
     /** Forces a product to DELETED bypassing ownership. Only callable from admin-protected endpoints. */
-    void adminForceDelete(Long productId);
+    Product adminForceDelete(Long productId);
 
     /** Forces a product to PAUSED bypassing ownership. Only callable from admin-protected endpoints. */
-    void adminForcePause(Long productId);
+    Product adminForcePause(Long productId);
 
     void validateSizeForCategory(Size size, Category category);
 

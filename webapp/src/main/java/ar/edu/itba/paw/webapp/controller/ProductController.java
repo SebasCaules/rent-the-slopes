@@ -10,14 +10,12 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.webapp.form.RentForm;
-import ar.edu.itba.paw.webapp.form.ReviewForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -85,20 +83,6 @@ public class ProductController {
         return mav;
     }
 
-    @PostMapping("/products/{id}/reviews")
-    public ModelAndView submitReview(@PathVariable("id") final Long id,
-                                     @Valid @ModelAttribute("reviewForm") final ReviewForm form,
-                                     final BindingResult errors,
-                                     @ModelAttribute("loggedUser") final User loggedUser) {
-        if (errors.hasErrors()) {
-            final ModelAndView mav = renderProductDetail(id);
-            mav.addObject("eligibleRentId", form.getRentId());
-            return mav;
-        }
-        reviewService.createReview(loggedUser.getId(), form.getRentId(), form.getRating(), form.getComment());
-        return new ModelAndView("redirect:/products/" + id + "?reviewSent=true");
-    }
-
     @RequestMapping(value = "/products/{id}/rent", method = RequestMethod.POST)
     public ModelAndView rentProduct(@PathVariable("id") final Long id,
                                     @Valid @ModelAttribute("rentForm") final RentForm rentForm,
@@ -134,19 +118,6 @@ public class ProductController {
     @ModelAttribute("rentForm")
     public RentForm rentForm() {
         return new RentForm();
-    }
-
-    private boolean hasSelfProviderError(final BindingResult errors) {
-        for (final ObjectError error : errors.getAllErrors()) {
-            final String[] codes = error.getCodes();
-            if (codes == null) continue;
-            for (final String code : codes) {
-                if (code != null && code.startsWith("NotSelfProvider")) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private String blockedDatesJson(final Long productId) {

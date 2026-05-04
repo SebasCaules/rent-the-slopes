@@ -50,12 +50,6 @@
     <c:if test="${favoriteRemoved}">
         <span class="d-none rts-flash" data-type="info"><spring:message code="favorite.flash.removed"/></span>
     </c:if>
-    <c:if test="${not empty reviewSent}">
-        <span class="d-none rts-flash" data-type="success"><c:out value="${reviewsFormSentTitle}"/></span>
-    </c:if>
-    <c:if test="${reviewError eq true}">
-        <span class="d-none rts-flash" data-type="danger"><c:out value="${reviewsFormErrorTitle}"/></span>
-    </c:if>
     <c:if test="${selfProviderError}">
         <span class="d-none rts-flash" data-type="error"><spring:message code="product.flash.selfProviderError"/></span>
     </c:if>
@@ -310,7 +304,6 @@
     <script>
         history.replaceState(null, '', document.getElementById('product-navigation-data').dataset.canonicalUrl);
         document.addEventListener('DOMContentLoaded', function() {
-            new bootstrap.Modal(document.getElementById('rentSentModal')).show();
         });
     </script>
 </c:if>

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 
 import java.time.LocalDateTime;
@@ -13,6 +14,7 @@ public interface UserService {
     Optional<User> findByEmail(final String email);
     Optional<User> findById(final Long id);
     List<User> findByIds(Collection<Long> ids);
+    Page<User> searchPaginated(String query, int pageNumber);
     void updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 
@@ -46,4 +48,18 @@ public interface UserService {
     void setResetToken(long userId, String token, LocalDateTime expiresAt);
     Optional<User> findByResetToken(String token);
     void clearResetToken(long userId);
+
+    // --- Role operations (single role per user, stored in users.role) ---
+
+    /** Promotes the user to admin. Returns true if it was newly promoted, false if already admin. */
+    boolean promoteToAdmin(long userId);
+
+    /** Removes ROLE_ADMIN from targetUserId. Returns true if removed, false if the user wasn't admin.
+     *  Throws ForbiddenException if the actor tries to demote themselves or if doing so would
+     *  leave the system without admins. */
+    boolean demoteFromAdmin(long actingUserId, long targetUserId);
+
+    boolean isAdmin(long userId);
+
+    List<Long> findAdminUserIds();
 }

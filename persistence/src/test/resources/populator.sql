@@ -7,21 +7,21 @@ INSERT INTO images (id, bytes, protected) VALUES
 INSERT INTO users (
     id, name, surname, email, password, verified,
     verification_token, verification_token_expiration, verification_token_issued_at,
-    reset_token, reset_token_expiration
+    reset_token, reset_token_expiration, role
 ) VALUES
-    (1, '[PROVIDER_1]', '[SURNAME]', 'provider1@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
-    (2, '[RENTER_A]', '[SURNAME]', 'renter-a@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
-    (3, '[RENTER_B]', '[SURNAME]', 'renter-b@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
-    (4, '[PROVIDER_2]', '[SURNAME]', 'provider2@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
-    (5, '[PROVIDER_3]', '[SURNAME]', 'provider3@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
-    (6, '[PROVIDER_4]', '[SURNAME]', 'provider4@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
-    (7, '[UNVERIFIED]', '[SURNAME]', 'unverified@populator.test', '[PASSWORD]', FALSE, NULL, NULL, NULL, NULL, NULL),
+    (1, '[PROVIDER_1]', '[SURNAME]', 'provider1@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_ADMIN'),
+    (2, '[RENTER_A]', '[SURNAME]', 'renter-a@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
+    (3, '[RENTER_B]', '[SURNAME]', 'renter-b@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
+    (4, '[PROVIDER_2]', '[SURNAME]', 'provider2@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
+    (5, '[PROVIDER_3]', '[SURNAME]', 'provider3@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
+    (6, '[PROVIDER_4]', '[SURNAME]', 'provider4@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
+    (7, '[UNVERIFIED]', '[SURNAME]', 'unverified@populator.test', '[PASSWORD]', FALSE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
     (8, '[UNVERIFIED_WITH_VERIFICATION_TOKEN]', '[SURNAME]', 'verification-token@populator.test', '[PASSWORD]', FALSE,
-     'verification-token-populator', '2026-04-21 10:30:00', '2026-04-20 10:30:00', NULL, NULL),
+     'verification-token-populator', '2026-04-21 10:30:00', '2026-04-20 10:30:00', NULL, NULL, 'ROLE_USER'),
     (9, '[UNVERIFIED_WITH_RESET_TOKEN]', '[SURNAME]', 'reset-token@populator.test', '[PASSWORD]', FALSE,
-     NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00'),
-    (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL),
-    (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL);
+     NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00', 'ROLE_USER'),
+    (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
+    (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER');
 
 INSERT INTO products (id, provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES
     (1, 1, 'Campera Rossignol Hero', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', 'Rossignol', 'MEN', 'JACKET', 'ACTIVE'),

@@ -1,0 +1,295 @@
+/* ============================================================
+   ADMIN — page header, search toolbar, users table,
+           role badge, empty state, danger zone
+   ============================================================ */
+
+/* ---------------- Header ---------------- */
+
+.admin-header {
+  margin-bottom: 2rem;
+}
+
+.admin-header__subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+  max-width: 60ch;
+}
+
+/* ---------------- Search toolbar ---------------- */
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+  padding: 0.45rem 0.55rem 0.45rem 0.95rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.admin-toolbar:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.admin-toolbar__icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-subtle);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.admin-toolbar__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 0.55rem 0.25rem;
+  color: var(--color-text);
+  font-size: 0.95rem;
+}
+
+.admin-toolbar__input::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.admin-toolbar__input:focus {
+  outline: none;
+}
+
+/* ---------------- Users table ---------------- */
+
+.admin-users-table-wrap {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
+}
+
+.admin-users-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-users-table thead th {
+  padding: 0.85rem 1.1rem;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.admin-users-table thead th.admin-users-table__actions {
+  text-align: right;
+}
+
+.admin-users-table tbody td {
+  padding: 0.95rem 1.1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 0.92rem;
+  transition: background-color 140ms ease;
+}
+
+.admin-users-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-users-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
+}
+
+.admin-users-table__id {
+  width: 5rem;
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.admin-users-table__email {
+  font-weight: 600;
+}
+
+.admin-users-table__name {
+  color: var(--color-text-muted);
+}
+
+.admin-users-table__actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-users-table__action-form {
+  display: inline-block;
+}
+
+/* ---------------- Role badge ---------------- */
+
+.admin-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.admin-role-badge::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-role-badge--admin {
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+}
+
+.admin-role-badge--user {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+}
+
+/* ---------------- Empty state ---------------- */
+
+.admin-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3.5rem 1.5rem;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: 0.85rem;
+}
+
+.admin-empty__icon {
+  font-size: 3.2rem;
+  line-height: 1;
+  margin-bottom: 1rem;
+  color: var(--color-text-subtle);
+}
+
+.admin-empty__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* ---------------- Danger zone ---------------- */
+
+.admin-danger-zone {
+  margin-top: 3rem;
+  padding: 1.5rem 1.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-danger-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-danger) 8%, transparent);
+}
+
+.admin-danger-zone__header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--color-danger-text);
+  margin-bottom: 0.4rem;
+}
+
+.admin-danger-zone__title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.admin-danger-zone__subtitle {
+  margin: 0 0 1.2rem;
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+  max-width: 60ch;
+  line-height: 1.5;
+}
+
+.admin-danger-zone__form {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.admin-danger-zone__input {
+  width: 200px;
+  max-width: 100%;
+  padding: 0.55rem 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  font-size: 0.92rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-danger-zone__input:focus {
+  outline: none;
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent);
+}
+
+/* ---------------- Responsive ---------------- */
+
+@media (max-width: 575.98px) {
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem;
+  }
+  .admin-toolbar__input {
+    padding: 0.6rem 0.5rem;
+  }
+
+  .admin-users-table thead {
+    display: none;
+  }
+  .admin-users-table tbody td {
+    padding: 0.6rem 1rem;
+  }
+  .admin-users-table tbody tr {
+    display: block;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .admin-users-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .admin-users-table tbody td {
+    display: block;
+    border-bottom: 0;
+  }
+  .admin-users-table__actions {
+    text-align: left;
+  }
+}

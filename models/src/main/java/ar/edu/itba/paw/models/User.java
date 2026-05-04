@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.models;
 
+import ar.edu.itba.paw.models.enums.UserRole;
+
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
@@ -22,6 +24,7 @@ public class User {
     private final LocalDateTime resetTokenExpiration;
     private final String preferredLanguage;
     private final String cbu;
+    private final UserRole role;
 
     private User(final Builder b) {
         this.id = b.id;
@@ -41,6 +44,7 @@ public class User {
         this.resetTokenExpiration = b.resetTokenExpiration;
         this.preferredLanguage = b.preferredLanguage;
         this.cbu = b.cbu;
+        this.role = b.role;
     }
 
     private User(final Long id, final String name, final String surname, final String email,
@@ -80,6 +84,7 @@ public class User {
     public LocalDateTime getResetTokenExpiration() { return resetTokenExpiration; }
     public String getPreferredLanguage() { return preferredLanguage; }
     public String getCbu() { return cbu; }
+    public UserRole getRole() { return role; }
 
     public boolean hasValidVerificationToken() {
         return verificationToken != null
@@ -111,6 +116,7 @@ public class User {
         private LocalDateTime resetTokenExpiration;
         private String preferredLanguage;
         private String cbu;
+        private UserRole role = UserRole.USER;
 
         public Builder id(final Long v) { this.id = v; return this; }
         public Builder name(final String v) { this.name = v; return this; }
@@ -129,6 +135,7 @@ public class User {
         public Builder resetTokenExpiration(final LocalDateTime v) { this.resetTokenExpiration = v; return this; }
         public Builder preferredLanguage(final String v) { this.preferredLanguage = v; return this; }
         public Builder cbu(final String v) { this.cbu = v; return this; }
+        public Builder role(final UserRole v) { this.role = v != null ? v : UserRole.USER; return this; }
 
         public User build() {
             return new User(this);

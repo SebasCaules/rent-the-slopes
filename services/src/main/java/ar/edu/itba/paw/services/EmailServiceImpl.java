@@ -49,6 +49,8 @@ public class EmailServiceImpl implements EmailService {
     private final String rentExpiredTemplate;
     private final String emailVerificationTemplate;
     private final String passwordResetTemplate;
+    private final String adminPromotedTemplate;
+    private final String productRemovedByAdminTemplate;
 
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender,
@@ -73,6 +75,8 @@ public class EmailServiceImpl implements EmailService {
         this.rentExpiredTemplate       = loadTemplate("rent-expired.html");
         this.emailVerificationTemplate = loadTemplate("email-verification.html");
         this.passwordResetTemplate     = loadTemplate("password-reset.html");
+        this.adminPromotedTemplate     = loadTemplate("admin-promoted.html");
+        this.productRemovedByAdminTemplate = loadTemplate("product-removed-by-admin.html");
     }
 
     private static String loadTemplate(final String name) {
@@ -606,6 +610,55 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{RESET_URL}",   cleanUrl);
 
         send(cleanTo, t("email.reset.subject", resolvedLocale), body);
+    }
+
+    @Async
+    @Override
+    public void sendAdminPromoted(final User user, final Locale locale) {
+        if (user == null) {
+            throw new InvalidEmailException("user is required");
+        }
+        final String cleanEmail = requireText(user.getEmail(), "email");
+        final String cleanName  = requireText(user.getName(),  "name");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String adminUrl = requireText(baseUrl, "baseUrl") + "/admin/users";
+
+        final String body = adminPromotedTemplate
+                .replace("{LANG}",        resolvedLocale.getLanguage())
+                .replace("{T_TITLE}",     escapeHtml(t("email.admin-promoted.title",    resolvedLocale)))
+                .replace("{T_GREETING}",  t("email.admin-promoted.greeting",            resolvedLocale, escapeHtml(cleanName)))
+                .replace("{T_BODY}",      escapeHtml(t("email.admin-promoted.body",     resolvedLocale)))
+                .replace("{T_CTA}",       escapeHtml(t("email.admin-promoted.cta",      resolvedLocale)))
+                .replace("{T_FOOTER}",    escapeHtml(t("email.admin-promoted.footer",   resolvedLocale)))
+                .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",        resolvedLocale)))
+                .replace("{ADMIN_URL}",   adminUrl);
+
+        send(cleanEmail, t("email.admin-promoted.subject", resolvedLocale), body);
+    }
+
+    @Async
+    @Override
+    public void sendProductRemovedByAdmin(final User provider, final String productTitle, final Locale locale) {
+        if (provider == null) {
+            throw new InvalidEmailException("provider is required");
+        }
+        final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
+        final String cleanName  = requireText(provider.getName(),  "providerName");
+        final String cleanTitle = requireText(productTitle,        "productTitle");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
+
+        final String body = productRemovedByAdminTemplate
+                .replace("{LANG}",         resolvedLocale.getLanguage())
+                .replace("{T_TITLE}",      escapeHtml(t("email.product-removed.title",      resolvedLocale)))
+                .replace("{T_GREETING}",   t("email.product-removed.greeting",              resolvedLocale, escapeHtml(cleanName)))
+                .replace("{T_BODY}",       t("email.product-removed.body",                  resolvedLocale, escapeHtml(cleanTitle)))
+                .replace("{T_NEXT_STEPS}", escapeHtml(t("email.product-removed.next-steps", resolvedLocale)))
+                .replace("{T_CTA}",        escapeHtml(t("email.product-removed.cta",        resolvedLocale)))
+                .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",           resolvedLocale)))
+                .replace("{LISTINGS_URL}", listingsUrl);
+
+        send(cleanEmail, t("email.product-removed.subject", resolvedLocale, cleanTitle), body);
     }
 
     private String tStatic(final String code, final Locale locale) {

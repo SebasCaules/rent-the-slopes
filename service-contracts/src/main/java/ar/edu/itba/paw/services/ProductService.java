@@ -40,6 +40,9 @@ public interface ProductService {
 
     void updateStatus(Long productId, Long userId, ProductStatus status);
 
+    /** Forces a product to DELETED bypassing ownership. Only callable from admin-protected endpoints. */
+    void adminForceDelete(Long productId);
+
     void validateSizeForCategory(Size size, Category category);
 
     boolean existsById(Long productId);

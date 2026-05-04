@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,8 +36,10 @@ public class UserJdbcDaoTest {
     private static final String EMAIL = "email@example.com";
     private static final String PASSWORD = "[PASSWORD]";
     private static final String USERS_TABLE = "users";
+    private static final int PAGE_SIZE = 2;
+    private static final long POPULATOR_TOTAL_USERS = 11L;
 
-    private static final long POPULATOR_VERIFIED_USER_ID = 1L;
+    private static final long POPULATOR_VERIFIED_USER_ID = 1L; // also ROLE_ADMIN in populator
     private static final long POPULATOR_UNVERIFIED_USER_ID = 7L;
     private static final long POPULATOR_UNVERIFIED_WITH_VERIFICATION_TOKEN_USER_ID = 8L;
     private static final long POPULATOR_UNVERIFIED_WITH_RESET_TOKEN_USER_ID = 9L;
@@ -83,6 +87,7 @@ public class UserJdbcDaoTest {
         Assertions.assertEquals(EMAIL, result.getEmail());
         Assertions.assertEquals(PASSWORD, result.getPassword());
         Assertions.assertNull(result.getProfilePictureId());
+        Assertions.assertEquals(UserRole.USER, result.getRole());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
                 "id = " + result.getId()
                         + " AND name = " + sqlString(NAME)
@@ -90,7 +95,8 @@ public class UserJdbcDaoTest {
                         + " AND email = " + sqlString(EMAIL)
                         + " AND password = " + sqlString(PASSWORD)
                         + " AND profile_picture_id IS NULL"
-                        + " AND verified = FALSE"));
+                        + " AND verified = FALSE"
+                        + " AND role = " + sqlString(UserRole.USER.getAuthority())));
     }
 
     @Test
@@ -547,6 +553,164 @@ public class UserJdbcDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testSearchPaginatedWhenNoQueryReturnsFirstPage() {
+        // 1. Arrange — populator has 11 users with ids 1..11; first page (size 2) → ids 1, 2
+        final String query = null;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<User> result = userDao.searchPaginated(query, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(POPULATOR_TOTAL_USERS, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(List.of(1L, 2L),
+                result.getContent().stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testSearchPaginatedWhenEmptyQueryBehavesAsNoQuery() {
+        // 1. Arrange
+        final String query = "   ";
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<User> result = userDao.searchPaginated(query, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(POPULATOR_TOTAL_USERS, result.getTotalCount());
+        Assertions.assertEquals(List.of(1L, 2L),
+                result.getContent().stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testSearchPaginatedWhenSecondPageReturnsRemaining() {
+        // 1. Arrange — second page of size 2 → ids 3, 4
+        final String query = null;
+        final int pageNumber = 2;
+
+        // 2. Exercise
+        final Page<User> result = userDao.searchPaginated(query, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(POPULATOR_TOTAL_USERS, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(List.of(3L, 4L),
+                result.getContent().stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testSearchPaginatedWhenQueryMatchesEmail() {
+        // 1. Arrange — provider1@populator.test is the only "provider1" email (id=1)
+        final String query = "provider1";
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<User> result = userDao.searchPaginated(query, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(List.of(POPULATOR_VERIFIED_USER_ID),
+                result.getContent().stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testSearchPaginatedWhenQueryMatchesNameCaseInsensitive() {
+        // 1. Arrange — populator name is "[RENTER_A]" (uppercase) for id=2; query lowercase still matches
+        final String query = "renter_a";
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<User> result = userDao.searchPaginated(query, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(List.of(POPULATOR_RENTER_USER_ID),
+                result.getContent().stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testSearchPaginatedEscapesLikeWildcardPercent() {
+        // 1. Arrange — '%' must be treated as literal, not as the SQL "match anything" wildcard
+        final String query = "%";
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<User> result = userDao.searchPaginated(query, pageNumber, PAGE_SIZE);
+
+        // 3. Assert — no fixture row contains a literal '%' in email/name/surname
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testSearchPaginatedWhenNoMatchReturnsEmptyPage() {
+        // 1. Arrange
+        final String query = "no-such-user-anywhere";
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<User> result = userDao.searchPaginated(query, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testUpdateRoleToAdmin() {
+        // 1. Arrange — user 2 is ROLE_USER in populator
+        final long userId = POPULATOR_RENTER_USER_ID;
+
+        // 2. Exercise
+        userDao.updateRole(userId, UserRole.ADMIN);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND role = " + sqlString(UserRole.ADMIN.getAuthority())));
+    }
+
+    @Test
+    public void testUpdateRoleToUser() {
+        // 1. Arrange — user 1 is ROLE_ADMIN in populator
+        final long userId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        userDao.updateRole(userId, UserRole.USER);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId + " AND role = " + sqlString(UserRole.USER.getAuthority())));
+    }
+
+    @Test
+    public void testFindIdsByRoleAdmin() {
+        // 1. Arrange — only user 1 is admin in populator
+        final List<Long> expected = List.of(POPULATOR_VERIFIED_USER_ID);
+
+        // 2. Exercise
+        final List<Long> result = userDao.findIdsByRole(UserRole.ADMIN);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindIdsByRoleUser() {
+        // 1. Arrange — users 2..11 are ROLE_USER in populator (user 1 is admin)
+        final List<Long> expected = List.of(2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L);
+
+        // 2. Exercise
+        final List<Long> result = userDao.findIdsByRole(UserRole.USER);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
     }
 
     @Test

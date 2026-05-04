@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
+import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -32,6 +34,18 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ModelAndView handleRentNotFound(final RentNotFoundException ex) {
         return new ModelAndView("error/404");
+    }
+
+    @ExceptionHandler(InvalidRentStateException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleInvalidRentState(final InvalidRentStateException ex) {
+        return new ModelAndView("error/400");
+    }
+
+    @ExceptionHandler(RentPeriodNotEndedException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleRentPeriodNotEnded(final RentPeriodNotEndedException ex) {
+        return new ModelAndView("error/400");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

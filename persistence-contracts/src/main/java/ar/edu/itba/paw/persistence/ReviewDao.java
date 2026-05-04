@@ -13,5 +13,5 @@ public interface ReviewDao {
 
     Review save(long productId, long reviewerId, long rentId, int rating, String comment);
 
-    Optional<Long> findEligibleRentForReview(long userId, long productId);
+    boolean isEligibleForReview(long userId, long rentId);
 }

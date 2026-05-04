@@ -36,11 +36,14 @@ public class ReviewJdbcDaoTest {
     private static final long POPULATOR_REVIEW_ID_3 = 3L;
     private static final long POPULATOR_REVIEWER_ID = 2L;
     private static final long POPULATOR_RENTER_B_ID = 3L;
-    private static final long POPULATOR_PROVIDER_2_ID = 4L;
+    private static final long POPULATOR_RENTER_C_ID = 4L;
     private static final long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
     private static final long POPULATOR_SAVE_RENT_ID = 4L;
     private static final long POPULATOR_DUPLICATE_RENT_ID = 1L;
     private static final long POPULATOR_ELIGIBLE_RENT_ID = 8L;
+    private static final long POPULATOR_ALREADY_REVIEWED_RENT_ID = 11L;
+    private static final long POPULATOR_NOT_COMPLETED_RENT_ID = 7L;
+    private static final long POPULATOR_FUTURE_BLOCK_RENT_ID = 13L;
     private static final int PAGE_SIZE = 2;
     private static final String COMMENT = "[COMMENT]";
 
@@ -185,68 +188,67 @@ public class ReviewJdbcDaoTest {
     }
 
     @Test
-    public void testFindEligibleRentForReviewWhenEligibleReturnsRentId() {
+    public void testIsEligibleForReviewWhenEligibleReturnsTrue() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_B_ID;
-        final Long productId = POPULATOR_ELIGIBLE_PRODUCT_ID;
+        final Long rentId = POPULATOR_ELIGIBLE_RENT_ID;
 
         // 2. Exercise
-        final Optional<Long> result = reviewDao.findEligibleRentForReview(userId, productId);
+        final boolean result = reviewDao.isEligibleForReview(userId, rentId);
 
         // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(POPULATOR_ELIGIBLE_RENT_ID, result.get());
+        Assertions.assertTrue(result);
     }
 
     @Test
-    public void testFindEligibleRentForReviewWhenAlreadyReviewedReturnsEmpty() {
+    public void testIsEligibleForReviewWhenAlreadyReviewedReturnsFalse() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_B_ID;
-        final Long productId = POPULATOR_ALREADY_REVIEWED_PRODUCT_ID;
+        final Long rentId = POPULATOR_ALREADY_REVIEWED_RENT_ID;
 
         // 2. Exercise
-        final Optional<Long> result = reviewDao.findEligibleRentForReview(userId, productId);
+        final boolean result = reviewDao.isEligibleForReview(userId, rentId);
 
         // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        Assertions.assertFalse(result);
     }
 
     @Test
-    public void testFindEligibleRentForReviewWhenUserHasNotRentedReturnsEmpty() {
+    public void testIsEligibleForReviewWhenNotRenterReturnsFalse() {
         // 1. Arrange
         final Long userId = POPULATOR_USER_WITHOUT_TARGET_RENT_ID;
-        final Long productId = POPULATOR_ELIGIBLE_PRODUCT_ID;
+        final Long rentId = POPULATOR_ELIGIBLE_RENT_ID;
 
         // 2. Exercise
-        final Optional<Long> result = reviewDao.findEligibleRentForReview(userId, productId);
+        final boolean result = reviewDao.isEligibleForReview(userId, rentId);
 
         // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        Assertions.assertFalse(result);
     }
 
     @Test
-    public void testFindEligibleRentForReviewWhenUserIsProviderReturnsEmpty() {
-        // 1. Arrange
-        final Long userId = POPULATOR_PROVIDER_2_ID;
-        final Long productId = POPULATOR_ELIGIBLE_PRODUCT_ID;
-
-        // 2. Exercise
-        final Optional<Long> result = reviewDao.findEligibleRentForReview(userId, productId);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
-    public void testFindEligibleRentForReviewWhenRentNotCompletedReturnsEmpty() {
+    public void testIsEligibleForReviewWhenRentNotCompletedReturnsFalse() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_B_ID;
-        final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
+        final Long rentId = POPULATOR_NOT_COMPLETED_RENT_ID;
 
         // 2. Exercise
-        final Optional<Long> result = reviewDao.findEligibleRentForReview(userId, productId);
+        final boolean result = reviewDao.isEligibleForReview(userId, rentId);
 
         // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsEligibleForReviewWhenPeriodNotEndedReturnsFalse() {
+        // 1. Arrange
+        final Long userId = POPULATOR_RENTER_C_ID;
+        final Long rentId = POPULATOR_FUTURE_BLOCK_RENT_ID;
+
+        // 2. Exercise
+        final boolean result = reviewDao.isEligibleForReview(userId, rentId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
     }
 }

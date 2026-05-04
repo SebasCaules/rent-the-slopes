@@ -18,6 +18,11 @@
 
 <section class="section-secondary ">
 
+<c:if test="${not empty reviewSent}">
+    <spring:message code="reviews.form.sent.title" var="reviewSentTitle"/>
+    <span class="d-none rts-flash" data-type="success"><c:out value="${reviewSentTitle}"/></span>
+</c:if>
+
 <%-- Progress bar: node and connector states are computed in the service. --%>
 <c:set var="rentStatus" value="${view.rentStatus}"/>
 <spring:message code="manage.progress.step1" var="progressStep1"/>
@@ -181,7 +186,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         providerEmail="${view.providerEmail}"
                         providerCbu="${view.providerCbu}"
                         providerAvailability="${view.providerAvailability}"
-                        responded="${responded}"/>
+                        responded="${responded}"
+                        canReview="${canReview}"/>
 
                 <hr class="product-detail__divider my-4"/>
 

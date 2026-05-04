@@ -42,21 +42,21 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testAddImagesWhenNullList() {
+    public void testAddImagesWhenNullListReturnsNoChanges() {
         // 1. Arrange
         // 2. Exercise & 3. Assert
         Assertions.assertDoesNotThrow(() -> productImageService.addImages(PRODUCT_ID, null));
     }
 
     @Test
-    public void testAddImagesWhenEmptyList() {
+    public void testAddImagesWhenEmptyListReturnsNoChanges() {
         // 1. Arrange
         // 2. Exercise & 3. Assert
         Assertions.assertDoesNotThrow(() -> productImageService.addImages(PRODUCT_ID, Collections.emptyList()));
     }
 
     @Test
-    public void testAddImagesWhenValidBytes() {
+    public void testAddImagesWhenValidBytesReturnsPersistedImages() {
         // 1. Arrange
         final byte[] bytes = new byte[]{9};
         Mockito.when(imageService.createImage(bytes)).thenReturn(image(NEW_IMAGE_ID));
@@ -67,7 +67,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testAddImagesPropagatesImageServiceFailure() {
+    public void testAddImagesPropagatesImageServiceFailureReturnsException() {
         // 1. Arrange
         final byte[] bytes = new byte[]{9};
         Mockito.when(imageService.createImage(bytes)).thenThrow(new IllegalStateException("storage down"));
@@ -78,7 +78,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testSyncImagesWhenOnlyReorder() {
+    public void testSyncImagesWhenOnlyReorderReturnsReorderedImages() {
         // 1. Arrange
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2, EXISTING_IMAGE_ID_3));
@@ -91,7 +91,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testSyncImagesWhenSomeDeleted() {
+    public void testSyncImagesWhenSomeDeletedReturnsSyncedImages() {
         // 1. Arrange
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2, EXISTING_IMAGE_ID_3));
@@ -104,7 +104,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testSyncImagesWhenNewAdded() {
+    public void testSyncImagesWhenNewAddedReturnsSyncedImages() {
         // 1. Arrange
         final byte[] newBytes = new byte[]{9};
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
@@ -119,7 +119,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testSyncImagesWhenAllDeletedAndNewAdded() {
+    public void testSyncImagesWhenAllDeletedAndNewAddedReturnsSyncedImages() {
         // 1. Arrange
         final byte[] newBytes = new byte[]{7};
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
@@ -134,7 +134,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testSyncImagesWhenExistingOrderIsNull() {
+    public void testSyncImagesWhenExistingOrderIsNullReturnsSyncedImages() {
         // 1. Arrange — null existing order means "delete everything currently there"
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2));
@@ -145,7 +145,7 @@ public class ProductImageServiceImplTest {
     }
 
     @Test
-    public void testSyncImagesPropagatesDaoFailure() {
+    public void testSyncImagesPropagatesDaoFailureReturnsException() {
         // 1. Arrange
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenThrow(new IllegalStateException("db unavailable"));

@@ -1,31 +1,29 @@
 package ar.edu.itba.paw.models.enums;
 
-import java.util.EnumSet;
-import java.util.Set;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public enum RentStatus implements HasDisplayName, HasSlug {
-    PENDING("pending", "Pendiente"), //
-    APPROVED("approved", "Aprobado"), 
-    REJECTED("rejected", "Rechazado"),
-    CANCELLED("cancelled", "Cancelado"), //
-    PAYMENT_PENDING("payment-pending", "Pago pendiente"), //
-    PAYMENT_ACCEPTED("payment-accepted", "Pago aceptado"), //
-    PAYMENT_CANCELLED("payment-cancelled", "Pago rechazado"),
-    PAYMENT_EXPIRED("payment-expired", "Pago expirado"),
-    EXPIRED("expired", "Expirado"),
-    PAYMENT_ACCEPTANCE_EXPIRED("payment-acceptance-expired", "Aceptación de pago caducada");
-
-    private static final Set<RentStatus> REJECTED_STATES =
-            EnumSet.of(REJECTED, CANCELLED, PAYMENT_CANCELLED);
-    private static final Set<RentStatus> EXPIRED_STATES =
-            EnumSet.of(EXPIRED, PAYMENT_EXPIRED, PAYMENT_ACCEPTANCE_EXPIRED);
+    PENDING("pending", "Pendiente", RentDashboardCategory.ACTIVE),
+    APPROVED("approved", "Aprobado", RentDashboardCategory.ACTIVE),
+    REJECTED("rejected", "Rechazado", RentDashboardCategory.REJECTED),
+    CANCELLED("cancelled", "Cancelado", RentDashboardCategory.REJECTED),
+    PAYMENT_PENDING("payment-pending", "Pago pendiente", RentDashboardCategory.ACTIVE),
+    PAYMENT_ACCEPTED("payment-accepted", "Pago aceptado", RentDashboardCategory.FINISHED),
+    PAYMENT_CANCELLED("payment-cancelled", "Pago rechazado", RentDashboardCategory.REJECTED),
+    PAYMENT_EXPIRED("payment-expired", "Pago expirado", RentDashboardCategory.EXPIRED),
+    EXPIRED("expired", "Expirado", RentDashboardCategory.EXPIRED),
+    PAYMENT_ACCEPTANCE_EXPIRED("payment-acceptance-expired", "Aceptación de pago caducada", RentDashboardCategory.EXPIRED);
 
     private final String slug;
     private final String displayName;
+    private final RentDashboardCategory dashboardCategory;
 
-    RentStatus(final String slug, final String displayName) {
+    RentStatus(final String slug, final String displayName, final RentDashboardCategory dashboardCategory) {
         this.slug = slug;
         this.displayName = displayName;
+        this.dashboardCategory = dashboardCategory;
     }
 
     @Override
@@ -42,19 +40,29 @@ public enum RentStatus implements HasDisplayName, HasSlug {
         return displayName;
     }
 
+    public RentDashboardCategory getDashboardCategory() {
+        return dashboardCategory;
+    }
+
+    public static List<RentStatus> valuesForDashboardCategory(final RentDashboardCategory dashboardCategory) {
+        return Arrays.stream(values())
+                .filter(status -> status.dashboardCategory == dashboardCategory)
+                .collect(Collectors.toList());
+    }
+
     public boolean isRejected() {
-        return REJECTED_STATES.contains(this);
+        return dashboardCategory == RentDashboardCategory.REJECTED;
     }
 
     public boolean isExpired() {
-        return EXPIRED_STATES.contains(this);
+        return dashboardCategory == RentDashboardCategory.EXPIRED;
     }
 
     public boolean isCompleted() {
-        return this == PAYMENT_ACCEPTED;
+        return dashboardCategory == RentDashboardCategory.FINISHED;
     }
 
     public boolean isFinal() {
-        return isCompleted() || isRejected() || isExpired();
+        return dashboardCategory != RentDashboardCategory.ACTIVE;
     }
 }

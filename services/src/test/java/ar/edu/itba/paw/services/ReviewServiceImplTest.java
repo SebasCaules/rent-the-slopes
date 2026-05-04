@@ -39,12 +39,12 @@ public class ReviewServiceImplTest {
     @InjectMocks
     private ReviewServiceImpl reviewService;
 
-    private Review buildReview(final long id, final long productId, final int rating) {
+    private Review buildReview(final Long id, final Long productId, final int rating) {
         final User reviewer = User.builder().id(99L).name("[NAME]").surname("[SURNAME]").email("[EMAIL]").build();
         return new Review(id, productId, 10L, rating, "[COMMENT]", LocalDateTime.now(), reviewer);
     }
 
-    private Rent buildCompletedRent(final long rentId, final long productId, final long renterId) {
+    private Rent buildCompletedRent(final Long rentId, final Long productId, final Long renterId) {
         final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), productId);
         return new Rent(rentId, productId, null, 5L, block, renterId,
                 RentStatus.PAYMENT_ACCEPTED, null, null, false, null, null);

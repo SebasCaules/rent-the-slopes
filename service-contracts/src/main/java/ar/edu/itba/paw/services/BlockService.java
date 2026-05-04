@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BlockService {
-    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final long productId);
+    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId);
     public Optional<Block> findById(final Long id);
     public List<Block> getBlocksByProductId(final Long productId);
 }

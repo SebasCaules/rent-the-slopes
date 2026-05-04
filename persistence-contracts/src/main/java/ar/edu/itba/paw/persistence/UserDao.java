@@ -39,32 +39,32 @@ public interface UserDao {
 
     void updateProfilePicture(final Long userId, final Long profilePictureId);
 
-    void markVerified(long userId);
+    void markVerified(Long userId);
 
     // --- Verification token ---
-    void setVerificationToken(long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);
+    void setVerificationToken(Long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);
 
     Optional<User> findByVerificationToken(String token);
 
-    Optional<LocalDateTime> findVerificationTokenIssuedAt(long userId);
+    Optional<LocalDateTime> findVerificationTokenIssuedAt(Long userId);
 
-    void clearVerificationToken(long userId);
+    void clearVerificationToken(Long userId);
 
     // --- Reset token ---
-    void setResetToken(long userId, String token, LocalDateTime expiresAt);
+    void setResetToken(Long userId, String token, LocalDateTime expiresAt);
 
     Optional<User> findByResetToken(String token);
 
-    void clearResetToken(long userId);
+    void clearResetToken(Long userId);
 
     // --- Preferred language ---
-    void updatePreferredLanguage(long userId, String bcp47Tag);
+    void updatePreferredLanguage(Long userId, String bcp47Tag);
 
     // --- CBU ---
     void updateCbu(Long userId, String cbu);
 
     // --- Role (single role per user, stored in users.role) ---
-    void updateRole(long userId, UserRole role);
+    void updateRole(Long userId, UserRole role);
 
     /** Returns the ids of all users with the given role, ordered by id ASC. */
     List<Long> findIdsByRole(UserRole role);

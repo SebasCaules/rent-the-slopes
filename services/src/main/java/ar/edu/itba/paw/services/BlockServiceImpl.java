@@ -26,7 +26,7 @@ public class BlockServiceImpl implements BlockService{
 
     @Override
     @Transactional
-    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final long productId){
+    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId){
         final Block block = blockDao.createBlock(blockFrom, blockTo, productId);
         LOGGER.info("Block created id={} productId={} from={} to={}",
                 block.getId(), productId, blockFrom, blockTo);

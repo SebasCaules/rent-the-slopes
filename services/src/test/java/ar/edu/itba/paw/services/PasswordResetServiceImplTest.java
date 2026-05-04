@@ -32,7 +32,7 @@ public class PasswordResetServiceImplTest {
 
     // Lowercase: service normalizes via toLowerCase before delegating to userService.findByEmail.
     private static final String EMAIL = "[email]@test.com";
-    private static final long USER_ID = 1L;
+    private static final Long USER_ID = 1L;
 
     @BeforeEach
     public void setUp() {
@@ -154,7 +154,7 @@ public class PasswordResetServiceImplTest {
     @Test
     public void testAdminTriggerResetWhenUserExistsDelegatesToRequestReset() {
         // 1. Arrange
-        final long actorId = 99L;
+        final Long actorId = 99L;
         final User target = User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]")
                 .email(EMAIL).password("[HASH]").verified(true).build();
         Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(target));
@@ -168,7 +168,7 @@ public class PasswordResetServiceImplTest {
     @Test
     public void testAdminTriggerResetWhenUserNotFoundThrowsResourceNotFound() {
         // 1. Arrange
-        final long actorId = 99L;
+        final Long actorId = 99L;
         Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.empty());
 
         // 2. Exercise & 3. Assert

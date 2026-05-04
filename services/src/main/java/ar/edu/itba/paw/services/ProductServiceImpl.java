@@ -59,7 +59,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Product getProductById(final long productId) {
+    public Product getProductById(final Long productId) {
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
         return assemble(shell);
@@ -67,7 +67,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Product getOwnedProduct(final long productId, final Long userId) {
+    public Product getOwnedProduct(final Long productId, final Long userId) {
         final Product product = getProductById(productId);
         if (!product.getProviderId().equals(userId)) {
             LOGGER.warn("Ownership violation on product id={} actorUserId={} ownerId={}",
@@ -222,7 +222,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public void adminForceDelete(final long actorUserId, final Long productId) {
+    public void adminForceDelete(final Long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: this method is reachable only from
         // /admin/** endpoints, gated by hasRole("ADMIN") in WebAuthConfig.
         final Product product = productDao.findById(productId)
@@ -239,7 +239,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public void adminForcePause(final long actorUserId, final Long productId) {
+    public void adminForcePause(final Long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
@@ -255,7 +255,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public void adminForceResume(final long actorUserId, final Long productId) {
+    public void adminForceResume(final Long actorUserId, final Long productId) {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));

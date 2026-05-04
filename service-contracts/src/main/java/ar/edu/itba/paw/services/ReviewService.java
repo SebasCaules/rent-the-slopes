@@ -9,16 +9,16 @@ import java.util.Set;
 
 public interface ReviewService {
 
-    Page<Review> getReviewsByProduct(long productId, int pageNumber);
+    Page<Review> getReviewsByProduct(Long productId, int pageNumber);
 
-    Optional<Double> getAverageRating(long productId);
+    Optional<Double> getAverageRating(Long productId);
 
-    Review createReview(long userId, long rentId, int rating, String comment);
+    Review createReview(Long userId, Long rentId, int rating, String comment);
 
-    Optional<Long> findEligibleRentForReview(long userId, long productId);
+    Optional<Long> findEligibleRentForReview(Long userId, Long productId);
 
     /** Returns the subset of {@code rentIds} that already have a review by {@code userId}.
      *  Empty input → empty output. Used by the dashboard to hide the review CTA on already-reviewed rents. */
-    Set<Long> findReviewedRentIds(long userId, Collection<Long> rentIds);
-    boolean isEligibleForReview(long userId, long rentId);
+    Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);
+    boolean isEligibleForReview(Long userId, Long rentId);
 }

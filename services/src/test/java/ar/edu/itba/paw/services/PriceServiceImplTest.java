@@ -33,11 +33,11 @@ public class PriceServiceImplTest {
     @InjectMocks
     private PriceServiceImpl priceService;
 
-    private static Price defaultPrice(final long id, final BigDecimal amount, final LocalDate from) {
+    private static Price defaultPrice(final Long id, final BigDecimal amount, final LocalDate from) {
         return new Price(id, PRODUCT_ID, amount, CURRENCY, from, null, Instant.parse("2024-01-01T00:00:00Z"));
     }
 
-    private static Price specialPrice(final long id, final BigDecimal amount,
+    private static Price specialPrice(final Long id, final BigDecimal amount,
                                       final LocalDate from, final LocalDate to,
                                       final Instant insertedAt) {
         return new Price(id, PRODUCT_ID, amount, CURRENCY, from, to, insertedAt);

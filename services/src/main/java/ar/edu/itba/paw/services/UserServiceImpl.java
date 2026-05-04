@@ -178,7 +178,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User updatePreferredLanguage(final long userId, final String bcp47Tag) {
+    public User updatePreferredLanguage(final Long userId, final String bcp47Tag) {
         userDao.updatePreferredLanguage(userId, bcp47Tag);
         LOGGER.info("Preferred language updated for user id={} lang={}", userId, bcp47Tag);
         return userDao.findById(userId)
@@ -240,7 +240,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User setVerificationToken(final long userId, final String token,
+    public User setVerificationToken(final Long userId, final String token,
                                      final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
         userDao.setVerificationToken(userId, token, expiresAt, issuedAt);
         return userDao.findById(userId)
@@ -249,7 +249,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<LocalDateTime> findVerificationTokenIssuedAt(final long userId) {
+    public Optional<LocalDateTime> findVerificationTokenIssuedAt(final Long userId) {
         return userDao.findVerificationTokenIssuedAt(userId);
     }
 
@@ -261,7 +261,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User markVerified(final long userId) {
+    public User markVerified(final Long userId) {
         userDao.markVerified(userId);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
@@ -269,7 +269,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User setResetToken(final long userId, final String token, final LocalDateTime expiresAt) {
+    public User setResetToken(final Long userId, final String token, final LocalDateTime expiresAt) {
         userDao.setResetToken(userId, token, expiresAt);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
@@ -283,7 +283,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User clearResetToken(final long userId) {
+    public User clearResetToken(final Long userId) {
         userDao.clearResetToken(userId);
         return userDao.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
@@ -291,7 +291,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public boolean promoteToAdmin(final long actorUserId, final long targetUserId) {
+    public boolean promoteToAdmin(final Long actorUserId, final Long targetUserId) {
         final User user = userDao.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
         if (user.getRole() == UserRole.ADMIN) {
@@ -305,8 +305,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public boolean demoteFromAdmin(final long actingUserId, final long targetUserId) {
-        if (actingUserId == targetUserId) {
+    public boolean demoteFromAdmin(final Long actingUserId, final Long targetUserId) {
+        if (actingUserId.equals(targetUserId)) {
             LOGGER.warn("Admin action rejected actor={} action=DEMOTE target={} reason=self-demote", actingUserId, targetUserId);
             throw new ForbiddenException("Admins cannot demote themselves");
         }
@@ -325,7 +325,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean isAdmin(final long userId) {
+    public boolean isAdmin(final Long userId) {
         return userDao.findById(userId)
                 .map(u -> u.getRole() == UserRole.ADMIN)
                 .orElse(false);

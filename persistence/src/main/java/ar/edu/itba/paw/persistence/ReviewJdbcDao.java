@@ -41,8 +41,8 @@ public class ReviewJdbcDao implements ReviewDao {
                 .usingGeneratedKeyColumns("id");
     }
 
-    @Override
-    public Page<Review> findByProductId(final long productId, final int pageNumber, final int pageSize) {
+        @Override
+        public Page<Review> findByProductId(final Long productId, final int pageNumber, final int pageSize) {
         final Long total = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM reviews WHERE product_id = ?",
                 Long.class, productId);
@@ -75,17 +75,17 @@ public class ReviewJdbcDao implements ReviewDao {
         return new Page<>(content, pageNumber, pageSize, total != null ? total : 0L);
     }
 
-    @Override
-    public Optional<Double> findAverageRatingByProductId(final long productId) {
+        @Override
+        public Optional<Double> findAverageRatingByProductId(final Long productId) {
         final Double avg = jdbcTemplate.queryForObject(
                 "SELECT AVG(CAST(rating AS DOUBLE PRECISION)) FROM reviews WHERE product_id = ?",
                 Double.class, productId);
         return Optional.ofNullable(avg);
     }
 
-    @Override
-    public Review save(final long productId, final long reviewerId, final long rentId,
-                       final int rating, final String comment) {
+        @Override
+        public Review save(final Long productId, final Long reviewerId, final Long rentId,
+                                           final int rating, final String comment) {
         final Map<String, Object> params = new HashMap<>();
         params.put("product_id",  productId);
         params.put("reviewer_id", reviewerId);
@@ -119,8 +119,8 @@ public class ReviewJdbcDao implements ReviewDao {
                 key.longValue());
     }
 
-    @Override
-    public Optional<Long> findEligibleRentForReview(final long userId, final long productId) {
+        @Override
+        public Optional<Long> findEligibleRentForReview(final Long userId, final Long productId) {
         final List<Long> results = jdbcTemplate.queryForList(
                 "SELECT r.id FROM rents r " +
                         "WHERE r.renter_id = ? AND r.product_id = ? " +
@@ -132,8 +132,8 @@ public class ReviewJdbcDao implements ReviewDao {
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
     }
 
-    @Override
-    public boolean isEligibleForReview(final long userId, final long rentId) {
+        @Override
+        public boolean isEligibleForReview(final Long userId, final Long rentId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
                 "SELECT EXISTS(" +
                 "  SELECT 1 FROM rents r " +
@@ -146,8 +146,8 @@ public class ReviewJdbcDao implements ReviewDao {
                 Boolean.class, rentId, userId, RentStatus.PAYMENT_ACCEPTED.name()));
     }
 
-    @Override
-    public Set<Long> findReviewedRentIds(final long userId, final Collection<Long> rentIds) {
+        @Override
+        public Set<Long> findReviewedRentIds(final Long userId, final Collection<Long> rentIds) {
         if (rentIds == null || rentIds.isEmpty()) {
             return Collections.emptySet();
         }

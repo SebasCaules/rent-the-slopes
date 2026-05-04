@@ -29,7 +29,7 @@ public class BlockServiceImplTest {
         // 1. Arrange
         final LocalDate from = LocalDate.of(2026, 6, 1);
         final LocalDate to   = LocalDate.of(2026, 6, 7);
-        final long productId = 42L;
+        final Long productId = 42L;
         final Block expected = new Block(100L, from, to, productId);
         Mockito.when(blockDao.createBlock(from, to, productId)).thenReturn(expected);
 

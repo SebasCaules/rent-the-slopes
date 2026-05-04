@@ -25,9 +25,9 @@ public class ImageJdbcDaoTest {
     private static final String IMAGES_TABLE = "images";
     private static final String IMAGE_ACCESS_TABLE = "image_access";
 
-    private static final long POPULATOR_IMAGE_ID = 2L;
-    private static final long POPULATOR_DELETABLE_IMAGE_ID = 4L;
-    private static final long POPULATOR_USER_ID = 1L;
+    private static final Long POPULATOR_IMAGE_ID = 2L;
+    private static final Long POPULATOR_DELETABLE_IMAGE_ID = 4L;
+    private static final Long POPULATOR_USER_ID = 1L;
     private static final byte[] POPULATOR_IMAGE_BYTES = new byte[]{10, 20, 30};
 
     @Autowired

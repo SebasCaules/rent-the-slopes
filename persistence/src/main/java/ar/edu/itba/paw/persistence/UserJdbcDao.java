@@ -193,7 +193,7 @@ public class UserJdbcDao implements UserDao {
     }
     
     @Override
-    public void updatePreferredLanguage(final long userId, final String bcp47Tag) {
+    public void updatePreferredLanguage(final Long userId, final String bcp47Tag) {
         jdbcTemplate.update("UPDATE users SET preferred_language = ? WHERE id = ?", bcp47Tag, userId);
     }
 
@@ -203,7 +203,7 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public void markVerified(final long userId) {
+    public void markVerified(final Long userId) {
         jdbcTemplate.update(
                 "UPDATE users SET verified = TRUE, verification_token = NULL, " +
                 "verification_token_expiration = NULL, verification_token_issued_at = NULL WHERE id = ?",
@@ -211,7 +211,7 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public void setVerificationToken(final long userId, final String token,
+    public void setVerificationToken(final Long userId, final String token,
                                      final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
         jdbcTemplate.update(
                 "UPDATE users SET verification_token = ?, verification_token_expiration = ?, " +
@@ -227,7 +227,7 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public Optional<LocalDateTime> findVerificationTokenIssuedAt(final long userId) {
+    public Optional<LocalDateTime> findVerificationTokenIssuedAt(final Long userId) {
         final List<Timestamp> results = jdbcTemplate.query(
                 "SELECT verification_token_issued_at FROM users WHERE id = ?",
                 (rs, rowNum) -> rs.getTimestamp("verification_token_issued_at"),
@@ -239,7 +239,7 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public void clearVerificationToken(final long userId) {
+    public void clearVerificationToken(final Long userId) {
         jdbcTemplate.update(
                 "UPDATE users SET verification_token = NULL, verification_token_expiration = NULL, " +
                 "verification_token_issued_at = NULL WHERE id = ?",
@@ -247,7 +247,7 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public void setResetToken(final long userId, final String token, final LocalDateTime expiresAt) {
+    public void setResetToken(final Long userId, final String token, final LocalDateTime expiresAt) {
         jdbcTemplate.update(
                 "UPDATE users SET reset_token = ?, reset_token_expiration = ? WHERE id = ?",
                 token, Timestamp.valueOf(expiresAt), userId);
@@ -261,14 +261,14 @@ public class UserJdbcDao implements UserDao {
     }
 
     @Override
-    public void clearResetToken(final long userId) {
+    public void clearResetToken(final Long userId) {
         jdbcTemplate.update(
                 "UPDATE users SET reset_token = NULL, reset_token_expiration = NULL WHERE id = ?",
                 userId);
     }
 
     @Override
-    public void updateRole(final long userId, final UserRole role) {
+    public void updateRole(final Long userId, final UserRole role) {
         jdbcTemplate.update("UPDATE users SET role = ? WHERE id = ?", role.getAuthority(), userId);
     }
 

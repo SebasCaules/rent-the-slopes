@@ -26,10 +26,10 @@ public class Product {
     private final List<Image> images;
     private final List<Price> prices;
 
-    public Product(Long id, Long providerId, String title, String description,
-                   Location location, Condition condition, Size size,
-                   String brand, Gender gender, Category category,
-                   ProductStatus status, List<Image> images, List<Price> prices) {
+    public Product(final Long id, final Long providerId, final String title, final String description,
+                   final Location location, final Condition condition, final Size size,
+                   final String brand, final Gender gender, final Category category,
+                   final ProductStatus status, final List<Image> images, final List<Price> prices) {
         this.id = id;
         this.providerId = providerId;
         this.title = title;

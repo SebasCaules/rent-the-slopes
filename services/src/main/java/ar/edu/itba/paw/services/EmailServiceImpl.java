@@ -734,7 +734,7 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(cleanSubject);
             helper.setText(cleanBody, true);
         } catch (MessagingException e) {
-            LOGGER.warn("Failed to build mail message to={} subject={}", cleanTo, cleanSubject, e);
+            LOGGER.error("Failed to build mail message to={} subject={}", cleanTo, cleanSubject, e);
             return;
         }
         try {

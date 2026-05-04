@@ -210,26 +210,37 @@
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.65rem;
+  width: 100%;
+  min-width: 0;
+}
+.product-card-status-row > .dropdown {
+  flex-shrink: 0;
 }
 .product-card-status-form {
   flex: 1;
+  min-width: 0;
   margin: 0;
   display: flex;
   align-items: center;
   gap: 0.45rem;
   padding-left: 0;
 }
-.product-card-status-toggle {
+.product-card-status-form .product-card-status-toggle {
   cursor: pointer;
   width: 2.2em;
   height: 1.15em;
   margin: 0;
+  float: none;
   flex-shrink: 0;
 }
 .product-card-status-label {
   font-size: 0.79rem;
   line-height: 1.2;
   cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .product-card-status-spacer {
   flex: 1;
@@ -238,6 +249,7 @@
   border-radius: 9999px;
   padding: 0.28rem 0.52rem;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 /* === IMAGE PREVIEW GRID (publish/edit) === */

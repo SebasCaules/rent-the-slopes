@@ -39,7 +39,7 @@ public interface ProductService {
                           Location location, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
-                          BigDecimal price, Currency currency, ProductStatus status, List<SpecialPriceDto> specialPrices);
+                          BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
     Product updateStatus(Long productId, Long userId, ProductStatus status);
 

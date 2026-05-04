@@ -88,7 +88,6 @@
                     <c:if test="${isFavorite}"><c:set var="favClasses" value="${favClasses} btn-fav-active" /></c:if>
                     <c:if test="${favoriteAdded}"><c:set var="favClasses" value="${favClasses} btn-fav--celebrate" /></c:if>
                     <form method="post" action="${favActionUrl}" class="btn-fav-form">
-                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                         <button type="submit"
                                 class="${favClasses}"
                                 title="${favBtnLabel}"

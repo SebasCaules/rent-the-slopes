@@ -120,7 +120,6 @@
                                 <td class="admin-table__cell-actions">
                                     <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
                                     <form action="${resetUrl}" method="post" class="admin-table__action-form">
-                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                         <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
                                     </form>
                                     <c:choose>
@@ -128,16 +127,14 @@
                                             <c:if test="${u.id != loggedUser.id}">
                                                 <c:url var="demoteUrl" value="/admin/users/${u.id}/demote"/>
                                                 <form action="${demoteUrl}" method="post" class="admin-table__action-form">
-                                                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                                    <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
+                                                                <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
                                                 </form>
                                             </c:if>
                                         </c:when>
                                         <c:otherwise>
                                             <c:url var="promoteUrl" value="/admin/users/${u.id}/promote"/>
                                             <form action="${promoteUrl}" method="post" class="admin-table__action-form">
-                                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                                <paw:button text="${promoteLabel}" variant="outline" size="sm" type="submit"/>
+                                                        <paw:button text="${promoteLabel}" variant="outline" size="sm" type="submit"/>
                                             </form>
                                         </c:otherwise>
                                     </c:choose>

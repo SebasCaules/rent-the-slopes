@@ -161,7 +161,6 @@
                                 <li><hr class="dropdown-divider" /></li>
                                 <li>
                                     <form action="${logoutUrl}" method="post" class="navbar-profile-menu__logout-form">
-                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                         <button type="submit" class="dropdown-item navbar-profile-menu__item navbar-profile-menu__item--danger">
                                             <i class="bi bi-box-arrow-right"></i>
                                             <span><spring:message code="navbar.logout" /></span>

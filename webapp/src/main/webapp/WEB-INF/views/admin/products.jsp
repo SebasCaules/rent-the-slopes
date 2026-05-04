@@ -144,22 +144,19 @@
                                             <c:when test="${status eq 'PAUSED'}">
                                                 <c:url var="resumeUrl" value="/admin/products/${p.id}/resume"/>
                                                 <form action="${resumeUrl}" method="post" class="admin-table__action-form">
-                                                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                                    <paw:button text="${resumeLabel}" variant="success-soft" size="sm" type="submit"/>
+                                                                        <paw:button text="${resumeLabel}" variant="success-soft" size="sm" type="submit"/>
                                                 </form>
                                             </c:when>
                                             <c:otherwise>
                                                 <c:url var="pauseUrl" value="/admin/products/${p.id}/pause"/>
                                                 <form action="${pauseUrl}" method="post" class="admin-table__action-form">
-                                                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                                    <paw:button text="${pauseLabel}" variant="secondary" size="sm" type="submit"/>
+                                                                        <paw:button text="${pauseLabel}" variant="secondary" size="sm" type="submit"/>
                                                 </form>
                                             </c:otherwise>
                                         </c:choose>
                                         <c:url var="deleteUrl" value="/admin/products/${p.id}/delete"/>
                                         <form action="${deleteUrl}" method="post" class="admin-table__action-form">
-                                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                            <paw:button text="${deleteLabel}" variant="danger-soft" size="sm" type="submit"/>
+                                                        <paw:button text="${deleteLabel}" variant="danger-soft" size="sm" type="submit"/>
                                         </form>
                                     </c:if>
                                 </td>

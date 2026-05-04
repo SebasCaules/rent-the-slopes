@@ -4,7 +4,6 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
@@ -65,9 +64,6 @@ public class EditProductController {
             return editView(product, id, form);
         }
 
-        final Price currentPrice = priceService.getEffectivePriceAt(product, java.time.LocalDate.now());
-        final Currency currency = currentPrice.getCurrency();
-
         productService.updateProduct(
                 id,
                 loggedUser.getId(),
@@ -82,7 +78,6 @@ public class EditProductController {
                 form.getExistingImageOrder(),
                 form.getImageBytes(),
                 form.getPrice(),
-                currency,
                 product.getStatus(),
                 form.getSpecialPriceDtos()
         );

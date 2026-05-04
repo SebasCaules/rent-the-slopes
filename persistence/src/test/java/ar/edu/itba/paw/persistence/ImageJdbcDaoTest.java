@@ -14,6 +14,8 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 @Rollback
@@ -78,6 +80,31 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
+    public void testCreateImagesReturnsPublicImagesInInputOrder() {
+        // 1. Arrange
+        final byte[] bytes1 = new byte[]{1, 2, 3};
+        final byte[] bytes2 = new byte[]{4, 5, 6};
+        final List<byte[]> bytes = Arrays.asList(bytes1, bytes2);
+
+        // 2. Exercise
+        final List<Image> result = imageDao.createImages(bytes);
+
+        // 3. Assert
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertNotNull(result.get(0).getId());
+        Assertions.assertNotNull(result.get(1).getId());
+        Assertions.assertTrue(result.get(0).getId() < result.get(1).getId());
+        Assertions.assertArrayEquals(bytes1, result.get(0).getBytes());
+        Assertions.assertArrayEquals(bytes2, result.get(1).getBytes());
+        Assertions.assertFalse(result.get(0).isProtected());
+        Assertions.assertFalse(result.get(1).isProtected());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + result.get(0).getId() + " AND protected = FALSE"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + result.get(1).getId() + " AND protected = FALSE"));
+    }
+
+    @Test
     public void testFindByIdWhenExistsReturnsImage() {
         // 1. Arrange
         final Long imageId = POPULATOR_IMAGE_ID;
@@ -119,6 +146,23 @@ public class ImageJdbcDaoTest {
     }
 
     @Test
+    public void testGrantAccessWhenMultipleUsersReturnsPersistedAccesses() {
+        // 1. Arrange
+        final Long imageId = POPULATOR_DELETABLE_IMAGE_ID;
+        final Long userId1 = POPULATOR_USER_ID;
+        final Long userId2 = 2L;
+
+        // 2. Exercise
+        imageDao.grantAccess(imageId, Arrays.asList(userId1, userId2));
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGE_ACCESS_TABLE,
+                "image_id = " + imageId + " AND user_id = " + userId1));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGE_ACCESS_TABLE,
+                "image_id = " + imageId + " AND user_id = " + userId2));
+    }
+
+    @Test
     public void testHasAccessWhenExistsReturnsTrue() {
         // 1. Arrange
         final Long imageId = POPULATOR_IMAGE_ID;
@@ -155,5 +199,24 @@ public class ImageJdbcDaoTest {
         // 3. Assert
         Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
                 "id = " + imageId));
+    }
+
+    @Test
+    public void testDeleteByIdsReturnsDeletedImages() {
+        // 1. Arrange
+        final byte[] bytes1 = new byte[]{1, 2, 3};
+        final byte[] bytes2 = new byte[]{4, 5, 6};
+        final List<Image> images = imageDao.createImages(Arrays.asList(bytes1, bytes2));
+        final Long imageId1 = images.get(0).getId();
+        final Long imageId2 = images.get(1).getId();
+
+        // 2. Exercise
+        imageDao.deleteByIds(Arrays.asList(imageId1, imageId2));
+
+        // 3. Assert
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + imageId1));
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + imageId2));
     }
 }

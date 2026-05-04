@@ -30,12 +30,16 @@ public class ProductImagesJdbcDao implements ProductImageDao {
         final Integer maxPos = jdbcTemplate.queryForObject(
                 "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = ?",
                 Integer.class, productId);
-        int position = (maxPos != null ? maxPos : 0) + 1;
-        for (final Image image : images) {
-            jdbcTemplate.update("INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)",
-                    productId, image.getId(), position);
-            position++;
-        }
+        final int[] position = new int[]{(maxPos != null ? maxPos : 0) + 1};
+        jdbcTemplate.batchUpdate(
+                "INSERT INTO product_images (product_id, image_id, position) VALUES (?, ?, ?)",
+                images,
+                images.size(),
+                (ps, image) -> {
+                    ps.setLong(1, productId);
+                    ps.setLong(2, image.getId());
+                    ps.setInt(3, position[0]++);
+                });
     }
 
     @Override
@@ -69,11 +73,16 @@ public class ProductImagesJdbcDao implements ProductImageDao {
     @Override
     public void setOrder(final Long productId, final List<Long> orderedImageIds) {
         if (orderedImageIds == null || orderedImageIds.isEmpty()) return;
-        for (int i = 0; i < orderedImageIds.size(); i++) {
-            jdbcTemplate.update(
-                    "UPDATE product_images SET position = ? WHERE product_id = ? AND image_id = ?",
-                    i + 1, productId, orderedImageIds.get(i));
-        }
+        final int[] position = new int[]{1};
+        jdbcTemplate.batchUpdate(
+                "UPDATE product_images SET position = ? WHERE product_id = ? AND image_id = ?",
+                orderedImageIds,
+                orderedImageIds.size(),
+                (ps, imageId) -> {
+                    ps.setInt(1, position[0]++);
+                    ps.setLong(2, productId);
+                    ps.setLong(3, imageId);
+                });
     }
 
     @Override

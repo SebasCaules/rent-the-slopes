@@ -30,10 +30,7 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Transactional
     public List<Long> addImages(final Long productId, final List<byte[]> imageBytes) {
         if (imageBytes == null || imageBytes.isEmpty()) return Collections.emptyList();
-        final List<Image> images = new ArrayList<>();
-        for (final byte[] bytes : imageBytes) {
-            images.add(imageService.createImage(bytes));
-        }
+        final List<Image> images = imageService.createImages(imageBytes);
         productImageDao.addImages(productId, images);
         return images.stream().map(Image::getId).collect(Collectors.toList());
     }
@@ -55,15 +52,12 @@ public class ProductImageServiceImpl implements ProductImageService {
         }
         final List<Long> newImageIds = new ArrayList<>();
         if (newImageBytes != null && !newImageBytes.isEmpty()) {
-            final List<Image> newImages = new ArrayList<>();
-            for (final byte[] bytes : newImageBytes) {
-                newImages.add(imageService.createImage(bytes));
-            }
+            final List<Image> newImages = imageService.createImages(newImageBytes);
             productImageDao.addImages(productId, newImages);
             newImages.forEach(img -> newImageIds.add(img.getId()));
         }
-        for (final Long id : toDelete) {
-            imageService.deleteById(id);
+        if (!toDelete.isEmpty()) {
+            imageService.deleteByIds(toDelete);
         }
         final List<Long> result = new ArrayList<>();
         if (existingOrder != null) result.addAll(existingOrder);

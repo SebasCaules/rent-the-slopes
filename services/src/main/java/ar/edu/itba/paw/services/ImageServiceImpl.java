@@ -6,6 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -26,10 +30,19 @@ public class ImageServiceImpl implements ImageService {
 
     @Override
     @Transactional
+    public List<Image> createImages(final List<byte[]> bytes) {
+        if (bytes == null || bytes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return imageDao.createImages(bytes);
+    }
+
+    @Override
+    @Transactional
     public Image createRestrictedImage(final byte[] bytes, final Long... grantedUserIds) {
         final Image image = imageDao.createProtectedImage(bytes);
-        for (final Long userId : grantedUserIds) {
-            imageDao.grantAccess(image.getId(), userId);
+        if (grantedUserIds != null && grantedUserIds.length > 0) {
+            imageDao.grantAccess(image.getId(), Arrays.asList(grantedUserIds));
         }
         return image;
     }
@@ -50,5 +63,12 @@ public class ImageServiceImpl implements ImageService {
     @Transactional
     public void deleteById(final Long id) {
         imageDao.deleteById(id);
+    }
+
+    @Override
+    @Transactional
+    public void deleteByIds(final Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) return;
+        imageDao.deleteByIds(ids);
     }
 }

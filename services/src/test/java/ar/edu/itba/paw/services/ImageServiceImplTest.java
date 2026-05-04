@@ -10,6 +10,9 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,11 +41,41 @@ public class ImageServiceImplTest {
     }
 
     @Test
+    public void testCreateImagesWhenValidBytesThenReturnsCreatedImagesInOrder() {
+        // 1. Arrange
+        final byte[] bytes1 = new byte[]{1, 2, 3};
+        final byte[] bytes2 = new byte[]{4, 5, 6};
+        final List<byte[]> bytes = Arrays.asList(bytes1, bytes2);
+        final List<Image> expected = Arrays.asList(new Image(55L, bytes1), new Image(56L, bytes2));
+        Mockito.when(imageDao.createImages(bytes)).thenReturn(expected);
+        Mockito.lenient().when(imageDao.createImage(Mockito.any(byte[].class)))
+                .thenThrow(new IllegalStateException("single insert should not be used"));
+
+        // 2. Exercise
+        final List<Image> result = imageService.createImages(bytes);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testCreateImagesWhenEmptyReturnsEmpty() {
+        // 1. Arrange
+        // 2. Exercise
+        final List<Image> result = imageService.createImages(Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
     public void testCreateRestrictedImageWhenValidBytesThenReturnsProtectedImage() {
         // 1. Arrange
         final byte[] bytes = new byte[]{1, 2, 3};
         final Image expected = new Image(10L, bytes, null, true);
         Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
+        Mockito.lenient().doThrow(new IllegalStateException("single grant should not be used"))
+                .when(imageDao).grantAccess(Mockito.anyLong(), Mockito.anyLong());
 
         // 2. Exercise
         final Image result = imageService.createRestrictedImage(bytes, 1L, 2L);
@@ -125,6 +158,19 @@ public class ImageServiceImplTest {
     }
 
     @Test
+    public void testCreateRestrictedImageWhenGrantBatchFailsReturnsException() {
+        // 1. Arrange
+        final byte[] bytes = new byte[]{4, 5};
+        final Image expected = new Image(7L, bytes, null, true);
+        Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
+        Mockito.doThrow(new IllegalStateException("grant unavailable"))
+                .when(imageDao).grantAccess(7L, Arrays.asList(1L, 2L));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(IllegalStateException.class, () -> imageService.createRestrictedImage(bytes, 1L, 2L));
+    }
+
+    @Test
     public void testDeleteByIdReturnsNormally() {
         // 1. Arrange
         // 2. Exercise & 3. Assert — delegates to dao.deleteById, no return value
@@ -138,5 +184,26 @@ public class ImageServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(IllegalStateException.class, () -> imageService.deleteById(99L));
+    }
+
+    @Test
+    public void testDeleteByIdsReturnsNormally() {
+        // 1. Arrange
+        final List<Long> ids = Arrays.asList(10L, 20L);
+        Mockito.lenient().doThrow(new IllegalStateException("single delete should not be used"))
+                .when(imageDao).deleteById(Mockito.anyLong());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> imageService.deleteByIds(ids));
+    }
+
+    @Test
+    public void testDeleteByIdsPropagatesDaoFailureReturnsException() {
+        // 1. Arrange
+        final List<Long> ids = Arrays.asList(10L, 20L);
+        Mockito.doThrow(new IllegalStateException("db unavailable")).when(imageDao).deleteByIds(ids);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(IllegalStateException.class, () -> imageService.deleteByIds(ids));
     }
 }

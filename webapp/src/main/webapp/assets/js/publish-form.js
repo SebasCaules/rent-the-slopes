@@ -191,7 +191,7 @@
             setSizeError(oversized ? 'Cada imagen no puede superar los ' + MAX_SIZE_MB + ' MB.' : null);
             var existingKeys = new Set(orderedFiles.map(fileKey));
             incoming.forEach(function (f) {
-                if (orderedFiles.length < MAX && !existingKeys.has(fileKey(f))) {
+                if (orderedFiles.length < MAX && !existingKeys.has(fileKey(f)) && f.size <= MAX_SIZE_BYTES) {
                     orderedFiles.push(f);
                     existingKeys.add(fileKey(f));
                 }

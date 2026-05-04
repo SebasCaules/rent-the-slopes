@@ -463,7 +463,7 @@ public class UserServiceImplTest {
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.USER)));
 
         // 2. Exercise
-        final boolean result = userService.promoteToAdmin(userId);
+        final boolean result = userService.promoteToAdmin(99L, userId);
 
         // 3. Assert
         Assertions.assertTrue(result);
@@ -476,7 +476,7 @@ public class UserServiceImplTest {
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(userWithRole(userId, UserRole.ADMIN)));
 
         // 2. Exercise
-        final boolean result = userService.promoteToAdmin(userId);
+        final boolean result = userService.promoteToAdmin(99L, userId);
 
         // 3. Assert
         Assertions.assertFalse(result);
@@ -490,7 +490,7 @@ public class UserServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> userService.promoteToAdmin(userId));
+                () -> userService.promoteToAdmin(99L, userId));
     }
 
     @Test

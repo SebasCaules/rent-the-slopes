@@ -15,7 +15,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class ReviewServiceImpl implements ReviewService {
@@ -70,5 +72,11 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     public Optional<Long> findEligibleRentForReview(final long userId, final long productId) {
         return reviewDao.findEligibleRentForReview(userId, productId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<Long> findReviewedRentIds(final long userId, final Collection<Long> rentIds) {
+        return reviewDao.findReviewedRentIds(userId, rentIds);
     }
 }

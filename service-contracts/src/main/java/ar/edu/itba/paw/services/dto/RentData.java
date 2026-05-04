@@ -25,12 +25,14 @@ public final class RentData {
     private final LocalDate rentTo;
     private final BigDecimal priceAtRentTime;
     private final Currency currency;
+    private final boolean finished;
 
     private RentData(final Long rentId, final RentStatus rentStatus, final Long productId,
                     final String productTitle, final List<Image> productImages,
                     final Location location, final String otherUser,
                     final LocalDate rentFrom, final LocalDate rentTo,
-                    final BigDecimal priceAtRentTime, final Currency currency) {
+                    final BigDecimal priceAtRentTime, final Currency currency,
+                    final boolean finished) {
         this.rentId = rentId;
         this.rentStatus = rentStatus;
         this.productId = productId;
@@ -42,10 +44,14 @@ public final class RentData {
         this.rentTo = rentTo;
         this.priceAtRentTime = priceAtRentTime;
         this.currency = currency;
+        this.finished = finished;
     }
 
-    public static RentData of(final Rent rent, final User counterparty) {
+    public static RentData of(final Rent rent, final User counterparty, final LocalDate today) {
         final Product product = rent.getProduct();
+        final LocalDate blockTo = rent.getBlock() != null ? rent.getBlock().getBlockTo() : null;
+        final boolean isFinished = rent.getStatus() == RentStatus.PAYMENT_ACCEPTED
+                && blockTo != null && today != null && blockTo.isBefore(today);
         return new RentData(
                 rent.getId(),
                 rent.getStatus(),
@@ -57,9 +63,10 @@ public final class RentData {
                         ? counterparty.getName() + " " + counterparty.getSurname()
                         : null,
                 rent.getBlock() != null ? rent.getBlock().getBlockFrom() : null,
-                rent.getBlock() != null ? rent.getBlock().getBlockTo()   : null,
+                blockTo,
                 rent.getTotalPrice(),
-                rent.getCurrency() != null ? rent.getCurrency() : Currency.ARS);
+                rent.getCurrency() != null ? rent.getCurrency() : Currency.ARS,
+                isFinished);
     }
 
     public Long getRentId() { return rentId; }
@@ -73,4 +80,5 @@ public final class RentData {
     public LocalDate getRentTo() { return rentTo; }
     public BigDecimal getPriceAtRentTime() { return priceAtRentTime; }
     public Currency getCurrency() { return currency; }
+    public boolean isFinished() { return finished; }
 }

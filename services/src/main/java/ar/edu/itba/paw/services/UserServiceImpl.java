@@ -277,14 +277,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public boolean promoteToAdmin(final long userId) {
-        final User user = userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+    public boolean promoteToAdmin(final long actorUserId, final long targetUserId) {
+        final User user = userDao.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
         if (user.getRole() == UserRole.ADMIN) {
             return false;
         }
-        userDao.updateRole(userId, UserRole.ADMIN);
-        LOGGER.info("User promoted to admin userId={}", userId);
+        userDao.updateRole(targetUserId, UserRole.ADMIN);
+        LOGGER.info("Admin action actor={} action=PROMOTE target={}", actorUserId, targetUserId);
         emailService.sendAdminPromoted(user, parseLocale(user.getPreferredLanguage()));
         return true;
     }
@@ -293,19 +293,19 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public boolean demoteFromAdmin(final long actingUserId, final long targetUserId) {
         if (actingUserId == targetUserId) {
-            LOGGER.warn("Demote rejected: actor cannot demote self userId={}", actingUserId);
+            LOGGER.warn("Admin action rejected actor={} action=DEMOTE target={} reason=self-demote", actingUserId, targetUserId);
             throw new ForbiddenException("Admins cannot demote themselves");
         }
         final List<Long> currentAdmins = userDao.findIdsByRole(UserRole.ADMIN);
         if (currentAdmins.size() <= 1 && currentAdmins.contains(targetUserId)) {
-            LOGGER.warn("Demote rejected: would leave system with no admins targetId={}", targetUserId);
+            LOGGER.warn("Admin action rejected actor={} action=DEMOTE target={} reason=last-admin", actingUserId, targetUserId);
             throw new ForbiddenException("Cannot remove the last admin");
         }
         if (!currentAdmins.contains(targetUserId)) {
             return false;
         }
         userDao.updateRole(targetUserId, UserRole.USER);
-        LOGGER.info("Admin role removed actorId={} targetId={}", actingUserId, targetUserId);
+        LOGGER.info("Admin action actor={} action=DEMOTE target={}", actingUserId, targetUserId);
         return true;
     }
 

@@ -8,6 +8,7 @@
 <%-- Atributos que el tag espera recibir --%>
 <%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.services.dto.RentData" %>
 <%@ attribute name="role" required="true" type="java.lang.String" %>
+<%@ attribute name="reviewableRentIds" required="false" type="java.util.Set" %>
 
 <spring:message code="rentCard.from"      var="rcFrom"/>
 <spring:message code="rentCard.to"        var="rcTo"/>
@@ -19,10 +20,12 @@
 <spring:message code="rentCard.menuAria" var="rcMenuAria"/>
 <spring:message code="rentCard.cta.uploadPayment" var="rcCtaUpload"/>
 <spring:message code="rentCard.cta.reviewPayment" var="rcCtaReview"/>
+<spring:message code="rentCard.cta.leaveReview"   var="rcCtaLeaveReview"/>
 <spring:message code="rentCard.info.awaitingResponse" var="rcInfoLabel"/>
 <spring:message code="rentCard.info.awaitingApproval" var="rcInfoAwaitApproval"/>
 <spring:message code="rentCard.info.awaitingPayment"  var="rcInfoAwaitPayment"/>
 <spring:message code="rentCard.info.paymentInReview"  var="rcInfoPaymentReview"/>
+<spring:message code="rentCard.info.confirmedUpcoming"  var="rcInfoConfirmedUpcoming"/>
 <spring:message code="rentCard.info.iconAria"         var="rcInfoIconAria"/>
 <spring:message code="productCard.prev"   var="rcPrevText"/>
 <spring:message code="productCard.next"   var="rcNextText"/>
@@ -35,7 +38,10 @@
 
 <c:set var="rentImages" value="${rentData.productImages}" />
 <c:set var="hasMultiple" value="${not empty rentImages and fn:length(rentImages) gt 1}" />
-<c:set var="isFinal"     value="${rentData.rentStatus['final']}" />
+<%-- Terminal = el rent ya no admite acciones desde el dashboard:
+     rejected/expired siempre, PAYMENT_ACCEPTED solo cuando la fecha de fin pasó. --%>
+<c:set var="isTerminal"  value="${rentData.rentStatus.rejected or rentData.rentStatus.expired or rentData.finished}" />
+<c:set var="canReview"   value="${role == 'renter' and rentData.finished and not empty reviewableRentIds and reviewableRentIds.contains(rentData.rentId)}" />
 
 <%-- The host wraps the card AND the kebab as siblings.
      The kebab lives OUTSIDE .product-card on purpose: the card has overflow:hidden +
@@ -77,18 +83,20 @@
         </c:if>
     </a>
 
-    <%-- Banner superior para estados terminales: distingue el sub-estado dentro del filtro --%>
-    <c:if test="${isFinal}">
+    <%-- Banner superior para estados terminales: distingue el sub-estado dentro del filtro.
+         Para PAYMENT_ACCEPTED ongoing (sin fecha terminal) NO se muestra: la reserva está confirmada
+         pero no completada todavía. --%>
+    <c:if test="${isTerminal}">
         <c:set var="bannerIcon">
             <c:choose>
-                <c:when test="${rentData.rentStatus.completed}">bi-check2-circle</c:when>
+                <c:when test="${rentData.finished}">bi-check2-circle</c:when>
                 <c:when test="${rentData.rentStatus.expired}">bi-clock-history</c:when>
                 <c:otherwise>bi-x-circle</c:otherwise>
             </c:choose>
         </c:set>
         <c:set var="bannerVariant">
             <c:choose>
-                <c:when test="${rentData.rentStatus.completed}">success</c:when>
+                <c:when test="${rentData.finished}">success</c:when>
                 <c:when test="${rentData.rentStatus.expired}">warning</c:when>
                 <c:otherwise>danger</c:otherwise>
             </c:choose>
@@ -218,6 +226,20 @@
                         </div>
                     </c:when>
 
+                    <%-- Renter: reserva finalizada y elegible para reseña --%>
+                    <c:when test="${canReview}">
+                        <a href="<c:url value='/products/${rentData.productId}#review-form'/>" class="rent-card__total-link">
+                            <paw:button text="${rcCtaLeaveReview}" variant="primary" cssClass="w-100"></paw:button>
+                        </a>
+                    </c:when>
+
+                    <%-- Renter o Provider: PAYMENT_ACCEPTED ongoing (reserva confirmada, fecha futura/en curso) --%>
+                    <c:when test="${status == 'PAYMENT_ACCEPTED' and not rentData.finished}">
+                        <div class="rent-card__info" role="status">
+                            <span class="rent-card__info-text"><c:out value="${rcInfoConfirmedUpcoming}"/></span>
+                        </div>
+                    </c:when>
+
                     <%-- Estados terminales: el banner superior ya muestra el outcome — sin acción al pie --%>
                 </c:choose>
             </div>
@@ -227,7 +249,7 @@
 <%-- /.product-card --%>
 
     <%-- Kebab menu (sibling of .product-card; visible only on renter terminal) --%>
-    <c:if test="${role == 'renter' and isFinal}">
+    <c:if test="${role == 'renter' and isTerminal}">
         <div class="rent-card-host__kebab dropdown">
             <button type="button"
                     class="product-card__kebab-btn"

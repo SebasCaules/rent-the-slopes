@@ -11,6 +11,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ import java.math.BigDecimal;
 import ar.edu.itba.paw.models.Page;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -243,6 +245,165 @@ public class RentJdbcDao implements RentDao {
             counts.put(status, rs.getLong("cnt"));
         }, param);
         return counts;
+    }
+
+    // ---- Dashboard (category-aware, date-aware) ---------------------------------------------------------
+
+    private static final class CategoryClause {
+        final String sql;
+        final Object[] params;
+        CategoryClause(final String sql, final Object[] params) {
+            this.sql = sql;
+            this.params = params;
+        }
+    }
+
+    private static CategoryClause buildCategoryClause(final RentDashboardCategory category, final LocalDate today) {
+        final java.sql.Date todaySql = java.sql.Date.valueOf(today);
+        switch (category) {
+            case ACTIVE:
+                return new CategoryClause(
+                        " AND (r.status IN (?, ?, ?) OR (r.status = ? AND b.block_to >= ?))",
+                        new Object[]{
+                                RentStatus.PENDING.name(),
+                                RentStatus.APPROVED.name(),
+                                RentStatus.PAYMENT_PENDING.name(),
+                                RentStatus.PAYMENT_ACCEPTED.name(),
+                                todaySql});
+            case FINISHED:
+                return new CategoryClause(
+                        " AND r.status = ? AND b.block_to < ?",
+                        new Object[]{RentStatus.PAYMENT_ACCEPTED.name(), todaySql});
+            case EXPIRED:
+                return new CategoryClause(
+                        " AND r.status IN (?, ?, ?)",
+                        new Object[]{
+                                RentStatus.EXPIRED.name(),
+                                RentStatus.PAYMENT_EXPIRED.name(),
+                                RentStatus.PAYMENT_ACCEPTANCE_EXPIRED.name()});
+            case REJECTED:
+                return new CategoryClause(
+                        " AND r.status IN (?, ?, ?)",
+                        new Object[]{
+                                RentStatus.REJECTED.name(),
+                                RentStatus.CANCELLED.name(),
+                                RentStatus.PAYMENT_CANCELLED.name()});
+            default:
+                throw new IllegalArgumentException("Unknown dashboard category: " + category);
+        }
+    }
+
+    private static Object[] concat(final Object first, final Object[] rest, final Object... tail) {
+        final Object[] out = new Object[1 + rest.length + tail.length];
+        out[0] = first;
+        System.arraycopy(rest, 0, out, 1, rest.length);
+        System.arraycopy(tail, 0, out, 1 + rest.length, tail.length);
+        return out;
+    }
+
+    @Override
+    public Page<Rent> findDashboardRentsAsRenter(final Long renterId, final RentDashboardCategory category,
+                                                 final LocalDate today,
+                                                 final int pageNumber, final int pageSize) {
+        final CategoryClause clause = buildCategoryClause(category, today);
+
+        final Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM rents r JOIN blocks b ON b.id = r.block_id"
+                + " WHERE r.renter_id = ?" + clause.sql,
+                Long.class, concat(renterId, clause.params));
+
+        final List<Long> ids = jdbcTemplate.queryForList(
+                "SELECT r.id FROM rents r JOIN blocks b ON b.id = r.block_id"
+                + " WHERE r.renter_id = ?" + clause.sql
+                + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
+                Long.class, concat(renterId, clause.params, pageSize, (pageNumber - 1) * pageSize));
+
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, total != null ? total : 0L);
+        }
+        final List<Rent> rents = queryRents(
+                BASE_SELECT + " WHERE r.id IN (" + placeholders(ids.size()) + ") ORDER BY r.id DESC, pi.position",
+                ids.toArray());
+        return new Page<>(rents, pageNumber, pageSize, total != null ? total : 0L);
+    }
+
+    @Override
+    public Page<Rent> findDashboardRentsAsProvider(final Long providerId, final RentDashboardCategory category,
+                                                   final LocalDate today,
+                                                   final int pageNumber, final int pageSize) {
+        final CategoryClause clause = buildCategoryClause(category, today);
+
+        final Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM rents r"
+                + " JOIN products p ON p.id = r.product_id"
+                + " JOIN blocks b ON b.id = r.block_id"
+                + " WHERE p.provider_id = ?" + clause.sql,
+                Long.class, concat(providerId, clause.params));
+
+        final List<Long> ids = jdbcTemplate.queryForList(
+                "SELECT r.id FROM rents r"
+                + " JOIN products p ON p.id = r.product_id"
+                + " JOIN blocks b ON b.id = r.block_id"
+                + " WHERE p.provider_id = ?" + clause.sql
+                + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
+                Long.class, concat(providerId, clause.params, pageSize, (pageNumber - 1) * pageSize));
+
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, total != null ? total : 0L);
+        }
+        final List<Rent> rents = queryRents(
+                BASE_SELECT + " WHERE r.id IN (" + placeholders(ids.size()) + ") ORDER BY r.id DESC, pi.position",
+                ids.toArray());
+        return new Page<>(rents, pageNumber, pageSize, total != null ? total : 0L);
+    }
+
+    private static final String DASHBOARD_COUNTS_SELECT =
+            "SELECT "
+            + "  SUM(CASE WHEN r.status IN (?, ?, ?) OR (r.status = ? AND b.block_to >= ?) THEN 1 ELSE 0 END) AS active_count,"
+            + "  SUM(CASE WHEN r.status = ? AND b.block_to < ? THEN 1 ELSE 0 END) AS finished_count,"
+            + "  SUM(CASE WHEN r.status IN (?, ?, ?) THEN 1 ELSE 0 END) AS expired_count,"
+            + "  SUM(CASE WHEN r.status IN (?, ?, ?) THEN 1 ELSE 0 END) AS rejected_count "
+            + "FROM rents r JOIN blocks b ON b.id = r.block_id";
+
+    private Map<RentDashboardCategory, Long> queryDashboardCounts(final String sql, final LocalDate today,
+                                                                  final Object... whereParams) {
+        final java.sql.Date todaySql = java.sql.Date.valueOf(today);
+        final Object[] params = new Object[13 + whereParams.length];
+        params[0]  = RentStatus.PENDING.name();
+        params[1]  = RentStatus.APPROVED.name();
+        params[2]  = RentStatus.PAYMENT_PENDING.name();
+        params[3]  = RentStatus.PAYMENT_ACCEPTED.name();
+        params[4]  = todaySql;
+        params[5]  = RentStatus.PAYMENT_ACCEPTED.name();
+        params[6]  = todaySql;
+        params[7]  = RentStatus.EXPIRED.name();
+        params[8]  = RentStatus.PAYMENT_EXPIRED.name();
+        params[9]  = RentStatus.PAYMENT_ACCEPTANCE_EXPIRED.name();
+        params[10] = RentStatus.REJECTED.name();
+        params[11] = RentStatus.CANCELLED.name();
+        params[12] = RentStatus.PAYMENT_CANCELLED.name();
+        System.arraycopy(whereParams, 0, params, 13, whereParams.length);
+
+        final Map<RentDashboardCategory, Long> result = new EnumMap<>(RentDashboardCategory.class);
+        jdbcTemplate.query(sql, rs -> {
+            result.put(RentDashboardCategory.ACTIVE,   rs.getLong("active_count"));
+            result.put(RentDashboardCategory.FINISHED, rs.getLong("finished_count"));
+            result.put(RentDashboardCategory.EXPIRED,  rs.getLong("expired_count"));
+            result.put(RentDashboardCategory.REJECTED, rs.getLong("rejected_count"));
+        }, params);
+        return result;
+    }
+
+    @Override
+    public Map<RentDashboardCategory, Long> countDashboardCategoriesForRenter(final Long renterId, final LocalDate today) {
+        return queryDashboardCounts(DASHBOARD_COUNTS_SELECT + " WHERE r.renter_id = ?", today, renterId);
+    }
+
+    @Override
+    public Map<RentDashboardCategory, Long> countDashboardCategoriesForProvider(final Long providerId, final LocalDate today) {
+        return queryDashboardCounts(
+                DASHBOARD_COUNTS_SELECT + " JOIN products p ON p.id = r.product_id WHERE p.provider_id = ?",
+                today, providerId);
     }
 
     private List<Rent> queryRents(final String sql, final Object... params) {

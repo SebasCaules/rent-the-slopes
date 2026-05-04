@@ -26,6 +26,9 @@ public interface ProductService {
 
     Page<Product> getProductsByProvider(Long userId, int pageNumber);
 
+    /** Admin moderation listing — paginated across ALL products and statuses, newest first. */
+    Page<Product> getAllProductsPaginated(int pageNumber);
+
     Product createProduct(Long userId, String title, String description,
                           Location location, Condition condition, Size size,
                           String brand, Gender gender, Category category,
@@ -40,11 +43,17 @@ public interface ProductService {
 
     void updateStatus(Long productId, Long userId, ProductStatus status);
 
-    /** Forces a product to DELETED bypassing ownership. Only callable from admin-protected endpoints. */
-    void adminForceDelete(Long productId);
+    /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.
+     *  Only callable from admin-protected endpoints. */
+    void adminForceDelete(long actorUserId, Long productId);
 
-    /** Forces a product to PAUSED bypassing ownership. Only callable from admin-protected endpoints. */
-    void adminForcePause(Long productId);
+    /** Forces a product to PAUSED bypassing ownership. actorUserId is logged for audit.
+     *  Only callable from admin-protected endpoints. */
+    void adminForcePause(long actorUserId, Long productId);
+
+    /** Forces a product back to ACTIVE bypassing ownership. actorUserId is logged for audit.
+     *  Only callable from admin-protected endpoints. */
+    void adminForceResume(long actorUserId, Long productId);
 
     void validateSizeForCategory(Size size, Category category);
 

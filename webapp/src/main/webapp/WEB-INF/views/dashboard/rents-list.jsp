@@ -108,7 +108,7 @@
                                             <div class="row">
                                                 <c:forEach var="rentInfo" items="${rowRents}">
                                                     <div class="col-12 col-sm-6 col-xl-4 mb-4">
-                                                        <paw:rent-card rentData="${rentInfo}" role="${role}" />
+                                                        <paw:rent-card rentData="${rentInfo}" role="${role}" reviewableRentIds="${reviewableRentIds}" />
                                                     </div>
                                                 </c:forEach>
                                             </div>
@@ -135,7 +135,7 @@
                                 <div class="row">
                                     <c:forEach var="rentInfo" items="${rents}">
                                         <div class="col-12 col-sm-6 col-xl-4 mb-4">
-                                            <paw:rent-card rentData="${rentInfo}" role="${role}" />
+                                            <paw:rent-card rentData="${rentInfo}" role="${role}" reviewableRentIds="${reviewableRentIds}" />
                                         </div>
                                     </c:forEach>
                                 </div>

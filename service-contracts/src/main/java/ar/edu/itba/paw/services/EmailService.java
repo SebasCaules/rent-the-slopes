@@ -35,4 +35,7 @@ public interface EmailService {
 
     /** Notifies a provider that an admin force-paused one of their products. */
     void sendProductPausedByAdmin(User provider, String productTitle, Locale locale);
+
+    /** Notifies a provider that an admin re-activated one of their products. */
+    void sendProductResumedByAdmin(User provider, String productTitle, Locale locale);
 }

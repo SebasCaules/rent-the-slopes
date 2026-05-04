@@ -51,8 +51,10 @@ public interface UserService {
 
     // --- Role operations (single role per user, stored in users.role) ---
 
-    /** Promotes the user to admin. Returns true if it was newly promoted, false if already admin. */
-    boolean promoteToAdmin(long userId);
+    /** Promotes targetUserId to admin. actorUserId identifies who performed the action (for audit logs).
+     *  Use 0 for system-initiated promotions (e.g. AdminBootstrap).
+     *  Returns true if it was newly promoted, false if already admin. */
+    boolean promoteToAdmin(long actorUserId, long targetUserId);
 
     /** Removes ROLE_ADMIN from targetUserId. Returns true if removed, false if the user wasn't admin.
      *  Throws ForbiddenException if the actor tries to demote themselves or if doing so would

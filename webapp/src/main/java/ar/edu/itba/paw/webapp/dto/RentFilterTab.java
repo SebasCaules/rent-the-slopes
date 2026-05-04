@@ -1,30 +1,27 @@
 package ar.edu.itba.paw.webapp.dto;
 
-import ar.edu.itba.paw.models.enums.RentStatus;
-
-import java.util.EnumSet;
-import java.util.Set;
+import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 
 public enum RentFilterTab {
-    ACTIVAS("activas",     EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING)),
-    FINALIZADAS("finalizadas", EnumSet.of(RentStatus.PAYMENT_ACCEPTED)),
-    CADUCADAS("caducadas", EnumSet.of(RentStatus.EXPIRED, RentStatus.PAYMENT_EXPIRED, RentStatus.PAYMENT_ACCEPTANCE_EXPIRED)),
-    RECHAZADAS("rechazadas", EnumSet.of(RentStatus.REJECTED, RentStatus.CANCELLED, RentStatus.PAYMENT_CANCELLED));
+    ACTIVAS("activas",     RentDashboardCategory.ACTIVE),
+    FINALIZADAS("finalizadas", RentDashboardCategory.FINISHED),
+    CADUCADAS("caducadas", RentDashboardCategory.EXPIRED),
+    RECHAZADAS("rechazadas", RentDashboardCategory.REJECTED);
 
     private final String slug;
-    private final Set<RentStatus> statuses;
+    private final RentDashboardCategory category;
 
-    RentFilterTab(final String slug, final Set<RentStatus> statuses) {
+    RentFilterTab(final String slug, final RentDashboardCategory category) {
         this.slug = slug;
-        this.statuses = statuses;
+        this.category = category;
     }
 
     public String getSlug() {
         return slug;
     }
 
-    public Set<RentStatus> getStatuses() {
-        return statuses;
+    public RentDashboardCategory getCategory() {
+        return category;
     }
 
     public static RentFilterTab fromSlugOrDefault(final String slug) {

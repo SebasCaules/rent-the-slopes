@@ -36,7 +36,8 @@ public class AdminBootstrap {
         }
         userService.findByEmail(bootstrapEmail).ifPresentOrElse(
                 user -> {
-                    userService.promoteToAdmin(user.getId());
+                    // Actor 0 = system/bootstrap (no human admin involved).
+                    userService.promoteToAdmin(0L, user.getId());
                     LOGGER.info("Admin bootstrap promoted userId={}", user.getId());
                 },
                 () -> LOGGER.warn("Admin bootstrap email not found in users table: {}", bootstrapEmail)

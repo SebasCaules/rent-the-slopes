@@ -110,6 +110,21 @@ public class ProductJdbcDao implements ProductDao {
     }
 
     @Override
+    public Page<Product> findAllPaginated(final int pageNumber, final int pageSize) {
+        final Long total = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM products", Long.class);
+
+        final String dataSql = CATALOG_SELECT
+                + " FROM products p"
+                + EFFECTIVE_PRICE_JOIN
+                + " ORDER BY p.id DESC LIMIT ? OFFSET ?";
+        final List<Product> products = jdbcTemplate.query(dataSql, this::mapProductForCatalog,
+                pageSize, (pageNumber - 1) * pageSize);
+
+        return new Page<>(products, pageNumber, pageSize, total != null ? total : 0L);
+    }
+
+    @Override
     public List<Product> findByLocation(final Location location) {
         final String sql = CATALOG_SELECT
                 + " FROM products p"

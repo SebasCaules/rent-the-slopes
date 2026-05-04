@@ -298,6 +298,54 @@ public class ProductJdbcDaoTest {
     }
 
     @Test
+    public void testFindAllPaginatedReturnsNewestFirstAcrossAllStatuses() {
+        // 1. Arrange — populator has 38 products total (ids 1..38) including PAUSED + DELETED.
+        //              Newest-first means ids 38, 37 on page 1 with pageSize=2.
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of(38L, 37L);
+        final long expectedTotal = 38L;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedTotal, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindAllPaginatedSecondPageReturnsRemaining() {
+        // 1. Arrange
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of(36L, 35L);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(38L, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindAllPaginatedIncludesDeletedAndPausedStatuses() {
+        // 1. Arrange — id 14 is PAUSED, id 15 is DELETED in populator
+        final int pageNumber = 1;
+        final int pageSize = 50;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findAllPaginated(pageNumber, pageSize);
+
+        // 3. Assert
+        final List<Long> ids = result.getContent().stream().map(Product::getId).toList();
+        Assertions.assertTrue(ids.contains(14L));
+        Assertions.assertTrue(ids.contains(15L));
+        Assertions.assertEquals(38L, result.getTotalCount());
+    }
+
+    @Test
     public void testFindByLocationWhenExists() {
         // 1. Arrange
         final Location location = Location.BARILOCHE;

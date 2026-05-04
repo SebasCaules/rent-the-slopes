@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -141,5 +142,30 @@ public class PasswordResetServiceImplTest {
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidPasswordResetTokenException.class,
                 () -> passwordResetService.resetPassword(user.getResetToken(), "anything"));
+    }
+
+    @Test
+    public void testAdminTriggerResetWhenUserExistsDelegatesToRequestReset() {
+        // 1. Arrange
+        final long actorId = 99L;
+        final User target = User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]")
+                .email(EMAIL).password("[HASH]").verified(true).build();
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(target));
+        // requestReset internally calls findByEmail with the lowercased target email.
+        Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.of(target));
+
+        // 2. Exercise & 3. Assert — happy path: user is found, reset email path is exercised.
+        Assertions.assertDoesNotThrow(() -> passwordResetService.adminTriggerReset(actorId, USER_ID));
+    }
+
+    @Test
+    public void testAdminTriggerResetWhenUserNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final long actorId = 99L;
+        Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> passwordResetService.adminTriggerReset(actorId, USER_ID));
     }
 }

@@ -10,10 +10,14 @@ import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
 import java.sql.Timestamp;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public class ReviewJdbcDao implements ReviewDao {
@@ -119,10 +123,29 @@ public class ReviewJdbcDao implements ReviewDao {
         final List<Long> results = jdbcTemplate.queryForList(
                 "SELECT r.id FROM rents r " +
                 "WHERE r.renter_id = ? AND r.product_id = ? " +
-                "  AND r.status = 'PAYMENT_ACCEPTED' " +
+                "  AND r.status = ? " +
                 "  AND NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.rent_id = r.id) " +
                 "ORDER BY r.id DESC LIMIT 1",
-                Long.class, userId, productId);
+                Long.class, userId, productId,
+                ar.edu.itba.paw.models.enums.RentStatus.PAYMENT_ACCEPTED.name());
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
+    }
+
+    @Override
+    public Set<Long> findReviewedRentIds(final long userId, final Collection<Long> rentIds) {
+        if (rentIds == null || rentIds.isEmpty()) {
+            return Collections.emptySet();
+        }
+        final String placeholders = String.join(",", Collections.nCopies(rentIds.size(), "?"));
+        final Object[] params = new Object[rentIds.size() + 1];
+        int i = 0;
+        for (final Long id : rentIds) {
+            params[i++] = id;
+        }
+        params[i] = userId;
+        final List<Long> rows = jdbcTemplate.queryForList(
+                "SELECT rent_id FROM reviews WHERE rent_id IN (" + placeholders + ") AND reviewer_id = ?",
+                Long.class, params);
+        return new HashSet<>(rows);
     }
 }

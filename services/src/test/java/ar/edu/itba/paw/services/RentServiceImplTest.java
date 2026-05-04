@@ -511,19 +511,23 @@ public class RentServiceImplTest {
         Assertions.assertFalse(result.isPresent());
     }
 
-    // ===== Tests para getRenterRents / getProviderRents (paginated dashboard) =====
+    // ===== Tests para getRenterDashboardRents / getProviderDashboardRents =====
 
     @Test
-    public void testGetRenterRentsWhenPaginated() {
+    public void testGetRenterDashboardRentsWhenPaginated() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 99L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 42L, RentStatus.PENDING, null);
         final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
-        Mockito.when(rentDao.getRentsAsRenter(Mockito.anyLong(), Mockito.anySet(), Mockito.anyInt(), Mockito.anyInt()))
+        Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.anyLong(),
+                        Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
+                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
         // 2. Exercise
-        final Page<Rent> result = rentService.getRenterRents(42L, Collections.emptySet(), 1);
+        final Page<Rent> result = rentService.getRenterDashboardRents(42L,
+                ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 1);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -533,16 +537,20 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testGetProviderRentsWhenPaginated() {
+    public void testGetProviderDashboardRentsWhenPaginated() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 55L);
         final Rent rent = new Rent(1L, 10L, product, 20L, 77L, RentStatus.APPROVED, null);
         final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
-        Mockito.when(rentDao.getRentsAsProvider(Mockito.anyLong(), Mockito.anySet(), Mockito.anyInt(), Mockito.anyInt()))
+        Mockito.when(rentDao.findDashboardRentsAsProvider(Mockito.anyLong(),
+                        Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
+                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
         // 2. Exercise
-        final Page<Rent> result = rentService.getProviderRents(55L, Collections.emptySet(), 1);
+        final Page<Rent> result = rentService.getProviderDashboardRents(55L,
+                ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 1);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -552,28 +560,36 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testGetRenterRentsWhenPageBelowOneNormalizesToOne() {
+    public void testGetRenterDashboardRentsWhenPageBelowOneNormalizesToOne() {
         // 1. Arrange — page=0 must be clamped to 1 before hitting the DAO
         final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(rentDao.getRentsAsRenter(Mockito.eq(42L), Mockito.anySet(), Mockito.eq(1), Mockito.anyInt()))
+        Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.eq(42L),
+                        Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
+                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.eq(1), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
         // 2. Exercise
-        final Page<Rent> result = rentService.getRenterRents(42L, Collections.emptySet(), 0);
+        final Page<Rent> result = rentService.getRenterDashboardRents(42L,
+                ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 0);
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
     }
 
     @Test
-    public void testGetProviderRentsWhenPageBelowOneNormalizesToOne() {
+    public void testGetProviderDashboardRentsWhenPageBelowOneNormalizesToOne() {
         // 1. Arrange — page=-5 must be clamped to 1 before hitting the DAO
         final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(rentDao.getRentsAsProvider(Mockito.eq(55L), Mockito.anySet(), Mockito.eq(1), Mockito.anyInt()))
+        Mockito.when(rentDao.findDashboardRentsAsProvider(Mockito.eq(55L),
+                        Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
+                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.eq(1), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
         // 2. Exercise
-        final Page<Rent> result = rentService.getProviderRents(55L, Collections.emptySet(), -5);
+        final Page<Rent> result = rentService.getProviderDashboardRents(55L,
+                ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, -5);
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());

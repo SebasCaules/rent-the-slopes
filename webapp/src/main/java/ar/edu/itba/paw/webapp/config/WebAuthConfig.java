@@ -80,8 +80,10 @@ public class WebAuthConfig {
                         rentAccessHandler.canAccess(supplier.get(), ctx.getVariables().get("rentId"))))
                 // Admin-only area: must be matched BEFORE the catch-all to take effect.
                 .requestMatchers("/admin/**").hasRole("ADMIN")
-                // Everything else requires ROLE_USER
-                .anyRequest().hasRole("USER")
+                // Everything else requires an authenticated user role.
+                // ROLE_ADMIN is a superset of ROLE_USER: admins are promoted users
+                // who keep their listings/rents/favorites and must access them too.
+                .anyRequest().hasAnyRole("USER", "ADMIN")
             )
             .formLogin(form -> form
                 .usernameParameter("email")

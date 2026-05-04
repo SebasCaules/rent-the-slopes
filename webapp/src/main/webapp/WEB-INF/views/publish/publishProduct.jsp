@@ -65,15 +65,17 @@
         </div>
 
         <c:url var="homeUrl" value="/" />
+        <c:url var="myListingsUrl" value="/my-listings" />
         <div id="publish-form-config"
              data-config="<c:out value='${publishFormConfigJson}'/>"
              data-home="<c:out value='${homeUrl}'/>"
+             data-my-listings="<c:out value='${myListingsUrl}'/>"
              hidden></div>
         <script>
             (function () {
                 if (sessionStorage.getItem('fromPublishForm')) {
                     sessionStorage.removeItem('fromPublishForm');
-                    window.location.replace('/my-listings');
+                    window.location.replace(document.getElementById('publish-form-config').dataset.myListings);
                 }
             })();
 

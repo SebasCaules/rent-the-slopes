@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.models.exception;
 
 public class EmailAlreadyUsedException extends RuntimeException {
-    private final static String MESSAGE = "Email already exists";
+    public static final String MESSAGE_KEY = "validation.register.email.alreadyUsed";
     public EmailAlreadyUsedException() {
-        super(MESSAGE);
+        super(MESSAGE_KEY);
     }
 }

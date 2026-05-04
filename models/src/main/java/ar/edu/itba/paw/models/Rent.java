@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 public class Rent {
 
@@ -69,4 +70,22 @@ public class Rent {
     public boolean isReminderSent() { return reminderSent; }
     public BigDecimal getTotalPrice() { return totalPrice; }
     public Currency getCurrency() { return currency; }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Rent)) return false;
+        final Rent other = (Rent) o;
+        return Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    @Override
+    public String toString() {
+        return "Rent{id=" + id + ", productId=" + productId + ", renterId=" + renterId + ", status=" + status + "}";
+    }
 }

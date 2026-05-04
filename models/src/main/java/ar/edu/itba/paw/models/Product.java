@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.enums.Size;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 public class Product {
 
@@ -61,6 +62,24 @@ public class Product {
     }
     public List<Price> getPrices() {
         return prices == null ? Collections.emptyList() : Collections.unmodifiableList(prices);
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Product)) return false;
+        final Product other = (Product) o;
+        return Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+
+    @Override
+    public String toString() {
+        return "Product{id=" + id + ", title=" + title + ", category=" + category + ", status=" + status + "}";
     }
 
 }

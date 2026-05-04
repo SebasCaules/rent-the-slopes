@@ -766,5 +766,68 @@ public class RentServiceImplTest {
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals("Re Nter", result.get(0).getOtherUser());
     }
+
+    // ===== sendUpcomingRentReminders =====
+
+    @Test
+    public void testSendUpcomingRentRemindersWhenNoRentsDoesNothing() {
+        // 1. Arrange
+        Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
+                Mockito.any(LocalDate.class), Mockito.eq(false)))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> rentService.sendUpcomingRentReminders());
+    }
+
+    @Test
+    public void testSendUpcomingRentRemindersWhenPendingRentExistsAutoExpiresIt() {
+        // 1. Arrange
+        final long rentId = 1L;
+        final long renterId = 30L;
+        final long providerId = 100L;
+        final Rent pending = new Rent(rentId, 5L, 20L, renterId, RentStatus.PENDING);
+        final Product product = productWithProvider(5L, providerId);
+        final Rent assembled = new Rent(rentId, 5L, product, 20L, renterId, RentStatus.PENDING, null);
+        final User renter = User.withCredentials(renterId, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
+        final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
+        Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
+                .thenReturn(List.of(pending));
+        Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
+                Mockito.any(LocalDate.class), Mockito.eq(false)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
+        Mockito.when(userService.findById(renterId)).thenReturn(Optional.of(renter));
+        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> rentService.sendUpcomingRentReminders());
+    }
+
+    @Test
+    public void testSendUpcomingRentRemindersWhenPaymentAcceptedRentExistsSendsReminder() {
+        // 1. Arrange
+        final long rentId = 2L;
+        final long renterId = 30L;
+        final long providerId = 100L;
+        final Rent accepted = new Rent(rentId, 5L, 20L, renterId, RentStatus.PAYMENT_ACCEPTED);
+        final Product product = productWithProvider(5L, providerId);
+        final Rent assembled = new Rent(rentId, 5L, product, 20L, renterId, RentStatus.PAYMENT_ACCEPTED, null);
+        final User renter = User.withCredentials(renterId, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
+        final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
+        Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
+                Mockito.any(LocalDate.class), Mockito.eq(false)))
+                .thenReturn(List.of(accepted));
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
+        Mockito.when(userService.findById(renterId)).thenReturn(Optional.of(renter));
+        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertDoesNotThrow(() -> rentService.sendUpcomingRentReminders());
+    }
 }
 

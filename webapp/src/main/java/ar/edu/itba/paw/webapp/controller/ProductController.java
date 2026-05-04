@@ -193,6 +193,11 @@ public class ProductController {
                 .orElse("0");
     }
 
+    @ModelAttribute("reviewForm")
+    public ReviewForm reviewForm() {
+        return new ReviewForm();
+    }
+
     private Page<ReviewView> toViewPage(final Page<Review> page) {
         final List<ReviewView> views = page.getContent().stream()
                 .map(ReviewView::new)

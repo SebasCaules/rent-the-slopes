@@ -80,8 +80,6 @@ public class WebAuthConfig {
                 .requestMatchers("/verify-email", "/verify-email/sent", "/verify-email/resend").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/**").permitAll()
-                // Renter confirmation page (public; no sensitive data)
-                .requestMatchers("/rent/sent").permitAll()
                 // Rent detail and actions — any participant (renter or provider); role enforcement is in the service layer
                 .requestMatchers("/rents/{rentId}", "/rents/{rentId}/**")
                     .access((supplier, ctx) -> new AuthorizationDecision(

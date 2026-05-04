@@ -54,13 +54,6 @@ public class RentRequestController {
         return new InitiatePaymentForm();
     }
 
-    @GetMapping("/rent/sent")
-    public ModelAndView sent(@RequestParam(required = false) final String error) {
-        final ModelAndView mav = new ModelAndView("rent/sent");
-        mav.addObject("error", error != null);
-        return mav;
-    }
-
     @GetMapping("/rents/{rentId}")
     public ModelAndView manage(@PathVariable final Long rentId,
                                @RequestParam(required = false) final String reviewSent,

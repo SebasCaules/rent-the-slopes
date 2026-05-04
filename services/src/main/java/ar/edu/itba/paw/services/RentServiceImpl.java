@@ -96,11 +96,7 @@ public class RentServiceImpl implements RentService{
         final Rent created = rentDao.createRent(productId, block.getId(), renterId, total, currency);
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
                 created.getId(), productId, renterId, block.getId(), total, currency);
-        try {
-            emailService.sendRentRequest(buildEmailPayload(created.getId()));
-        } catch (final RuntimeException e) {
-            LOGGER.warn("Failed to send rent-request email for rent {}", created.getId(), e);
-        }
+        emailService.sendRentRequest(buildEmailPayload(created.getId()));
         return created;
     }
 
@@ -221,11 +217,7 @@ public class RentServiceImpl implements RentService{
     @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent respondToRent(final Long rentId, final boolean accepted) {
         final Rent updated = accepted ? approveRent(rentId) : rejectRent(rentId);
-        try {
-            emailService.sendRentDecisionToRenter(accepted, buildEmailPayload(rentId));
-        } catch (final RuntimeException e) {
-            LOGGER.warn("Failed to send rent-decision email for rent {}", rentId, e);
-        }
+        emailService.sendRentDecisionToRenter(accepted, buildEmailPayload(rentId));
         return updated;
     }
 
@@ -234,11 +226,7 @@ public class RentServiceImpl implements RentService{
     @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent acceptPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED);
-        try {
-            emailService.sendPaymentAccepted(buildEmailPayload(rentId));
-        } catch (final RuntimeException e) {
-            LOGGER.warn("Failed to send payment-accepted email for rent {}", rentId, e);
-        }
+        emailService.sendPaymentAccepted(buildEmailPayload(rentId));
         return updated;
     }
 
@@ -263,11 +251,7 @@ public class RentServiceImpl implements RentService{
                 rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId(),
                 rent.getRenterId(), rent.getProduct().getProviderId());
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        try {
-            emailService.sendPaymentInitiated(buildEmailPayload(rentId));
-        } catch (final RuntimeException e) {
-            LOGGER.warn("Failed to send payment-initiated email for rent {}", rentId, e);
-        }
+        emailService.sendPaymentInitiated(buildEmailPayload(rentId));
         return updated;
     }
 
@@ -287,11 +271,7 @@ public class RentServiceImpl implements RentService{
         rentDao.updateStatus(rentId, RentStatus.CANCELLED);
         LOGGER.info("Rent transitioned rentId={} {} -> {}", rentId, RentStatus.APPROVED, RentStatus.CANCELLED);
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        try {
-            emailService.sendRentCancelled(cancelledByProvider, buildEmailPayload(rentId));
-        } catch (final RuntimeException e) {
-            LOGGER.warn("Failed to send rent-cancelled email for rent {}", rentId, e);
-        }
+        emailService.sendRentCancelled(cancelledByProvider, buildEmailPayload(rentId));
         return updated;
     }
 
@@ -300,11 +280,7 @@ public class RentServiceImpl implements RentService{
     @PreAuthorize("@rentAccessHandler.canAccessAsParticipant(authentication, #rentId.toString())")
     public Rent cancelPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_CANCELLED);
-        try {
-            emailService.sendPaymentCancelled(buildEmailPayload(rentId));
-        } catch (final RuntimeException e) {
-            LOGGER.warn("Failed to send payment-cancelled email for rent {}", rentId, e);
-        }
+        emailService.sendPaymentCancelled(buildEmailPayload(rentId));
         return updated;
     }
 

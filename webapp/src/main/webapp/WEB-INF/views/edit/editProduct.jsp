@@ -45,7 +45,9 @@
 
                     <%-- Galería interactiva de imágenes existentes --%>
                     <c:if test="${not empty publication.images}">
-                        <paw:form-section title="Fotos actuales" description="Reordenás arrastrando, eliminás con ✕.">
+                        <spring:message code="edit.section.currentPhotos"     var="currentPhotosTitle"/>
+                        <spring:message code="edit.section.currentPhotos.desc" var="currentPhotosDesc"/>
+                        <paw:form-section title="${currentPhotosTitle}" description="${currentPhotosDesc}">
                             <div id="edit-image-gallery" class="image-preview-grid"
                                  data-context-path="${pageContext.request.contextPath}"></div>
                             <script id="edit-image-data" type="application/json">[<c:forEach var="img" items="${publication.images}" varStatus="s">${img.id}<c:if test="${!s.last}">,</c:if></c:forEach>]</script>

@@ -1,4 +1,5 @@
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <c:url var="colorsCssUrl"      value="/css/colors.css" />
 <c:url var="baseCssUrl"        value="/css/base.css" />
@@ -105,7 +106,7 @@
             msgEl.textContent = msg;
             var closeBtn = document.createElement('button');
             closeBtn.className = 'rts-toast__close';
-            closeBtn.setAttribute('aria-label', 'Cerrar');
+            closeBtn.setAttribute('aria-label', '<spring:message code="confirm.close" javaScriptEscape="true"/>');
             closeBtn.innerHTML = '\u00d7';
             closeBtn.addEventListener('click', function () { dismiss(toast); });
             toast.appendChild(icon);

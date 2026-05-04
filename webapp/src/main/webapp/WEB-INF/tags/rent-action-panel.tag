@@ -652,6 +652,7 @@
     (function () {
         var proofInput  = document.getElementById("payment-proof-upload");
         if (!proofInput) return;
+        var noImagesMsg = '<spring:message code="imageUpload.none" javaScriptEscape="true"/>';
         var previewWrap = document.getElementById("payment-proof-preview-wrap");
         var previewImg  = document.getElementById("payment-proof-preview-img");
         var delBtn      = document.getElementById("payment-proof-preview-del");
@@ -664,7 +665,7 @@
             if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             var root    = proofInput.closest("[data-upload-root=\"true\"]");
             var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
-            if (summary) { summary.textContent = "No seleccionaste imágenes todavía."; }
+            if (summary) { summary.textContent = noImagesMsg; }
         }
 
         proofInput.addEventListener("change", function () {
@@ -688,7 +689,7 @@
                 if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
             } else {
                 if (sizeError)   { sizeError.classList.add("is-hidden"); }
-                if (summary)     { summary.textContent = "No seleccionaste imágenes todavía."; }
+                if (summary)     { summary.textContent = noImagesMsg; }
                 if (previewImg)  { previewImg.src = ""; }
                 if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             }

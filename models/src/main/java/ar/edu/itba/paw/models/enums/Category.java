@@ -38,6 +38,10 @@ public enum Category implements HasDisplayName, HasSlug {
         return HasSlug.fromSlug(slug, values(), "category");
     }
 
+    public static java.util.Optional<Category> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
+
     @Override
     public String getDisplayName() {
          return displayName;

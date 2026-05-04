@@ -1,6 +1,7 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%@ attribute name="label"          required="true"  type="java.lang.String" %>
 <%@ attribute name="pricePerDay"    required="false" type="java.lang.String" %>
@@ -19,8 +20,10 @@
 <c:set var="containerClass" value="product-attribute-total"/>
 <c:set var="resolvedIconClass"      value="${empty iconClass      ? 'bi-currency-dollar' : iconClass}"/>
 <c:set var="resolvedCurrencySymbol" value="${empty currencySymbol ? '$'               : currencySymbol}"/>
-<c:set var="resolvedPerDayLabel" value="${empty perDayLabel ? 'Precio por día' : perDayLabel}"/>
-<c:set var="resolvedTotalDaysLabel" value="${empty totalDaysLabel ? 'Total días' : totalDaysLabel}"/>
+<spring:message code="product.perDay"    var="defaultPerDayLabel"/>
+<spring:message code="product.totalDays" var="defaultTotalDaysLabel"/>
+<c:set var="resolvedPerDayLabel"   value="${empty perDayLabel    ? defaultPerDayLabel    : perDayLabel}"/>
+<c:set var="resolvedTotalDaysLabel" value="${empty totalDaysLabel ? defaultTotalDaysLabel : totalDaysLabel}"/>
 <c:set var="resolvedContainerId" value="${empty containerId ? 'price-summary' : containerId}"/>
 <c:set var="resolvedPricePerDayId" value="${empty pricePerDayId ? 'summary-per-day' : pricePerDayId}"/>
 <c:set var="resolvedTotalDaysId" value="${empty totalDaysId ? 'summary-days' : totalDaysId}"/>

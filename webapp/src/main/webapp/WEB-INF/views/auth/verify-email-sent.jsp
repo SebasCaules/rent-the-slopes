@@ -42,7 +42,8 @@
                 </c:if>
 
                 <form action="${resendUrl}" method="post">
-                    <input type="hidden" name="email" value="<c:out value="${email}" />" />
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                    <input type="hidden" name="email" value="<c:out value='${email}' />" />
                     <button type="submit" class="btn w-100 auth-cta-secondary">
                         <c:out value="${resendLabel}" />
                     </button>

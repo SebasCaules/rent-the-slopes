@@ -11,4 +11,14 @@ public interface HasSlug {
         }
         throw new IllegalArgumentException("Invalid " + enumName + " slug: " + slug);
     }
+
+    static <E extends Enum<E> & HasSlug> java.util.Optional<E> tryFromSlug(final String slug, final E[] values) {
+        if (slug == null) return java.util.Optional.empty();
+        for (final E value : values) {
+            if (value.getSlug().equalsIgnoreCase(slug)) {
+                return java.util.Optional.of(value);
+            }
+        }
+        return java.util.Optional.empty();
+    }
 }

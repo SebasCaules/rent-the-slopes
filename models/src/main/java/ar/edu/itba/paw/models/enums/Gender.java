@@ -22,6 +22,10 @@ public enum Gender implements HasDisplayName, HasSlug {
         return HasSlug.fromSlug(slug, values(), "gender");
     }
 
+    public static java.util.Optional<Gender> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
+
     @Override
     public String getDisplayName() {
         return displayName;

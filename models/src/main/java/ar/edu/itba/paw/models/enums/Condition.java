@@ -23,6 +23,10 @@ public enum Condition implements HasDisplayName, HasSlug {
         return HasSlug.fromSlug(slug, values(), "condition");
     }
 
+    public static java.util.Optional<Condition> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
+
     @Override
     public String getDisplayName() {
         return displayName;

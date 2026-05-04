@@ -23,6 +23,10 @@ public enum Location implements HasDisplayName, HasSlug {
         return HasSlug.fromSlug(slug, values(), "location");
     }
 
+    public static java.util.Optional<Location> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
+
     @Override
     public String getDisplayName() {
         return displayName;

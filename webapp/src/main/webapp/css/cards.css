@@ -230,10 +230,16 @@
   line-height: 1;
 }
 
-.product-card__favorite-btn {
+.product-card__favorite-form {
   position: absolute;
   top: 0.75rem;
   left: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+
+.product-card__favorite-btn {
+  position: static;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -342,55 +348,6 @@
   animation: pcFavHeartbeat 2.4s ease-in-out infinite;
 }
 
-/* ---- Burst layer: mini particles fly outward on toggle-ON ---- */
-
-.product-card__favorite-burst {
-  position: absolute;
-  inset: 0;
-  display: block;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.product-card__favorite-particle {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  font-size: 0.45rem;
-  line-height: 1;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -50%) scale(0);
-}
-
-.product-card__favorite-particle:nth-child(1) { color: var(--btn-cyan-300, #67e8f9); }
-.product-card__favorite-particle:nth-child(2) { color: var(--btn-cyan-500, #06b6d4); }
-.product-card__favorite-particle:nth-child(3) { color: var(--btn-cyan-600, #0891b2); }
-.product-card__favorite-particle:nth-child(4) { color: var(--btn-cyan-400, #22d3ee); }
-
-.product-card__favorite-btn.is-bursting > .bi {
-  animation: pcFavHeartPop 0.55s cubic-bezier(0.34, 1.8, 0.64, 1) 1;
-}
-
-.product-card__favorite-btn.is-bursting .product-card__favorite-particle:nth-child(1) {
-  animation: pcFavParticleFly1 0.55s cubic-bezier(0.18, 0.84, 0.4, 1) 1;
-}
-.product-card__favorite-btn.is-bursting .product-card__favorite-particle:nth-child(2) {
-  animation: pcFavParticleFly2 0.55s cubic-bezier(0.18, 0.84, 0.4, 1) 1;
-}
-.product-card__favorite-btn.is-bursting .product-card__favorite-particle:nth-child(3) {
-  animation: pcFavParticleFly3 0.55s cubic-bezier(0.18, 0.84, 0.4, 1) 1;
-}
-.product-card__favorite-btn.is-bursting .product-card__favorite-particle:nth-child(4) {
-  animation: pcFavParticleFly4 0.55s cubic-bezier(0.18, 0.84, 0.4, 1) 1;
-}
-
-/* ---- Unfavorite shrink animation ---- */
-
-.product-card__favorite-btn.is-unfaving > .bi {
-  animation: pcFavHeartShrink 0.4s cubic-bezier(0.55, 0, 0.6, 1) 1;
-}
-
 @keyframes pcFavHaloPulse {
   0%, 100% { opacity: 0.35; transform: scale(0.95); }
   50%      { opacity: 0.7;  transform: scale(1.12); }
@@ -404,52 +361,11 @@
   45%           { transform: scale(1); }
 }
 
-@keyframes pcFavHeartPop {
-  0%   { transform: scale(1)    rotate(0deg); }
-  20%  { transform: scale(0.65) rotate(-10deg); }
-  50%  { transform: scale(1.55) rotate(8deg); }
-  75%  { transform: scale(1.1)  rotate(-4deg); }
-  100% { transform: scale(1)    rotate(0deg); }
-}
-
-@keyframes pcFavHeartShrink {
-  0%   { transform: scale(1); }
-  35%  { transform: scale(1.18); }
-  70%  { transform: scale(0.78) rotate(-6deg); opacity: 0.6; }
-  100% { transform: scale(1)    rotate(0deg);  opacity: 1; }
-}
-
-@keyframes pcFavParticleFly1 {
-  0%   { transform: translate(-50%, -50%) scale(0)    rotate(0deg);  opacity: 0; }
-  18%  { opacity: 1; }
-  100% { transform: translate(calc(-50% - 18px), calc(-50% - 14px)) scale(0.95) rotate(-25deg); opacity: 0; }
-}
-@keyframes pcFavParticleFly2 {
-  0%   { transform: translate(-50%, -50%) scale(0)    rotate(0deg);  opacity: 0; }
-  18%  { opacity: 1; }
-  100% { transform: translate(calc(-50% + 20px), calc(-50% - 12px)) scale(0.85) rotate(18deg);  opacity: 0; }
-}
-@keyframes pcFavParticleFly3 {
-  0%   { transform: translate(-50%, -50%) scale(0)    rotate(0deg);  opacity: 0; }
-  18%  { opacity: 1; }
-  100% { transform: translate(calc(-50% - 22px), calc(-50% + 6px))  scale(0.9)  rotate(-40deg); opacity: 0; }
-}
-@keyframes pcFavParticleFly4 {
-  0%   { transform: translate(-50%, -50%) scale(0)    rotate(0deg);  opacity: 0; }
-  18%  { opacity: 1; }
-  100% { transform: translate(calc(-50% + 16px), calc(-50% + 12px)) scale(0.8)  rotate(35deg);  opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .product-card__favorite-btn,
   .product-card__favorite-btn::before,
   .product-card__favorite-btn > .bi {
     transition: none;
-    animation: none;
-  }
-  .product-card__favorite-btn.is-bursting > .bi,
-  .product-card__favorite-btn.is-bursting .product-card__favorite-particle,
-  .product-card__favorite-btn.is-unfaving > .bi {
     animation: none;
   }
 }

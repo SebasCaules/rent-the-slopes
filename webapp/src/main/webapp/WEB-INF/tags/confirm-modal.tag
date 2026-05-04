@@ -39,7 +39,7 @@
                     <i id="${safeId}-icon" class="feedback-modal__icon-glyph"></i>
                 </div>
                 <h5 class="fw-bold mb-0 feedback-modal__title" id="${labelId}">
-                    ${fn:escapeXml(title)}
+                    <c:out value="${title}"/>
                 </h5>
             </div>
 

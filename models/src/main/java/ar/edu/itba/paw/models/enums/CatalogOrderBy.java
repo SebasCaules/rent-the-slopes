@@ -19,4 +19,8 @@ public enum CatalogOrderBy implements HasSlug {
     public static CatalogOrderBy fromSlug(final String slug) {
         return HasSlug.fromSlug(slug, values(), "orderBy");
     }
+
+    public static java.util.Optional<CatalogOrderBy> tryFromSlug(final String slug) {
+        return HasSlug.tryFromSlug(slug, values());
+    }
 }

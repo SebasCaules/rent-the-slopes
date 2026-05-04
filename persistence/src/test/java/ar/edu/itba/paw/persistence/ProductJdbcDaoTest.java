@@ -55,8 +55,10 @@ public class ProductJdbcDaoTest {
     private static final long POPULATOR_ACTIVE_PRODUCT_ID = 1L;
     private static final long POPULATOR_ACTIVE_PRODUCT_ID_2 = 2L;
     private static final long POPULATOR_PAUSED_PRODUCT_ID = 14L;
+    private static final long POPULATOR_DELETED_PRODUCT_ID = 17L;
     private static final String POPULATOR_ACTIVE_PRODUCT_TITLE = "Campera Rossignol Hero";
 
+    private static final long TOTAL_PRODUCTS_ALL_STATUSES = 34L;
     private static final long TOTAL_ACTIVE_PRODUCTS = 13L;
     private static final long PRODUCTS_AT_BARILOCHE = 6L;
     private static final long PRODUCTS_AT_BARILOCHE_OR_USHUAIA = 9L;
@@ -300,17 +302,16 @@ public class ProductJdbcDaoTest {
 
     @Test
     public void testFindAllPaginatedReturnsNewestFirstAcrossAllStatuses() {
-        // 1. Arrange — populator has 38 products total (ids 1..38) including PAUSED + DELETED.
-        //              Newest-first means ids 38, 37 on page 1 with pageSize=2.
+        // 1. Arrange — populator has 34 products total (ids 1..34) including PAUSED + DELETED.
+        //              Newest-first means ids 34, 33 on page 1 with pageSize=2.
         final int pageNumber = 1;
-        final List<Long> expectedProductIds = List.of(38L, 37L);
-        final long expectedTotal = 38L;
+        final List<Long> expectedProductIds = List.of(34L, 33L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(expectedTotal, result.getTotalCount());
+        Assertions.assertEquals(TOTAL_PRODUCTS_ALL_STATUSES, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
@@ -320,19 +321,19 @@ public class ProductJdbcDaoTest {
     public void testFindAllPaginatedSecondPageReturnsRemaining() {
         // 1. Arrange
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of(36L, 35L);
+        final List<Long> expectedProductIds = List.of(32L, 31L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(38L, result.getTotalCount());
+        Assertions.assertEquals(TOTAL_PRODUCTS_ALL_STATUSES, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
     }
 
     @Test
     public void testFindAllPaginatedIncludesDeletedAndPausedStatuses() {
-        // 1. Arrange — id 14 is PAUSED, id 15 is DELETED in populator
+        // 1. Arrange — id 14 is PAUSED, id 17 is DELETED in populator
         final int pageNumber = 1;
         final int pageSize = 50;
 
@@ -341,9 +342,9 @@ public class ProductJdbcDaoTest {
 
         // 3. Assert
         final List<Long> ids = result.getContent().stream().map(Product::getId).toList();
-        Assertions.assertTrue(ids.contains(14L));
-        Assertions.assertTrue(ids.contains(15L));
-        Assertions.assertEquals(38L, result.getTotalCount());
+        Assertions.assertTrue(ids.contains(POPULATOR_PAUSED_PRODUCT_ID));
+        Assertions.assertTrue(ids.contains(POPULATOR_DELETED_PRODUCT_ID));
+        Assertions.assertEquals(TOTAL_PRODUCTS_ALL_STATUSES, result.getTotalCount());
     }
 
     @Test

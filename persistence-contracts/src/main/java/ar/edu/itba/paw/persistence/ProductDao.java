@@ -14,7 +14,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface ProductDao {
+public interface ProductDao { // Azu
 
     Product createProduct(Long providerId, String title, String description,
                           Location location, Condition condition, Size size,

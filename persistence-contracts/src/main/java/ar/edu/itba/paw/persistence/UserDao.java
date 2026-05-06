@@ -10,7 +10,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.UserRole;
 
-public interface UserDao {
+public interface UserDao { // Sebas
 
     User createUser(String name, String surname, String email, String hashedPassword, Long profilePictureId);
 

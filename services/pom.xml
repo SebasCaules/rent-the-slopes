@@ -20,7 +20,6 @@
     <dependency>
       <groupId>ar.edu.itba.paw</groupId>
       <artifactId>service-contracts</artifactId>
-      <version>${project.version}</version>
     </dependency>
 
     <dependency>
@@ -41,14 +40,11 @@
     <dependency>
       <groupId>ar.edu.itba.paw</groupId>
       <artifactId>persistence-contracts</artifactId>
-      <version>${project.version}</version>
     </dependency>
 
-   <dependency>
+    <dependency>
       <groupId>ar.edu.itba.paw</groupId>
       <artifactId>persistence</artifactId>
-      <version>${project.version}</version>
-      <scope>runtime</scope>
     </dependency>
 
     <dependency>

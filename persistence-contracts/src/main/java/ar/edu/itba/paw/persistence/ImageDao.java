@@ -6,7 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface ImageDao {
+public interface ImageDao { // Tiago
     Image createImage(final byte[] bytes);
     List<Image> createImages(final List<byte[]> bytes);
     Image createProtectedImage(final byte[] bytes);

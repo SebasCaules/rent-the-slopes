@@ -6,7 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-public interface ProductImageDao {
+public interface ProductImageDao { // Tiago
 
     void addImages(Long productId, List<Image> images);
 

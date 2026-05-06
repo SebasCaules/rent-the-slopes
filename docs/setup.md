@@ -73,6 +73,13 @@ Dependency direction: `webapp` → `service-contracts` (compile) + `services` (r
 
 ### Dependency Management
 
-Dependency versions are centralized in the root `pom.xml` under `<dependencyManagement>`. Child modules declare dependencies **without versions** — Maven resolves them from the parent BOM. When adding a new dependency:
-1. Add it with its version to `<dependencyManagement>` in the root `pom.xml`.
-2. Reference it without a version in the relevant child module's `pom.xml`.
+Dependency versions, scopes, and types are centralized in the root `pom.xml` under `<dependencyManagement>`. Child modules declare dependencies with **only `<groupId>` and `<artifactId>`** — no `<version>`, `<scope>`, or `<type>`. Maven resolves all other attributes from the parent BOM.
+
+This applies to every dependency, including sibling modules (`models`, `persistence-contracts`, `persistence`, `service-contracts`, `services`): they are declared in `<dependencyManagement>` of the root POM so children need only groupId+artifactId.
+
+When adding a new dependency:
+1. Add a `<property>` for the version in the root `pom.xml` `<properties>` block (e.g. `<foo.version>1.2.3</foo.version>`). Never hardcode a version literal directly inside `<dependencyManagement>`.
+2. Add the full entry (groupId, artifactId, version via property, and scope if not `compile`) to `<dependencyManagement>` in the root `pom.xml`.
+3. Reference it with only `<groupId>` and `<artifactId>` in the relevant child module's `pom.xml`.
+
+**Never** declare `<version>`, `<scope>`, or `<type>` inside a child module's `<dependency>` block — these must live exclusively in the root `<dependencyManagement>`.

@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-public interface RentDao {
+public interface RentDao { // Jose
     Rent createRent(final Long productId, final Long blockId, final Long renterId,
                     final BigDecimal totalPrice, final Currency currency);
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);

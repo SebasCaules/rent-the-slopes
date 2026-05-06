@@ -4,7 +4,7 @@ import ar.edu.itba.paw.models.Page;
 
 import java.util.Set;
 
-public interface FavoriteDao {
+public interface FavoriteDao { // Azu
 
     void addFavorite(Long userId, Long productId);
 

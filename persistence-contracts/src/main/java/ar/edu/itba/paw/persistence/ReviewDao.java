@@ -7,7 +7,7 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 
-public interface ReviewDao {
+public interface ReviewDao { // Jose
 
     Page<Review> findByProductId(Long productId, int pageNumber, int pageSize);
 

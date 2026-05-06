@@ -107,7 +107,8 @@ public class EditProductController {
     }
 
     private EditProductForm buildFormFromProduct(final Product product) {
-        final Price currentPrice = priceService.getCurrentPrice(product);
+        final Price defaultPrice = priceService.findEffectiveDefaultPrice(product.getId())
+                .orElseThrow(() -> new IllegalStateException("Product " + product.getId() + " has no default price"));
         final EditProductForm form = new EditProductForm();
         form.setTitle(product.getTitle());
         form.setDescription(product.getDescription());
@@ -117,8 +118,8 @@ public class EditProductController {
         form.setBrand(product.getBrand());
         form.setGender(product.getGender());
         form.setCategory(product.getCategory());
-        form.setPrice(currentPrice.getAmount());
-        form.setCurrency(currentPrice.getCurrency());
+        form.setPrice(defaultPrice.getAmount());
+        form.setCurrency(defaultPrice.getCurrency());
         form.setExistingImageOrder(
                 product.getImages().stream().map(Image::getId).collect(Collectors.toList())
         );

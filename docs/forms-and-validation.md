@@ -65,3 +65,173 @@ context.buildConstraintViolationWithTemplate(message)
 | DB lookups | Via Service (never direct DAO) |
 | Cross-field rules | Class-level annotation on the form |
 | Controllers | Orchestrate only — no validation |
+
+---
+
+### Controller-side rules for forms
+
+1. **`BindingResult` MUST be the parameter immediately after `@Valid`** — any other position throws an exception. Spring requires the binding result for *that* validated argument to come right after it.
+2. On validation errors → return the form view (NOT redirect — a redirect drops the model, including the errors).
+3. After a successful POST → return `new ModelAndView("redirect:/path")` (PRG pattern).
+4. Form objects live in `ar.edu.itba.paw.webapp.form`. **Never** reuse domain model entities (`User`, `Product`) as form objects — they are immutable and have no setters.
+5. `@ModelAttribute` at method level on the controller for common dropdown data (categories, conditions, locations).
+6. The string in `@ModelAttribute("formName")` must match the `modelAttribute` of `<form:form modelAttribute="formName">` in the JSP.
+7. Controllers do not handle validation exceptions — `@ControllerAdvice` (`GlobalExceptionHandler`) catches `MethodArgumentNotValidException`, `ConstraintViolationException`, etc.
+
+### Folder layout for custom validators
+
+The current convention is to split annotations and validator implementations into two subdirectories:
+
+```
+webapp/src/main/java/ar/edu/itba/paw/webapp/validation/
+├── annotations/         <-- the @Annotation interfaces
+│   ├── ExistingProductId.java
+│   ├── FutureOrPresentDate.java
+│   ├── NewUser.java
+│   ├── PasswordMatch.java
+│   ├── ProductSizeForCategory.java
+│   ├── ValidProductImages.java
+│   └── ValidRentDateRange.java
+└── validators/          <-- the ConstraintValidator implementations
+    ├── ExistingProductIdValidator.java
+    ├── FutureOrPresentDateValidator.java
+    ├── NewUserValidator.java
+    ├── PasswordMatchValidator.java
+    ├── ProductImagesValidator.java
+    ├── ProductSizeForCategoryValidator.java
+    └── RentDateRangeValidator.java
+```
+
+Additional groupings already in the project:
+- `webapp/validation/groups/` — Bean Validation groups for selective validation across forms.
+
+When adding a new custom validator, create the annotation under `annotations/` and the validator class under `validators/`.
+
+### Current validators inventory
+
+| Annotation | Validator | What it checks |
+|---|---|---|
+| `@ExistingProductId` | `ExistingProductIdValidator` | The `productId` exists in the DB (via `ProductService`) |
+| `@FutureOrPresentDate` | `FutureOrPresentDateValidator` | Date is today or in the future |
+| `@NewUser` | `NewUserValidator` | The email/username is not already registered (via `UserService`) |
+| `@PasswordMatch` | `PasswordMatchValidator` | `password` and `confirmPassword` are equal (class-level) |
+| `@ProductSizeForCategory` | `ProductSizeForCategoryValidator` | Size is compatible with category (class-level) |
+| `@ValidProductImages` | `ProductImagesValidator` | Image count, size and MIME type for the upload |
+| `@ValidRentDateRange` | `RentDateRangeValidator` | `startDate <= endDate` (class-level) |
+
+When you add a new validator, append it here so future contributors know it exists.
+
+### Custom annotation skeleton
+
+```java
+@Constraint(validatedBy = MyConstraintValidator.class)
+@Target({ ElementType.FIELD, ElementType.METHOD })   // or ElementType.TYPE for class-level
+@Retention(RetentionPolicy.RUNTIME)
+public @interface MyConstraint {
+    String message() default "{my.constraint.message}";   // resolves via messages.properties
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
+}
+```
+
+The `message()` default uses `{...}` so it resolves through the `MessageSource` (i18n). Define the key in `messages.properties` / `messages_en.properties`.
+
+### Validator that talks to the DB
+
+Always go through a **Service**, never a DAO:
+
+```java
+public class ExistingProductIdValidator implements ConstraintValidator<ExistingProductId, Long> {
+
+    @Autowired
+    private ProductService productService;
+
+    @Override
+    public boolean isValid(final Long productId, final ConstraintValidatorContext ctx) {
+        if (productId == null) {
+            return true;   // @NotNull is a separate constraint
+        }
+        return productService.findById(productId).isPresent();
+    }
+}
+```
+
+Rules:
+- A custom validator may inject **services** (interfaces from `service-contracts`) — never DAOs.
+- A `null` input is typically considered "valid" by the custom constraint; combine with `@NotNull` to enforce presence. This avoids forcing every custom annotation to also reimplement null-checks.
+
+### Cross-field validation — bind error to a specific field
+
+When `@Target(TYPE)` (class-level), the default behavior is to attach the error to the form as a whole. To make `<form:errors path="size"/>` show the error, redirect it to the specific field with `addPropertyNode`:
+
+```java
+context.disableDefaultConstraintViolation();
+context.buildConstraintViolationWithTemplate(message)
+       .addPropertyNode("size")
+       .addConstraintViolation();
+```
+
+This is required for `@ProductSizeForCategory`, `@PasswordMatch`, `@ValidRentDateRange` — anywhere the error message is conceptually about a field but the constraint needs to read multiple fields.
+
+### Decoupling validators from specific forms
+
+A validator like `@PasswordMatch` should not assume it is validating exactly `RegisterForm`. Use reflection / a contract interface (e.g., `PasswordsMatching` with `getPassword()` / `getConfirmPassword()`) so the same constraint can be reused on `ResetPasswordForm`, `ChangePasswordForm`, etc. This was a TP1 finding for groups that had to reimplement the same matcher for each form.
+
+### Validation message resolution (messages.properties)
+
+Hibernate Validator looks up messages with this hierarchy (most specific to least):
+
+```
+{Constraint}.{ClassName}.{field}        e.g. NotBlank.RegisterForm.email
+{Constraint}.{field}                    e.g. NotBlank.email
+{Constraint}.{type}                     e.g. NotBlank.String
+{Constraint}                            e.g. NotBlank
+```
+
+Examples in `messages.properties`:
+
+```properties
+# Generic — applies to every @Size in every form
+Size=El campo debe tener entre {2} y {1} caracteres.
+
+# Field-specific override
+Pattern.RegisterForm.email=Formato de email inválido.
+
+# Custom constraint default message
+product.size.invalid=El talle no es válido para la categoría seleccionada.
+```
+
+Argument indices for built-in constraints:
+- `{0}` = field name
+- `{1}` = max
+- `{2}` = min
+
+### `@DateTimeFormat` for date binding
+
+Spring binds `LocalDate` / `LocalDateTime` from form fields, but the format is locale-dependent unless declared. Annotate every date field explicitly:
+
+```java
+@NotNull
+@FutureOrPresentDate
+@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+private LocalDate startDate;
+```
+
+This binds `<input type="date">` (browser sends `yyyy-MM-dd`) reliably across locales. Without it, a Spanish locale might expect `dd/MM/yyyy` and break the form.
+
+### File upload — two layers of size limits
+
+The project applies two independent limits:
+
+1. **Hard limit at the Spring layer** (`web.xml` / `multipartResolver`): rejects requests above ~50 MB before they reach the controller. Throws `MaxUploadSizeExceededException`.
+2. **Business limit at the validator layer** (e.g., `@ValidProductImages` — 10 MB/file): rejects files that are technically allowed by Spring but too big for the product use case.
+
+The Spring exception bubbles up to `GlobalExceptionHandler` and renders `error/413`. Validator failures land in the form via `BindingResult` and re-render the form with the error.
+
+### Controllers must NOT redo validation
+
+If a constraint is enforced by a form validator, the **service** assumes the input is already valid and does not re-check. Exception: when a business rule is critical for **domain consistency** (e.g., size/category compatibility), the rule lives in the service as a method (`validateSizeForCategory`) that the validator calls. The service still does not redo it on every call — only the validator triggers it.
+
+### Service-thrown business exceptions in lieu of validator
+
+If a flow cannot be expressed as a constraint (e.g., concurrent state-machine race), the service throws a domain exception. The exception is mapped by `GlobalExceptionHandler`. The controller does NOT try-catch it.

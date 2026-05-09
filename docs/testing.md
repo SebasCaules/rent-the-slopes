@@ -177,3 +177,137 @@ Every test must follow this exact three-step comment structure:
 - All result variables must be `final`
 - Use `Mockito.anyString()` / `Mockito.anyLong()` etc. for wildcard argument matching
 - Mocks that should return a specific value use `thenReturn(value)`; mocks that should return empty use `thenReturn(Optional.empty())`
+
+---
+
+### Why no `Mockito.verify` / `Mockito.spy`
+
+The cátedra has flagged this as **error conceptual grave** in multiple sprints. The reasoning:
+
+- `verify(dao).create(args)` and `spy(...)` validate that a specific *method* was called with specific arguments. That is testing the **implementation**, not the **observable behavior**.
+- If the implementation is refactored (e.g., the service starts caching, batches calls, or delegates to a helper), the test breaks even though the externally observable behavior is unchanged.
+- The right alternative: assert the **return value** of the service method or the **persisted state** of the DB.
+
+```java
+// WRONG — validates implementation
+Mockito.verify(mailService, Mockito.times(1)).sendWelcome(Mockito.any());
+
+// RIGHT — validates observable behavior
+final Optional<User> created = userService.register("john@example.com", "pass");
+Assertions.assertTrue(created.isPresent());
+Assertions.assertEquals("john@example.com", created.get().getEmail());
+```
+
+The narrow exception is when the method is **`void`** and the side effect is the only observable contract (e.g., a notification dispatcher whose only contract is to send a mail). Even then, the recommended fix is to refactor the method to return `boolean` (or richer info) so the test can assert the return value.
+
+### What to test in services
+
+The cátedra rule, repeated through Sprint 2:
+
+> Test services **only when they have business logic**. If a service method is a passthrough to a DAO, do not write a service test — write the DAO test instead.
+
+Apply to every service:
+- Lots of validation, branching, mapping → test thoroughly with Mockito.
+- Single-line `return dao.findById(id);` → no service test needed (the DAO test covers it).
+
+### Required test coverage
+
+> All flows that touch the database must have tests — happy paths AND unhappy paths.
+
+For each service method that mutates state:
+- One test for the happy path.
+- One test per business rule that can reject the input (validation failure, wrong state, ownership violation, etc.).
+- The unhappy paths assert the thrown exception with `Assertions.assertThrows(...)`.
+
+### JUnit version
+
+**JUnit 5 only.** The cátedra rejects JUnit 3 (`extends TestCase`) and JUnit 4 (`@RunWith`). The course slides reference JUnit 4 patterns; convert them to JUnit 5:
+
+| JUnit 4 | JUnit 5 |
+|---|---|
+| `@RunWith(MockitoJUnitRunner.class)` | `@ExtendWith(MockitoExtension.class)` |
+| `@RunWith(SpringJUnit4ClassRunner.class)` | `@ExtendWith(SpringExtension.class)` |
+| `@Before` | `@BeforeEach` |
+| `@After` | `@AfterEach` |
+| `@BeforeClass` | `@BeforeAll` (must be `static`) |
+| `org.junit.Assert.*` | `org.junit.jupiter.api.Assertions.*` |
+| `org.junit.Test` | `org.junit.jupiter.api.Test` |
+| `assertThat` from Hamcrest | `Assertions.*` (no Hamcrest dep) |
+
+### `assertEquals` on domain objects requires `equals()`
+
+If you do `Assertions.assertEquals(expectedUser, actualUser)` without overriding `equals()`/`hashCode()` on the domain class, you are comparing identity — the assertion always fails. Either override `equals` on the immutable model or assert field-by-field.
+
+### Service test setup boilerplate
+
+```java
+@ExtendWith(MockitoExtension.class)
+public class SomeServiceTest {
+    @Mock private SomeDao someDao;
+    @Mock private OtherService otherService;     // services depend on services, not DAOs of other domains
+
+    @InjectMocks private SomeServiceImpl someService;
+}
+```
+
+`@InjectMocks` creates the service and injects the mocks declared as `@Mock` in the test. Any constructor parameter that does not have a matching `@Mock` will be left null.
+
+### Service tests do not load Spring context
+
+No `@ContextConfiguration`, no `application.properties`, no `@Value` resolution. If a service depends on `@Value` configuration, set it manually in the test (`ReflectionTestUtils.setField(...)` or expose it via constructor).
+
+### Strict stubs and `lenient()`
+
+By default `MockitoExtension` runs in `STRICT_STUBS` mode — every `when(...).thenReturn(...)` must be used by the test, otherwise the test fails. If a stub is needed in some tests but not all (e.g., shared `@BeforeEach` setup), wrap it with `Mockito.lenient().when(...)`. Avoid lenient stubs as the default — they hide stale code.
+
+### Don't mix Mockito and real Spring beans in service tests
+
+If a test loads `@ContextConfiguration` and also uses `@Mock`/`@InjectMocks`, beans get resolved through Spring and Mockito injects nothing. Pick one strategy per test class.
+
+---
+
+### Persistence test — `populator.sql`
+
+Read tests rely exclusively on data defined in `persistence/src/test/resources/populator.sql`. The cátedra-graded rule: **no inserts in the Arrange section of read tests**. If you need a record for a read scenario, add it to `populator.sql`.
+
+For write tests, preconditions that are not in `populator.sql` are created with raw `JdbcTemplate.update(...)` — never via the DAO under test.
+
+### `populator.sql` invariants
+
+- Every `Product` row has at least one default `Price` row in the same file (`price_from` before today, `price_to = NULL`). Use a stable old date like `2020-01-01`.
+- `CLOTHING` / `FOOTWEAR` products always have a non-null `size` matching the category.
+- `EQUIPMENT` / `ACCESSORIES` products always have `size = NULL`.
+- Do not create domain-impossible fixtures (product without price, helmet with size, etc.).
+
+When you add a new column with a NOT NULL constraint to a table, update `populator.sql` so existing rows are still valid.
+
+### Schema parity
+
+Every Flyway migration that changes structure or constraints must also update `persistence/src/test/resources/schema.sql` so HSQLDB matches PostgreSQL after the migration runs. The two files are not the same syntax (HSQLDB uses `INTEGER GENERATED BY DEFAULT AS IDENTITY`, PostgreSQL uses `SERIAL`), but the resulting schemas must be functionally equivalent.
+
+### Anti-patterns the cátedra has called out
+
+- Persistence tests with no DB-state assertion (`dao.create(...)` followed by no `JdbcTestUtils` check). Test always passes — useless.
+- Service tests with no mocks (DAO calls hit nothing → NPE in real code).
+- Tests that insert preconditions through the DAO under test (couples the test to the method being tested).
+- Persistence tests that use `jdbcTemplate.queryForObject("SELECT ...")` to verify the persisted state. Use `JdbcTestUtils.countRowsInTableWhere(...)` instead.
+- Helper methods like `insertUser()` / `createActiveProduct()` used in read tests. Read tests must rely on `populator.sql`.
+- Tests with multiple calls to the class under test in a single `@Test` (more than one Exercise step).
+- Tests that share mutable state via class fields without `@BeforeEach` reset.
+- Pagination tests that hardcode page sizes — use `private static final int PAGE_SIZE = 2;`.
+- Tests asserting only `result.size()` + `result.contains(...)` — declare the full expected collection and compare exactly. The size+contains pair misses unexpected extras.
+
+---
+
+### Cátedra directives — testing checklist
+
+Reglas explícitas de la cátedra. Casi todas tienen su sección detallada arriba; este bloque las junta para repaso rápido antes de entregar.
+
+- **Hay que tener tests unitarios en services y DAOs.** Ambas capas: persistencia con `JdbcTestUtils` y servicios con Mockito sobre las interfaces de DAO.
+- **Cobertura suficiente en los tests complejos.** Cuando un método tiene varias ramas (validaciones, ownership, transiciones de estado, errores), cubrir cada rama con un test. Happy path **y** unhappy paths. Ver "Required test coverage".
+- **Si el service solo llama al DAO y nada más, NO se testea.** El test del DAO ya cubre el comportamiento. Solo se testean métodos de service que tienen lógica propia (validación, branching, mapeo, orquestación). Ver "What to test in services".
+- **Tests unitarios, no de integración.** Cada test ejercita un único método público. No usar otro método del mismo DAO/service para preparar datos o assertar el resultado. Persistencia → `JdbcTestUtils` y populator. Servicios → Mockito sobre interfaces.
+- **(IMPORTANTE) En persistencia, todo test que escribe DEBE validar que la BD efectivamente cambió.** Después de `dao.create(...)`, `dao.update(...)`, `dao.delete(...)` siempre va un `JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, TABLE, "condicion exacta")`. Un test de write sin assertion contra la BD pasa siempre y no testea nada — la cátedra lo marca como **error grave**.
+- **Ningún test sin asserts.** Si el `Exercise` no termina en uno o más `Assertions.*` (o `assertThrows`), el test es ruido. La cátedra lo marca explícitamente.
+- **Nunca `Mockito.verify` ni `Mockito.spy`.** Testean implementación, no comportamiento — si el service refactorea (cachea, batchea, delega), el test rompe aunque el comportamiento observable no haya cambiado. Lo correcto es assertar el **valor de retorno** del método o el **estado persistido**.
+- **Métodos `void` son los más difíciles de testear.** Antes de pelearse con `verify` para validar un `void`, preguntarse: **¿tiene sentido que sea `void`?**. Casi siempre conviene cambiar la firma a `boolean` (o devolver el objeto creado / un resultado más rico) para poder assertar el retorno. Esto pasa especialmente en services. Ver "Why no `Mockito.verify` / `Mockito.spy`".

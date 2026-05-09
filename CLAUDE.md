@@ -18,3 +18,8 @@ This contract/implementation split enforces loose coupling and makes each layer 
 @docs/forms-and-validation.md
 @docs/guidelines.md
 @docs/logging.md
+@docs/views-and-jsp.md
+@docs/security.md
+@docs/pagination-and-search.md
+@docs/anti-patterns.md
+@0_Plans/CATALOG.md

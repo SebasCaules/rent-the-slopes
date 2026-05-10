@@ -1,32 +1,43 @@
 package ar.edu.itba.paw.models;
 
 import java.util.Objects;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.Table;
+import javax.validation.constraints.NotNull;
 
+@Entity
+@Table(name = "images")
 public class Image {
 
-    private final Long id;
-    private final byte[] bytes;
-    private final Integer position;
-    private final boolean isProtected;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    @NotNull
+    private byte[] bytes;
+
+    @Column(name = "protected", nullable = false)
+    private boolean isProtected;
+
+    protected Image() {}
 
     public Image(final Long id, final byte[] bytes) {
-        this(id, bytes, null, false);
+        this(id, bytes, false);
     }
 
-    public Image(final Long id, final byte[] bytes, final Integer position) {
-        this(id, bytes, position, false);
-    }
-
-    public Image(final Long id, final byte[] bytes, final Integer position, final boolean isProtected) {
+    public Image(final Long id, final byte[] bytes, final boolean isProtected) {
         this.id = id;
         this.bytes = bytes;
-        this.position = position;
         this.isProtected = isProtected;
     }
 
     public Long getId() { return id; }
     public byte[] getBytes() { return bytes; }
-    public Integer getPosition() { return position; }
     public boolean isProtected() { return isProtected; }
 
     @Override
@@ -44,6 +55,6 @@ public class Image {
 
     @Override
     public String toString() {
-        return "Image{id=" + id + ", position=" + position + ", isProtected=" + isProtected + "}";
+        return "Image{id=" + id + ", isProtected=" + isProtected + "}";
     }
 }

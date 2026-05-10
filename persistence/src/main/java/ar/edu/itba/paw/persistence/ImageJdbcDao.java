@@ -30,7 +30,6 @@ public class ImageJdbcDao implements ImageDao {
             new Image(
                     rs.getLong("id"),
                     rs.getBytes("bytes"),
-                    null,
                     rs.getBoolean("protected")
             );
 
@@ -109,7 +108,7 @@ public class ImageJdbcDao implements ImageDao {
         values.put("bytes", bytes);
         values.put("protected", isProtected);
         final Number id = jdbcInsert.executeAndReturnKey(values);
-        return new Image(id.longValue(), bytes, null, isProtected);
+        return new Image(id.longValue(), bytes, isProtected);
     }
 
     private List<Image> insertImages(final List<byte[]> bytesList, final boolean isProtected) {
@@ -135,7 +134,7 @@ public class ImageJdbcDao implements ImageDao {
                         if (index >= bytesList.size()) {
                             throw new IllegalStateException("Received more generated image ids than inserted images");
                         }
-                        images.add(new Image(generatedKeys.getLong(1), bytesList.get(index), null, isProtected));
+                        images.add(new Image(generatedKeys.getLong(1), bytesList.get(index), isProtected));
                         index++;
                     }
                 }

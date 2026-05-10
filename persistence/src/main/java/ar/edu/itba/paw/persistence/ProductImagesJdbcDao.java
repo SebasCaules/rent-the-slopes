@@ -46,7 +46,7 @@ public class ProductImagesJdbcDao implements ProductImageDao {
     public List<Image> findByProductId(final Long productId) {
         return jdbcTemplate.query(
                 "SELECT i.id, i.bytes, pi.position FROM product_images pi JOIN images i ON i.id = pi.image_id WHERE pi.product_id = ? ORDER BY pi.position, pi.image_id",
-                (rs, rowNum) -> new Image(rs.getLong("id"), rs.getBytes("bytes"), rs.getInt("position")),
+                (rs, rowNum) -> new Image(rs.getLong("id"), rs.getBytes("bytes")),
                 productId);
     }
 
@@ -98,7 +98,7 @@ public class ProductImagesJdbcDao implements ProductImageDao {
         jdbcTemplate.query(sql, (rs) -> {
             final Long productId = rs.getLong("product_id");
             result.computeIfAbsent(productId, k -> new ArrayList<>())
-                  .add(new Image(rs.getLong("image_id"), null, rs.getInt("position")));
+                  .add(new Image(rs.getLong("image_id"), null));
         }, ids.toArray());
         return result;
     }

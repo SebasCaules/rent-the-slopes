@@ -14,6 +14,10 @@ import javax.persistence.Enumerated;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.JoinTable;
+import javax.persistence.ManyToMany;
+import javax.persistence.OrderColumn;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 import java.util.ArrayList;
@@ -65,8 +69,14 @@ public class Product {
     @Column(nullable = false, length = 20)
     private ProductStatus status;
 
-    @Transient
-    private List<Image> images = new ArrayList<>();
+    @ManyToMany
+    @JoinTable(name = "product_images",
+        joinColumns = @JoinColumn(name = "product_id"),
+        inverseJoinColumns = @JoinColumn(name = "image_id")
+    )
+    @OrderColumn(name = "position")
+    //TODO: @ListIndexBase(1) o migrar position con base 0 en flyway
+    private List<Image> images;
 
     @Transient
     private List<Price> prices = new ArrayList<>();

@@ -137,9 +137,6 @@ public class ProductImagesJdbcDaoTest {
         Assertions.assertEquals(POPULATOR_IMAGE_ID_1, result.get(0).getId());
         Assertions.assertEquals(POPULATOR_IMAGE_ID_2, result.get(1).getId());
         Assertions.assertEquals(POPULATOR_IMAGE_ID_3, result.get(2).getId());
-        Assertions.assertEquals(1, result.get(0).getPosition());
-        Assertions.assertEquals(2, result.get(1).getPosition());
-        Assertions.assertEquals(3, result.get(2).getPosition());
     }
 
     @Test

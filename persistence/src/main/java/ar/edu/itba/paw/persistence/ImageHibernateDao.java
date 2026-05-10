@@ -1,0 +1,103 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.models.Image;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Repository;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+@Primary
+@Repository
+public class ImageHibernateDao implements ImageDao {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public Image createImage(final byte[] bytes) {
+        final Image image = new Image(null, bytes);
+        em.persist(image);
+        return image;
+    }
+
+    @Override
+    public Image createProtectedImage(final byte[] bytes) {
+        final Image image = new Image(null, bytes, true);
+        em.persist(image);
+        return image;
+    }
+
+    @Override
+    public List<Image> createImages(final List<byte[]> bytesList) {
+        if (bytesList == null || bytesList.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final List<Image> images = new ArrayList<>(bytesList.size());
+        for (final byte[] bytes : bytesList) {
+            final Image image = new Image(null, bytes);
+            em.persist(image);
+            images.add(image);
+        }
+        return images;
+    }
+
+    @Override
+    public Optional<Image> findById(final Long id) {
+        return Optional.ofNullable(em.find(Image.class, id));
+    }
+
+    // TODO: once User is a Hibernate entity, replace grantAccess and hasAccess native queries
+    //       with @ManyToMany(fetch = LAZY) on Image.authorizedUsers — use em.getReference(User.class, userId)
+    //       for grants and JPQL "SELECT COUNT(u) > 0 FROM Image i JOIN i.authorizedUsers u WHERE ..." for hasAccess
+
+    @Override
+    public void grantAccess(final Long imageId, final Long userId) {
+        em.createNativeQuery("INSERT INTO image_access (image_id, user_id) VALUES (:imageId, :userId)")
+                .setParameter("imageId", imageId)
+                .setParameter("userId", userId)
+                .executeUpdate();
+    }
+
+    @Override
+    public void grantAccess(final Long imageId, final Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) return;
+        for (final Long userId : userIds) {
+            em.createNativeQuery("INSERT INTO image_access (image_id, user_id) VALUES (:imageId, :userId)")
+                    .setParameter("imageId", imageId)
+                    .setParameter("userId", userId)
+                    .executeUpdate();
+        }
+    }
+
+    @Override
+    public boolean hasAccess(final Long imageId, final Long userId) {
+        final Number count = (Number) em.createNativeQuery(
+                        "SELECT COUNT(*) FROM image_access WHERE image_id = :imageId AND user_id = :userId")
+                .setParameter("imageId", imageId)
+                .setParameter("userId", userId)
+                .getSingleResult();
+        return count != null && count.longValue() > 0;
+    }
+
+    @Override
+    public void deleteById(final Long imageId) {
+        final Image image = em.find(Image.class, imageId);
+        if (image != null) {
+            em.remove(image);
+        }
+    }
+
+    @Override
+    public void deleteByIds(final Collection<Long> imageIds) {
+        if (imageIds == null || imageIds.isEmpty()) return;
+        em.createQuery("DELETE FROM Image i WHERE i.id IN :ids")
+                .setParameter("ids", imageIds)
+                .executeUpdate();
+    }
+}

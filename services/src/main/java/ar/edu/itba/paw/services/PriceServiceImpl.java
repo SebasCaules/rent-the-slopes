@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -103,9 +104,12 @@ public class PriceServiceImpl implements PriceService {
     @Override
     @Transactional(readOnly = true)
     public Map<Long, Price> getCurrentPricesMap(final List<Product> products) {
-        final LocalDate today = LocalDate.now();
-        return products.stream()
-                .collect(Collectors.toMap(Product::getId, p -> getEffectivePriceAt(p, today)));
+        if (products == null || products.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final List<Long> ids = products.stream().map(Product::getId).collect(Collectors.toList());
+        return priceDao.findCurrentByProductIds(ids).stream()
+                .collect(Collectors.toMap(Price::getProductId, p -> p));
     }
 
     @Override

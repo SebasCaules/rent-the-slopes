@@ -16,4 +16,14 @@
 
     <logger name="ar.edu.itba" level="WARN" />
 
+    <!-- SQL generado por Hibernate -->
+    <logger name="org.hibernate.SQL" level="DEBUG" additivity="false">
+        <appender-ref ref="STDOUT" />
+    </logger>
+
+    <!-- Parámetros bindeados en cada query -->
+    <logger name="org.hibernate.orm.jdbc.bind" level="DEBUG" additivity="false">
+        <appender-ref ref="STDOUT" />
+    </logger>
+
 </configuration>

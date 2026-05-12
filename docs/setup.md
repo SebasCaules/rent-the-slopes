@@ -83,3 +83,16 @@ When adding a new dependency:
 3. Reference it with only `<groupId>` and `<artifactId>` in the relevant child module's `pom.xml`.
 
 **Never** declare `<version>`, `<scope>`, or `<type>` inside a child module's `<dependency>` block — these must live exclusively in the root `<dependencyManagement>`.
+
+### Dependencies — Spring 5 only, NO Spring Boot
+
+This project uses **Spring Framework 5** (classic `@Configuration` + `web.xml` + WAR). It is **not** a Spring Boot project. Do **not** add `spring-boot-*` dependencies — they pull a different lifecycle, embedded server, autoconfiguration, and starter conventions that are incompatible with the project setup. The cátedra penalizes their inclusion.
+
+Banned dependencies (non-exhaustive):
+
+- `spring-boot-starter-mail` — use `org.springframework:spring-context-support` + `JavaMailSender` directly.
+- `spring-boot-starter-thymeleaf` — the project uses JSP/JSTL, not Thymeleaf. Adding it as a dependency on top of JSPs is an architectural inconsistency.
+- Any other `spring-boot-starter-*` (web, security, data-jpa, validation, test, etc.).
+- `spring-boot-autoconfigure`, `spring-boot-dependencies`.
+
+Rule of thumb: if the artifactId starts with `spring-boot-`, it does not belong in this project. Use the equivalent Spring 5 module directly (`spring-webmvc`, `spring-jdbc`, `spring-security-web`, `spring-context-support`, etc.).

@@ -1,26 +1,47 @@
 package ar.edu.itba.paw.models;
 
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import java.time.LocalDate;
 import java.util.Objects;
 
+@Entity
+@Table(name = "blocks")
 public class Block {
 
-    private final Long id;
-    private final LocalDate blockFrom;
-    private final LocalDate blockTo;
-    private final Long productId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
+
+    @Column(name = "block_from", nullable = false)
+    private LocalDate blockFrom;
+
+    @Column(name = "block_to", nullable = false)
+    private LocalDate blockTo;
+
+    @Column(name = "product_id", nullable = false)
+    private Integer productId;
+
+    /* package */ Block() {
+        // Just for Hibernate
+    }
 
     public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Long productId) {
         this.id = id;
         this.blockFrom = blockFrom;
         this.blockTo = blockTo;
-        this.productId = productId;
+        this.productId = productId == null ? null : Math.toIntExact(productId);
     }
 
     public Long getId() { return id; }
     public LocalDate getBlockFrom() { return blockFrom; }
     public LocalDate getBlockTo() { return blockTo; }
-    public Long getProductId() { return productId; }
+    public Long getProductId() { return productId == null ? null : productId.longValue(); }
 
     @Override
     public boolean equals(final Object o) {

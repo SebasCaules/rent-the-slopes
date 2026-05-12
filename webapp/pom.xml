@@ -143,6 +143,20 @@
       <groupId>org.springframework</groupId>
       <artifactId>spring-orm</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>javax.persistence</groupId>
+      <artifactId>javax.persistence-api</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.hibernate</groupId>
+      <artifactId>hibernate-core</artifactId>
+    </dependency>
 
   </dependencies>
 
@@ -192,6 +206,9 @@
           <artifactId>jetty-maven-plugin</artifactId>
           <version>10.0.24</version>
           <configuration>
+            <jvmArgs>
+              --add-opens java.base/java.lang=ALL-UNNAMED
+            </jvmArgs>
             <scanInternalSeconds>10</scanInternalSeconds>
             <path>8080</path>
           </configuration>

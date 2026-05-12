@@ -2,17 +2,45 @@
 
 > Índice plano de **todos** los planes del proyecto, organizado por **tópico** → **tipo**.
 > Para auditorías ver [`audits/README.md`](audits/README.md).
-> Última actualización: **2026-05-04**.
+> Última actualización: **2026-05-09**.
 
 ---
 
-## Top-level
+## Reglas para crear un plan nuevo
+
+1. **Ningún plan puede vivir en el root de `0_Plans/`.** El único archivo permitido en root es este `CATALOG.md`. Todo plan debe ir dentro de una carpeta de tópico.
+2. **Si ningún tópico existente encaja, crear una nueva carpeta** (lowercase, kebab-case) y agregar la sección correspondiente en este catálogo.
+3. **Naming del archivo:**
+   - `plan_<slug>.md` — plan de feature o refactor.
+   - `fix-<slug>.md` — bug fix post-implementación.
+   - `prompt_<slug>.md` — prompt reutilizable.
+   - `<NOMBRE_MAYUS>.md` — documentación canónica de un tópico (ej. `FOREIGN_KEY_HANDLING.md`).
+4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
+5. **Después de crear el plan, agregar su entrada en este `CATALOG.md`** en la sección correspondiente, con tipo (Feature / Refactor / Bug Fix / Tests / Doc / Prompt) y una descripción de una línea.
+
+> Esta regla está citada en `CLAUDE.md` (sección "Implementation Plans" en `docs/guidelines.md`) — al crear cualquier plan, releer esta sección antes de elegir el path.
+
+---
+
+## `cross-cutting/` — Refactors cross-módulo
+
+Refactors que tocan múltiples módulos/capas y no pertenecen a un tópico de dominio.
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
-| [README.md](README.md) | Doc | Mapa de planes y auditorías; cómo navegar `0_Plans/` |
-| [CATALOG.md](CATALOG.md) | Doc | Este archivo |
-| [plan_error-handling-refactor.md](plan_error-handling-refactor.md) | Refactor | Refactor del manejo de errores cross-capa (`@ControllerAdvice`, exception types, mensajes) |
+| [plan_error-handling-refactor.md](cross-cutting/plan_error-handling-refactor.md) | Refactor | Refactor del manejo de errores cross-capa (`@ControllerAdvice`, exception types, mensajes) |
+| [plan_fix-mvn-build-warnings.md](cross-cutting/plan_fix-mvn-build-warnings.md) | Refactor | Eliminar 5 familias de warnings de `mvn clean package` (pom raíz + persistence + webapp + services) |
+| [plan_long-id-wrapper-migration.md](cross-cutting/plan_long-id-wrapper-migration.md) | Refactor | Migrar IDs primitivos `long` a wrapper `Long` en todos los módulos |
+
+---
+
+## `persistence/` — Migraciones JPA/Hibernate
+
+Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una entrada por DAO migrado.
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_migracion-block-hibernate.md](persistence/plan_migracion-block-hibernate.md) | Refactor | Migración `BlockJdbcDao` → `BlockJpaDao` — doc consolidado: plan + applied + desviaciones de la Clase 7 con respuestas de la cátedra + fix `hbm2ddl.auto: update → validate` (mismatch INTEGER↔BIGINT) |
 
 ---
 
@@ -49,6 +77,7 @@
 | [plan_image-access-control.md](products/plan_image-access-control.md) | Feature | Control de acceso a imágenes con flag `protected` + tabla `image_access` |
 | [plan_catalog-per-category-sizes.md](products/plan_catalog-per-category-sizes.md) | Feature | Filtros de talle por categoría en el catálogo (en lugar de un `size` global) |
 | [plan_auto-deselect-sizes-on-category-deselect.md](products/plan_auto-deselect-sizes-on-category-deselect.md) | Bug Fix | Auto-deseleccionar talles al quitar categoría para evitar HTTP 400 |
+| [plan_fix-wf3-product-detail-script-data.md](products/plan_fix-wf3-product-detail-script-data.md) | Bug Fix | Mover `productCanonicalUrl`/`productDefaultAmount`/`currencySymbol` de strings JS a `data-*` escapados |
 
 ---
 
@@ -60,6 +89,8 @@
 | [plan_rent-reminder-cron.md](rents/plan_rent-reminder-cron.md) | Feature | Cron job: mail recordatorio 24hs antes del inicio de la reserva |
 | [plan_rents-dashboard-refactor.md](rents/plan_rents-dashboard-refactor.md) | Refactor | Refactor de filtros y layout del dashboard (renter y provider) |
 | [plan_disambiguate-expired-rent-status.md](rents/plan_disambiguate-expired-rent-status.md) | Refactor | Desambiguar `RentStatus.EXPIRED` (caducada vs. completada) en la vista de manage |
+| [plan_rent-controller-preauthorize-cleanup.md](rents/plan_rent-controller-preauthorize-cleanup.md) | Refactor | Quitar checks de ownership a nivel controller que duplican `@PreAuthorize` del service |
+| [plan_fix-wb8-rent-response-form.md](rents/plan_fix-wb8-rent-response-form.md) | Bug Fix | Reemplazar `@RequestParam boolean accepted` por `@Valid RentResponseForm` para accept/reject |
 
 ---
 
@@ -122,6 +153,11 @@
 | [plan_test-arrange-value-conventions.md](tests/persistence/plan_test-arrange-value-conventions.md) | Refactor | Convenciones para valores en `Arrange` (placeholders + emails reales) |
 | [plan_unit-test-boundaries.md](tests/persistence/plan_unit-test-boundaries.md) | Refactor | Una sola llamada al método bajo test en `Exercise` |
 | [plan_user-find-by-ids-tests.md](tests/persistence/plan_user-find-by-ids-tests.md) | Tests | Tests para `UserDao.findByIds` |
+| [plan_price-current-by-product-ids-none-match.md](tests/persistence/plan_price-current-by-product-ids-none-match.md) | Tests | `testFindCurrentByProductIdsWhenNoneMatch` con múltiples IDs inexistentes |
+| [plan_price-find-by-product-id-fields.md](tests/persistence/plan_price-find-by-product-id-fields.md) | Tests | Asserts de fields exactos en `testFindByProductIdWhenExists` |
+| [plan_product-find-by-provider-pagination-tests.md](tests/persistence/plan_product-find-by-provider-pagination-tests.md) | Tests | Cobertura de paginación de `ProductJdbcDao.findByProvider` alineada a `docs/testing.md` |
+| [plan_reduce-product-populator-fixtures.md](tests/persistence/plan_reduce-product-populator-fixtures.md) | Refactor | Quitar fixtures redundantes de products en `populator.sql` y renumerar IDs |
+| [plan_reorder-price-populator-fixtures.md](tests/persistence/plan_reorder-price-populator-fixtures.md) | Refactor | Reordenar `prices` en `populator.sql` por `product_id` con IDs incrementales |
 
 ### `tests/services/` — Tests de servicios (Mockito)
 

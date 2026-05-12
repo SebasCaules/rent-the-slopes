@@ -7,25 +7,71 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.Table;
+import javax.persistence.Transient;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+@Entity
+@Table(name = "products")
 public class Product {
 
-    private final Long id;
-    private final Long providerId;
-    private final String title;
-    private final String description;
-    private final Location location;
-    private final Condition condition;
-    private final Size size;
-    private final String brand;
-    private final Gender gender;
-    private final Category category;
-    private final ProductStatus status;
-    private final List<Image> images;
-    private final List<Price> prices;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "provider_id", nullable = false)
+    private Long providerId;
+
+    @Column(nullable = false, length = 255)
+    private String title;
+
+    @Column(length = 1000)
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private Location location;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 50)
+    private Condition condition;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 50)
+    private Size size;
+
+    @Column(length = 255)
+    private String brand;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private Gender gender;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private Category category;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ProductStatus status;
+
+    @Transient
+    private List<Image> images = new ArrayList<>();
+
+    @Transient
+    private List<Price> prices = new ArrayList<>();
+
+    protected Product() {}
 
     public Product(final Long id, final Long providerId, final String title, final String description,
                    final Location location, final Condition condition, final Size size,

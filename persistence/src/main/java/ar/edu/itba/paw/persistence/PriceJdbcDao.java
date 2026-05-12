@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-@Repository
 public class PriceJdbcDao implements PriceDao {
 
     private final JdbcTemplate jdbcTemplate;

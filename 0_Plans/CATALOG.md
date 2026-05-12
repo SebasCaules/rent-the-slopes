@@ -40,8 +40,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
-| [plan_migracion-block-hibernate.md](persistence/plan_migracion-block-hibernate.md) | Refactor | Migración `BlockJdbcDao` → `BlockHibernateDao` (JPA + Hibernate) — primer DAO migrado al ORM |
-| [applied_dep-config-layer.md](persistence/applied_dep-config-layer.md) | Doc | Registro before/after de la capa dep+config aplicada para [plan_migracion-block-hibernate](persistence/plan_migracion-block-hibernate.md), con citas a wiki y blocker JPMS documentado |
+| [plan_migracion-block-hibernate.md](persistence/plan_migracion-block-hibernate.md) | Refactor | Migración `BlockJdbcDao` → `BlockJpaDao` — doc consolidado: plan + applied + desviaciones de la Clase 7 con respuestas de la cátedra + fix `hbm2ddl.auto: update → validate` (mismatch INTEGER↔BIGINT) |
 
 ---
 

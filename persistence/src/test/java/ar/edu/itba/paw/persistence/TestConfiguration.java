@@ -1,42 +1,65 @@
 package ar.edu.itba.paw.persistence;
 
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.ComponentScan;
+import org.hsqldb.jdbc.JDBCDriver;
 import org.springframework.context.annotation.Bean;
-import javax.sql.DataSource;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.DatabasePopulator;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.core.io.ClassPathResource;
-import org.hsqldb.jdbc.JDBCDriver;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.JpaVendorAdapter;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
+import javax.persistence.EntityManagerFactory;
+import javax.sql.DataSource;
+import java.util.Properties;
 
-@ComponentScan({"ar.edu.itba.paw.persistence"}) // Le digo a Spring que escanee ese paquete para encontrar los beans
+@ComponentScan({"ar.edu.itba.paw.persistence"})
 @Configuration
+@EnableTransactionManagement
 public class TestConfiguration {
 
     @Bean
-    public DataSource dataSource() { // base de datos en memoria para los tests
+    public DataSource dataSource() {
         final SimpleDriverDataSource dataSource = new SimpleDriverDataSource();
         dataSource.setDriverClass(JDBCDriver.class);
-        dataSource.setUrl("jdbc:HSQLDB:mem:paw;sql.syntax_pgs=true"); // hsqldb acepta parte de la sintaxis de postgresql, pero no toda
+        dataSource.setUrl("jdbc:hsqldb:mem:paw;sql.syntax_pgs=true");
         dataSource.setUsername("ha");
         dataSource.setPassword("");
         return dataSource;
     }
 
     @Bean
-    public PlatformTransactionManager transactionManager() { // conecta el manejo de transacciones (bloque de operaciones que o se hacen todas o no se hace ninguna) con la base de datos
-        return new DataSourceTransactionManager(dataSource());
+    @DependsOn("dataSourceInitializer")
+    public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+        final LocalContainerEntityManagerFactoryBean fb = new LocalContainerEntityManagerFactoryBean();
+        fb.setPackagesToScan("ar.edu.itba.paw.models");
+        fb.setDataSource(dataSource());
+
+        final JpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
+        fb.setJpaVendorAdapter(vendorAdapter);
+
+        final Properties props = new Properties();
+        props.setProperty("hibernate.hbm2ddl.auto", "validate");
+        props.setProperty("hibernate.dialect", "org.hibernate.dialect.HSQLDialect");
+        fb.setJpaProperties(props);
+        return fb;
     }
 
-    @Bean 
-    public DataSourceInitializer dataSourceInitializer(final DataSource dataSource) { 
+    @Bean
+    public PlatformTransactionManager transactionManager(final EntityManagerFactory emf) {
+        return new JpaTransactionManager(emf);
+    }
+
+    @Bean
+    public DataSourceInitializer dataSourceInitializer(final DataSource dataSource) {
         final DataSourceInitializer initializer = new DataSourceInitializer();
         initializer.setDataSource(dataSource);
         initializer.setDatabasePopulator(databasePopulator());

@@ -1,252 +1,91 @@
 ---
-title: Migración BlockJdbcDao → BlockHibernateDao
+title: Migración BlockJdbcDao → BlockJpaDao (Hibernate)
 created: 2026-05-09
-status: dependency+config layer applied 2026-05-09 — JDBC refactor pending
-related: [[Hibernate & JPA]], [[Clase 7 — Hibernate y JPA]], [[DAOs (Persistence Layer)]], [[Notion Teoricas PAW — Apuntes en vivo]]
+updated: 2026-05-12
+status: APPLIED — primer DAO migrado a JPA, app arranca limpia, 467 tests verdes
+scope: dependencias + config + entidad Block + DAO JPA + tests + hbm2ddl=validate
 ---
 
-# Migración BlockJdbcDao → BlockHibernateDao
+# Migración Block → JPA / Hibernate
 
-## Estado actual (2026-05-09)
+Migración del primer DAO del proyecto desde JDBC plano (`BlockJdbcDao`) a JPA con Hibernate como proveedor (`BlockJpaDao`). Sirve como **caso piloto** para los próximos DAOs.
 
-Aplicado en commit pendiente:
+Este documento consolida:
 
-- ✅ §1.a–§1.e — pom raíz, `webapp/pom.xml`, `persistence/pom.xml` con `jaxb-api`, `--add-opens`, `<jvmArgs>`.
-- ✅ §1.f — `WebConfig.java` sin el bean `transactionManager(DataSource)` viejo (queda solo el JPA).
-- ✅ §7.b — `logback-test.xml` con loggers `org.hibernate.SQL` y `org.hibernate.orm.jdbc.bind` en DEBUG.
-- ❌ §6.b — `TestConfiguration.java` migrada — **diferida**. Queda con `DataSourceTransactionManager` JDBC.
-
-**Por qué se difirió §6.b:** declarar `LocalContainerEntityManagerFactoryBean` en `TestConfiguration` ahora dispara un `ClassCastException` conocido de Hibernate 5.1 + Java 21+ (`jdk.proxy2.$Proxy cannot be cast to class javax.persistence.EntityManagerFactory`). Como ningún DAO usa `@PersistenceContext` todavía, el bean es innecesario y rompe los 212 tests JDBC existentes. Se aplica como parte del JDBC refactor del primer DAO migrado.
-
-**Verificación post-aplicación:**
-- `mvn clean package -DskipTests` → BUILD SUCCESS.
-- `mvn test` → 460 tests passing (212 persistence + 240 services + 8 webapp), 0 failures, 0 errors.
-
-
-
-## 0. Resumen ejecutivo
-
-- **Qué se toca:**
-  - `models/Block.java` — anotaciones JPA, constructor default package-private, quitar `final` de los fields.
-  - Crear `persistence/.../BlockHibernateDao.java` con `EntityManager`.
-  - Borrar `BlockJdbcDao.java` (o desactivar `@Repository`).
-  - `BlockJdbcDaoTest` → `BlockHibernateDaoTest` (mismo contenido, distinto nombre y bean inyectado).
-  - `persistence/src/test/java/.../TestConfiguration.java` — sumar `LocalContainerEntityManagerFactoryBean` y `JpaTransactionManager`.
-  - `pom.xml` raíz — agregar `<javax.xml.version>`, `jaxb-api` en `<dependencyManagement>`, `<argLine>` con `--add-opens` en `maven-surefire-plugin`, `<jvmArgs>` con `--add-opens` en `jetty-maven-plugin`.
-  - `persistence/pom.xml` — agregar `jaxb-api`.
-  - `webapp/src/main/java/.../config/WebConfig.java` — borrar el bean `transactionManager(DataSource)` viejo (queda solo el `transactionManager(EntityManagerFactory)` nuevo).
-  - `persistence/src/test/resources/logback-test.xml` — habilitar `org.hibernate.SQL` y `org.hibernate.orm.jdbc.bind` en DEBUG.
-
-- **Qué NO se toca:**
-  - `BlockDao` (interface) — su firma queda exactamente igual.
-  - El `Rent` model y `RentDao` — el join hacia `rents` se mantiene como query JPQL explícita; **no** se modela `Rent.block` como `@ManyToOne` en este sprint.
-  - Los otros 8 DAOs JDBC (`UserJdbcDao`, `ProductJdbcDao`, etc.) — siguen funcionando con el `JpaTransactionManager` (que también cubre conexiones JDBC subyacentes). La migración del resto es ejercicio aparte.
-  - `populator.sql` y `schema.sql` — Hibernate con `hbm2ddl.auto = update` lee la BD; si la tabla `blocks` ya existe con el shape correcto, no la altera.
-  - `application.properties` — no hace falta tocarla.
-  - Migraciones Flyway — no requieren cambios.
-
-- **Riesgo:** medio.
-  - Los workarounds JPMS (`--add-opens`) son una vez y afectan a todo el proyecto. Si quedan mal, **todos** los tests y el `mvn jetty:run` rompen, no solo los de `Block`.
-  - Hibernate 5.1 + Java 21 puede tirar `InaccessibleObjectException` si falta algún `--add-opens` (ver [[Hibernate & JPA]] §"Cambios de pom — Hibernate 5.1 + Java 9+ (JPMS)").
-  - El `WebConfig` tiene **hoy** dos beans `transactionManager` (uno JDBC, uno JPA, ambos definidos): Spring va a fallar el startup hasta que se borre el viejo. Antes de tocar nada más, hay que confirmar que `mvn jetty:run` sigue levantando o si ya está roto.
-  - HSQLDB con `sql.syntax_pgs=true` simula sequences PG, pero la entidad `Block` referencia `blocks_id_seq` (la sequence implícita de SERIAL). Si HSQLDB no la crea automáticamente, Hibernate tiene que crearla vía `hbm2ddl.auto = update`. Si esto falla, fallback a `GenerationType.IDENTITY`.
-
-- **Tiempo estimado:** 2–3 horas (1h pre-requisitos de pom + WebConfig, 1h código + tests, 30 min debug del primer arranque).
+- El plan original (preflight, decisiones de diseño).
+- El changelog aplicado (qué cambió y por qué cada cambio).
+- Las desviaciones de la Clase 7 de la cátedra y las respuestas que dieron.
+- El fix posterior `hbm2ddl.auto: update → validate` con todo su detalle técnico (mismatch INTEGER↔BIGINT, lección sobre `columnDefinition`, ordering de Flyway vs EMF).
+- El patrón a seguir cuando se migre el próximo DAO.
 
 ---
 
-## 1. Pre-requisitos del proyecto
+## 1. Estado final
 
-Verificación contra `paw-2026a-10` al 2026-05-09. Cada ítem indica si **YA** está en el repo o **FALTA**.
+| Capa | Estado |
+|---|---|
+| Dependencias (`pom.xml` raíz, `models`, `persistence`, `webapp`) | ✅ Hibernate 5.6.15.Final + `javax.persistence-api:2.2` + `jaxb-api 2.3.1` + `--add-opens java.base/java.lang=ALL-UNNAMED` |
+| Config webapp (`WebConfig.java`) | ✅ `entityManagerFactory()` con `hbm2ddl.auto=validate` + `@DependsOn("flyway")`; `transactionManager(EntityManagerFactory)` JPA |
+| Config tests (`TestConfiguration.java`) | ✅ `LocalContainerEntityManagerFactoryBean` con `hbm2ddl.auto=validate` + `@DependsOn("dataSourceInitializer")`; `JpaTransactionManager` |
+| Entidad `Block.java` | ✅ `@Entity`, `@Table("blocks")`, `@Id` con `GenerationType.IDENTITY`, `@Column`; campo `productId` como `Integer` (la columna SQL sigue INTEGER) pero API pública en `Long` |
+| DAO (`BlockJpaDao`) | ✅ `@PersistenceContext EntityManager`; `em.persist`, `em.find`, `createNativeQuery` para el JOIN a `rents` (Rent aún no JPA) |
+| `BlockJdbcDao` | ✅ Borrado |
+| Tests (`BlockJpaDaoTest`) | ✅ 14 tests verdes con HSQLDB |
+| Schema test (`schema.sql`) | ✅ `blocks.id` y `rents.block_id` ampliados a `BIGINT` |
+| Schema prod (Flyway) | ✅ Migración `V20__widen_block_ids_to_bigint.sql` con `ALTER TABLE` equivalente |
 
-| Ítem | Estado | Archivo |
-|---|---|---|
-| Java 21 (`<maven.compiler.release>21</maven.compiler.release>`) | ✅ YA | `pom.xml:20` |
-| Spring 5.3.33 | ✅ YA | `pom.xml:21` |
-| `org.hibernate.version = 5.1.0.Final` | ✅ YA | `pom.xml:34` |
-| `org.hibernate.jpa.version = 1.0.0.Final` | ✅ YA | `pom.xml:35` |
-| `spring-orm` en `<dependencyManagement>` | ✅ YA | `pom.xml:237-241` |
-| `hibernate-core` en `<dependencyManagement>` | ✅ YA | `pom.xml:243-247` |
-| `hibernate-entitymanager` en `<dependencyManagement>` | ✅ YA | `pom.xml:249-253` |
-| `hibernate-jpa-2.1-api` en `<dependencyManagement>` | ✅ YA | `pom.xml:255-259` |
-| `models/pom.xml` declara `hibernate-jpa-2.1-api` | ✅ YA | `models/pom.xml:30-33` |
-| `persistence/pom.xml` declara `spring-orm`, `hibernate-core`, `hibernate-entitymanager` | ✅ YA | `persistence/pom.xml:70-83` |
-| `WebConfig.entityManagerFactory()` con `setPackagesToScan("ar.edu.itba.paw.models")` | ✅ YA | `WebConfig.java:191-204` |
-| `WebConfig.transactionManager(EntityManagerFactory)` devolviendo `JpaTransactionManager` | ✅ YA | `WebConfig.java:206-209` |
-| `<javax.xml.version>` property en pom raíz | ❌ FALTA | `pom.xml` `<properties>` |
-| `jaxb-api` en `<dependencyManagement>` del pom raíz | ❌ FALTA | `pom.xml` `<dependencyManagement>` |
-| `jaxb-api` declarada en `persistence/pom.xml` | ❌ FALTA | `persistence/pom.xml` `<dependencies>` |
-| `maven-surefire-plugin` con `<argLine>` `--add-opens` | ❌ FALTA | el pom raíz **no tiene** `<build>` con `<pluginManagement>`; `webapp/pom.xml:174-177` declara surefire 3.3.0 sin `<configuration>` |
-| `jetty-maven-plugin` 9.4.58 con `<jvmArgs>` `--add-opens` | ⚠ PARCIAL | `webapp/pom.xml:190-198` declara Jetty **10.0.24** (no 9.4.58 como la wiki) y sin `<jvmArgs>`. Mantener Jetty 10 funciona para Java 21, pero hay que **agregar** los `<jvmArgs>` con `--add-opens java.base/java.lang=ALL-UNNAMED` |
-| `WebConfig` sin bean `transactionManager(DataSource)` viejo | ❌ FALTA — TIENE EL CONFLICTO | `WebConfig.java:132-135` define `transactionManager(DataSource)` además del JPA |
-| `TestConfiguration` con `LocalContainerEntityManagerFactoryBean` + `JpaTransactionManager` | ❌ FALTA | `persistence/src/test/java/.../TestConfiguration.java` solo tiene `DataSourceTransactionManager` |
+**Verificación:**
 
-### Snippets exactos a agregar
-
-#### 1.a) `pom.xml` raíz — `<properties>`
-
-Agregar la línea de `javax.xml.version` (después de `org.hibernate.jpa.version`):
-
-```xml
-<org.hibernate.jpa.version>1.0.0.Final</org.hibernate.jpa.version>
-<javax.xml.version>2.3.1</javax.xml.version>      <!-- ← NUEVO -->
-<flyway.version>9.22.3</flyway.version>
+```bash
+mvn clean test                # 467 tests verdes
+cd webapp && mvn jetty:run    # MavenWebAppContext ... AVAILABLE
+                              # Flyway corre V1..V20 antes de que Hibernate valide
+                              # Hibernate "Using dialect: PostgreSQL92Dialect"
+                              # Schema-validation pasa
+curl http://localhost:8080/   # HTTP 200
 ```
-
-#### 1.b) `pom.xml` raíz — `<dependencyManagement>`
-
-Agregar al final del bloque `<dependencies>`, antes del cierre:
-
-```xml
-<dependency>
-    <groupId>javax.xml.bind</groupId>
-    <artifactId>jaxb-api</artifactId>
-    <version>${javax.xml.version}</version>
-</dependency>
-```
-
-#### 1.c) `pom.xml` raíz — `<build><pluginManagement>` (NUEVO bloque)
-
-Hoy el pom raíz **no tiene** `<build>`. Agregarlo entero (justo antes del cierre `</project>`):
-
-```xml
-<build>
-    <pluginManagement>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.3.0</version>
-                <configuration>
-                    <argLine>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</argLine>
-                </configuration>
-            </plugin>
-        </plugins>
-    </pluginManagement>
-</build>
-```
-
-> **Nota sobre el segundo `--add-opens`:** la wiki ([[Hibernate & JPA]] §"Cambios de pom") sugiere `--add-opens java.persistence/javax.persistence=ALL-UNNAMED`. Eso aplica si la JVM tuviera el módulo `java.persistence` (módulos de javaee), lo cual **no es nuestro caso** — nosotros levantamos `javax.persistence` desde `hibernate-jpa-2.1-api` (jar en classpath, no módulo del JDK). En Java 21 ese módulo no existe. Reemplazo por `java.base/java.util=ALL-UNNAMED` que es el que efectivamente requiere Hibernate 5.1 para reflection sobre `HashMap`/`ArrayList` (verificado en [[Notion Teoricas PAW]]).
->
-> **Si los tests fallan con `InaccessibleObjectException` apuntando a otro paquete, agregar el `--add-opens` correspondiente a esa línea.**
-
-#### 1.d) `webapp/pom.xml` — `jetty-maven-plugin`
-
-Agregar `<jvmArgs>` (modificación de líneas `190-198`):
-
-```xml
-<plugin>
-    <groupId>org.eclipse.jetty</groupId>
-    <artifactId>jetty-maven-plugin</artifactId>
-    <version>10.0.24</version>
-    <configuration>
-        <scanInternalSeconds>10</scanInternalSeconds>
-        <path>8080</path>
-        <jvmArgs>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</jvmArgs>
-    </configuration>
-</plugin>
-```
-
-> **Conflicto wiki vs código:** la wiki cita `9.4.58.v20250814` con `useTestScope=true`. El equipo ya está usando **Jetty 10.0.24** — una decisión convencional del equipo, gana sobre la wiki (regla en `PAW_Directives.md` §1). Mantener Jetty 10 y solo agregar `<jvmArgs>`.
-
-#### 1.e) `persistence/pom.xml` — agregar `jaxb-api`
-
-Agregar al final del bloque `<dependencies>`:
-
-```xml
-<dependency>
-    <groupId>javax.xml.bind</groupId>
-    <artifactId>jaxb-api</artifactId>
-</dependency>
-```
-
-#### 1.f) `WebConfig.java` — borrar el bean JDBC viejo
-
-Hoy hay **dos** beans `transactionManager` definidos (líneas `132-135` y `206-209`). Spring tira `BeanDefinitionStoreException` por nombre duplicado. **Borrar** el viejo:
-
-```java
-// BORRAR estas líneas (132-135):
-@Bean
-public PlatformTransactionManager transactionManager(final DataSource dataSource) {
-    return new DataSourceTransactionManager(dataSource);
-}
-```
-
-Y borrar el import correspondiente:
-
-```java
-// BORRAR este import (línea 34):
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-```
-
-> **¿Por qué los DAOs JDBC siguen funcionando?** `JpaTransactionManager` está construido sobre el mismo `DataSource` (lo usa internamente vía el `EntityManagerFactory`). Cuando un DAO JDBC abre una conexión vía `JdbcTemplate(dataSource)`, el `JpaTransactionManager` usa transaction synchronization para envolverla en la misma transacción que las operaciones JPA. **No hace falta** mantener los dos transaction managers.
-
-#### 1.g) `TestConfiguration.java` — sumar EntityManagerFactory y reemplazar tx manager
-
-Ver **Sección 6** abajo para el archivo completo migrado.
 
 ---
 
-## 2. Cambios en `models/Block.java`
+## 2. Cambios aplicados
 
-### Antes (estado actual del repo)
+### 2.1 Dependencias
 
-```java
-package ar.edu.itba.paw.models;
+**`pom.xml` raíz** — properties + `dependencyManagement`:
 
-import java.time.LocalDate;
-import java.util.Objects;
-
-public class Block {
-
-    private final Long id;
-    private final LocalDate blockFrom;
-    private final LocalDate blockTo;
-    private final Long productId;
-
-    public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Long productId) {
-        this.id = id;
-        this.blockFrom = blockFrom;
-        this.blockTo = blockTo;
-        this.productId = productId;
-    }
-
-    public Long getId() { return id; }
-    public LocalDate getBlockFrom() { return blockFrom; }
-    public LocalDate getBlockTo() { return blockTo; }
-    public Long getProductId() { return productId; }
-
-    @Override
-    public boolean equals(final Object o) { /* ... */ }
-    @Override
-    public int hashCode() { /* ... */ }
-    @Override
-    public String toString() { /* ... */ }
-}
+```xml
+<org.hibernate.version>5.6.15.Final</org.hibernate.version>
+<javax.persistence-api.version>2.2</javax.persistence-api.version>
+<javax.xml.version>2.3.1</javax.xml.version>
 ```
 
-### Después (migrado a JPA)
+`dependencyManagement` agrega:
+- `org.hibernate:hibernate-core` + `org.hibernate:hibernate-entitymanager` (ambos en `5.6.15.Final`).
+- `javax.persistence:javax.persistence-api:2.2`.
+- `javax.xml.bind:jaxb-api:2.3.1` (JAXB fue removido del JDK en Java 11).
+
+`build/pluginManagement` del `maven-surefire-plugin`:
+
+```xml
+<argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>
+```
+
+Análogo en el `jetty-maven-plugin` (`webapp/pom.xml`) como `<jvmArgs>`.
+
+**Módulos hijos:**
+- `models/pom.xml` declara `javax.persistence:javax.persistence-api` (sin versión).
+- `persistence/pom.xml` declara `org.hibernate:hibernate-core`, `org.hibernate:hibernate-entitymanager`, `javax.xml.bind:jaxb-api`.
+- `webapp/pom.xml` declara `org.hibernate:hibernate-core` (para que la app encuentre las clases de Hibernate en runtime) + `javax.persistence:javax.persistence-api`.
+
+### 2.2 Modelo `models/Block.java`
 
 ```java
-package ar.edu.itba.paw.models;
-
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.SequenceGenerator;
-import javax.persistence.Table;
-import java.time.LocalDate;
-import java.util.Objects;
-
 @Entity
 @Table(name = "blocks")
 public class Block {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "blocks_id_seq")
-    @SequenceGenerator(name = "blocks_id_seq", sequenceName = "blocks_id_seq", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
 
@@ -257,538 +96,385 @@ public class Block {
     private LocalDate blockTo;
 
     @Column(name = "product_id", nullable = false)
-    private Long productId;
+    private Integer productId;             // ← internal; columna SQL es INTEGER
 
-    /* package */ Block() {
-        // Just for Hibernate, we love you!
-    }
+    /* package */ Block() { /* Hibernate */ }
 
     public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Long productId) {
         this.id = id;
         this.blockFrom = blockFrom;
         this.blockTo = blockTo;
-        this.productId = productId;
+        this.productId = productId == null ? null : Math.toIntExact(productId);
     }
 
     public Long getId() { return id; }
-    public LocalDate getBlockFrom() { return blockFrom; }
-    public LocalDate getBlockTo() { return blockTo; }
-    public Long getProductId() { return productId; }
-
-    @Override
-    public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Block)) return false;
-        final Block other = (Block) o;
-        return Objects.equals(id, other.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hashCode(id);
-    }
-
-    @Override
-    public String toString() {
-        return "Block{id=" + id + ", productId=" + productId + ", blockFrom=" + blockFrom + ", blockTo=" + blockTo + "}";
-    }
+    public Long getProductId() { return productId == null ? null : productId.longValue(); }
+    /* … */
 }
 ```
 
-### Justificación de cada anotación
+Notas:
+- `final` removido de los campos: Hibernate los setea por reflection después de instanciar (el constructor sin args es el que llama).
+- Constructor default `/* package */` para que solo Hibernate lo use; el código de aplicación pasa por el constructor con args.
+- `productId` interno como `Integer`: matchea la columna `product_id INTEGER` que apunta a `products.id INTEGER` (la API pública sigue `Long` para no romper el resto del proyecto). Ver §5.2 para el porqué.
 
-| Anotación | Por qué | Referencia |
-|---|---|---|
-| `@Entity` | **Obligatoria** — sin esto, Hibernate ignora la clase. Ver [[Hibernate & JPA]] §"Reglas de mapeo". | [[Hibernate & JPA]] |
-| `@Table(name = "blocks")` | El nombre por default sería `Block` (camelCase de la clase). El schema actual (`V1__initial_schema.sql:33`) usa `blocks` lowercase plural — hay que mapear explícitamente. | [[Clase 7 — Hibernate y JPA]] §"Anotaciones JPA" |
-| `@Id` + `@GeneratedValue(SEQUENCE)` + `@SequenceGenerator("blocks_id_seq")` | El schema PG usa `id SERIAL PRIMARY KEY` → SERIAL crea implícitamente la sequence `blocks_id_seq`. Sin `@SequenceGenerator`, Hibernate 5.1 crearía una única `hibernate_sequence` global, lo que en PG **no funcionaría** porque ya hay datos asignados con `blocks_id_seq` y se mezclarían los rangos. | [[Hibernate & JPA]] §"`@SequenceGenerator`" |
-| `@Column(name = "id")` | En este caso es **redundante** (el default ya sería `id`), pero lo dejo explícito por consistencia con el resto de columnas y porque la wiki canónica lo deja así para el `User.id` mapeado a `userid`. Es opcional borrarlo si se prefiere minimalismo. | [[Notion Teoricas PAW — Apuntes en vivo]] §"Mapeo de constraints SQL → anotaciones JPA" |
-| `@Column(name = "block_from", nullable = false)` | El default sería `blockFrom` (camelCase). PG usa `block_from` (snake_case). El `NOT NULL` viene del schema. | [[Hibernate & JPA]] §"Mapeo SQL constraint → anotación JPA" |
-| `@Column(name = "block_to", nullable = false)` | Idem. | — |
-| `@Column(name = "product_id", nullable = false)` | Idem. **Nota:** se mantiene como `Long` plano (no `@ManyToOne` a `Product`) porque `Product` aún **no** está migrado a JPA. Cuando se migre `Product`, este campo puede convertirse en `@ManyToOne(fetch = LAZY) @JoinColumn(name = "product_id")` — pero eso es trabajo de un sprint posterior. | Conservador: ver §0 "Qué NO se toca" |
-| Constructor default `/* package */ Block()` | Hibernate hidrata por reflection: instancia con constructor sin args y luego setea fields privados. Package-private (no público) para que el código de aplicación use solo el constructor con args. Ver [[Notion Teoricas PAW]] §"Reflection y constructor default". | [[Hibernate & JPA]] §"Constructor default obligatorio" |
-| Quitar `final` de los fields | Hibernate setea los campos por reflection **después** de instanciar (no por constructor). Un campo `final` sólo se puede asignar en el constructor o en su declaración → reflection no lo puede pisar. La inmutabilidad para el código de aplicación se mantiene gracias a la falta de setters públicos. | [[Notion Teoricas PAW]] §"Reflection y constructor default" |
-
-### CHECK constraint `chk_blocks_dates`
-
-El schema tiene `CONSTRAINT chk_blocks_dates CHECK (block_from <= block_to)`. JPA **no** lo modela con anotación nativa (existe `@Check` solo en Hibernate-specific). Es una invariante **de BD**, no del modelo. La validación a nivel de aplicación ya existe en `RentDateRangeValidator` (form validation). No cambiar nada acá.
-
-### `models/pom.xml` — verificación
-
-```xml
-<dependency>
-    <groupId>org.hibernate.javax.persistence</groupId>
-    <artifactId>hibernate-jpa-2.1-api</artifactId>
-</dependency>
-```
-
-✅ **Ya está** (línea 30-33). No tocar.
-
----
-
-## 3. `BlockDao` (interface) — verificar que NO cambia
+### 2.3 DAO `persistence/.../BlockJpaDao.java`
 
 ```java
-public interface BlockDao { // Sebas
-    Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId);
-    Optional<Block> findById(final Long id);
-    List<Block> getBlocksByProductId(final Long productId);
-}
-```
-
-| Método | Cambia firma? | Comentario |
-|---|---|---|
-| `createBlock(LocalDate, LocalDate, Long)` | ❌ No | Service y controllers siguen llamándolo igual. La diferencia interna es `em.persist()` en vez de `SimpleJdbcInsert`. |
-| `findById(Long)` | ❌ No | Sigue retornando `Optional<Block>`. JPA `em.find()` devuelve `null`; envolvemos con `Optional.ofNullable(...)`. |
-| `getBlocksByProductId(Long)` | ❌ No | Sigue retornando `List<Block>`. La query SQL pasa a JPQL — ver §4. |
-
-**Conclusión:** la interface es 100% compatible. No requiere cambios. Esto se alinea con [[Hibernate & JPA]] §"DAO con JPA": "La interfaz del DAO no cambia; sí cambia su implementación."
-
----
-
-## 4. Crear `BlockHibernateDao`
-
-Ubicación: `persistence/src/main/java/ar/edu/itba/paw/persistence/BlockHibernateDao.java`.
-
-### Código completo
-
-```java
-package ar.edu.itba.paw.persistence;
-
-import ar.edu.itba.paw.models.Block;
-import ar.edu.itba.paw.models.enums.RentStatus;
-import org.springframework.stereotype.Repository;
-
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.TypedQuery;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
 @Repository
-public class BlockHibernateDao implements BlockDao {
+public class BlockJpaDao implements BlockDao {
 
     @PersistenceContext
     private EntityManager em;
 
     @Override
-    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId) {
+    public Block createBlock(LocalDate blockFrom, LocalDate blockTo, Long productId) {
         final Block block = new Block(null, blockFrom, blockTo, productId);
-        em.persist(block);
-        // Después de persist(), Hibernate populó block.id con el valor de la sequence.
+        em.persist(block);   // tras persist(), block.id queda populado con IDENTITY
         return block;
     }
 
     @Override
-    public Optional<Block> findById(final Long id) {
+    public Optional<Block> findById(Long id) {
         return Optional.ofNullable(em.find(Block.class, id));
     }
 
     @Override
-    public List<Block> getBlocksByProductId(final Long productId) {
-        // JPQL — usa nombres de entidades y propiedades, no de tablas/columnas.
-        // La query original (BlockJdbcDao.java:62-72) hacía:
-        //   SELECT b.* FROM blocks b
-        //   JOIN rents r ON r.block_id = b.id
-        //   WHERE b.product_id = ?
-        //   AND r.status IN ('PENDING', 'APPROVED', 'PAYMENT_PENDING', 'PAYMENT_ACCEPTED')
-        //
-        // Como Rent NO está migrado a JPA todavía, no podemos hacer "select b from Block b
-        // join b.rents r" — el modelo Block no tiene la relación. Mantenemos un join explícito
-        // por id usando una subquery en JPQL contra la entidad Rent (cuando esté migrada).
-        //
-        // Workaround durante la coexistencia JPA/JDBC: usar `em.createNativeQuery(...)`
-        // contra las tablas crudas, mapeado a Block.
-        final TypedQuery<Block> query = em.createNativeQuery(
-                "SELECT b.* FROM blocks b " +
-                "JOIN rents r ON r.block_id = b.id " +
-                "WHERE b.product_id = :productId " +
-                "AND r.status IN (:statuses)",
-                Block.class);
-        query.setParameter("productId", productId);
-        query.setParameter("statuses", List.of(
-                RentStatus.PENDING.name(),
-                RentStatus.APPROVED.name(),
-                RentStatus.PAYMENT_PENDING.name(),
-                RentStatus.PAYMENT_ACCEPTED.name()));
-        return query.getResultList();
+    public List<Block> getBlocksByProductId(Long productId) {
+        // Native query porque Rent todavía no es entidad JPA.
+        // Cuando se migre Rent, esto se reescribe como JPQL contra Block.rents.
+        final TypedQuery<Block> q = em.createNativeQuery(
+            "SELECT b.* FROM blocks b " +
+            "JOIN rents r ON r.block_id = b.id " +
+            "WHERE b.product_id = :productId " +
+            "AND r.status IN (:statuses)", Block.class);
+        q.setParameter("productId", productId);
+        q.setParameter("statuses", List.of(
+            RentStatus.PENDING.name(), RentStatus.APPROVED.name(),
+            RentStatus.PAYMENT_PENDING.name(), RentStatus.PAYMENT_ACCEPTED.name()));
+        return q.getResultList();
     }
 }
 ```
 
-### Decisiones clave
+Reglas:
+- Sin `@Transactional` en el DAO (vive en el service, regla del proyecto).
+- `em.find` envuelto en `Optional.ofNullable` para mantener el contrato del `BlockDao`.
 
-#### 4.a) `createBlock` — `em.persist` reemplaza a `SimpleJdbcInsert`
-
-`em.persist(block)` evalúa si `block.id == null`:
-- **Sí (null)** → INSERT, después popula `block.id` con la sequence. ✅ nuestro caso.
-- **No (id existente)** → UPDATE.
-
-Después de `em.persist()` el id ya está populado en la instancia (in-place). No hace falta `executeAndReturnKey` ni reconstruir el objeto. Ver [[Notion Teoricas PAW]] §"`em.persist()` — crear vs actualizar".
-
-> **Conversión de `LocalDate` → `java.sql.Date`:** ya **no hace falta**. JPA 2.1 + Hibernate 5.1 convierten `LocalDate` nativamente a `DATE` SQL desde la línea base. El código JDBC actual (`BlockJdbcDao.java:45-46`) hacía `java.sql.Date.valueOf(blockFrom)` manualmente — lo eliminamos. Esto también respeta la regla `docs/guidelines.md` §"Layer Boundaries" (`java.sql.*` solo en `persistence`, pero ahora ni siquiera ahí).
-
-#### 4.b) `findById` — `em.find` devuelve nullable
+### 2.4 Config webapp (`WebConfig.java`)
 
 ```java
-return Optional.ofNullable(em.find(Block.class, id));
-```
+@Bean(initMethod = "migrate")
+public Flyway flyway(final DataSource ds) {
+    return Flyway.configure()
+        .dataSource(ds)
+        .locations("classpath:db/migration")
+        .baselineOnMigrate(true)
+        .baselineVersion("0")
+        .load();
+}
 
-`em.find(EntityClass, id)` devuelve la entidad o `null`. Wrap obligatorio para mantener la firma `Optional<Block>` del contrato. Ver [[Hibernate & JPA]] §"Operaciones básicas del EntityManager".
+@Bean
+@DependsOn("flyway")                     // ← ver §5.3
+public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+    final LocalContainerEntityManagerFactoryBean fb = new LocalContainerEntityManagerFactoryBean();
+    fb.setPackagesToScan("ar.edu.itba.paw.models");
+    fb.setDataSource(dataSource());
+    fb.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
 
-#### 4.c) `getBlocksByProductId` — JPQL vs nativeQuery
+    final Properties props = new Properties();
+    props.setProperty("hibernate.hbm2ddl.auto", "validate");
+    props.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQL92Dialect");
+    props.setProperty("hibernate.show_sql", "true");
+    props.setProperty("format_sql", "true");
+    fb.setJpaProperties(props);
+    return fb;
+}
 
-**Problema concreto:** la query original hace `JOIN rents r ON r.block_id = b.id`. En JPQL idiomático, esto se escribiría como:
-
-```jpql
-SELECT b FROM Block b JOIN b.rents r WHERE b.productId = :productId AND r.status IN :statuses
-```
-
-Pero **`Block` no tiene la relación `rents`** y **`Rent` no es una `@Entity` JPA todavía** (sigue siendo un POJO mapeado por `RentJdbcDao`). Si intentamos `from Rent` en JPQL, Hibernate tira `ClassNotFoundException` porque la clase no está anotada `@Entity`.
-
-**Tres opciones evaluadas:**
-
-| Opción | Pro | Contra |
-|---|---|---|
-| **A.** `em.createNativeQuery(SQL, Block.class)` | Funciona ya. La query SQL es la misma. Hibernate parsea las columnas y poputla la entidad. | Pierde la abstracción de JPQL; queda atada a nombres de tabla/columna. |
-| **B.** Modelar `Rent.block` como `@ManyToOne` y `Block.rents` como `@OneToMany` | Idiomático JPQL. | Obliga a anotar `Rent.java` parcialmente como `@Entity` (pero sigue siendo gestionado por `RentJdbcDao`) → **dos drivers de persistencia sobre la misma clase**. Frágil. |
-| **C.** Esperar a migrar `Rent` antes de tocar `Block` | Limpio. | Bloquea esta migración hasta que se haga la otra. |
-
-**Decisión: Opción A (native query).** Es lo conservador para no tocar `Rent` ni `RentDao`. Cuando `Rent` se migre, esta query se reescribe en JPQL puro. Ver [[Hibernate & JPA]] §"Coexistencia con DAOs JDBC".
-
-> **Nota:** la query usa `:statuses` como **lista** (`IN (:statuses)`). JPA soporta esto pero requiere que el parámetro sea una `Collection`. Pasar `List.of(...)` con los `.name()` de los enums (`String`).
-
-#### 4.d) Wrapping en `Optional` en `findById`
-
-`em.find` puede retornar null → `Optional.ofNullable(em.find(Block.class, id))`. Mantiene exactamente el contrato actual de `BlockDao.findById` que el resto del proyecto consume.
-
-#### 4.e) ¿`@Transactional` en el DAO?
-
-**No.** Sigue la regla del proyecto (`docs/architecture.md` §"Transaction management"): `@Transactional` solo en services, nunca en DAOs. El service `BlockService` (no parte de esta migración) ya tiene `@Transactional` por método. El `JpaTransactionManager` se encarga de propagar la transacción al `EntityManager` que `@PersistenceContext` inyecta.
-
----
-
-## 5. Coexistencia con `BlockJdbcDao`
-
-Tres opciones para evitar dos beans candidatos del tipo `BlockDao`:
-
-| Opción | Pro | Contra | Recomendación |
-|---|---|---|---|
-| **A.** Borrar `BlockJdbcDao.java` directamente | Limpio. Cero ambigüedad. Repo coherente. | No hay rollback rápido si los tests del Hibernate DAO fallan. | ⭐ **RECOMENDADA** una vez que los tests pasen. |
-| **B.** `@Primary` en `BlockHibernateDao`, dejar `@Repository` en el viejo | Permite rollback rápido (borrar `@Primary`) | Estado intermedio frágil. Spring sigue creando ambos beans → contamina logs y hbm2ddl. | Solo si quedan dudas durante el primer arranque. |
-| **C.** Quitar `@Repository` del viejo, dejarlo como código muerto | Permite rollback editando un solo char. | Código muerto en el repo es un olor. La cátedra penaliza tests comentados / clases sin uso (ver `docs/anti-patterns.md` §"Severidad: estilo / mejorable"). | No. |
-
-### Recomendada: secuencia segura
-
-1. Renombrar `BlockJdbcDao.java` → temporalmente quitar `@Repository` (opción C transitoria).
-2. Correr tests con `BlockHibernateDao` → validar que pasan.
-3. Borrar `BlockJdbcDao.java`.
-4. Borrar `BlockJdbcDaoTest.java` y reemplazarlo por `BlockHibernateDaoTest.java` (ver §6).
-
-> **Por qué no `@Primary`:** mantener dos `@Repository` activos significa que Hibernate va a inicializar la entidad `Block` **y** Spring va a ejecutar el constructor de `BlockJdbcDao` (que hace `new SimpleJdbcInsert(ds).withTableName("blocks")`). Eso no rompe pero ensucia el startup y dificulta debug si algo falla. Mejor cortar limpio.
-
----
-
-## 6. Tests
-
-### 6.a) Renombrar `BlockJdbcDaoTest` → `BlockHibernateDaoTest`
-
-Mover/renombrar `persistence/src/test/java/ar/edu/itba/paw/persistence/BlockJdbcDaoTest.java` → `BlockHibernateDaoTest.java`. **El contenido del test no necesita cambios funcionales** — el bean inyectado sigue siendo `BlockDao`:
-
-```java
-@Autowired
-private BlockDao blockDao;        // ← tipo de la interface, no de la implementación
-```
-
-Spring resuelve `BlockDao` al `@Repository` único disponible (`BlockHibernateDao`). Todos los `@Test` siguen valiendo:
-
-- `testCreateBlockReturnsBlock` — sigue funcionando: `em.persist()` popula el id.
-- `testFindByIdWhenExistsReturnsBlock` / `testFindByIdWhenNotExistsReturnsEmpty` — `em.find()` consulta vía JPA pero la BD es la misma (HSQLDB con `populator.sql` cargado).
-- Los 11 tests de `getBlocksByProductId(...)` — funcionan porque el native query es idéntica al SQL JDBC original.
-
-> **Atención al `JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, BLOCKS_TABLE, ...)`:** esto sigue siendo correcto. El test usa `JdbcTemplate` directo para verificar el estado persistido (regla de oro de [[Testing Practices]]: "todo test que escribe DEBE validar que la BD efectivamente cambió"). El `JdbcTemplate` y el `EntityManager` apuntan al **mismo `DataSource`**, así que la persistencia hecha por `em.persist()` es visible.
->
-> **Sutileza importante:** `em.persist()` programa el INSERT pero **no hace flush hasta el commit (o hasta una query que lo fuerce)**. El test es `@Transactional` + `@Rollback` → la transacción no comitea, pero **dentro** de la transacción Hibernate hace flush antes de queries y antes de cerrar el `@Test`. El `JdbcTemplate.query` que internamente hace `JdbcTestUtils.countRowsInTableWhere` actúa sobre la **misma conexión transaccional** (gracias al `JpaTransactionManager`), así que ve los datos pendientes. ✅ Funciona.
->
-> Si en algún test el `count` viniera 0, agregar `em.flush()` antes del assert. Pero **no debería hacer falta**.
-
-### 6.b) `TestConfiguration` — versión migrada
-
-Reemplazo completo del archivo `persistence/src/test/java/ar/edu/itba/paw/persistence/TestConfiguration.java`:
-
-```java
-package ar.edu.itba.paw.persistence;
-
-import org.hsqldb.jdbc.JDBCDriver;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.jdbc.datasource.SimpleDriverDataSource;
-import org.springframework.jdbc.datasource.init.DataSourceInitializer;
-import org.springframework.jdbc.datasource.init.DatabasePopulator;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.orm.jpa.JpaTransactionManager;
-import org.springframework.orm.jpa.JpaVendorAdapter;
-import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
-import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.EnableTransactionManagement;
-
-import javax.persistence.EntityManagerFactory;
-import javax.sql.DataSource;
-import java.util.Properties;
-
-@ComponentScan({"ar.edu.itba.paw.persistence"})
-@Configuration
-@EnableTransactionManagement
-public class TestConfiguration {
-
-    @Bean
-    public DataSource dataSource() {
-        final SimpleDriverDataSource dataSource = new SimpleDriverDataSource();
-        dataSource.setDriverClass(JDBCDriver.class);
-        dataSource.setUrl("jdbc:hsqldb:mem:paw;sql.syntax_pgs=true");
-        dataSource.setUsername("ha");
-        dataSource.setPassword("");
-        return dataSource;
-    }
-
-    @Bean
-    public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
-        final LocalContainerEntityManagerFactoryBean fb = new LocalContainerEntityManagerFactoryBean();
-        fb.setPackagesToScan("ar.edu.itba.paw.models");
-        fb.setDataSource(dataSource());
-
-        final JpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
-        fb.setJpaVendorAdapter(vendorAdapter);
-
-        final Properties props = new Properties();
-        props.setProperty("hibernate.hbm2ddl.auto", "update");
-        props.setProperty("hibernate.dialect", "org.hibernate.dialect.HSQLDialect");
-        props.setProperty("hibernate.show_sql", "true");
-        props.setProperty("format_sql", "true");
-        fb.setJpaProperties(props);
-        return fb;
-    }
-
-    @Bean
-    public PlatformTransactionManager transactionManager(final EntityManagerFactory emf) {
-        return new JpaTransactionManager(emf);
-    }
-
-    @Bean
-    public DataSourceInitializer dataSourceInitializer(final DataSource dataSource) {
-        final DataSourceInitializer initializer = new DataSourceInitializer();
-        initializer.setDataSource(dataSource);
-        initializer.setDatabasePopulator(databasePopulator());
-        return initializer;
-    }
-
-    private DatabasePopulator databasePopulator() {
-        final ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
-        populator.addScript(new ClassPathResource("/schema.sql"));
-        populator.addScript(new ClassPathResource("/populator.sql"));
-        return populator;
-    }
+@Bean
+public PlatformTransactionManager transactionManager(EntityManagerFactory emf) {
+    return new JpaTransactionManager(emf);
 }
 ```
 
-### Cambios respecto al actual:
+El bean viejo `transactionManager(DataSource)` (que devolvía `DataSourceTransactionManager`) fue borrado: `JpaTransactionManager` ya cubre las conexiones JDBC subyacentes vía transaction synchronization, así que los DAOs JDBC restantes siguen funcionando.
 
-1. **Reemplazo** `DataSourceTransactionManager` → `JpaTransactionManager(EntityManagerFactory)`.
-2. **Agrego** bean `entityManagerFactory()` con `HSQLDialect` (no `PostgreSQL92Dialect` como en `WebConfig` — distinto motor en tests).
-3. **Mantengo** `dataSourceInitializer` y `databasePopulator` con `schema.sql` + `populator.sql`. **Crítico:** estos **siguen siendo necesarios** porque `populator.sql` carga datos fixtures que los tests de read consumen. Hibernate `hbm2ddl.auto=update` **solo** crea/altera el schema, **no** carga datos.
-4. **Importante:** el `dataSourceInitializer` corre **antes** de que `entityManagerFactory()` arranque su `hbm2ddl.auto=update`. Eso significa que cuando Hibernate inspecciona `Block` y la tabla `blocks`, **la tabla ya existe** con su shape correcto del `schema.sql`. Hibernate detecta que matchea y **no hace ALTER TABLE**. ✅
-5. **`@EnableTransactionManagement`** agregado: requerido para que `@Transactional` funcione en los tests con el nuevo tx manager.
-6. **`jdbc:hsqldb:mem:paw;sql.syntax_pgs=true`** — minúscula `hsqldb` (la actual tiene `HSQLDB`; el flag `sql.syntax_pgs=true` ayuda a tolerar sintaxis PG).
+### 2.5 Config tests (`persistence/.../TestConfiguration.java`)
 
-### 6.c) ¿`populator.sql` sigue válido?
-
-**Sí, sin cambios.** `populator.sql` inserta filas con IDs explícitos en `blocks`. El comportamiento esperado:
-
-- `dataSourceInitializer` ejecuta `schema.sql` → crea tabla `blocks` con `id INTEGER GENERATED BY DEFAULT AS IDENTITY`.
-- `dataSourceInitializer` ejecuta `populator.sql` → INSERT explícitos con `id=1, 4, 5, 6, ...`.
-- Hibernate arranca con `hbm2ddl.auto=update` → ve la tabla `blocks` existente, matchea con `Block.class`, no toca nada.
-- Hibernate intenta crear sequence `blocks_id_seq` si no existe (HSQLDB `sql.syntax_pgs=true` lo soporta). La sequence empieza en 1 → al hacer `em.persist()` el primer id generado podría ser 1, lo que **chocaría** con un `populator.sql` que también usa id=1.
-
-> ⚠ **Riesgo identificado:** la sequence `blocks_id_seq` puede arrancar en `1` mientras que `populator.sql` ya consumió `id=1, 4, 5, 6, 15`, etc. El `IDENTITY` de HSQLDB no avanza el contador automáticamente cuando insertás IDs explícitos. Cuando el test `testCreateBlockReturnsBlock` haga `em.persist(...)`, Hibernate va a pedir `nextval('blocks_id_seq')` → puede devolver `1`, intentar INSERT con id=1, y caer por PK violation.
->
-> **Mitigaciones (en orden de preferencia):**
-> 1. Ajustar el populator: agregar `ALTER SEQUENCE blocks_id_seq RESTART WITH 1000;` después de las inserciones de `populator.sql`. Esto garantiza que Hibernate use ids ≥ 1000.
-> 2. Cambiar la estrategia a `GenerationType.IDENTITY` en `Block.id` y dejar que HSQLDB IDENTITY avance solo (lo hace cuando insertás sin id). Esto puede romper PG si ya hay filas con SERIAL, pero como estamos en tests, no afecta a prod.
-> 3. Ya que el test `testCreateBlockReturnsBlock` hoy es JDBC y funciona porque `SimpleJdbcInsert` deja que la BD genere el id (HSQLDB IDENTITY auto-avanza), podemos esperar que la migración produzca el mismo comportamiento si pasamos a `IDENTITY`.
->
-> **Recomendación:** mantener `SEQUENCE` como dice la wiki canónica (consistente con el resto del proyecto cuando se migre), pero sumar `ALTER SEQUENCE blocks_id_seq RESTART WITH 1000;` al final de `populator.sql`. Mismo patrón se aplicará a las demás tablas cuando se migren.
-
-### 6.d) `@Rollback` y `@Transactional` siguen igual
+Análogo a `WebConfig` pero apuntando a HSQLDB:
 
 ```java
-@Rollback
-@Transactional
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = TestConfiguration.class)
-public class BlockHibernateDaoTest {
-    // ... contenido idéntico al BlockJdbcDaoTest
+@Bean
+@DependsOn("dataSourceInitializer")
+public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+    final LocalContainerEntityManagerFactoryBean fb = new LocalContainerEntityManagerFactoryBean();
+    fb.setPackagesToScan("ar.edu.itba.paw.models");
+    fb.setDataSource(dataSource());
+    fb.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+
+    final Properties props = new Properties();
+    props.setProperty("hibernate.hbm2ddl.auto", "validate");
+    props.setProperty("hibernate.dialect", "org.hibernate.dialect.HSQLDialect");
+    fb.setJpaProperties(props);
+    return fb;
+}
+
+@Bean
+public PlatformTransactionManager transactionManager(EntityManagerFactory emf) {
+    return new JpaTransactionManager(emf);
+}
+
+@Bean
+public DataSourceInitializer dataSourceInitializer(final DataSource dataSource) {
+    final DataSourceInitializer initializer = new DataSourceInitializer();
+    initializer.setDataSource(dataSource);
+    initializer.setDatabasePopulator(new ResourceDatabasePopulator(
+        new ClassPathResource("/schema.sql"),
+        new ClassPathResource("/populator.sql")));
+    return initializer;
 }
 ```
 
-`@Transactional` ahora usa `JpaTransactionManager` → el rollback dispara `EntityManager.rollback()` que descarta cualquier `em.persist`/`em.remove` pendiente. La BD HSQLDB queda en el estado de `populator.sql`. ✅
+`@EnableTransactionManagement` activado para que `@Transactional` funcione en los tests con el nuevo tx manager.
 
----
+### 2.6 Schema (test + prod) — ampliar `blocks.id` a BIGINT
 
-## 7. Verificación
+**`persistence/src/test/resources/schema.sql`:**
 
-### 7.a) Comandos
+```sql
+CREATE TABLE IF NOT EXISTS blocks (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,   -- ← era INTEGER
+    block_from DATE NOT NULL,
+    block_to DATE NOT NULL,
+    product_id INTEGER NOT NULL,                              -- ← se queda INTEGER
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    CONSTRAINT chk_blocks_dates CHECK (block_from <= block_to)
+);
 
-```bash
-# Compilar todo el proyecto
-mvn -pl models clean install
-mvn -pl persistence-contracts clean install
-
-# Correr solo los tests del módulo persistence
-mvn -pl persistence clean test
-
-# Correr solo el test de Block
-mvn -pl persistence test -Dtest=BlockHibernateDaoTest
-
-# Levantar la app local (verifica que el WebConfig nuevo no rompe el startup)
-cd webapp && mvn jetty:run
+CREATE TABLE IF NOT EXISTS rents (
+    ...
+    block_id BIGINT NOT NULL,                                 -- ← era INTEGER
+    ...
+);
 ```
 
-### 7.b) Logging de Hibernate (`logback-test.xml`)
+**`persistence/src/main/resources/db/migration/V20__widen_block_ids_to_bigint.sql`:**
 
-Editar `persistence/src/test/resources/logback-test.xml` para ver lo que hace Hibernate durante los tests:
+```sql
+ALTER TABLE rents ALTER COLUMN block_id TYPE BIGINT;
+ALTER TABLE blocks ALTER COLUMN id TYPE BIGINT;
+```
+
+Ver §5.2 para la justificación completa (mismatch INTEGER↔BIGINT y por qué `blocks.product_id` no se amplía).
+
+### 2.7 Logging de tests (`persistence/src/test/resources/logback-test.xml`)
+
+Loggers para ver lo que hace Hibernate durante los tests:
 
 ```xml
-<configuration>
-    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder>
-            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
-        </encoder>
-    </appender>
-
-    <root level="INFO">
-        <appender-ref ref="STDOUT"/>
-    </root>
-
-    <!-- SQL generado por Hibernate -->
-    <logger name="org.hibernate.SQL" level="DEBUG" additivity="false">
-        <appender-ref ref="STDOUT"/>
-    </logger>
-
-    <!-- Parámetros bindeados en cada query -->
-    <logger name="org.hibernate.orm.jdbc.bind" level="DEBUG" additivity="false">
-        <appender-ref ref="STDOUT"/>
-    </logger>
-</configuration>
+<logger name="org.hibernate.SQL" level="DEBUG" additivity="false">
+    <appender-ref ref="STDOUT"/>
+</logger>
+<logger name="org.hibernate.orm.jdbc.bind" level="DEBUG" additivity="false">
+    <appender-ref ref="STDOUT"/>
+</logger>
 ```
 
-> Esta es la forma "limpia" de loguear lo que hace Hibernate, mejor que dejar `show_sql=true` permanente. Ver [[Notion Teoricas PAW]] §"Configuración de logback para ver lo que hace Hibernate".
-
-### 7.c) Qué chequear en los logs cuando arranque la app por primera vez
-
-Al hacer `mvn -pl webapp jetty:run`:
-
-1. **No debe aparecer** `create table blocks (...)` — la tabla ya existe en PG (gracias a Flyway). Si Hibernate emite `CREATE TABLE blocks ...` significa que `setPackagesToScan("ar.edu.itba.paw.models")` no encontró la tabla → revisar nombre en `@Table(name = "blocks")`.
-2. **Sí puede aparecer** `create sequence blocks_id_seq start 1 increment 1` si la sequence implícita de SERIAL tiene otro nombre. **Atención** — verificar el nombre real con `\ds` en `psql` antes de aceptar:
-   ```bash
-   psql -d paw -c "\\ds blocks*"
-   ```
-   En PG, `SERIAL` crea una sequence `<table>_<id-column>_seq` por convención → debería ser exactamente `blocks_id_seq`. Si la wiki tiene razón y matchea, no hay ALTER. Si por alguna razón el nombre real es diferente (ej. `paw.blocks_id_seq` con schema explícito), ajustar `@SequenceGenerator(sequenceName = "...")`.
-3. **No debe aparecer** ningún `alter table blocks add column ...` ni `drop column ...`. Si aparece, hay un mismatch entre el modelo y el schema. Investigar antes de seguir.
-4. **Debe aparecer** una sola entrada de `org.hibernate.engine.transaction.jta.platform.internal.JtaPlatformInitiator` o `JpaTransactionManager` confirmando que el tx manager está activo.
-5. **No debe aparecer** doble inicialización del bean `transactionManager` (eso indicaría que el viejo `transactionManager(DataSource)` no se borró).
-
-### 7.d) Smoke test manual
-
-Después de levantar la app:
-
-1. Crear un rent para algún producto (que dispara `BlockService.createBlock(...)` → `BlockHibernateDao.createBlock`).
-2. Verificar en PG: `SELECT * FROM blocks ORDER BY id DESC LIMIT 5;` → la fila nueva existe con id consecutivo.
-3. Cargar el calendario de detalle del producto (que dispara `getBlocksByProductId`) → los rangos bloqueados aparecen en el frontend.
+El `maven-war-plugin` excluye `logback-test.xml` del WAR para que no se filtre a producción.
 
 ---
 
-## 8. Checklist final pre-commit
+## 3. Desviaciones de la wiki / Clase 7
 
-- [ ] **§1.a–§1.f** Pre-requisitos del pom y WebConfig
-  - [ ] `<javax.xml.version>2.3.1</javax.xml.version>` agregado a `pom.xml` raíz
-  - [ ] `jaxb-api` declarada en `<dependencyManagement>` del pom raíz
-  - [ ] `<build><pluginManagement>` con `maven-surefire-plugin` + `--add-opens` agregado al pom raíz
-  - [ ] `<jvmArgs>--add-opens ...</jvmArgs>` agregado al `jetty-maven-plugin` en `webapp/pom.xml`
-  - [ ] `jaxb-api` declarada en `persistence/pom.xml`
-  - [ ] Borrado el bean `transactionManager(DataSource)` viejo en `WebConfig.java`
-  - [ ] Borrado el import `DataSourceTransactionManager` en `WebConfig.java`
-- [ ] **§2** `models/Block.java` migrado:
-  - [ ] `@Entity`, `@Table(name = "blocks")` agregadas
-  - [ ] `@Id`, `@GeneratedValue(SEQUENCE)`, `@SequenceGenerator("blocks_id_seq")` en `id`
-  - [ ] `@Column(name = "block_from", nullable = false)` en `blockFrom`
-  - [ ] `@Column(name = "block_to", nullable = false)` en `blockTo`
-  - [ ] `@Column(name = "product_id", nullable = false)` en `productId`
-  - [ ] `final` removidos de los fields
-  - [ ] Constructor default package-private agregado
-  - [ ] `equals/hashCode/toString` intactos
-- [ ] **§3** `BlockDao` (interface) NO tocada
-- [ ] **§4** `BlockHibernateDao.java` creado:
-  - [ ] `@Repository` + `@PersistenceContext EntityManager em`
-  - [ ] `createBlock` usa `em.persist`
-  - [ ] `findById` envuelto en `Optional.ofNullable`
-  - [ ] `getBlocksByProductId` con `em.createNativeQuery(...)` + `Block.class` mapping
-  - [ ] Sin `@Transactional` (vive en el service, no en el DAO)
-- [ ] **§5** `BlockJdbcDao.java` borrado del repo
-- [ ] **§6.a** `BlockJdbcDaoTest.java` renombrado a `BlockHibernateDaoTest.java`
-- [ ] **§6.b** `TestConfiguration.java` migrada: `entityManagerFactory()` + `JpaTransactionManager` + `@EnableTransactionManagement`
-- [ ] **§6.c** `populator.sql` con `ALTER SEQUENCE blocks_id_seq RESTART WITH 1000;` al final (mitigación PK clash)
-- [ ] **§7.b** `logback-test.xml` con loggers de `org.hibernate.SQL` y `org.hibernate.orm.jdbc.bind` en DEBUG
-- [ ] **§7.a** `mvn -pl persistence clean test` pasa todos los tests de `BlockHibernateDaoTest`
-- [ ] **§7.c** `mvn -pl webapp jetty:run` arranca limpio (sin ALTER inesperados, sin doble bean `transactionManager`)
-- [ ] **§7.d** Smoke test manual: crear rent + ver calendario funciona
+| # | Desviación | Justificación |
+|---|---|---|
+| 1 | **Hibernate `5.6.15.Final`** en vez de `5.1.0.Final` (más `javax.persistence-api:2.2` + `jaxb-api`) | Hibernate 5.1 (2016) sobre Java 21 tira `ClassCastException` al instanciar el `EntityManagerFactory` por un bug JPMS del JAR viejo `hibernate-jpa-2.1-api:1.0.0.Final` que no tiene `Automatic-Module-Name`. Workarounds intentados sin éxito: varios `--add-opens`, `useModulePath=false`, `useSystemClassLoader=false`, `@Lazy` en el EMF, bajar a JDK 21. La propia Clase 7 menciona Hibernate 5.6 como alternativa válida (sigue en `javax.persistence`, no migra a `jakarta`). |
+| 2 | **Un solo `--add-opens java.base/java.lang=ALL-UNNAMED`** en vez de los dos de la wiki | El segundo flag de la wiki (`--add-opens java.persistence/javax.persistence=ALL-UNNAMED`) apunta al módulo `java.persistence` que **no existe en JDK 21+** (era de Java EE). La JVM lo ignora. Con Hibernate 5.6, alcanza con el de `java.base/java.lang`. |
+| 3 | **`@GeneratedValue(IDENTITY)`** en vez de `SEQUENCE` + `@SequenceGenerator` | El schema usa `id SERIAL PRIMARY KEY`. `IDENTITY` mapea uno-a-uno con SERIAL (PostgreSQL crea la sequence implícita y la maneja internamente). `SEQUENCE` + `@SequenceGenerator("blocks_id_seq", allocationSize=1)` también funcionaría, pero `IDENTITY` evita declarar la sequence y coordinar el contador con los IDs explícitos del populator. |
+| 4 | **`createNativeQuery` en `getBlocksByProductId`** en vez de JPQL | El método hace `JOIN rents r ON r.block_id = b.id`. JPQL idiomático sería `from Block b join b.rents r`, pero `Rent` todavía no es entidad JPA — sigue siendo POJO con `RentJdbcDao`. Hibernate no la reconoce como entidad y la query no compila. La native query es la solución intermedia mientras conviven los dos drivers; cuando se migre `Rent`, esa query se reescribe a JPQL puro. |
+
+### Respuestas de la cátedra (2026-05-12)
+
+| # | Veredicto | Acción |
+|---|---|---|
+| 1 (Hibernate 5.6) | **OK por ahora.** Posiblemente la guía tenga la versión incorrecta. Se discute en clase del miércoles. | Dejar como está; revisar tras la clase. |
+| 2 (`--add-opens`) | **OK por ahora.** Debería resolverse cuando se acomoden las versiones de Hibernate. | Dejar como está. |
+| (`JpaTransactionManager` en vez de `DataSourceTransactionManager`) | **OK.** Es la opción correcta cuando se usa JPA. | Sin cambios. |
+| (`hbm2ddl.auto=update`) | **NO** — Flyway debe ser la **única** fuente de verdad para mutar el esquema. Tener dos fuentes (Flyway + Hibernate) es incorrecto. | **`hbm2ddl.auto=validate`** — Hibernate solo verifica que el mapeo coincida con el esquema, sin modificarlo. → ver §5. |
+
+(`IDENTITY` y la native query no se preguntaron explícitamente; la cátedra no marcó nada.)
 
 ---
 
-## 9. Riesgos y rollback
+## 4. Bloqueador JPMS y resolución (Hibernate 5.1 → 5.6)
 
-### Si los tests de `BlockHibernateDaoTest` rompen
+Cuando se aplicó el plan original, `mvn jetty:run` rompía con:
 
-1. **PK clash entre `populator.sql` y la sequence** (síntoma: `IntegrityConstraintViolationException` con `unique constraint pk_blocks` en `testCreateBlockReturnsBlock`):
-   - Fix rápido: agregar `ALTER SEQUENCE blocks_id_seq RESTART WITH 1000;` a `populator.sql` (ver §6.c).
-   - Fix alternativo: cambiar `Block.id` a `@GeneratedValue(strategy = GenerationType.IDENTITY)` (sin `@SequenceGenerator`).
-
-2. **`InaccessibleObjectException`** (síntoma: stack trace con `cannot make field accessible`):
-   - El `--add-opens` no llegó al test runner. Verificar que `<argLine>` en `<configuration>` del `maven-surefire-plugin` está en el pom raíz `<pluginManagement>`, **y** que el módulo hijo no lo está pisando.
-   - Comando para verificar: `mvn help:effective-pom -pl persistence | grep -A 5 surefire`.
-
-3. **`NullPointerException` en `em.persist`**:
-   - El `@PersistenceContext` no inyectó. Verificar que el `LocalContainerEntityManagerFactoryBean` está siendo creado por `TestConfiguration` y que `@ComponentScan("ar.edu.itba.paw.persistence")` cubre el paquete.
-
-### Si la app no levanta (`mvn jetty:run`)
-
-1. **`BeanDefinitionStoreException: Bean named 'transactionManager' is already defined`**:
-   - No se borró el bean viejo `transactionManager(DataSource)` de `WebConfig`. Ver §1.f.
-
-2. **`UnsatisfiedDependencyException` para `BlockDao`**:
-   - El `BlockJdbcDao` viejo todavía tiene `@Repository` y hay dos candidatos. Borrar el archivo o quitar la anotación.
-
-### Rollback completo
-
-Si todo falla y se quiere volver al estado pre-migración:
-
-```bash
-git checkout HEAD~1 -- \
-    pom.xml \
-    persistence/pom.xml \
-    webapp/pom.xml \
-    models/src/main/java/ar/edu/itba/paw/models/Block.java \
-    persistence/src/main/java/ar/edu/itba/paw/persistence/BlockHibernateDao.java \
-    persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java \
-    persistence/src/test/java/ar/edu/itba/paw/persistence/TestConfiguration.java \
-    persistence/src/test/java/ar/edu/itba/paw/persistence/BlockHibernateDaoTest.java \
-    persistence/src/test/java/ar/edu/itba/paw/persistence/BlockJdbcDaoTest.java \
-    persistence/src/test/resources/logback-test.xml \
-    persistence/src/test/resources/populator.sql \
-    webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java
+```
+BeanCreationException: Error creating bean with name 'entityManagerFactory':
+ClassCastException: class jdk.proxy4.$Proxy61 cannot be cast to class javax.persistence.EntityManagerFactory
+(jdk.proxy4 module vs unnamed module — same WebAppClassLoader)
 ```
 
-> **Pre-flight obligatorio:** hacer la migración en **un único commit** atómico para que el rollback sea `git revert <sha>` limpio. No mezclar con otros cambios.
+Diagnóstico: el JAR `hibernate-jpa-2.1-api:1.0.0.Final` (2014) no tiene `Automatic-Module-Name`. En JDK 9+ esto causa que el proxy del `EntityManagerFactory` quede en un módulo distinto que la interface, y el cast falla.
+
+Workarounds que NO resolvieron:
+- `<argLine>--add-opens java.persistence/javax.persistence=ALL-UNNAMED</argLine>` — el módulo no existe en JDK 21+.
+- `<useModulePath>false</useModulePath>` y `<useSystemClassLoader>false</useSystemClassLoader>` en surefire.
+- `@Lazy` en `entityManagerFactory()` (Spring ignora `@Lazy` en `FactoryBean`s).
+- Bajar JDK.
+
+**Resolución: subir Hibernate a `5.6.15.Final`.** Trae como dep transitiva `javax.persistence:javax.persistence-api:2.2`, el JAR oficial Eclipse con `Automatic-Module-Name` correcto. Resuelve el JPMS issue de raíz y permite quedarse en `javax.persistence` (no migrar a `jakarta` ni a Spring 6).
+
+---
+
+## 5. Fix `hbm2ddl.auto: update → validate` (2026-05-12)
+
+Aplicación del feedback de la cátedra: Flyway debe ser la única fuente de verdad para mutar el schema; Hibernate solo verifica.
+
+### 5.1 Lo que pasó al cambiar a `validate`
+
+Hibernate falló con:
+
+```
+SchemaManagementException: Schema-validation: wrong column type encountered
+in column [id] in table [blocks]; found [integer (Types#INTEGER)],
+but expecting [bigint (Types#BIGINT)]
+```
+
+Y en una segunda iteración, lo mismo en `blocks.product_id`.
+
+**Causa raíz.** Hibernate `validate` compara, columna por columna, el **tipo SQL declarado en la base** contra el **tipo SQL que infiere del campo Java de la entidad**, vía el dialect. El mapeo es estricto:
+
+| Java | SQL esperado |
+|---|---|
+| `Integer` / `int` | `INTEGER` (4 bytes) |
+| `Long` / `long` | `BIGINT` (8 bytes) |
+
+`Block.id` declarado como `Long` ⇒ Hibernate espera `BIGINT`. La columna `blocks.id` era `SERIAL` ⇒ `INTEGER` en PostgreSQL / HSQLDB. Mismatch.
+
+`update` ocultaba todo esto porque modificaba el schema silenciosamente para que matcheara con la entidad (justamente la "doble fuente de verdad" que la cátedra criticó).
+
+### 5.2 Solución aplicada — cambio mínimo, alcance una tabla
+
+`Block` es la **única** entidad migrada a JPA hoy. En vez de hacer una migración masiva (`SERIAL` → `BIGSERIAL` en toda la base), aplicamos una fix mínima:
+
+#### `blocks.id` (PK) → BIGINT
+
+Es PK con `GenerationType.IDENTITY` ⇒ Hibernate la valida estrictamente, no se puede engañar con `columnDefinition`. Las opciones eran:
+
+1. **Cambiar la entidad a `Integer id`** — rompe la consistencia: el resto del proyecto usa `Long` para todos los IDs (`UserService.findById(Long)`, etc.). Mezclar `Integer` para Block introduce ruido y casteos.
+2. **Ampliar `blocks.id` a BIGINT** ← elegida. El schema acompaña al código Java.
+3. **`@Column(columnDefinition = "...")`** — no aplicable a `@Id` con IDENTITY (afecta DDL pero no schema-validation, ver §5.4).
+
+Como `blocks.id` pasó a BIGINT, **todas las FKs entrantes** tuvieron que ampliarse también — PostgreSQL no permite FK entre tipos distintos:
+
+```sql
+CREATE TABLE a (id INTEGER PRIMARY KEY);
+CREATE TABLE b (a_id BIGINT REFERENCES a(id));
+-- ERROR: foreign key constraint cannot be implemented
+-- Key columns "a_id" and "id" are of incompatible types: bigint and integer.
+```
+
+La única FK entrante hoy es `rents.block_id` ⇒ también BIGINT.
+
+> HSQLDB en `sql.syntax_pgs=true` es laxo y acepta la FK incompatible. PostgreSQL no. Confiar en HSQLDB acá habría dejado un bug latente que aparecía recién en prod.
+
+#### `blocks.product_id` (FK saliente) — se queda INTEGER
+
+Apunta a `products.id INTEGER`. Si la amplíaramos a BIGINT, la regla de FK compatible nos forzaba a ampliar `products.id` también, y por cascada, **todas** las FKs entrantes de `products.id`: `prices.product_id`, `product_images.product_id`, `rents.product_id`, `favorites.product_id`, `reviews.product_id`, etc. Más cualquier tabla futura.
+
+Para cortar el cascadeo: **dejar la columna en INTEGER y mapear la entidad a `Integer`**. La API pública (constructor y `getProductId()`) sigue siendo `Long` con conversión en los bordes:
+
+```java
+@Column(name = "product_id", nullable = false)
+private Integer productId;             // ← campo interno: Integer ↔ INTEGER
+
+public Block(Long id, ..., Long productId) {
+    this.productId = productId == null ? null : Math.toIntExact(productId);
+}
+
+public Long getProductId() {
+    return productId == null ? null : productId.longValue();
+}
+```
+
+`Math.toIntExact(long)` tira `ArithmeticException` si llega un valor > 2.1B (no truncado silencioso).
+
+### 5.3 Ordering de Flyway vs Hibernate `validate`
+
+Después de aplicar todo lo anterior, los tests pasaban y la app arrancaba en frío contra una DB sin V20. Pero en una DB que ya tenía datos viejos (sin V20 aplicada), Hibernate `validate` corría **antes** de Flyway y veía la columna sin la migración aplicada:
+
+```
+Schema-validation: wrong column type encountered in column [id] in table [blocks];
+found [serial (Types#INTEGER)], but expecting [int8 (Types#BIGINT)]
+```
+
+Causa: en `WebConfig`, el bean `entityManagerFactory` no declaraba dependencia con `flyway`. Ambos solo dependen de `dataSource`, así que Spring podía instanciarlos en cualquier orden.
+
+Fix: `@DependsOn("flyway")` en `entityManagerFactory`. Replica el patrón que `TestConfiguration` ya tenía con `@DependsOn("dataSourceInitializer")`.
+
+### 5.4 Lección sobre `columnDefinition`
+
+Primer intento (descartado): `@Column(name = "product_id", columnDefinition = "integer")` con el campo en `Long`. Pasó en HSQLDB pero **falló en PostgreSQL**:
+
+```
+Schema-validation: wrong column type encountered in column [product_id];
+found [int4 (Types#INTEGER)], but expecting [integer (Types#BIGINT)]
+```
+
+`columnDefinition` **solo afecta la generación de DDL** (cuando Hibernate corre en `create` o `update` y emite `CREATE TABLE`). En `validate`, el SchemaValidator **ignora `columnDefinition`** y compara contra el JDBC type code que inferió del tipo Java del campo (`Long` → `Types.BIGINT`). El nombre `"integer"` aparece en el mensaje porque Hibernate lo parsea para imprimirlo, pero internamente compara los códigos JDBC.
+
+En HSQLDB pasó por una particularidad de su dialect (más laxo en la comparación). Bug latente que solo aparecía en prod.
+
+**La única forma robusta de mapear `Long` (Java) ↔ `INTEGER` (SQL) en Hibernate 5.6 es:**
+
+1. Cambiar el tipo del campo a `Integer`. Lo más simple, sin clases extra. ← nuestro caso.
+2. `AttributeConverter<Long, Integer>` + `@Convert`. Más código, preserva `Long` también dentro de Hibernate. Excesivo para este caso.
+
+---
+
+## 6. Patrón para escalar a más DAOs
+
+Cuando se migre el próximo DAO a JPA (User, Product, Rent, …), aplicar esta receta:
+
+1. **Entidad.** Anotaciones JPA en los campos: `@Entity`, `@Table`, `@Id` + `@GeneratedValue(IDENTITY)`, `@Column` con `name` snake_case y `nullable=false` cuando corresponda. Constructor default package-private. Quitar `final` de los campos.
+
+2. **DAO.** Crear `<Entity>JpaDao` con `@Repository` + `@PersistenceContext EntityManager`. Sin `@Transactional` (vive en services). `findBy*` envuelto en `Optional.ofNullable`. Para queries que toquen entidades aún no migradas, `createNativeQuery(..., Entity.class)`; cuando todas las entidades involucradas estén en JPA, reescribir a JPQL puro.
+
+3. **Borrar** el `<Entity>JdbcDao` viejo y renombrar `<Entity>JdbcDaoTest` → `<Entity>JpaDaoTest`. El bean inyectado sigue siendo la interface `<Entity>Dao`.
+
+4. **Resolver el mismatch INTEGER↔BIGINT.** Para cada entidad nueva con `Long id`:
+   - **PK** (`<entity>.id`): ampliar la columna a BIGINT vía nueva migración Flyway. Y `schema.sql` en tests.
+   - **FKs entrantes** (otras tablas con `<entity>_id`): ampliar a BIGINT en la misma migración Flyway (la regla de FK compatible obliga).
+   - **FKs salientes** (campos `<other>Id` de la entidad que apuntan a tablas todavía INTEGER): declarar el campo Java como `Integer` interno con conversión a `Long` en los bordes (constructor + getter), usando `Math.toIntExact` para fallar ruidoso ante overflow.
+
+5. **Verificar.** `mvn test` + `mvn jetty:run` arrancan limpios. Hibernate `validate` no se queja.
+
+---
+
+## 7. Riesgos conocidos / TODO
+
+- **`--add-opens` y Hibernate 5.6.** Aprobado "por ahora" por la cátedra; van a aclarar en la clase del miércoles. Si la cátedra termina exigiendo 5.1 estrictamente, la única salida es bajar el proyecto a JDK 17 (lo cual es un problema mayor).
+- **`Math.toIntExact` en `Block.productId`.** Es una salida defensiva — si alguna vez los IDs de products pasan de 2.1B, la conversión tira `ArithmeticException` y rompe la creación de bloques. Probabilidad muy baja en este proyecto, pero cuando se migre `Product` y `products.id` se amplíe a BIGINT (con su propia migración Flyway), `blocks.product_id` también va a BIGINT y `Block.productId` vuelve a `Long`, eliminando esta cuña.
+- **Native query en `getBlocksByProductId`.** Se reescribe a JPQL puro cuando `Rent` se migre a JPA.
+
+---
+
+## 8. Archivos tocados (referencia)
+
+```
+pom.xml                                                                                    -- versions + jaxb-api + surefire argLine
+models/pom.xml                                                                             -- javax.persistence-api
+persistence/pom.xml                                                                        -- hibernate-core, hibernate-entitymanager, jaxb-api
+webapp/pom.xml                                                                             -- hibernate-core, javax.persistence-api, jetty jvmArgs
+models/src/main/java/ar/edu/itba/paw/models/Block.java                                     -- entidad JPA, productId Integer interno
+persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJpaDao.java                     -- nuevo
+persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJdbcDao.java                    -- borrado
+persistence/src/test/java/ar/edu/itba/paw/persistence/BlockJpaDaoTest.java                 -- renombrado de BlockJdbcDaoTest
+persistence/src/test/java/ar/edu/itba/paw/persistence/TestConfiguration.java               -- EMF + JpaTransactionManager + validate + @DependsOn
+persistence/src/test/resources/schema.sql                                                  -- blocks.id, rents.block_id → BIGINT
+persistence/src/test/resources/logback-test.xml                                            -- loggers Hibernate
+persistence/src/main/resources/db/migration/V20__widen_block_ids_to_bigint.sql             -- nuevo (ALTER TABLE para prod)
+webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java                          -- EMF validate + @DependsOn("flyway") + sin transactionManager(DataSource) viejo
+```

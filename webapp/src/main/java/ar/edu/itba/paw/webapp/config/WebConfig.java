@@ -3,11 +3,15 @@ package ar.edu.itba.paw.webapp.config;
 import org.springframework.context.MessageSource;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -24,10 +28,11 @@ import org.springframework.web.multipart.commons.CommonsMultipartResolver;
 import ar.edu.itba.paw.webapp.interceptor.PersistingLocaleChangeInterceptor;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
+import javax.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
+
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import java.util.Locale;
 
@@ -124,11 +129,6 @@ public class WebConfig implements WebMvcConfigurer{
         return dataSource;
     }
 
-    @Bean
-    public PlatformTransactionManager transactionManager(final DataSource dataSource) {
-        return new DataSourceTransactionManager(dataSource);
-    }
-
     //Sin este bean, cuando Spring ve @Value("${db.url}") no sabe que tiene que ir a buscar ese valor en el application.properties. Con este bean, Spring sabe que tiene que reemplazar ${db.url} con el valor real del archivo de propiedades.
     //Es static porque Spring necesita que esté disponible muy temprano en el proceso de inicialización, antes de crear los otros beans — si no fuera estático, podría no estar listo a tiempo cuando intenta inyectar los @Value.
     @Bean
@@ -180,6 +180,28 @@ public class WebConfig implements WebMvcConfigurer{
         resolver.setDefaultLocale(Locale.of("es"));
         resolver.setCookieMaxAge(365 * 24 * 60 * 60);
         return resolver;
+    }
+
+    @Bean
+    @DependsOn("flyway")
+    public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+        final LocalContainerEntityManagerFactoryBean fb = new LocalContainerEntityManagerFactoryBean();
+        fb.setPackagesToScan("ar.edu.itba.paw.models");
+        fb.setDataSource(dataSource());
+        fb.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+
+        final Properties props = new Properties();
+        props.setProperty("hibernate.hbm2ddl.auto", "validate");
+        props.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQL92Dialect");
+        props.setProperty("hibernate.show_sql", "true");
+        props.setProperty("format_sql", "true");
+        fb.setJpaProperties(props);
+        return fb;
+    }
+
+    @Bean
+    public PlatformTransactionManager transactionManager(final EntityManagerFactory emf) {
+        return new JpaTransactionManager(emf);
     }
 
     @Lazy

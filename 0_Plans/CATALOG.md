@@ -109,7 +109,6 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | Archivo | Tipo | Descripción |
 |---|---|---|
 | [plan_favourites.md](users/plan_favourites.md) | Feature | Favoritos: guardar publicaciones, vista `/favorites`, indicador en catálogo |
-| [plan_favorites-single-query-refactor.md](users/plan_favorites-single-query-refactor.md) | Refactor | Simplificar `FavoriteServiceImpl.getFavorites` a 1 sola llamada al DAO con `Page<Product>` directo (depende de la migración a JPA) |
 | [plan_availability-time-range.md](users/plan_availability-time-range.md) | Feature | Convertir `availabilityTime` a rango `from/to` con validación cross-field |
 | [plan_pagination-user-views.md](users/plan_pagination-user-views.md) | Feature | Paginación server-side para `my-listings`, `favorites`, `my-rents`, `my-products-rents` |
 

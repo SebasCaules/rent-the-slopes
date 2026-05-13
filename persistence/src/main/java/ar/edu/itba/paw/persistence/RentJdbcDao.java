@@ -34,7 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.time.LocalDate;
 
-@Repository
+// @Repository — deprecated; replaced by RentJpaDao
 public class RentJdbcDao implements RentDao {
 
     private static final String BASE_SELECT =

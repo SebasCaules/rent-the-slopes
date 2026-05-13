@@ -76,7 +76,7 @@ public class ReviewServiceImpl implements ReviewService {
     public Review createReview(final Long userId, final Long rentId, final int rating, final String comment) {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
-        if (!rent.getRenterId().equals(userId)) {
+        if (!rent.getRenter().getId().equals(userId)) {
             throw new ForbiddenException("User is not the renter of this rent");
         }
         if (!rent.getStatus().isCompleted()) {
@@ -87,8 +87,8 @@ public class ReviewServiceImpl implements ReviewService {
             throw new RentPeriodNotEndedException();
         }
         try {
-            final Review review = reviewDao.save(rent.getProductId(), userId, rentId, rating, comment);
-            LOGGER.info("Review created rentId={} productId={} rating={}", rentId, rent.getProductId(), rating);
+            final Review review = reviewDao.save(rent.getProduct().getId(), userId, rentId, rating, comment);
+            LOGGER.info("Review created rentId={} productId={} rating={}", rentId, rent.getProduct().getId(), rating);
             return review;
         } catch (DuplicateKeyException e) {
             throw new AlreadyReviewedException();

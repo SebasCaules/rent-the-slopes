@@ -57,6 +57,7 @@ public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
     private final BlockService blockService;
     private final PriceService priceService;
+    private final ProductService productService;
     private final UserService userService;
     private final ImageService imageService;
     private final EmailService emailService;
@@ -66,10 +67,12 @@ public class RentServiceImpl implements RentService{
 
     @Autowired
     public RentServiceImpl(final RentDao rentDao, final BlockService blockService, final PriceService priceService,
-                           final UserService userService, final ImageService imageService, final EmailService emailService) {
+                           final ProductService productService, final UserService userService,
+                           final ImageService imageService, final EmailService emailService) {
         this.rentDao = rentDao;
         this.blockService = blockService;
         this.priceService = priceService;
+        this.productService = productService;
         this.userService = userService;
         this.imageService = imageService;
         this.emailService = emailService;
@@ -77,8 +80,8 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
-    public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
+    @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renter.getId().toString())")
+    public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final User renter) {
         final List<PriceSegment> segments = computeSegments(productId, startDate, endDate);
 
         BigDecimal total = BigDecimal.ZERO;
@@ -94,10 +97,11 @@ public class RentServiceImpl implements RentService{
             throw new NoPriceForRentRangeException(productId, startDate, endDate);
         }
 
+        final Product product = productService.getProductById(productId);
         final Block block = blockService.createBlock(startDate, endDate, productId);
-        final Rent created = rentDao.createRent(productId, block.getId(), renterId, total, currency);
+        final Rent created = rentDao.createRent(product, block, renter, total, currency);
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
-                created.getId(), productId, renterId, block.getId(), total, currency);
+                created.getId(), productId, renter.getId(), block.getId(), total, currency);
         emailService.sendRentRequest(buildEmailPayload(created.getId()));
         return created;
     }
@@ -183,7 +187,7 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public Optional<Rent> findOwnedByRenter(final Long rentId, final Long renterId) {
         return rentDao.findById(rentId)
-                .filter(r -> renterId.equals(r.getRenterId()));
+                .filter(r -> renterId.equals(r.getRenter().getId()));
     }
 
     @Override
@@ -194,7 +198,7 @@ public class RentServiceImpl implements RentService{
     }
 
     private static boolean isParticipant(final Rent r, final Long userId) {
-        return userId.equals(r.getRenterId())
+        return userId.equals(r.getRenter().getId())
                 || (r.getProduct() != null && userId.equals(r.getProduct().getProviderId()));
     }
 
@@ -245,13 +249,13 @@ public class RentServiceImpl implements RentService{
         }
         final Image image = imageService.createRestrictedImage(
                 paymentProofBytes,
-                rent.getRenterId(),
+                rent.getRenter().getId(),
                 rent.getProduct().getProviderId());
         rentDao.updatePaymentImageId(rentId, image.getId());
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
         LOGGER.info("Rent transitioned rentId={} {} -> {} (paymentImageId={} renterId={} providerId={})",
                 rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId(),
-                rent.getRenterId(), rent.getProduct().getProviderId());
+                rent.getRenter().getId(), rent.getProduct().getProviderId());
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         emailService.sendPaymentInitiated(buildEmailPayload(rentId));
         return updated;
@@ -401,7 +405,7 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional(readOnly = true)
     public List<RentData> assembleAsProvider(final List<Rent> rents) {
-        return assembleRentData(rents, Rent::getRenterId);
+        return assembleRentData(rents, r -> r.getRenter().getId());
     }
 
     @Override
@@ -474,7 +478,7 @@ public class RentServiceImpl implements RentService{
                 .orElseThrow(() -> new RentNotFoundException(rentId));
         final Product product = Optional.ofNullable(rent.getProduct())
                 .orElseThrow(() -> new ResourceNotFoundException("product missing for rent " + rentId));
-        final User renter = userService.findById(rent.getRenterId())
+        final User renter = Optional.ofNullable(rent.getRenter())
                 .orElseThrow(() -> new ResourceNotFoundException("renter missing for rent " + rentId));
         final User provider = userService.findById(product.getProviderId())
                 .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));

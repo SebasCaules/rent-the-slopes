@@ -1,0 +1,324 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.RentDashboardCategory;
+import ar.edu.itba.paw.models.enums.RentStatus;
+import org.springframework.stereotype.Repository;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Repository
+public class RentJpaDao implements RentDao {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public Rent createRent(final Product product, final Block block, final User renter,
+                           final BigDecimal totalPrice, final Currency currency) {
+        final Rent rent = new Rent(product, block, renter, totalPrice, currency);
+        em.persist(rent);
+        return rent;
+    }
+
+    @Override
+    public boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate) {
+        return em.createQuery(
+                "SELECT COUNT(r) FROM Rent r " +
+                "WHERE r.product.id = :productId " +
+                "AND r.status NOT IN :excluded " +
+                "AND r.block.blockFrom <= :endDate " +
+                "AND r.block.blockTo >= :startDate",
+                Long.class)
+                .setParameter("productId", productId)
+                .setParameter("excluded", List.of(RentStatus.CANCELLED, RentStatus.PAYMENT_CANCELLED))
+                .setParameter("endDate", endDate)
+                .setParameter("startDate", startDate)
+                .getSingleResult() > 0;
+    }
+
+    @Override
+    public Optional<Rent> findById(final Long id) {
+        return Optional.ofNullable(em.find(Rent.class, id));
+    }
+
+    @Override
+    public void updateStatus(final Long rentId, final RentStatus status) {
+        em.createQuery("UPDATE Rent r SET r.status = :status WHERE r.id = :id")
+                .setParameter("status", status)
+                .setParameter("id", rentId)
+                .executeUpdate();
+    }
+
+    @Override
+    public void updatePaymentImageId(final Long rentId, final Long imageId) {
+        em.createQuery("UPDATE Rent r SET r.paymentImageId = :imageId WHERE r.id = :id")
+                .setParameter("imageId", imageId)
+                .setParameter("id", rentId)
+                .executeUpdate();
+    }
+
+    @Override
+    public void markReminderSent(final Long rentId) {
+        em.createQuery("UPDATE Rent r SET r.reminderSent = TRUE WHERE r.id = :id")
+                .setParameter("id", rentId)
+                .executeUpdate();
+    }
+
+    @Override
+    public List<Rent> findRentsByStatusAndBlockFrom(final RentStatus status, final LocalDate blockFrom,
+                                                    final boolean reminderSent) {
+        return em.createQuery(
+                "FROM Rent r WHERE r.status = :status " +
+                "AND r.block.blockFrom = :blockFrom " +
+                "AND r.reminderSent = :reminderSent",
+                Rent.class)
+                .setParameter("status", status)
+                .setParameter("blockFrom", blockFrom)
+                .setParameter("reminderSent", reminderSent)
+                .getResultList();
+    }
+
+    @Override
+    public List<Rent> findRentsByStatusesAndBlockFrom(final List<RentStatus> statuses, final LocalDate blockFrom) {
+        return em.createQuery(
+                "FROM Rent r WHERE r.status IN :statuses AND r.block.blockFrom = :blockFrom",
+                Rent.class)
+                .setParameter("statuses", statuses)
+                .setParameter("blockFrom", blockFrom)
+                .getResultList();
+    }
+
+    @Override
+    public Page<Rent> getRentsAsRenter(final Long renterId, final Set<RentStatus> statusFilter,
+                                       final int pageNumber, final int pageSize) {
+        final String statusClause = statusFilter != null && !statusFilter.isEmpty()
+                ? " AND r.status IN :statuses" : "";
+
+        final javax.persistence.TypedQuery<Long> countQ = em.createQuery(
+                "SELECT COUNT(r) FROM Rent r WHERE r.renter.id = :userId" + statusClause, Long.class)
+                .setParameter("userId", renterId);
+        if (!statusClause.isEmpty()) countQ.setParameter("statuses", statusFilter);
+        final long total = countQ.getSingleResult();
+
+        if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+
+        final String nativeSql = "SELECT r.id FROM rents r WHERE r.renter_id = :userId"
+                + (statusFilter != null && !statusFilter.isEmpty()
+                   ? " AND r.status IN :statuses" : "")
+                + " ORDER BY r.id DESC";
+        final javax.persistence.Query idsQ = em.createNativeQuery(nativeSql)
+                .setParameter("userId", renterId)
+                .setFirstResult((pageNumber - 1) * pageSize)
+                .setMaxResults(pageSize);
+        if (statusFilter != null && !statusFilter.isEmpty()) {
+            idsQ.setParameter("statuses", statusFilter.stream()
+                    .map(RentStatus::name).collect(Collectors.toList()));
+        }
+
+        @SuppressWarnings("unchecked")
+        final List<Number> rawIds = idsQ.getResultList();
+        if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
+
+        final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
+        return new Page<>(fetchByIds(ids), pageNumber, pageSize, total);
+    }
+
+    @Override
+    public Page<Rent> getRentsAsProvider(final Long providerId, final Set<RentStatus> statusFilter,
+                                         final int pageNumber, final int pageSize) {
+        final String statusClause = statusFilter != null && !statusFilter.isEmpty()
+                ? " AND r.status IN :statuses" : "";
+
+        final javax.persistence.TypedQuery<Long> countQ = em.createQuery(
+                "SELECT COUNT(r) FROM Rent r WHERE r.product.providerId = :userId" + statusClause, Long.class)
+                .setParameter("userId", providerId);
+        if (!statusClause.isEmpty()) countQ.setParameter("statuses", statusFilter);
+        final long total = countQ.getSingleResult();
+
+        if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+
+        final String nativeSql = "SELECT r.id FROM rents r"
+                + " JOIN products p ON p.id = r.product_id"
+                + " WHERE p.provider_id = :userId"
+                + (statusFilter != null && !statusFilter.isEmpty()
+                   ? " AND r.status IN :statuses" : "")
+                + " ORDER BY r.id DESC";
+        final javax.persistence.Query idsQ = em.createNativeQuery(nativeSql)
+                .setParameter("userId", providerId)
+                .setFirstResult((pageNumber - 1) * pageSize)
+                .setMaxResults(pageSize);
+        if (statusFilter != null && !statusFilter.isEmpty()) {
+            idsQ.setParameter("statuses", statusFilter.stream()
+                    .map(RentStatus::name).collect(Collectors.toList()));
+        }
+
+        @SuppressWarnings("unchecked")
+        final List<Number> rawIds = idsQ.getResultList();
+        if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
+
+        final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
+        return new Page<>(fetchByIds(ids), pageNumber, pageSize, total);
+    }
+
+    @Override
+    public Map<RentStatus, Long> countByStatusForRenter(final Long renterId) {
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.status, COUNT(r) FROM Rent r WHERE r.renter.id = :renterId GROUP BY r.status",
+                Object[].class)
+                .setParameter("renterId", renterId)
+                .getResultList();
+        return toStatusCountMap(rows);
+    }
+
+    @Override
+    public Map<RentStatus, Long> countByStatusForProvider(final Long providerId) {
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.status, COUNT(r) FROM Rent r WHERE r.product.providerId = :providerId GROUP BY r.status",
+                Object[].class)
+                .setParameter("providerId", providerId)
+                .getResultList();
+        return toStatusCountMap(rows);
+    }
+
+    @Override
+    public Page<Rent> findDashboardRentsAsRenter(final Long renterId, final RentDashboardCategory category,
+                                                  final LocalDate today, final int pageNumber, final int pageSize) {
+        final List<RentStatus> statuses = RentStatus.valuesForDashboardCategory(category);
+
+        final long total = em.createQuery(
+                "SELECT COUNT(r) FROM Rent r WHERE r.renter.id = :userId AND r.status IN :statuses",
+                Long.class)
+                .setParameter("userId", renterId)
+                .setParameter("statuses", statuses)
+                .getSingleResult();
+
+        if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+
+        @SuppressWarnings("unchecked")
+        final List<Number> rawIds = em.createNativeQuery(
+                "SELECT r.id FROM rents r WHERE r.renter_id = :userId AND r.status IN :statuses" +
+                " ORDER BY r.id DESC")
+                .setParameter("userId", renterId)
+                .setParameter("statuses", statuses.stream().map(RentStatus::name).collect(Collectors.toList()))
+                .setFirstResult((pageNumber - 1) * pageSize)
+                .setMaxResults(pageSize)
+                .getResultList();
+
+        if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
+
+        final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
+        return new Page<>(fetchByIds(ids), pageNumber, pageSize, total);
+    }
+
+    @Override
+    public Page<Rent> findDashboardRentsAsProvider(final Long providerId, final RentDashboardCategory category,
+                                                    final LocalDate today, final int pageNumber, final int pageSize) {
+        final List<RentStatus> statuses = RentStatus.valuesForDashboardCategory(category);
+
+        final long total = em.createQuery(
+                "SELECT COUNT(r) FROM Rent r WHERE r.product.providerId = :userId AND r.status IN :statuses",
+                Long.class)
+                .setParameter("userId", providerId)
+                .setParameter("statuses", statuses)
+                .getSingleResult();
+
+        if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+
+        @SuppressWarnings("unchecked")
+        final List<Number> rawIds = em.createNativeQuery(
+                "SELECT r.id FROM rents r JOIN products p ON p.id = r.product_id" +
+                " WHERE p.provider_id = :userId AND r.status IN :statuses" +
+                " ORDER BY r.id DESC")
+                .setParameter("userId", providerId)
+                .setParameter("statuses", statuses.stream().map(RentStatus::name).collect(Collectors.toList()))
+                .setFirstResult((pageNumber - 1) * pageSize)
+                .setMaxResults(pageSize)
+                .getResultList();
+
+        if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
+
+        final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
+        return new Page<>(fetchByIds(ids), pageNumber, pageSize, total);
+    }
+
+    @Override
+    public Map<RentDashboardCategory, Long> countDashboardCategoriesForRenter(final Long renterId,
+                                                                               final LocalDate today) {
+        final Object[] row = (Object[]) em.createQuery(
+                "SELECT " +
+                "  SUM(CASE WHEN r.status IN :active   THEN 1 ELSE 0 END), " +
+                "  SUM(CASE WHEN r.status IN :finished THEN 1 ELSE 0 END), " +
+                "  SUM(CASE WHEN r.status IN :expired  THEN 1 ELSE 0 END), " +
+                "  SUM(CASE WHEN r.status IN :rejected THEN 1 ELSE 0 END) " +
+                "FROM Rent r WHERE r.renter.id = :renterId")
+                .setParameter("renterId", renterId)
+                .setParameter("active",   RentStatus.valuesForDashboardCategory(RentDashboardCategory.ACTIVE))
+                .setParameter("finished", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
+                .setParameter("expired",  RentStatus.valuesForDashboardCategory(RentDashboardCategory.EXPIRED))
+                .setParameter("rejected", RentStatus.valuesForDashboardCategory(RentDashboardCategory.REJECTED))
+                .getSingleResult();
+        return toDashboardCountMap(row);
+    }
+
+    @Override
+    public Map<RentDashboardCategory, Long> countDashboardCategoriesForProvider(final Long providerId,
+                                                                                 final LocalDate today) {
+        final Object[] row = (Object[]) em.createQuery(
+                "SELECT " +
+                "  SUM(CASE WHEN r.status IN :active   THEN 1 ELSE 0 END), " +
+                "  SUM(CASE WHEN r.status IN :finished THEN 1 ELSE 0 END), " +
+                "  SUM(CASE WHEN r.status IN :expired  THEN 1 ELSE 0 END), " +
+                "  SUM(CASE WHEN r.status IN :rejected THEN 1 ELSE 0 END) " +
+                "FROM Rent r WHERE r.product.providerId = :providerId")
+                .setParameter("providerId", providerId)
+                .setParameter("active",   RentStatus.valuesForDashboardCategory(RentDashboardCategory.ACTIVE))
+                .setParameter("finished", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
+                .setParameter("expired",  RentStatus.valuesForDashboardCategory(RentDashboardCategory.EXPIRED))
+                .setParameter("rejected", RentStatus.valuesForDashboardCategory(RentDashboardCategory.REJECTED))
+                .getSingleResult();
+        return toDashboardCountMap(row);
+    }
+
+    private List<Rent> fetchByIds(final List<Long> ids) {
+        return em.createQuery("FROM Rent r WHERE r.id IN :ids ORDER BY r.id DESC", Rent.class)
+                .setParameter("ids", ids)
+                .getResultList();
+    }
+
+    private static Map<RentStatus, Long> toStatusCountMap(final List<Object[]> rows) {
+        final Map<RentStatus, Long> result = new EnumMap<>(RentStatus.class);
+        for (final Object[] row : rows) {
+            result.put((RentStatus) row[0], (Long) row[1]);
+        }
+        return result;
+    }
+
+    private static Map<RentDashboardCategory, Long> toDashboardCountMap(final Object[] row) {
+        final Map<RentDashboardCategory, Long> result = new EnumMap<>(RentDashboardCategory.class);
+        result.put(RentDashboardCategory.ACTIVE,   toLong(row[0]));
+        result.put(RentDashboardCategory.FINISHED, toLong(row[1]));
+        result.put(RentDashboardCategory.EXPIRED,  toLong(row[2]));
+        result.put(RentDashboardCategory.REJECTED, toLong(row[3]));
+        return result;
+    }
+
+    private static long toLong(final Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : 0L;
+    }
+}

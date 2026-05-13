@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.services.dto.RentData;
 
@@ -11,7 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public interface RentService {
-    Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId);
+    Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final User renter);
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
     /** Returns the rent by ID; empty if not found. Access control is handled by the security layer. */
     Optional<Rent> findById(final Long id);

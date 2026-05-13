@@ -58,7 +58,7 @@ public class RentAccessHandler {
         final Optional<Rent> rentOpt = resolveRent(rentIdStr);
         if (rentOpt.isEmpty()) return false;
         final Rent rent = rentOpt.get();
-        return rent.getRenterId().equals(userId);
+        return rent.getRenter().getId().equals(userId);
     }
 
     /** Returns true if the authenticated user is a participant (renter OR provider) of the rent. */
@@ -90,7 +90,7 @@ public class RentAccessHandler {
     }
 
     private boolean isParticipant(final Rent rent, final Long userId) {
-        final boolean isRenter   = rent.getRenterId().equals(userId);
+        final boolean isRenter   = rent.getRenter().getId().equals(userId);
         final boolean isProvider = rent.getProduct() != null
                 && rent.getProduct().getProviderId().equals(userId);
         return isRenter || isProvider;

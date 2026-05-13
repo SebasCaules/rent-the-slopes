@@ -150,7 +150,7 @@ public class RentRequestController {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
         final Product product = rent.getProduct();
-        final User renter    = userService.findById(rent.getRenterId()).orElse(null);
+        final User renter    = rent.getRenter();
         final User provider  = userService.findById(product.getProviderId()).orElse(null);
         final Price currentPrice = priceService.getCurrentPrice(product);
         final String pricePerDay = rentService.computePricePerDay(rent);

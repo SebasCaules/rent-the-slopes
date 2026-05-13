@@ -6,7 +6,6 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -33,23 +32,18 @@ public class BlockJpaDao implements BlockDao {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public List<Block> getBlocksByProductId(final Long productId) {
-        // Mientras Rent siga gestionado por RentJdbcDao (no es @Entity), no podemos usar JPQL
-        // contra "from Rent". Usamos native query mapeada a Block.class — equivalente exacto al
-        // SELECT del BlockJdbcDao previo.
-        final Query query = em.createNativeQuery(
-                "SELECT b.* FROM blocks b " +
-                "JOIN rents r ON r.block_id = b.id " +
-                "WHERE b.product_id = :productId " +
-                "AND r.status IN (:statuses)",
-                Block.class);
-        query.setParameter("productId", productId);
-        query.setParameter("statuses", List.of(
-                RentStatus.PENDING.name(),
-                RentStatus.APPROVED.name(),
-                RentStatus.PAYMENT_PENDING.name(),
-                RentStatus.PAYMENT_ACCEPTED.name()));
-        return (List<Block>) query.getResultList();
+        return em.createQuery(
+                "SELECT r.block FROM Rent r " +
+                "WHERE r.block.productId = :productId " +
+                "AND r.status IN :statuses",
+                Block.class)
+                .setParameter("productId", productId)
+                .setParameter("statuses", List.of(
+                        RentStatus.PENDING,
+                        RentStatus.APPROVED,
+                        RentStatus.PAYMENT_PENDING,
+                        RentStatus.PAYMENT_ACCEPTED))
+                .getResultList();
     }
 }

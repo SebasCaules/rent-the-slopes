@@ -25,7 +25,7 @@ public class ImageHibernateDaoTest {
     private static final String IMAGES_TABLE = "images";
 
     @Autowired
-    private ImageDao imageDao;
+    private ImageHibernateDao imageDao;
 
     @Autowired
     private DataSource dataSource;
@@ -49,7 +49,8 @@ public class ImageHibernateDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertNotNull(result.getId());
         Assertions.assertArrayEquals(bytes, result.getBytes());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTable(jdbcTemplate, IMAGES_TABLE));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + result.getId()));
     }
 
     @Test

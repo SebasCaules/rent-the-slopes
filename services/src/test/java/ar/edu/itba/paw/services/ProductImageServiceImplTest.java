@@ -34,7 +34,7 @@ public class ProductImageServiceImplTest {
     private ProductImageServiceImpl productImageService;
 
     private static Image image(final Long id) {
-        return new Image(id, new byte[]{1}, 1);
+        return new Image(id, new byte[]{1});
     }
 
     // --- addImages ---

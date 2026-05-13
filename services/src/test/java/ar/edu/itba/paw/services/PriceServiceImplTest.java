@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.junit.jupiter.api.Assertions;
@@ -10,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -23,6 +25,7 @@ import java.util.Optional;
 public class PriceServiceImplTest {
 
     private static final Long PRODUCT_ID = 1L;
+    private static final Product PRODUCT = new Product(PRODUCT_ID, null, null, null, null, null, null, null, null, null, null, null, null);
     private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(100);
     private static final BigDecimal DISCOUNT_AMOUNT = BigDecimal.valueOf(80);
     private static final Currency CURRENCY = Currency.ARS;
@@ -34,13 +37,24 @@ public class PriceServiceImplTest {
     private PriceServiceImpl priceService;
 
     private static Price defaultPrice(final Long id, final BigDecimal amount, final LocalDate from) {
-        return new Price(id, PRODUCT_ID, amount, CURRENCY, from, null, Instant.parse("2024-01-01T00:00:00Z"));
+        return buildPrice(id, PRODUCT_ID, amount, CURRENCY, from, null, Instant.parse("2024-01-01T00:00:00Z"));
     }
 
     private static Price specialPrice(final Long id, final BigDecimal amount,
                                       final LocalDate from, final LocalDate to,
                                       final Instant insertedAt) {
-        return new Price(id, PRODUCT_ID, amount, CURRENCY, from, to, insertedAt);
+        return buildPrice(id, PRODUCT_ID, amount, CURRENCY, from, to, insertedAt);
+    }
+
+    private static Price buildPrice(final Long id, final Long productId, final BigDecimal amount,
+                                    final Currency currency, final LocalDate priceFrom, final LocalDate priceTo,
+                                    final Instant insertedAt) {
+        final Product productStub = productId == null ? null
+                : new Product(productId, null, null, null, null, null, null, null, null, null, null, null, null);
+        final Price price = new Price(productStub, amount, currency, priceFrom, priceTo);
+        ReflectionTestUtils.setField(price, "id", id);
+        ReflectionTestUtils.setField(price, "insertedAt", insertedAt);
+        return price;
     }
 
     // --- createPrice ---
@@ -50,13 +64,13 @@ public class PriceServiceImplTest {
         // 1. Arrange
         final BigDecimal amount = BigDecimal.valueOf(150);
         final LocalDate from = LocalDate.of(2026, 1, 1);
-        final Price expected = new Price(42L, PRODUCT_ID, amount, CURRENCY, from, null,
+        final Price expected = buildPrice(42L, PRODUCT_ID, amount, CURRENCY, from, null,
                 Instant.parse("2026-01-01T00:00:00Z"));
-        Mockito.when(priceDao.createPrice(PRODUCT_ID, amount, CURRENCY, from, null))
+        Mockito.when(priceDao.createPrice(PRODUCT, amount, CURRENCY, from, null))
                 .thenReturn(expected);
 
         // 2. Exercise
-        final Price result = priceService.createPrice(PRODUCT_ID, amount, CURRENCY, from, null);
+        final Price result = priceService.createPrice(PRODUCT, amount, CURRENCY, from, null);
 
         // 3. Assert
         Assertions.assertNotNull(result);

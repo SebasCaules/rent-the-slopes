@@ -72,7 +72,7 @@ public class ImageServiceImplTest {
     public void testCreateRestrictedImageWhenValidBytesThenReturnsProtectedImage() {
         // 1. Arrange
         final byte[] bytes = new byte[]{1, 2, 3};
-        final Image expected = new Image(10L, bytes, null, true);
+        final Image expected = new Image(10L, bytes, true);
         Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
         Mockito.lenient().doThrow(new IllegalStateException("single grant should not be used"))
                 .when(imageDao).grantAccess(Mockito.anyLong(), Mockito.anyLong());
@@ -145,7 +145,7 @@ public class ImageServiceImplTest {
     public void testCreateRestrictedImageWhenNoGrantedUsersThenReturnsImage() {
         // 1. Arrange — varargs invoked with zero ids; the loop body never runs
         final byte[] bytes = new byte[]{4, 5};
-        final Image expected = new Image(7L, bytes, null, true);
+        final Image expected = new Image(7L, bytes, true);
         Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
 
         // 2. Exercise
@@ -161,7 +161,7 @@ public class ImageServiceImplTest {
     public void testCreateRestrictedImageWhenGrantBatchFailsReturnsException() {
         // 1. Arrange
         final byte[] bytes = new byte[]{4, 5};
-        final Image expected = new Image(7L, bytes, null, true);
+        final Image expected = new Image(7L, bytes, true);
         Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
         Mockito.doThrow(new IllegalStateException("grant unavailable"))
                 .when(imageDao).grantAccess(7L, Arrays.asList(1L, 2L));

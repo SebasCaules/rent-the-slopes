@@ -20,6 +20,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -41,12 +42,23 @@ public class FavoriteServiceImplTest {
     private FavoriteServiceImpl favoriteService;
 
     private Product buildProduct(final Long id, final Long providerId) {
-        final Price price = new Price(1L, id, BigDecimal.valueOf(100), Currency.ARS,
+        final Price price = buildPrice(1L, id, BigDecimal.valueOf(100), Currency.ARS,
                 LocalDate.of(2020, 1, 1), null, Instant.now());
         return new Product(id, providerId, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), List.of(price));
+    }
+
+    private static Price buildPrice(final Long id, final Long productId, final BigDecimal amount,
+                                    final Currency currency, final LocalDate priceFrom, final LocalDate priceTo,
+                                    final Instant insertedAt) {
+        final Product productStub = productId == null ? null
+                : new Product(productId, null, null, null, null, null, null, null, null, null, null, null, null);
+        final Price price = new Price(productStub, amount, currency, priceFrom, priceTo);
+        ReflectionTestUtils.setField(price, "id", id);
+        ReflectionTestUtils.setField(price, "insertedAt", insertedAt);
+        return price;
     }
 
     @Test

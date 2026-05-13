@@ -28,6 +28,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -91,7 +92,12 @@ public class ProductServiceImplTest {
 
     private Price buildPrice(final Long id, final Long productId, final BigDecimal amount,
                              final LocalDate from, final LocalDate to) {
-        return new Price(id, productId, amount, DEFAULT_CURRENCY, from, to, INSERTED_AT.plusSeconds(id));
+        final Product productStub = productId == null ? null
+                : new Product(productId, null, null, null, null, null, null, null, null, null, null, null, null);
+        final Price price = new Price(productStub, amount, DEFAULT_CURRENCY, from, to);
+        ReflectionTestUtils.setField(price, "id", id);
+        ReflectionTestUtils.setField(price, "insertedAt", INSERTED_AT.plusSeconds(id));
+        return price;
     }
 
     private Price buildDefaultPrice(final Long productId, final BigDecimal amount) {
@@ -99,7 +105,7 @@ public class ProductServiceImplTest {
     }
 
     private Image buildImage(final Long id) {
-        return new Image(id, new byte[]{id.byteValue()}, id.intValue());
+        return new Image(id, new byte[]{id.byteValue()});
     }
 
     private void mockAssemble(final Long productId, final Product shell,
@@ -238,7 +244,7 @@ public class ProductServiceImplTest {
         final AtomicReference<List<byte[]>> persistedImages = new AtomicReference<>();
         Mockito.when(productDao.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]", Location.BARILOCHE,
                 Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET)).thenReturn(shell);
-        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(price);
         Mockito.doAnswer(invocation -> {
             persistedImages.set(invocation.getArgument(1));
@@ -269,9 +275,9 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any()))
                 .thenReturn(shell);
-        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(defaultPrice);
-        Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
         Mockito.doAnswer(invocation -> null).when(productImageService).addImages(PRODUCT_ID, imageBytes);
         mockAssemble(PRODUCT_ID, shell, List.of(defaultPrice, specialPrice), Collections.emptyList());
@@ -310,7 +316,7 @@ public class ProductServiceImplTest {
         final Price oldPrice = buildDefaultPrice(PRODUCT_ID, DEFAULT_AMOUNT);
         final Price newPrice = buildDefaultPrice(PRODUCT_ID, UPDATED_AMOUNT);
         mockUpdatePreconditions(shell, oldPrice, Collections.emptyList(), List.of(newPrice));
-        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(newPrice);
         Mockito.when(priceService.getEffectivePriceAt(Mockito.any(Product.class), Mockito.any(LocalDate.class))).thenReturn(newPrice);
 
@@ -334,7 +340,7 @@ public class ProductServiceImplTest {
         final SpecialPriceDto specialPriceDto = new SpecialPriceDto(BigDecimal.valueOf(150), specialFrom, specialTo);
         final Price specialPrice = buildPrice(2L, PRODUCT_ID, BigDecimal.valueOf(150), specialFrom, specialTo);
         mockUpdatePreconditions(shell, defaultPrice, Collections.emptyList(), List.of(defaultPrice, specialPrice));
-        Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
 
         // 2. Exercise
@@ -357,7 +363,7 @@ public class ProductServiceImplTest {
         final Price activeSpecial = buildPrice(2L, PRODUCT_ID, BigDecimal.valueOf(150), specialFrom, specialTo);
         final Price tombstone = buildPrice(3L, PRODUCT_ID, DEFAULT_AMOUNT, specialFrom, specialTo);
         mockUpdatePreconditions(shell, defaultPrice, List.of(activeSpecial), List.of(defaultPrice, tombstone));
-        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(tombstone);
 
         // 2. Exercise
@@ -381,9 +387,9 @@ public class ProductServiceImplTest {
         final Price newDefault = buildDefaultPrice(PRODUCT_ID, UPDATED_AMOUNT);
         final Price newTombstone = buildPrice(3L, PRODUCT_ID, UPDATED_AMOUNT, specialFrom, specialTo);
         mockUpdatePreconditions(shell, oldDefault, List.of(oldTombstone), List.of(newDefault, newTombstone));
-        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(newDefault);
-        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(shell, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(newTombstone);
 
         // 2. Exercise

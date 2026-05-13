@@ -18,6 +18,7 @@ import javax.persistence.Query;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,11 +40,7 @@ public class ProductJpaDao implements ProductDao {
 
     private static final String EFFECTIVE_PRICE_JPQL =
             "FROM Price p WHERE p.product.id IN :ids " +
-            "AND p.priceFrom <= CURRENT_DATE AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE) " +
-            "AND p.id = (SELECT p2.id FROM Price p2 WHERE p2.product.id = p.product.id " +
-            "   AND p2.priceFrom <= CURRENT_DATE " +
-            "   AND (p2.priceTo IS NULL OR p2.priceTo >= CURRENT_DATE) " +
-            "   ORDER BY CASE WHEN p2.priceTo IS NOT NULL THEN 1 ELSE 0 END DESC, p2.insertedAt DESC)";
+            "AND p.priceFrom <= CURRENT_DATE AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE)";
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
@@ -241,7 +238,23 @@ public class ProductJpaDao implements ProductDao {
         final List<Price> prices = em.createQuery(EFFECTIVE_PRICE_JPQL, Price.class)
                 .setParameter("ids", ids)
                 .getResultList();
-        return prices.stream().collect(Collectors.toMap(Price::getProductId, p -> p));
+        final Map<Long, Price> best = new HashMap<>();
+        for (final Price p : prices) {
+            final Price current = best.get(p.getProductId());
+            if (current == null || isBetterEffectivePrice(p, current)) {
+                best.put(p.getProductId(), p);
+            }
+        }
+        return best;
+    }
+
+    private static boolean isBetterEffectivePrice(final Price candidate, final Price current) {
+        final boolean candidateIsSpecial = candidate.getPriceTo() != null;
+        final boolean currentIsSpecial = current.getPriceTo() != null;
+        if (candidateIsSpecial != currentIsSpecial) {
+            return candidateIsSpecial;
+        }
+        return candidate.getInsertedAt().isAfter(current.getInsertedAt());
     }
 
     private static Product buildProductWithPrice(final Product p, final Price price) {

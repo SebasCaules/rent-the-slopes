@@ -83,22 +83,33 @@ public class PriceHibernateDao implements PriceDao {
             return Collections.emptyList();
         }
 
-        return em.createQuery(
+        final List<Price> candidates = em.createQuery(
                         "FROM Price p " +
                                 "WHERE p.product.id IN :productIds " +
                                 "AND p.priceFrom <= CURRENT_DATE " +
-                                "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE) " +
-                                "AND p.id = (" +
-                                "   SELECT p2.id FROM Price p2 " +
-                                "   WHERE p2.product.id = p.product.id " +
-                                "   AND p2.priceFrom <= CURRENT_DATE " +
-                                "   AND (p2.priceTo IS NULL OR p2.priceTo >= CURRENT_DATE) " +
-                                "   ORDER BY CASE WHEN p2.priceTo IS NOT NULL THEN 1 ELSE 0 END DESC, p2.insertedAt DESC" +
-                                ")",
+                                "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE)",
                         Price.class
                 )
                 .setParameter("productIds", productIds)
                 .getResultList();
+
+        final Map<Long, Price> best = new HashMap<>();
+        for (final Price p : candidates) {
+            final Price current = best.get(p.getProductId());
+            if (current == null || isBetterEffectivePrice(p, current)) {
+                best.put(p.getProductId(), p);
+            }
+        }
+        return new ArrayList<>(best.values());
+    }
+
+    private static boolean isBetterEffectivePrice(final Price candidate, final Price current) {
+        final boolean candidateIsSpecial = candidate.getPriceTo() != null;
+        final boolean currentIsSpecial = current.getPriceTo() != null;
+        if (candidateIsSpecial != currentIsSpecial) {
+            return candidateIsSpecial;
+        }
+        return candidate.getInsertedAt().isAfter(current.getInsertedAt());
     }
 
     @Override

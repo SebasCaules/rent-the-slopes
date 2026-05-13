@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "products")
@@ -114,7 +115,10 @@ public class Product {
     public Category getCategory() { return category; }
     public ProductStatus getStatus() { return status; }
     public List<Image> getImages() {
-        return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);
+        // product_images.position is 1-based but @OrderColumn defaults to 0-based,
+        // so Hibernate parks a null at index 0. Strip it on read.
+        if (images == null) return Collections.emptyList();
+        return images.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList());
     }
     public List<Price> getPrices() {
         return prices == null ? Collections.emptyList() : Collections.unmodifiableList(prices);

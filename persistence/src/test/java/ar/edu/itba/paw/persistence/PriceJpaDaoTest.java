@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 @Transactional
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = TestConfiguration.class)
-public class PriceJdbcDaoTest {
+public class PriceJpaDaoTest {
 
     private static final String PRICES_TABLE = "prices";
 

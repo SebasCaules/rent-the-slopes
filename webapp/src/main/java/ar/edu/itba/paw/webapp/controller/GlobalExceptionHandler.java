@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.ModelAndView;
@@ -88,6 +89,11 @@ public class GlobalExceptionHandler {
     public ModelAndView handleInvalidVerificationToken(final InvalidVerificationTokenException ex) {
         LOGGER.warn("Email verification attempted with invalid or expired token");
         return new ModelAndView("auth/verify-email-invalid");
+    }
+
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientDisconnect(final AsyncRequestNotUsableException ex) {
+        LOGGER.debug("Client closed the connection before the response finished: {}", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

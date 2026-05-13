@@ -71,17 +71,6 @@ public class Rent {
         this.currency = currency;
     }
 
-    /** Test-only constructor — sets id and key relational fields without Hibernate lifecycle. */
-    public Rent(final Long id, final Product product, final Block block, final User renter,
-                final RentStatus status, final Long paymentImageId) {
-        this.id = id;
-        this.product = product;
-        this.block = block;
-        this.renter = renter;
-        this.status = status;
-        this.paymentImageId = paymentImageId;
-    }
-
     public Long getId() { return id; }
     public Product getProduct() { return product; }
     public Block getBlock() { return block; }

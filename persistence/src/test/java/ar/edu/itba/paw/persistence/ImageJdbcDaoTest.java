@@ -33,7 +33,7 @@ public class ImageJdbcDaoTest {
     private static final byte[] POPULATOR_IMAGE_BYTES = new byte[]{10, 20, 30};
 
     @Autowired
-    private ImageDao imageDao;
+    private ImageJdbcDao imageDao;
 
     @Autowired
     private DataSource dataSource;

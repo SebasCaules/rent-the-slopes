@@ -13,14 +13,13 @@ import java.util.Objects;
 public class Price {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "prices_id_seq")
-    @SequenceGenerator(sequenceName = "prices_id_seq", name = "prices_id_seq", allocationSize = 1)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "price_from", nullable = false)
     private LocalDate priceFrom;
 
-    @Column(name = "price_to", nullable = false)
+    @Column(name = "price_to")
     private LocalDate priceTo;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

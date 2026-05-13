@@ -159,6 +159,49 @@ em.merge(user);
 - Se puede navegar el árbol de objetos: `u.author.username = :name`
 - Para columnas nullable: `WHERE u.assignee IS NULL`
 
+### JPQL vs SQL nativo — cuándo usar cada uno
+
+**Regla: JPQL por defecto. SQL nativo solo cuando JPQL no puede expresar la query.**
+
+JPQL puede navegar relaciones `@ManyToOne` con punto — Hibernate genera el JOIN automáticamente. No hace falta SQL nativo para hacer JOINs entre entidades mapeadas:
+
+```java
+// MAL — SQL nativo innecesario para un JOIN que JPQL ya resuelve solo:
+em.createNativeQuery(
+    "SELECT COUNT(*) FROM rents r JOIN blocks b ON b.id = r.block_id " +
+    "WHERE r.product_id = ? AND b.block_from <= ?");
+
+// BIEN — JPQL navega r.block.blockFrom y genera el JOIN:
+em.createQuery(
+    "SELECT COUNT(r) FROM Rent r " +
+    "WHERE r.product.id = :productId AND r.block.blockFrom <= :endDate",
+    Long.class);
+```
+
+**SQL nativo es necesario solo cuando:**
+- Se obtienen IDs paginados en el patrón 1+1 (necesita `LIMIT`/`OFFSET` a nivel SQL para no traer toda la tabla a memoria).
+- Se usan funciones específicas de la BD que JPQL no expone (`ILIKE`, expresiones con `CURRENT_DATE`, etc.).
+- La query opera sobre tablas sin `@Entity` mapeada.
+
+**No usar SQL nativo para:**
+- JOINs entre entidades que ya tienen `@ManyToOne` — JPQL los genera al navegar.
+- Filtros con `WHERE`, `COUNT`, `IN`, `NOT IN`, `ORDER BY`.
+- Cualquier query expresable en términos del modelo de objetos.
+
+### Firmas del DAO — objetos, no IDs
+
+Los métodos de escritura del DAO deben recibir objetos de dominio, no IDs, cuando la entidad tiene la relación mapeada como `@ManyToOne`:
+
+```java
+// MAL — firma de era JDBC:
+Rent createRent(Long productId, Long blockId, Long renterId, BigDecimal total, Currency currency);
+
+// BIEN — firma JPA:
+Rent createRent(Product product, Block block, User renter, BigDecimal total, Currency currency);
+```
+
+Si el caller (service) solo dispone de IDs en ese punto, carga los objetos antes de llamar al DAO. Si el service ya recibió el objeto de una capa superior (ej. `User loggedUser` del `@ModelAttribute` del controller), lo pasa directamente — no extrae el ID para que el DAO lo vuelva a convertir en objeto.
+
 ---
 
 ## 4. Sesión y `@Transactional`
@@ -304,3 +347,5 @@ Para cada `XxxJdbcDao` existente:
 - [ ] Quitar `final` de los atributos de los modelos
 - [ ] Revisar que toda paginación use el patrón 1+1 queries con SQL nativo
 - [ ] Revisar que todos los fetch sean LAZY excepto excepciones
+- [ ] Reemplazar todo SQL nativo que pueda expresarse en JPQL (JOINs, WHERE, COUNT, IN) — ver sección "JPQL vs SQL nativo"
+- [ ] Verificar que los métodos de escritura del DAO reciben objetos de dominio, no IDs primitivos

@@ -34,6 +34,7 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // TODO: que sea un User provider y no un Long providerId
     @Column(name = "provider_id", nullable = false)
     private Long providerId;
 

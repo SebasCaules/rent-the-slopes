@@ -41,6 +41,7 @@ public class Rent {
     @Column(nullable = false, length = 40)
     private RentStatus status;
 
+    // TODO: que sea un Image paymentImage y no un Long paymentImageId
     @Column(name = "payment_image_id")
     private Long paymentImageId;
 

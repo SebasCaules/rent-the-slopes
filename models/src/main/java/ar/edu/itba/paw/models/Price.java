@@ -49,6 +49,18 @@ public class Price {
         this.currency = currency;
     }
 
+    /** Test-only constructor — sets id and all fields without Hibernate lifecycle. */
+    public Price(final Long id, final Long productId, final BigDecimal amount, final Currency currency,
+                 final LocalDate priceFrom, final LocalDate priceTo, final Instant insertedAt) {
+        this.id = id;
+        this.productId = productId;
+        this.amount = amount;
+        this.currency = currency;
+        this.priceFrom = priceFrom;
+        this.priceTo = priceTo;
+        this.insertedAt = insertedAt;
+    }
+
     public Long getId() { return id; }
     public LocalDate getPriceFrom() { return priceFrom; }
     public LocalDate getPriceTo() { return priceTo; }

@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -13,7 +14,6 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
@@ -54,15 +54,33 @@ public class RentServiceImplTest {
     private PriceService priceService;
 
     @Mock
+    private ProductService productService;
+
+    @Mock
     private UserService userService;
 
     @Mock
     private EmailService emailService;
 
+    // ===== Helpers =====
+
+    private static Product productWithProvider(final Long productId, final Long providerId) {
+        return new Product(productId, providerId, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, null, "[BRAND]",
+                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
+                Collections.emptyList(), Collections.emptyList());
+    }
+
+    private static User userWithId(final long id) {
+        return User.withCredentials(id, "[N]", "[S]", "user" + id + "@test.com", "[P]", null);
+    }
+
+    // ===== findById =====
+
     @Test
     public void testFindByIdWhenRentExistsReturnsRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L);
+        final Rent rent = new Rent(1L, null, null, null, null, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -85,6 +103,8 @@ public class RentServiceImplTest {
         Assertions.assertFalse(result.isPresent());
     }
 
+    // ===== createRent =====
+
     @Test
     public void testCreateRentReturnsRent() {
         // 1. Arrange
@@ -94,19 +114,20 @@ public class RentServiceImplTest {
         final Price price = new Price(1L, 1L, BigDecimal.valueOf(50), Currency.ARS,
                 LocalDate.of(2020, 1, 1), null, Instant.now());
         final Product product = productWithProvider(1L, 2L);
-        final Rent rent = new Rent(100L, 1L, product, 2L, 3L, RentStatus.PENDING, null);
+        final User renter = userWithId(3L);
+        final User provider = userWithId(2L);
+        final Rent created = new Rent(100L, product, block, renter, RentStatus.PENDING, null);
         Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(List.of(price));
+        Mockito.when(productService.getProductById(1L)).thenReturn(product);
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
-        Mockito.when(rentDao.createRent(Mockito.eq(1L), Mockito.eq(2L), Mockito.eq(3L),
-                Mockito.any(BigDecimal.class), Mockito.eq(Currency.ARS))).thenReturn(rent);
-        Mockito.when(rentDao.findById(100L)).thenReturn(Optional.of(rent));
-        Mockito.when(userService.findById(3L))
-                .thenReturn(Optional.of(User.withCredentials(3L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(2L))
-                .thenReturn(Optional.of(User.withCredentials(2L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(rentDao.createRent(Mockito.any(Product.class), Mockito.any(Block.class),
+                Mockito.any(User.class), Mockito.any(BigDecimal.class), Mockito.eq(Currency.ARS)))
+                .thenReturn(created);
+        Mockito.when(rentDao.findById(100L)).thenReturn(Optional.of(created));
+        Mockito.when(userService.findById(2L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
-        final Rent result = rentService.createRent(startDate, endDate, 1L, 3L);
+        final Rent result = rentService.createRent(startDate, endDate, 1L, renter);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -118,11 +139,15 @@ public class RentServiceImplTest {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final User renter = userWithId(3L);
         Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(Collections.emptyList());
 
         // 2. Exercise & 3. Assert
-        Assertions.assertThrows(NoPriceForRentRangeException.class, () -> rentService.createRent(startDate, endDate, 1L, 3L));
+        Assertions.assertThrows(NoPriceForRentRangeException.class,
+                () -> rentService.createRent(startDate, endDate, 1L, renter));
     }
+
+    // ===== hasConflictingRent =====
 
     @Test
     public void testHasConflictingRentWhenConflictExistsReturnsTrue() {
@@ -152,11 +177,13 @@ public class RentServiceImplTest {
         Assertions.assertFalse(result);
     }
 
+    // ===== approveRent =====
+
     @Test
     public void testApproveRentWhenPendingThenReturnsApprovedRent() {
         // 1. Arrange
-        final Rent pending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
-        final Rent approved = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent pending  = new Rent(1L, null, null, null, RentStatus.PENDING, null);
+        final Rent approved = new Rent(1L, null, null, null, RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
                 .thenReturn(Optional.of(approved));
@@ -172,7 +199,7 @@ public class RentServiceImplTest {
     @Test
     public void testApproveRentWhenInvalidStateReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
@@ -188,11 +215,13 @@ public class RentServiceImplTest {
         Assertions.assertThrows(RentNotFoundException.class, () -> rentService.approveRent(1L));
     }
 
+    // ===== rejectRent =====
+
     @Test
     public void testRejectRentWhenPendingThenReturnsRejectedRent() {
         // 1. Arrange
-        final Rent pending  = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
-        final Rent rejected = new Rent(1L, 10L, 20L, 30L, RentStatus.REJECTED);
+        final Rent pending  = new Rent(1L, null, null, null, RentStatus.PENDING, null);
+        final Rent rejected = new Rent(1L, null, null, null, RentStatus.REJECTED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
                 .thenReturn(Optional.of(rejected));
@@ -208,27 +237,28 @@ public class RentServiceImplTest {
     @Test
     public void testRejectRentWhenInvalidStateReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.rejectRent(1L));
     }
 
+    // ===== acceptPayment =====
+
     @Test
     public void testAcceptPaymentWhenPaymentPendingThenReturnsAcceptedRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
-        final Rent pending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PAYMENT_PENDING, null);
-        final Rent accepted = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PAYMENT_ACCEPTED, null);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent pending  = new Rent(1L, null, null, null, RentStatus.PAYMENT_PENDING, null);
+        final Rent accepted = new Rent(1L, product, null, renter, RentStatus.PAYMENT_ACCEPTED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
                 .thenReturn(Optional.of(accepted))
                 .thenReturn(Optional.of(accepted));
-        Mockito.when(userService.findById(30L))
-                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(100L))
-                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
         final Rent result = rentService.acceptPayment(1L);
@@ -241,30 +271,31 @@ public class RentServiceImplTest {
     @Test
     public void testAcceptPaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.acceptPayment(1L));
     }
 
+    // ===== initiatePayment =====
+
     @Test
     public void testInitiatePaymentWhenApprovedThenReturnsPaymentPendingRent() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
         final Product product = productWithProvider(10L, 100L);
-        final Rent approved        = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
-        final Rent paymentPending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PAYMENT_PENDING, 99L);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent approved       = new Rent(1L, product, null, renter, RentStatus.APPROVED, null);
+        final Rent paymentPending = new Rent(1L, product, null, renter, RentStatus.PAYMENT_PENDING, 99L);
         final Image image = new Image(99L, proofBytes);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(approved))
                 .thenReturn(Optional.of(paymentPending))
                 .thenReturn(Optional.of(paymentPending));
         Mockito.when(imageService.createRestrictedImage(proofBytes, 30L, 100L)).thenReturn(image);
-        Mockito.when(userService.findById(30L))
-                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(100L))
-                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
         final Rent result = rentService.initiatePayment(1L, proofBytes);
@@ -279,7 +310,7 @@ public class RentServiceImplTest {
     public void testInitiatePaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
@@ -295,20 +326,21 @@ public class RentServiceImplTest {
         Assertions.assertThrows(RentNotFoundException.class, () -> rentService.initiatePayment(1L, new byte[0]));
     }
 
+    // ===== cancelRent =====
+
     @Test
     public void testCancelRentWhenApprovedThenReturnsCancelledRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
-        final Rent approved  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
-        final Rent cancelled = new Rent(1L, 10L, product, 20L, 30L, RentStatus.CANCELLED, null);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent approved  = new Rent(1L, product, null, renter, RentStatus.APPROVED, null);
+        final Rent cancelled = new Rent(1L, product, null, renter, RentStatus.CANCELLED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(approved))
                 .thenReturn(Optional.of(cancelled))
                 .thenReturn(Optional.of(cancelled));
-        Mockito.when(userService.findById(30L))
-                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(100L))
-                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
         final Rent result = rentService.cancelRent(1L, 30L);
@@ -320,28 +352,29 @@ public class RentServiceImplTest {
 
     @Test
     public void testCancelRentWhenInvalidStateReturnsException() {
-        // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PENDING);
+        // 1. Arrange — renter needed so isParticipant can resolve userId=30L before the status check
+        final Rent rent = new Rent(1L, null, null, userWithId(30L), RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelRent(1L, 30L));
     }
 
+    // ===== cancelPayment =====
+
     @Test
     public void testCancelPaymentWhenPaymentPendingThenReturnsPaymentCancelledRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
-        final Rent pending   = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PAYMENT_PENDING, null);
-        final Rent cancelled = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PAYMENT_CANCELLED, null);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent pending   = new Rent(1L, null, null, null, RentStatus.PAYMENT_PENDING, null);
+        final Rent cancelled = new Rent(1L, product, null, renter, RentStatus.PAYMENT_CANCELLED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
                 .thenReturn(Optional.of(cancelled))
                 .thenReturn(Optional.of(cancelled));
-        Mockito.when(userService.findById(30L))
-                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(100L))
-                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
         final Rent result = rentService.cancelPayment(1L);
@@ -354,18 +387,20 @@ public class RentServiceImplTest {
     @Test
     public void testCancelPaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelPayment(1L));
     }
 
+    // ===== expirePayment =====
+
     @Test
     public void testExpirePaymentWhenPaymentPendingThenReturnsPaymentExpiredRent() {
         // 1. Arrange
-        final Rent pending = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
-        final Rent expired = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_EXPIRED);
+        final Rent pending = new Rent(1L, null, null, null, RentStatus.PAYMENT_PENDING, null);
+        final Rent expired = new Rent(1L, null, null, null, RentStatus.PAYMENT_EXPIRED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
                 .thenReturn(Optional.of(expired));
@@ -381,7 +416,7 @@ public class RentServiceImplTest {
     @Test
     public void testExpirePaymentWhenInvalidStateReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.APPROVED);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
@@ -397,11 +432,13 @@ public class RentServiceImplTest {
         Assertions.assertThrows(RentNotFoundException.class, () -> rentService.expirePayment(1L));
     }
 
+    // ===== expireRent =====
+
     @Test
     public void testExpireRentWhenPaymentAcceptedThenReturnsExpiredRent() {
         // 1. Arrange
-        final Rent accepted = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_ACCEPTED);
-        final Rent expired  = new Rent(1L, 10L, 20L, 30L, RentStatus.EXPIRED);
+        final Rent accepted = new Rent(1L, null, null, null, RentStatus.PAYMENT_ACCEPTED, null);
+        final Rent expired  = new Rent(1L, null, null, null, RentStatus.EXPIRED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(accepted))
                 .thenReturn(Optional.of(expired));
@@ -417,7 +454,7 @@ public class RentServiceImplTest {
     @Test
     public void testExpireRentWhenInvalidStateReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 30L, RentStatus.PAYMENT_PENDING);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.PAYMENT_PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
@@ -433,20 +470,13 @@ public class RentServiceImplTest {
         Assertions.assertThrows(RentNotFoundException.class, () -> rentService.expireRent(1L));
     }
 
-    // ===== Tests para findOwnedByProvider / findOwnedByRenter / findOwnedByParticipant =====
-
-    private static Product productWithProvider(final Long productId, final Long providerId) {
-        return new Product(productId, providerId, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, null, "[BRAND]",
-                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
-                Collections.emptyList(), Collections.emptyList());
-    }
+    // ===== findOwnedByProvider / findOwnedByRenter / findOwnedByParticipant =====
 
     @Test
     public void testFindOwnedByProviderWhenUserIsProviderThenReturnsRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, null, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -461,7 +491,7 @@ public class RentServiceImplTest {
     public void testFindOwnedByProviderWhenUserIsNotProviderThenReturnsEmptyOptional() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, null, RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -486,7 +516,7 @@ public class RentServiceImplTest {
     @Test
     public void testFindOwnedByRenterWhenUserIsRenterThenReturnsRent() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 42L, RentStatus.PENDING);
+        final Rent rent = new Rent(1L, null, null, userWithId(42L), RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -500,7 +530,7 @@ public class RentServiceImplTest {
     @Test
     public void testFindOwnedByRenterWhenUserIsNotRenterThenReturnsEmptyOptional() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 20L, 42L, RentStatus.PENDING);
+        final Rent rent = new Rent(1L, null, null, userWithId(42L), RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -514,7 +544,7 @@ public class RentServiceImplTest {
     public void testFindOwnedByParticipantWhenUserIsRenterThenReturnsRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, userWithId(99L), RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -528,7 +558,7 @@ public class RentServiceImplTest {
     public void testFindOwnedByParticipantWhenUserIsProviderThenReturnsRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, userWithId(99L), RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -542,7 +572,7 @@ public class RentServiceImplTest {
     public void testFindOwnedByParticipantWhenUserIsThirdPartyThenReturnsEmptyOptional() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 99L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, userWithId(99L), RentStatus.PENDING, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
@@ -552,17 +582,16 @@ public class RentServiceImplTest {
         Assertions.assertFalse(result.isPresent());
     }
 
-    // ===== Tests para getRenterDashboardRents / getProviderDashboardRents =====
+    // ===== getRenterDashboardRents / getProviderDashboardRents =====
 
     @Test
     public void testGetRenterRentsWhenPaginatedReturnsPage() {
         // 1. Arrange
-        final Product product = productWithProvider(10L, 99L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 42L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.PENDING, null);
         final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
         Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.anyLong(),
                         Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
-                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.any(LocalDate.class),
                         Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
@@ -580,12 +609,11 @@ public class RentServiceImplTest {
     @Test
     public void testGetProviderRentsWhenPaginatedReturnsPage() {
         // 1. Arrange
-        final Product product = productWithProvider(10L, 55L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 77L, RentStatus.APPROVED, null);
+        final Rent rent = new Rent(1L, null, null, null, RentStatus.APPROVED, null);
         final Page<Rent> rentPage = new Page<>(Collections.singletonList(rent), 1, 12, 1L);
         Mockito.when(rentDao.findDashboardRentsAsProvider(Mockito.anyLong(),
                         Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
-                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.any(LocalDate.class),
                         Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
@@ -606,7 +634,7 @@ public class RentServiceImplTest {
         final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
         Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.eq(42L),
                         Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
-                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.any(LocalDate.class),
                         Mockito.eq(1), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
@@ -624,7 +652,7 @@ public class RentServiceImplTest {
         final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
         Mockito.when(rentDao.findDashboardRentsAsProvider(Mockito.eq(55L),
                         Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
-                        Mockito.any(java.time.LocalDate.class),
+                        Mockito.any(LocalDate.class),
                         Mockito.eq(1), Mockito.anyInt()))
                 .thenReturn(rentPage);
 
@@ -636,22 +664,21 @@ public class RentServiceImplTest {
         Assertions.assertEquals(1, result.getPageNumber());
     }
 
-    // ===== Tests para respondToRent =====
+    // ===== respondToRent =====
 
     @Test
     public void testRespondToRentWhenAcceptedThenReturnsApprovedRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
-        final Rent pending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
-        final Rent approved = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent pending  = new Rent(1L, null, null, null, RentStatus.PENDING, null);
+        final Rent approved = new Rent(1L, product, null, renter, RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
                 .thenReturn(Optional.of(approved))
                 .thenReturn(Optional.of(approved));
-        Mockito.when(userService.findById(30L))
-                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(100L))
-                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
         final Rent result = rentService.respondToRent(1L, true);
@@ -664,16 +691,15 @@ public class RentServiceImplTest {
     public void testRespondToRentWhenRejectedThenReturnsRejectedRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
-        final Rent pending  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
-        final Rent rejected = new Rent(1L, 10L, product, 20L, 30L, RentStatus.REJECTED, null);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent pending  = new Rent(1L, null, null, null, RentStatus.PENDING, null);
+        final Rent rejected = new Rent(1L, product, null, renter, RentStatus.REJECTED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
                 .thenReturn(Optional.of(rejected))
                 .thenReturn(Optional.of(rejected));
-        Mockito.when(userService.findById(30L))
-                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(100L))
-                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
         final Rent result = rentService.respondToRent(1L, false);
@@ -682,13 +708,13 @@ public class RentServiceImplTest {
         Assertions.assertEquals(RentStatus.REJECTED, result.getStatus());
     }
 
-    // ===== Tests para cancelRent (participant check) =====
+    // ===== cancelRent (participant checks) =====
 
     @Test
     public void testCancelRentWhenUserIsNotParticipantReturnsForbiddenException() {
         // 1. Arrange — neither renter (30L) nor provider (100L), so 999L cannot cancel
         final Product product = productWithProvider(10L, 100L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
+        final Rent rent = new Rent(1L, product, null, userWithId(30L), RentStatus.APPROVED, null);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
@@ -708,16 +734,15 @@ public class RentServiceImplTest {
     public void testCancelRentWhenProviderCancelsThenReturnsCancelledRent() {
         // 1. Arrange — provider (100L) cancels their own approved rent
         final Product product = productWithProvider(10L, 100L);
-        final Rent approved  = new Rent(1L, 10L, product, 20L, 30L, RentStatus.APPROVED, null);
-        final Rent cancelled = new Rent(1L, 10L, product, 20L, 30L, RentStatus.CANCELLED, null);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent approved  = new Rent(1L, product, null, renter, RentStatus.APPROVED, null);
+        final Rent cancelled = new Rent(1L, product, null, renter, RentStatus.CANCELLED, null);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(approved))
                 .thenReturn(Optional.of(cancelled))
                 .thenReturn(Optional.of(cancelled));
-        Mockito.when(userService.findById(30L))
-                .thenReturn(Optional.of(User.withCredentials(30L, "[N]", "[S]", "renter@test.com", "[P]", null)));
-        Mockito.when(userService.findById(100L))
-                .thenReturn(Optional.of(User.withCredentials(100L, "[N]", "[S]", "provider@test.com", "[P]", null)));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
         final Rent result = rentService.cancelRent(1L, 100L);
@@ -726,7 +751,7 @@ public class RentServiceImplTest {
         Assertions.assertEquals(RentStatus.CANCELLED, result.getStatus());
     }
 
-    // ===== Tests para assembleAsRenter / assembleAsProvider =====
+    // ===== assembleAsRenter / assembleAsProvider =====
 
     @Test
     public void testAssembleAsRenterWhenEmptyListReturnsEmpty() {
@@ -754,7 +779,7 @@ public class RentServiceImplTest {
     public void testAssembleAsRenterWhenCounterpartyExistsReturnsRentWithProvider() {
         // 1. Arrange — for renter view, counterparty is the provider
         final Product product = productWithProvider(10L, 100L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, null, RentStatus.PENDING, null);
         final User provider = User.withCredentials(100L, "Pro", "Vider", "provider@test.com", "[P]", null);
         Mockito.when(userService.findByIds(java.util.Set.of(100L))).thenReturn(List.of(provider));
 
@@ -770,7 +795,7 @@ public class RentServiceImplTest {
     public void testAssembleAsRenterWhenCounterpartyMissingReturnsEmptyList() {
         // 1. Arrange — provider not returned by userService → rent dropped from output
         final Product product = productWithProvider(10L, 100L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, null, RentStatus.PENDING, null);
         Mockito.when(userService.findByIds(java.util.Set.of(100L))).thenReturn(Collections.emptyList());
 
         // 2. Exercise
@@ -784,7 +809,7 @@ public class RentServiceImplTest {
     public void testAssembleAsProviderWhenCounterpartyExistsReturnsRentWithRenter() {
         // 1. Arrange — for provider view, counterparty is the renter
         final Product product = productWithProvider(10L, 100L);
-        final Rent rent = new Rent(1L, 10L, product, 20L, 30L, RentStatus.PENDING, null);
+        final Rent rent = new Rent(1L, product, null, userWithId(30L), RentStatus.PENDING, null);
         final User renter = User.withCredentials(30L, "Re", "Nter", "renter@test.com", "[P]", null);
         Mockito.when(userService.findByIds(java.util.Set.of(30L))).thenReturn(List.of(renter));
 
@@ -815,20 +840,18 @@ public class RentServiceImplTest {
     public void testSendUpcomingRentRemindersWhenPendingRentExistsAutoExpiresIt() {
         // 1. Arrange
         final long rentId = 1L;
-        final long renterId = 30L;
         final long providerId = 100L;
-        final Rent pending = new Rent(rentId, 5L, 20L, renterId, RentStatus.PENDING);
         final Product product = productWithProvider(5L, providerId);
-        final Rent assembled = new Rent(rentId, 5L, product, 20L, renterId, RentStatus.PENDING, null);
-        final User renter = User.withCredentials(renterId, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
+        final User renterUser = User.withCredentials(30L, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
         final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
+        final Rent thin = new Rent(rentId, null, null, null, RentStatus.PENDING, null);
+        final Rent assembled = new Rent(rentId, product, null, renterUser, RentStatus.PENDING, null);
         Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
-                .thenReturn(List.of(pending));
+                .thenReturn(List.of(thin));
         Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
                 Mockito.any(LocalDate.class), Mockito.eq(false)))
                 .thenReturn(Collections.emptyList());
         Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
-        Mockito.when(userService.findById(renterId)).thenReturn(Optional.of(renter));
         Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
 
         // 2. Exercise + 3. Assert
@@ -839,24 +862,21 @@ public class RentServiceImplTest {
     public void testSendUpcomingRentRemindersWhenPaymentAcceptedRentExistsSendsReminder() {
         // 1. Arrange
         final long rentId = 2L;
-        final long renterId = 30L;
         final long providerId = 100L;
-        final Rent accepted = new Rent(rentId, 5L, 20L, renterId, RentStatus.PAYMENT_ACCEPTED);
         final Product product = productWithProvider(5L, providerId);
-        final Rent assembled = new Rent(rentId, 5L, product, 20L, renterId, RentStatus.PAYMENT_ACCEPTED, null);
-        final User renter = User.withCredentials(renterId, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
+        final User renterUser = User.withCredentials(30L, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
         final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
+        final Rent thin = new Rent(rentId, null, null, null, RentStatus.PAYMENT_ACCEPTED, null);
+        final Rent assembled = new Rent(rentId, product, null, renterUser, RentStatus.PAYMENT_ACCEPTED, null);
         Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
                 .thenReturn(Collections.emptyList());
         Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
                 Mockito.any(LocalDate.class), Mockito.eq(false)))
-                .thenReturn(List.of(accepted));
+                .thenReturn(List.of(thin));
         Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
-        Mockito.when(userService.findById(renterId)).thenReturn(Optional.of(renter));
         Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
 
         // 2. Exercise + 3. Assert
         Assertions.assertDoesNotThrow(() -> rentService.sendUpcomingRentReminders());
     }
 }
-

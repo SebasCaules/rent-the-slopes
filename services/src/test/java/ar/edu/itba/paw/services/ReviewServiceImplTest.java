@@ -2,9 +2,15 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.ReviewDao;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
@@ -44,10 +50,14 @@ public class ReviewServiceImplTest {
         return new Review(id, productId, 10L, rating, "[COMMENT]", LocalDateTime.now(), reviewer);
     }
 
-    private Rent buildCompletedRent(final Long rentId, final Long productId, final Long renterId) {
+    private static Rent buildCompletedRent(final Long rentId, final Long productId, final Long renterId) {
         final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), productId);
-        return new Rent(rentId, productId, null, 5L, block, renterId,
-                RentStatus.PAYMENT_ACCEPTED, null, null, false, null, null);
+        final Product product = new Product(productId, productId, "[T]", "[D]",
+                Location.BARILOCHE, Condition.NEW, null, "[B]",
+                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
+                Collections.emptyList(), Collections.emptyList());
+        final User renter = User.withCredentials(renterId, "[N]", "[S]", "renter@test.com", "[P]", null);
+        return new Rent(rentId, product, block, renter, RentStatus.PAYMENT_ACCEPTED, null);
     }
 
     @Test
@@ -142,8 +152,8 @@ public class ReviewServiceImplTest {
     public void testCreateReviewWhenRentPeriodNotEndedReturnsException() {
         // 1. Arrange
         final Block block = new Block(5L, LocalDate.now().minusDays(1), LocalDate.now(), 10L);
-        final Rent rent = new Rent(1L, 10L, null, 5L, block, 42L,
-                RentStatus.PAYMENT_ACCEPTED, null, null, false, null, null);
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
+        final Rent rent = new Rent(1L, null, block, renter, RentStatus.PAYMENT_ACCEPTED, null);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert
@@ -154,7 +164,9 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenNotRenterReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.PAYMENT_ACCEPTED);
+        final Rent rent = new Rent(1L, null, null,
+                User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null),
+                RentStatus.PAYMENT_ACCEPTED, null);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert
@@ -165,7 +177,9 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenRentNotCompletedReturnsException() {
         // 1. Arrange
-        final Rent rent = new Rent(1L, 10L, 5L, 42L, RentStatus.APPROVED);
+        final Rent rent = new Rent(1L, null, null,
+                User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null),
+                RentStatus.APPROVED, null);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert

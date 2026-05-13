@@ -1,17 +1,72 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
-    <property name="defaultPattern"
-              value="%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n" />
+    <!--
+        Color-coded por nivel (logback-test, NO logback.xml de prod):
+        · ERROR → rojo bold     (problema serio)
+        · WARN  → amarillo bold (precaución, no es error)
+        · INFO  → verde         (flujo normal)
+        · DEBUG → cyan          (detalle de tracing)
+        · TRACE → gris          (verbose)
 
-    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        Se logra con un ConsoleAppender por nivel + LevelFilter
+        — Logback no permite customizar los colores de %highlight desde XML.
+    -->
+
+    <property name="ts"   value="%gray(%d{HH:mm:ss.SSS})" />
+    <property name="cols" value="%gray(%-14([%thread])) %cyan(%-32.32logger{32}) %gray(│)" />
+
+    <appender name="L_ERROR" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level><onMatch>ACCEPT</onMatch><onMismatch>DENY</onMismatch>
+        </filter>
         <encoder>
-            <pattern>${defaultPattern:-}</pattern>
+            <pattern>${ts} %boldRed(%-5level) ${cols} %msg%n%boldRed(%rEx)</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="L_WARN" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>WARN</level><onMatch>ACCEPT</onMatch><onMismatch>DENY</onMismatch>
+        </filter>
+        <encoder>
+            <pattern>${ts} %boldYellow(%-5level) ${cols} %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="L_INFO" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>INFO</level><onMatch>ACCEPT</onMatch><onMismatch>DENY</onMismatch>
+        </filter>
+        <encoder>
+            <pattern>${ts} %green(%-5level) ${cols} %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="L_DEBUG" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>DEBUG</level><onMatch>ACCEPT</onMatch><onMismatch>DENY</onMismatch>
+        </filter>
+        <encoder>
+            <pattern>${ts} %cyan(%-5level) ${cols} %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="L_TRACE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>TRACE</level><onMatch>ACCEPT</onMatch><onMismatch>DENY</onMismatch>
+        </filter>
+        <encoder>
+            <pattern>${ts} %gray(%-5level) ${cols} %gray(%msg)%n</pattern>
         </encoder>
     </appender>
 
     <root level="DEBUG">
-        <appender-ref ref="STDOUT" />
+        <appender-ref ref="L_ERROR" />
+        <appender-ref ref="L_WARN" />
+        <appender-ref ref="L_INFO" />
+        <appender-ref ref="L_DEBUG" />
+        <appender-ref ref="L_TRACE" />
     </root>
 
 </configuration>

@@ -21,7 +21,8 @@ public class FavoriteJpaDao implements FavoriteDao {
     public void addFavorite(final Long userId, final Long productId) {
         em.createNativeQuery(
                 "INSERT INTO user_favorites (user_id, product_id) " +
-                "SELECT :uid, :pid WHERE NOT EXISTS (" +
+                "SELECT :uid, :pid FROM (VALUES(0)) AS dual(x) " +
+                "WHERE NOT EXISTS (" +
                 "  SELECT 1 FROM user_favorites WHERE user_id = :uid AND product_id = :pid)")
                 .setParameter("uid", userId)
                 .setParameter("pid", productId)

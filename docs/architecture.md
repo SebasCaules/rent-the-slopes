@@ -21,9 +21,9 @@ Spring is bootstrapped via `web.xml` which registers an `AnnotationConfigWebAppl
 
 **Configuration:** Infrastructure is declared as `@Bean` methods inside `@Configuration` classes. There is no XML Spring config beyond `web.xml`.
 
-**Persistence:** DAOs use `JdbcTemplate` for queries and `SimpleJdbcInsert` for inserts. The schema lives in `persistence/src/main/resources/schema.sql` and is applied automatically on each startup via `DataSourceInitializer`. There is no ORM.
+**Persistence:** Progressive migration from JDBC to JPA/Hibernate is in flight. Newer DAOs use Hibernate via `EntityManager` (e.g., `ProductJpaDao`, `BlockJpaDao`, `PriceHibernateDao`, `FavoriteJpaDao`); legacy DAOs still use `JdbcTemplate` and `SimpleJdbcInsert` (e.g., `UserJdbcDao`, `RentJdbcDao`, `ImageJdbcDao`, `ReviewJdbcDao`). The HSQLDB test schema lives in `persistence/src/test/resources/schema.sql` and is applied via `DataSourceInitializer`; PostgreSQL prod schema is managed via Flyway migrations under `persistence/src/main/resources/db/migration/`.
 
-**Models:** Domain objects are immutable — constructor-only, no setters. Enums define controlled vocabularies: `Location`, `Category`, `Gender`, `Size`, `Condition`, `Currency`, `RentStatus`.
+**Models:** Domain objects are JPA-managed entities — Hibernate requires non-final fields and a no-arg constructor (typically `protected`), so the old "immutable, constructor-only" rule no longer holds at the field level. Public-API immutability is no longer a strict rule: setters are added where the service layer needs to mutate the entity, including hydrating `@Transient` derived fields (e.g., `Product.images`, `Product.effectivePrice`). The mutation surface should stay in the service layer; **controllers and views must not modify entity state directly**. Enums define controlled vocabularies: `Location`, `Category`, `Gender`, `Size`, `Condition`, `Currency`, `RentStatus`.
 
 **Enum conventions:** Every enum exposes a `getDisplayName()` method — use it whenever the value is shown in the UI. For persistence, use `.name()` directly: it matches exactly the text stored in the database, so no lowercasing or other transformation is needed.
 

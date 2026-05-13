@@ -309,8 +309,8 @@ public class RentServiceImplTest {
         Mockito.when(paymentPending.getStatus()).thenReturn(RentStatus.PAYMENT_PENDING);
         Mockito.when(paymentPending.getProduct()).thenReturn(product);
         Mockito.when(paymentPending.getRenter()).thenReturn(renter);
-        Mockito.when(paymentPending.getPaymentImageId()).thenReturn(99L);
         final Image image = new Image(99L, proofBytes);
+        Mockito.when(paymentPending.getPaymentImage()).thenReturn(image);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(approved))
                 .thenReturn(Optional.of(paymentPending))
@@ -324,7 +324,7 @@ public class RentServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(RentStatus.PAYMENT_PENDING, result.getStatus());
-        Assertions.assertEquals(99L, result.getPaymentImageId());
+        Assertions.assertEquals(image, result.getPaymentImage());
     }
 
     @Test

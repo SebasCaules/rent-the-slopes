@@ -128,7 +128,7 @@ public final class RentManageView {
         return new RentManageView(
                 rent.getId(),
                 rent.getStatus(),
-                rent.getPaymentImageId(),
+                rent.getPaymentImage() != null ? rent.getPaymentImage().getId() : null,
                 isProvider,
                 renterFullName,
                 renterEmail,

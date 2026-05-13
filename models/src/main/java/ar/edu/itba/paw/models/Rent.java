@@ -41,9 +41,9 @@ public class Rent {
     @Column(nullable = false, length = 40)
     private RentStatus status;
 
-    // TODO: que sea un Image paymentImage y no un Long paymentImageId
-    @Column(name = "payment_image_id")
-    private Long paymentImageId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "payment_image_id")
+    private Image paymentImage;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "price_id")
@@ -77,7 +77,7 @@ public class Rent {
     public Block getBlock() { return block; }
     public User getRenter() { return renter; }
     public RentStatus getStatus() { return status; }
-    public Long getPaymentImageId() { return paymentImageId; }
+    public Image getPaymentImage() { return paymentImage; }
     public Price getPrice() { return price; }
     public boolean isReminderSent() { return reminderSent; }
     public BigDecimal getTotalPrice() { return totalPrice; }

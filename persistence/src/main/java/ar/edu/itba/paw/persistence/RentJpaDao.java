@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
@@ -66,9 +67,9 @@ public class RentJpaDao implements RentDao {
     }
 
     @Override
-    public void updatePaymentImageId(final Long rentId, final Long imageId) {
-        em.createQuery("UPDATE Rent r SET r.paymentImageId = :imageId WHERE r.id = :id")
-                .setParameter("imageId", imageId)
+    public void updatePaymentImage(final Long rentId, final Image image) {
+        em.createQuery("UPDATE Rent r SET r.paymentImage = :image WHERE r.id = :id")
+                .setParameter("image", image)
                 .setParameter("id", rentId)
                 .executeUpdate();
     }

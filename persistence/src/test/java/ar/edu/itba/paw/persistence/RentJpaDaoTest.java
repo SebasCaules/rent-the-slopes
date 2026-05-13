@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
@@ -307,13 +308,14 @@ public class RentJpaDaoTest {
     }
 
     @Test
-    public void testUpdatePaymentImageIdReturnsUpdatedPaymentImage() {
+    public void testUpdatePaymentImageUpdatesPaymentImage() {
         // 1. Arrange
         final Long rentId = POPULATOR_RENT_ID;
         final Long imageId = POPULATOR_IMAGE_ID;
+        final Image image = em.find(Image.class, imageId);
 
         // 2. Exercise
-        rentDao.updatePaymentImageId(rentId, imageId);
+        rentDao.updatePaymentImage(rentId, image);
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,

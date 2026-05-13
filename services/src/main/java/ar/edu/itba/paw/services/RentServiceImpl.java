@@ -251,7 +251,7 @@ public class RentServiceImpl implements RentService{
                 paymentProofBytes,
                 rent.getRenter().getId(),
                 rent.getProduct().getProviderId());
-        rentDao.updatePaymentImageId(rentId, image.getId());
+        rentDao.updatePaymentImage(rentId, image);
         rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
         LOGGER.info("Rent transitioned rentId={} {} -> {} (paymentImageId={} renterId={} providerId={})",
                 rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId(),

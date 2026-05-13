@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
@@ -22,7 +23,7 @@ public interface RentDao { // Jose
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
-    void updatePaymentImageId(final Long rentId, final Long imageId);
+    void updatePaymentImage(final Long rentId, final Image image);
 
     // Status-set primitives (general-purpose; used by tests and as a building block).
     Page<Rent> getRentsAsRenter(Long renterId, Set<RentStatus> statusFilter, int pageNumber, int pageSize);

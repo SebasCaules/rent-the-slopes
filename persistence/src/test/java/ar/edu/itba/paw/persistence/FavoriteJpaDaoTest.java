@@ -21,7 +21,7 @@ import java.util.Set;
 @Transactional
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = TestConfiguration.class)
-public class FavoriteJdbcDaoTest {
+public class FavoriteJpaDaoTest {
 
     private static final String USER_FAVORITES_TABLE = "user_favorites";
 

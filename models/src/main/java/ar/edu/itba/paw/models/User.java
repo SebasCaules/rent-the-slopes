@@ -6,12 +6,19 @@ import ar.edu.itba.paw.models.enums.UserRoleAttributeConverter;
 import javax.persistence.Column;
 import javax.persistence.Convert;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.JoinTable;
+import javax.persistence.ManyToMany;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -74,6 +81,14 @@ public class User {
     @Convert(converter = UserRoleAttributeConverter.class)
     @Column(name = "role", length = 32, nullable = false)
     private UserRole role;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "user_favorites",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "product_id")
+    )
+    private List<Product> favorites = new ArrayList<>();
 
     /* package */ User() {
         // Para Hibernate
@@ -138,6 +153,9 @@ public class User {
     public String getPreferredLanguage() { return preferredLanguage; }
     public String getCbu() { return cbu; }
     public UserRole getRole() { return role; }
+    public List<Product> getFavorites() {
+        return favorites == null ? Collections.emptyList() : Collections.unmodifiableList(favorites);
+    }
 
     @Override
     public boolean equals(final Object o) {

@@ -93,23 +93,12 @@ public class PriceHibernateDao implements PriceDao {
                 .setParameter("productIds", productIds)
                 .getResultList();
 
-        final Map<Long, Price> best = new HashMap<>();
-        for (final Price p : candidates) {
-            final Price current = best.get(p.getProductId());
-            if (current == null || isBetterEffectivePrice(p, current)) {
-                best.put(p.getProductId(), p);
-            }
-        }
-        return new ArrayList<>(best.values());
-    }
-
-    private static boolean isBetterEffectivePrice(final Price candidate, final Price current) {
-        final boolean candidateIsSpecial = candidate.getPriceTo() != null;
-        final boolean currentIsSpecial = current.getPriceTo() != null;
-        if (candidateIsSpecial != currentIsSpecial) {
-            return candidateIsSpecial;
-        }
-        return candidate.getInsertedAt().isAfter(current.getInsertedAt());
+        return new ArrayList<>(candidates.stream()
+                .collect(Collectors.toMap(
+                        Price::getProductId,
+                        p -> p,
+                        java.util.function.BinaryOperator.maxBy(Price.EFFECTIVE_ORDER)))
+                .values());
     }
 
     @Override

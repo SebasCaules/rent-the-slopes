@@ -62,13 +62,13 @@
     <!-- SQL/bind de Hibernate: estilo propio para distinguirlos a simple vista -->
     <appender name="SQL_OUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>${ts} %boldGreen(SQL  ) %gray(%-14([%thread])) %boldGreen(%-32.32logger{32}) %gray(│) %green(%msg)%n</pattern>
+            <pattern>${ts} %boldGreen(SQL  ) %gray(%-14([%thread])) %boldGreen(%-32.32logger{32}) %gray(│) %msg%n</pattern>
         </encoder>
     </appender>
 
     <appender name="BIND_OUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>${ts} %boldMagenta(BIND ) %gray(%-14([%thread])) %boldMagenta(%-32.32logger{32}) %gray(│) %magenta(%msg)%n</pattern>
+            <pattern>${ts} %boldMagenta(BIND ) %gray(%-14([%thread])) %boldMagenta(%-32.32logger{32}) %gray(│) %msg%n</pattern>
         </encoder>
     </appender>
 

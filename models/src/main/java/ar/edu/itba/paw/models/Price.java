@@ -6,11 +6,20 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Objects;
 
 @Entity
 @Table(name="prices")
 public class Price {
+
+    /**
+     * Orden canónico para elegir el precio efectivo entre candidatos del mismo producto.
+     * Especial ({@code priceTo != null}) le gana a default; en empate, gana el {@code insertedAt} más reciente.
+     * Usar con {@code .max(...)} / {@code BinaryOperator.maxBy(...)}.
+     */
+    public static final Comparator<Price> EFFECTIVE_ORDER =
+            Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

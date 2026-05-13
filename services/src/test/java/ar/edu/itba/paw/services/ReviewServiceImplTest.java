@@ -6,12 +6,6 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.Category;
-import ar.edu.itba.paw.models.enums.Condition;
-import ar.edu.itba.paw.models.enums.Currency;
-import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
-import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.ReviewDao;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
@@ -27,9 +21,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -51,29 +43,6 @@ public class ReviewServiceImplTest {
     private Review buildReview(final Long id, final Long productId, final int rating) {
         final User reviewer = User.builder().id(99L).name("[NAME]").surname("[SURNAME]").email("[EMAIL]").build();
         return new Review(id, productId, 10L, rating, "[COMMENT]", LocalDateTime.now(), reviewer);
-    }
-
-    private static Rent buildCompletedRent(final Long rentId, final Long productId, final Long renterId) {
-        final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), productId);
-        final Product product = new Product(productId, productId, "[T]", "[D]",
-                Location.BARILOCHE, Condition.NEW, null, "[B]",
-                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
-                Collections.emptyList(), Collections.emptyList());
-        final User renter = User.withCredentials(renterId, "[N]", "[S]", "renter@test.com", "[P]", null);
-        return buildRent(rentId, product, block, renter, RentStatus.PAYMENT_ACCEPTED, null);
-    }
-
-    private static Rent buildRent(final Long id, final Product product, final Block block, final User renter,
-                                  final RentStatus status, final Long paymentImageId) {
-        final Rent rent = new Rent(product, block, renter, BigDecimal.ZERO, Currency.ARS);
-        ReflectionTestUtils.setField(rent, "id", id);
-        if (status != null) {
-            ReflectionTestUtils.setField(rent, "status", status);
-        }
-        if (paymentImageId != null) {
-            ReflectionTestUtils.setField(rent, "paymentImageId", paymentImageId);
-        }
-        return rent;
     }
 
     @Test
@@ -150,8 +119,16 @@ public class ReviewServiceImplTest {
 
     @Test
     public void testCreateReviewWhenValidReturnsReview() {
-        // 1. Arrange
-        final Rent rent = buildCompletedRent(1L, 10L, 42L);
+        // 1. Arrange — completed rent, period ended, renter matches userId
+        final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), 10L);
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getId()).thenReturn(10L);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(renter);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rent.getBlock()).thenReturn(block);
+        Mockito.when(rent.getProduct()).thenReturn(product);
         final Review review = buildReview(1L, 10L, 5);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
         Mockito.when(reviewDao.save(10L, 42L, 1L, 5, "[COMMENT]")).thenReturn(review);
@@ -166,10 +143,13 @@ public class ReviewServiceImplTest {
 
     @Test
     public void testCreateReviewWhenRentPeriodNotEndedReturnsException() {
-        // 1. Arrange
+        // 1. Arrange — period ends today (not past), should reject
         final Block block = new Block(5L, LocalDate.now().minusDays(1), LocalDate.now(), 10L);
         final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
-        final Rent rent = buildRent(1L, null, block, renter, RentStatus.PAYMENT_ACCEPTED, null);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(renter);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rent.getBlock()).thenReturn(block);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert
@@ -179,10 +159,10 @@ public class ReviewServiceImplTest {
 
     @Test
     public void testCreateReviewWhenNotRenterReturnsException() {
-        // 1. Arrange
-        final Rent rent = buildRent(1L, null, null,
-                User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null),
-                RentStatus.PAYMENT_ACCEPTED, null);
+        // 1. Arrange — renter id != caller id
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert
@@ -192,10 +172,11 @@ public class ReviewServiceImplTest {
 
     @Test
     public void testCreateReviewWhenRentNotCompletedReturnsException() {
-        // 1. Arrange
-        final Rent rent = buildRent(1L, null, null,
-                User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null),
-                RentStatus.APPROVED, null);
+        // 1. Arrange — APPROVED is not a completed state
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(renter);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert
@@ -205,8 +186,16 @@ public class ReviewServiceImplTest {
 
     @Test
     public void testCreateReviewWhenAlreadyReviewedReturnsException() {
-        // 1. Arrange
-        final Rent rent = buildCompletedRent(1L, 10L, 42L);
+        // 1. Arrange — valid rent, but reviewDao.save fails with duplicate key
+        final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), 10L);
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getId()).thenReturn(10L);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(renter);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rent.getBlock()).thenReturn(block);
+        Mockito.when(rent.getProduct()).thenReturn(product);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
         Mockito.when(reviewDao.save(Mockito.anyLong(), Mockito.anyLong(), Mockito.anyLong(),
                         Mockito.anyInt(), Mockito.any()))

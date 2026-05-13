@@ -11,10 +11,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
@@ -25,7 +23,6 @@ import java.util.Optional;
 public class PriceServiceImplTest {
 
     private static final Long PRODUCT_ID = 1L;
-    private static final Product PRODUCT = new Product(PRODUCT_ID, null, null, null, null, null, null, null, null, null, null, null, null);
     private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(100);
     private static final BigDecimal DISCOUNT_AMOUNT = BigDecimal.valueOf(80);
     private static final Currency CURRENCY = Currency.ARS;
@@ -33,29 +30,11 @@ public class PriceServiceImplTest {
     @Mock
     private PriceDao priceDao;
 
+    @Mock
+    private Product product;
+
     @InjectMocks
     private PriceServiceImpl priceService;
-
-    private static Price defaultPrice(final Long id, final BigDecimal amount, final LocalDate from) {
-        return buildPrice(id, PRODUCT_ID, amount, CURRENCY, from, null, Instant.parse("2024-01-01T00:00:00Z"));
-    }
-
-    private static Price specialPrice(final Long id, final BigDecimal amount,
-                                      final LocalDate from, final LocalDate to,
-                                      final Instant insertedAt) {
-        return buildPrice(id, PRODUCT_ID, amount, CURRENCY, from, to, insertedAt);
-    }
-
-    private static Price buildPrice(final Long id, final Long productId, final BigDecimal amount,
-                                    final Currency currency, final LocalDate priceFrom, final LocalDate priceTo,
-                                    final Instant insertedAt) {
-        final Product productStub = productId == null ? null
-                : new Product(productId, null, null, null, null, null, null, null, null, null, null, null, null);
-        final Price price = new Price(productStub, amount, currency, priceFrom, priceTo);
-        ReflectionTestUtils.setField(price, "id", id);
-        ReflectionTestUtils.setField(price, "insertedAt", insertedAt);
-        return price;
-    }
 
     // --- createPrice ---
 
@@ -64,13 +43,15 @@ public class PriceServiceImplTest {
         // 1. Arrange
         final BigDecimal amount = BigDecimal.valueOf(150);
         final LocalDate from = LocalDate.of(2026, 1, 1);
-        final Price expected = buildPrice(42L, PRODUCT_ID, amount, CURRENCY, from, null,
-                Instant.parse("2026-01-01T00:00:00Z"));
-        Mockito.when(priceDao.createPrice(PRODUCT, amount, CURRENCY, from, null))
-                .thenReturn(expected);
+        final Price expected = Mockito.mock(Price.class);
+        Mockito.when(expected.getId()).thenReturn(42L);
+        Mockito.when(expected.getAmount()).thenReturn(amount);
+        Mockito.when(expected.getCurrency()).thenReturn(CURRENCY);
+        Mockito.when(expected.getPriceFrom()).thenReturn(from);
+        Mockito.when(priceDao.createPrice(product, amount, CURRENCY, from, null)).thenReturn(expected);
 
         // 2. Exercise
-        final Price result = priceService.createPrice(PRODUCT, amount, CURRENCY, from, null);
+        final Price result = priceService.createPrice(product, amount, CURRENCY, from, null);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -85,12 +66,8 @@ public class PriceServiceImplTest {
 
     @Test
     public void testFindActiveSpecialPricesWhenNoDefaultPriceReturnsAllSpecials() {
-        // 1. Arrange
-        final List<Price> specials = Arrays.asList(
-                specialPrice(2L, DISCOUNT_AMOUNT, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
-                        Instant.parse("2025-12-01T00:00:00Z")),
-                specialPrice(3L, BigDecimal.valueOf(120), LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28),
-                        Instant.parse("2025-12-01T00:00:00Z")));
+        // 1. Arrange — no default price → service returns specials untouched, doesn't read their fields
+        final List<Price> specials = Arrays.asList(Mockito.mock(Price.class), Mockito.mock(Price.class));
         Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID)).thenReturn(specials);
         Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.empty());
 
@@ -104,14 +81,15 @@ public class PriceServiceImplTest {
     @Test
     public void testFindActiveSpecialPricesWhenSpecialMatchesDefaultThenReturnsFilteredSpecials() {
         // 1. Arrange — special at the same amount as default is not "active" (provides no discount)
-        final Price discount = specialPrice(2L, DISCOUNT_AMOUNT, LocalDate.of(2026, 1, 1),
-                LocalDate.of(2026, 1, 31), Instant.parse("2025-12-01T00:00:00Z"));
-        final Price sameAsDefault = specialPrice(3L, DEFAULT_AMOUNT, LocalDate.of(2026, 2, 1),
-                LocalDate.of(2026, 2, 28), Instant.parse("2025-12-01T00:00:00Z"));
+        final Price discount = Mockito.mock(Price.class);
+        Mockito.when(discount.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        final Price sameAsDefault = Mockito.mock(Price.class);
+        Mockito.when(sameAsDefault.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
         Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID))
                 .thenReturn(Arrays.asList(discount, sameAsDefault));
-        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID))
-                .thenReturn(Optional.of(defaultPrice(1L, DEFAULT_AMOUNT, LocalDate.of(2025, 1, 1))));
+        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(defaultPrice));
 
         // 2. Exercise
         final List<Price> result = priceService.findActiveSpecialPrices(PRODUCT_ID);
@@ -123,12 +101,13 @@ public class PriceServiceImplTest {
     @Test
     public void testFindActiveSpecialPricesWhenAllMatchDefaultThenReturnsEmpty() {
         // 1. Arrange
-        final List<Price> specials = Collections.singletonList(
-                specialPrice(2L, DEFAULT_AMOUNT, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
-                        Instant.parse("2025-12-01T00:00:00Z")));
-        Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID)).thenReturn(specials);
-        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID))
-                .thenReturn(Optional.of(defaultPrice(1L, DEFAULT_AMOUNT, LocalDate.of(2025, 1, 1))));
+        final Price special = Mockito.mock(Price.class);
+        Mockito.when(special.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID))
+                .thenReturn(Collections.singletonList(special));
+        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(defaultPrice));
 
         // 2. Exercise
         final List<Price> result = priceService.findActiveSpecialPrices(PRODUCT_ID);
@@ -140,10 +119,11 @@ public class PriceServiceImplTest {
     @Test
     public void testFindActiveSpecialPricesWhenNoSpecialsReturnsEmpty() {
         // 1. Arrange
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.lenient().when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
         Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID))
                 .thenReturn(Collections.emptyList());
-        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID))
-                .thenReturn(Optional.of(defaultPrice(1L, DEFAULT_AMOUNT, LocalDate.of(2025, 1, 1))));
+        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(defaultPrice));
 
         // 2. Exercise
         final List<Price> result = priceService.findActiveSpecialPrices(PRODUCT_ID);

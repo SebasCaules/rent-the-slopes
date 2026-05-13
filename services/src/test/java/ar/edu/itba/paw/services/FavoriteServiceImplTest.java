@@ -1,15 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.enums.Category;
-import ar.edu.itba.paw.models.enums.Condition;
-import ar.edu.itba.paw.models.enums.Currency;
-import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
-import ar.edu.itba.paw.models.enums.ProductStatus;
-import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.FavoriteDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -20,11 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -41,32 +29,14 @@ public class FavoriteServiceImplTest {
     @InjectMocks
     private FavoriteServiceImpl favoriteService;
 
-    private Product buildProduct(final Long id, final Long providerId) {
-        final Price price = buildPrice(1L, id, BigDecimal.valueOf(100), Currency.ARS,
-                LocalDate.of(2020, 1, 1), null, Instant.now());
-        return new Product(id, providerId, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M,
-                "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.ACTIVE, Collections.emptyList(), List.of(price));
-    }
-
-    private static Price buildPrice(final Long id, final Long productId, final BigDecimal amount,
-                                    final Currency currency, final LocalDate priceFrom, final LocalDate priceTo,
-                                    final Instant insertedAt) {
-        final Product productStub = productId == null ? null
-                : new Product(productId, null, null, null, null, null, null, null, null, null, null, null, null);
-        final Price price = new Price(productStub, amount, currency, priceFrom, priceTo);
-        ReflectionTestUtils.setField(price, "id", id);
-        ReflectionTestUtils.setField(price, "insertedAt", insertedAt);
-        return price;
-    }
-
     @Test
     public void testAddFavoriteWhenUserIsNotProviderReturnsProduct() {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        final Product pub = buildProduct(productId, 99L);
+        final Product pub = Mockito.mock(Product.class);
+        Mockito.when(pub.getId()).thenReturn(productId);
+        Mockito.when(pub.getProviderId()).thenReturn(99L);
         Mockito.when(productService.getProductById(productId)).thenReturn(pub);
 
         // 2. Exercise
@@ -81,7 +51,8 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        final Product pub = buildProduct(productId, userId);
+        final Product pub = Mockito.mock(Product.class);
+        Mockito.when(pub.getProviderId()).thenReturn(userId);
         Mockito.when(productService.getProductById(productId)).thenReturn(pub);
 
         // 2. Exercise & 3. Assert
@@ -144,7 +115,7 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final List<Long> ids = List.of(10L, 11L);
         final Page<Long> idPage = new Page<>(ids, 1, 12, 2L);
-        final List<Product> pubs = List.of(buildProduct(10L, 99L), buildProduct(11L, 99L));
+        final List<Product> pubs = List.of(Mockito.mock(Product.class), Mockito.mock(Product.class));
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(idPage);
         Mockito.when(productService.findByIds(ids)).thenReturn(pubs);
@@ -193,7 +164,8 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long viewerId = 1L;
         final Long productId = 10L;
-        final Product product = buildProduct(productId, viewerId);
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getProviderId()).thenReturn(viewerId);
         Mockito.when(productService.getProductById(productId)).thenReturn(product);
 
         // 2. Exercise
@@ -208,7 +180,8 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long viewerId = 1L;
         final Long productId = 10L;
-        final Product product = buildProduct(productId, 99L);
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getProviderId()).thenReturn(99L);
         Mockito.when(productService.getProductById(productId)).thenReturn(product);
         Mockito.when(favoriteDao.isFavorite(viewerId, productId)).thenReturn(true);
 
@@ -224,7 +197,8 @@ public class FavoriteServiceImplTest {
         // 1. Arrange
         final Long viewerId = 1L;
         final Long productId = 10L;
-        final Product product = buildProduct(productId, 99L);
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getProviderId()).thenReturn(99L);
         Mockito.when(productService.getProductById(productId)).thenReturn(product);
         Mockito.when(favoriteDao.isFavorite(viewerId, productId)).thenReturn(false);
 

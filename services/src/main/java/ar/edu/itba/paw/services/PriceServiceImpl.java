@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -140,7 +139,7 @@ public class PriceServiceImpl implements PriceService {
                 prices.stream()
                         .filter(p -> !date.isBefore(p.getPriceFrom())
                                   && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
-                        .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
+                        .max(Price.EFFECTIVE_ORDER)
                         .orElse(prices.get(prices.size() - 1))
         );
     }

@@ -18,7 +18,6 @@ import javax.persistence.Query;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -238,23 +237,10 @@ public class ProductJpaDao implements ProductDao {
         final List<Price> prices = em.createQuery(EFFECTIVE_PRICE_JPQL, Price.class)
                 .setParameter("ids", ids)
                 .getResultList();
-        final Map<Long, Price> best = new HashMap<>();
-        for (final Price p : prices) {
-            final Price current = best.get(p.getProductId());
-            if (current == null || isBetterEffectivePrice(p, current)) {
-                best.put(p.getProductId(), p);
-            }
-        }
-        return best;
-    }
-
-    private static boolean isBetterEffectivePrice(final Price candidate, final Price current) {
-        final boolean candidateIsSpecial = candidate.getPriceTo() != null;
-        final boolean currentIsSpecial = current.getPriceTo() != null;
-        if (candidateIsSpecial != currentIsSpecial) {
-            return candidateIsSpecial;
-        }
-        return candidate.getInsertedAt().isAfter(current.getInsertedAt());
+        return prices.stream().collect(Collectors.toMap(
+                Price::getProductId,
+                p -> p,
+                java.util.function.BinaryOperator.maxBy(Price.EFFECTIVE_ORDER)));
     }
 
     private static Product buildProductWithPrice(final Product p, final Price price) {

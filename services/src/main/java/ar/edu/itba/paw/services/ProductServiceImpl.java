@@ -139,10 +139,10 @@ public class ProductServiceImpl implements ProductService {
         }
         final Product shell = productDao.createProduct(userId, title, description, location, condition,
                 size, brand, gender, category);
-        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
+        priceService.createPrice(shell, price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
-                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
+                priceService.createPrice(shell, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
         productImageService.addImages(shell.getId(), imageBytes);
@@ -158,7 +158,7 @@ public class ProductServiceImpl implements ProductService {
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
                                  final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
-        getOwnedProduct(productId, userId);
+        final Product product = getOwnedProduct(productId, userId);
 
         productDao.updateProduct(productId, title, description, location, condition, size,
                 brand, gender, category, status);
@@ -179,9 +179,9 @@ public class ProductServiceImpl implements ProductService {
 
         final boolean priceChanged = oldDefaultAmount == null || oldDefaultAmount.compareTo(price) != 0;
         if (priceChanged) {
-            priceService.createPrice(productId, price, currency, LocalDate.now(), null);
+            priceService.createPrice(product, price, currency, LocalDate.now(), null);
             for (final Price tombstone : tombstones) {
-                priceService.createPrice(productId, price, currency, tombstone.getPriceFrom(), tombstone.getPriceTo());
+                priceService.createPrice(product, price, currency, tombstone.getPriceFrom(), tombstone.getPriceTo());
             }
         }
 
@@ -192,7 +192,7 @@ public class ProductServiceImpl implements ProductService {
                     .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
                     .findFirst().orElse(null);
             if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
-                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
+                priceService.createPrice(product, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
 
@@ -200,7 +200,7 @@ public class ProductServiceImpl implements ProductService {
             final boolean stillPresent = submitted.stream()
                     .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
             if (!stillPresent) {
-                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo());
+                priceService.createPrice(product, price, currency, old.getPriceFrom(), old.getPriceTo());
             }
         }
 

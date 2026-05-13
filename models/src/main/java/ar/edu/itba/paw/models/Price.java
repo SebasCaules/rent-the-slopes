@@ -23,8 +23,9 @@ public class Price {
     @Column(name = "price_to", nullable = false)
     private LocalDate priceTo;
 
-    @Column(name = "product_id", nullable = false)
-    private Long productId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "product_id")
+    private Product product;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
@@ -40,11 +41,11 @@ public class Price {
         // Para Hibernate
     }
 
-    public Price(final Long productId, final BigDecimal amount, final Currency currency,
+    public Price(final Product product, final BigDecimal amount, final Currency currency,
                  final LocalDate priceFrom, final LocalDate priceTo) {
         this.priceFrom = priceFrom;
         this.priceTo = priceTo;
-        this.productId = productId;
+        this.product = product;
         this.amount = amount;
         this.currency = currency;
     }
@@ -64,7 +65,8 @@ public class Price {
     public Long getId() { return id; }
     public LocalDate getPriceFrom() { return priceFrom; }
     public LocalDate getPriceTo() { return priceTo; }
-    public Long getProductId() { return productId; }
+    public Product getProduct() { return product; }
+    public Long getProductId() { return product.getId(); }
     public BigDecimal getAmount() { return amount; }
     public Currency getCurrency() { return currency; }
     public Instant getInsertedAt() { return insertedAt; }
@@ -85,7 +87,7 @@ public class Price {
 
     @Override
     public String toString() {
-        return "Price{id=" + id + ", productId=" + productId + ", amount=" + amount + ", currency=" + currency
+        return "Price{id=" + id + ", productId=" + (product != null ? product.getId() : null) + ", amount=" + amount + ", currency=" + currency
                 + ", priceFrom=" + priceFrom + ", priceTo=" + priceTo + "}";
     }
 }

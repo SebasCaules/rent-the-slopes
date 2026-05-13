@@ -38,9 +38,9 @@ public class ProductJpaDao implements ProductDao {
             + " ORDER BY CASE WHEN price_to IS NOT NULL THEN 1 ELSE 0 END DESC, inserted_at DESC LIMIT 1)";
 
     private static final String EFFECTIVE_PRICE_JPQL =
-            "FROM Price p WHERE p.productId IN :ids " +
+            "FROM Price p WHERE p.product.id IN :ids " +
             "AND p.priceFrom <= CURRENT_DATE AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE) " +
-            "AND p.id = (SELECT p2.id FROM Price p2 WHERE p2.productId = p.productId " +
+            "AND p.id = (SELECT p2.id FROM Price p2 WHERE p2.product.id = p.product.id " +
             "   AND p2.priceFrom <= CURRENT_DATE " +
             "   AND (p2.priceTo IS NULL OR p2.priceTo >= CURRENT_DATE) " +
             "   ORDER BY CASE WHEN p2.priceTo IS NOT NULL THEN 1 ELSE 0 END DESC, p2.insertedAt DESC)";

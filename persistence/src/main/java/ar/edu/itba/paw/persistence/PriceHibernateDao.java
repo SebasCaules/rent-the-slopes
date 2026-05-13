@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Currency;
 import org.springframework.stereotype.Repository;
 
@@ -19,15 +20,15 @@ public class PriceHibernateDao implements PriceDao {
 
 
     @Override
-    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate priceFrom, final LocalDate priceTo) {
-        final Price price = new Price(productId, amount, currency, priceFrom, priceTo);
+    public Price createPrice(final Product product, final BigDecimal amount, final Currency currency, final LocalDate priceFrom, final LocalDate priceTo) {
+        final Price price = new Price(product, amount, currency, priceFrom, priceTo);
         em.persist(price);
         return price;
     }
 
     @Override
     public List<Price> findByProductId(final Long productId) {
-        return em.createQuery("FROM Price p WHERE p.productId = :productId ORDER BY p.priceFrom ASC", Price.class)
+        return em.createQuery("FROM Price p WHERE p.product.id = :productId ORDER BY p.priceFrom ASC", Price.class)
                 .setParameter("productId", productId)
                 .getResultList();
     }
@@ -35,7 +36,7 @@ public class PriceHibernateDao implements PriceDao {
     @Override
     public Optional<Price> findCurrentByProductId(final Long productId) {
         final List<Price> results = em.createQuery(
-                        "FROM Price p WHERE p.productId = :productId " +
+                        "FROM Price p WHERE p.product.id = :productId " +
                                 "AND p.priceFrom <= CURRENT_DATE " +
                                 "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE) " +
                                 "ORDER BY CASE WHEN p.priceTo IS NOT NULL THEN 1 ELSE 0 END DESC, p.insertedAt DESC",
@@ -84,12 +85,12 @@ public class PriceHibernateDao implements PriceDao {
 
         return em.createQuery(
                         "FROM Price p " +
-                                "WHERE p.productId IN :productIds " +
+                                "WHERE p.product.id IN :productIds " +
                                 "AND p.priceFrom <= CURRENT_DATE " +
                                 "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE) " +
                                 "AND p.id = (" +
                                 "   SELECT p2.id FROM Price p2 " +
-                                "   WHERE p2.productId = p.productId " +
+                                "   WHERE p2.product.id = p.product.id " +
                                 "   AND p2.priceFrom <= CURRENT_DATE " +
                                 "   AND (p2.priceTo IS NULL OR p2.priceTo >= CURRENT_DATE) " +
                                 "   ORDER BY CASE WHEN p2.priceTo IS NOT NULL THEN 1 ELSE 0 END DESC, p2.insertedAt DESC" +
@@ -103,7 +104,7 @@ public class PriceHibernateDao implements PriceDao {
     @Override
     public List<Price> findAllCurrentPrices(final Long productId) {
         return em.createQuery(
-                        "FROM Price p WHERE p.productId = :productId " +
+                        "FROM Price p WHERE p.product.id = :productId " +
                                 "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE) " +
                                 "ORDER BY p.priceFrom ASC", Price.class)
                 .setParameter("productId", productId)
@@ -113,7 +114,7 @@ public class PriceHibernateDao implements PriceDao {
     @Override
     public List<Price> findOverlappingPrices(final Long productId, final LocalDate startDate, final LocalDate endDate) {
         return em.createQuery(
-                        "FROM Price p WHERE p.productId = :productId " +
+                        "FROM Price p WHERE p.product.id = :productId " +
                                 "AND p.priceFrom <= :endDate " +
                                 "AND (p.priceTo IS NULL OR p.priceTo >= :startDate) " +
                                 "ORDER BY p.insertedAt ASC", Price.class)
@@ -126,7 +127,7 @@ public class PriceHibernateDao implements PriceDao {
     @Override
     public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
         final List<Price> results = em.createQuery(
-                        "FROM Price p WHERE p.productId = :productId " +
+                        "FROM Price p WHERE p.product.id = :productId " +
                                 "AND p.priceTo IS NULL " +
                                 "ORDER BY p.insertedAt DESC", Price.class)
                 .setParameter("productId", productId)
@@ -140,12 +141,12 @@ public class PriceHibernateDao implements PriceDao {
     public List<Price> findCurrentEffectiveSpecialPrices(final Long productId) {
         return em.createQuery(
                         "FROM Price p " +
-                                "WHERE p.productId = :productId " +
+                                "WHERE p.product.id = :productId " +
                                 "AND p.priceTo IS NOT NULL " +
                                 "AND p.priceTo >= CURRENT_DATE " +
                                 "AND p.insertedAt = (" +
                                 "   SELECT MAX(p2.insertedAt) FROM Price p2 " +
-                                "   WHERE p2.productId = p.productId " +
+                                "   WHERE p2.product.id = p.product.id " +
                                 "   AND p2.priceFrom = p.priceFrom " +
                                 "   AND p2.priceTo = p.priceTo " +
                                 "   AND p2.priceTo IS NOT NULL" +

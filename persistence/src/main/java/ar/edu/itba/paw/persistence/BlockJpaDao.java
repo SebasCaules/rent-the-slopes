@@ -29,7 +29,7 @@ public class BlockJpaDao implements BlockDao {
         if (id == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(em.find(Block.class, Math.toIntExact(id)));
+        return Optional.ofNullable(em.find(Block.class, id));
     }
 
     @Override

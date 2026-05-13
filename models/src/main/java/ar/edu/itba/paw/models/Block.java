@@ -16,7 +16,7 @@ public class Block {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private Integer id;
+    private Long id;
 
     @Column(name = "block_from", nullable = false)
     private LocalDate blockFrom;
@@ -25,23 +25,23 @@ public class Block {
     private LocalDate blockTo;
 
     @Column(name = "product_id", nullable = false)
-    private Integer productId;
+    private Long productId;
 
     /* package */ Block() {
         // Just for Hibernate
     }
 
     public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Long productId) {
-        this.id = id == null ? null : Math.toIntExact(id);
+        this.id = id;
         this.blockFrom = blockFrom;
         this.blockTo = blockTo;
-        this.productId = productId == null ? null : Math.toIntExact(productId);
+        this.productId = productId;
     }
 
-    public Long getId() { return id == null ? null : id.longValue(); }
+    public Long getId() { return id; }
     public LocalDate getBlockFrom() { return blockFrom; }
     public LocalDate getBlockTo() { return blockTo; }
-    public Long getProductId() { return productId == null ? null : productId.longValue(); }
+    public Long getProductId() { return productId; }
 
     @Override
     public boolean equals(final Object o) {

@@ -21,7 +21,7 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private Integer id;
+    private Long id;
 
     @Column(name = "name", length = 255, nullable = false)
     private String name;
@@ -36,7 +36,7 @@ public class User {
     private String password;
 
     @Column(name = "profile_picture_id")
-    private Integer profilePictureId;
+    private Long profilePictureId;
 
     @Column(name = "address", length = 200)
     private String address;
@@ -80,12 +80,12 @@ public class User {
     }
 
     private User(final Builder b) {
-        this.id = b.id == null ? null : Math.toIntExact(b.id);
+        this.id = b.id;
         this.name = b.name;
         this.surname = b.surname;
         this.email = b.email;
         this.password = b.password;
-        this.profilePictureId = b.profilePictureId == null ? null : Math.toIntExact(b.profilePictureId);
+        this.profilePictureId = b.profilePictureId;
         this.address = b.address;
         this.availabilityFrom = b.availabilityFrom;
         this.availabilityTo = b.availabilityTo;
@@ -120,12 +120,12 @@ public class User {
         return new Builder();
     }
 
-    public Long getId() { return id == null ? null : id.longValue(); }
+    public Long getId() { return id; }
     public String getName() { return name; }
     public String getSurname() { return surname; }
     public String getEmail() { return email; }
     public String getPassword() { return password; }
-    public Long getProfilePictureId() { return profilePictureId == null ? null : profilePictureId.longValue(); }
+    public Long getProfilePictureId() { return profilePictureId; }
     public String getAddress() { return address; }
     public LocalTime getAvailabilityFrom() { return availabilityFrom; }
     public LocalTime getAvailabilityTo() { return availabilityTo; }

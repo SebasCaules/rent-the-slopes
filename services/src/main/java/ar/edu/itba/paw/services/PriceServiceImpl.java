@@ -122,7 +122,7 @@ public class PriceServiceImpl implements PriceService {
     @Override
     @Transactional(readOnly = true)
     public Price getEffectivePriceAt(final Product product, final LocalDate date) {
-        return selectEffectivePrice(product.getPrices(), date).orElseThrow(
+        return selectEffectivePrice(priceDao.findByProductId(product.getId()), date).orElseThrow(
                 () -> new IllegalStateException("Product " + product.getId() + " has no effective price on " + date)
         );
     }

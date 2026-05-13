@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Currency;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,12 +15,11 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -71,6 +71,9 @@ public class PriceJdbcDaoTest {
     @Autowired
     private DataSource dataSource;
 
+    @PersistenceContext
+    private EntityManager em;
+
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
@@ -86,18 +89,16 @@ public class PriceJdbcDaoTest {
         return "DATE " + sqlString(value.toString());
     }
 
-    private Instant sqlTimestamp(final LocalDateTime value) {
-        return Timestamp.valueOf(value).toInstant();
+    private Product productRef(final Long productId) {
+        return em.getReference(Product.class, productId);
     }
 
     private void assertPriceEquals(final Price expected, final Price actual) {
-        Assertions.assertEquals(expected.getId(), actual.getId());
         Assertions.assertEquals(expected.getProductId(), actual.getProductId());
         Assertions.assertEquals(0, expected.getAmount().compareTo(actual.getAmount()));
         Assertions.assertEquals(expected.getCurrency(), actual.getCurrency());
         Assertions.assertEquals(expected.getPriceFrom(), actual.getPriceFrom());
         Assertions.assertEquals(expected.getPriceTo(), actual.getPriceTo());
-        Assertions.assertEquals(expected.getInsertedAt(), actual.getInsertedAt());
         Assertions.assertEquals(expected.isSpecial(), actual.isSpecial());
     }
 
@@ -127,10 +128,11 @@ public class PriceJdbcDaoTest {
     public void testCreatePriceWhenDefaultRangeReturnsDefaultPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
+        final Product product = productRef(productId);
         final LocalDate priceTo = null;
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, priceTo);
+        final Price result = priceDao.createPrice(product, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, priceTo);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -153,11 +155,12 @@ public class PriceJdbcDaoTest {
     public void testCreatePriceWhenSpecialRangeReturnsSpecialPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
+        final Product product = productRef(productId);
         final LocalDate priceFrom = LocalDate.of(2026, 5, 15);
         final LocalDate priceTo = LocalDate.of(2026, 5, 20);
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, UPDATED_CURRENCY, priceFrom, priceTo);
+        final Price result = priceDao.createPrice(product, UPDATED_AMOUNT, UPDATED_CURRENCY, priceFrom, priceTo);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -180,14 +183,14 @@ public class PriceJdbcDaoTest {
     public void testFindByProductIdWhenProductExistsReturnsAllPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;
+        final Product product = productRef(productId);
         final List<Price> expectedPrices = List.of(
-                new Price(17L, productId, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_EXPIRED_SPECIAL_FROM, POPULATOR_EXPIRED_SPECIAL_TO,
-                        sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0))),
-                new Price(18L, productId, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 2, 0, 0, 0))),
-                new Price(19L, productId, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO, sqlTimestamp(LocalDateTime.of(2025, 1, 3, 0, 0, 0)))
+                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
+                        POPULATOR_EXPIRED_SPECIAL_FROM, POPULATOR_EXPIRED_SPECIAL_TO),
+                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
+                        POPULATOR_DEFAULT_FROM, null),
+                new Price(product, BigDecimal.valueOf(80), Currency.ARS,
+                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
         );
 
         // 2. Exercise
@@ -214,11 +217,12 @@ public class PriceJdbcDaoTest {
     public void testFindAllCurrentPricesWhenDefaultAndNonExpiredSpecialsExistReturnsAllCurrentPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;
+        final Product product = productRef(productId);
         final List<Price> expectedPrices = List.of(
-                new Price(18L, productId, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 2, 0, 0, 0))),
-                new Price(19L, productId, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO, sqlTimestamp(LocalDateTime.of(2025, 1, 3, 0, 0, 0)))
+                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
+                        POPULATOR_DEFAULT_FROM, null),
+                new Price(product, BigDecimal.valueOf(80), Currency.ARS,
+                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
         );
 
         // 2. Exercise
@@ -232,8 +236,8 @@ public class PriceJdbcDaoTest {
     public void testFindCurrentByProductIdWhenCurrentPriceExistsReturnsCurrentPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
-        final Price expectedPrice = new Price(1L, productId, BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0)));
+        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
+                POPULATOR_DEFAULT_FROM, null);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findCurrentByProductId(productId);
@@ -246,8 +250,8 @@ public class PriceJdbcDaoTest {
     public void testFindCurrentByProductIdWhenOverlappingRowsReturnsMostRecentInsertedAt() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_LATEST_DEFAULT_ID;
-        final Price expectedPrice = new Price(21L, productId, BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 6, 1, 0, 0, 0)));
+        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
+                POPULATOR_DEFAULT_FROM, null);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findCurrentByProductId(productId);
@@ -260,9 +264,8 @@ public class PriceJdbcDaoTest {
     public void testFindCurrentByProductIdWhenSpecialAndDefaultOverlapThenReturnsSpecial() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_SPECIAL_CURRENT_WINS_ID;
-        final Price expectedPrice = new Price(31L, productId, BigDecimal.valueOf(80), Currency.ARS,
-                POPULATOR_CURRENT_SPECIAL_FROM, POPULATOR_CURRENT_SPECIAL_TO,
-                sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0)));
+        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(80), Currency.ARS,
+                POPULATOR_CURRENT_SPECIAL_FROM, POPULATOR_CURRENT_SPECIAL_TO);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findCurrentByProductId(productId);
@@ -288,8 +291,8 @@ public class PriceJdbcDaoTest {
     public void testFindCurrentByProductIdWhenSpecialPriceIsExpiredReturnsDefault() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID;
-        final Price expectedPrice = new Price(23L, productId, BigDecimal.valueOf(50), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2024, 1, 1, 0, 0, 0)));
+        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(50), Currency.ARS,
+                POPULATOR_DEFAULT_FROM, null);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findCurrentByProductId(productId);
@@ -303,10 +306,10 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, POPULATOR_PRODUCT_MIXED_PRICES_ID);
         final List<Price> expectedPrices = List.of(
-                new Price(1L, POPULATOR_PRODUCT_ID, BigDecimal.valueOf(100), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0))),
-                new Price(18L, POPULATOR_PRODUCT_MIXED_PRICES_ID, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 2, 0, 0, 0)))
+                new Price(productRef(POPULATOR_PRODUCT_ID), BigDecimal.valueOf(100), Currency.ARS,
+                        POPULATOR_DEFAULT_FROM, null),
+                new Price(productRef(POPULATOR_PRODUCT_MIXED_PRICES_ID), BigDecimal.valueOf(50), Currency.ARS,
+                        POPULATOR_DEFAULT_FROM, null)
         );
 
         // 2. Exercise
@@ -321,8 +324,8 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, NON_EXISTENT_PRODUCT_ID);
         final List<Price> expectedPrices = List.of(
-                new Price(1L, POPULATOR_PRODUCT_ID, BigDecimal.valueOf(100), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0)))
+                new Price(productRef(POPULATOR_PRODUCT_ID), BigDecimal.valueOf(100), Currency.ARS,
+                        POPULATOR_DEFAULT_FROM, null)
         );
 
         // 2. Exercise
@@ -378,8 +381,8 @@ public class PriceJdbcDaoTest {
     public void testFindEffectiveDefaultPriceWhenExistsReturnsPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
-        final Price expectedPrice = new Price(1L, productId, BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0)));
+        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
+                POPULATOR_DEFAULT_FROM, null);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
@@ -405,8 +408,8 @@ public class PriceJdbcDaoTest {
     public void testFindEffectiveDefaultPriceWhenSpecialExistsReturnsDefault() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID;
-        final Price expectedPrice = new Price(18L, productId, BigDecimal.valueOf(50), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 2, 0, 0, 0)));
+        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(50), Currency.ARS,
+                POPULATOR_DEFAULT_FROM, null);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
@@ -419,8 +422,8 @@ public class PriceJdbcDaoTest {
     public void testFindEffectiveDefaultPriceWhenMultipleDefaultsReturnsLatest() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_LATEST_DEFAULT_ID;
-        final Price expectedPrice = new Price(21L, productId, BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 6, 1, 0, 0, 0)));
+        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
+                POPULATOR_DEFAULT_FROM, null);
 
         // 2. Exercise
         final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
@@ -460,9 +463,8 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID;
         final List<Price> expectedPrices = List.of(
-                new Price(19L, productId, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO,
-                        sqlTimestamp(LocalDateTime.of(2025, 1, 3, 0, 0, 0)))
+                new Price(productRef(productId), BigDecimal.valueOf(80), Currency.ARS,
+                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
         );
 
         // 2. Exercise
@@ -477,9 +479,8 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_DUPLICATE_SPECIALS_ID;
         final List<Price> expectedPrices = List.of(
-                new Price(26L, productId, BigDecimal.valueOf(120), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO,
-                        sqlTimestamp(LocalDateTime.of(2025, 6, 1, 0, 0, 0)))
+                new Price(productRef(productId), BigDecimal.valueOf(120), Currency.ARS,
+                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
         );
 
         // 2. Exercise
@@ -494,12 +495,10 @@ public class PriceJdbcDaoTest {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MULTIPLE_SPECIALS_ID;
         final List<Price> expectedPrices = List.of(
-                new Price(28L, productId, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO,
-                        sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0))),
-                new Price(29L, productId, BigDecimal.valueOf(120), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM_2, POPULATOR_SPECIAL_TO_2,
-                        sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0)))
+                new Price(productRef(productId), BigDecimal.valueOf(80), Currency.ARS,
+                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO),
+                new Price(productRef(productId), BigDecimal.valueOf(120), Currency.ARS,
+                        POPULATOR_SPECIAL_FROM_2, POPULATOR_SPECIAL_TO_2)
         );
 
         // 2. Exercise
@@ -513,14 +512,14 @@ public class PriceJdbcDaoTest {
     public void testFindOverlappingPricesWhenRowsTouchRangeReturnsListOfPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID;
+        final Product product = productRef(productId);
         final LocalDate startDate = LocalDate.of(2026, 5, 10);
         final LocalDate endDate = LocalDate.of(2026, 5, 22);
         final List<Price> expectedPrices = List.of(
-                new Price(30L, productId, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null, sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0))),
-                new Price(31L, productId, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_CURRENT_SPECIAL_FROM, POPULATOR_CURRENT_SPECIAL_TO,
-                        sqlTimestamp(LocalDateTime.of(2025, 1, 1, 0, 0, 0)))
+                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
+                        POPULATOR_DEFAULT_FROM, null),
+                new Price(product, BigDecimal.valueOf(80), Currency.ARS,
+                        POPULATOR_CURRENT_SPECIAL_FROM, POPULATOR_CURRENT_SPECIAL_TO)
         );
 
         // 2. Exercise

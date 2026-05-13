@@ -1,39 +1,91 @@
 package ar.edu.itba.paw.models;
 
 import ar.edu.itba.paw.models.enums.UserRole;
+import ar.edu.itba.paw.models.enums.UserRoleAttributeConverter;
 
+import javax.persistence.Column;
+import javax.persistence.Convert;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Objects;
 
+@Entity
+@Table(name = "users")
 public class User {
 
-    private final Long id;
-    private final String name;
-    private final String surname;
-    private final String email;
-    private final String password;
-    private final Long profilePictureId;
-    private final String address;
-    private final LocalTime availabilityFrom;
-    private final LocalTime availabilityTo;
-    private final boolean verified;
-    private final String verificationToken;
-    private final LocalDateTime verificationTokenExpiration;
-    private final LocalDateTime verificationTokenIssuedAt;
-    private final String resetToken;
-    private final LocalDateTime resetTokenExpiration;
-    private final String preferredLanguage;
-    private final String cbu;
-    private final UserRole role;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Integer id;
+
+    @Column(name = "name", length = 255, nullable = false)
+    private String name;
+
+    @Column(name = "surname", length = 255, nullable = false)
+    private String surname;
+
+    @Column(name = "email", length = 255, nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "password", length = 255)
+    private String password;
+
+    @Column(name = "profile_picture_id")
+    private Integer profilePictureId;
+
+    @Column(name = "address", length = 200)
+    private String address;
+
+    @Column(name = "availability_from")
+    private LocalTime availabilityFrom;
+
+    @Column(name = "availability_to")
+    private LocalTime availabilityTo;
+
+    @Column(name = "verified", nullable = false)
+    private boolean verified;
+
+    @Column(name = "verification_token", length = 64)
+    private String verificationToken;
+
+    @Column(name = "verification_token_expiration")
+    private LocalDateTime verificationTokenExpiration;
+
+    @Column(name = "verification_token_issued_at")
+    private LocalDateTime verificationTokenIssuedAt;
+
+    @Column(name = "reset_token", length = 64)
+    private String resetToken;
+
+    @Column(name = "reset_token_expiration")
+    private LocalDateTime resetTokenExpiration;
+
+    @Column(name = "preferred_language", length = 10)
+    private String preferredLanguage;
+
+    @Column(name = "cbu", length = 64)
+    private String cbu;
+
+    @Convert(converter = UserRoleAttributeConverter.class)
+    @Column(name = "role", length = 32, nullable = false)
+    private UserRole role;
+
+    /* package */ User() {
+        // Para Hibernate
+    }
 
     private User(final Builder b) {
-        this.id = b.id;
+        this.id = b.id == null ? null : Math.toIntExact(b.id);
         this.name = b.name;
         this.surname = b.surname;
         this.email = b.email;
         this.password = b.password;
-        this.profilePictureId = b.profilePictureId;
+        this.profilePictureId = b.profilePictureId == null ? null : Math.toIntExact(b.profilePictureId);
         this.address = b.address;
         this.availabilityFrom = b.availabilityFrom;
         this.availabilityTo = b.availabilityTo;
@@ -68,12 +120,12 @@ public class User {
         return new Builder();
     }
 
-    public Long getId() { return id; }
+    public Long getId() { return id == null ? null : id.longValue(); }
     public String getName() { return name; }
     public String getSurname() { return surname; }
     public String getEmail() { return email; }
     public String getPassword() { return password; }
-    public Long getProfilePictureId() { return profilePictureId; }
+    public Long getProfilePictureId() { return profilePictureId == null ? null : profilePictureId.longValue(); }
     public String getAddress() { return address; }
     public LocalTime getAvailabilityFrom() { return availabilityFrom; }
     public LocalTime getAvailabilityTo() { return availabilityTo; }

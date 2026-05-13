@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 @Transactional
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = TestConfiguration.class)
-public class UserJdbcDaoTest {
+public class UserJpaDaoTest {
 
     private static final String NAME = "[NAME]";
     private static final String SURNAME = "[SURNAME]";

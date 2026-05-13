@@ -26,7 +26,10 @@ public class BlockJpaDao implements BlockDao {
 
     @Override
     public Optional<Block> findById(final Long id) {
-        return Optional.ofNullable(em.find(Block.class, id));
+        if (id == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(em.find(Block.class, Math.toIntExact(id)));
     }
 
     @Override

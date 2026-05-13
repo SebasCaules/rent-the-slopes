@@ -16,7 +16,7 @@ public class Block {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private Long id;
+    private Integer id;
 
     @Column(name = "block_from", nullable = false)
     private LocalDate blockFrom;
@@ -32,13 +32,13 @@ public class Block {
     }
 
     public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Long productId) {
-        this.id = id;
+        this.id = id == null ? null : Math.toIntExact(id);
         this.blockFrom = blockFrom;
         this.blockTo = blockTo;
         this.productId = productId == null ? null : Math.toIntExact(productId);
     }
 
-    public Long getId() { return id; }
+    public Long getId() { return id == null ? null : id.longValue(); }
     public LocalDate getBlockFrom() { return blockFrom; }
     public LocalDate getBlockTo() { return blockTo; }
     public Long getProductId() { return productId == null ? null : productId.longValue(); }

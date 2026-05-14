@@ -21,6 +21,7 @@ import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,14 +39,17 @@ public class UserServiceImpl implements UserService {
     private final ImageService imageService;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final String baseUrl;
 
     @Autowired
     public UserServiceImpl(final UserDao userDao, final ImageService imageService,
-                           final PasswordEncoder passwordEncoder, final EmailService emailService) {
+                           final PasswordEncoder passwordEncoder, final EmailService emailService,
+                           @Value("${app.base-url}") final String baseUrl) {
         this.userDao = userDao;
         this.imageService = imageService;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.baseUrl = baseUrl;
     }
 
     @Override
@@ -346,6 +350,41 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public List<Long> findAdminUserIds() {
         return userDao.findIdsByRole(UserRole.ADMIN);
+    }
+
+    @Override
+    @Transactional
+    public AdminInviteResult inviteAdmin(final Long actorUserId, final String email, final Locale inviteLocale) {
+        if (email == null) {
+            throw new InvalidUserException("email is required");
+        }
+        final String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        if (normalizedEmail.isEmpty()) {
+            throw new InvalidUserException("email is required");
+        }
+        final Optional<User> existing = userDao.findByEmail(normalizedEmail);
+        if (existing.isPresent()) {
+            final User user = existing.get();
+            if (user.getRole() == UserRole.ADMIN) {
+                LOGGER.info("Admin invite no-op (already admin) actor={} target={}", actorUserId, user.getId());
+                return AdminInviteResult.ALREADY_ADMIN;
+            }
+            promoteToAdmin(actorUserId, user.getId());
+            LOGGER.info("Admin invite promoted existing user actor={} target={}", actorUserId, user.getId());
+            return AdminInviteResult.PROMOTED;
+        }
+        final User invited = userDao.createInvitedAdmin(normalizedEmail);
+        final String registerUrl = buildRegisterUrl(normalizedEmail);
+        final Locale resolvedLocale = inviteLocale != null ? inviteLocale : Locale.forLanguageTag("es");
+        emailService.sendAdminInvite(normalizedEmail, registerUrl, resolvedLocale);
+        LOGGER.info("Admin invite created stub user actor={} invitedId={}", actorUserId, invited.getId());
+        return AdminInviteResult.INVITED;
+    }
+
+    private String buildRegisterUrl(final String email) {
+        final String base = (baseUrl == null || baseUrl.isEmpty()) ? "" :
+                (baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl);
+        return base + "/register?email=" + java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private static Locale parseLocale(final String tag) {

@@ -1,18 +1,22 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
-<spring:message code="admin.users.title"              var="pageTitle"/>
-<spring:message code="admin.users.subtitle"           var="pageSubtitle"/>
-<spring:message code="admin.users.search.placeholder" var="searchPlaceholder"/>
-<spring:message code="admin.users.search.button"      var="searchButton"/>
-<spring:message code="admin.users.empty"              var="emptyTitle"/>
-<spring:message code="admin.users.action.promote"     var="promoteLabel"/>
-<spring:message code="admin.users.action.demote"      var="demoteLabel"/>
+<spring:message code="admin.users.title"                var="pageTitle"/>
+<spring:message code="admin.users.subtitle"             var="pageSubtitle"/>
+<spring:message code="admin.users.search.placeholder"   var="searchPlaceholder"/>
+<spring:message code="admin.users.search.button"        var="searchButton"/>
+<spring:message code="admin.users.empty"                var="emptyTitle"/>
+<spring:message code="admin.users.action.demote"        var="demoteLabel"/>
 <spring:message code="admin.users.action.resetPassword" var="resetPasswordLabel"/>
-<spring:message code="admin.tab.users"                var="tabUsersLabel"/>
-<spring:message code="admin.tab.products"             var="tabProductsLabel"/>
+<spring:message code="admin.tab.users"                  var="tabUsersLabel"/>
+<spring:message code="admin.tab.products"               var="tabProductsLabel"/>
+<spring:message code="admin.users.invite.title"         var="inviteTitle"/>
+<spring:message code="admin.users.invite.subtitle"      var="inviteSubtitle"/>
+<spring:message code="admin.users.invite.placeholder"   var="invitePlaceholder"/>
+<spring:message code="admin.users.invite.button"        var="inviteButton"/>
 
 <!DOCTYPE html>
 <html>
@@ -29,6 +33,21 @@
 <c:if test="${not empty adminPasswordResetSentForUserId}">
     <span class="d-none rts-flash" data-type="success">
         <spring:message code="admin.users.flash.passwordResetSent" arguments="${adminPasswordResetSentForUserId}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminInvitePromotedEmail}">
+    <span class="d-none rts-flash" data-type="success">
+        <spring:message code="admin.users.invite.flash.promoted" arguments="${adminInvitePromotedEmail}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminInviteInvitedEmail}">
+    <span class="d-none rts-flash" data-type="success">
+        <spring:message code="admin.users.invite.flash.invited" arguments="${adminInviteInvitedEmail}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminInviteAlreadyEmail}">
+    <span class="d-none rts-flash" data-type="info">
+        <spring:message code="admin.users.invite.flash.already" arguments="${adminInviteAlreadyEmail}"/>
     </span>
 </c:if>
 
@@ -52,6 +71,30 @@
                 <span><c:out value="${tabProductsLabel}"/></span>
             </a>
         </nav>
+
+        <c:url var="inviteAdminUrl" value="/admin/users/invite-admin"/>
+        <div class="admin-invite-panel mb-4">
+            <div class="mb-2">
+                <strong><c:out value="${inviteTitle}"/></strong>
+                <p class="text-muted small mb-2"><c:out value="${inviteSubtitle}"/></p>
+            </div>
+            <form:form modelAttribute="inviteAdminForm" action="${inviteAdminUrl}" method="post" cssClass="admin-toolbar">
+                <span class="admin-toolbar__icon" aria-hidden="true">
+                    <i class="bi bi-envelope-plus"></i>
+                </span>
+                <label for="inviteAdminEmail" class="visually-hidden">
+                    <c:out value="${invitePlaceholder}"/>
+                </label>
+                <form:input path="email"
+                            id="inviteAdminEmail"
+                            type="email"
+                            placeholder="${invitePlaceholder}"
+                            cssClass="admin-toolbar__input"
+                            maxlength="255"/>
+                <paw:button text="${inviteButton}" variant="primary" size="md" type="submit"/>
+                <form:errors path="email" cssClass="text-danger small mt-1 d-block w-100" element="p"/>
+            </form:form>
+        </div>
 
         <c:url var="searchUrl" value="/admin/users"/>
         <form action="${searchUrl}" method="get" role="search" class="admin-toolbar">
@@ -78,7 +121,19 @@
                     <div class="admin-empty__icon" aria-hidden="true">
                         <i class="bi bi-people"></i>
                     </div>
-                    <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
+                    <c:choose>
+                        <c:when test="${not empty query}">
+                            <spring:message code="admin.users.empty.searched" arguments="${query}" var="searchedEmptyTitle"/>
+                            <spring:message code="admin.users.empty.cta" var="emptyCtaLabel"/>
+                            <paw:h3 cssClass="admin-empty__title"><c:out value="${searchedEmptyTitle}"/></paw:h3>
+                            <div class="mt-3">
+                                <paw:button text="${emptyCtaLabel}" variant="primary" size="md" href="${searchUrl}"/>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
             </c:when>
             <c:otherwise>
@@ -121,22 +176,12 @@
                                     <form action="${resetUrl}" method="post" class="admin-table__action-form">
                                         <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
                                     </form>
-                                    <c:choose>
-                                        <c:when test="${isAdmin}">
-                                            <c:if test="${u.id != loggedUser.id}">
-                                                <c:url var="demoteUrl" value="/admin/users/${u.id}/demote"/>
-                                                <form action="${demoteUrl}" method="post" class="admin-table__action-form">
-                                                                <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
-                                                </form>
-                                            </c:if>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <c:url var="promoteUrl" value="/admin/users/${u.id}/promote"/>
-                                            <form action="${promoteUrl}" method="post" class="admin-table__action-form">
-                                                        <paw:button text="${promoteLabel}" variant="outline" size="sm" type="submit"/>
-                                            </form>
-                                        </c:otherwise>
-                                    </c:choose>
+                                    <c:if test="${isAdmin and u.id != loggedUser.id}">
+                                        <c:url var="demoteUrl" value="/admin/users/${u.id}/demote"/>
+                                        <form action="${demoteUrl}" method="post" class="admin-table__action-form">
+                                            <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
+                                        </form>
+                                    </c:if>
                                 </td>
                             </tr>
                         </c:forEach>

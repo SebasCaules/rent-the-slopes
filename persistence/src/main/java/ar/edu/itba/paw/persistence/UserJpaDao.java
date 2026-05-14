@@ -39,6 +39,20 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
+    public User createInvitedAdmin(final String email) {
+        final User user = User.builder()
+                .name("")
+                .surname("")
+                .email(email)
+                .password(null)
+                .verified(false)
+                .role(UserRole.ADMIN)
+                .build();
+        em.persist(user);
+        return user;
+    }
+
+    @Override
     public Optional<User> findByEmail(final String email) {
         return em.createQuery("FROM User u WHERE u.email = :email", User.class)
                 .setParameter("email", email)

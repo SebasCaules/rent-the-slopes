@@ -3,11 +3,14 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.AdminInviteResult;
 import ar.edu.itba.paw.services.PasswordResetService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.webapp.form.InviteAdminForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,8 +19,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.validation.Valid;
+
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,7 +54,32 @@ public class AdminController {
 
     @RequestMapping(value = "/users", method = RequestMethod.GET)
     public ModelAndView listUsers(@RequestParam(value = "query", required = false) final String query,
-                                  @RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
+                                  @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
+                                  @ModelAttribute("inviteAdminForm") final InviteAdminForm inviteAdminForm) {
+        return buildUsersView(query, page);
+    }
+
+    @RequestMapping(value = "/users/invite-admin", method = RequestMethod.POST)
+    public ModelAndView inviteAdmin(@Valid @ModelAttribute("inviteAdminForm") final InviteAdminForm form,
+                                    final BindingResult errors,
+                                    @RequestParam(value = "query", required = false) final String query,
+                                    @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
+                                    @ModelAttribute("loggedUser") final User loggedUser,
+                                    final Locale locale,
+                                    final RedirectAttributes ra) {
+        if (errors.hasErrors()) {
+            return buildUsersView(query, page);
+        }
+        final AdminInviteResult result = userService.inviteAdmin(loggedUser.getId(), form.getEmail(), locale);
+        switch (result) {
+            case PROMOTED:      ra.addFlashAttribute("adminInvitePromotedEmail", form.getEmail().trim()); break;
+            case INVITED:       ra.addFlashAttribute("adminInviteInvitedEmail",  form.getEmail().trim()); break;
+            case ALREADY_ADMIN: ra.addFlashAttribute("adminInviteAlreadyEmail",  form.getEmail().trim()); break;
+        }
+        return new ModelAndView("redirect:/admin/users");
+    }
+
+    private ModelAndView buildUsersView(final String query, final int page) {
         final Page<User> usersPage = userService.searchPaginated(query, page);
         final Set<Long> adminUserIds = new HashSet<>(userService.findAdminUserIds());
 

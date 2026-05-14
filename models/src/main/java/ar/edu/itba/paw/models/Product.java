@@ -118,6 +118,11 @@ public class Product {
     public Gender getGender() { return gender; }
     public Category getCategory() { return category; }
     public ProductStatus getStatus() { return status; }
+
+    public boolean isActive()  { return status == ProductStatus.ACTIVE; }
+    public boolean isPaused()  { return status == ProductStatus.PAUSED; }
+    public boolean isDeleted() { return status == ProductStatus.DELETED; }
+
     public List<Image> getImages() {
         return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);
     }

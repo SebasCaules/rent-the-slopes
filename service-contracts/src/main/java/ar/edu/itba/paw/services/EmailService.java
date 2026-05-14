@@ -30,6 +30,10 @@ public interface EmailService {
     /** Notifies a user that an admin promoted them to admin role. */
     void sendAdminPromoted(User user, Locale locale);
 
+    /** Sends an invitation to become admin to an email that does not yet have an account. The recipient
+     *  follows the registerUrl link to complete registration. */
+    void sendAdminInvite(String toEmail, String registerUrl, Locale locale);
+
     /** Notifies a provider that an admin force-deleted one of their products. */
     void sendProductRemovedByAdmin(User provider, String productTitle, Locale locale);
 

@@ -317,8 +317,12 @@ public class ProductJpaDao implements ProductDao {
             criteria.getCurrencies().forEach(c -> params.add(c.name()));
         }
         if (criteria.getQuery() != null && !criteria.getQuery().isBlank()) {
-            where.append(" AND LOWER(p.title) LIKE LOWER(?)");
-            params.add("%" + criteria.getQuery().trim() + "%");
+            final String escaped = criteria.getQuery().trim()
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
+            where.append(" AND LOWER(p.title) LIKE LOWER(?) ESCAPE '\\'");
+            params.add("%" + escaped + "%");
         }
         return where.toString();
     }

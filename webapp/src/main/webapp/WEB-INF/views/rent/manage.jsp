@@ -55,7 +55,20 @@
 </c:choose>
 <c:choose>
     <c:when test="${view.rentStatus == 'APPROVED'}">
-        <c:set var="tip2Key" value="${view.viewerProvider ? 'manage.progress.tip.step2.approved.provider' : 'manage.progress.tip.step2.approved.renter'}"/>
+        <c:choose>
+            <c:when test="${view.viewerProvider and empty view.providerCbu}">
+                <c:set var="tip2Key" value="manage.progress.tip.step2.approved.provider.noCbu"/>
+            </c:when>
+            <c:when test="${view.viewerProvider}">
+                <c:set var="tip2Key" value="manage.progress.tip.step2.approved.provider"/>
+            </c:when>
+            <c:when test="${empty view.providerCbu}">
+                <c:set var="tip2Key" value="manage.progress.tip.step2.approved.renter.noCbu"/>
+            </c:when>
+            <c:otherwise>
+                <c:set var="tip2Key" value="manage.progress.tip.step2.approved.renter"/>
+            </c:otherwise>
+        </c:choose>
         <spring:message code="${tip2Key}" var="tip2"/>
     </c:when>
     <c:when test="${view.rentStatus == 'REJECTED'}">

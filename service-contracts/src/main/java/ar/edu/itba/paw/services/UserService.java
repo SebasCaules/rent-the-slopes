@@ -66,4 +66,12 @@ public interface UserService {
     boolean isAdmin(Long userId);
 
     List<Long> findAdminUserIds();
+
+    /** Invites a user as admin by email. If the email already maps to a user, promotes them (idempotent
+     *  if they are already admin). If the email is unknown, creates a stub admin user with no password
+     *  and sends an invite mail (in {@code inviteLocale}) with a link to complete registration.
+     *
+     *  {@code inviteLocale} is the locale chosen for the invitation email when a brand-new stub user is
+     *  created (since the invitee has no {@code preferredLanguage} yet). Pass the current request locale. */
+    AdminInviteResult inviteAdmin(Long actorUserId, String email, java.util.Locale inviteLocale);
 }

@@ -11,6 +11,14 @@
 <spring:message code="admin.products.action.resume"  var="resumeLabel"/>
 <spring:message code="admin.tab.users"               var="tabUsersLabel"/>
 <spring:message code="admin.tab.products"            var="tabProductsLabel"/>
+<spring:message code="admin.products.pause.confirm.title"   var="adminPauseConfirmTitle"/>
+<spring:message code="admin.products.pause.confirm.body"    var="adminPauseConfirmBody"/>
+<spring:message code="admin.products.pause.confirm.confirm" var="adminPauseConfirmText"/>
+<spring:message code="admin.products.pause.confirm.cancel"  var="adminPauseCancelText"/>
+<spring:message code="admin.products.delete.confirm.title"   var="adminDeleteConfirmTitle"/>
+<spring:message code="admin.products.delete.confirm.body"    var="adminDeleteConfirmBody"/>
+<spring:message code="admin.products.delete.confirm.confirm" var="adminDeleteConfirmText"/>
+<spring:message code="admin.products.delete.confirm.cancel"  var="adminDeleteCancelText"/>
 
 <!DOCTYPE html>
 <html>
@@ -87,24 +95,28 @@
                         <c:forEach var="p" items="${productsPage.content}">
                             <c:set var="provider" value="${providersById[p.providerId]}"/>
                             <c:set var="firstImageId" value="${not empty p.images ? p.images[0].id : null}"/>
-                            <c:set var="status" value="${p.status.name()}"/>
-                            <tr>
+                            <c:url var="detailUrl" value="/products/${p.id}"/>
+                            <tr class="admin-table__row--clickable">
                                 <td class="admin-table__cell-thumb">
-                                    <c:choose>
-                                        <c:when test="${not empty firstImageId}">
-                                            <c:url var="thumbUrl" value="/images/${firstImageId}"/>
-                                            <img src="${thumbUrl}" alt="" class="admin-product-thumb"/>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <span class="admin-product-thumb admin-product-thumb--placeholder" aria-hidden="true">
-                                                <i class="bi bi-image"></i>
-                                            </span>
-                                        </c:otherwise>
-                                    </c:choose>
+                                    <a href="${detailUrl}" class="admin-table__thumb-link" aria-label="<c:out value='${p.title}'/>">
+                                        <c:choose>
+                                            <c:when test="${not empty firstImageId}">
+                                                <c:url var="thumbUrl" value="/images/${firstImageId}"/>
+                                                <img src="${thumbUrl}" alt="" class="admin-product-thumb"/>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span class="admin-product-thumb admin-product-thumb--placeholder" aria-hidden="true">
+                                                    <i class="bi bi-image"></i>
+                                                </span>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </a>
                                 </td>
                                 <td class="admin-table__cell-id">#<c:out value="${p.id}"/></td>
                                 <td class="admin-table__cell-title">
-                                    <c:out value="${p.title}"/>
+                                    <a href="${detailUrl}" class="admin-table__title-link">
+                                        <c:out value="${p.title}"/>
+                                    </a>
                                     <small><c:out value="${p.category.displayName}"/> &middot; <c:out value="${p.location.displayName}"/></small>
                                 </td>
                                 <td class="admin-table__cell-provider">
@@ -119,44 +131,30 @@
                                     </c:choose>
                                 </td>
                                 <td>
-                                    <c:choose>
-                                        <c:when test="${status eq 'ACTIVE'}">
-                                            <span class="admin-status-badge admin-status-badge--active">
-                                                <spring:message code="admin.products.status.active"/>
-                                            </span>
-                                        </c:when>
-                                        <c:when test="${status eq 'PAUSED'}">
-                                            <span class="admin-status-badge admin-status-badge--paused">
-                                                <spring:message code="admin.products.status.paused"/>
-                                            </span>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <span class="admin-status-badge admin-status-badge--deleted">
-                                                <spring:message code="admin.products.status.deleted"/>
-                                            </span>
-                                        </c:otherwise>
-                                    </c:choose>
+                                    <span class="admin-status-badge admin-status-badge--${p.status.slug}">
+                                        <spring:message code="admin.products.status.${p.status.slug}"/>
+                                    </span>
                                 </td>
                                 <td class="admin-table__cell-actions">
-                                    <c:if test="${status ne 'DELETED'}">
+                                    <c:if test="${not p.deleted}">
                                         <c:choose>
-                                            <c:when test="${status eq 'PAUSED'}">
+                                            <c:when test="${p.paused}">
                                                 <c:url var="resumeUrl" value="/admin/products/${p.id}/resume"/>
                                                 <form action="${resumeUrl}" method="post" class="admin-table__action-form">
-                                                                        <paw:button text="${resumeLabel}" variant="success-soft" size="sm" type="submit"/>
+                                                    <paw:button text="${resumeLabel}" variant="success-soft" size="sm" type="submit"/>
                                                 </form>
                                             </c:when>
                                             <c:otherwise>
                                                 <c:url var="pauseUrl" value="/admin/products/${p.id}/pause"/>
-                                                <form action="${pauseUrl}" method="post" class="admin-table__action-form">
-                                                                        <paw:button text="${pauseLabel}" variant="secondary" size="sm" type="submit"/>
-                                                </form>
+                                                <form id="admin-pause-form-${p.id}" action="${pauseUrl}" method="post" class="admin-table__action-form is-hidden"></form>
+                                                <paw:button text="${pauseLabel}" variant="outline" size="sm" type="button"
+                                                            onclick="window.adminConfirmPauseProduct(${p.id})"/>
                                             </c:otherwise>
                                         </c:choose>
                                         <c:url var="deleteUrl" value="/admin/products/${p.id}/delete"/>
-                                        <form action="${deleteUrl}" method="post" class="admin-table__action-form">
-                                                        <paw:button text="${deleteLabel}" variant="danger-soft" size="sm" type="submit"/>
-                                        </form>
+                                        <form id="admin-delete-form-${p.id}" action="${deleteUrl}" method="post" class="admin-table__action-form is-hidden"></form>
+                                        <paw:button text="${deleteLabel}" variant="danger-soft" size="sm" type="button"
+                                                    onclick="window.adminConfirmDeleteProduct(${p.id})"/>
                                     </c:if>
                                 </td>
                             </tr>
@@ -176,6 +174,78 @@
 
     </div>
 </section>
+
+<span id="admin-pause-confirm-body-text" class="visually-hidden"><c:out value="${adminPauseConfirmBody}"/></span>
+<paw:confirm-modal modalId="admin-pause-product-confirm-modal"
+                   title="${adminPauseConfirmTitle}"
+                   confirmText="${adminPauseConfirmText}"
+                   cancelText="${adminPauseCancelText}" />
+
+<span id="admin-delete-confirm-body-text" class="visually-hidden"><c:out value="${adminDeleteConfirmBody}"/></span>
+<paw:confirm-modal modalId="admin-delete-product-confirm-modal"
+                   title="${adminDeleteConfirmTitle}"
+                   confirmText="${adminDeleteConfirmText}"
+                   cancelText="${adminDeleteCancelText}" />
+
+<script>
+(function () {
+    const modalEl = document.getElementById('admin-pause-product-confirm-modal');
+    if (!modalEl) return;
+    const bodyEl     = document.getElementById('admin-pause-product-confirm-modal-body');
+    const confirmBtn = document.getElementById('admin-pause-product-confirm-modal-confirm-btn');
+    const iconBg     = document.getElementById('admin-pause-product-confirm-modal-icon-bg');
+    const iconEl     = document.getElementById('admin-pause-product-confirm-modal-icon');
+    const bsModal    = new bootstrap.Modal(modalEl);
+
+    iconBg.style.background = '#fef3c7';
+    iconEl.className        = 'bi bi-pause-circle';
+    iconEl.style.color      = '#d97706';
+    iconEl.style.fontSize   = '2.5rem';
+    bodyEl.textContent      = document.getElementById('admin-pause-confirm-body-text').textContent;
+
+    let pendingFormId = null;
+    window.adminConfirmPauseProduct = function (productId) {
+        pendingFormId = 'admin-pause-form-' + productId;
+        bsModal.show();
+    };
+    confirmBtn.addEventListener('click', function () {
+        if (!pendingFormId) return;
+        const form = document.getElementById(pendingFormId);
+        if (form) { confirmBtn.disabled = true; form.submit(); }
+    });
+}());
+</script>
+
+<script>
+(function () {
+    const modalEl = document.getElementById('admin-delete-product-confirm-modal');
+    if (!modalEl) return;
+    const bodyEl     = document.getElementById('admin-delete-product-confirm-modal-body');
+    const confirmBtn = document.getElementById('admin-delete-product-confirm-modal-confirm-btn');
+    const iconBg     = document.getElementById('admin-delete-product-confirm-modal-icon-bg');
+    const iconEl     = document.getElementById('admin-delete-product-confirm-modal-icon');
+    const bsModal    = new bootstrap.Modal(modalEl);
+
+    iconBg.style.background = '#fee2e2';
+    iconEl.className        = 'bi bi-trash';
+    iconEl.style.color      = '#dc2626';
+    iconEl.style.fontSize   = '2.5rem';
+    bodyEl.textContent      = document.getElementById('admin-delete-confirm-body-text').textContent;
+    confirmBtn.classList.remove('btn-primary-custom');
+    confirmBtn.classList.add('btn-danger-custom');
+
+    let pendingFormId = null;
+    window.adminConfirmDeleteProduct = function (productId) {
+        pendingFormId = 'admin-delete-form-' + productId;
+        bsModal.show();
+    };
+    confirmBtn.addEventListener('click', function () {
+        if (!pendingFormId) return;
+        const form = document.getElementById(pendingFormId);
+        if (form) { confirmBtn.disabled = true; form.submit(); }
+    });
+}());
+</script>
 
 <paw:footer></paw:footer>
 </body>

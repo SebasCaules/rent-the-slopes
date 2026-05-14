@@ -817,4 +817,84 @@ public class UserServiceImplTest {
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
     }
+
+    // ===== inviteAdmin =====
+
+    @Test
+    public void testInviteAdminWhenEmailIsAlreadyAdminReturnsAlreadyAdmin() {
+        // 1. Arrange
+        final Long actorId = 1L;
+        final String email = "admin@example.com";
+        final User adminUser = User.builder().id(10L).name("[NAME]").surname("[SURNAME]")
+                .email(email).password("[PASS]").role(UserRole.ADMIN).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(adminUser));
+
+        // 2. Exercise
+        final AdminInviteResult result = userService.inviteAdmin(actorId, email, java.util.Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertEquals(AdminInviteResult.ALREADY_ADMIN, result);
+    }
+
+    @Test
+    public void testInviteAdminWhenEmailBelongsToRegularUserReturnsPromoted() {
+        // 1. Arrange
+        final Long actorId = 1L;
+        final String email = "user@example.com";
+        final User regularUser = User.builder().id(20L).name("Ana").surname("[SURNAME]")
+                .email(email).password("[PASS]").role(UserRole.USER).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(regularUser));
+        Mockito.when(userDao.findById(20L)).thenReturn(Optional.of(regularUser));
+
+        // 2. Exercise
+        final AdminInviteResult result = userService.inviteAdmin(actorId, email, java.util.Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertEquals(AdminInviteResult.PROMOTED, result);
+    }
+
+    @Test
+    public void testInviteAdminWhenEmailDoesNotExistReturnsInvited() {
+        // 1. Arrange
+        final Long actorId = 1L;
+        final String email = "new-admin@example.com";
+        final User stub = User.builder().id(30L).name("").surname("")
+                .email(email).password(null).role(UserRole.ADMIN).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
+        Mockito.when(userDao.createInvitedAdmin(email)).thenReturn(stub);
+
+        // 2. Exercise
+        final AdminInviteResult result = userService.inviteAdmin(actorId, email, java.util.Locale.forLanguageTag("en"));
+
+        // 3. Assert
+        Assertions.assertEquals(AdminInviteResult.INVITED, result);
+    }
+
+    @Test
+    public void testInviteAdminWhenEmailHasMixedCaseAndSpacesReturnsInvitedWithNormalizedLookup() {
+        // 1. Arrange — service must trim + lowercase before hitting the DAO
+        final Long actorId = 1L;
+        final String emailRaw = "  New-Admin@Example.COM  ";
+        final String emailNormalized = "new-admin@example.com";
+        final User stub = User.builder().id(30L).name("").surname("")
+                .email(emailNormalized).password(null).role(UserRole.ADMIN).build();
+        Mockito.when(userDao.findByEmail(emailNormalized)).thenReturn(Optional.empty());
+        Mockito.when(userDao.createInvitedAdmin(emailNormalized)).thenReturn(stub);
+
+        // 2. Exercise
+        final AdminInviteResult result = userService.inviteAdmin(actorId, emailRaw, java.util.Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertEquals(AdminInviteResult.INVITED, result);
+    }
+
+    @Test
+    public void testInviteAdminWhenEmailIsBlankReturnsInvalidUserException() {
+        // 1. Arrange
+        final Long actorId = 1L;
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidUserException.class,
+                () -> userService.inviteAdmin(actorId, "   ", java.util.Locale.forLanguageTag("es")));
+    }
 }

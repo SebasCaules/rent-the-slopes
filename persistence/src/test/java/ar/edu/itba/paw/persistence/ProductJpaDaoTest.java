@@ -615,6 +615,40 @@ public class ProductJpaDaoTest {
     }
 
     @Test
+    public void testFindByCriteriaWhenSearchQueryIsPercentReturnsEmptyContent() {
+        // 1. Arrange — '%' must be escaped as literal, not interpreted as the SQL "match anything"
+        //              wildcard. No active product title in populator.sql contains a literal '%'.
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, "%", 1, PAGE_SIZE, null, null);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenSearchQueryIsUnderscoreReturnsEmptyContent() {
+        // 1. Arrange — '_' must be escaped as literal, not interpreted as the SQL "match one char"
+        //              wildcard. No active product title in populator.sql contains a literal '_'.
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                null, "_", 1, PAGE_SIZE, null, null);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
     public void testFindByCriteriaWhenCategoryWithoutSizesSelectedReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithCategoryFilters(Map.of(Category.JACKET, Collections.emptySet()));

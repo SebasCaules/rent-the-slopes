@@ -44,6 +44,12 @@
 <c:set var="hasMultiple" value="${not empty resolvedImages and fn:length(resolvedImages) gt 1}" />
 
 <a class="product-card" href="${resolvedHref}">
+    <c:if test="${not empty editUrl}">
+        <span class="product-card__edit-backdrop" aria-hidden="true"></span>
+        <span class="product-card__edit-overlay" title="${pcEditText}" aria-label="${pcEditText}">
+            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+        </span>
+    </c:if>
     <div class="product-card__image-wrapper" data-pc-id="${resolvedId}">
 
         <c:choose>
@@ -83,6 +89,7 @@
         <span class="product-card__condition product-card__condition--${fn:replace(fn:replace(fn:toLowerCase(resolvedConditionCode), '_', '-'), ' ', '-')}">
             <c:out value="${resolvedCondition}" />
         </span>
+
 
         <c:choose>
             <c:when test="${not empty loggedUser and loggedUser.id != publication.providerId}">

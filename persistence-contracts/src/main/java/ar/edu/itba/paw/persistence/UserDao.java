@@ -14,6 +14,10 @@ public interface UserDao { // Sebas
 
     User createUser(String name, String surname, String email, String hashedPassword, Long profilePictureId);
 
+    /** Creates a stub user invited as ADMIN by email only. No password, no name/surname, not verified.
+     *  The invitee completes registration later via the public register form. */
+    User createInvitedAdmin(String email);
+
     Optional<User> findByEmail(final String email);
 
     Optional<User> findById(final Long id);

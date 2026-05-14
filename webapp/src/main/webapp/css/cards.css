@@ -125,6 +125,7 @@
 }
 
 .product-card {
+  position: relative;
   display: block;
   background-color: #ffffff;
   border: 1px solid color-mix(in srgb, var(--prussian-blue) 14%, transparent);
@@ -443,6 +444,55 @@
   color: #7a5a12;
   border-color: color-mix(in srgb, #7a5a12 20%, transparent);
   background-color: color-mix(in srgb, #7a5a12 12%, white);
+}
+
+.product-card__edit-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(11, 19, 43, 0);
+  pointer-events: none;
+  transition: background-color 220ms ease;
+  z-index: 10;
+  border-radius: inherit;
+}
+
+.product-card:hover .product-card__edit-backdrop,
+.product-card:focus-visible .product-card__edit-backdrop {
+  background-color: rgba(11, 19, 43, 0.45);
+}
+
+.product-card__edit-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--prussian-blue);
+  font-size: 1.6rem;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--prussian-blue) 35%, transparent);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.72);
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.product-card:hover .product-card__edit-overlay,
+.product-card:focus-visible .product-card__edit-overlay {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card__edit-overlay,
+  .product-card__edit-backdrop {
+    transition: none;
+  }
 }
 
 .product-card__edit-btn {

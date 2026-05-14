@@ -72,7 +72,14 @@
                                 <spring:message code="manage.provider.status.approved.title"/>
                             </p>
                             <p class="status-card__body mb-0">
-                                <spring:message code="manage.provider.status.approved.body"/>
+                                <c:choose>
+                                    <c:when test="${empty providerCbu}">
+                                        <spring:message code="manage.provider.status.approved.body.noCbu"/>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <spring:message code="manage.provider.status.approved.body"/>
+                                    </c:otherwise>
+                                </c:choose>
                             </p>
                         </div>
                     </div>
@@ -214,13 +221,20 @@
                 </div>
             </c:when>
 
-            <%-- APPROVED: upload payment proof + cancel --%>
+            <%-- APPROVED: upload payment proof (when provider has CBU) or coordinate externally --%>
             <c:when test="${rentStatus == 'APPROVED'}">
                 <p class="text-center fw-semibold mb-1">
                     <spring:message code="manage.renter.status.approved.title"/>
                 </p>
                 <p class="text-center mb-3 manage-action__info">
-                    <spring:message code="manage.renter.status.approved.body"/>
+                    <c:choose>
+                        <c:when test="${empty providerCbu}">
+                            <spring:message code="manage.renter.status.approved.body.noCbu"/>
+                        </c:when>
+                        <c:otherwise>
+                            <spring:message code="manage.renter.status.approved.body"/>
+                        </c:otherwise>
+                    </c:choose>
                 </p>
                 <c:choose>
                     <c:when test="${not empty providerCbu}">
@@ -255,56 +269,68 @@
                         </div>
                     </c:otherwise>
                 </c:choose>
-                <c:url var="initiatePaymentUrl" value="/rents/${rentId}/initiate-payment"/>
-                <form:form modelAttribute="initiatePaymentForm"
-                           action="${initiatePaymentUrl}"
-                           method="post"
-                           enctype="multipart/form-data">
-                    <spring:message code="manage.payment.proof.label" var="proofLabel"/>
-                    <spring:message code="manage.payment.proof.cta"   var="proofCta"/>
-                    <spring:message code="manage.payment.proof.hint"  var="proofHint"/>
-                    <paw:image-upload
-                        id="payment-proof-upload"
-                        path="paymentProof"
-                        title="${proofLabel}"
-                        ctaText="${proofCta}"
-                        hintText="${proofHint}"
-                        ctaNewLine="true"
-                        multiple="false"/>
-                    <spring:message code="validation.paymentProof.size" var="proofSizeErrorMsg"/>
-                    <p id="payment-proof-size-error" class="text-danger small mt-1 is-hidden"><c:out value="${proofSizeErrorMsg}"/></p>
-                    <spring:message code="manage.payment.proof.preview.alt" var="previewAlt"/>
-                    <spring:message code="manage.image.remove.aria"         var="removeImageAria"/>
-                    <div id="payment-proof-preview-wrap" class="payment-proof-preview-wrap is-hidden">
-                        <img id="payment-proof-preview-img"
-                             class="payment-proof-preview-img"
-                             src=""
-                             alt="${fn:escapeXml(previewAlt)}"/>
-                        <button type="button"
-                                id="payment-proof-preview-del"
-                                class="payment-proof-preview-del"
-                                aria-label="${fn:escapeXml(removeImageAria)}">
-                            <i class="bi bi-x-lg" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    <spring:message code="manage.action.initiatePayment" var="initiatePaymentText"/>
-                    <spring:message code="manage.action.cancel"          var="cancelText"/>
-                    <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
-                    <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
-                    <span id="manage-cancel-i18n" class="visually-hidden"
-                          data-msg="${confirmCancelMsg}"
-                          data-cta="${ctaCancel}"></span>
-                    <div class="d-flex justify-content-center gap-3 mt-3">
-                        <paw:button id="btn-cancel"
-                                    text="${cancelText}"
-                                    variant="danger-soft"
-                                    cssClass="px-4"/>
-                        <paw:button type="submit"
-                                    text="${initiatePaymentText}"
-                                    variant="primary"
-                                    cssClass="px-4"/>
-                    </div>
-                </form:form>
+                <spring:message code="manage.action.cancel"          var="cancelText"/>
+                <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
+                <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
+                <span id="manage-cancel-i18n" class="visually-hidden"
+                      data-msg="${confirmCancelMsg}"
+                      data-cta="${ctaCancel}"></span>
+                <c:choose>
+                    <c:when test="${not empty providerCbu}">
+                        <c:url var="initiatePaymentUrl" value="/rents/${rentId}/initiate-payment"/>
+                        <form:form modelAttribute="initiatePaymentForm"
+                                   action="${initiatePaymentUrl}"
+                                   method="post"
+                                   enctype="multipart/form-data">
+                            <spring:message code="manage.payment.proof.label" var="proofLabel"/>
+                            <spring:message code="manage.payment.proof.cta"   var="proofCta"/>
+                            <spring:message code="manage.payment.proof.hint"  var="proofHint"/>
+                            <paw:image-upload
+                                id="payment-proof-upload"
+                                path="paymentProof"
+                                title="${proofLabel}"
+                                ctaText="${proofCta}"
+                                hintText="${proofHint}"
+                                ctaNewLine="true"
+                                multiple="false"/>
+                            <spring:message code="validation.paymentProof.size" var="proofSizeErrorMsg"/>
+                            <p id="payment-proof-size-error" class="text-danger small mt-1 is-hidden"><c:out value="${proofSizeErrorMsg}"/></p>
+                            <spring:message code="manage.payment.proof.preview.alt" var="previewAlt"/>
+                            <spring:message code="manage.image.remove.aria"         var="removeImageAria"/>
+                            <div id="payment-proof-preview-wrap" class="payment-proof-preview-wrap is-hidden">
+                                <img id="payment-proof-preview-img"
+                                     class="payment-proof-preview-img"
+                                     src=""
+                                     alt="${fn:escapeXml(previewAlt)}"/>
+                                <button type="button"
+                                        id="payment-proof-preview-del"
+                                        class="payment-proof-preview-del"
+                                        aria-label="${fn:escapeXml(removeImageAria)}">
+                                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <spring:message code="manage.action.initiatePayment" var="initiatePaymentText"/>
+                            <div class="d-flex justify-content-center gap-3 mt-3">
+                                <paw:button id="btn-cancel"
+                                            text="${cancelText}"
+                                            variant="danger-soft"
+                                            cssClass="px-4"/>
+                                <paw:button type="submit"
+                                            text="${initiatePaymentText}"
+                                            variant="primary"
+                                            cssClass="px-4"/>
+                            </div>
+                        </form:form>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="d-flex justify-content-center mt-3">
+                            <paw:button id="btn-cancel"
+                                        text="${cancelText}"
+                                        variant="danger-soft"
+                                        cssClass="px-4"/>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
             </c:when>
 
             <%-- REJECTED: request rejected --%>
@@ -698,16 +724,38 @@
         if (delBtn) { delBtn.addEventListener("click", clearPreview); }
     }());
 
-    // --- Copy-to-clipboard ---
+    // --- Copy-to-clipboard (with HTTP fallback) ---
     document.addEventListener("click", function (e) {
         var btn = e.target.closest(".btn-copy-email");
         if (!btn) return;
-        navigator.clipboard.writeText(btn.dataset.email).then(function () {
-            var icon = btn.querySelector("i");
+        var text = btn.dataset.email || btn.dataset.value || "";
+        var icon = btn.querySelector("i");
+        var originalClass = icon ? icon.className : "bi bi-clipboard";
+        function flash() {
+            if (!icon) return;
             icon.className = "bi bi-check2";
             icon.style.color = "var(--color-success)";
-            setTimeout(function () { icon.className = "bi bi-clipboard"; icon.style.color = ""; }, 1500);
-        });
+            setTimeout(function () { icon.className = originalClass; icon.style.color = ""; }, 1500);
+        }
+        function legacyCopy() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "0";
+            ta.style.left = "0";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            try { document.execCommand("copy"); flash(); } catch (err) { /* noop */ }
+            document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(flash).catch(legacyCopy);
+        } else {
+            legacyCopy();
+        }
     });
 
     // --- Result modal ---

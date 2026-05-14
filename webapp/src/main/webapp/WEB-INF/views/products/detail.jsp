@@ -5,6 +5,7 @@
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <!DOCTYPE html>
 <html>
 <head>
@@ -31,6 +32,10 @@
     <spring:message code="reviews.count.many"              var="reviewsCountMany" arguments="${reviews.totalCount}"/>
     <c:url var="reviewsCssUrl" value="/css/reviews.css" />
     <link rel="stylesheet" href="${reviewsCssUrl}" />
+    <sec:authorize access="hasRole('ADMIN')">
+        <c:url var="adminCssUrl" value="/css/admin.css" />
+        <link rel="stylesheet" href="${adminCssUrl}" />
+    </sec:authorize>
     <title><c:out value="${publication.title}" /> — Rent The Slopes</title>
 </head>
 
@@ -57,6 +62,20 @@
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
     <%-- currentPrice is resolved by ProductController --%>
 
+    <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
+    <spring:message code="product.detail.admin.label"                var="adminActionsLabel"/>
+    <spring:message code="admin.products.action.pause"               var="adminPauseLabel"/>
+    <spring:message code="admin.products.action.resume"              var="adminResumeLabel"/>
+    <spring:message code="admin.products.action.delete"              var="adminDeleteLabel"/>
+    <spring:message code="admin.products.pause.confirm.title"        var="detailAdminPauseTitle"/>
+    <spring:message code="admin.products.pause.confirm.body"         var="detailAdminPauseBody"/>
+    <spring:message code="admin.products.pause.confirm.confirm"      var="detailAdminPauseConfirm"/>
+    <spring:message code="admin.products.pause.confirm.cancel"       var="detailAdminPauseCancel"/>
+    <spring:message code="admin.products.delete.confirm.title"       var="detailAdminDeleteTitle"/>
+    <spring:message code="admin.products.delete.confirm.body"        var="detailAdminDeleteBody"/>
+    <spring:message code="admin.products.delete.confirm.confirm"     var="detailAdminDeleteConfirm"/>
+    <spring:message code="admin.products.delete.confirm.cancel"      var="detailAdminDeleteCancel"/>
+
     <div class="row g-4">
 
         <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition" text="${publication.condition.displayName}"/>
@@ -67,6 +86,67 @@
             <div class="product-detail__image-wrap">
                 <paw:image-carousel images="${publication.images}" />
                 <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug} product-detail__condition" />
+
+                <sec:authorize access="hasRole('ADMIN')">
+                    <c:if test="${not isOwner}">
+                        <div class="dropdown product-detail__admin product-detail__admin--floating">
+                            <button class="product-detail__admin-trigger"
+                                    type="button"
+                                    id="adminActionsTrigger"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                    aria-haspopup="menu"
+                                    aria-label="${adminActionsLabel}">
+                                <i class="bi bi-shield-lock product-detail__admin-icon" aria-hidden="true"></i>
+                                <span class="product-detail__admin-label"><c:out value="${adminActionsLabel}"/></span>
+                                <span class="admin-status-badge admin-status-badge--${publication.status.slug} product-detail__admin-status">
+                                    <spring:message code="admin.products.status.${publication.status.slug}"/>
+                                </span>
+                                <i class="bi bi-caret-down-fill product-detail__admin-caret" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu product-detail__admin-menu" aria-labelledby="adminActionsTrigger">
+                                <c:if test="${not publication.deleted}">
+                                    <c:choose>
+                                        <c:when test="${publication.paused}">
+                                            <li>
+                                                <button class="dropdown-item product-detail__admin-action" type="button"
+                                                        onclick="window.detailAdminResume()">
+                                                    <i class="bi bi-play-circle text-success" aria-hidden="true"></i>
+                                                    <span><c:out value="${adminResumeLabel}"/></span>
+                                                </button>
+                                            </li>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <li>
+                                                <button class="dropdown-item product-detail__admin-action" type="button"
+                                                        onclick="window.detailAdminConfirmPause()">
+                                                    <i class="bi bi-pause-circle text-warning" aria-hidden="true"></i>
+                                                    <span><c:out value="${adminPauseLabel}"/></span>
+                                                </button>
+                                            </li>
+                                        </c:otherwise>
+                                    </c:choose>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li>
+                                        <button class="dropdown-item product-detail__admin-action product-detail__admin-action--danger" type="button"
+                                                onclick="window.detailAdminConfirmDelete()">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            <span><c:out value="${adminDeleteLabel}"/></span>
+                                        </button>
+                                    </li>
+                                </c:if>
+                            </ul>
+                            <c:if test="${not publication.deleted}">
+                                <c:url var="detailAdminPauseUrl"  value="/admin/products/${publication.id}/pause"/>
+                                <c:url var="detailAdminResumeUrl" value="/admin/products/${publication.id}/resume"/>
+                                <c:url var="detailAdminDeleteUrl" value="/admin/products/${publication.id}/delete"/>
+                                <form id="detail-admin-pause-form"  action="${detailAdminPauseUrl}"  method="post" class="is-hidden"></form>
+                                <form id="detail-admin-resume-form" action="${detailAdminResumeUrl}" method="post" class="is-hidden"></form>
+                                <form id="detail-admin-delete-form" action="${detailAdminDeleteUrl}" method="post" class="is-hidden"></form>
+                            </c:if>
+                        </div>
+                    </c:if>
+                </sec:authorize>
             </div>
         </div>
 
@@ -122,11 +202,12 @@
             <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
                 <c:choose>
                     <c:when test="${isOwner}">
-                        <paw:button text="${prodRequestBooking}"
-                            variant="secondary"
+                        <c:url var="ownerEditUrl" value="/products/${publication.id}/edit"/>
+                        <paw:button text="${ownerEditLabel}"
+                            variant="primary"
                             size="lg"
                             cssClass="w-100 mb-2"
-                            disabled="true" />
+                            href="${ownerEditUrl}" />
 
                         <paw:p text="${prodSelfProviderDisabled}"
                             variant="meta"
@@ -413,6 +494,79 @@
 <c:if test="${publishSuccess}">
 <script>sessionStorage.setItem('fromPublishForm', '1');</script>
 </c:if>
+
+<sec:authorize access="hasRole('ADMIN')">
+    <c:if test="${not isOwner and not publication.deleted}">
+        <span id="detail-admin-pause-body-text" class="visually-hidden"><c:out value="${detailAdminPauseBody}"/></span>
+        <paw:confirm-modal modalId="detail-admin-pause-confirm-modal"
+                           title="${detailAdminPauseTitle}"
+                           confirmText="${detailAdminPauseConfirm}"
+                           cancelText="${detailAdminPauseCancel}" />
+
+        <span id="detail-admin-delete-body-text" class="visually-hidden"><c:out value="${detailAdminDeleteBody}"/></span>
+        <paw:confirm-modal modalId="detail-admin-delete-confirm-modal"
+                           title="${detailAdminDeleteTitle}"
+                           confirmText="${detailAdminDeleteConfirm}"
+                           cancelText="${detailAdminDeleteCancel}" />
+
+        <script>
+        (function () {
+            const modalEl = document.getElementById('detail-admin-pause-confirm-modal');
+            if (!modalEl) return;
+            const bodyEl     = document.getElementById('detail-admin-pause-confirm-modal-body');
+            const confirmBtn = document.getElementById('detail-admin-pause-confirm-modal-confirm-btn');
+            const iconBg     = document.getElementById('detail-admin-pause-confirm-modal-icon-bg');
+            const iconEl     = document.getElementById('detail-admin-pause-confirm-modal-icon');
+            const bsModal    = new bootstrap.Modal(modalEl);
+            iconBg.style.background = '#fef3c7';
+            iconEl.className        = 'bi bi-pause-circle';
+            iconEl.style.color      = '#d97706';
+            iconEl.style.fontSize   = '2.5rem';
+            bodyEl.textContent      = document.getElementById('detail-admin-pause-body-text').textContent;
+            window.detailAdminConfirmPause = function () { bsModal.show(); };
+            confirmBtn.addEventListener('click', function () {
+                confirmBtn.disabled = true;
+                const f = document.getElementById('detail-admin-pause-form');
+                if (f) f.submit();
+            });
+        }());
+        </script>
+
+        <script>
+        (function () {
+            const modalEl = document.getElementById('detail-admin-delete-confirm-modal');
+            if (!modalEl) return;
+            const bodyEl     = document.getElementById('detail-admin-delete-confirm-modal-body');
+            const confirmBtn = document.getElementById('detail-admin-delete-confirm-modal-confirm-btn');
+            const iconBg     = document.getElementById('detail-admin-delete-confirm-modal-icon-bg');
+            const iconEl     = document.getElementById('detail-admin-delete-confirm-modal-icon');
+            const bsModal    = new bootstrap.Modal(modalEl);
+            iconBg.style.background = '#fee2e2';
+            iconEl.className        = 'bi bi-trash';
+            iconEl.style.color      = '#dc2626';
+            iconEl.style.fontSize   = '2.5rem';
+            bodyEl.textContent      = document.getElementById('detail-admin-delete-body-text').textContent;
+            confirmBtn.classList.remove('btn-primary-custom');
+            confirmBtn.classList.add('btn-danger-custom');
+            window.detailAdminConfirmDelete = function () { bsModal.show(); };
+            confirmBtn.addEventListener('click', function () {
+                confirmBtn.disabled = true;
+                const f = document.getElementById('detail-admin-delete-form');
+                if (f) f.submit();
+            });
+        }());
+        </script>
+
+        <script>
+        (function () {
+            window.detailAdminResume = function () {
+                const f = document.getElementById('detail-admin-resume-form');
+                if (f) f.submit();
+            };
+        }());
+        </script>
+    </c:if>
+</sec:authorize>
 
 <paw:footer></paw:footer>
 </body>

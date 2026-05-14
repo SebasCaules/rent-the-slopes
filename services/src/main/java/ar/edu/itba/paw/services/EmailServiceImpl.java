@@ -51,6 +51,7 @@ public class EmailServiceImpl implements EmailService {
     private final String emailVerificationTemplate;
     private final String passwordResetTemplate;
     private final String adminPromotedTemplate;
+    private final String adminInviteTemplate;
     private final String productRemovedByAdminTemplate;
     private final String productPausedByAdminTemplate;
     private final String productResumedByAdminTemplate;
@@ -79,6 +80,7 @@ public class EmailServiceImpl implements EmailService {
         this.emailVerificationTemplate = loadTemplate("email-verification.html");
         this.passwordResetTemplate     = loadTemplate("password-reset.html");
         this.adminPromotedTemplate     = loadTemplate("admin-promoted.html");
+        this.adminInviteTemplate       = loadTemplate("admin-invite.html");
         this.productRemovedByAdminTemplate = loadTemplate("product-removed-by-admin.html");
         this.productPausedByAdminTemplate  = loadTemplate("product-paused-by-admin.html");
         this.productResumedByAdminTemplate = loadTemplate("product-resumed-by-admin.html");
@@ -639,6 +641,30 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{ADMIN_URL}",   adminUrl);
 
         send(cleanEmail, t("email.admin-promoted.subject", resolvedLocale), body);
+    }
+
+    @Async
+    @Override
+    public void sendAdminInvite(final String toEmail, final String registerUrl, final Locale locale) {
+        final String cleanEmail = requireText(toEmail,     "toEmail");
+        final String cleanUrl   = requireText(registerUrl, "registerUrl");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+
+        try {
+            final String body = adminInviteTemplate
+                    .replace("{LANG}",         resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",      escapeHtml(t("email.admin-invite.title",     resolvedLocale)))
+                    .replace("{T_INTRO}",      escapeHtml(t("email.admin-invite.intro",     resolvedLocale)))
+                    .replace("{T_BODY}",       escapeHtml(t("email.admin-invite.body",      resolvedLocale)))
+                    .replace("{T_CTA}",        escapeHtml(t("email.admin-invite.cta",       resolvedLocale)))
+                    .replace("{T_FOOTER}",     escapeHtml(t("email.admin-invite.footer",    resolvedLocale)))
+                    .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",       resolvedLocale)))
+                    .replace("{REGISTER_URL}", cleanUrl);
+
+            send(cleanEmail, t("email.admin-invite.subject", resolvedLocale), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for admin-invite to={}", cleanEmail, e);
+        }
     }
 
     @Async

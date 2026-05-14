@@ -228,8 +228,7 @@ public class ProductServiceImpl implements ProductService {
         // /admin/** endpoints, gated by hasRole("ADMIN") in WebAuthConfig.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
-        final User provider = userService.findById(product.getProviderId())
-                .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
+        final User provider = product.getProvider();
 
         productDao.updateStatus(productId, ProductStatus.DELETED);
         LOGGER.info("Admin action actor={} action=FORCE_DELETE productId={} providerId={}",
@@ -245,8 +244,7 @@ public class ProductServiceImpl implements ProductService {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
-        final User provider = userService.findById(product.getProviderId())
-                .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
+        final User provider = product.getProvider();
 
         productDao.updateStatus(productId, ProductStatus.PAUSED);
         LOGGER.info("Admin action actor={} action=FORCE_PAUSE productId={} providerId={}",
@@ -262,8 +260,7 @@ public class ProductServiceImpl implements ProductService {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
-        final User provider = userService.findById(product.getProviderId())
-                .orElseThrow(() -> new ResourceNotFoundException("Product provider not found: " + product.getProviderId()));
+        final User provider = product.getProvider();
 
         productDao.updateStatus(productId, ProductStatus.ACTIVE);
         LOGGER.info("Admin action actor={} action=FORCE_RESUME productId={} providerId={}",
@@ -347,7 +344,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private static Product rebuild(final Product shell, final List<Image> images, final List<Price> prices) {
-        return new Product(shell.getId(), shell.getProviderId(), shell.getTitle(),
+        return new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
                 shell.getDescription(), shell.getLocation(), shell.getCondition(),
                 shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
                 shell.getStatus(), images, prices);

@@ -62,7 +62,8 @@ public class RentServiceImplTest {
     private EmailService emailService;
 
     private static Product productWithProvider(final Long productId, final Long providerId) {
-        return new Product(productId, providerId, "[TITLE]", "[DESC]",
+        final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
+        return new Product(productId, provider, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
                 Collections.emptyList(), Collections.emptyList());

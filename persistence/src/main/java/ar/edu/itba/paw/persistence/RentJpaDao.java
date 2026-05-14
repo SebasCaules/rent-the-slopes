@@ -147,7 +147,7 @@ public class RentJpaDao implements RentDao {
                 ? " AND r.status IN :statuses" : "";
 
         final javax.persistence.TypedQuery<Long> countQ = em.createQuery(
-                "SELECT COUNT(r) FROM Rent r WHERE r.product.providerId = :userId" + statusClause, Long.class)
+                "SELECT COUNT(r) FROM Rent r WHERE r.product.provider.id = :userId" + statusClause, Long.class)
                 .setParameter("userId", providerId);
         if (!statusClause.isEmpty()) countQ.setParameter("statuses", statusFilter);
         final long total = countQ.getSingleResult();
@@ -190,7 +190,7 @@ public class RentJpaDao implements RentDao {
     @Override
     public Map<RentStatus, Long> countByStatusForProvider(final Long providerId) {
         final List<Object[]> rows = em.createQuery(
-                "SELECT r.status, COUNT(r) FROM Rent r WHERE r.product.providerId = :providerId GROUP BY r.status",
+                "SELECT r.status, COUNT(r) FROM Rent r WHERE r.product.provider.id = :providerId GROUP BY r.status",
                 Object[].class)
                 .setParameter("providerId", providerId)
                 .getResultList();
@@ -233,7 +233,7 @@ public class RentJpaDao implements RentDao {
         final List<RentStatus> statuses = RentStatus.valuesForDashboardCategory(category);
 
         final long total = em.createQuery(
-                "SELECT COUNT(r) FROM Rent r WHERE r.product.providerId = :userId AND r.status IN :statuses",
+                "SELECT COUNT(r) FROM Rent r WHERE r.product.provider.id = :userId AND r.status IN :statuses",
                 Long.class)
                 .setParameter("userId", providerId)
                 .setParameter("statuses", statuses)
@@ -286,7 +286,7 @@ public class RentJpaDao implements RentDao {
                 "  SUM(CASE WHEN r.status IN :finished THEN 1 ELSE 0 END), " +
                 "  SUM(CASE WHEN r.status IN :expired  THEN 1 ELSE 0 END), " +
                 "  SUM(CASE WHEN r.status IN :rejected THEN 1 ELSE 0 END) " +
-                "FROM Rent r WHERE r.product.providerId = :providerId")
+                "FROM Rent r WHERE r.product.provider.id = :providerId")
                 .setParameter("providerId", providerId)
                 .setParameter("active",   RentStatus.valuesForDashboardCategory(RentDashboardCategory.ACTIVE))
                 .setParameter("finished", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))

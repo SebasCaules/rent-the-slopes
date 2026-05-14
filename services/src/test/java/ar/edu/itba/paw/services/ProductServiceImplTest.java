@@ -73,14 +73,16 @@ public class ProductServiceImplTest {
     }
 
     private Product buildShell(final Long id, final Long providerId) {
-        return new Product(id, providerId, "[TITLE]", "[DESC]",
+        final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
+        return new Product(id, provider, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), Collections.emptyList());
     }
 
     private Product buildPartial(final Long id, final List<Price> prices) {
-        return new Product(id, PROVIDER_ID, "[TITLE]", "[DESC]",
+        final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]", "provider@test.com", "[P]", null);
+        return new Product(id, provider, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), prices);
@@ -695,7 +697,6 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product product = buildShell(PRODUCT_ID);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
-        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
         // 2. Exercise
         final Product result = productService.adminForceDelete(99L, PRODUCT_ID);
@@ -715,18 +716,6 @@ public class ProductServiceImplTest {
                 () -> productService.adminForceDelete(99L, PRODUCT_ID));
     }
 
-    @Test
-    public void testAdminForceDeleteWhenProviderNotFoundReturnsResourceNotFoundException() {
-        // 1. Arrange — product exists but its provider was deleted (FK CASCADE would prevent this in prod, defensive test)
-        final Product product = buildShell(PRODUCT_ID);
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
-        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.empty());
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.adminForceDelete(99L, PRODUCT_ID));
-    }
-
     // ===== adminForcePause =====
 
     @Test
@@ -734,7 +723,6 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product product = buildShell(PRODUCT_ID);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
-        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
         // 2. Exercise
         final Product result = productService.adminForcePause(99L, PRODUCT_ID);
@@ -754,18 +742,6 @@ public class ProductServiceImplTest {
                 () -> productService.adminForcePause(99L, PRODUCT_ID));
     }
 
-    @Test
-    public void testAdminForcePauseWhenProviderNotFoundReturnsResourceNotFoundException() {
-        // 1. Arrange
-        final Product product = buildShell(PRODUCT_ID);
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
-        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.empty());
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.adminForcePause(99L, PRODUCT_ID));
-    }
-
     // ===== adminForceResume =====
 
     @Test
@@ -773,7 +749,6 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product product = buildShell(PRODUCT_ID);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
-        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.of(buildProvider()));
 
         // 2. Exercise
         final Product result = productService.adminForceResume(99L, PRODUCT_ID);
@@ -787,18 +762,6 @@ public class ProductServiceImplTest {
     public void testAdminForceResumeWhenProductDoesNotExistThrowsResourceNotFound() {
         // 1. Arrange
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> productService.adminForceResume(99L, PRODUCT_ID));
-    }
-
-    @Test
-    public void testAdminForceResumeWhenProviderNotFoundThrowsResourceNotFound() {
-        // 1. Arrange
-        final Product product = buildShell(PRODUCT_ID);
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
-        Mockito.when(userService.findById(PROVIDER_ID)).thenReturn(Optional.empty());
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,

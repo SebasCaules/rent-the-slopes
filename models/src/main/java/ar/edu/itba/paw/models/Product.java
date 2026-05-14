@@ -11,12 +11,14 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.EnumType;
 import javax.persistence.Enumerated;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.JoinTable;
 import javax.persistence.ManyToMany;
+import javax.persistence.ManyToOne;
 import javax.persistence.OrderColumn;
 import javax.persistence.Table;
 import javax.persistence.Transient;
@@ -34,9 +36,9 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // TODO: que sea un User provider y no un Long providerId
-    @Column(name = "provider_id", nullable = false)
-    private Long providerId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "provider_id", nullable = false)
+    private User provider;
 
     @Column(nullable = false, length = 255)
     private String title;
@@ -85,12 +87,12 @@ public class Product {
 
     protected Product() {}
 
-    public Product(final Long id, final Long providerId, final String title, final String description,
+    public Product(final Long id, final User provider, final String title, final String description,
                    final Location location, final Condition condition, final Size size,
                    final String brand, final Gender gender, final Category category,
                    final ProductStatus status, final List<Image> images, final List<Price> prices) {
         this.id = id;
-        this.providerId = providerId;
+        this.provider = provider;
         this.title = title;
         this.description = description;
         this.location = location;
@@ -105,7 +107,8 @@ public class Product {
     }
 
     public Long getId() { return id; }
-    public Long getProviderId() { return providerId; }
+    public User getProvider() { return provider; }
+    public Long getProviderId() { return provider != null ? provider.getId() : null; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public Location getLocation() { return location; }

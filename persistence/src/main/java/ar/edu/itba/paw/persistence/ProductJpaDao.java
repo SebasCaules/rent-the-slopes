@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -48,7 +49,8 @@ public class ProductJpaDao implements ProductDao {
                                  final String brand,
                                  final ar.edu.itba.paw.models.enums.Gender gender,
                                  final Category category) {
-        final Product product = new Product(null, providerId, title, description, location, condition,
+        final User provider = em.getReference(User.class, providerId);
+        final Product product = new Product(null, provider, title, description, location, condition,
                 size, brand, gender, category, ProductStatus.ACTIVE,
                 Collections.emptyList(), Collections.emptyList());
         em.persist(product);
@@ -75,7 +77,7 @@ public class ProductJpaDao implements ProductDao {
     @Override
     public Page<Product> findByProvider(final Long providerId, final int pageNumber, final int pageSize) {
         final Long total = em.createQuery(
-                "SELECT COUNT(p) FROM Product p WHERE p.providerId = :pid AND p.status != :deleted",
+                "SELECT COUNT(p) FROM Product p WHERE p.provider.id = :pid AND p.status != :deleted",
                 Long.class)
                 .setParameter("pid", providerId)
                 .setParameter("deleted", ProductStatus.DELETED)
@@ -244,7 +246,7 @@ public class ProductJpaDao implements ProductDao {
     }
 
     private static Product buildProductWithPrice(final Product p, final Price price) {
-        return new Product(p.getId(), p.getProviderId(), p.getTitle(), p.getDescription(),
+        return new Product(p.getId(), p.getProvider(), p.getTitle(), p.getDescription(),
                 p.getLocation(), p.getCondition(), p.getSize(), p.getBrand(),
                 p.getGender(), p.getCategory(), p.getStatus(),
                 Collections.emptyList(),

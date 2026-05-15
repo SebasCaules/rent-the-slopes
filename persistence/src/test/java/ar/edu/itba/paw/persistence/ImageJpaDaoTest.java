@@ -25,7 +25,7 @@ public class ImageJpaDaoTest {
     private static final String IMAGES_TABLE = "images";
 
     @Autowired
-    private ImageHibernateDao imageDao;
+    private ImageJpaDao imageDao;
 
     @Autowired
     private DataSource dataSource;

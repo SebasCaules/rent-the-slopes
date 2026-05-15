@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.BlockedDateRange;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.BlockDao;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,10 +29,10 @@ public class BlockServiceImpl implements BlockService{
 
     @Override
     @Transactional
-    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId){
-        final Block block = blockDao.createBlock(blockFrom, blockTo, productId);
+    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Product product){
+        final Block block = blockDao.createBlock(blockFrom, blockTo, product);
         LOGGER.info("Block created id={} productId={} from={} to={}",
-                block.getId(), productId, blockFrom, blockTo);
+                block.getId(), product.getId(), blockFrom, blockTo);
         return block;
     }
 

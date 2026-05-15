@@ -48,7 +48,7 @@ Same three-step comment structure:
 
 - A persistence test must call only the DAO method being tested in the `Exercise` section.
 - Do **not** use another method of the same DAO in `Arrange` or `Assert`. For example, `testUpdateAvailability` must not call `findById`, `getAvailabilityFrom`, or `getAvailabilityTo` to verify the update.
-- When a DAO update method mutates multiple columns, every test for that method must assert all mutated columns itself. Do not split part of the assertion into a separate test that exercises the same DAO method.
+- When a DAO write method (create **or** update) persists multiple columns, every test for that method must assert **all** persisted columns in `Assert`. Do not split part of the assertion into a separate test that exercises the same DAO method. For example, a `createBlock` test that sets `block_from`, `block_to` and `product_id` must include all three in the `JdbcTestUtils.countRowsInTableWhere` condition — omitting any column means the test passes even if that column was never written.
 - For write-method tests, assert persisted state with `JdbcTestUtils.countRowsInTableWhere(...)`.
 - When a write-method test persists explicit values declared in `Arrange`, the `Assert` condition must compare the stored columns to those exact values; do not weaken the check to `IS NOT NULL` unless the method intentionally generates an unpredictable value.
 - When a DAO method returns a complete collection or map, declare the full expected collection/map in `Arrange` and compare it exactly in `Assert`. Do not assert only `size()` plus `contains(...)`, because that can miss unexpected extra or missing values.

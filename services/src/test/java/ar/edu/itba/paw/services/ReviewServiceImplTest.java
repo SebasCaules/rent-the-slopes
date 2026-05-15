@@ -120,10 +120,10 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenValidReturnsReview() {
         // 1. Arrange — completed rent, period ended, renter matches userId
-        final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), 10L);
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
+        final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), product);
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
@@ -144,7 +144,8 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenRentPeriodNotEndedReturnsException() {
         // 1. Arrange — period ends today (not past), should reject
-        final Block block = new Block(5L, LocalDate.now().minusDays(1), LocalDate.now(), 10L);
+        final Product product = Mockito.mock(Product.class);
+        final Block block = new Block(5L, LocalDate.now().minusDays(1), LocalDate.now(), product);
         final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getRenter()).thenReturn(renter);
@@ -187,10 +188,10 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenAlreadyReviewedReturnsException() {
         // 1. Arrange — valid rent, but reviewDao.save fails with duplicate key
-        final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), 10L);
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
+        final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), product);
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);

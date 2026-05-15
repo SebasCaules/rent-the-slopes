@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.BlockDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -29,19 +30,20 @@ public class BlockServiceImplTest {
         // 1. Arrange
         final LocalDate from = LocalDate.of(2026, 6, 1);
         final LocalDate to   = LocalDate.of(2026, 6, 7);
-        final Long productId = 42L;
-        final Block expected = new Block(100L, from, to, productId);
-        Mockito.when(blockDao.createBlock(from, to, productId)).thenReturn(expected);
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getId()).thenReturn(42L);
+        final Block expected = new Block(100L, from, to, product);
+        Mockito.when(blockDao.createBlock(from, to, product)).thenReturn(expected);
 
         // 2. Exercise
-        final Block result = blockService.createBlock(from, to, productId);
+        final Block result = blockService.createBlock(from, to, product);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(100L, result.getId());
         Assertions.assertEquals(from, result.getBlockFrom());
         Assertions.assertEquals(to, result.getBlockTo());
-        Assertions.assertEquals(productId, result.getProductId());
+        Assertions.assertEquals(42L, result.getProduct().getId());
     }
 
     @Test
@@ -50,7 +52,8 @@ public class BlockServiceImplTest {
         final Long id = 1L;
         final LocalDate from = LocalDate.of(2026, 6, 1);
         final LocalDate to   = LocalDate.of(2026, 6, 7);
-        final Block block = new Block(id, from, to, 42L);
+        final Product product = Mockito.mock(Product.class);
+        final Block block = new Block(id, from, to, product);
         Mockito.when(blockDao.findById(id)).thenReturn(Optional.of(block));
 
         // 2. Exercise
@@ -79,8 +82,9 @@ public class BlockServiceImplTest {
     public void testGetBlocksByProductIdWhenSomeBlocksExistThenReturnsList() {
         // 1. Arrange
         final Long productId = 42L;
-        final Block b1 = new Block(1L, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), productId);
-        final Block b2 = new Block(2L, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 7), productId);
+        final Product product = Mockito.mock(Product.class);
+        final Block b1 = new Block(1L, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), product);
+        final Block b2 = new Block(2L, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 7), product);
         Mockito.when(blockDao.getBlocksByProductId(productId)).thenReturn(List.of(b1, b2));
 
         // 2. Exercise

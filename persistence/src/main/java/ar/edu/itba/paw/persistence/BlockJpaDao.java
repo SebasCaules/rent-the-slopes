@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.stereotype.Repository;
 
@@ -17,8 +18,8 @@ public class BlockJpaDao implements BlockDao {
     private EntityManager em;
 
     @Override
-    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId) {
-        final Block block = new Block(null, blockFrom, blockTo, productId);
+    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Product product) {
+        final Block block = new Block(null, blockFrom, blockTo, product);
         em.persist(block);
         return block;
     }
@@ -35,7 +36,7 @@ public class BlockJpaDao implements BlockDao {
     public List<Block> getBlocksByProductId(final Long productId) {
         return em.createQuery(
                 "SELECT r.block FROM Rent r " +
-                "WHERE r.block.productId = :productId " +
+                "WHERE r.block.product.id = :productId " +
                 "AND r.status IN :statuses",
                 Block.class)
                 .setParameter("productId", productId)

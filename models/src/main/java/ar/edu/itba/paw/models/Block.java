@@ -2,9 +2,12 @@ package ar.edu.itba.paw.models;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -24,24 +27,25 @@ public class Block {
     @Column(name = "block_to", nullable = false)
     private LocalDate blockTo;
 
-    @Column(name = "product_id", nullable = false)
-    private Long productId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "product_id", nullable = false)
+    private Product product;
 
     /* package */ Block() {
         // Just for Hibernate
     }
 
-    public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Long productId) {
+    public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Product product) {
         this.id = id;
         this.blockFrom = blockFrom;
         this.blockTo = blockTo;
-        this.productId = productId;
+        this.product = product;
     }
 
     public Long getId() { return id; }
     public LocalDate getBlockFrom() { return blockFrom; }
     public LocalDate getBlockTo() { return blockTo; }
-    public Long getProductId() { return productId; }
+    public Product getProduct() { return product; }
 
     @Override
     public boolean equals(final Object o) {
@@ -58,6 +62,6 @@ public class Block {
 
     @Override
     public String toString() {
-        return "Block{id=" + id + ", productId=" + productId + ", blockFrom=" + blockFrom + ", blockTo=" + blockTo + "}";
+        return "Block{id=" + id + ", productId=" + product.getId() + ", blockFrom=" + blockFrom + ", blockTo=" + blockTo + "}";
     }
 }

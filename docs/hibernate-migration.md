@@ -319,7 +319,94 @@ return em.createQuery(
 
 ---
 
-## 7. Enums
+## 7. Testing cuando las firmas del DAO cambian de `Long id` a objeto de dominio
+
+Cuando un método de escritura del DAO pasa de recibir `Long productId` a `Product product`, todos los tests que llaman a ese método deben adaptarse. El principio que guía la adaptación es el mismo de siempre: **el test debe ser unitario respecto al DAO o servicio bajo prueba**, sin acoplarse a la implementación de otro DAO.
+
+### Tests de DAO (`XxxJpaDaoTest`)
+
+Aplica a cualquier objeto de dominio que antes se pasaba como `Long` y ahora se pasa como entidad: `Product`, `User`, `Block`, etc.
+
+**El problema:** el test necesita una instancia del objeto de dominio para pasarla al DAO, pero instanciarla llamando a `otherDao.findById(...)` acopla el test — si ese DAO falla, el test del DAO bajo prueba también falla sin ser su culpable.
+
+**La solución: `em.getReference`**
+
+```java
+@PersistenceContext
+private EntityManager em;
+
+@Test
+public void testCreateBlockReturnsBlock() {
+    // 1. Arrange
+    final Product product = em.getReference(Product.class, POPULATOR_PRODUCT_ID);
+    // No ejecuta SELECT; crea un proxy con el id.
+    // El ID debe existir en populator.sql (cualquier entidad: Product, User, etc.).
+    final LocalDate blockFrom = LocalDate.of(2026, 7, 1);
+    final LocalDate blockTo   = LocalDate.of(2026, 7, 7);
+
+    // 2. Exercise
+    final Block result = blockDao.createBlock(blockFrom, blockTo, product);
+
+    // 3. Assert — verificar TODAS las columnas escritas por el método
+    Assertions.assertNotNull(result);
+    Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, "blocks",
+            "id = " + result.getId()
+                    + " AND product_id = " + POPULATOR_PRODUCT_ID
+                    + " AND block_from = " + sqlDate(blockFrom)
+                    + " AND block_to = " + sqlDate(blockTo)));
+}
+```
+
+> `em.getReference` crea un proxy Hibernate con el ID sin emitir ningún `SELECT`. El test sigue siendo unitario respecto al DAO bajo prueba. Si el ID no existiera en la BD, la constraint de FK fallaría al hacer `persist`, que es exactamente el error que interesa detectar.
+
+**Acceder al ID del proxy en assertions:** dentro de la misma transacción, `result.getXyz().getId()` es seguro — Hibernate devuelve el ID del proxy sin emitir un SELECT adicional (el ID vive en el proxy mismo, no en los campos lazy). **Fuera de la transacción, no acceder a propiedades del proxy lazy excepto el ID.**
+
+**No usar esto para Arrange:**
+```java
+// MAL — acopla el test del DAO bajo prueba al funcionamiento de otro DAO
+final Product product = productDao.findById(POPULATOR_PRODUCT_ID).orElseThrow();
+final User user       = userDao.findById(POPULATOR_USER_ID).orElseThrow();
+```
+
+### Tests de servicio (`XxxServiceImplTest`)
+
+En tests de servicio, los objetos de dominio que son **parámetros de entrada** (no dependencias del servicio) se mockean con Mockito cuando su construcción real requeriría setup de JPA o constructores complejos.
+
+```java
+@Test
+public void testCreateBlockWhenValidThenReturnsCreatedBlock() {
+    // 1. Arrange
+    final LocalDate from = LocalDate.of(2026, 6, 1);
+    final LocalDate to   = LocalDate.of(2026, 6, 7);
+    final Product product = Mockito.mock(Product.class);
+    Mockito.when(product.getId()).thenReturn(42L);  // solo si el servicio llama product.getId() (ej. en el LOGGER)
+
+    final Block expected = new Block(100L, from, to, product);
+    Mockito.when(blockDao.createBlock(from, to, product)).thenReturn(expected);
+
+    // 2. Exercise
+    final Block result = blockService.createBlock(from, to, product);
+
+    // 3. Assert
+    Assertions.assertEquals(100L, result.getId());
+    Assertions.assertEquals(42L, result.getProduct().getId());
+}
+```
+
+**Por qué funciona el argument matching:** el `product` mockeado es el mismo objeto que el test pasa a `blockService.createBlock(...)`, que a su vez lo pasa a `blockDao.createBlock(...)`. Mockito lo empareja por identidad de referencia — no por `equals()`.
+
+**Cuándo stubbear `xyz.getId()`:** solo si el servicio llama a ese método. Con `LOGGER.info("... {}", obj.getId())`, los argumentos son expresiones Java evaluadas **antes** de que el cuerpo de `info()` se ejecute — la JVM arma el array de varargs con los resultados y recién entonces SLF4J decide si el nivel está habilitado. Por lo tanto `obj.getId()` siempre se llama, independientemente del nivel de log configurado en el test. La única excepción es la API fluida con lambdas (`LOGGER.atInfo().addKeyValue("x", obj::getId).log(...)`) donde la evaluación sí es lazy. Como consecuencia, si el LOGGER statement se elimina en una refactorización futura, el stub quedaría sin usar y `STRICT_STUBS` lanzaría `UnnecessaryStubbingException` — señal de que el stub debe quitarse también.
+
+### Checklist adicional para tests en la migración de firmas
+
+- [ ] En tests de DAO (write): inyectar `@PersistenceContext EntityManager em` y usar `em.getReference(Entity.class, id)` para construir la referencia al objeto sin SELECT.
+- [ ] En tests de DAO (read/find): las assertions `result.getXyz().getId()` son seguras dentro de la transacción (proxy ID no requiere SELECT).
+- [ ] En tests de servicio: usar `Mockito.mock(DomainClass.class)` para objetos de dominio que son parámetros de entrada (no colaboradores con lógica).
+- [ ] **No llamar a `otherDao.findById(...)` en el Arrange de un test de DAO** — viola la independencia del test.
+
+---
+
+## 8. Enums
 
 ```java
 @Enumerated(EnumType.STRING)  // guardar el nombre del enum, no el ordinal
@@ -332,7 +419,7 @@ private Priority priority;
 
 ---
 
-## 8. Checklist de migración por archivo
+## 9. Checklist de migración por archivo
 
 Para cada `XxxJdbcDao` existente:
 

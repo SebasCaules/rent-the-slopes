@@ -109,12 +109,12 @@ public class RentServiceImplTest {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
-        final Block block = new Block(2L, startDate, endDate, 1L);
+        final Product product = productWithProvider(1L, 2L);
+        final Block block = new Block(2L, startDate, endDate, product);
         final Price price = Mockito.mock(Price.class);
         Mockito.when(price.getAmount()).thenReturn(BigDecimal.valueOf(50));
         Mockito.when(price.getCurrency()).thenReturn(Currency.ARS);
         Mockito.when(price.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
-        final Product product = productWithProvider(1L, 2L);
         final User renter = userWithId(3L);
         final User provider = userWithId(2L);
         final Rent created = Mockito.mock(Rent.class);
@@ -123,7 +123,7 @@ public class RentServiceImplTest {
         Mockito.when(created.getRenter()).thenReturn(renter);
         Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(List.of(price));
         Mockito.when(productService.getProductById(1L)).thenReturn(product);
-        Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
+        Mockito.when(blockService.createBlock(startDate, endDate, product)).thenReturn(block);
         Mockito.when(rentDao.createRent(Mockito.any(Product.class), Mockito.any(Block.class),
                 Mockito.any(User.class), Mockito.any(BigDecimal.class), Mockito.eq(Currency.ARS)))
                 .thenReturn(created);

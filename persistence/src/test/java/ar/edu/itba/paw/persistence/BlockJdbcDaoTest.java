@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.Product;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
 import java.util.List;
@@ -31,6 +34,9 @@ public class BlockJdbcDaoTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @PersistenceContext
+    private EntityManager em;
 
     private JdbcTemplate jdbcTemplate;
 
@@ -65,21 +71,20 @@ public class BlockJdbcDaoTest {
     @Test
     public void testCreateBlockReturnsBlock() {
         // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
+        final Product product = em.getReference(Product.class, POPULATOR_PRODUCT_ID);
         final LocalDate blockFrom = LocalDate.of(2026, 7, 1);
         final LocalDate blockTo = LocalDate.of(2026, 7, 7);
 
         // 2. Exercise
-        final Block result = blockDao.createBlock(blockFrom, blockTo, productId);
+        final Block result = blockDao.createBlock(blockFrom, blockTo, product);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(blockFrom, result.getBlockFrom());
         Assertions.assertEquals(blockTo, result.getBlockTo());
-        Assertions.assertEquals(productId, result.getProductId());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, BLOCKS_TABLE,
                 "id = " + result.getId()
-                        + " AND product_id = " + productId
+                        + " AND product_id = " + POPULATOR_PRODUCT_ID
                         + " AND block_from = " + sqlDate(blockFrom)
                         + " AND block_to = " + sqlDate(blockTo)));
     }
@@ -95,7 +100,7 @@ public class BlockJdbcDaoTest {
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(blockId, result.get().getId());
-        Assertions.assertEquals(POPULATOR_PRODUCT_ID, result.get().getProductId());
+        Assertions.assertEquals(POPULATOR_PRODUCT_ID, result.get().getProduct().getId());
         Assertions.assertEquals(POPULATOR_BLOCK_FROM, result.get().getBlockFrom());
         Assertions.assertEquals(POPULATOR_BLOCK_TO, result.get().getBlockTo());
     }

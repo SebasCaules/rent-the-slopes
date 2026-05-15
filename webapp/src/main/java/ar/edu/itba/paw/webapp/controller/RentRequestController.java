@@ -3,6 +3,8 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.Review;
+import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.RentService;
@@ -28,9 +30,12 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
+import java.time.format.DateTimeFormatter;
 
 @Controller
 public class RentRequestController {
+
+    private static final DateTimeFormatter REVIEW_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RentService rentService;
     private final UserService userService;
@@ -63,7 +68,18 @@ public class RentRequestController {
         mav.addObject("view", buildManageView(rentId, userId));
         mav.addObject("canReview", reviewService.isEligibleForReview(userId, rentId));
         mav.addObject("reviewSent", reviewSent);
+        mav.addObject("reviewView", reviewService.findByRentId(rentId)
+                .map(RentRequestController::toReviewView)
+                .orElse(null));
         return mav;
+    }
+
+    private static ReviewView toReviewView(final Review r) {
+        return new ReviewView(
+                r.getReviewer(),
+                r.getRating(),
+                r.getComment(),
+                r.getCreatedAt() != null ? r.getCreatedAt().format(REVIEW_DATE_FMT) : "");
     }
 
     @GetMapping("/rents/{rentId}/review")

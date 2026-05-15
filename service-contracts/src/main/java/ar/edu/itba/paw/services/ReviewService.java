@@ -14,6 +14,8 @@ public interface ReviewService {
 
     Page<Review> getReviewsByProduct(Long productId, int pageNumber);
 
+    Optional<Review> findByRentId(Long rentId);
+
     Page<ReviewView> getReviewViewsByProduct(Long productId, int pageNumber, DateTimeFormatter dateFormatter);
 
     Optional<Double> getAverageRating(Long productId);

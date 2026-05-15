@@ -38,6 +38,10 @@ public class ReviewJpaDaoTest {
     private static final Long POPULATOR_RENTER_C_ID = 4L;
     private static final Long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
     private static final Long POPULATOR_SAVE_RENT_ID = 4L;
+    private static final Long POPULATOR_RENT_ID_WITH_REVIEW = 1L;
+    private static final Long POPULATOR_RENT_ID_WITHOUT_REVIEW = 4L;
+    private static final int POPULATOR_REVIEW_1_RATING = 3;
+    private static final String POPULATOR_REVIEW_1_COMMENT = "[COMMENT_1]";
     private static final Long POPULATOR_DUPLICATE_RENT_ID = 1L;
     private static final Long POPULATOR_ELIGIBLE_RENT_ID = 8L;
     private static final Long POPULATOR_ALREADY_REVIEWED_RENT_ID = 11L;
@@ -132,6 +136,35 @@ public class ReviewJpaDaoTest {
         Assertions.assertEquals(1L, result.getTotalCount());
         Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
         Assertions.assertTrue(result.hasPreviousPage());
+    }
+
+    @Test
+    public void testFindByRentIdWhenExistsReturnsReview() {
+        // 1. Arrange
+        final Long rentId = POPULATOR_RENT_ID_WITH_REVIEW;
+
+        // 2. Exercise
+        final Optional<Review> result = reviewDao.findByRentId(rentId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(POPULATOR_REVIEW_ID_1, result.get().getId());
+        Assertions.assertEquals(rentId, result.get().getRentId());
+        Assertions.assertEquals(POPULATOR_REVIEWED_PRODUCT_ID, result.get().getProductId());
+        Assertions.assertEquals(POPULATOR_REVIEW_1_RATING, result.get().getRating());
+        Assertions.assertEquals(POPULATOR_REVIEW_1_COMMENT, result.get().getComment());
+    }
+
+    @Test
+    public void testFindByRentIdWhenNotExistsReturnsEmptyOptional() {
+        // 1. Arrange
+        final Long rentId = POPULATOR_RENT_ID_WITHOUT_REVIEW;
+
+        // 2. Exercise
+        final Optional<Review> result = reviewDao.findByRentId(rentId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
     }
 
     @Test

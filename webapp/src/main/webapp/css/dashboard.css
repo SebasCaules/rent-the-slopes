@@ -10,30 +10,65 @@
 
 .rent-progress {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column-reverse; /* step 4 visualmente arriba; step 1 abajo */
+  align-items: stretch;
   width: 100%;
-  padding: 1rem 0 0.5rem;
+  padding: 0.5rem 0;
 }
 
 .rent-progress__step {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
+  gap: 0.65rem;
   flex-shrink: 0;
   position: relative;
   z-index: 1;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.5rem;
+  background: transparent;
+  border: 2px solid transparent;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+
+button.rent-progress__step {
+  -webkit-appearance: none;
+          appearance: none;
+}
+
+.rent-progress__step--selectable {
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.rent-progress__step--selectable:hover {
+  background: var(--color-surface-muted, #f1f5f9);
+}
+
+.rent-progress__step--selectable:focus-visible {
+  outline: none;
+  border-color: var(--color-accent, #0891b2);
+}
+
+.rent-progress__step.is-selected {
+  background: var(--color-accent-soft, #cffafe);
+  border-color: var(--color-accent, #0891b2);
 }
 
 .rent-progress__node {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 0.8rem;
   font-weight: 700;
   border: 2px solid transparent;
+  flex-shrink: 0;
   transition: background 0.2s, border-color 0.2s;
 }
 
@@ -63,17 +98,19 @@
 }
 
 .rent-progress__label {
-  font-size: 0.65rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-align: center;
-  margin-top: 0.4rem;
+  letter-spacing: 0.01em;
+  text-align: left;
   color: var(--color-text-muted, #64748b);
-  max-width: 4.5rem;
   line-height: 1.2;
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
 }
 
-.rent-progress__step--active .rent-progress__label {
+.rent-progress__step--active .rent-progress__label,
+.rent-progress__step.is-selected .rent-progress__label {
   color: var(--color-accent, #0891b2);
   font-weight: 700;
 }
@@ -83,10 +120,10 @@
 }
 
 .rent-progress__connector {
-  flex: 1;
-  height: 2px;
+  flex: 0 0 1.75rem;
+  width: 2px;
+  margin-left: calc(1rem + 0.5rem - 1px); /* centro del nodo: padding(0.5) + node/2(1rem) - half-width */
   background: var(--color-border, #e2e8f0);
-  margin-top: 0.95rem;
   transition: background 0.2s;
 }
 
@@ -105,8 +142,8 @@
 }
 
 @keyframes rp-line-in {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
 }
 
 .rent-progress__step {
@@ -114,22 +151,30 @@
 }
 
 .rent-progress__connector {
-  transform-origin: left center;
+  transform-origin: top center;
   animation: rp-line-in .25s ease-out both;
 }
 
-/* Stagger: step connector step connector step connector step */
 .rent-progress__step:nth-child(1)     { animation-delay:    0ms; }
-.rent-progress__connector:nth-child(2){ animation-delay:  220ms; }
-.rent-progress__step:nth-child(3)     { animation-delay:  420ms; }
-.rent-progress__connector:nth-child(4){ animation-delay:  640ms; }
-.rent-progress__step:nth-child(5)     { animation-delay:  840ms; }
-.rent-progress__connector:nth-child(6){ animation-delay: 1060ms; }
-.rent-progress__step:nth-child(7)     { animation-delay: 1260ms; }
+.rent-progress__connector:nth-child(2){ animation-delay:  120ms; }
+.rent-progress__step:nth-child(3)     { animation-delay:  240ms; }
+.rent-progress__connector:nth-child(4){ animation-delay:  360ms; }
+.rent-progress__step:nth-child(5)     { animation-delay:  480ms; }
+.rent-progress__connector:nth-child(6){ animation-delay:  600ms; }
+.rent-progress__step:nth-child(7)     { animation-delay:  720ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .rent-progress__step,
   .rent-progress__connector { animation: none; }
+}
+
+:root[data-theme="dark"] .rent-progress__step--selectable:hover {
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .rent-progress__step.is-selected {
+  background: #083344;
+  border-color: #0891b2;
 }
 
 :root[data-theme="dark"] .rent-progress__step--active .rent-progress__node {
@@ -158,12 +203,200 @@
     font-size: 0.7rem;
   }
   .rent-progress__label {
-    font-size: 0.58rem;
-    max-width: 3.5rem;
+    font-size: 0.72rem;
   }
   .rent-progress__connector {
-    margin-top: 0.75rem;
+    flex-basis: 1.5rem;
+    margin-left: calc(0.5rem + 0.8rem - 1px);
   }
+}
+
+/* ============================================================
+   RENT DETAIL CARD (multi-panel — un panel visible a la vez)
+   ============================================================ */
+
+.rent-detail {
+  position: relative;
+}
+
+.rent-detail__panel {
+  animation: rd-panel-fade 0.18s ease-out;
+}
+
+.rent-detail__panel.is-hidden {
+  display: none;
+}
+
+@keyframes rd-panel-fade {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.rent-detail__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.rent-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: transparent;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted, #64748b);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rent-detail__back:hover {
+  background: var(--color-surface-muted, #f1f5f9);
+  color: var(--color-text, #0f172a);
+  border-color: var(--color-text-muted, #64748b);
+}
+
+.rent-detail__snapshot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.5rem 1rem;
+  gap: 0.5rem;
+}
+
+.rent-detail__snapshot--stack {
+  padding-top: 1rem;
+}
+
+.rent-detail__snapshot-icon {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.rent-detail__snapshot-icon--success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.rent-detail__snapshot-icon--danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.rent-detail__snapshot-icon--muted {
+  background: var(--color-surface-muted, #f1f5f9);
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+.rent-detail__snapshot-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-text, #0f172a);
+  margin: 0;
+}
+
+.rent-detail__snapshot-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #64748b);
+}
+
+.rent-detail__snapshot-image {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 0.6rem;
+  border: 1px solid var(--color-border, #e2e8f0);
+  cursor: zoom-in;
+  margin-top: 0.4rem;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="dark"] .rent-detail__header {
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .rent-detail__back {
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .rent-detail__back:hover {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-icon--success {
+  background: #064e3b;
+  color: #6ee7b7;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-icon--danger {
+  background: #450a0a;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-icon--muted {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-text {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-image {
+  border-color: #334155;
+}
+
+/* ============================================================
+   REVIEW FOOTER (en la página de manage de un rent)
+   ============================================================ */
+
+.rent-review-footer {
+  margin-top: 1rem;
+}
+
+.rent-review-footer__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.75rem 1rem;
+  background: var(--color-surface-muted, #f8fafc);
+  border: 1px dashed var(--color-border, #e2e8f0);
+  border-radius: 0.75rem;
+  color: var(--color-text-muted, #64748b);
+  text-align: center;
+}
+
+.rent-review-footer__empty i {
+  font-size: 1.6rem;
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+:root[data-theme="dark"] .rent-review-footer__empty {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
 }
 
 /* ---------------- RENTER EMAIL CHIP (mailto pill with copy button) ---------------- */

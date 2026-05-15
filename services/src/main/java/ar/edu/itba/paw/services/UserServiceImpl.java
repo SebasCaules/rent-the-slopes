@@ -54,10 +54,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User createUser(final String name, final String surname, final String email, final String rawPassword, final Long profilePictureId) {
+    public User createUser(final String name, final String surname, final String email, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
         // Default role ROLE_USER is set by UserJdbcDao.createUser (and the SQL DEFAULT).
-        final User created = userDao.createUser(name, surname, email, hashedPassword, profilePictureId);
+        final User created = userDao.createUser(name, surname, email, hashedPassword);
         LOGGER.info("User created id={} email={}", created.getId(), created.getEmail());
         return created;
     }
@@ -186,7 +186,7 @@ public class UserServiceImpl implements UserService {
             throw new InvalidUserException("profile picture is required");
         }
         final Image image = imageService.createImage(imageBytes);
-        userDao.updateProfilePicture(userId, image.getId());
+        userDao.updateProfilePicture(userId, image);
         LOGGER.info("Profile picture updated for user id={} imageId={}", userId, image.getId());
         return image.getId();
     }
@@ -225,7 +225,7 @@ public class UserServiceImpl implements UserService {
         final Optional<User> existing = findByEmail(email);
 
         if (existing.isEmpty()) {
-            return createUser(trimmedName, trimmedSurname, email, rawPassword, null);
+            return createUser(trimmedName, trimmedSurname, email, rawPassword);
         }
 
         final User user = existing.get();

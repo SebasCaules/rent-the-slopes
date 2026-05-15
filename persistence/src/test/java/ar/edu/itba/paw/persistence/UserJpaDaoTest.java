@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.UserRole;
@@ -15,6 +16,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.sql.Time;
 import java.sql.Timestamp;
@@ -58,6 +61,9 @@ public class UserJpaDaoTest {
     @Autowired
     private DataSource dataSource;
 
+    @PersistenceContext
+    private EntityManager em;
+
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
@@ -78,7 +84,7 @@ public class UserJpaDaoTest {
         // 1. Arrange
 
         // 2. Exercise
-        final User result = userDao.createUser(NAME, SURNAME, EMAIL, PASSWORD, null);
+        final User result = userDao.createUser(NAME, SURNAME, EMAIL, PASSWORD);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -86,7 +92,7 @@ public class UserJpaDaoTest {
         Assertions.assertEquals(SURNAME, result.getSurname());
         Assertions.assertEquals(EMAIL, result.getEmail());
         Assertions.assertEquals(PASSWORD, result.getPassword());
-        Assertions.assertNull(result.getProfilePictureId());
+        Assertions.assertNull(result.getProfilePicture());
         Assertions.assertEquals(UserRole.USER, result.getRole());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
                 "id = " + result.getId()
@@ -330,7 +336,7 @@ public class UserJpaDaoTest {
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
         // 2. Exercise
-        userDao.updateProfilePicture(userId, POPULATOR_IMAGE_ID);
+        userDao.updateProfilePicture(userId, em.getReference(Image.class, POPULATOR_IMAGE_ID));
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
@@ -343,7 +349,7 @@ public class UserJpaDaoTest {
         final Long userId = POPULATOR_VERIFIED_USER_ID;
 
         // 2. Exercise
-        userDao.updateProfilePicture(userId, null);
+        userDao.updateProfilePicture(userId, (Image) null);
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.UserRole;
@@ -24,13 +25,12 @@ public class UserJpaDao implements UserDao {
 
     @Override
     public User createUser(final String name, final String surname, final String email,
-                           final String hashedPassword, final Long profilePictureId) {
+                           final String hashedPassword) {
         final User user = User.builder()
                 .name(name)
                 .surname(surname)
                 .email(email)
                 .password(hashedPassword)
-                .profilePictureId(profilePictureId)
                 .verified(false)
                 .role(UserRole.USER)
                 .build();
@@ -200,9 +200,9 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
-    public void updateProfilePicture(final Long userId, final Long profilePictureId) {
-        em.createQuery("UPDATE User u SET u.profilePictureId = :ppid WHERE u.id = :id")
-                .setParameter("ppid", profilePictureId)
+    public void updateProfilePicture(final Long userId, final Image profilePicture) {
+        em.createQuery("UPDATE User u SET u.profilePicture = :pic WHERE u.id = :id")
+                .setParameter("pic", profilePicture)
                 .setParameter("id", userId)
                 .executeUpdate();
     }

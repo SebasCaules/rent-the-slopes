@@ -48,13 +48,12 @@ public class UserServiceImplTest {
         final String email = "user@example.com";
         final String rawPassword = "[RAW_PASSWORD]";
         final String hashedPassword = "[HASHED_PASSWORD]";
-        final Long profilePictureId = 1L;
-        final User expected = User.withCredentials(1L, name, surname, email, hashedPassword, profilePictureId);
+        final User expected = User.withCredentials(1L, name, surname, email, hashedPassword, null);
         Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
-        Mockito.when(userDao.createUser(name, surname, email, hashedPassword, profilePictureId)).thenReturn(expected);
+        Mockito.when(userDao.createUser(name, surname, email, hashedPassword)).thenReturn(expected);
 
         // 2. Exercise
-        final User result = userService.createUser(name, surname, email, rawPassword, profilePictureId);
+        final User result = userService.createUser(name, surname, email, rawPassword);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -63,14 +62,14 @@ public class UserServiceImplTest {
         Assertions.assertEquals(expected.getSurname(), result.getSurname());
         Assertions.assertEquals(expected.getEmail(), result.getEmail());
         Assertions.assertEquals(expected.getPassword(), result.getPassword());
-        Assertions.assertEquals(expected.getProfilePictureId(), result.getProfilePictureId());
+        Assertions.assertNull(result.getProfilePicture());
     }
 
     @Test
     public void testFindByEmailWhenUserExistsReturnsUser() {
         // 1. Arrange — service normalizes to lowercase before hitting the DAO
         final String email = "user@example.com";
-        final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", 1L);
+        final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", null);
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(expected));
 
         // 2. Exercise
@@ -99,7 +98,7 @@ public class UserServiceImplTest {
     public void testFindByIdWhenUserExistsReturnsUser() {
         // 1. Arrange
         final Long id = 1L;
-        final User expected = User.withCredentials(id, "[NAME]", "[SURNAME]", "user@example.com", "[PASSWORD]", 1L);
+        final User expected = User.withCredentials(id, "[NAME]", "[SURNAME]", "user@example.com", "[PASSWORD]", null);
         Mockito.when(userDao.findById(id)).thenReturn(Optional.of(expected));
 
         // 2. Exercise

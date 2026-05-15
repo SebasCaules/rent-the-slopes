@@ -13,6 +13,7 @@ import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.JoinTable;
 import javax.persistence.ManyToMany;
+import javax.persistence.OneToOne;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -42,8 +43,9 @@ public class User {
     @Column(name = "password", length = 255)
     private String password;
 
-    @Column(name = "profile_picture_id")
-    private Long profilePictureId;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_picture_id")
+    private Image profilePicture;
 
     @Column(name = "address", length = 200)
     private String address;
@@ -100,7 +102,7 @@ public class User {
         this.surname = b.surname;
         this.email = b.email;
         this.password = b.password;
-        this.profilePictureId = b.profilePictureId;
+        this.profilePicture = b.profilePicture;
         this.address = b.address;
         this.availabilityFrom = b.availabilityFrom;
         this.availabilityTo = b.availabilityTo;
@@ -116,9 +118,9 @@ public class User {
     }
 
     private User(final Long id, final String name, final String surname, final String email,
-                 final String password, final Long profilePictureId) {
+                 final String password, final Image profilePicture) {
         this(builder().id(id).name(name).surname(surname).email(email).password(password)
-                .profilePictureId(profilePictureId));
+                .profilePicture(profilePicture));
     }
 
     /**
@@ -127,8 +129,8 @@ public class User {
      */
     public static User withCredentials(final Long id, final String name, final String surname,
                                        final String email, final String password,
-                                       final Long profilePictureId) {
-        return new User(id, name, surname, email, password, profilePictureId);
+                                       final Image profilePicture) {
+        return new User(id, name, surname, email, password, profilePicture);
     }
 
     public static Builder builder() {
@@ -140,7 +142,7 @@ public class User {
     public String getSurname() { return surname; }
     public String getEmail() { return email; }
     public String getPassword() { return password; }
-    public Long getProfilePictureId() { return profilePictureId; }
+    public Image getProfilePicture() { return profilePicture; }
     public String getAddress() { return address; }
     public LocalTime getAvailabilityFrom() { return availabilityFrom; }
     public LocalTime getAvailabilityTo() { return availabilityTo; }
@@ -181,7 +183,7 @@ public class User {
         private String surname;
         private String email;
         private String password;
-        private Long profilePictureId;
+        private Image profilePicture;
         private String address;
         private LocalTime availabilityFrom;
         private LocalTime availabilityTo;
@@ -200,7 +202,7 @@ public class User {
         public Builder surname(final String v) { this.surname = v; return this; }
         public Builder email(final String v) { this.email = v; return this; }
         public Builder password(final String v) { this.password = v; return this; }
-        public Builder profilePictureId(final Long v) { this.profilePictureId = v; return this; }
+        public Builder profilePicture(final Image v) { this.profilePicture = v; return this; }
         public Builder address(final String v) { this.address = v; return this; }
         public Builder availabilityFrom(final LocalTime v) { this.availabilityFrom = v; return this; }
         public Builder availabilityTo(final LocalTime v) { this.availabilityTo = v; return this; }

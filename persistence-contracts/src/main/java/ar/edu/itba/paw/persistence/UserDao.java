@@ -6,13 +6,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.UserRole;
 
 public interface UserDao { // Sebas
 
-    User createUser(String name, String surname, String email, String hashedPassword, Long profilePictureId);
+    User createUser(String name, String surname, String email, String hashedPassword);
 
     /** Creates a stub user invited as ADMIN by email only. No password, no name/surname, not verified.
      *  The invitee completes registration later via the public register form. */
@@ -41,7 +42,7 @@ public interface UserDao { // Sebas
 
     void updateAvailability(final Long userId, final LocalTime availabilityFrom, final LocalTime availabilityTo);
 
-    void updateProfilePicture(final Long userId, final Long profilePictureId);
+    void updateProfilePicture(final Long userId, final Image profilePicture);
 
     void markVerified(Long userId);
 

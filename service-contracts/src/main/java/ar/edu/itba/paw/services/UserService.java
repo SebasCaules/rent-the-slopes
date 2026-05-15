@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public interface UserService {
-    User createUser(final String name, final String surname, final String email, final String rawPassword, final Long profilePictureId);
+    User createUser(final String name, final String surname, final String email, final String rawPassword);
     Optional<User> findByEmail(final String email);
     Optional<User> findById(final Long id);
     List<User> findByIds(Collection<Long> ids);

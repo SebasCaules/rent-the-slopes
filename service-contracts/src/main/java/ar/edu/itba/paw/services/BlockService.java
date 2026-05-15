@@ -11,6 +11,6 @@ import java.util.Optional;
 public interface BlockService {
     public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Product product);
     public Optional<Block> findById(final Long id);
-    public List<Block> getBlocksByProductId(final Long productId);
-    public List<BlockedDateRange> getBlockedDateRanges(final Long productId);
+    public List<Block> getBlocksByProduct(final Product product);
+    public List<BlockedDateRange> getBlockedDateRanges(final Product product);
 }

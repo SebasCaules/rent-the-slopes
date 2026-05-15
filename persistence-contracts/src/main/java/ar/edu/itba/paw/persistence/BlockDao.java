@@ -10,5 +10,5 @@ import java.util.Optional;
 public interface BlockDao { // Sebas
     Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Product product);
     Optional<Block> findById(final Long id);
-    List<Block> getBlocksByProductId(final Long productId);
+    List<Block> getBlocksByProduct(final Product product);
 }

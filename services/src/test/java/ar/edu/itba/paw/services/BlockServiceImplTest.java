@@ -79,16 +79,15 @@ public class BlockServiceImplTest {
     }
 
     @Test
-    public void testGetBlocksByProductIdWhenSomeBlocksExistThenReturnsList() {
+    public void testGetBlocksByProductWhenSomeBlocksExistThenReturnsList() {
         // 1. Arrange
-        final Long productId = 42L;
         final Product product = Mockito.mock(Product.class);
         final Block b1 = new Block(1L, LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 5), product);
         final Block b2 = new Block(2L, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 7), product);
-        Mockito.when(blockDao.getBlocksByProductId(productId)).thenReturn(List.of(b1, b2));
+        Mockito.when(blockDao.getBlocksByProduct(product)).thenReturn(List.of(b1, b2));
 
         // 2. Exercise
-        final List<Block> result = blockService.getBlocksByProductId(productId);
+        final List<Block> result = blockService.getBlocksByProduct(product);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -98,13 +97,13 @@ public class BlockServiceImplTest {
     }
 
     @Test
-    public void testGetBlocksByProductIdWhenNoBlocksThenReturnsEmptyList() {
+    public void testGetBlocksByProductWhenNoBlocksThenReturnsEmptyList() {
         // 1. Arrange
-        final Long productId = 99L;
-        Mockito.when(blockDao.getBlocksByProductId(Mockito.anyLong())).thenReturn(Collections.emptyList());
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(blockDao.getBlocksByProduct(product)).thenReturn(Collections.emptyList());
 
         // 2. Exercise
-        final List<Block> result = blockService.getBlocksByProductId(productId);
+        final List<Block> result = blockService.getBlocksByProduct(product);
 
         // 3. Assert
         Assertions.assertNotNull(result);

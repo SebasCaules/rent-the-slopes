@@ -44,14 +44,14 @@ public class BlockServiceImpl implements BlockService{
 
     @Override
     @Transactional(readOnly = true)
-    public List<Block> getBlocksByProductId(final Long productId) {
-        return blockDao.getBlocksByProductId(productId);
+    public List<Block> getBlocksByProduct(final Product product) {
+        return blockDao.getBlocksByProduct(product);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<BlockedDateRange> getBlockedDateRanges(final Long productId) {
-        return blockDao.getBlocksByProductId(productId).stream()
+    public List<BlockedDateRange> getBlockedDateRanges(final Product product) {
+        return blockDao.getBlocksByProduct(product).stream()
                 .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
                 .collect(Collectors.toList());
     }

@@ -33,13 +33,13 @@ public class BlockJpaDao implements BlockDao {
     }
 
     @Override
-    public List<Block> getBlocksByProductId(final Long productId) {
+    public List<Block> getBlocksByProduct(final Product product) {
         return em.createQuery(
                 "SELECT r.block FROM Rent r " +
                 "WHERE r.block.product.id = :productId " +
                 "AND r.status IN :statuses",
                 Block.class)
-                .setParameter("productId", productId)
+                .setParameter("productId", product.getId())
                 .setParameter("statuses", List.of(
                         RentStatus.PENDING,
                         RentStatus.APPROVED,

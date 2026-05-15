@@ -98,8 +98,8 @@
                                aria-expanded="false">
                                 <span class="navbar-profile__avatar">
                                     <c:choose>
-                                        <c:when test="${not empty loggedUser.profilePictureId}">
-                                            <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePictureId}" />
+                                        <c:when test="${not empty loggedUser.profilePicture}">
+                                            <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePicture.id}" />
                                             <img src="${navbarAvatarUrl}" alt="${navAvatarAlt}" class="navbar-profile__avatar-img" />
                                         </c:when>
                                         <c:otherwise>

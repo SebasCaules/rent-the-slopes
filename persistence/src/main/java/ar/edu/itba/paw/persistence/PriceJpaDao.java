@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Repository
-public class PriceHibernateDao implements PriceDao {
+public class PriceJpaDao implements PriceDao {
 
     @PersistenceContext
     private EntityManager em;

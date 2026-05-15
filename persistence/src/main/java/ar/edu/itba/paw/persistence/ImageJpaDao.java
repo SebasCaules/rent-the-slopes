@@ -14,7 +14,7 @@ import java.util.Optional;
 
 @Primary
 @Repository
-public class ImageHibernateDao implements ImageDao {
+public class ImageJpaDao implements ImageDao {
 
     @PersistenceContext
     private EntityManager em;

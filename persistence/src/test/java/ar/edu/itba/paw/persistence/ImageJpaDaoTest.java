@@ -20,7 +20,7 @@ import java.util.Optional;
 @Transactional
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = TestConfiguration.class)
-public class ImageHibernateDaoTest {
+public class ImageJpaDaoTest {
 
     private static final String IMAGES_TABLE = "images";
 

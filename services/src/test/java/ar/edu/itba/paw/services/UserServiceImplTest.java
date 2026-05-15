@@ -490,7 +490,7 @@ public class UserServiceImplTest {
         final User created = User.withCredentials(1L, "Ana", "Pérez", email, hashed, null);
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
         Mockito.when(passwordEncoder.encode("[RAW]")).thenReturn(hashed);
-        Mockito.when(userDao.createUser("Ana", "Pérez", email, hashed, null)).thenReturn(created);
+        Mockito.when(userDao.createUser("Ana", "Pérez", email, hashed)).thenReturn(created);
 
         // 2. Exercise
         final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);

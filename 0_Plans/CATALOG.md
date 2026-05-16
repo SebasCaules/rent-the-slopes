@@ -104,6 +104,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 |---|---|---|
 | [plan_product-reviews.md](reviews/plan_product-reviews.md) | Feature | Vista de reseñas de producto (lectura — US1) |
 | [plan_review-submission.md](reviews/plan_review-submission.md) | Feature | Envío de reseña por el renter al completar una reserva (escritura — US2) |
+| [plan_review-rent-association-refactor.md](reviews/plan_review-rent-association-refactor.md) | Refactor | Reemplazar `productId`+`reviewer`+`rentId` por `Rent rent` en `Review`; getters delegantes para no romper llamadores |
 
 ---
 

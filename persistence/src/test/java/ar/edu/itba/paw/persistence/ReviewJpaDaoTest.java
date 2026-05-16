@@ -206,14 +206,11 @@ public class ReviewJpaDaoTest {
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(productId, result.getProductId());
         Assertions.assertEquals(rentId, result.getRentId());
         Assertions.assertEquals(rating, result.getRating());
         Assertions.assertEquals(comment, result.getComment());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEWS_TABLE,
                 "id = " + result.getId()
-                        + " AND product_id = " + productId
-                        + " AND reviewer_id = " + reviewerId
                         + " AND rent_id = " + rentId
                         + " AND rating = " + rating
                         + " AND comment = " + sqlString(comment)));

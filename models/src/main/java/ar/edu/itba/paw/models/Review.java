@@ -12,6 +12,7 @@ import javax.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+
 @Entity
 @Table(name = "reviews")
 public class Review {
@@ -21,11 +22,9 @@ public class Review {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "product_id", nullable = false)
-    private Long productId;
-
-    @Column(name = "rent_id", nullable = false, unique = true)
-    private Long rentId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "rent_id", nullable = false, unique = true)
+    private Rent rent;
 
     @Column(name = "rating", nullable = false)
     private short rating;
@@ -36,34 +35,35 @@ public class Review {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "reviewer_id", nullable = false)
-    private User reviewer;
-
     /* package */ Review() {
         // Para Hibernate
     }
 
-    public Review(final Long id, final Long productId, final Long rentId, final int rating, final String comment, final LocalDateTime createdAt, final User reviewer) {
-        this.id = id;
-        this.productId = productId;
-        this.rentId = rentId;
+    public Review(final Rent rent, final int rating, final String comment, final LocalDateTime createdAt) {
+        this.rent = rent;
         this.rating = (short) rating;
         this.comment = comment;
         this.createdAt = createdAt;
-        this.reviewer = reviewer;
     }
 
     public Long getId() {
         return id;
     }
 
-    public Long getProductId() {
-        return productId;
+    public Rent getRent() {
+        return rent;
     }
 
     public Long getRentId() {
-        return rentId;
+        return rent.getId();
+    }
+
+    public Long getProductId() {
+        return rent.getProduct().getId();
+    }
+
+    public User getReviewer() {
+        return rent.getRenter();
     }
 
     public int getRating() {
@@ -76,10 +76,6 @@ public class Review {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
-    }
-
-    public User getReviewer() {
-        return reviewer;
     }
 
     @Override
@@ -97,6 +93,6 @@ public class Review {
 
     @Override
     public String toString() {
-        return "Review{id=" + id + ", productId=" + productId + ", rentId=" + rentId + ", rating=" + rating + "}";
+        return "Review{id=" + id + ", rentId=" + rent.getId() + ", rating=" + rating + "}";
     }
 }

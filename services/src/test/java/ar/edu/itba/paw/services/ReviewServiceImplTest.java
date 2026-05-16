@@ -40,9 +40,9 @@ public class ReviewServiceImplTest {
     @InjectMocks
     private ReviewServiceImpl reviewService;
 
-    private Review buildReview(final Long id, final Long productId, final int rating) {
-        final User reviewer = User.builder().id(99L).name("[NAME]").surname("[SURNAME]").email("[EMAIL]").build();
-        return new Review(id, productId, 10L, rating, "[COMMENT]", LocalDateTime.now(), reviewer);
+    private Review buildReview(final int rating) {
+        final Rent rent = Mockito.mock(Rent.class);
+        return new Review(rent, rating, "[COMMENT]", LocalDateTime.now());
     }
 
     @Test
@@ -63,7 +63,7 @@ public class ReviewServiceImplTest {
     @Test
     public void testGetReviewsByProductWhenHasReviewsReturnsPage() {
         // 1. Arrange
-        final List<Review> reviews = List.of(buildReview(1L, 10L, 4), buildReview(2L, 10L, 5));
+        final List<Review> reviews = List.of(buildReview(4), buildReview(5));
         final Page<Review> page = new Page<>(reviews, 1, 5, 2L);
         Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(page);
@@ -129,7 +129,7 @@ public class ReviewServiceImplTest {
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
         Mockito.when(rent.getBlock()).thenReturn(block);
         Mockito.when(rent.getProduct()).thenReturn(product);
-        final Review review = buildReview(1L, 10L, 5);
+        final Review review = buildReview(5);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
         Mockito.when(reviewDao.save(10L, 42L, 1L, 5, "[COMMENT]")).thenReturn(review);
 

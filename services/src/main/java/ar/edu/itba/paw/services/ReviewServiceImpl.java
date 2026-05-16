@@ -52,6 +52,12 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
+    public Optional<Review> findByRentId(final Long rentId) {
+        return reviewDao.findByRentId(rentId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public Page<ReviewView> getReviewViewsByProduct(final Long productId, final int pageNumber, final DateTimeFormatter dateFormatter) {
         final Page<Review> page = getReviewsByProduct(productId, pageNumber);
         final List<ReviewView> views = page.getContent().stream()

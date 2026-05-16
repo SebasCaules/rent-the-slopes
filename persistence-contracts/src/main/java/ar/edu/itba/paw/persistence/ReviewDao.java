@@ -11,6 +11,8 @@ public interface ReviewDao { // Jose
 
     Page<Review> findByProductId(Long productId, int pageNumber, int pageSize);
 
+    Optional<Review> findByRentId(Long rentId);
+
     Optional<Double> findAverageRatingByProductId(Long productId);
 
     Review save(Long productId, Long reviewerId, Long rentId, int rating, String comment);

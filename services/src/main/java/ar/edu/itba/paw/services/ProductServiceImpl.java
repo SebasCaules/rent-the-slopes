@@ -82,7 +82,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public Product getOwnedProduct(final Long productId, final Long userId) {
-        final Product product = getProductById(productId);
+        final Product product = getProductDetail(productId);
         if (!product.getProviderId().equals(userId)) {
             LOGGER.warn("Ownership violation on product id={} actorUserId={} ownerId={}",
                     productId, userId, product.getProviderId());

@@ -73,18 +73,6 @@ public class PriceServiceImpl implements PriceService {
         return priceDao.findCurrentEffectiveSpecialPrices(productId);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<Price> findActiveSpecialPrices(final Long productId) {
-        final List<Price> specials = priceDao.findCurrentEffectiveSpecialPrices(productId);
-        final Optional<Price> defaultPrice = priceDao.findEffectiveDefaultPrice(productId);
-        if (!defaultPrice.isPresent()) return specials;
-        final BigDecimal defaultAmount = defaultPrice.get().getAmount();
-        return specials.stream()
-                .filter(p -> p.getAmount().compareTo(defaultAmount) != 0)
-                .collect(java.util.stream.Collectors.toList());
-    }
-
     // getCurrentPricesMap(List<Product>) replaced by getEffectivePricesMap(Collection<Long>, LocalDate)
 
     @Override
@@ -106,9 +94,11 @@ public class PriceServiceImpl implements PriceService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<SpecialPriceDto> getActiveSpecialPricesAsDto(final Long productId) {
-        return findActiveSpecialPrices(productId).stream()
+    public List<SpecialPriceDto> activeSpecialDtos(final List<Price> effectiveSpecials, final Price defaultPrice) {
+        if (effectiveSpecials == null || effectiveSpecials.isEmpty()) return Collections.emptyList();
+        final BigDecimal defaultAmount = defaultPrice != null ? defaultPrice.getAmount() : null;
+        return effectiveSpecials.stream()
+                .filter(p -> defaultAmount == null || p.getAmount().compareTo(defaultAmount) != 0)
                 .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
                 .collect(Collectors.toList());
     }

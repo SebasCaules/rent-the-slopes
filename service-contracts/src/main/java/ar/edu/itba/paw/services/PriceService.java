@@ -14,7 +14,7 @@ import java.util.Optional;
 
 public interface PriceService {
 
-    Price createPrice(Product product, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
+    Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
 
     List<Price> findByProductId(Long productId);
 

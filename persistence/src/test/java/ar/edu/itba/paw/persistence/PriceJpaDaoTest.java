@@ -128,11 +128,10 @@ public class PriceJpaDaoTest {
     public void testCreatePriceWhenDefaultRangeReturnsDefaultPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
-        final Product product = productRef(productId);
         final LocalDate priceTo = null;
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(product, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, priceTo);
+        final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, priceTo);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -155,12 +154,11 @@ public class PriceJpaDaoTest {
     public void testCreatePriceWhenSpecialRangeReturnsSpecialPrice() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID;
-        final Product product = productRef(productId);
         final LocalDate priceFrom = LocalDate.of(2026, 5, 15);
         final LocalDate priceTo = LocalDate.of(2026, 5, 20);
 
         // 2. Exercise
-        final Price result = priceDao.createPrice(product, UPDATED_AMOUNT, UPDATED_CURRENCY, priceFrom, priceTo);
+        final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, UPDATED_CURRENCY, priceFrom, priceTo);
 
         // 3. Assert
         Assertions.assertNotNull(result);

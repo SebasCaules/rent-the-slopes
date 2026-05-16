@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
 import org.junit.jupiter.api.Assertions;
@@ -30,9 +29,6 @@ public class PriceServiceImplTest {
     @Mock
     private PriceDao priceDao;
 
-    @Mock
-    private Product product;
-
     @InjectMocks
     private PriceServiceImpl priceService;
 
@@ -48,10 +44,10 @@ public class PriceServiceImplTest {
         Mockito.when(expected.getAmount()).thenReturn(amount);
         Mockito.when(expected.getCurrency()).thenReturn(CURRENCY);
         Mockito.when(expected.getPriceFrom()).thenReturn(from);
-        Mockito.when(priceDao.createPrice(product, amount, CURRENCY, from, null)).thenReturn(expected);
+        Mockito.when(priceDao.createPrice(PRODUCT_ID, amount, CURRENCY, from, null)).thenReturn(expected);
 
         // 2. Exercise
-        final Price result = priceService.createPrice(product, amount, CURRENCY, from, null);
+        final Price result = priceService.createPrice(PRODUCT_ID, amount, CURRENCY, from, null);
 
         // 3. Assert
         Assertions.assertNotNull(result);

@@ -34,11 +34,11 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional
-    public Price createPrice(final Product product, final BigDecimal amount, final Currency currency,
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
                              final LocalDate priceFrom, final LocalDate priceTo) {
-        final Price created = priceDao.createPrice(product, amount, currency, priceFrom, priceTo);
+        final Price created = priceDao.createPrice(productId, amount, currency, priceFrom, priceTo);
         LOGGER.info("Price created id={} productId={} amount={} currency={} isSpecial={}",
-                created.getId(), product.getId(), amount, currency, priceTo != null);
+                created.getId(), productId, amount, currency, priceTo != null);
         return created;
     }
 

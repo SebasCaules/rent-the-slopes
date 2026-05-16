@@ -91,6 +91,12 @@ public class ProductServiceImpl implements ProductService {
         return product;
     }
 
+    @Override
+    public List<SpecialPriceDto> getActiveSpecialDtos(final Product product) {
+        if (product == null) return Collections.emptyList();
+        return priceService.activeSpecialDtos(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
+    }
+
     private static final int MY_LISTINGS_PAGE_SIZE = 12;
 
     @Override

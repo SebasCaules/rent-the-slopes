@@ -25,6 +25,8 @@ public interface ProductService {
 
     Product getOwnedProduct(Long productId, Long userId);
 
+    List<SpecialPriceDto> getActiveSpecialDtos(Product product);
+
     List<Product> findByIds(Collection<Long> ids);
 
     Page<Product> getProductsByProvider(Long userId, int pageNumber);

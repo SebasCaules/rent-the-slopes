@@ -161,6 +161,28 @@ public class ProductServiceImplTest {
     }
 
     @Test
+    public void testGetActiveSpecialDtosWhenProductHasSpecialsReturnsFilteredDtos() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price defaultPrice = Mockito.mock(Price.class);
+        final Price special = Mockito.mock(Price.class);
+        final SpecialPriceDto expected = new SpecialPriceDto(BigDecimal.valueOf(150),
+                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 10));
+        final Product product = new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
+                shell.getDescription(), shell.getLocation(), shell.getCondition(),
+                shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
+                shell.getStatus(), Collections.emptyList(), null, defaultPrice, List.of(special));
+        Mockito.when(priceService.activeSpecialDtos(product.getEffectiveSpecialPrices(), defaultPrice))
+                .thenReturn(List.of(expected));
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(expected), result);
+    }
+
+    @Test
     public void testGetOwnedProductWhenNotOwnerThrowsForbiddenException() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);

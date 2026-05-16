@@ -169,11 +169,20 @@ INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3),
     (10, 1), (10, 2);
 
+INSERT INTO product_views (id, product_id, user_id, last_viewed_at, view_count) VALUES
+    (1, 1, 2, '2024-01-01 10:00:00', 1),
+    (2, 2, 2, '2024-06-01 10:00:00', 3),
+    (3, 3, 2, '2024-05-01 10:00:00', 2),
+    (4, 4, NULL, '2024-04-01 10:00:00', 1),
+    (5, 5, 3, '2024-07-01 10:00:00', 1),
+    (6, 6, 3, '2024-08-01 10:00:00', 1);
+
 -- para que los tests que insertan datos no choquen con los datos iniciales
-ALTER TABLE images   ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE users    ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE products ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE blocks   ALTER COLUMN id RESTART WITH 200;
-ALTER TABLE prices   ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE rents    ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE reviews  ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE images         ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE users          ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE products       ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE blocks         ALTER COLUMN id RESTART WITH 200;
+ALTER TABLE prices         ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE rents          ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE reviews        ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE product_views  ALTER COLUMN id RESTART WITH 100;

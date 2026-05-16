@@ -63,7 +63,7 @@ public class ReviewJpaDao implements ReviewDao {
     }
 
     @Override
-    public Review save(final Long productId, final Long reviewerId, final Long rentId,
+    public Review save( final Long rentId,
                        final int rating, final String comment) {
         final Rent rent = em.getReference(Rent.class, rentId);
         final Review review = new Review(rent, rating, comment, LocalDateTime.now());

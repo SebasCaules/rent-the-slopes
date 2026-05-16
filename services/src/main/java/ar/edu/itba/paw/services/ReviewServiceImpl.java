@@ -93,7 +93,7 @@ public class ReviewServiceImpl implements ReviewService {
             throw new RentPeriodNotEndedException();
         }
         try {
-            final Review review = reviewDao.save(rent.getProduct().getId(), userId, rentId, rating, comment);
+            final Review review = reviewDao.save(rentId, rating, comment);
             LOGGER.info("Review created rentId={} productId={} rating={}", rentId, rent.getProduct().getId(), rating);
             return review;
         } catch (DuplicateKeyException e) {

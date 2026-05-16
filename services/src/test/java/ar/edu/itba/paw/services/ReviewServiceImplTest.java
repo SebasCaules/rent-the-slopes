@@ -131,7 +131,7 @@ public class ReviewServiceImplTest {
         Mockito.when(rent.getProduct()).thenReturn(product);
         final Review review = buildReview(5);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
-        Mockito.when(reviewDao.save(10L, 42L, 1L, 5, "[COMMENT]")).thenReturn(review);
+        Mockito.when(reviewDao.save( 1L, 5, "[COMMENT]")).thenReturn(review);
 
         // 2. Exercise
         final Review result = reviewService.createReview(42L, 1L, 5, "[COMMENT]");
@@ -189,16 +189,14 @@ public class ReviewServiceImplTest {
     public void testCreateReviewWhenAlreadyReviewedReturnsException() {
         // 1. Arrange — valid rent, but reviewDao.save fails with duplicate key
         final Product product = Mockito.mock(Product.class);
-        Mockito.when(product.getId()).thenReturn(10L);
         final Block block = new Block(5L, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 1, 7), product);
         final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
         Mockito.when(rent.getBlock()).thenReturn(block);
-        Mockito.when(rent.getProduct()).thenReturn(product);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
-        Mockito.when(reviewDao.save(Mockito.anyLong(), Mockito.anyLong(), Mockito.anyLong(),
+        Mockito.when(reviewDao.save(Mockito.anyLong(),
                         Mockito.anyInt(), Mockito.any()))
                 .thenThrow(new DuplicateKeyException("duplicate rent_id"));
 

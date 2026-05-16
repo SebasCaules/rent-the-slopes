@@ -202,7 +202,7 @@ public class ReviewJpaDaoTest {
         final String comment = COMMENT;
 
         // 2. Exercise
-        final Review result = reviewDao.save(productId, reviewerId, rentId, rating, comment);
+        final Review result = reviewDao.save(rentId, rating, comment);
 
         // 3. Assert
         Assertions.assertNotNull(result);

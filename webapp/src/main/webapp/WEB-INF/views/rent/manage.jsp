@@ -24,7 +24,7 @@
 
 <paw:navbar />
 
-<section class="section-secondary ">
+<section class="section-secondary rent-manage">
 
 <c:if test="${not empty reviewSent}">
     <spring:message code="reviews.form.sent.title" var="reviewSentTitle"/>
@@ -116,24 +116,70 @@
 <spring:message code="manage.step2.panel.title"     var="step2PanelTitle"/>
 <spring:message code="manage.step3.panel.title"     var="step3PanelTitle"/>
 <spring:message code="manage.step4.panel.title"     var="step4PanelTitle"/>
+<spring:message code="manage.step1.panel.summary"   var="step1Summary" arguments="${view.dateFrom},${view.dateTo},${view.totalDays}"/>
 <spring:message code="manage.step2.panel.approved"  var="step2BadgeApproved"/>
-<spring:message code="manage.step2.panel.rejected"  var="step2BadgeRejected"/>
+<c:set var="step2RejectedKey" value="${view.viewerProvider ? 'manage.step2.panel.rejected.provider' : 'manage.step2.panel.rejected.renter'}"/>
+<spring:message code="${step2RejectedKey}" var="step2BadgeRejected"/>
 <spring:message code="manage.step3.panel.proof"     var="step3ProofLabel"/>
 <spring:message code="manage.step3.panel.no_proof"  var="step3NoProof"/>
 <spring:message code="manage.step3.panel.cbu"       var="step3CbuLabel"/>
+<spring:message code="manage.step3.panel.cancelled_title" var="step3CancelledTitle"/>
+<spring:message code="manage.step3.panel.cancelled_body"  var="step3CancelledBody"/>
 <spring:message code="manage.step4.panel.completed" var="step4Completed"/>
 <spring:message code="manage.step4.panel.expired"   var="step4Expired"/>
 <spring:message code="manage.step4.panel.cancelled" var="step4Cancelled"/>
 <spring:message code="manage.step4.panel.review_cta" var="step4ReviewCta"/>
-<spring:message code="manage.panel.back"            var="panelBackLabel"/>
+<c:set var="step4PaymentCancelledKey" value="${view.viewerProvider ? 'manage.step4.panel.payment_cancelled.provider' : 'manage.step4.panel.payment_cancelled.renter'}"/>
+<spring:message code="${step4PaymentCancelledKey}"      var="step4PaymentCancelledText"/>
+<spring:message code="manage.step4.panel.payment_expired" var="step4PaymentExpiredText"/>
+<c:set var="step4AcceptanceExpiredKey" value="${view.viewerProvider ? 'manage.step4.panel.acceptance_expired.provider' : 'manage.step4.panel.acceptance_expired.renter'}"/>
+<spring:message code="${step4AcceptanceExpiredKey}"     var="step4AcceptanceExpiredText"/>
 <spring:message code="manage.step.select.aria"      var="stepSelectAria"/>
+<spring:message code="manage.snapshot.totalLabel"   var="snapshotTotalLabel"/>
+<spring:message code="manage.snapshot.providerLabel" var="snapshotProviderLabel"/>
+<spring:message code="manage.snapshot.renterLabel"  var="snapshotRenterLabel"/>
 
-<%-- Active step index: which step is the "current" one (1-4). Used as default selection. --%>
-<c:set var="activeStepIndex" value="${pStep1 == 'active' ? 1 : (pStep2 == 'active' ? 2 : (pStep3 == 'active' ? 3 : 4))}"/>
+<%-- Active step index (1-4): the step whose panel is the default visible one.
+     PENDING→1, APPROVED→2, PAYMENT_PENDING→3, anything else→4 (terminal/error states). --%>
+<c:choose>
+    <c:when test="${pStep1 == 'active'}"><c:set var="activeStepIndex" value="1"/></c:when>
+    <c:when test="${pStep2 == 'active' or pStep2 == 'error'}"><c:set var="activeStepIndex" value="2"/></c:when>
+    <c:when test="${pStep3 == 'active' or pStep3 == 'error'}"><c:set var="activeStepIndex" value="3"/></c:when>
+    <c:otherwise><c:set var="activeStepIndex" value="4"/></c:otherwise>
+</c:choose>
 
 <div class="container">
 
-    <div class="mb-3">
+    <%-- FINALIZED BANNER (renter, eligible to review). Sits above everything
+         to combine the new "Reserva finalizada" state visual with the prominent
+         review CTA. Only renderers when canReview is true (= rent's block_to
+         passed, status PAYMENT_ACCEPTED, no review yet, viewer is the renter). --%>
+    <c:if test="${canReview and not view.viewerProvider}">
+        <c:url var="finalizedReviewUrl" value="/rents/${view.rentId}/review"/>
+        <spring:message code="manage.finalized.eyebrow" var="finalizedEyebrow"/>
+        <spring:message code="manage.finalized.title" var="finalizedTitle" arguments="${view.providerFullName}"/>
+        <spring:message code="manage.finalized.body" var="finalizedBody"/>
+        <spring:message code="manage.finalized.cta" var="finalizedCta"/>
+        <section class="rent-finalized" role="region" aria-label="${fn:escapeXml(finalizedEyebrow)}">
+            <div class="rent-finalized__seal" aria-hidden="true">
+                <i class="bi bi-patch-check-fill"></i>
+            </div>
+            <div class="rent-finalized__content">
+                <span class="rent-finalized__eyebrow">
+                    <span class="rent-finalized__dot" aria-hidden="true"></span>
+                    <c:out value="${finalizedEyebrow}"/>
+                </span>
+                <p class="rent-finalized__title"><c:out value="${finalizedTitle}"/></p>
+                <p class="rent-finalized__body"><c:out value="${finalizedBody}"/></p>
+            </div>
+            <a href="${finalizedReviewUrl}" class="rent-finalized__cta">
+                <span><c:out value="${finalizedCta}"/></span>
+                <i class="bi bi-arrow-right rent-finalized__cta-arrow" aria-hidden="true"></i>
+            </a>
+        </section>
+    </c:if>
+
+    <div class="rent-manage__hero mb-4">
         <c:choose>
             <c:when test="${view.historical}">
                 <spring:message code="manage.title.final"    var="manageTitle"/>
@@ -144,8 +190,8 @@
                 <spring:message code="manage.subtitle" var="manageSubtitle"/>
             </c:otherwise>
         </c:choose>
-        <paw:h1 text="${manageTitle}" cssClass="mb-2"/>
-        <paw:p text="${manageSubtitle}" color="slate-600"/>
+        <paw:h1 text="${manageTitle}" cssClass="rent-manage__title mb-2"/>
+        <paw:p text="${manageSubtitle}" color="slate-600" cssClass="rent-manage__subtitle"/>
     </div>
 
     <div class="row g-4 align-items-stretch">
@@ -159,8 +205,8 @@
             </c:if>
         </div>
 
-        <!-- MIDDLE: Vertical stepper (clickable navigation) -->
-        <div class="col-12 col-lg-2">
+        <!-- MIDDLE: Vertical stepper (clickable navigation, stretched full height) -->
+        <div class="col-12 col-lg-2 d-flex">
             <div class="rent-progress" role="tablist" aria-label="${fn:escapeXml(stepSelectAria)}">
 
                 <!-- Step 1: Pedido -->
@@ -168,10 +214,10 @@
                 <c:choose>
                     <c:when test="${step1Selectable}">
                         <button type="button"
-                                class="rent-progress__step rent-progress__step--${pStep1} rent-progress__step--selectable${pStep1 == 'active' ? ' is-selected' : ''}"
-                                data-panel-target="${pStep1 == 'active' ? 'default' : 'step1'}"
+                                class="rent-progress__step rent-progress__step--${pStep1} rent-progress__step--selectable${activeStepIndex == 1 ? ' is-selected' : ''}"
+                                data-panel-target="step1"
                                 role="tab"
-                                aria-selected="${pStep1 == 'active' ? 'true' : 'false'}">
+                                aria-selected="${activeStepIndex == 1 ? 'true' : 'false'}">
                             <span class="rent-progress__node"
                                   data-bs-toggle="tooltip" data-bs-placement="right" title="${fn:escapeXml(tip1)}">
                                 <c:choose>
@@ -199,10 +245,10 @@
                 <c:choose>
                     <c:when test="${step2Selectable}">
                         <button type="button"
-                                class="rent-progress__step rent-progress__step--${pStep2} rent-progress__step--selectable${pStep2 == 'active' ? ' is-selected' : ''}"
-                                data-panel-target="${pStep2 == 'active' ? 'default' : 'step2'}"
+                                class="rent-progress__step rent-progress__step--${pStep2} rent-progress__step--selectable${activeStepIndex == 2 ? ' is-selected' : ''}"
+                                data-panel-target="step2"
                                 role="tab"
-                                aria-selected="${pStep2 == 'active' ? 'true' : 'false'}">
+                                aria-selected="${activeStepIndex == 2 ? 'true' : 'false'}">
                             <span class="rent-progress__node"
                                   <c:if test="${not empty tip2}">data-bs-toggle="tooltip" data-bs-placement="right" title="${fn:escapeXml(tip2)}"</c:if>>
                                 <c:choose>
@@ -229,10 +275,10 @@
                 <c:choose>
                     <c:when test="${step3Selectable}">
                         <button type="button"
-                                class="rent-progress__step rent-progress__step--${pStep3} rent-progress__step--selectable${pStep3 == 'active' ? ' is-selected' : ''}"
-                                data-panel-target="${pStep3 == 'active' ? 'default' : 'step3'}"
+                                class="rent-progress__step rent-progress__step--${pStep3} rent-progress__step--selectable${activeStepIndex == 3 ? ' is-selected' : ''}"
+                                data-panel-target="step3"
                                 role="tab"
-                                aria-selected="${pStep3 == 'active' ? 'true' : 'false'}">
+                                aria-selected="${activeStepIndex == 3 ? 'true' : 'false'}">
                             <span class="rent-progress__node"
                                   <c:if test="${not empty tip3}">data-bs-toggle="tooltip" data-bs-placement="right" title="${fn:escapeXml(tip3)}"</c:if>>
                                 <c:choose>
@@ -259,10 +305,10 @@
                 <c:choose>
                     <c:when test="${step4Selectable}">
                         <button type="button"
-                                class="rent-progress__step rent-progress__step--${pStep4} rent-progress__step--selectable${pStep4 == 'active' ? ' is-selected' : ''}"
-                                data-panel-target="${pStep4 == 'active' ? 'default' : 'step4'}"
+                                class="rent-progress__step rent-progress__step--${pStep4} rent-progress__step--selectable${activeStepIndex == 4 ? ' is-selected' : ''}"
+                                data-panel-target="step4"
                                 role="tab"
-                                aria-selected="${pStep4 == 'active' ? 'true' : 'false'}">
+                                aria-selected="${activeStepIndex == 4 ? 'true' : 'false'}">
                             <span class="rent-progress__node"
                                   data-bs-toggle="tooltip" data-bs-placement="right" title="${fn:escapeXml(tip4)}">
                                 <c:choose>
@@ -285,325 +331,486 @@
             </div>
         </div>
 
-        <!-- RIGHT: Detail card (multi-panel — only one visible at a time) -->
+        <!-- RIGHT: Detail card. One panel per step. Active step shows action panel; past steps show snapshot. -->
         <div class="col-12 col-lg-6">
             <div class="surface-card rounded-4 p-3 p-md-4 shadow-sm h-100 rent-detail">
 
-                <!-- ================== DEFAULT PANEL (action panel + info + booking) ================== -->
-                <div class="rent-detail__panel" data-panel="default" role="tabpanel">
-                    <paw:rent-action-panel
-                            rentId="${view.rentId}"
-                            isProvider="${view.viewerProvider}"
-                            rentStatus="${view.rentStatus}"
-                            paymentImageId="${view.paymentImageId}"
-                            renterEmail="${view.renterEmail}"
-                            providerEmail="${view.providerEmail}"
-                            providerCbu="${view.providerCbu}"
-                            providerAvailability="${view.providerAvailability}"
-                            responded="${responded}"
-                            canReview="${canReview}"/>
+                <c:set var="currencySym" value="${not empty view.currentPrice ? view.currentPrice.currency.symbol : '$'}"/>
+                <c:set var="counterpartyName"  value="${view.viewerProvider ? view.renterFullName : view.providerFullName}"/>
+                <c:set var="counterpartyEmail" value="${view.viewerProvider ? view.renterEmail    : view.providerEmail}"/>
+                <c:set var="counterpartyLabel" value="${view.viewerProvider ? snapshotRenterLabel : snapshotProviderLabel}"/>
 
-                    <hr class="product-detail__divider my-4"/>
-
-                    <c:choose>
-                        <c:when test="${view.viewerProvider}">
-                            <spring:message code="manage.renter.section"  var="personSection"/>
-                            <spring:message code="manage.renter.fullName" var="fullNameLabel"/>
-                            <spring:message code="manage.renter.email"    var="emailLabel"/>
-                            <paw:h4 text="${personSection}" cssClass="mb-2"/>
-                            <div class="row g-2 product-attributes-grid mb-3">
-                                <div class="col-12 col-md-6">
-                                    <paw:product-attribute label="${fullNameLabel}"
-                                                           value="${view.renterFullName}"
-                                                           iconClass="bi-person"/>
-                                </div>
-                                <div class="col-12 col-md-6">
-                                    <div class="product-attribute">
-                                        <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
-                                        <span class="product-attribute__text">
-                                            <span class="product-attribute__label"><c:out value="${emailLabel}"/></span>
-                                            <span class="product-attribute__value"><c:out value="${view.renterEmail}"/></span>
-                                        </span>
-                                        <button type="button" class="btn-copy-email product-attribute__copy-btn"
-                                                data-email="<c:out value='${view.renterEmail}'/>"
-                                                title="<spring:message code='manage.copy.email'/>">
-                                            <i class="bi bi-clipboard"></i>
-                                        </button>
+                <!-- ============== STEP 1 PANEL ============== -->
+                <c:if test="${step1Selectable}">
+                    <div class="rent-detail__panel${activeStepIndex == 1 ? '' : ' is-hidden'}" data-panel="step1" role="tabpanel" aria-hidden="${activeStepIndex == 1 ? 'false' : 'true'}">
+                        <c:choose>
+                            <c:when test="${pStep1 == 'active'}">
+                                <%-- Active: action panel for PENDING --%>
+                                <paw:rent-action-panel
+                                        rentId="${view.rentId}"
+                                        isProvider="${view.viewerProvider}"
+                                        rentStatus="${view.rentStatus}"
+                                        paymentImageId="${view.paymentImageId}"
+                                        renterEmail="${view.renterEmail}"
+                                        providerEmail="${view.providerEmail}"
+                                        providerCbu="${view.providerCbu}"
+                                        providerAvailability="${view.providerAvailability}"
+                                        responded="${responded}"
+                                        canReview="${canReview}"/>
+                            </c:when>
+                            <c:otherwise>
+                                <%-- Done: snapshot of the request --%>
+                                <div class="rent-detail__snapshot">
+                                    <div class="rent-detail__snapshot-halo">
+                                        <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
+                                            <i class="bi bi-send-check-fill" aria-hidden="true"></i>
+                                        </div>
                                     </div>
+                                    <span class="rent-detail__snapshot-eyebrow">
+                                        <spring:message code="manage.snapshot.eyebrow.step"/> 01
+                                    </span>
+                                    <p class="rent-detail__snapshot-text"><c:out value="${step1PanelTitle}"/></p>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </c:if>
+
+                <!-- ============== STEP 2 PANEL ============== -->
+                <c:if test="${step2Selectable}">
+                    <div class="rent-detail__panel${activeStepIndex == 2 ? '' : ' is-hidden'}" data-panel="step2" role="tabpanel" aria-hidden="${activeStepIndex == 2 ? 'false' : 'true'}">
+                        <c:choose>
+                            <c:when test="${pStep2 == 'active'}">
+                                <%-- Active: action panel for APPROVED --%>
+                                <paw:rent-action-panel
+                                        rentId="${view.rentId}"
+                                        isProvider="${view.viewerProvider}"
+                                        rentStatus="${view.rentStatus}"
+                                        paymentImageId="${view.paymentImageId}"
+                                        renterEmail="${view.renterEmail}"
+                                        providerEmail="${view.providerEmail}"
+                                        providerCbu="${view.providerCbu}"
+                                        providerAvailability="${view.providerAvailability}"
+                                        responded="${responded}"
+                                        canReview="${canReview}"/>
+                            </c:when>
+                            <c:otherwise>
+                                <%-- Done/Error: snapshot of provider response --%>
+                                <div class="rent-detail__snapshot">
+                                    <c:choose>
+                                        <c:when test="${pStep2 == 'done'}">
+                                            <div class="rent-detail__snapshot-halo">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
+                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 02
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step2BadgeApproved}"/></p>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 02
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step2BadgeRejected}"/></p>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </c:if>
+
+                <!-- ============== STEP 3 PANEL ============== -->
+                <c:if test="${step3Selectable}">
+                    <div class="rent-detail__panel${activeStepIndex == 3 ? '' : ' is-hidden'}" data-panel="step3" role="tabpanel" aria-hidden="${activeStepIndex == 3 ? 'false' : 'true'}">
+                        <c:choose>
+                            <c:when test="${pStep3 == 'active'}">
+                                <%-- Active: action panel for PAYMENT_PENDING --%>
+                                <paw:rent-action-panel
+                                        rentId="${view.rentId}"
+                                        isProvider="${view.viewerProvider}"
+                                        rentStatus="${view.rentStatus}"
+                                        paymentImageId="${view.paymentImageId}"
+                                        renterEmail="${view.renterEmail}"
+                                        providerEmail="${view.providerEmail}"
+                                        providerCbu="${view.providerCbu}"
+                                        providerAvailability="${view.providerAvailability}"
+                                        responded="${responded}"
+                                        canReview="${canReview}"/>
+                            </c:when>
+                            <c:otherwise>
+                                <%-- Done/Error: snapshot — different content per terminal sub-state --%>
+                                <div class="rent-detail__snapshot rent-detail__snapshot--stack">
+                                    <c:choose>
+                                        <%-- CANCELLED: APPROVED → cancelled BEFORE any payment was uploaded.
+                                             Step 3 is error and there is no receipt: explain why. --%>
+                                        <c:when test="${view.rentStatus == 'CANCELLED'}">
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                                    <i class="bi bi-slash-circle-fill" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 03
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step3CancelledTitle}"/></p>
+                                            <p class="rent-detail__snapshot-sub"><c:out value="${step3CancelledBody}"/></p>
+                                        </c:when>
+
+                                        <%-- Receipt was uploaded: show it (works for PAYMENT_PENDING-derived
+                                             terminals like PAYMENT_CANCELLED, PAYMENT_EXPIRED, etc.) --%>
+                                        <c:when test="${not empty view.paymentImageId}">
+                                            <span class="rent-detail__snapshot-eyebrow">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 03
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step3ProofLabel}"/></p>
+                                            <div class="rent-detail__snapshot-image-frame">
+                                                <img src="<c:url value='/images/${view.paymentImageId}'/>"
+                                                     alt="${fn:escapeXml(step3ProofLabel)}"
+                                                     class="rent-detail__snapshot-image"
+                                                     onclick="openPaymentLightbox(this.src)"/>
+                                                <span class="rent-detail__snapshot-zoom" aria-hidden="true">
+                                                    <i class="bi bi-arrows-fullscreen"></i>
+                                                </span>
+                                            </div>
+                                            <c:if test="${not empty view.providerCbu}">
+                                                <div class="rent-detail__snapshot-cbu">
+                                                    <span class="rent-detail__snapshot-label"><c:out value="${step3CbuLabel}"/></span>
+                                                    <div class="renter-email-chip is-copyable" data-copy-text="${fn:escapeXml(view.providerCbu)}"
+                                                         title="<spring:message code='manage.copy.cbu'/>">
+                                                        <span class="renter-email-chip__link renter-email-chip__link--sm">
+                                                            <c:out value="${view.providerCbu}"/>
+                                                        </span>
+                                                        <button type="button" class="btn-copy-email renter-email-chip__copy"
+                                                                data-email="<c:out value='${view.providerCbu}'/>"
+                                                                tabindex="-1" aria-hidden="true">
+                                                            <i class="bi bi-clipboard"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </c:if>
+                                        </c:when>
+
+                                        <%-- Defensive fallback: should not happen with current flows --%>
+                                        <c:otherwise>
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--muted">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--muted">
+                                                    <i class="bi bi-receipt" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 03
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step3NoProof}"/></p>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </c:if>
+
+                <!-- ============== STEP 4 PANEL ============== -->
+                <c:if test="${step4Selectable}">
+                    <div class="rent-detail__panel${activeStepIndex == 4 ? '' : ' is-hidden'}" data-panel="step4" role="tabpanel" aria-hidden="${activeStepIndex == 4 ? 'false' : 'true'}">
+                        <c:choose>
+                            <c:when test="${pStep4 == 'active'}">
+                                <%-- Should never happen — step 4 is terminal. But keep safe fallback. --%>
+                                <paw:rent-action-panel
+                                        rentId="${view.rentId}"
+                                        isProvider="${view.viewerProvider}"
+                                        rentStatus="${view.rentStatus}"
+                                        paymentImageId="${view.paymentImageId}"
+                                        renterEmail="${view.renterEmail}"
+                                        providerEmail="${view.providerEmail}"
+                                        providerCbu="${view.providerCbu}"
+                                        providerAvailability="${view.providerAvailability}"
+                                        responded="${responded}"
+                                        canReview="${canReview}"/>
+                            </c:when>
+                            <c:otherwise>
+                                <%-- Terminal/error: final outcome --%>
+                                <div class="rent-detail__snapshot">
+                                    <c:choose>
+                                        <c:when test="${view.rentStatus == 'PAYMENT_ACCEPTED'}">
+                                            <div class="rent-detail__snapshot-halo">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
+                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 04
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step4Completed}"/></p>
+                                            <c:if test="${not empty view.providerAvailability and not view.viewerProvider}">
+                                                <p class="rent-detail__snapshot-sub">
+                                                    <spring:message code="manage.status.payment_accepted.availability"/>: <c:out value="${view.providerAvailability}"/>
+                                                </p>
+                                            </c:if>
+                                        </c:when>
+                                        <%-- Provider rejected the payment (PAYMENT_PENDING → PAYMENT_CANCELLED) --%>
+                                        <c:when test="${view.rentStatus == 'PAYMENT_CANCELLED'}">
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 04
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step4PaymentCancelledText}"/></p>
+                                        </c:when>
+
+                                        <%-- Payment timed out while PAYMENT_PENDING (renter didn't pay in time) --%>
+                                        <c:when test="${view.rentStatus == 'PAYMENT_EXPIRED'}">
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 04
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step4PaymentExpiredText}"/></p>
+                                        </c:when>
+
+                                        <%-- Provider didn't respond to PAYMENT_PENDING in time --%>
+                                        <c:when test="${view.rentStatus == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 04
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step4AcceptanceExpiredText}"/></p>
+                                        </c:when>
+
+                                        <%-- PAYMENT_ACCEPTED → EXPIRED via scheduler (period passed) --%>
+                                        <c:when test="${view.rentStatus == 'EXPIRED'}">
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 04
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step4Expired}"/></p>
+                                        </c:when>
+
+                                        <%-- Catch-all (shouldn't actually reach step 4 for CANCELLED — step 4 is future then) --%>
+                                        <c:otherwise>
+                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                                </div>
+                                            </div>
+                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                                <spring:message code="manage.snapshot.eyebrow.step"/> 04
+                                            </span>
+                                            <p class="rent-detail__snapshot-text"><c:out value="${step4Cancelled}"/></p>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </c:if>
+
+                <!-- ============== ALWAYS-VISIBLE INFO STRIP (person + booking) ============== -->
+                <hr class="product-detail__divider my-4 rent-detail__divider"/>
+
+                <c:choose>
+                    <c:when test="${view.viewerProvider}">
+                        <spring:message code="manage.renter.section"  var="personSection"/>
+                        <spring:message code="manage.renter.fullName" var="fullNameLabel"/>
+                        <spring:message code="manage.renter.email"    var="emailLabel"/>
+                        <paw:h4 text="${personSection}" cssClass="mb-2"/>
+                        <div class="row g-2 product-attributes-grid mb-3">
+                            <div class="col-12">
+                                <paw:product-attribute label="${fullNameLabel}"
+                                                       value="${view.renterFullName}"
+                                                       iconClass="bi-person"/>
+                            </div>
+                            <div class="col-12">
+                                <div class="product-attribute is-copyable" data-copy-text="${fn:escapeXml(view.renterEmail)}"
+                                     title="<spring:message code='manage.copy.email'/>">
+                                    <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                                    <span class="product-attribute__text">
+                                        <span class="product-attribute__label"><c:out value="${emailLabel}"/></span>
+                                        <span class="product-attribute__value"><c:out value="${view.renterEmail}"/></span>
+                                    </span>
+                                    <button type="button" class="btn-copy-email product-attribute__copy-btn"
+                                            data-email="<c:out value='${view.renterEmail}'/>"
+                                            tabindex="-1" aria-hidden="true">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </div>
                             </div>
-                        </c:when>
-                        <c:otherwise>
-                            <spring:message code="manage.provider.section"  var="personSection"/>
-                            <spring:message code="manage.provider.fullName" var="fullNameLabel"/>
-                            <spring:message code="manage.provider.email"    var="emailLabel"/>
-                            <spring:message code="manage.provider.address"  var="addressLabel"/>
-                            <paw:h4 text="${personSection}" cssClass="mb-2"/>
-                            <div class="row g-2 product-attributes-grid mb-3">
-                                <div class="col-12 col-md-6">
-                                    <paw:product-attribute label="${fullNameLabel}"
-                                                           value="${view.providerFullName}"
-                                                           iconClass="bi-person"/>
-                                </div>
-                                <div class="col-12 col-md-6">
-                                    <div class="product-attribute">
-                                        <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
-                                        <span class="product-attribute__text">
-                                            <span class="product-attribute__label"><c:out value="${emailLabel}"/></span>
-                                            <span class="product-attribute__value"><c:out value="${view.providerEmail}"/></span>
-                                        </span>
-                                        <button type="button" class="btn-copy-email product-attribute__copy-btn"
-                                                data-email="<c:out value='${view.providerEmail}'/>"
-                                                title="<spring:message code='manage.copy.email'/>">
-                                            <i class="bi bi-clipboard"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                <c:if test="${not empty view.providerAddress}">
-                                    <div class="col-12">
-                                        <paw:product-attribute label="${addressLabel}"
-                                                               value="${view.providerAddress}"
-                                                               iconClass="bi-geo-alt"/>
-                                    </div>
-                                </c:if>
-                            </div>
-                        </c:otherwise>
-                    </c:choose>
-
-                    <hr class="product-detail__divider"/>
-
-                    <spring:message code="manage.booking.section" var="bookingSection"/>
-                    <spring:message code="manage.booking.from"    var="fromLabel"/>
-                    <spring:message code="manage.booking.to"      var="toLabel"/>
-                    <spring:message code="manage.price.total"     var="totalLabel"/>
-                    <paw:h4 text="${bookingSection}" cssClass="mb-2"/>
-
-                    <div class="row g-2 align-items-center mb-2">
-                        <div class="col-5">
-                            <paw:product-attribute label="${fromLabel}"
-                                                   value="${view.dateFrom}"
-                                                   iconClass="bi-calendar"/>
                         </div>
-                        <div class="col-2 d-flex align-items-center justify-content-center">
-                            <div class="d-flex align-items-center w-100">
-                                <div class="date-range-connector__line"></div>
-                                <span class="badge bg-light text-muted rounded-pill px-2 py-1 mx-1 date-range-connector__badge">
-                                    <c:out value="${view.totalDays}"/>d
-                                </span>
-                                <div class="date-range-connector__line"></div>
+                    </c:when>
+                    <c:otherwise>
+                        <spring:message code="manage.provider.section"  var="personSection"/>
+                        <spring:message code="manage.provider.fullName" var="fullNameLabel"/>
+                        <spring:message code="manage.provider.email"    var="emailLabel"/>
+                        <spring:message code="manage.provider.address"  var="addressLabel"/>
+                        <paw:h4 text="${personSection}" cssClass="mb-2"/>
+                        <div class="row g-2 product-attributes-grid mb-3">
+                            <div class="col-12">
+                                <paw:product-attribute label="${fullNameLabel}"
+                                                       value="${view.providerFullName}"
+                                                       iconClass="bi-person"/>
                             </div>
+                            <div class="col-12">
+                                <div class="product-attribute is-copyable" data-copy-text="${fn:escapeXml(view.providerEmail)}"
+                                     title="<spring:message code='manage.copy.email'/>">
+                                    <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                                    <span class="product-attribute__text">
+                                        <span class="product-attribute__label"><c:out value="${emailLabel}"/></span>
+                                        <span class="product-attribute__value"><c:out value="${view.providerEmail}"/></span>
+                                    </span>
+                                    <button type="button" class="btn-copy-email product-attribute__copy-btn"
+                                            data-email="<c:out value='${view.providerEmail}'/>"
+                                            tabindex="-1" aria-hidden="true">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <c:if test="${not empty view.providerAddress}">
+                                <div class="col-12">
+                                    <paw:product-attribute label="${addressLabel}"
+                                                           value="${view.providerAddress}"
+                                                           iconClass="bi-geo-alt"/>
+                                </div>
+                            </c:if>
                         </div>
-                        <div class="col-5">
-                            <paw:product-attribute label="${toLabel}"
-                                                   value="${view.dateTo}"
-                                                   iconClass="bi-calendar"/>
+                    </c:otherwise>
+                </c:choose>
+
+                <hr class="product-detail__divider"/>
+
+                <spring:message code="manage.booking.section" var="bookingSection"/>
+                <spring:message code="manage.booking.from"    var="fromLabel"/>
+                <spring:message code="manage.booking.to"      var="toLabel"/>
+                <spring:message code="manage.price.total"     var="totalLabel"/>
+                <paw:h4 text="${bookingSection}" cssClass="mb-2"/>
+
+                <div class="row g-2 align-items-center mb-2">
+                    <div class="col-5">
+                        <paw:product-attribute label="${fromLabel}"
+                                               value="${view.dateFrom}"
+                                               iconClass="bi-calendar"/>
+                    </div>
+                    <div class="col-2 d-flex align-items-center justify-content-center">
+                        <div class="d-flex align-items-center w-100">
+                            <div class="date-range-connector__line"></div>
+                            <span class="badge bg-light text-muted rounded-pill px-2 py-1 mx-1 date-range-connector__badge">
+                                <c:out value="${view.totalDays}"/>d
+                            </span>
+                            <div class="date-range-connector__line"></div>
                         </div>
                     </div>
-
-                    <div class="row g-2 product-attributes-grid mb-0">
-                        <div class="col-12">
-                            <paw:product-attribute-total label="${totalLabel}"
-                                                         pricePerDay="${view.pricePerDay}"
-                                                         totalDays="${view.totalDays}"
-                                                         totalPrice="${view.totalPrice}"
-                                                         iconClass="${not empty view.currentPrice and view.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
-                                                         currencySymbol="${not empty view.currentPrice ? view.currentPrice.currency.symbol : '$'}"/>
-                        </div>
+                    <div class="col-5">
+                        <paw:product-attribute label="${toLabel}"
+                                               value="${view.dateTo}"
+                                               iconClass="bi-calendar"/>
                     </div>
                 </div>
 
-                <!-- ================== STEP 1 SNAPSHOT ================== -->
-                <c:if test="${pStep1 == 'done' or pStep1 == 'error'}">
-                    <div class="rent-detail__panel is-hidden" data-panel="step1" role="tabpanel" aria-hidden="true">
-                        <div class="rent-detail__header">
-                            <button type="button" class="rent-detail__back" data-panel-back>
-                                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                                <c:out value="${panelBackLabel}"/>
-                            </button>
-                            <paw:h4 text="${step1PanelTitle}" cssClass="mb-0"/>
-                        </div>
-                        <div class="rent-detail__snapshot">
-                            <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
-                                <i class="bi bi-send-check-fill" aria-hidden="true"></i>
-                            </div>
-                            <p class="rent-detail__snapshot-text">
-                                <spring:message code="manage.step1.panel.summary"
-                                                arguments="${view.dateFrom},${view.dateTo},${view.totalDays}"/>
-                            </p>
-                            <div class="row g-2 mt-3 w-100">
-                                <div class="col-12 col-md-6">
-                                    <paw:product-attribute label="${fromLabel}"
-                                                           value="${view.dateFrom}"
-                                                           iconClass="bi-calendar"/>
-                                </div>
-                                <div class="col-12 col-md-6">
-                                    <paw:product-attribute label="${toLabel}"
-                                                           value="${view.dateTo}"
-                                                           iconClass="bi-calendar"/>
-                                </div>
-                            </div>
-                        </div>
+                <div class="row g-2 product-attributes-grid mb-0">
+                    <div class="col-12">
+                        <paw:product-attribute-total label="${totalLabel}"
+                                                     pricePerDay="${view.pricePerDay}"
+                                                     totalDays="${view.totalDays}"
+                                                     totalPrice="${view.totalPrice}"
+                                                     iconClass="${not empty view.currentPrice and view.currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
+                                                     currencySymbol="${currencySym}"/>
                     </div>
-                </c:if>
-
-                <!-- ================== STEP 2 SNAPSHOT ================== -->
-                <c:if test="${pStep2 == 'done' or pStep2 == 'error'}">
-                    <div class="rent-detail__panel is-hidden" data-panel="step2" role="tabpanel" aria-hidden="true">
-                        <div class="rent-detail__header">
-                            <button type="button" class="rent-detail__back" data-panel-back>
-                                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                                <c:out value="${panelBackLabel}"/>
-                            </button>
-                            <paw:h4 text="${step2PanelTitle}" cssClass="mb-0"/>
-                        </div>
-                        <div class="rent-detail__snapshot">
-                            <c:choose>
-                                <c:when test="${pStep2 == 'done'}">
-                                    <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
-                                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                    </div>
-                                    <p class="rent-detail__snapshot-text"><c:out value="${step2BadgeApproved}"/></p>
-                                </c:when>
-                                <c:otherwise>
-                                    <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
-                                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
-                                    </div>
-                                    <p class="rent-detail__snapshot-text"><c:out value="${step2BadgeRejected}"/></p>
-                                </c:otherwise>
-                            </c:choose>
-                        </div>
-                    </div>
-                </c:if>
-
-                <!-- ================== STEP 3 SNAPSHOT (comprobante) ================== -->
-                <c:if test="${pStep3 == 'done' or pStep3 == 'error'}">
-                    <div class="rent-detail__panel is-hidden" data-panel="step3" role="tabpanel" aria-hidden="true">
-                        <div class="rent-detail__header">
-                            <button type="button" class="rent-detail__back" data-panel-back>
-                                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                                <c:out value="${panelBackLabel}"/>
-                            </button>
-                            <paw:h4 text="${step3PanelTitle}" cssClass="mb-0"/>
-                        </div>
-                        <div class="rent-detail__snapshot rent-detail__snapshot--stack">
-                            <c:choose>
-                                <c:when test="${not empty view.paymentImageId}">
-                                    <span class="rent-detail__snapshot-label"><c:out value="${step3ProofLabel}"/></span>
-                                    <img src="<c:url value='/images/${view.paymentImageId}'/>"
-                                         alt="${fn:escapeXml(step3ProofLabel)}"
-                                         class="rent-detail__snapshot-image"
-                                         onclick="openPaymentLightbox(this.src)"/>
-                                </c:when>
-                                <c:otherwise>
-                                    <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--muted">
-                                        <i class="bi bi-receipt" aria-hidden="true"></i>
-                                    </div>
-                                    <p class="rent-detail__snapshot-text"><c:out value="${step3NoProof}"/></p>
-                                </c:otherwise>
-                            </c:choose>
-                            <c:if test="${not empty view.providerCbu}">
-                                <div class="mt-3 w-100 text-center">
-                                    <span class="rent-detail__snapshot-label"><c:out value="${step3CbuLabel}"/></span>
-                                    <div class="renter-email-chip mx-auto mt-2">
-                                        <span class="renter-email-chip__link renter-email-chip__link--sm">
-                                            <c:out value="${view.providerCbu}"/>
-                                        </span>
-                                        <button type="button" class="btn-copy-email renter-email-chip__copy"
-                                                data-email="<c:out value='${view.providerCbu}'/>"
-                                                title="<spring:message code='manage.copy.cbu'/>">
-                                            <i class="bi bi-clipboard"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </c:if>
-                        </div>
-                    </div>
-                </c:if>
-
-                <!-- ================== STEP 4 SNAPSHOT ================== -->
-                <c:if test="${pStep4 == 'done' or pStep4 == 'error'}">
-                    <div class="rent-detail__panel is-hidden" data-panel="step4" role="tabpanel" aria-hidden="true">
-                        <div class="rent-detail__header">
-                            <button type="button" class="rent-detail__back" data-panel-back>
-                                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                                <c:out value="${panelBackLabel}"/>
-                            </button>
-                            <paw:h4 text="${step4PanelTitle}" cssClass="mb-0"/>
-                        </div>
-                        <div class="rent-detail__snapshot">
-                            <c:choose>
-                                <c:when test="${view.rentStatus == 'PAYMENT_ACCEPTED'}">
-                                    <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
-                                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                    </div>
-                                    <p class="rent-detail__snapshot-text"><c:out value="${step4Completed}"/></p>
-                                </c:when>
-                                <c:when test="${view.rentStatus == 'EXPIRED'
-                                             or view.rentStatus == 'PAYMENT_EXPIRED'
-                                             or view.rentStatus == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
-                                    <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
-                                        <i class="bi bi-clock-history" aria-hidden="true"></i>
-                                    </div>
-                                    <p class="rent-detail__snapshot-text"><c:out value="${step4Expired}"/></p>
-                                </c:when>
-                                <c:otherwise>
-                                    <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
-                                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
-                                    </div>
-                                    <p class="rent-detail__snapshot-text"><c:out value="${step4Cancelled}"/></p>
-                                </c:otherwise>
-                            </c:choose>
-                            <c:if test="${canReview}">
-                                <c:url var="step4ReviewUrl" value="/rents/${view.rentId}/review"/>
-                                <div class="mt-3">
-                                    <paw:button text="${step4ReviewCta}" variant="primary" href="${step4ReviewUrl}"/>
-                                </div>
-                            </c:if>
-                        </div>
-                    </div>
-                </c:if>
+                </div>
 
             </div>
         </div>
     </div>
 
     <!-- ===================================================================
-         REVIEW FOOTER (full width, debajo del row principal)
+         REVIEW FOOTER — quiet surface-card matching the page vocabulary
+         (same pill eyebrow / sans-serif title / glass card as the rest)
          =================================================================== -->
-    <hr class="product-detail__divider my-4"/>
-    <section class="rent-review-footer">
-        <spring:message code="manage.review.footer.title" var="reviewFooterTitle"/>
-        <spring:message code="manage.review.footer.empty" var="reviewFooterEmpty"/>
-        <spring:message code="manage.review.footer.cta"   var="reviewFooterCta"/>
-        <paw:h3 text="${reviewFooterTitle}" cssClass="mb-3"/>
+    <spring:message code="manage.review.footer.eyebrow" var="reviewEyebrow"/>
+    <spring:message code="manage.review.footer.title"   var="reviewTitle"/>
+    <spring:message code="manage.review.footer.empty"   var="reviewEmpty"/>
+    <spring:message code="manage.review.footer.cta"     var="reviewCta"/>
+
+    <c:set var="reviewState" value="${not empty reviewView ? 'filled' : 'empty'}"/>
+
+    <section class="rent-review surface-card rent-review--${reviewState}" aria-labelledby="rentReviewTitle">
+
+        <header class="rent-review__head">
+            <span class="rent-review__eyebrow">
+                <span class="rent-review__dot" aria-hidden="true"></span>
+                <c:out value="${reviewEyebrow}"/>
+            </span>
+            <h3 id="rentReviewTitle" class="rent-review__title"><c:out value="${reviewTitle}"/></h3>
+        </header>
+
         <c:choose>
             <c:when test="${not empty reviewView}">
-                <div class="review-card">
-                    <div class="review-card__header">
-                        <div class="review-card__meta">
-                            <span class="review-card__author">
-                                <c:out value="${reviewView.reviewer.name}"/> <c:out value="${reviewView.reviewer.surname}"/>
-                            </span>
-                            <span class="review-card__date"><c:out value="${reviewView.createdAtFormatted}"/></span>
-                        </div>
-                        <div class="review-card__stars" aria-label="${reviewView.rating}/5">
-                            <c:forEach var="i" begin="1" end="5">
-                                <i class="bi ${i le reviewView.rating ? 'bi-star-fill' : 'bi-star'} review-star ${i le reviewView.rating ? 'review-star--filled' : 'review-star--empty'}"></i>
-                            </c:forEach>
-                        </div>
-                    </div>
-                    <c:if test="${not empty reviewView.comment}">
-                        <p class="review-card__comment"><c:out value="${reviewView.comment}"/></p>
-                    </c:if>
+                <%-- FILLED — quiet editorial card --%>
+                <spring:message code="manage.review.footer.rating.aria"
+                                arguments="${reviewView.rating}" var="ratingAria"/>
+                <spring:message code="manage.review.footer.posted"
+                                arguments="${reviewView.createdAtFormatted}" var="postedText"/>
+
+                <div class="rent-review__rating-row" role="img" aria-label="${fn:escapeXml(ratingAria)}">
+                    <span class="rent-review__rating-score">
+                        <span class="rent-review__rating-num"><c:out value="${reviewView.rating}"/></span>
+                        <span class="rent-review__rating-max" aria-hidden="true">/5</span>
+                    </span>
+                    <span class="rent-review__rating-stars" aria-hidden="true">
+                        <c:forEach var="i" begin="1" end="5">
+                            <i class="bi ${i le reviewView.rating ? 'bi-star-fill' : 'bi-star'} rent-review__star ${i le reviewView.rating ? 'is-on' : 'is-off'}"></i>
+                        </c:forEach>
+                    </span>
                 </div>
+
+                <c:if test="${not empty reviewView.comment}">
+                    <p class="rent-review__comment"><c:out value="${reviewView.comment}"/></p>
+                </c:if>
+
+                <footer class="rent-review__meta">
+                    <span class="rent-review__author">
+                        <i class="bi bi-person-circle rent-review__author-icon" aria-hidden="true"></i>
+                        <c:out value="${reviewView.reviewer.name}"/>&nbsp;<c:out value="${reviewView.reviewer.surname}"/>
+                    </span>
+                    <span class="rent-review__meta-sep" aria-hidden="true">·</span>
+                    <span class="rent-review__date"><c:out value="${postedText}"/></span>
+                </footer>
             </c:when>
+
             <c:otherwise>
-                <div class="rent-review-footer__empty">
-                    <i class="bi bi-chat-square-text" aria-hidden="true"></i>
-                    <p class="mb-0"><c:out value="${reviewFooterEmpty}"/></p>
+                <%-- EMPTY — soft hint + optional CTA --%>
+                <div class="rent-review__empty">
+                    <span class="rent-review__empty-stars" aria-hidden="true">
+                        <c:forEach var="i" begin="1" end="5">
+                            <i class="bi bi-star rent-review__star is-off"></i>
+                        </c:forEach>
+                    </span>
+                    <p class="rent-review__empty-text"><c:out value="${reviewEmpty}"/></p>
                     <c:if test="${canReview}">
                         <c:url var="reviewFooterUrl" value="/rents/${view.rentId}/review"/>
-                        <paw:button text="${reviewFooterCta}" variant="primary" href="${reviewFooterUrl}" cssClass="mt-2"/>
+                        <a href="${reviewFooterUrl}" class="rent-review__cta">
+                            <i class="bi bi-pencil-square rent-review__cta-icon" aria-hidden="true"></i>
+                            <c:out value="${reviewCta}"/>
+                        </a>
                     </c:if>
                 </div>
             </c:otherwise>
@@ -613,49 +820,22 @@
 </div>
 </section>
 
-<script>
-(function () {
-    document.addEventListener('DOMContentLoaded', function () {
-        // Tooltips on progress nodes
-        document.querySelectorAll('.rent-progress__node[data-bs-toggle="tooltip"]').forEach(function (el) {
-            new bootstrap.Tooltip(el, { trigger: 'hover focus', boundary: 'window' });
-        });
-
-        var detail = document.querySelector('.rent-detail');
-        if (!detail) return;
-        var panels = detail.querySelectorAll('.rent-detail__panel');
-        var stepBtns = document.querySelectorAll('.rent-progress__step--selectable');
-
-        function showPanel(target) {
-            panels.forEach(function (p) {
-                var matches = p.getAttribute('data-panel') === target;
-                p.classList.toggle('is-hidden', !matches);
-                p.setAttribute('aria-hidden', matches ? 'false' : 'true');
-            });
-            stepBtns.forEach(function (btn) {
-                var matches = btn.getAttribute('data-panel-target') === target;
-                btn.classList.toggle('is-selected', matches);
-                btn.setAttribute('aria-selected', matches ? 'true' : 'false');
-            });
-        }
-
-        stepBtns.forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var target = btn.getAttribute('data-panel-target');
-                if (!target) return;
-                showPanel(target);
-            });
-        });
-
-        detail.querySelectorAll('[data-panel-back]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                showPanel('default');
-            });
-        });
-    });
-}());
-</script>
+<%-- ============================================================
+     LIGHTBOX OVERLAY — sibling of all panels, so it's never hidden
+     by a display:none parent. openPaymentLightbox() is defined in
+     rent-action-panel.tag's <script> (always loaded with the tag).
+     ============================================================ --%>
+<c:if test="${not empty view.paymentImageId}">
+    <spring:message code="manage.provider.proof.label" var="proofLightboxAlt"/>
+    <spring:message code="carousel.close"              var="proofCloseLabel"/>
+    <div id="payment-proof-lightbox" class="lightbox-overlay" onclick="closePaymentLightbox()">
+        <button class="lightbox__close" onclick="closePaymentLightbox()" aria-label="${fn:escapeXml(proofCloseLabel)}">&times;</button>
+        <img id="payment-proof-lightbox-img" class="lightbox__img" src="" alt="${fn:escapeXml(proofLightboxAlt)}" onclick="event.stopPropagation()"/>
+    </div>
+</c:if>
 
 <paw:footer></paw:footer>
+<c:url var="rentManageJsUrl" value="/assets/js/rent-manage.js"/>
+<script src="${rentManageJsUrl}"></script>
 </body>
 </html>

@@ -15,10 +15,16 @@
         <spring:message code="edit.images.max"        var="editImagesMax"/>
         <spring:message code="edit.btn.discard"               var="editBtnDiscard"/>
         <spring:message code="edit.btn.save"                  var="editBtnSave"/>
-        <spring:message code="edit.specialConflict.modal.title"   var="conflictModalTitle"/>
-        <spring:message code="edit.specialConflict.modal.body"    var="conflictModalBody"/>
-        <spring:message code="edit.specialConflict.modal.confirm" var="conflictModalConfirm"/>
-        <spring:message code="edit.specialConflict.modal.cancel"  var="conflictModalCancel"/>
+        <spring:message code="edit.specialConflict.modal.title"          var="conflictModalTitle"/>
+        <spring:message code="edit.specialConflict.modal.body"           var="conflictModalSubtitle"/>
+        <spring:message code="edit.specialConflict.modal.confirm"        var="conflictModalConfirm"/>
+        <spring:message code="edit.specialConflict.modal.cancel"         var="conflictModalCancel"/>
+        <spring:message code="edit.specialConflict.modal.defaultLabel"   var="conflictModalDefaultLabel"/>
+        <spring:message code="edit.specialConflict.modal.conflictsLabel" var="conflictModalConflictsLabel"/>
+        <spring:message code="edit.specialConflict.modal.rangeJoin"      var="conflictModalRangeJoin"/>
+        <spring:message code="edit.specialConflict.modal.footnote"       var="conflictModalFootnote"/>
+        <spring:message code="edit.specialConflict.modal.locale"         var="conflictModalLocale"/>
+        <spring:message code="confirm.close"                             var="conflictModalCloseAria"/>
         <title><c:out value="${editTitle}"/> — Rent The Slopes</title>
         <c:url var="stylesCssUrl" value="/css/styles.css"/>
         <link rel="stylesheet" href="${stylesCssUrl}" />
@@ -87,68 +93,93 @@
         <c:url var="publishFormJsUrl" value="/assets/js/publish-form.js"/>
         <script src="${publishFormJsUrl}"></script>
 
-        <paw:confirm-modal modalId="special-default-conflict-modal"
-                           title="${conflictModalTitle}"
-                           confirmText="${conflictModalConfirm}"
-                           cancelText="${conflictModalCancel}" />
-        <div hidden id="special-default-conflict-modal-data"
-             data-body="${fn:escapeXml(conflictModalBody)}"></div>
+        <div class="modal fade"
+             id="price-conflict-modal"
+             tabindex="-1"
+             aria-labelledby="price-conflict-modal__title"
+             aria-hidden="true"
+             data-currency-symbol="<c:out value='${publishForm.currency.symbol}'/>"
+             data-locale="<c:out value='${conflictModalLocale}'/>">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
-        <script>
-        (function () {
-            var form      = document.querySelector('.publish-form');
-            var priceInput = document.getElementById('price');
-            var modalEl   = document.getElementById('special-default-conflict-modal');
-            var confirmBtn = document.getElementById('special-default-conflict-modal-confirm-btn');
-            var bodyEl    = document.getElementById('special-default-conflict-modal-body');
-            var modalData = document.getElementById('special-default-conflict-modal-data');
-            var conflictBodyMsg = modalData ? (modalData.dataset.body || '') : '';
+                    <button type="button"
+                            class="btn-close position-absolute modal-close-corner"
+                            data-bs-dismiss="modal"
+                            aria-label="${conflictModalCloseAria}"></button>
 
-            if (!form || !priceInput || !modalEl || !confirmBtn) return;
+                    <div class="px-4 pt-4 pb-0 text-center">
+                        <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
+                            <i class="bi bi-exclamation-triangle feedback-modal__icon-glyph feedback-modal__icon-glyph--danger"></i>
+                        </div>
+                        <h5 class="feedback-modal__title mb-0" id="price-conflict-modal__title">
+                            <c:out value="${conflictModalTitle}"/>
+                        </h5>
+                    </div>
 
-            var bsModal = new bootstrap.Modal(modalEl);
-            var pendingConflicts = [];
+                    <div class="px-4 pt-3 pb-2 text-center">
+                        <p class="feedback-modal__body mb-0">
+                            <c:out value="${conflictModalSubtitle}"/>
+                        </p>
+                    </div>
 
-            function findConflictingCards() {
-                var defaultVal = parseFloat(priceInput.value);
-                if (isNaN(defaultVal)) return [];
-                return Array.from(
-                    document.querySelectorAll('#special-prices-list .publish-special-prices__card')
-                ).filter(function (card) {
-                    var amt = card.querySelector('input[name*=".amount"]');
-                    return amt && amt.value !== '' && Math.abs(parseFloat(amt.value) - defaultVal) < 0.001;
-                });
-            }
+                    <div class="px-4 pt-3 pb-0">
+                        <div class="price-conflict__default">
+                            <span class="price-conflict__default-label">
+                                <c:out value="${conflictModalDefaultLabel}"/>
+                            </span>
+                            <span class="price-conflict__default-amount">
+                                <span id="price-conflict-modal__default-unit">$</span>&nbsp;<span id="price-conflict-modal__default-value">0.00</span>
+                            </span>
+                        </div>
 
-            function reindex() {
-                var list = document.getElementById('special-prices-list');
-                if (!list) return;
-                list.querySelectorAll('.publish-special-prices__card').forEach(function (card, idx) {
-                    card.dataset.index = String(idx);
-                    card.querySelectorAll('input').forEach(function (input) {
-                        if (input.name) {
-                            input.name = input.name.replace(/specialPrices\[\d+\]/, 'specialPrices[' + idx + ']');
-                        }
-                    });
-                });
-            }
+                        <div class="price-conflict__heading">
+                            <span class="price-conflict__heading-label">
+                                <c:out value="${conflictModalConflictsLabel}"/>
+                            </span>
+                            <span class="price-conflict__heading-count" id="price-conflict-modal__count">0</span>
+                        </div>
 
-            form.addEventListener('submit', function (e) {
-                pendingConflicts = findConflictingCards();
-                if (pendingConflicts.length === 0) return;
-                e.preventDefault();
-                if (bodyEl) bodyEl.textContent = conflictBodyMsg;
-                bsModal.show();
-            });
+                        <ol id="price-conflict-modal__list" class="price-conflict__list"></ol>
 
-            confirmBtn.addEventListener('click', function () {
-                bsModal.hide();
-                pendingConflicts.forEach(function (card) { card.remove(); });
-                reindex();
-                form.submit();
-            });
-        }());
-        </script>
+                        <p class="price-conflict__footnote">
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            <span><c:out value="${conflictModalFootnote}"/></span>
+                        </p>
+                    </div>
+
+                    <div class="d-flex justify-content-center gap-2 flex-wrap px-4 pb-4 pt-2">
+                        <button type="button"
+                                class="btn btn-custom btn-secondary-custom btn-md-custom"
+                                data-bs-dismiss="modal">
+                            <c:out value="${conflictModalCancel}"/>
+                        </button>
+                        <button type="button"
+                                id="price-conflict-modal__confirm"
+                                class="btn btn-custom btn-primary-custom btn-md-custom">
+                            <c:out value="${conflictModalConfirm}"/>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <template id="price-conflict-row-template">
+            <li class="price-conflict__row">
+                <span class="price-conflict__row-range">
+                    <span data-slot="date-from">—</span>
+                    <span class="price-conflict__row-arrow" aria-hidden="true"><c:out value="${conflictModalRangeJoin}"/></span>
+                    <span data-slot="date-to">—</span>
+                </span>
+                <span class="price-conflict__row-amount">
+                    <span data-slot="amount-unit">$</span>&nbsp;<span data-slot="amount-value">0.00</span>
+                </span>
+            </li>
+        </template>
+
+        <c:url var="priceConflictJsUrl" value="/assets/js/price-conflict-modal.js"/>
+        <script src="${priceConflictJsUrl}"></script>
 
         <paw:footer></paw:footer>
     </body>

@@ -101,10 +101,9 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User updatePassword(final Long userId, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
-        userDao.updatePassword(userId, hashedPassword);
+        final User user = requireFound(userDao.updatePassword(userId, hashedPassword), userId);
         LOGGER.info("Password updated for user id={}", userId);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
@@ -129,53 +128,42 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User changePassword(final Long userId, final String newRawPassword) {
-        userDao.updatePassword(userId, passwordEncoder.encode(newRawPassword));
+        final User user = requireFound(userDao.updatePassword(userId, passwordEncoder.encode(newRawPassword)), userId);
         LOGGER.info("Password changed for user id={}", userId);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
     @Transactional
     public User updateName(final Long userId, final String name) {
-        userDao.updateName(userId, requireTrimmedNotBlank(name, "name"));
+        final User user = requireFound(userDao.updateName(userId, requireTrimmedNotBlank(name, "name")), userId);
         LOGGER.info("Profile name updated for user id={}", userId);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
     @Transactional
     public User updateSurname(final Long userId, final String surname) {
-        userDao.updateSurname(userId, requireTrimmedNotBlank(surname, "surname"));
+        final User user = requireFound(userDao.updateSurname(userId, requireTrimmedNotBlank(surname, "surname")), userId);
         LOGGER.info("Profile surname updated for user id={}", userId);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
     @Transactional
     public User updateAddress(final Long userId, final String address) {
-        final String normalized;
-        if (address == null) {
-            normalized = null;
-        } else {
-            final String trimmed = address.trim();
-            normalized = trimmed.isEmpty() ? null : trimmed;
-        }
-        userDao.updateAddress(userId, normalized);
+        final String normalized = normalizeNullable(address);
+        final User user = requireFound(userDao.updateAddress(userId, normalized), userId);
         LOGGER.info("Address updated for user id={} cleared={}", userId, normalized == null);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
     @Transactional
     public User updateAvailability(final Long userId, final LocalTime availabilityFrom, final LocalTime availabilityTo) {
-        userDao.updateAvailability(userId, availabilityFrom, availabilityTo);
+        final User user = requireFound(userDao.updateAvailability(userId, availabilityFrom, availabilityTo), userId);
         LOGGER.info("Availability updated for user id={}", userId);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
@@ -194,26 +182,18 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User updatePreferredLanguage(final Long userId, final String bcp47Tag) {
-        userDao.updatePreferredLanguage(userId, bcp47Tag);
+        final User user = requireFound(userDao.updatePreferredLanguage(userId, bcp47Tag), userId);
         LOGGER.info("Preferred language updated for user id={} lang={}", userId, bcp47Tag);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
     @Transactional
     public User updateCbu(final Long userId, final String cbu) {
-        final String normalized;
-        if (cbu == null) {
-            normalized = null;
-        } else {
-            final String trimmed = cbu.trim();
-            normalized = trimmed.isEmpty() ? null : trimmed;
-        }
-        userDao.updateCbu(userId, normalized);
+        final String normalized = normalizeNullable(cbu);
+        final User user = requireFound(userDao.updateCbu(userId, normalized), userId);
         LOGGER.info("CBU updated for user id={} cleared={}", userId, normalized == null);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return user;
     }
 
     @Override
@@ -247,8 +227,7 @@ public class UserServiceImpl implements UserService {
         }
 
         completeGuestRegistration(user.getId(), finalName, finalSurname, rawPassword);
-        userDao.markVerified(user.getId());
-        final User completed = userDao.findById(user.getId()).orElseThrow();
+        final User completed = requireFound(userDao.markVerified(user.getId()), user.getId());
         LOGGER.info("Guest user linked and verified id={} email={}", completed.getId(), completed.getEmail());
         return completed;
     }
@@ -257,9 +236,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User setVerificationToken(final Long userId, final String token,
                                      final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
-        userDao.setVerificationToken(userId, token, expiresAt, issuedAt);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return requireFound(userDao.setVerificationToken(userId, token, expiresAt, issuedAt), userId);
     }
 
     @Override
@@ -277,17 +254,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User markVerified(final Long userId) {
-        userDao.markVerified(userId);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return requireFound(userDao.markVerified(userId), userId);
     }
 
     @Override
     @Transactional
     public User setResetToken(final Long userId, final String token, final LocalDateTime expiresAt) {
-        userDao.setResetToken(userId, token, expiresAt);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return requireFound(userDao.setResetToken(userId, token, expiresAt), userId);
     }
 
     @Override
@@ -299,9 +272,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User clearResetToken(final Long userId) {
-        userDao.clearResetToken(userId);
-        return userDao.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        return requireFound(userDao.clearResetToken(userId), userId);
     }
 
     @Override
@@ -403,5 +374,16 @@ public class UserServiceImpl implements UserService {
             throw new InvalidUserException(field + " is required");
         }
         return trimmed;
+    }
+
+    private static String normalizeNullable(final String value) {
+        if (value == null) return null;
+        final String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static User requireFound(final User user, final Long userId) {
+        if (user == null) throw new ResourceNotFoundException("user " + userId + " not found");
+        return user;
     }
 }

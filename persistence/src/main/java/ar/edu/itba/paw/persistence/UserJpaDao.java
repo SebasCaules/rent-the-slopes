@@ -144,108 +144,102 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
-    public void updatePassword(final Long userId, final String hashedPassword) {
-        em.createQuery("UPDATE User u SET u.password = :pw WHERE u.id = :id")
-                .setParameter("pw", hashedPassword)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User updatePassword(final Long userId, final String hashedPassword) {
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setPassword(hashedPassword); em.flush(); }
+        return user;
     }
 
     @Override
     public void updateProfile(final Long userId, final String name, final String surname,
                               final String hashedPassword) {
-        em.createQuery(
-                "UPDATE User u SET u.name = :name, u.surname = :surname, u.password = :pw " +
-                        "WHERE u.id = :id")
-                .setParameter("name", name)
-                .setParameter("surname", surname)
-                .setParameter("pw", hashedPassword)
-                .setParameter("id", userId)
-                .executeUpdate();
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setName(name);
+            user.setSurname(surname);
+            user.setPassword(hashedPassword);
+            em.flush();
+        }
     }
 
     @Override
-    public void updateName(final Long userId, final String name) {
-        em.createQuery("UPDATE User u SET u.name = :name WHERE u.id = :id")
-                .setParameter("name", name)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User updateName(final Long userId, final String name) {
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setName(name); em.flush(); }
+        return user;
     }
 
     @Override
-    public void updateSurname(final Long userId, final String surname) {
-        em.createQuery("UPDATE User u SET u.surname = :surname WHERE u.id = :id")
-                .setParameter("surname", surname)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User updateSurname(final Long userId, final String surname) {
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setSurname(surname); em.flush(); }
+        return user;
     }
 
     @Override
-    public void updateAddress(final Long userId, final String address) {
-        em.createQuery("UPDATE User u SET u.address = :address WHERE u.id = :id")
-                .setParameter("address", address)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User updateAddress(final Long userId, final String address) {
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setAddress(address); em.flush(); }
+        return user;
     }
 
     @Override
-    public void updateAvailability(final Long userId, final LocalTime availabilityFrom,
+    public User updateAvailability(final Long userId, final LocalTime availabilityFrom,
                                    final LocalTime availabilityTo) {
-        em.createQuery(
-                "UPDATE User u SET u.availabilityFrom = :from, u.availabilityTo = :to WHERE u.id = :id")
-                .setParameter("from", availabilityFrom)
-                .setParameter("to", availabilityTo)
-                .setParameter("id", userId)
-                .executeUpdate();
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setAvailabilityFrom(availabilityFrom);
+            user.setAvailabilityTo(availabilityTo);
+            em.flush();
+        }
+        return user;
     }
 
     @Override
-    public void updateProfilePicture(final Long userId, final Image profilePicture) {
-        em.createQuery("UPDATE User u SET u.profilePicture = :pic WHERE u.id = :id")
-                .setParameter("pic", profilePicture)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User updateProfilePicture(final Long userId, final Image profilePicture) {
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setProfilePicture(profilePicture); em.flush(); }
+        return user;
     }
 
     @Override
-    public void updatePreferredLanguage(final Long userId, final String bcp47Tag) {
-        em.createQuery("UPDATE User u SET u.preferredLanguage = :tag WHERE u.id = :id")
-                .setParameter("tag", bcp47Tag)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User updatePreferredLanguage(final Long userId, final String bcp47Tag) {
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setPreferredLanguage(bcp47Tag); em.flush(); }
+        return user;
     }
 
     @Override
-    public void updateCbu(final Long userId, final String cbu) {
-        em.createQuery("UPDATE User u SET u.cbu = :cbu WHERE u.id = :id")
-                .setParameter("cbu", cbu)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User updateCbu(final Long userId, final String cbu) {
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setCbu(cbu); em.flush(); }
+        return user;
     }
 
     @Override
-    public void markVerified(final Long userId) {
-        em.createQuery(
-                "UPDATE User u SET u.verified = true, u.verificationToken = null, " +
-                        "u.verificationTokenExpiration = null, u.verificationTokenIssuedAt = null " +
-                        "WHERE u.id = :id")
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User markVerified(final Long userId) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setVerified(true);
+            user.setVerificationToken(null);
+            user.setVerificationTokenExpiration(null);
+            user.setVerificationTokenIssuedAt(null);
+            em.flush();
+        }
+        return user;
     }
 
     @Override
-    public void setVerificationToken(final Long userId, final String token,
+    public User setVerificationToken(final Long userId, final String token,
                                      final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
-        em.createQuery(
-                "UPDATE User u SET u.verificationToken = :token, " +
-                        "u.verificationTokenExpiration = :exp, " +
-                        "u.verificationTokenIssuedAt = :issued " +
-                        "WHERE u.id = :id")
-                .setParameter("token", token)
-                .setParameter("exp", expiresAt)
-                .setParameter("issued", issuedAt)
-                .setParameter("id", userId)
-                .executeUpdate();
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setVerificationToken(token);
+            user.setVerificationTokenExpiration(expiresAt);
+            user.setVerificationTokenIssuedAt(issuedAt);
+            em.flush();
+        }
+        return user;
     }
 
     @Override
@@ -269,23 +263,24 @@ public class UserJpaDao implements UserDao {
 
     @Override
     public void clearVerificationToken(final Long userId) {
-        em.createQuery(
-                "UPDATE User u SET u.verificationToken = null, " +
-                        "u.verificationTokenExpiration = null, " +
-                        "u.verificationTokenIssuedAt = null " +
-                        "WHERE u.id = :id")
-                .setParameter("id", userId)
-                .executeUpdate();
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setVerificationToken(null);
+            user.setVerificationTokenExpiration(null);
+            user.setVerificationTokenIssuedAt(null);
+            em.flush();
+        }
     }
 
     @Override
-    public void setResetToken(final Long userId, final String token, final LocalDateTime expiresAt) {
-        em.createQuery(
-                "UPDATE User u SET u.resetToken = :token, u.resetTokenExpiration = :exp WHERE u.id = :id")
-                .setParameter("token", token)
-                .setParameter("exp", expiresAt)
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User setResetToken(final Long userId, final String token, final LocalDateTime expiresAt) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setResetToken(token);
+            user.setResetTokenExpiration(expiresAt);
+            em.flush();
+        }
+        return user;
     }
 
     @Override
@@ -296,19 +291,20 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
-    public void clearResetToken(final Long userId) {
-        em.createQuery(
-                "UPDATE User u SET u.resetToken = null, u.resetTokenExpiration = null WHERE u.id = :id")
-                .setParameter("id", userId)
-                .executeUpdate();
+    public User clearResetToken(final Long userId) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setResetToken(null);
+            user.setResetTokenExpiration(null);
+            em.flush();
+        }
+        return user;
     }
 
     @Override
     public void updateRole(final Long userId, final UserRole role) {
-        em.createQuery("UPDATE User u SET u.role = :role WHERE u.id = :id")
-                .setParameter("role", role)
-                .setParameter("id", userId)
-                .executeUpdate();
+        final User user = em.find(User.class, userId);
+        if (user != null) { user.setRole(role); em.flush(); }
     }
 
     @Override

@@ -159,6 +159,23 @@ public class User {
         return favorites == null ? Collections.emptyList() : Collections.unmodifiableList(favorites);
     }
 
+    public void setName(final String name) { this.name = name; }
+    public void setSurname(final String surname) { this.surname = surname; }
+    public void setPassword(final String password) { this.password = password; }
+    public void setAddress(final String address) { this.address = address; }
+    public void setAvailabilityFrom(final LocalTime availabilityFrom) { this.availabilityFrom = availabilityFrom; }
+    public void setAvailabilityTo(final LocalTime availabilityTo) { this.availabilityTo = availabilityTo; }
+    public void setProfilePicture(final Image profilePicture) { this.profilePicture = profilePicture; }
+    public void setPreferredLanguage(final String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
+    public void setCbu(final String cbu) { this.cbu = cbu; }
+    public void setRole(final UserRole role) { this.role = role; }
+    public void setVerified(final boolean verified) { this.verified = verified; }
+    public void setVerificationToken(final String verificationToken) { this.verificationToken = verificationToken; }
+    public void setVerificationTokenExpiration(final LocalDateTime verificationTokenExpiration) { this.verificationTokenExpiration = verificationTokenExpiration; }
+    public void setVerificationTokenIssuedAt(final LocalDateTime verificationTokenIssuedAt) { this.verificationTokenIssuedAt = verificationTokenIssuedAt; }
+    public void setResetToken(final String resetToken) { this.resetToken = resetToken; }
+    public void setResetTokenExpiration(final LocalDateTime resetTokenExpiration) { this.resetTokenExpiration = resetTokenExpiration; }
+
     @Override
     public boolean equals(final Object o) {
         if (this == o) return true;

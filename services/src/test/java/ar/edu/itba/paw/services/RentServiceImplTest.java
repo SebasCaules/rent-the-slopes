@@ -123,7 +123,7 @@ public class RentServiceImplTest {
         Mockito.when(created.getRenter()).thenReturn(renter);
         Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(List.of(price));
         Mockito.when(productService.getProductById(1L)).thenReturn(product);
-        Mockito.when(blockService.createBlock(startDate, endDate, product)).thenReturn(block);
+        Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
         Mockito.when(rentDao.createRent(Mockito.any(Product.class), Mockito.any(Block.class),
                 Mockito.any(User.class), Mockito.any(BigDecimal.class), Mockito.eq(Currency.ARS)))
                 .thenReturn(created);

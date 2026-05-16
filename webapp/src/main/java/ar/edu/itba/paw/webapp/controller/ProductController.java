@@ -72,7 +72,7 @@ public class ProductController {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
         mav.addObject("currentPrice",             priceService.getCurrentPrice(product.getId()));
-        mav.addObject("blockedDatesJson",         blockedDatesJson(product));
+        mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         mav.addObject("rentSent", rentSent);
@@ -99,8 +99,7 @@ public class ProductController {
     @GetMapping(value = "/products/{id}/blocked-dates", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public List<BlockedDateRange> blockedDates(@PathVariable("id") final Long id) {
-        final Product product = productService.getProductById(id);
-        return blockService.getBlockedDateRanges(product);
+        return blockService.getBlockedDateRanges(id);
     }
 
     private ModelAndView renderProductDetail(final Long id) {
@@ -108,7 +107,7 @@ public class ProductController {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
         mav.addObject("currentPrice",             priceService.getCurrentPrice(product.getId()));
-        mav.addObject("blockedDatesJson",         blockedDatesJson(product));
+        mav.addObject("blockedDatesJson",         blockedDatesJson(id));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
         mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1, REVIEW_DATE_FORMATTER));
@@ -121,8 +120,8 @@ public class ProductController {
         return new RentForm();
     }
 
-    private String blockedDatesJson(final Product product) {
-        return JsonUtils.writeOrFallback(objectMapper, blockService.getBlockedDateRanges(product), "[]");
+    private String blockedDatesJson(final Long productId) {
+        return JsonUtils.writeOrFallback(objectMapper, blockService.getBlockedDateRanges(productId), "[]");
     }
 
     private String productSpecialPricesJson(final Long productId) {

@@ -18,7 +18,8 @@ public class BlockJpaDao implements BlockDao {
     private EntityManager em;
 
     @Override
-    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Product product) {
+    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId) {
+        final Product product = em.getReference(Product.class, productId);
         final Block block = new Block(null, blockFrom, blockTo, product);
         em.persist(block);
         return block;
@@ -33,13 +34,13 @@ public class BlockJpaDao implements BlockDao {
     }
 
     @Override
-    public List<Block> getBlocksByProduct(final Product product) {
+    public List<Block> getBlocksByProduct(final Long productId) {
         return em.createQuery(
                 "SELECT r.block FROM Rent r " +
                 "WHERE r.block.product.id = :productId " +
                 "AND r.status IN :statuses",
                 Block.class)
-                .setParameter("productId", product.getId())
+                .setParameter("productId", productId)
                 .setParameter("statuses", List.of(
                         RentStatus.PENDING,
                         RentStatus.APPROVED,

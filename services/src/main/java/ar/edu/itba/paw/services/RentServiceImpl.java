@@ -98,7 +98,7 @@ public class RentServiceImpl implements RentService{
         }
 
         final Product product = productService.getProductById(productId);
-        final Block block = blockService.createBlock(startDate, endDate, product);
+        final Block block = blockService.createBlock(startDate, endDate, productId);
         final Rent created = rentDao.createRent(product, block, renter, total, currency);
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
                 created.getId(), productId, renter.getId(), block.getId(), total, currency);

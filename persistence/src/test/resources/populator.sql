@@ -159,11 +159,11 @@ INSERT INTO product_images (product_id, image_id, position) VALUES
 INSERT INTO image_access (image_id, user_id) VALUES
     (2, 1);
 
-INSERT INTO reviews (id, product_id, reviewer_id, rent_id, rating, comment, created_at) VALUES
-    (1, 1, 2, 1, 3, '[COMMENT_1]', '2024-01-01 10:00:00'),
-    (2, 1, 2, 2, 5, '[COMMENT_2]', '2024-06-01 10:00:00'),
-    (3, 1, 2, 3, 4, '[COMMENT_3]', '2024-05-01 10:00:00'),
-    (4, 15, 3, 11, 4, '[COMMENT_4]', '2024-07-01 10:00:00');
+INSERT INTO reviews (id, rent_id, rating, comment, created_at) VALUES
+    (1, 1, 3, '[COMMENT_1]', '2024-01-01 10:00:00'),
+    (2, 2, 5, '[COMMENT_2]', '2024-06-01 10:00:00'),
+    (3, 3, 4, '[COMMENT_3]', '2024-05-01 10:00:00'),
+    (4, 11, 4, '[COMMENT_4]', '2024-07-01 10:00:00');
 
 INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3),

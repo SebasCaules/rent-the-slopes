@@ -23,7 +23,7 @@ import java.util.Map;
 @Transactional
 @ExtendWith(SpringExtension.class)
 @ContextConfiguration(classes = TestConfiguration.class)
-public class ProductImagesJdbcDaoTest {
+public class ProductImagesJpaDaoTest {
 
     private static final String PRODUCT_IMAGES_TABLE = "product_images";
 

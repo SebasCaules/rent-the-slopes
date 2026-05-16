@@ -139,10 +139,10 @@ public class ProductServiceImpl implements ProductService {
         }
         final Product shell = productDao.createProduct(userId, title, description, location, condition,
                 size, brand, gender, category);
-        priceService.createPrice(shell, price, currency, LocalDate.now(), null);
+        priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
-                priceService.createPrice(shell, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
+                priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
         productImageService.addImages(shell.getId(), imageBytes);
@@ -179,9 +179,9 @@ public class ProductServiceImpl implements ProductService {
 
         final boolean priceChanged = oldDefaultAmount == null || oldDefaultAmount.compareTo(price) != 0;
         if (priceChanged) {
-            priceService.createPrice(product, price, currency, LocalDate.now(), null);
+            priceService.createPrice(productId, price, currency, LocalDate.now(), null);
             for (final Price tombstone : tombstones) {
-                priceService.createPrice(product, price, currency, tombstone.getPriceFrom(), tombstone.getPriceTo());
+                priceService.createPrice(productId, price, currency, tombstone.getPriceFrom(), tombstone.getPriceTo());
             }
         }
 
@@ -192,7 +192,7 @@ public class ProductServiceImpl implements ProductService {
                     .filter(p -> p.getPriceFrom().equals(sp.getPriceFrom()) && p.getPriceTo().equals(sp.getPriceTo()))
                     .findFirst().orElse(null);
             if (existing == null || existing.getAmount().compareTo(sp.getAmount()) != 0) {
-                priceService.createPrice(product, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
+                priceService.createPrice(productId, sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
 
@@ -200,7 +200,7 @@ public class ProductServiceImpl implements ProductService {
             final boolean stillPresent = submitted.stream()
                     .anyMatch(sp -> sp.getPriceFrom().equals(old.getPriceFrom()) && sp.getPriceTo().equals(old.getPriceTo()));
             if (!stillPresent) {
-                priceService.createPrice(product, price, currency, old.getPriceFrom(), old.getPriceTo());
+                priceService.createPrice(productId, price, currency, old.getPriceFrom(), old.getPriceTo());
             }
         }
 
@@ -233,7 +233,7 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.DELETED);
         LOGGER.info("Admin action actor={} action=FORCE_DELETE productId={} providerId={}",
                 actorUserId, productId, provider.getId());
-        emailService.sendProductRemovedByAdmin(provider, product.getTitle(),
+        emailService.sendProductRemovedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
     }
@@ -249,7 +249,7 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.PAUSED);
         LOGGER.info("Admin action actor={} action=FORCE_PAUSE productId={} providerId={}",
                 actorUserId, productId, provider.getId());
-        emailService.sendProductPausedByAdmin(provider, product.getTitle(),
+        emailService.sendProductPausedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
     }
@@ -265,7 +265,7 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.ACTIVE);
         LOGGER.info("Admin action actor={} action=FORCE_RESUME productId={} providerId={}",
                 actorUserId, productId, provider.getId());
-        emailService.sendProductResumedByAdmin(provider, product.getTitle(),
+        emailService.sendProductResumedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
     }

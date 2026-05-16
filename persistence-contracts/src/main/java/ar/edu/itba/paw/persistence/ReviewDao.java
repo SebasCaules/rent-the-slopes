@@ -15,7 +15,7 @@ public interface ReviewDao { // Jose
 
     Optional<Double> findAverageRatingByProductId(Long productId);
 
-    Review save(Long productId, Long reviewerId, Long rentId, int rating, String comment);
+    Review save(Long rentId, int rating, String comment);
 
     Optional<Long> findEligibleRentForReview(Long userId, Long productId);
 

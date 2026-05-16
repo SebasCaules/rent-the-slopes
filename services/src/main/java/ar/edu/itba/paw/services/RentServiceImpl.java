@@ -80,8 +80,8 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renter.getId().toString())")
-    public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final User renter) {
+    @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
+    public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
         final List<PriceSegment> segments = computeSegments(productId, startDate, endDate);
 
         BigDecimal total = BigDecimal.ZERO;
@@ -97,11 +97,10 @@ public class RentServiceImpl implements RentService{
             throw new NoPriceForRentRangeException(productId, startDate, endDate);
         }
 
-        final Product product = productService.getProductById(productId);
-        final Block block = blockService.createBlock(startDate, endDate, product);
-        final Rent created = rentDao.createRent(product, block, renter, total, currency);
+        final Block block = blockService.createBlock(startDate, endDate, productId);
+        final Rent created = rentDao.createRent(productId, block.getId(), renterId, total, currency);
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
-                created.getId(), productId, renter.getId(), block.getId(), total, currency);
+                created.getId(), productId, renterId, block.getId(), total, currency);
         emailService.sendRentRequest(buildEmailPayload(created.getId()));
         return created;
     }

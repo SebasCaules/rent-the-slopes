@@ -168,7 +168,7 @@ public class RentRequestController {
         final Product product = rent.getProduct();
         final User renter    = rent.getRenter();
         final User provider  = userService.findById(product.getProviderId()).orElse(null);
-        final Price currentPrice = priceService.getCurrentPrice(product);
+        final Price currentPrice = priceService.getCurrentPrice(product.getId());
         final String pricePerDay = rentService.computePricePerDay(rent);
         final RentProgressHelper.ProgressData progress = rentProgressHelper.computeProgress(rent.getStatus());
         return RentManageView.of(rent, renter, provider, viewerUserId, currentPrice, pricePerDay,

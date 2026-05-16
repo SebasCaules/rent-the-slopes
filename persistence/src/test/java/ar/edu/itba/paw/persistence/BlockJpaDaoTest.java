@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
-import ar.edu.itba.paw.models.Product;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,8 +13,6 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
 import java.util.List;
@@ -34,9 +31,6 @@ public class BlockJpaDaoTest {
 
     @Autowired
     private DataSource dataSource;
-
-    @PersistenceContext
-    private EntityManager em;
 
     private JdbcTemplate jdbcTemplate;
 
@@ -71,12 +65,12 @@ public class BlockJpaDaoTest {
     @Test
     public void testCreateBlockReturnsBlock() {
         // 1. Arrange
-        final Product product = em.getReference(Product.class, POPULATOR_PRODUCT_ID);
+        final Long productId = POPULATOR_PRODUCT_ID;
         final LocalDate blockFrom = LocalDate.of(2026, 7, 1);
         final LocalDate blockTo = LocalDate.of(2026, 7, 7);
 
         // 2. Exercise
-        final Block result = blockDao.createBlock(blockFrom, blockTo, product);
+        final Block result = blockDao.createBlock(blockFrom, blockTo, productId);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -123,7 +117,7 @@ public class BlockJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -137,7 +131,7 @@ public class BlockJpaDaoTest {
         final List<Long> expectedBlockIds = List.of(POPULATOR_BLOCK_ID);
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
@@ -150,7 +144,7 @@ public class BlockJpaDaoTest {
         final List<Long> expectedBlockIds = List.of(POPULATOR_PAYMENT_PENDING_BLOCK_ID);
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
@@ -163,7 +157,7 @@ public class BlockJpaDaoTest {
         final List<Long> expectedBlockIds = List.of(POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID);
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
@@ -175,7 +169,7 @@ public class BlockJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_REJECTED_BLOCK_ID;
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(List.of(), result);
@@ -187,7 +181,7 @@ public class BlockJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_PAYMENT_REJECTED_BLOCK_ID;
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(List.of(), result);
@@ -199,7 +193,7 @@ public class BlockJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_PAYMENT_EXPIRED_BLOCK_ID;
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(List.of(), result);
@@ -211,7 +205,7 @@ public class BlockJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_EXPIRED_BLOCK_ID;
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(List.of(), result);
@@ -223,7 +217,7 @@ public class BlockJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_PAYMENT_ACCEPTANCE_EXPIRED_BLOCK_ID;
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(List.of(), result);
@@ -236,7 +230,7 @@ public class BlockJpaDaoTest {
         final List<Long> expectedBlockIds = List.of(POPULATOR_APPROVED_BLOCK_ID);
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
@@ -248,7 +242,7 @@ public class BlockJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_CANCELLED_BLOCK_ID;
 
         // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProductId(productId);
+        final List<Block> result = blockDao.getBlocksByProduct(productId);
 
         // 3. Assert
         Assertions.assertNotNull(result);

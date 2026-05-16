@@ -30,8 +30,11 @@ public class RentJpaDao implements RentDao {
     private EntityManager em;
 
     @Override
-    public Rent createRent(final Product product, final Block block, final User renter,
+    public Rent createRent(final Long productId, final Long blockId, final Long renterId,
                            final BigDecimal totalPrice, final Currency currency) {
+        final Product product = em.getReference(Product.class, productId);
+        final Block block = em.getReference(Block.class, blockId);
+        final User renter = em.getReference(User.class, renterId);
         final Rent rent = new Rent(product, block, renter, totalPrice, currency);
         em.persist(rent);
         return rent;

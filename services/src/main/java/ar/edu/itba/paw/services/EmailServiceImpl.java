@@ -3,11 +3,13 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidEmailException;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -37,6 +39,7 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
     private final MessageSource  messageSource;
+    private final UserService    userService;
     private final String         baseUrl;
     private final String         mailFrom;
 
@@ -59,13 +62,18 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender,
                             final MessageSource messageSource,
+                            @Lazy final UserService userService,
                             @Value("${app.base-url}") final String baseUrl,
                             @Value("${app.mail.from}") final String mailFrom) {
         if (mailSender == null) {
             throw new InvalidEmailException("mailSender is required");
         }
+        if (userService == null) {
+            throw new InvalidEmailException("userService is required");
+        }
         this.mailSender    = mailSender;
         this.messageSource = messageSource;
+        this.userService   = userService;
         this.baseUrl       = baseUrl;
         this.mailFrom      = mailFrom;
 
@@ -621,10 +629,8 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendAdminPromoted(final User user, final Locale locale) {
-        if (user == null) {
-            throw new InvalidEmailException("user is required");
-        }
+    public void sendAdminPromoted(final Long userId, final Locale locale) {
+        final User user = findUserById(userId, "userId");
         final String cleanEmail = requireText(user.getEmail(), "email");
         final String cleanName  = requireText(user.getName(),  "name");
         final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
@@ -669,10 +675,8 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendProductRemovedByAdmin(final User provider, final String productTitle, final Locale locale) {
-        if (provider == null) {
-            throw new InvalidEmailException("provider is required");
-        }
+    public void sendProductRemovedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
+        final User provider = findUserById(providerId, "providerId");
         final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
         final String cleanName  = requireText(provider.getName(),  "providerName");
         final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -694,10 +698,8 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendProductPausedByAdmin(final User provider, final String productTitle, final Locale locale) {
-        if (provider == null) {
-            throw new InvalidEmailException("provider is required");
-        }
+    public void sendProductPausedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
+        final User provider = findUserById(providerId, "providerId");
         final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
         final String cleanName  = requireText(provider.getName(),  "providerName");
         final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -719,10 +721,8 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendProductResumedByAdmin(final User provider, final String productTitle, final Locale locale) {
-        if (provider == null) {
-            throw new InvalidEmailException("provider is required");
-        }
+    public void sendProductResumedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
+        final User provider = findUserById(providerId, "providerId");
         final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
         final String cleanName  = requireText(provider.getName(),  "providerName");
         final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -739,6 +739,14 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{LISTINGS_URL}", listingsUrl);
 
         send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
+    }
+
+    private User findUserById(final Long userId, final String fieldName) {
+        if (userId == null) {
+            throw new InvalidEmailException(fieldName + " is required");
+        }
+        return userService.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
     }
 
     private String tStatic(final String code, final Locale locale) {

@@ -228,7 +228,7 @@ public class ProductServiceImplTest {
         final AtomicReference<List<byte[]>> persistedImages = new AtomicReference<>();
         Mockito.when(productDao.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]", Location.BARILOCHE,
                 Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET)).thenReturn(shell);
-        Mockito.when(priceService.createPrice(shell, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(price);
         Mockito.doAnswer(invocation -> {
             persistedImages.set(invocation.getArgument(1));
@@ -259,9 +259,9 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any()))
                 .thenReturn(shell);
-        Mockito.when(priceService.createPrice(shell, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(defaultPrice);
-        Mockito.when(priceService.createPrice(shell, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
         Mockito.doAnswer(invocation -> null).when(productImageService).addImages(PRODUCT_ID, imageBytes);
         mockAssemble(PRODUCT_ID, shell, List.of(defaultPrice, specialPrice), Collections.emptyList());
@@ -282,7 +282,7 @@ public class ProductServiceImplTest {
         final Price price = Mockito.mock(Price.class);
         Mockito.when(price.getAmount()).thenReturn(DEFAULT_AMOUNT);
         mockUpdatePreconditions(shell, price, Collections.emptyList(), List.of(price));
-        Mockito.when(priceService.getEffectivePriceAt(Mockito.any(Product.class), Mockito.any(LocalDate.class))).thenReturn(price);
+        Mockito.when(priceService.getEffectivePriceAt(Mockito.anyLong(), Mockito.any(LocalDate.class))).thenReturn(price);
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -291,7 +291,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(priceService.getEffectivePriceAt(result, LocalDate.now()).getAmount()));
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(priceService.getEffectivePriceAt(result.getId(), LocalDate.now()).getAmount()));
     }
 
     @Test
@@ -303,9 +303,9 @@ public class ProductServiceImplTest {
         final Price newPrice = Mockito.mock(Price.class);
         Mockito.when(newPrice.getAmount()).thenReturn(UPDATED_AMOUNT);
         mockUpdatePreconditions(shell, oldPrice, Collections.emptyList(), List.of(newPrice));
-        Mockito.when(priceService.createPrice(shell, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(newPrice);
-        Mockito.when(priceService.getEffectivePriceAt(Mockito.any(Product.class), Mockito.any(LocalDate.class))).thenReturn(newPrice);
+        Mockito.when(priceService.getEffectivePriceAt(Mockito.anyLong(), Mockito.any(LocalDate.class))).thenReturn(newPrice);
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -314,7 +314,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(priceService.getEffectivePriceAt(result, LocalDate.now()).getAmount()));
+        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(priceService.getEffectivePriceAt(result.getId(), LocalDate.now()).getAmount()));
     }
 
     @Test
@@ -329,7 +329,7 @@ public class ProductServiceImplTest {
         final SpecialPriceDto specialPriceDto = new SpecialPriceDto(BigDecimal.valueOf(150), specialFrom, specialTo);
         final Price specialPrice = Mockito.mock(Price.class);
         mockUpdatePreconditions(shell, defaultPrice, Collections.emptyList(), List.of(defaultPrice, specialPrice));
-        Mockito.when(priceService.createPrice(shell, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
 
         // 2. Exercise
@@ -357,7 +357,7 @@ public class ProductServiceImplTest {
         Mockito.when(activeSpecial.getPriceTo()).thenReturn(specialTo);
         final Price tombstone = Mockito.mock(Price.class);
         mockUpdatePreconditions(shell, defaultPrice, List.of(activeSpecial), List.of(defaultPrice, tombstone));
-        Mockito.when(priceService.createPrice(shell, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(tombstone);
 
         // 2. Exercise
@@ -386,9 +386,9 @@ public class ProductServiceImplTest {
         final Price newDefault = Mockito.mock(Price.class);
         final Price newTombstone = Mockito.mock(Price.class);
         mockUpdatePreconditions(shell, oldDefault, List.of(oldTombstone), List.of(newDefault, newTombstone));
-        Mockito.when(priceService.createPrice(shell, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(newDefault);
-        Mockito.when(priceService.createPrice(shell, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(newTombstone);
 
         // 2. Exercise

@@ -34,11 +34,11 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional
-    public Price createPrice(final Product product, final BigDecimal amount, final Currency currency,
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency,
                              final LocalDate priceFrom, final LocalDate priceTo) {
-        final Price created = priceDao.createPrice(product, amount, currency, priceFrom, priceTo);
+        final Price created = priceDao.createPrice(productId, amount, currency, priceFrom, priceTo);
         LOGGER.info("Price created id={} productId={} amount={} currency={} isSpecial={}",
-                created.getId(), product.getId(), amount, currency, priceTo != null);
+                created.getId(), productId, amount, currency, priceTo != null);
         return created;
     }
 
@@ -121,16 +121,16 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
-    public Price getEffectivePriceAt(final Product product, final LocalDate date) {
-        return selectEffectivePrice(priceDao.findByProductId(product.getId()), date).orElseThrow(
-                () -> new IllegalStateException("Product " + product.getId() + " has no effective price on " + date)
+    public Price getEffectivePriceAt(final Long productId, final LocalDate date) {
+        return selectEffectivePrice(priceDao.findByProductId(productId), date).orElseThrow(
+                () -> new IllegalStateException("Product " + productId + " has no effective price on " + date)
         );
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Price getCurrentPrice(final Product product) {
-        return getEffectivePriceAt(product, LocalDate.now());
+    public Price getCurrentPrice(final Long productId) {
+        return getEffectivePriceAt(productId, LocalDate.now());
     }
 
     private static Optional<Price> selectEffectivePrice(final List<Price> prices, final LocalDate date) {

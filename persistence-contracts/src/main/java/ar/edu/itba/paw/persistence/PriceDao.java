@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Currency;
 
 import java.math.BigDecimal;
@@ -12,7 +11,7 @@ import java.util.Optional;
 
 public interface PriceDao { // Magui
 
-    Price createPrice(Product product, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
+    Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
 
     List<Price> findByProductId(Long productId);
 

@@ -94,26 +94,26 @@ public class RentJpaDaoTest {
     @Test
     public void testCreateRentReturnsRent() {
         // 1. Arrange
-        final Product product = em.find(Product.class, POPULATOR_PRODUCT_ID);
-        final Block block = em.find(Block.class, POPULATOR_BLOCK_ID);
-        final User renter = em.find(User.class, POPULATOR_RENTER_A_ID);
+        final Long productId = POPULATOR_PRODUCT_ID;
+        final Long blockId = POPULATOR_BLOCK_ID;
+        final Long renterId = POPULATOR_RENTER_A_ID;
 
         // 2. Exercise
-        final Rent result = rentDao.createRent(product, block, renter, DEFAULT_TOTAL, DEFAULT_CURRENCY);
+        final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(POPULATOR_PRODUCT_ID, result.getProduct().getId());
-        Assertions.assertEquals(POPULATOR_BLOCK_ID, result.getBlock().getId());
-        Assertions.assertEquals(POPULATOR_RENTER_A_ID, result.getRenter().getId());
+        Assertions.assertEquals(productId, result.getProduct().getId());
+        Assertions.assertEquals(blockId, result.getBlock().getId());
+        Assertions.assertEquals(renterId, result.getRenter().getId());
         Assertions.assertEquals(RentStatus.PENDING, result.getStatus());
         Assertions.assertEquals(0, DEFAULT_TOTAL.compareTo(result.getTotalPrice()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + result.getId()
-                        + " AND product_id = " + POPULATOR_PRODUCT_ID
-                        + " AND block_id = " + POPULATOR_BLOCK_ID
-                        + " AND renter_id = " + POPULATOR_RENTER_A_ID
+                        + " AND product_id = " + productId
+                        + " AND block_id = " + blockId
+                        + " AND renter_id = " + renterId
                         + " AND status = " + sqlString(RentStatus.PENDING.name())
                         + " AND total_price = " + DEFAULT_TOTAL
                         + " AND currency = " + sqlString(DEFAULT_CURRENCY.name())));

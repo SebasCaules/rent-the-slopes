@@ -20,7 +20,8 @@ public class PriceJpaDao implements PriceDao {
 
 
     @Override
-    public Price createPrice(final Product product, final BigDecimal amount, final Currency currency, final LocalDate priceFrom, final LocalDate priceTo) {
+    public Price createPrice(final Long productId, final BigDecimal amount, final Currency currency, final LocalDate priceFrom, final LocalDate priceTo) {
+        final Product product = em.getReference(Product.class, productId);
         final Price price = new Price(product, amount, currency, priceFrom, priceTo);
         em.persist(price);
         return price;

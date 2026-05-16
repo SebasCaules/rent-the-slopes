@@ -1,8 +1,8 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.stereotype.Repository;
 
@@ -27,13 +27,13 @@ public class ReviewJpaDao implements ReviewDao {
     @Override
     public Page<Review> findByProductId(final Long productId, final int pageNumber, final int pageSize) {
         final Long total = em.createQuery(
-                "SELECT COUNT(r) FROM Review r WHERE r.productId = :productId", Long.class)
+                "SELECT COUNT(r) FROM Review r WHERE r.rent.product.id = :productId", Long.class)
                 .setParameter("productId", productId)
                 .getSingleResult();
 
         final List<Review> content = em.createQuery(
-                "SELECT r FROM Review r JOIN FETCH r.reviewer " +
-                        "WHERE r.productId = :productId " +
+                "SELECT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
+                        "WHERE r.rent.product.id = :productId " +
                         "ORDER BY r.createdAt DESC", Review.class)
                 .setParameter("productId", productId)
                 .setFirstResult((pageNumber - 1) * pageSize)
@@ -46,7 +46,8 @@ public class ReviewJpaDao implements ReviewDao {
     @Override
     public Optional<Review> findByRentId(final Long rentId) {
         return em.createQuery(
-                "SELECT r FROM Review r JOIN FETCH r.reviewer WHERE r.rentId = :rentId", Review.class)
+                "SELECT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
+                        "WHERE r.rent.id = :rentId", Review.class)
                 .setParameter("rentId", rentId)
                 .getResultStream()
                 .findFirst();
@@ -55,17 +56,17 @@ public class ReviewJpaDao implements ReviewDao {
     @Override
     public Optional<Double> findAverageRatingByProductId(final Long productId) {
         final Double avg = em.createQuery(
-                "SELECT AVG(r.rating) FROM Review r WHERE r.productId = :productId", Double.class)
+                "SELECT AVG(r.rating) FROM Review r WHERE r.rent.product.id = :productId", Double.class)
                 .setParameter("productId", productId)
                 .getSingleResult();
         return Optional.ofNullable(avg);
     }
 
     @Override
-    public Review save(final Long productId, final Long reviewerId, final Long rentId,
+    public Review save( final Long rentId,
                        final int rating, final String comment) {
-        final User reviewer = em.getReference(User.class, reviewerId);
-        final Review review = new Review(null, productId, rentId, rating, comment, LocalDateTime.now(), reviewer);
+        final Rent rent = em.getReference(Rent.class, rentId);
+        final Review review = new Review(rent, rating, comment, LocalDateTime.now());
         em.persist(review);
         em.flush();
         return review;
@@ -77,7 +78,7 @@ public class ReviewJpaDao implements ReviewDao {
                 "SELECT r.id FROM Rent r " +
                         "WHERE r.renter.id = :userId AND r.product.id = :productId " +
                         "  AND r.status = :status " +
-                        "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rentId = r.id) " +
+                        "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id) " +
                         "ORDER BY r.id DESC", Long.class)
                 .setParameter("userId", userId)
                 .setParameter("productId", productId)
@@ -94,7 +95,7 @@ public class ReviewJpaDao implements ReviewDao {
                         "WHERE r.id = :rentId AND r.renter.id = :userId " +
                         "  AND r.status = :status " +
                         "  AND r.block.blockTo < :today " +
-                        "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rentId = r.id)", Long.class)
+                        "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id)", Long.class)
                 .setParameter("rentId", rentId)
                 .setParameter("userId", userId)
                 .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
@@ -110,8 +111,8 @@ public class ReviewJpaDao implements ReviewDao {
             return Collections.emptySet();
         }
         final TypedQuery<Long> query = em.createQuery(
-                "SELECT r.rentId FROM Review r " +
-                        "WHERE r.rentId IN :rentIds AND r.reviewer.id = :userId", Long.class)
+                "SELECT r.rent.id FROM Review r " +
+                        "WHERE r.rent.id IN :rentIds AND r.rent.renter.id = :userId", Long.class)
                 .setParameter("rentIds", rentIds)
                 .setParameter("userId", userId);
         return new HashSet<>(query.getResultList());

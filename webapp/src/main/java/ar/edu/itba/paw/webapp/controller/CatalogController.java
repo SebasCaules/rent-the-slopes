@@ -236,7 +236,7 @@ public class CatalogController {
 
     private Map<Long, Price> buildCurrentPricesMap(final List<Product> products) {
         return products.stream()
-                .collect(Collectors.toMap(Product::getId, p -> priceService.getCurrentPrice(p)));
+                .collect(Collectors.toMap(Product::getId, p -> priceService.getCurrentPrice(p.getId())));
     }
 
     private static Map<String, String> buildSortOptions() {

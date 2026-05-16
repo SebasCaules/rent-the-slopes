@@ -71,7 +71,7 @@ public class ProductController {
 
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
-        mav.addObject("currentPrice",             priceService.getCurrentPrice(product));
+        mav.addObject("currentPrice",             priceService.getCurrentPrice(product.getId()));
         mav.addObject("blockedDatesJson",         blockedDatesJson(product));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));
@@ -107,7 +107,7 @@ public class ProductController {
         final Product product = productService.getProductById(id);
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
-        mav.addObject("currentPrice",             priceService.getCurrentPrice(product));
+        mav.addObject("currentPrice",             priceService.getCurrentPrice(product.getId()));
         mav.addObject("blockedDatesJson",         blockedDatesJson(product));
         mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
         mav.addObject("productDefaultAmount",     productDefaultAmount(id));

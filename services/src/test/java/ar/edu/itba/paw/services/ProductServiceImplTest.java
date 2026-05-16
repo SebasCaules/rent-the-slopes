@@ -282,7 +282,7 @@ public class ProductServiceImplTest {
         final Price price = Mockito.mock(Price.class);
         Mockito.when(price.getAmount()).thenReturn(DEFAULT_AMOUNT);
         mockUpdatePreconditions(shell, price, Collections.emptyList(), List.of(price));
-        Mockito.when(priceService.getEffectivePriceAt(Mockito.any(Product.class), Mockito.any(LocalDate.class))).thenReturn(price);
+        Mockito.when(priceService.getEffectivePriceAt(Mockito.anyLong(), Mockito.any(LocalDate.class))).thenReturn(price);
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -291,7 +291,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(priceService.getEffectivePriceAt(result, LocalDate.now()).getAmount()));
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(priceService.getEffectivePriceAt(result.getId(), LocalDate.now()).getAmount()));
     }
 
     @Test
@@ -305,7 +305,7 @@ public class ProductServiceImplTest {
         mockUpdatePreconditions(shell, oldPrice, Collections.emptyList(), List.of(newPrice));
         Mockito.when(priceService.createPrice(shell, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(newPrice);
-        Mockito.when(priceService.getEffectivePriceAt(Mockito.any(Product.class), Mockito.any(LocalDate.class))).thenReturn(newPrice);
+        Mockito.when(priceService.getEffectivePriceAt(Mockito.anyLong(), Mockito.any(LocalDate.class))).thenReturn(newPrice);
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -314,7 +314,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(priceService.getEffectivePriceAt(result, LocalDate.now()).getAmount()));
+        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(priceService.getEffectivePriceAt(result.getId(), LocalDate.now()).getAmount()));
     }
 
     @Test

@@ -25,11 +25,14 @@ public class EmailServiceImplTest {
     @Mock
     private MessageSource messageSource;
 
+    @Mock
+    private UserService userService;
+
     private EmailServiceImpl emailService;
 
     @BeforeEach
     public void setUp() {
-        emailService = new EmailServiceImpl(mailSender, messageSource,
+        emailService = new EmailServiceImpl(mailSender, messageSource, userService,
                 "http://localhost:8080",
                 "Rent The Slopes Notifications <smtppaw2026a10@gmail.com>");
     }

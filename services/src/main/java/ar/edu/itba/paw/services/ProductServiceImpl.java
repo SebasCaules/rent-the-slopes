@@ -233,7 +233,7 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.DELETED);
         LOGGER.info("Admin action actor={} action=FORCE_DELETE productId={} providerId={}",
                 actorUserId, productId, provider.getId());
-        emailService.sendProductRemovedByAdmin(provider, product.getTitle(),
+        emailService.sendProductRemovedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
     }
@@ -249,7 +249,7 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.PAUSED);
         LOGGER.info("Admin action actor={} action=FORCE_PAUSE productId={} providerId={}",
                 actorUserId, productId, provider.getId());
-        emailService.sendProductPausedByAdmin(provider, product.getTitle(),
+        emailService.sendProductPausedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
     }
@@ -265,7 +265,7 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.ACTIVE);
         LOGGER.info("Admin action actor={} action=FORCE_RESUME productId={} providerId={}",
                 actorUserId, productId, provider.getId());
-        emailService.sendProductResumedByAdmin(provider, product.getTitle(),
+        emailService.sendProductResumedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
     }

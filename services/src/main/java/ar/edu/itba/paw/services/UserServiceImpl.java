@@ -285,7 +285,7 @@ public class UserServiceImpl implements UserService {
         }
         userDao.updateRole(targetUserId, UserRole.ADMIN);
         LOGGER.info("Admin action actor={} action=PROMOTE target={}", actorUserId, targetUserId);
-        emailService.sendAdminPromoted(user, parseLocale(user.getPreferredLanguage()));
+        emailService.sendAdminPromoted(user.getId(), parseLocale(user.getPreferredLanguage()));
         return true;
     }
 

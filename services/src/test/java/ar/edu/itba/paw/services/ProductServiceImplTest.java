@@ -110,9 +110,6 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID), Mockito.any(LocalDate.class)))
                 .thenReturn(new ProductPriceBundle(currentDefault, currentDefault, currentSpecials));
         Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
-        // updateProduct business logic
-        Mockito.when(priceService.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(currentDefault));
-        Mockito.when(priceService.findCurrentEffectiveSpecialPrices(PRODUCT_ID)).thenReturn(currentSpecials);
         // final getProductById return value
         Mockito.when(priceService.getEffectivePricesMap(
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))

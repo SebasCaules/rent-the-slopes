@@ -10,7 +10,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 
 public interface PriceService {
@@ -22,10 +21,6 @@ public interface PriceService {
     List<Price> findAllCurrentPrices(Long productId);
 
     List<Price> findOverlappingPrices(Long productId, LocalDate startDate, LocalDate endDate);
-
-    Optional<Price> findEffectiveDefaultPrice(Long productId);
-
-    List<Price> findCurrentEffectiveSpecialPrices(Long productId);
 
     // Map<Long, Price> getCurrentPricesMap(List<Product> products); // replaced by getEffectivePricesMap
 

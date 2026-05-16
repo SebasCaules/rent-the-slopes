@@ -9,7 +9,10 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Repository
@@ -82,38 +85,5 @@ public class PriceJpaDao implements PriceDao {
                 .getResultList();
     }
 
-    @Override
-    public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
-        final List<Price> results = em.createQuery(
-                        "FROM Price p WHERE p.product.id = :productId " +
-                                "AND p.priceTo IS NULL " +
-                                "ORDER BY p.insertedAt DESC", Price.class)
-                .setParameter("productId", productId)
-                .setMaxResults(1)
-                .getResultList();
-        return results.stream().findFirst();
-    }
-
-    //ESTA PUEDE LLEGAR A TENER PROBLEMAS, LA VOY A TENER QUE CAMBIAR EN ESE CASO
-    @Override
-    public List<Price> findCurrentEffectiveSpecialPrices(final Long productId) {
-        return em.createQuery(
-                        "FROM Price p " +
-                                "WHERE p.product.id = :productId " +
-                                "AND p.priceTo IS NOT NULL " +
-                                "AND p.priceTo >= CURRENT_DATE " +
-                                "AND p.insertedAt = (" +
-                                "   SELECT MAX(p2.insertedAt) FROM Price p2 " +
-                                "   WHERE p2.product.id = p.product.id " +
-                                "   AND p2.priceFrom = p.priceFrom " +
-                                "   AND p2.priceTo = p.priceTo " +
-                                "   AND p2.priceTo IS NOT NULL" +
-                                ") " +
-                                "ORDER BY p.priceFrom ASC",
-                        Price.class
-                )
-                .setParameter("productId", productId)
-                .getResultList();
-    }
 
 }

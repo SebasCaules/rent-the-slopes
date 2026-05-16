@@ -19,7 +19,8 @@ public class Price {
      * Usar con {@code .max(...)} / {@code BinaryOperator.maxBy(...)}.
      */
     public static final Comparator<Price> EFFECTIVE_ORDER =
-            Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt);
+            Comparator.comparing(Price::isSpecial)
+                      .thenComparing(Price::getInsertedAt, Comparator.nullsFirst(Comparator.naturalOrder()));
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

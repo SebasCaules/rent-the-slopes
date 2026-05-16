@@ -183,11 +183,12 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateProduct(productId, title, description, location, condition, size,
                 brand, gender, category, status);
 
-        final Price currentDefault = priceService.findEffectiveDefaultPrice(productId).orElse(null);
+        final Price currentDefault = product.getDefaultPrice();
         final BigDecimal oldDefaultAmount = currentDefault != null ? currentDefault.getAmount() : null;
         final Currency currency = currentDefault != null ? currentDefault.getCurrency() : null;
 
-        final List<Price> allCurrentSpecials = priceService.findCurrentEffectiveSpecialPrices(productId);
+        final List<Price> allCurrentSpecials = product.getEffectiveSpecialPrices() != null
+                ? product.getEffectiveSpecialPrices() : Collections.emptyList();
         // Tombstones are specials that were inserted to neutralise a deleted special (amount == old default).
         // Active specials are real user-defined price overrides.
         final List<Price> tombstones = allCurrentSpecials.stream()

@@ -12,8 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -61,18 +63,6 @@ public class PriceServiceImpl implements PriceService {
         return priceDao.findOverlappingPrices(productId, startDate, endDate);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
-        return priceDao.findEffectiveDefaultPrice(productId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Price> findCurrentEffectiveSpecialPrices(final Long productId) {
-        return priceDao.findCurrentEffectiveSpecialPrices(productId);
-    }
-
     // getCurrentPricesMap(List<Product>) replaced by getEffectivePricesMap(Collection<Long>, LocalDate)
 
     @Override
@@ -87,8 +77,22 @@ public class PriceServiceImpl implements PriceService {
     @Transactional(readOnly = true)
     public ProductPriceBundle getPriceBundle(final Long productId, final LocalDate at) {
         final List<Price> all = priceDao.findAllCurrentPrices(productId);
-        final Price defaultPrice = all.stream().filter(p -> !p.isSpecial()).findFirst().orElse(null);
-        final List<Price> specials = all.stream().filter(Price::isSpecial).collect(Collectors.toList());
+        final Price defaultPrice = all.stream()
+                .filter(p -> !p.isSpecial())
+                .max(Comparator.comparing(Price::getInsertedAt, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .orElse(null);
+        final List<Price> specials = new ArrayList<>(all.stream()
+                .filter(Price::isSpecial)
+                .collect(Collectors.toMap(
+                        p -> p.getPriceFrom().toString() + "|" + p.getPriceTo().toString(),
+                        p -> p,
+                        (a, b) -> {
+                            if (a.getInsertedAt() == null) return b;
+                            if (b.getInsertedAt() == null) return a;
+                            return a.getInsertedAt().isAfter(b.getInsertedAt()) ? a : b;
+                        }
+                )).values());
+        specials.sort(Comparator.comparing(Price::getPriceFrom));
         final Price effective = selectEffectivePrice(all, at).orElse(null);
         return new ProductPriceBundle(effective, defaultPrice, specials);
     }

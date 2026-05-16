@@ -83,14 +83,22 @@ public class Product {
     private List<Image> images;
 
     @Transient
-    private List<Price> prices = new ArrayList<>();
+    private Price effectivePrice;
+
+    @Transient
+    private Price defaultPrice;
+
+    @Transient
+    private List<Price> effectiveSpecialPrices = new ArrayList<>();
 
     protected Product() {}
 
     public Product(final Long id, final User provider, final String title, final String description,
                    final Location location, final Condition condition, final Size size,
                    final String brand, final Gender gender, final Category category,
-                   final ProductStatus status, final List<Image> images, final List<Price> prices) {
+                   final ProductStatus status, final List<Image> images,
+                   final Price effectivePrice, final Price defaultPrice,
+                   final List<Price> effectiveSpecialPrices) {
         this.id = id;
         this.provider = provider;
         this.title = title;
@@ -103,7 +111,9 @@ public class Product {
         this.category = category;
         this.status = status;
         this.images = images;
-        this.prices = prices;
+        this.effectivePrice = effectivePrice;
+        this.defaultPrice = defaultPrice;
+        this.effectiveSpecialPrices = effectiveSpecialPrices != null ? effectiveSpecialPrices : new ArrayList<>();
     }
 
     public Long getId() { return id; }
@@ -126,8 +136,11 @@ public class Product {
     public List<Image> getImages() {
         return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);
     }
-    public List<Price> getPrices() {
-        return prices == null ? Collections.emptyList() : Collections.unmodifiableList(prices);
+    public Price getEffectivePrice() { return effectivePrice; }
+    public Price getDefaultPrice() { return defaultPrice; }
+    public List<Price> getEffectiveSpecialPrices() {
+        return effectiveSpecialPrices == null ? Collections.emptyList()
+                : Collections.unmodifiableList(effectiveSpecialPrices);
     }
 
     @Override

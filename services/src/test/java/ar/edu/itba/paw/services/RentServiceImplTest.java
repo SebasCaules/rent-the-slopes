@@ -66,7 +66,7 @@ public class RentServiceImplTest {
         return new Product(productId, provider, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
-                Collections.emptyList(), Collections.emptyList());
+                Collections.emptyList(), null, null, Collections.emptyList());
     }
 
     private static User userWithId(final long id) {

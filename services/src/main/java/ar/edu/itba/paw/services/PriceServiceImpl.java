@@ -1,10 +1,9 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.SpecialPriceView;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
+import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,11 +12,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 @Service
@@ -51,12 +50,6 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Price> findCurrentByProductId(final Long productId) {
-        return priceDao.findCurrentByProductId(productId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<Price> findAllCurrentPrices(final Long productId) {
         return priceDao.findAllCurrentPrices(productId);
     }
@@ -82,14 +75,6 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SpecialPriceView> getSpecialPriceViews(final Long productId) {
-        return priceDao.findCurrentEffectiveSpecialPrices(productId).stream()
-                .map(SpecialPriceView::new)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<Price> findActiveSpecialPrices(final Long productId) {
         final List<Price> specials = priceDao.findCurrentEffectiveSpecialPrices(productId);
         final Optional<Price> defaultPrice = priceDao.findEffectiveDefaultPrice(productId);
@@ -100,15 +85,24 @@ public class PriceServiceImpl implements PriceService {
                 .collect(java.util.stream.Collectors.toList());
     }
 
+    // getCurrentPricesMap(List<Product>) replaced by getEffectivePricesMap(Collection<Long>, LocalDate)
+
     @Override
     @Transactional(readOnly = true)
-    public Map<Long, Price> getCurrentPricesMap(final List<Product> products) {
-        if (products == null || products.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        final List<Long> ids = products.stream().map(Product::getId).collect(Collectors.toList());
-        return priceDao.findCurrentByProductIds(ids).stream()
+    public Map<Long, Price> getEffectivePricesMap(final Collection<Long> productIds, final LocalDate at) {
+        if (productIds == null || productIds.isEmpty()) return Collections.emptyMap();
+        return priceDao.findEffectiveByProductIds(productIds, at).stream()
                 .collect(Collectors.toMap(Price::getProductId, p -> p));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductPriceBundle getPriceBundle(final Long productId, final LocalDate at) {
+        final List<Price> all = priceDao.findAllCurrentPrices(productId);
+        final Price defaultPrice = all.stream().filter(p -> !p.isSpecial()).findFirst().orElse(null);
+        final List<Price> specials = all.stream().filter(Price::isSpecial).collect(Collectors.toList());
+        final Price effective = selectEffectivePrice(all, at).orElse(null);
+        return new ProductPriceBundle(effective, defaultPrice, specials);
     }
 
     @Override
@@ -144,41 +138,4 @@ public class PriceServiceImpl implements PriceService {
         );
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to) {
-        if (from == null || to == null || !to.isAfter(from.minusDays(1))) return false;
-        final List<Price> prices = priceDao.findOverlappingPrices(productId, from, to);
-        if (prices.size() <= 1) return false;
-
-        final TreeSet<LocalDate> breakpoints = new TreeSet<>();
-        breakpoints.add(from);
-        breakpoints.add(to.plusDays(1));
-        for (final Price p : prices) {
-            if (p.getPriceFrom().isAfter(from) && !p.getPriceFrom().isAfter(to)) {
-                breakpoints.add(p.getPriceFrom());
-            }
-            if (p.getPriceTo() != null) {
-                final LocalDate next = p.getPriceTo().plusDays(1);
-                if (next.isAfter(from) && !next.isAfter(to.plusDays(1))) {
-                    breakpoints.add(next);
-                }
-            }
-        }
-
-        Long previousPriceId = null;
-        int distinctSegments = 0;
-        final List<LocalDate> sorted = new java.util.ArrayList<>(breakpoints);
-        for (int i = 0; i < sorted.size() - 1; i++) {
-            final LocalDate segFrom = sorted.get(i);
-            final Price effective = selectEffectivePrice(prices, segFrom).orElse(null);
-            if (effective == null) continue;
-            if (previousPriceId == null || !previousPriceId.equals(effective.getId())) {
-                distinctSegments++;
-                previousPriceId = effective.getId();
-                if (distinctSegments > 1) return true;
-            }
-        }
-        return false;
-    }
 }

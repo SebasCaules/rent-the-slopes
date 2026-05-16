@@ -1,13 +1,13 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.SpecialPriceView;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,8 +18,6 @@ public interface PriceService {
 
     List<Price> findByProductId(Long productId);
 
-    Optional<Price> findCurrentByProductId(Long productId);
-
     List<Price> findAllCurrentPrices(Long productId);
 
     List<Price> findOverlappingPrices(Long productId, LocalDate startDate, LocalDate endDate);
@@ -28,9 +26,11 @@ public interface PriceService {
 
     List<Price> findCurrentEffectiveSpecialPrices(Long productId);
 
-    List<SpecialPriceView> getSpecialPriceViews(Long productId);
+    // Map<Long, Price> getCurrentPricesMap(List<Product> products); // replaced by getEffectivePricesMap
 
-    Map<Long, Price> getCurrentPricesMap(List<Product> products);
+    Map<Long, Price> getEffectivePricesMap(Collection<Long> productIds, LocalDate at);
+
+    ProductPriceBundle getPriceBundle(Long productId, LocalDate at);
 
     /** Returns deduplicated special prices, excluding tombstone rows (amount == current default). */
     List<Price> findActiveSpecialPrices(Long productId);
@@ -44,5 +44,4 @@ public interface PriceService {
     /** Returns the price effective today. Convenience wrapper — callers must not supply LocalDate.now() themselves. */
     Price getCurrentPrice(Long productId);
 
-    public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to);
 }

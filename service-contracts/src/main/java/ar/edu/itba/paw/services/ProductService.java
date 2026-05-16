@@ -18,7 +18,10 @@ import java.util.List;
 
 public interface ProductService {
 
-    Product getProductById(Long productId); 
+    Product getProductById(Long productId);
+
+    /** Full detail: hydrates effectivePrice, defaultPrice, effectiveSpecialPrices and images. */
+    Product getProductDetail(Long productId);
 
     Product getOwnedProduct(Long productId, Long userId);
 

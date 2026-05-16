@@ -15,9 +15,7 @@ public interface PriceDao { // Magui
 
     List<Price> findByProductId(Long productId);
 
-    Optional<Price> findCurrentByProductId(Long productId);
-
-    List<Price> findCurrentByProductIds(Collection<Long> productIds);
+    List<Price> findEffectiveByProductIds(Collection<Long> productIds, LocalDate at);
 
     List<Price> findAllCurrentPrices(Long productId);
 

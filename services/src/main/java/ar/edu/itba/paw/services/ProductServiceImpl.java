@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.CategoryGroup;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -15,6 +16,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -26,14 +28,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-
-import ar.edu.itba.paw.models.User;
 
 @Service
 public class ProductServiceImpl implements ProductService {
@@ -62,7 +63,20 @@ public class ProductServiceImpl implements ProductService {
     public Product getProductById(final Long productId) {
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-        return assemble(shell);
+        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(
+                Collections.singletonList(productId), LocalDate.now());
+        final List<Image> images = productImageService.findByProductId(productId);
+        return rebuild(shell, images, pricesMap.get(productId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Product getProductDetail(final Long productId) {
+        final Product shell = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        final ProductPriceBundle bundle = priceService.getPriceBundle(productId, LocalDate.now());
+        final List<Image> images = productImageService.findByProductId(productId);
+        return rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
     }
 
     @Override
@@ -81,14 +95,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Product> findByIds(final java.util.Collection<Long> ids) {
+    public List<Product> findByIds(final Collection<Long> ids) {
         if (ids == null || ids.isEmpty()) return Collections.emptyList();
         final List<Product> partials = productDao.findByIds(new java.util.ArrayList<>(ids));
         if (partials.isEmpty()) return Collections.emptyList();
         final List<Long> resolvedIds = partials.stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(resolvedIds);
+        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(resolvedIds, LocalDate.now());
         return partials.stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                        pricesMap.get(p.getId())))
                 .collect(Collectors.toList());
     }
 
@@ -104,8 +120,10 @@ public class ProductServiceImpl implements ProductService {
         }
         final List<Long> ids = partialPage.getContent().stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
         final List<Product> products = partialPage.getContent().stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                        pricesMap.get(p.getId())))
                 .collect(Collectors.toList());
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
     }
@@ -120,8 +138,10 @@ public class ProductServiceImpl implements ProductService {
         }
         final List<Long> ids = partialPage.getContent().stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
         final List<Product> products = partialPage.getContent().stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                        pricesMap.get(p.getId())))
                 .collect(Collectors.toList());
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
     }
@@ -328,26 +348,28 @@ public class ProductServiceImpl implements ProductService {
         final List<Long> ids = partialPage.getContent().stream()
                 .map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
 
         final List<Product> products = partialPage.getContent().stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), p.getPrices()))
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                        pricesMap.get(p.getId())))
                 .collect(Collectors.toList());
 
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(),
                 partialPage.getTotalCount());
     }
 
-    private Product assemble(final Product shell) {
-        final List<Price> prices = priceService.findByProductId(shell.getId());
-        final List<Image> images = productImageService.findByProductId(shell.getId());
-        return rebuild(shell, images, prices);
+    private static Product rebuild(final Product shell, final List<Image> images, final Price effectivePrice) {
+        return rebuild(shell, images, effectivePrice, null, Collections.emptyList());
     }
 
-    private static Product rebuild(final Product shell, final List<Image> images, final List<Price> prices) {
+    private static Product rebuild(final Product shell, final List<Image> images,
+                                   final Price effectivePrice, final Price defaultPrice,
+                                   final List<Price> effectiveSpecialPrices) {
         return new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
                 shell.getDescription(), shell.getLocation(), shell.getCondition(),
                 shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
-                shell.getStatus(), images, prices);
+                shell.getStatus(), images, effectivePrice, defaultPrice, effectiveSpecialPrices);
     }
 
     private int normalizePageNumber(final int pageNumber) {

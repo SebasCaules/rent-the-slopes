@@ -1,11 +1,8 @@
 package ar.edu.itba.paw.persistence;
 
-import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
@@ -18,7 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 
 public interface RentDao { // Jose
-    Rent createRent(final Product product, final Block block, final User renter,
+    Rent createRent(final Long productId, final Long blockId, final Long renterId,
                     final BigDecimal totalPrice, final Currency currency);
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
     Optional<Rent> findById(final Long id);

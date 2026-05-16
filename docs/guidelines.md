@@ -56,6 +56,17 @@ If no existing topic folder fits the plan, create a new one (lowercase, kebab-ca
 
 ## Code Style Guidelines
 
+### Entity references in APIs
+
+Use a clear boundary between object construction and layer APIs:
+
+- Constructors receive domain objects when they model object relationships, for example `new Rent(product, block, renter, ...)`.
+- Public DAO and service methods receive ids for existing entity references, for example `createRent(productId, blockId, renterId, ...)`.
+- DAO implementations may turn ids into persistence references internally (`em.getReference(...)`) before calling a constructor.
+- Service implementations may call the owning service to resolve data managed by another aggregate; they must not inject another DAO directly.
+
+This keeps method contracts stable and avoids passing partially loaded or stale domain objects across layers, while preserving expressive constructors inside the model.
+
 ### Access Modifiers
 
 - Do not omit access modifiers (`public`, `private`, `protected`).

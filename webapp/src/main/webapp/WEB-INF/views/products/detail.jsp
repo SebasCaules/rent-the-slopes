@@ -60,7 +60,7 @@
     </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
-    <%-- currentPrice is resolved by ProductController --%>
+    <c:set var="specialPricesJson">[<c:forEach var="sp" items="${publication.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
 
     <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
     <spring:message code="product.detail.admin.label"                var="adminActionsLabel"/>
@@ -189,8 +189,8 @@
                     <i class="bi bi-geo-alt-fill"></i>
                     <span><c:out value="${publication.location.displayName}" /></span>
                 </div>
-                <paw:price amount="${currentPrice.amount}"
-                    currencySymbol="${currentPrice.currency.symbol}"
+                <paw:price amount="${publication.effectivePrice.amount}"
+                    currencySymbol="${publication.effectivePrice.currency.symbol}"
                     cssClass="price--detail" />
             </div>
 
@@ -221,20 +221,20 @@
                             endName="endDate"
                             placeholder="${prodRentDatesPlaceholder}"
                             blockedRanges="${blockedDatesJson}"
-                            defaultPrice="${productDefaultAmount}"
-                            specialPricesJson="${productSpecialPricesJson}"
-                            currencySymbol="${currentPrice.currency.symbol}"
+                            defaultPrice="${publication.defaultPrice.amount}"
+                            specialPricesJson="${specialPricesJson}"
+                            currencySymbol="${publication.effectivePrice.currency.symbol}"
                             cssClass="mb-3" />
 
                         <paw:product-attribute-total
                             label="${prodTotal}"
-                            pricePerDay="${not empty currentPrice.amount ? currentPrice.amount : '0'}"
+                            pricePerDay="${not empty publication.effectivePrice.amount ? publication.effectivePrice.amount : '0'}"
                             totalDays="0"
                             totalPrice="0"
                             perDayLabel="${prodPerDay}"
                             totalDaysLabel="${prodTotalDays}"
-                            iconClass="${currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
-                            currencySymbol="${currentPrice.currency.symbol}"
+                            iconClass="${publication.effectivePrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
+                            currencySymbol="${publication.effectivePrice.currency.symbol}"
                             cssClass="d-none mb-3" />
 
                         <paw:button text="${prodRequestBooking}"
@@ -342,8 +342,8 @@
 
 <c:if test="${not isOwner}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-               priceAmount="${currentPrice.amount}" currencySymbol="${currentPrice.currency.symbol}"
-               defaultPrice="${productDefaultAmount}" specialPricesJson="${productSpecialPricesJson}" />
+               priceAmount="${publication.effectivePrice.amount}" currencySymbol="${publication.effectivePrice.currency.symbol}"
+               defaultPrice="${publication.defaultPrice.amount}" specialPricesJson="${specialPricesJson}" />
 </c:if>
 
 <c:choose>
@@ -390,9 +390,9 @@
 </c:if>
 
 <div id="product-price-data"
-     data-default-amount="${fn:escapeXml(productDefaultAmount)}"
-     data-currency-symbol="${fn:escapeXml(currentPrice.currency.symbol)}"
-     data-special-prices="<c:out value='${productSpecialPricesJson}'/>"
+     data-default-amount="${fn:escapeXml(publication.defaultPrice.amount)}"
+     data-currency-symbol="${fn:escapeXml(publication.effectivePrice.currency.symbol)}"
+     data-special-prices="<c:out value='${specialPricesJson}'/>"
      hidden></div>
 <script>
 (function () {

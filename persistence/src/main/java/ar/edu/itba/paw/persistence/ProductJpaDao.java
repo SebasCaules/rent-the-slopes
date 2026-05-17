@@ -2,7 +2,6 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
@@ -38,10 +37,6 @@ public class ProductJpaDao implements ProductDao {
             + " AND price_from <= CURRENT_DATE AND (price_to IS NULL OR price_to >= CURRENT_DATE)"
             + " ORDER BY CASE WHEN price_to IS NOT NULL THEN 1 ELSE 0 END DESC, inserted_at DESC LIMIT 1)";
 
-    private static final String EFFECTIVE_PRICE_JPQL =
-            "FROM Price p WHERE p.product.id IN :ids " +
-            "AND p.priceFrom <= CURRENT_DATE AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE)";
-
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
                                  final ar.edu.itba.paw.models.enums.Location location,
@@ -52,7 +47,7 @@ public class ProductJpaDao implements ProductDao {
         final User provider = em.getReference(User.class, providerId);
         final Product product = new Product(null, provider, title, description, location, condition,
                 size, brand, gender, category, ProductStatus.ACTIVE,
-                Collections.emptyList(), Collections.emptyList());
+                Collections.emptyList(), null, null, Collections.emptyList());
         em.persist(product);
         return product;
     }
@@ -71,7 +66,7 @@ public class ProductJpaDao implements ProductDao {
                 .setParameter("pid", providerId)
                 .setParameter("deleted", ProductStatus.DELETED.name())
                 .getResultList();
-        return fetchProductsWithPrices(toIds(ids));
+        return loadProducts(toIds(ids));
     }
 
     @Override
@@ -93,7 +88,7 @@ public class ProductJpaDao implements ProductDao {
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        return new Page<>(fetchProductsWithPrices(toIds(ids)), pageNumber, pageSize, total);
+        return new Page<>(loadProducts(toIds(ids)), pageNumber, pageSize, total);
     }
 
     @Override
@@ -108,7 +103,7 @@ public class ProductJpaDao implements ProductDao {
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        return new Page<>(fetchProductsWithPrices(toIds(ids)), pageNumber, pageSize, total);
+        return new Page<>(loadProducts(toIds(ids)), pageNumber, pageSize, total);
     }
 
     @Override
@@ -159,24 +154,11 @@ public class ProductJpaDao implements ProductDao {
         if (productIds == null || productIds.isEmpty()) {
             return Collections.emptyList();
         }
-        final List<Long> ids = new ArrayList<>(productIds);
-
-        final List<Product> products = em.createQuery(
+        return em.createQuery(
                 "FROM Product p WHERE p.id IN :ids AND p.status != :deleted", Product.class)
-                .setParameter("ids", ids)
+                .setParameter("ids", new ArrayList<>(productIds))
                 .setParameter("deleted", ProductStatus.DELETED)
                 .getResultList();
-
-        if (products.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        final List<Long> loadedIds = products.stream().map(Product::getId).collect(Collectors.toList());
-        final Map<Long, Price> priceByProductId = loadEffectivePricesMap(loadedIds);
-
-        return products.stream()
-                .map(p -> buildProductWithPrice(p, priceByProductId.get(p.getId())))
-                .collect(Collectors.toList());
     }
 
     @Override
@@ -204,53 +186,18 @@ public class ProductJpaDao implements ProductDao {
         final List<Number> rawIds = idsQuery.getResultList();
         final List<Long> ids = toIds(rawIds);
 
-        return new Page<>(fetchProductsWithPrices(ids), criteria.getPageNumber(), criteria.getPageSize(), total);
+        return new Page<>(loadProducts(ids), criteria.getPageNumber(), criteria.getPageSize(), total);
     }
 
-    private List<Product> fetchProductsWithPrices(final List<Long> ids) {
-        if (ids.isEmpty()) {
-            return Collections.emptyList();
-        }
-
+    private List<Product> loadProducts(final List<Long> ids) {
+        if (ids.isEmpty()) return Collections.emptyList();
         final List<Product> products = em.createQuery(
                 "FROM Product p WHERE p.id IN :ids", Product.class)
                 .setParameter("ids", ids)
                 .getResultList();
-
-        if (products.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        final Map<Long, Price> priceByProductId = loadEffectivePricesMap(ids);
         final Map<Long, Product> productById = products.stream()
                 .collect(Collectors.toMap(Product::getId, p -> p));
-
-        return ids.stream()
-                .map(productById::get)
-                .filter(Objects::nonNull)
-                .map(p -> buildProductWithPrice(p, priceByProductId.get(p.getId())))
-                .collect(Collectors.toList());
-    }
-
-    private Map<Long, Price> loadEffectivePricesMap(final List<Long> ids) {
-        if (ids.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        final List<Price> prices = em.createQuery(EFFECTIVE_PRICE_JPQL, Price.class)
-                .setParameter("ids", ids)
-                .getResultList();
-        return prices.stream().collect(Collectors.toMap(
-                Price::getProductId,
-                p -> p,
-                java.util.function.BinaryOperator.maxBy(Price.EFFECTIVE_ORDER)));
-    }
-
-    private static Product buildProductWithPrice(final Product p, final Price price) {
-        return new Product(p.getId(), p.getProvider(), p.getTitle(), p.getDescription(),
-                p.getLocation(), p.getCondition(), p.getSize(), p.getBrand(),
-                p.getGender(), p.getCategory(), p.getStatus(),
-                Collections.emptyList(),
-                price != null ? Collections.singletonList(price) : Collections.emptyList());
+        return ids.stream().map(productById::get).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     private static List<Long> toIds(final List<Number> numbers) {

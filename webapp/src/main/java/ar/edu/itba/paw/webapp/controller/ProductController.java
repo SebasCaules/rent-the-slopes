@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.FavoriteService;
-import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
@@ -37,7 +36,6 @@ public class ProductController {
 
     private final ProductService productService;
     private final BlockService blockService;
-    private final PriceService priceService;
     private final RentService rentService;
     private final FavoriteService favoriteService;
     private final ReviewService reviewService;
@@ -46,14 +44,12 @@ public class ProductController {
     @Autowired
     public ProductController(final ProductService productService,
                              final BlockService blockService,
-                             final PriceService priceService,
                              final RentService rentService,
                              final FavoriteService favoriteService,
                              final ReviewService reviewService,
                              final ObjectMapper objectMapper) {
         this.productService = productService;
         this.blockService = blockService;
-        this.priceService = priceService;
         this.rentService = rentService;
         this.favoriteService = favoriteService;
         this.reviewService = reviewService;
@@ -66,15 +62,12 @@ public class ProductController {
                                       @ModelAttribute("loggedUser") final User loggedUser,
                                       @RequestParam(required = false) final String rentSent,
                                       @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
-        final Product product = productService.getProductById(id);
+        final Product product = productService.getProductDetail(id);
         rentForm.setProductId(id);
 
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
-        mav.addObject("currentPrice",             priceService.getCurrentPrice(product.getId()));
-        mav.addObject("blockedDatesJson",         blockedDatesJson(id));
-        mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
-        mav.addObject("productDefaultAmount",     productDefaultAmount(id));
+        mav.addObject("blockedDatesJson", blockedDatesJson(id));
         mav.addObject("rentSent", rentSent);
         favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
                 .ifPresent(fav -> mav.addObject("isFavorite", fav));
@@ -103,13 +96,10 @@ public class ProductController {
     }
 
     private ModelAndView renderProductDetail(final Long id) {
-        final Product product = productService.getProductById(id);
+        final Product product = productService.getProductDetail(id);
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
-        mav.addObject("currentPrice",             priceService.getCurrentPrice(product.getId()));
-        mav.addObject("blockedDatesJson",         blockedDatesJson(id));
-        mav.addObject("productSpecialPricesJson", productSpecialPricesJson(id));
-        mav.addObject("productDefaultAmount",     productDefaultAmount(id));
+        mav.addObject("blockedDatesJson", blockedDatesJson(id));
         mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1, REVIEW_DATE_FORMATTER));
         mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;
@@ -124,13 +114,4 @@ public class ProductController {
         return JsonUtils.writeOrFallback(objectMapper, blockService.getBlockedDateRanges(productId), "[]");
     }
 
-    private String productSpecialPricesJson(final Long productId) {
-        return JsonUtils.writeOrFallback(objectMapper, priceService.getSpecialPriceViews(productId), "[]");
-    }
-
-    private String productDefaultAmount(final Long productId) {
-        return priceService.findEffectiveDefaultPrice(productId)
-                .map(p -> p.getAmount().toPlainString())
-                .orElse("0");
-    }
 }

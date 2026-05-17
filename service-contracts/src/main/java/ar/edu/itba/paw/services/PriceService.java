@@ -1,16 +1,16 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Price;
-import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.SpecialPriceView;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+
 
 public interface PriceService {
 
@@ -18,25 +18,21 @@ public interface PriceService {
 
     List<Price> findByProductId(Long productId);
 
-    Optional<Price> findCurrentByProductId(Long productId);
-
     List<Price> findAllCurrentPrices(Long productId);
 
     List<Price> findOverlappingPrices(Long productId, LocalDate startDate, LocalDate endDate);
 
-    Optional<Price> findEffectiveDefaultPrice(Long productId);
+    // Map<Long, Price> getCurrentPricesMap(List<Product> products); // replaced by getEffectivePricesMap
 
-    List<Price> findCurrentEffectiveSpecialPrices(Long productId);
+    Map<Long, Price> getEffectivePricesMap(Collection<Long> productIds, LocalDate at);
 
-    List<SpecialPriceView> getSpecialPriceViews(Long productId);
+    ProductPriceBundle getPriceBundle(Long productId, LocalDate at);
 
-    Map<Long, Price> getCurrentPricesMap(List<Product> products);
-
-    /** Returns deduplicated special prices, excluding tombstone rows (amount == current default). */
-    List<Price> findActiveSpecialPrices(Long productId);
-
-    /** Returns active special prices as DTOs for edit form population. */
-    List<SpecialPriceDto> getActiveSpecialPricesAsDto(Long productId);
+    /**
+     * Filters tombstone rows (amount == defaultPrice amount) from an already-fetched special-price list
+     * and converts the remaining entries to DTOs. Pure in-memory computation — no DAO calls.
+     */
+    List<SpecialPriceDto> activeSpecialDtos(List<Price> effectiveSpecials, Price defaultPrice);
 
     /** Returns the price that applies for {@code date} on the given product. Always non-null by domain invariant. */
     Price getEffectivePriceAt(Long productId, LocalDate date);
@@ -44,5 +40,4 @@ public interface PriceService {
     /** Returns the price effective today. Convenience wrapper — callers must not supply LocalDate.now() themselves. */
     Price getCurrentPrice(Long productId);
 
-    public boolean hasMultiplePriceSegments(final Long productId, final LocalDate from, final LocalDate to);
 }

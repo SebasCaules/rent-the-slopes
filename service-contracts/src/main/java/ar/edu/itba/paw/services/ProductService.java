@@ -10,17 +10,25 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
+import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 
 public interface ProductService {
 
-    Product getProductById(Long productId); 
+    Product getProductById(Long productId);
+
+    /** Full detail: hydrates effectivePrice, defaultPrice, effectiveSpecialPrices and images. */
+    Product getProductDetail(Long productId);
 
     Product getOwnedProduct(Long productId, Long userId);
+
+    List<SpecialPriceDto> getActiveSpecialDtos(Product product);
 
     List<Product> findByIds(Collection<Long> ids);
 
@@ -54,6 +62,14 @@ public interface ProductService {
     /** Forces a product back to ACTIVE bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
     Product adminForceResume(Long actorUserId, Long productId);
+
+    /**
+     * Computes the total price and currency for a rent of this product across [from, to],
+     * applying the effective-price-per-segment algorithm.
+     *
+     * @throws NoPriceForRentRangeException if no price row covers any part of the requested range
+     */
+    RentPriceResult computeRentPrice(Long productId, LocalDate from, LocalDate to);
 
     void validateSizeForCategory(Size size, Category category);
 

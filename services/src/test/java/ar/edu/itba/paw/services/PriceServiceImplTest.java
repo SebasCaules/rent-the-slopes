@@ -11,11 +11,15 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import ar.edu.itba.paw.services.dto.ProductPriceBundle;
+import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -58,74 +62,149 @@ public class PriceServiceImplTest {
         Assertions.assertNull(result.getPriceTo());
     }
 
-    // --- findActiveSpecialPrices ---
+    // --- activeSpecialDtos ---
 
     @Test
-    public void testFindActiveSpecialPricesWhenNoDefaultPriceReturnsAllSpecials() {
-        // 1. Arrange — no default price → service returns specials untouched, doesn't read their fields
-        final List<Price> specials = Arrays.asList(Mockito.mock(Price.class), Mockito.mock(Price.class));
-        Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID)).thenReturn(specials);
-        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.empty());
-
-        // 2. Exercise
-        final List<Price> result = priceService.findActiveSpecialPrices(PRODUCT_ID);
-
-        // 3. Assert
-        Assertions.assertEquals(specials, result);
-    }
-
-    @Test
-    public void testFindActiveSpecialPricesWhenSpecialMatchesDefaultThenReturnsFilteredSpecials() {
-        // 1. Arrange — special at the same amount as default is not "active" (provides no discount)
-        final Price discount = Mockito.mock(Price.class);
-        Mockito.when(discount.getAmount()).thenReturn(DISCOUNT_AMOUNT);
-        final Price sameAsDefault = Mockito.mock(Price.class);
-        Mockito.when(sameAsDefault.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        final Price defaultPrice = Mockito.mock(Price.class);
-        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID))
-                .thenReturn(Arrays.asList(discount, sameAsDefault));
-        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(defaultPrice));
-
-        // 2. Exercise
-        final List<Price> result = priceService.findActiveSpecialPrices(PRODUCT_ID);
-
-        // 3. Assert
-        Assertions.assertEquals(Collections.singletonList(discount), result);
-    }
-
-    @Test
-    public void testFindActiveSpecialPricesWhenAllMatchDefaultThenReturnsEmpty() {
+    public void testActiveSpecialDtosWhenNullDefaultReturnsAllSpecials() {
         // 1. Arrange
+        final LocalDate from = LocalDate.of(2030, 1, 1);
+        final LocalDate to = LocalDate.of(2030, 1, 31);
         final Price special = Mockito.mock(Price.class);
-        Mockito.when(special.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        final Price defaultPrice = Mockito.mock(Price.class);
-        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID))
-                .thenReturn(Collections.singletonList(special));
-        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(defaultPrice));
+        Mockito.when(special.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        Mockito.when(special.getPriceFrom()).thenReturn(from);
+        Mockito.when(special.getPriceTo()).thenReturn(to);
 
         // 2. Exercise
-        final List<Price> result = priceService.findActiveSpecialPrices(PRODUCT_ID);
+        final List<SpecialPriceDto> result = priceService.activeSpecialDtos(List.of(special), null);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
+        Assertions.assertEquals(from, result.get(0).getPriceFrom());
+        Assertions.assertEquals(to, result.get(0).getPriceTo());
+    }
+
+    @Test
+    public void testActiveSpecialDtosWhenSpecialMatchesDefaultThenFiltersIt() {
+        // 1. Arrange — tombstone special (same amount as default) must be excluded
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price tombstone = Mockito.mock(Price.class);
+        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price active = Mockito.mock(Price.class);
+        Mockito.when(active.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        Mockito.when(active.getPriceFrom()).thenReturn(LocalDate.of(2030, 1, 1));
+        Mockito.when(active.getPriceTo()).thenReturn(LocalDate.of(2030, 1, 31));
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = priceService.activeSpecialDtos(Arrays.asList(tombstone, active), defaultPrice);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
+    }
+
+    @Test
+    public void testActiveSpecialDtosWhenAllTombstonesReturnsEmpty() {
+        // 1. Arrange
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price tombstone = Mockito.mock(Price.class);
+        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = priceService.activeSpecialDtos(List.of(tombstone), defaultPrice);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
     }
 
     @Test
-    public void testFindActiveSpecialPricesWhenNoSpecialsReturnsEmpty() {
+    public void testActiveSpecialDtosWhenEmptyListReturnsEmpty() {
         // 1. Arrange
         final Price defaultPrice = Mockito.mock(Price.class);
         Mockito.lenient().when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        Mockito.when(priceDao.findCurrentEffectiveSpecialPrices(PRODUCT_ID))
-                .thenReturn(Collections.emptyList());
-        Mockito.when(priceDao.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(defaultPrice));
 
         // 2. Exercise
-        final List<Price> result = priceService.findActiveSpecialPrices(PRODUCT_ID);
+        final List<SpecialPriceDto> result = priceService.activeSpecialDtos(Collections.emptyList(), defaultPrice);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    // --- getEffectivePricesMap ---
+
+    @Test
+    public void testGetEffectivePricesMapWhenIdsProvidedReturnsPricePerProduct() {
+        // 1. Arrange
+        final LocalDate at = LocalDate.now();
+        final List<Long> ids = List.of(PRODUCT_ID);
+        final Price price = Mockito.mock(Price.class);
+        Mockito.when(price.getProductId()).thenReturn(PRODUCT_ID);
+        Mockito.when(priceDao.findEffectiveByProductIds(Mockito.anyCollection(), Mockito.eq(at)))
+                .thenReturn(List.of(price));
+
+        // 2. Exercise
+        final Map<Long, Price> result = priceService.getEffectivePricesMap(ids, at);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(price, result.get(PRODUCT_ID));
+    }
+
+    @Test
+    public void testGetEffectivePricesMapWhenIdsEmptyReturnsEmptyMap() {
+        // 1. Arrange
+        final LocalDate at = LocalDate.now();
+
+        // 2. Exercise
+        final Map<Long, Price> result = priceService.getEffectivePricesMap(Collections.emptyList(), at);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    // --- getPriceBundle ---
+
+    @Test
+    public void testGetPriceBundleWhenDefaultAndSpecialExistReturnsBundle() {
+        // 1. Arrange
+        final LocalDate at = LocalDate.now();
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
+        Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(defaultPrice.getPriceTo()).thenReturn(null);
+        final Price specialPrice = Mockito.mock(Price.class);
+        Mockito.when(specialPrice.isSpecial()).thenReturn(true);
+        Mockito.when(specialPrice.getPriceFrom()).thenReturn(at.minusDays(1));
+        Mockito.when(specialPrice.getPriceTo()).thenReturn(at.plusDays(5));
+        Mockito.when(priceDao.findAllCurrentPrices(PRODUCT_ID)).thenReturn(List.of(defaultPrice, specialPrice));
+
+        // 2. Exercise
+        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID, at);
+
+        // 3. Assert
+        Assertions.assertEquals(defaultPrice, result.getDefaultPrice());
+        Assertions.assertEquals(1, result.getEffectiveSpecials().size());
+        Assertions.assertEquals(specialPrice, result.getEffectiveSpecials().get(0));
+    }
+
+    @Test
+    public void testGetPriceBundleWhenNoSpecialsReturnsEmptySpecials() {
+        // 1. Arrange
+        final LocalDate at = LocalDate.now();
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
+        Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(defaultPrice.getPriceTo()).thenReturn(null);
+        Mockito.when(priceDao.findAllCurrentPrices(PRODUCT_ID)).thenReturn(List.of(defaultPrice));
+
+        // 2. Exercise
+        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID, at);
+
+        // 3. Assert
+        Assertions.assertEquals(defaultPrice, result.getDefaultPrice());
+        Assertions.assertTrue(result.getEffectiveSpecials().isEmpty());
     }
 
 }

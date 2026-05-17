@@ -105,6 +105,7 @@
   font-weight: 700;
   line-height: 1.25;
   color: var(--prussian-blue);
+  overflow-wrap: anywhere; /* don't overflow into copy button when value is a long email/URL */
 }
 
 .product-attribute__copy-btn {

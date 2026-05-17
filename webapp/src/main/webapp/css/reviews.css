@@ -108,37 +108,1081 @@
     color: var(--color-text-muted);
 }
 
-/* ---------- Review submission form ---------- */
+/* ===================================================================
+   REVIEW SUBMISSION PAGE — "Editorial Constellation"
+   Pieza inmersiva: starfield drift + tarjeta letter-style + constellation
+   interactive rating + textarea con char counter + send animation.
+   =================================================================== */
 
-.review-form__rating-label {
-    font-size: 0.9rem;
-    color: var(--color-text);
-    font-weight: 500;
-    vertical-align: middle;
+.review-page {
+    position: relative;
+    /* IMPORTANT: no `overflow: hidden`, no `transform`, no `filter`,
+       no `backdrop-filter`, no `isolation: isolate` on this section.
+       Those properties create containing blocks / stacking contexts that
+       trap descendants and can clip navbar dropdowns, tooltips, modals,
+       etc. The aurora + starfield are contained by .review-page__bg
+       (which CAN safely have overflow: hidden because nothing interactive
+       lives inside it). */
+    /* "Dawn on the glacier" — warm peach in the top-right (sunrise),
+       icy cyan in the top-left, neutral cool wash everywhere else.
+       Single hue family with one warm anchor for contrast. */
+    background:
+        radial-gradient(ellipse 50% 45% at 88% -6%,
+            rgba(254, 215, 170, 0.45) 0%, transparent 60%),
+        radial-gradient(ellipse 55% 50% at 6% 8%,
+            rgba(186, 230, 253, 0.55) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 50% at 50% 100%,
+            rgba(125, 211, 252, 0.18) 0%, transparent 70%),
+        linear-gradient(180deg, #fafbff 0%, #f4f7fb 60%, #eef2f7 100%);
 }
 
-/* Star rating input: radio buttons hidden, labels styled as stars.
-   The ~ sibling combinator highlights all stars up to the selected one. */
+.review-page__container {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+}
+
+/* ---- Atmospheric background (starfield + aurora) ----
+   Contains the aurora/stars so they don't escape the section bounds. The
+   overflow:hidden lives here, on a non-interactive layer, not on the
+   section itself — see warning above. */
+.review-page__bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.review-page__aurora {
+    position: absolute;
+    inset: -20%;
+    background:
+        radial-gradient(ellipse 35% 25% at 30% 30%, rgba(255, 255, 255, 0.7) 0%, transparent 60%),
+        radial-gradient(ellipse 30% 20% at 75% 65%, rgba(207, 250, 254, 0.55) 0%, transparent 65%);
+    filter: blur(50px);
+    animation: rv-aurora 22s ease-in-out infinite alternate;
+}
+
+.review-page__stars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    position: absolute;
+    inset: 0;
+}
+
+.review-page__stars li {
+    position: absolute;
+    left: var(--rs-x);
+    top: var(--rs-y);
+    width: var(--rs-sz);
+    height: var(--rs-sz);
+    border-radius: 50%;
+    background: var(--color-accent-hover, #0891b2);
+    box-shadow:
+        0 0 4px 1px rgba(8, 145, 178, 0.45),
+        0 0 1px 0  rgba(255, 255, 255, 0.95);
+    opacity: 0.55;
+    animation: rv-twinkle 4.2s ease-in-out infinite;
+    animation-delay: var(--rs-d, 0s);
+}
+
+/* Per-star position + size + twinkle offset (kept in CSS, not inline on JSP) */
+.review-page__stars li:nth-child(1)  { --rs-x:  8%; --rs-y: 12%; --rs-d: 0s;   --rs-sz: 1.4px; }
+.review-page__stars li:nth-child(2)  { --rs-x: 18%; --rs-y: 78%; --rs-d: 1.4s; --rs-sz: 1.0px; }
+.review-page__stars li:nth-child(3)  { --rs-x: 32%; --rs-y: 22%; --rs-d: 2.6s; --rs-sz: 1.8px; }
+.review-page__stars li:nth-child(4)  { --rs-x: 45%; --rs-y: 88%; --rs-d: 0.8s; --rs-sz: 1.2px; }
+.review-page__stars li:nth-child(5)  { --rs-x: 60%; --rs-y: 18%; --rs-d: 3.0s; --rs-sz: 1.5px; }
+.review-page__stars li:nth-child(6)  { --rs-x: 72%; --rs-y: 64%; --rs-d: 1.8s; --rs-sz: 1.1px; }
+.review-page__stars li:nth-child(7)  { --rs-x: 84%; --rs-y: 30%; --rs-d: 0.4s; --rs-sz: 1.6px; }
+.review-page__stars li:nth-child(8)  { --rs-x: 92%; --rs-y: 80%; --rs-d: 2.2s; --rs-sz: 1.3px; }
+.review-page__stars li:nth-child(9)  { --rs-x: 14%; --rs-y: 45%; --rs-d: 3.4s; --rs-sz: 0.9px; }
+.review-page__stars li:nth-child(10) { --rs-x: 38%; --rs-y: 60%; --rs-d: 1.0s; --rs-sz: 1.0px; }
+.review-page__stars li:nth-child(11) { --rs-x: 55%; --rs-y: 38%; --rs-d: 2.0s; --rs-sz: 1.4px; }
+.review-page__stars li:nth-child(12) { --rs-x: 78%; --rs-y: 12%; --rs-d: 3.6s; --rs-sz: 1.0px; }
+
+@keyframes rv-aurora {
+    0%   { transform: translate(0, 0)       scale(1); }
+    100% { transform: translate(2%, -1.5%)  scale(1.05); }
+}
+
+@keyframes rv-twinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.85); }
+    50%      { opacity: 0.95; transform: scale(1.15); }
+}
+
+/* ---- Hero header ---- */
+.review-page__hero {
+    text-align: center;
+    margin-bottom: 2rem;
+    animation: rv-fade 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.review-page__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.35rem 1rem 0.35rem 0.85rem;
+    background: var(--color-glass, rgba(255, 255, 255, 0.72));
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-accent-hover, #0891b2);
+    margin-bottom: 0.85rem;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.95) inset,
+        0 2px 10px -2px rgba(15, 23, 42, 0.08);
+}
+
+.review-page__eyebrow-mark {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-accent-hover, #0891b2);
+    box-shadow: 0 0 0 4px rgba(8, 145, 178, 0.18);
+    animation: rv-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes rv-pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(8, 145, 178, 0.18); }
+    50%      { box-shadow: 0 0 0 7px rgba(8, 145, 178, 0.04); }
+}
+
+.review-page__title {
+    font-size: clamp(1.8rem, 3.2vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: -0.022em;
+    line-height: 1.08;
+}
+
+.review-page__subtitle {
+    font-size: 1rem;
+    max-width: 50ch;
+    margin: 0 auto;
+}
+
+@keyframes rv-fade {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- The form card (letter-style) ---- */
+.review-card-form {
+    position: relative;
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 1.5rem;
+    padding: 1.75rem 1.75rem 1.5rem;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.95) inset,
+        0 30px 60px -22px rgba(15, 42, 76, 0.18),
+        0 12px 24px -10px rgba(15, 42, 76, 0.10);
+    animation: rv-card-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+@keyframes rv-card-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+
+/* ---- Recipient strip ---- */
+.review-card-form__recipient {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px dashed var(--color-border, #e2e8f0);
+}
+
+.review-card-form__recipient-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-accent-soft, #ecfeff);
+    color: var(--color-accent-hover, #0891b2);
+    font-size: 1.05rem;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1px var(--color-accent-border, #a5f3fc) inset;
+}
+
+.review-card-form__recipient-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    min-width: 0;
+}
+
+.review-card-form__recipient-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #475569);
+}
+
+.review-card-form__recipient-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text, #0b132b);
+    overflow-wrap: anywhere;
+}
+
+.review-card-form__recipient-product {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: var(--color-surface-muted, #f1f5f9);
+    color: var(--color-text-muted, #475569);
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid var(--color-border, #e2e8f0);
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+.review-card-form__recipient-product .bi {
+    color: var(--color-accent-hover, #0891b2);
+}
+
+/* ---- Form sections ---- */
+.review-card-form__section {
+    margin-bottom: 1.5rem;
+}
+
+.review-card-form__label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #475569);
+    margin-bottom: 0.5rem;
+}
+
+.review-card-form__hint {
+    font-size: 0.85rem;
+    color: var(--color-text-subtle, #64748b);
+    margin: 0 0 0.85rem 0;
+}
+
+/* ---- Rating constellation ---- */
+.review-constellation {
+    text-align: center;
+    padding: 0.5rem 0 0.25rem;
+}
+
+.review-constellation__sky {
+    position: relative;
+    display: inline-block;
+    padding: 0.5rem 1rem;
+}
+
+.review-constellation__sky::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+    background: radial-gradient(ellipse 80% 90% at 50% 50%,
+                                rgba(8, 145, 178, 0.10) 0%,
+                                transparent 70%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+}
+
+.review-constellation.is-previewing .review-constellation__sky::before,
+.review-constellation.is-set .review-constellation__sky::before {
+    opacity: 1;
+}
+
 .review-input-stars {
     display: inline-flex;
     flex-direction: row-reverse;
-    gap: 0.15rem;
+    gap: 0.35rem;
     vertical-align: middle;
 }
 
 .review-input-stars__radio {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
 }
 
 .review-input-stars__label {
-    font-size: 1.6rem;
-    color: var(--color-text-subtle);
+    font-size: 2.4rem;
+    line-height: 1;
+    color: color-mix(in srgb, var(--color-border, #cbd5e1) 80%, transparent);
     cursor: pointer;
-    transition: color 0.1s;
+    transition: color 0.18s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                filter 0.18s ease;
+    will-change: transform, color, filter;
+    /* ambient float — runs always, super subtle, staggered per star */
+    animation: rv-star-float 5s ease-in-out infinite;
+}
+
+/* row-reverse means the visual order from left to right is:
+   star5 (1st child), star4 (2nd), star3 (3rd), star2 (4th), star1 (5th).
+   stagger the float so they don't move in unison. */
+.review-input-stars__label:nth-of-type(1) { animation-delay: 0.0s; }
+.review-input-stars__label:nth-of-type(2) { animation-delay: 0.3s; }
+.review-input-stars__label:nth-of-type(3) { animation-delay: 0.6s; }
+.review-input-stars__label:nth-of-type(4) { animation-delay: 0.9s; }
+.review-input-stars__label:nth-of-type(5) { animation-delay: 1.2s; }
+
+@keyframes rv-star-float {
+    0%, 100% { transform: translateY(0)       rotate(0); }
+    50%      { transform: translateY(-2.5px)  rotate(-2deg); }
 }
 
 .review-input-stars__label:hover,
 .review-input-stars__label:hover ~ .review-input-stars__label,
 .review-input-stars__radio:checked ~ .review-input-stars__label {
-    color: var(--color-warning);
+    color: #f59e0b; /* golden — universal "rating" warmth */
+    filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35));
+}
+
+/* on hover, suppress the ambient float so the hover transform takes over */
+.review-input-stars:hover .review-input-stars__label {
+    animation-play-state: paused;
+}
+
+.review-input-stars__label:hover {
+    transform: translateY(-3px) scale(1.12) rotate(-6deg);
+}
+
+.review-input-stars__radio:focus-visible + .review-input-stars__label {
+    outline: 2px solid var(--color-accent, #427aa1);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+/* sparkle pulse on selection */
+.review-input-stars__label.is-sparkle {
+    animation: rv-sparkle 0.7s ease-out;
+}
+
+@keyframes rv-sparkle {
+    0%   { transform: scale(1)    rotate(0); filter: drop-shadow(0 0 0 rgba(245, 158, 11, 0)); }
+    35%  { transform: scale(1.32) rotate(15deg);  filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.65)); }
+    65%  { transform: scale(1.12) rotate(-8deg);  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.55)); }
+    100% { transform: scale(1.08) rotate(0); filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35)); }
+}
+
+/* the selected star keeps a slow, gentle "breath" pulse */
+.review-input-stars__radio:checked ~ .review-input-stars__label:first-of-type {
+    animation: rv-star-breath 2.4s ease-in-out infinite;
+}
+
+@keyframes rv-star-breath {
+    0%, 100% { transform: scale(1.05) rotate(0);    filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35)); }
+    50%      { transform: scale(1.12) rotate(-3deg); filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.55)); }
+}
+
+.review-constellation__readout {
+    display: block;
+    margin-top: 0.85rem;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--color-text-muted, #475569);
+    min-height: 1.5em;
+    transition: color 0.22s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* default while previewing/set with no specific rating class yet */
+.review-constellation.is-previewing .review-constellation__readout,
+.review-constellation.is-set .review-constellation__readout {
+    color: #b45309;
+    transform: translateY(-1px);
+}
+
+/* per-rating color — set by JS as .is-rating-N on the constellation root.
+   ramp: red (bad) → cyan (good); intensity rises from 1 → 5. The peak (5)
+   is the most saturated + glowing tone, so excelente reads as STRONGER
+   than buena, not weaker. */
+.review-constellation.is-rating-1 .review-constellation__readout { color: #dc2626; }
+.review-constellation.is-rating-2 .review-constellation__readout { color: #ea580c; }
+.review-constellation.is-rating-3 .review-constellation__readout { color: #64748b; }
+.review-constellation.is-rating-4 .review-constellation__readout { color: #0891b2; }
+.review-constellation.is-rating-5 .review-constellation__readout {
+    color: #0e7490;
+    font-size: 1.08rem;
+    letter-spacing: 0.04em;
+    text-shadow:
+        0 0 14px rgba(8, 145, 178, 0.55),
+        0 0 28px rgba(34, 211, 238, 0.30);
+}
+
+/* ---- Textarea + char counter ---- */
+.review-card-form__editor {
+    position: relative;
+}
+
+.review-card-form__textarea {
+    width: 100%;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 0.85rem;
+    padding: 0.85rem 1rem 2.3rem;
+    font-family: inherit;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--color-text, #0b132b);
+    background: #ffffff;
+    resize: vertical;
+    min-height: 110px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.review-card-form__textarea::placeholder {
+    color: var(--color-text-subtle, #94a3b8);
+}
+
+.review-card-form__textarea:focus {
+    outline: none;
+    border-color: var(--color-accent, #427aa1);
+    box-shadow: 0 0 0 4px rgba(66, 122, 161, 0.14);
+    background: #fbfdff;
+}
+
+.review-card-form__char-count {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-text-subtle, #94a3b8);
+    letter-spacing: 0.04em;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    background: var(--color-surface-muted, #f1f5f9);
+    transition: color 0.2s ease, background 0.2s ease;
+    pointer-events: none;
+}
+
+.review-card-form__editor.is-near-limit .review-card-form__char-count {
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.review-card-form__editor.is-at-limit .review-card-form__char-count {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.review-card-form__char-suffix {
+    margin-left: 0.35rem;
+    color: inherit;
+    opacity: 0.65;
+    font-weight: 500;
+}
+
+/* ---- Actions row ---- */
+.review-card-form__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px dashed var(--color-border, #e2e8f0);
+}
+
+.review-card-form__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1.05rem;
+    border-radius: 999px;
+    color: var(--color-text-muted, #475569);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.88rem;
+    border: 1px solid transparent;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.review-card-form__back:hover {
+    background: var(--color-surface-muted, #f1f5f9);
+    color: var(--color-text, #0b132b);
+    text-decoration: none;
+}
+
+.review-card-form__submit {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.78rem 1.5rem;
+    border-radius: 999px;
+    border: 0;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+    /* Confident monochrome: deep teal → cyan in the same hue family.
+       No mixing across hues, no white wash — just luminance shift. */
+    background: linear-gradient(135deg, #155e75 0%, #0e7490 45%, #0891b2 100%);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.22) inset,
+        0 8px 22px -6px rgba(8, 145, 178, 0.45),
+        0 4px 10px -4px rgba(15, 42, 76, 0.20);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    overflow: hidden;
+}
+
+.review-card-form__submit::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.55s ease;
+    pointer-events: none;
+}
+
+.review-card-form__submit:hover,
+.review-card-form__submit:focus-visible {
+    transform: translateY(-1px);
+    outline: none;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.28) inset,
+        0 14px 28px -8px rgba(8, 145, 178, 0.55),
+        0 6px 14px -4px rgba(15, 42, 76, 0.28);
+}
+
+.review-card-form__submit:hover::after,
+.review-card-form__submit:focus-visible::after {
+    transform: translateX(120%);
+}
+
+.review-card-form__submit-icon {
+    display: inline-flex;
+    align-items: center;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.review-card-form__submit:hover .review-card-form__submit-icon,
+.review-card-form__submit:focus-visible .review-card-form__submit-icon {
+    transform: translateX(4px) rotate(-12deg);
+}
+
+.review-card-form__submit.is-sending {
+    pointer-events: none;
+    /* darker, settled state — "sent" feeling */
+    background: linear-gradient(135deg, #0c4a6e 0%, #155e75 100%);
+}
+
+.review-card-form__submit.is-sending .review-card-form__submit-icon {
+    animation: rv-send 0.7s cubic-bezier(0.45, 0, 0.55, 1) forwards;
+}
+
+@keyframes rv-send {
+    0%   { transform: translateX(0) rotate(0); opacity: 1; }
+    60%  { transform: translateX(60px) rotate(-25deg); opacity: 1; }
+    100% { transform: translateX(120px) rotate(-25deg); opacity: 0; }
+}
+
+/* ============ DARK MODE ============ */
+:root[data-theme="dark"] .review-page {
+    background:
+        radial-gradient(ellipse 70% 60% at 20% 10%, rgba(34, 211, 238, 0.14) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 50% at 88% 92%, rgba(8, 145, 178, 0.12) 0%, transparent 70%),
+        linear-gradient(180deg, #0b1320 0%, #0f1a2e 55%, #0a111e 100%);
+}
+
+:root[data-theme="dark"] .review-page__aurora {
+    background:
+        radial-gradient(ellipse 35% 25% at 30% 30%, rgba(15, 42, 56, 0.95) 0%, transparent 60%),
+        radial-gradient(ellipse 30% 20% at 75% 65%, rgba(8, 47, 73, 0.7) 0%, transparent 65%);
+}
+
+:root[data-theme="dark"] .review-page__stars li {
+    background: #67e8f9;
+    box-shadow:
+        0 0 4px 1px rgba(34, 211, 238, 0.50),
+        0 0 1px 0  rgba(255, 255, 255, 0.85);
+}
+
+:root[data-theme="dark"] .review-page__eyebrow {
+    background: rgba(15, 42, 76, 0.6);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #67e8f9;
+}
+
+:root[data-theme="dark"] .review-page__title {
+    color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .review-card-form {
+    background: linear-gradient(180deg, #142036 0%, #0f192a 100%);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.06) inset,
+        0 30px 60px -22px rgba(0, 0, 0, 0.55),
+        0 12px 24px -10px rgba(0, 0, 0, 0.40);
+}
+
+
+:root[data-theme="dark"] .review-card-form__recipient {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .review-card-form__recipient-icon {
+    background: rgba(34, 211, 238, 0.12);
+    color: #67e8f9;
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.30) inset;
+}
+
+:root[data-theme="dark"] .review-card-form__recipient-label,
+:root[data-theme="dark"] .review-card-form__label {
+    color: #94a3b8;
+}
+
+:root[data-theme="dark"] .review-card-form__recipient-name {
+    color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .review-card-form__recipient-product {
+    background: rgba(15, 42, 76, 0.5);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .review-card-form__hint,
+:root[data-theme="dark"] .review-constellation__readout {
+    color: #94a3b8;
+}
+
+:root[data-theme="dark"] .review-constellation.is-previewing .review-constellation__readout,
+:root[data-theme="dark"] .review-constellation.is-set .review-constellation__readout {
+    color: #fbbf24;
+}
+
+:root[data-theme="dark"] .review-constellation.is-rating-1 .review-constellation__readout { color: #fca5a5; }
+:root[data-theme="dark"] .review-constellation.is-rating-2 .review-constellation__readout { color: #fdba74; }
+:root[data-theme="dark"] .review-constellation.is-rating-3 .review-constellation__readout { color: #cbd5e1; }
+:root[data-theme="dark"] .review-constellation.is-rating-4 .review-constellation__readout { color: #67e8f9; }
+:root[data-theme="dark"] .review-constellation.is-rating-5 .review-constellation__readout {
+    color: #a5f3fc;
+    text-shadow:
+        0 0 14px rgba(34, 211, 238, 0.65),
+        0 0 28px rgba(34, 211, 238, 0.35);
+}
+
+:root[data-theme="dark"] .review-input-stars__label {
+    color: rgba(148, 163, 184, 0.45);
+}
+
+:root[data-theme="dark"] .review-card-form__textarea {
+    background: #0f1a2e;
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .review-card-form__textarea:focus {
+    border-color: #67e8f9;
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.18);
+    background: #142036;
+}
+
+:root[data-theme="dark"] .review-card-form__char-count {
+    background: rgba(15, 42, 76, 0.6);
+    color: #94a3b8;
+}
+
+:root[data-theme="dark"] .review-card-form__editor.is-near-limit .review-card-form__char-count {
+    color: #fcd34d;
+    background: rgba(120, 53, 15, 0.35);
+}
+
+:root[data-theme="dark"] .review-card-form__editor.is-at-limit .review-card-form__char-count {
+    color: #fca5a5;
+    background: rgba(127, 29, 29, 0.45);
+}
+
+:root[data-theme="dark"] .review-card-form__actions {
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .review-card-form__back {
+    color: #94a3b8;
+}
+
+:root[data-theme="dark"] .review-card-form__back:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #f1f5f9;
+}
+
+
+/* ============================================================
+   RENT-REVIEW — footer of rent/manage page
+   Quiet sibling of the rent-detail snapshot panels: same glass
+   surface, same eyebrow vocabulary, same sans-serif headline.
+   No standalone atmosphere — it sits inside the page, not above.
+   ============================================================ */
+
+.rent-review {
+    position: relative;
+    margin-top: 2rem;
+    padding: clamp(1.25rem, 2.4vw, 1.85rem) clamp(1.25rem, 2.4vw, 1.85rem);
+    border-radius: 1rem;
+    /* surface-card already provides bg + shadow; override radius + opacity entrance only */
+    animation: rent-review-fade 0.55s ease-out 0.35s both;
+}
+
+@keyframes rent-review-fade {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Header (eyebrow + title) ---- */
+
+.rent-review__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 1.1rem;
+}
+
+.rent-review__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    align-self: flex-start;
+    padding: 0.18rem 0.65rem 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-accent-soft, #ecfeff);
+    border: 1px solid var(--color-accent-border, #a5f3fc);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-accent, #427aa1);
+}
+
+.rent-review__dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--color-accent-hover, #0891b2);
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.18);
+    animation: rent-review-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes rent-review-pulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.18); }
+    50%      { box-shadow: 0 0 0 6px rgba(8, 145, 178, 0.05); }
+}
+
+.rent-review__title {
+    margin: 0;
+    font-size: clamp(1.1rem, 1.55vw, 1.3rem);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    color: var(--color-text, #0b132b);
+}
+
+/* ============================================================
+   FILLED — review present
+   ============================================================ */
+
+.rent-review__rating-row {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 0.6rem;
+    background: rgba(8, 145, 178, 0.06);
+    border: 1px solid rgba(8, 145, 178, 0.16);
+    margin-bottom: 0.85rem;
+}
+
+.rent-review__rating-score {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.1rem;
+    color: var(--color-accent-hover, #0891b2);
+    font-variant-numeric: tabular-nums;
+}
+
+.rent-review__rating-num {
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+
+.rent-review__rating-max {
+    font-size: 0.85rem;
+    font-weight: 600;
+    opacity: 0.72;
+}
+
+.rent-review__rating-stars {
+    display: inline-flex;
+    gap: 0.1rem;
+    align-items: center;
+}
+
+.rent-review__star {
+    font-size: 0.9rem;
+    line-height: 1;
+    /* match review page palette: golden filled, faded-border empty */
+    color: color-mix(in srgb, var(--color-border, #cbd5e1) 80%, transparent);
+}
+
+.rent-review__star.is-on {
+    color: #f59e0b;
+    filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35));
+}
+
+.rent-review__star.is-off {
+    color: color-mix(in srgb, var(--color-border, #cbd5e1) 80%, transparent);
+}
+
+.rent-review__comment {
+    margin: 0 0 1rem 0;
+    font-size: 0.97rem;
+    line-height: 1.55;
+    color: var(--color-text, #0b132b);
+    /* hanging quote marks — subtle editorial cue without being precious */
+    quotes: "\201C" "\201D" "\2018" "\2019";
+}
+
+.rent-review__comment::before { content: open-quote;  opacity: 0.45; margin-right: 0.1rem; }
+.rent-review__comment::after  { content: close-quote; opacity: 0.45; margin-left: 0.1rem; }
+
+.rent-review__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border, #e2e8f0);
+    font-size: 0.85rem;
+    color: var(--color-text-muted, #475569);
+}
+
+.rent-review__author {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: var(--color-text, #0b132b);
+}
+
+.rent-review__author-icon {
+    color: var(--color-accent-hover, #0891b2);
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+.rent-review__meta-sep {
+    color: var(--color-text-subtle, #94a3b8);
+    user-select: none;
+}
+
+.rent-review__date {
+    color: var(--color-text-muted, #475569);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   EMPTY — no review yet
+   ============================================================ */
+
+.rent-review__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.4rem 0;
+}
+
+.rent-review__empty-stars {
+    display: inline-flex;
+    gap: 0.15rem;
+}
+
+.rent-review__empty-stars .rent-review__star {
+    font-size: 1rem;
+}
+
+.rent-review__empty-text {
+    margin: 0;
+    max-width: 56ch;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--color-text-muted, #475569);
+}
+
+.rent-review__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.2rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: var(--color-accent-hover, #0891b2);
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    box-shadow: 0 6px 16px -8px rgba(8, 145, 178, 0.55);
+    transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.rent-review__cta:hover,
+.rent-review__cta:focus-visible {
+    background: var(--color-accent, #427aa1);
+    color: #ffffff;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px -8px rgba(8, 145, 178, 0.6);
+}
+
+.rent-review__cta:focus-visible {
+    outline: 2px solid rgba(8, 145, 178, 0.45);
+    outline-offset: 3px;
+}
+
+.rent-review__cta-icon {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+/* ============================================================
+   DARK MODE
+   ============================================================ */
+
+:root[data-theme="dark"] .rent-review__eyebrow {
+    background: rgba(8, 145, 178, 0.14);
+    border-color: rgba(34, 211, 238, 0.28);
+    color: #67e8f9;
+}
+
+:root[data-theme="dark"] .rent-review__title {
+    color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .rent-review__rating-row {
+    background: rgba(8, 145, 178, 0.14);
+    border-color: rgba(34, 211, 238, 0.22);
+}
+
+:root[data-theme="dark"] .rent-review__rating-score {
+    color: #67e8f9;
+}
+
+:root[data-theme="dark"] .rent-review__comment {
+    color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .rent-review__meta {
+    border-top-color: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .rent-review__author {
+    color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .rent-review__date {
+    color: #94a3b8;
+}
+
+:root[data-theme="dark"] .rent-review__empty-text {
+    color: #cbd5e1;
+}
+
+/* ============================================================
+   RESPONSIVE + REDUCED MOTION
+   ============================================================ */
+
+@media (max-width: 540px) {
+    .rent-review {
+        margin-top: 1.5rem;
+        padding: 1.1rem 1rem;
+        border-radius: 0.85rem;
+    }
+    .rent-review__rating-row {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .rent-review__meta {
+        font-size: 0.8rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rent-review,
+    .rent-review__dot,
+    .rent-review__cta,
+    .rent-review__cta:hover,
+    .rent-review__cta:focus-visible {
+        animation: none;
+        transition: none;
+        transform: none;
+    }
+}
+
+
+@media (max-width: 540px) {
+    .review-page__container {
+        padding-top: 1.5rem;
+    }
+    .review-card-form {
+        padding: 1.25rem 1.1rem 1.25rem;
+    }
+    .review-input-stars__label {
+        font-size: 2rem;
+    }
+    .review-card-form__actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+    .review-card-form__submit,
+    .review-card-form__back {
+        justify-content: center;
+        text-align: center;
+    }
+    .review-card-form__recipient-product {
+        margin-left: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .review-page__aurora,
+    .review-page__stars li,
+    .review-page__eyebrow-mark,
+    .review-page__hero,
+    .review-card-form,
+    .review-input-stars__label,
+    .review-input-stars__label.is-sparkle,
+    .review-input-stars__radio:checked ~ .review-input-stars__label:first-of-type,
+    .review-card-form__submit::after,
+    .review-card-form__submit.is-sending .review-card-form__submit-icon {
+        animation: none;
+    }
 }

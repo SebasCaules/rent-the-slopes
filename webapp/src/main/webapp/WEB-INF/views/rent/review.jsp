@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
@@ -18,47 +19,142 @@
 
 <paw:navbar/>
 
-<section class="section-secondary">
-    <div class="container">
+<spring:message code="rent.review.title"                var="reviewTitle"/>
+<spring:message code="rent.review.subtitle"             var="reviewSubtitle"/>
+<spring:message code="reviews.form.eyebrow"             var="eyebrowLabel"/>
+<spring:message code="reviews.form.recipient"           var="recipientLabel"/>
+<spring:message code="reviews.form.rating.label"        var="ratingLabel"/>
+<spring:message code="reviews.form.rating.prompt"       var="ratingPrompt"/>
+<spring:message code="reviews.form.comment.label"       var="commentLabel"/>
+<spring:message code="reviews.form.comment.placeholder" var="commentPlaceholder"/>
+<spring:message code="reviews.form.submit"              var="submitLabel"/>
+<spring:message code="reviews.form.charCount.suffix"    var="charCountSuffix"/>
+<spring:message code="reviews.form.rating.1"            var="rating1Label"/>
+<spring:message code="reviews.form.rating.2"            var="rating2Label"/>
+<spring:message code="reviews.form.rating.3"            var="rating3Label"/>
+<spring:message code="reviews.form.rating.4"            var="rating4Label"/>
+<spring:message code="reviews.form.rating.5"            var="rating5Label"/>
 
-        <div class="mb-4">
-            <spring:message code="rent.review.title"    var="reviewTitle"/>
-            <spring:message code="rent.review.subtitle" var="reviewSubtitle"/>
-            <paw:h1 text="${reviewTitle}" cssClass="mb-2"/>
-            <paw:p text="${reviewSubtitle}" color="slate-600"/>
-        </div>
+<c:set var="providerDisplayName" value="${not empty view.providerFullName ? view.providerFullName : recipientLabel}"/>
+<c:set var="productTitle" value="${not empty view.product ? view.product.title : null}"/>
 
-        <spring:message code="reviews.form.rating.label"        var="ratingLabel"/>
-        <spring:message code="reviews.form.comment.placeholder" var="commentPlaceholder"/>
-        <spring:message code="reviews.form.submit"              var="submitLabel"/>
+<section class="section-secondary review-page" id="reviewPage">
+
+    <%-- atmospheric background: drifting stars + cyan aurora (positions in reviews.css) --%>
+    <div class="review-page__bg" aria-hidden="true">
+        <div class="review-page__aurora"></div>
+        <ul class="review-page__stars">
+            <li></li><li></li><li></li><li></li>
+            <li></li><li></li><li></li><li></li>
+            <li></li><li></li><li></li><li></li>
+        </ul>
+    </div>
+
+    <div class="container review-page__container">
+
+        <header class="review-page__hero">
+            <span class="review-page__eyebrow">
+                <span class="review-page__eyebrow-mark" aria-hidden="true"></span>
+                <c:out value="${eyebrowLabel}"/>
+            </span>
+            <paw:h1 text="${reviewTitle}" cssClass="review-page__title mb-1"/>
+            <paw:p text="${reviewSubtitle}" color="slate-600" cssClass="review-page__subtitle"/>
+        </header>
 
         <c:url var="reviewSubmitUrl" value="/rents/${rentId}/review"/>
-        <form:form modelAttribute="reviewForm" action="${reviewSubmitUrl}" method="post" cssClass="review-form">
+        <form:form modelAttribute="reviewForm"
+                   action="${reviewSubmitUrl}"
+                   method="post"
+                   cssClass="review-card-form">
 
-            <div class="mb-3">
-                <span class="review-form__rating-label me-2"><c:out value="${ratingLabel}"/></span>
-                <div class="review-input-stars" role="group">
-                    <c:forEach var="i" begin="1" end="5">
-                        <c:set var="ratingValue" value="${6 - i}"/>
-                        <form:radiobutton path="rating" id="star${ratingValue}" value="${ratingValue}"
-                                          cssClass="review-input-stars__radio"/>
-                        <label for="star${ratingValue}" class="review-input-stars__label" aria-label="${ratingValue}">
-                            <i class="bi bi-star-fill"></i>
-                        </label>
-                    </c:forEach>
+            <%-- Recipient strip — feels like an addressed letter --%>
+            <div class="review-card-form__recipient" aria-hidden="true">
+                <span class="review-card-form__recipient-icon"><i class="bi bi-send-fill"></i></span>
+                <span class="review-card-form__recipient-text">
+                    <span class="review-card-form__recipient-label"><c:out value="${recipientLabel}"/></span>
+                    <span class="review-card-form__recipient-name"><c:out value="${providerDisplayName}"/></span>
+                </span>
+                <c:if test="${not empty productTitle}">
+                    <span class="review-card-form__recipient-product">
+                        <i class="bi bi-snow2" aria-hidden="true"></i>
+                        <c:out value="${productTitle}"/>
+                    </span>
+                </c:if>
+            </div>
+
+            <%-- Rating constellation --%>
+            <div class="review-card-form__section">
+                <label class="review-card-form__label" for="star5">
+                    <c:out value="${ratingLabel}"/>
+                </label>
+                <p class="review-card-form__hint" id="ratingPrompt"><c:out value="${ratingPrompt}"/></p>
+
+                <div class="review-constellation" data-rating-feedback>
+                    <div class="review-constellation__sky">
+                        <div class="review-constellation__stars review-input-stars" role="group" aria-labelledby="ratingPrompt">
+                            <c:forEach var="i" begin="1" end="5">
+                                <c:set var="ratingValue" value="${6 - i}"/>
+                                <form:radiobutton path="rating" id="star${ratingValue}" value="${ratingValue}"
+                                                  cssClass="review-input-stars__radio"/>
+                                <label for="star${ratingValue}"
+                                       class="review-input-stars__label review-constellation__star"
+                                       data-rating="${ratingValue}"
+                                       aria-label="${ratingValue}">
+                                    <i class="bi bi-star-fill"></i>
+                                </label>
+                            </c:forEach>
+                        </div>
+                    </div>
+                    <span class="review-constellation__readout" data-rating-readout>
+                        <span data-default><c:out value="${ratingPrompt}"/></span>
+                        <span data-readout-1 hidden><c:out value="${rating1Label}"/></span>
+                        <span data-readout-2 hidden><c:out value="${rating2Label}"/></span>
+                        <span data-readout-3 hidden><c:out value="${rating3Label}"/></span>
+                        <span data-readout-4 hidden><c:out value="${rating4Label}"/></span>
+                        <span data-readout-5 hidden><c:out value="${rating5Label}"/></span>
+                    </span>
                 </div>
                 <form:errors path="rating" cssClass="publish-field__error" element="p"/>
             </div>
 
-            <div class="mb-3">
-                <form:textarea path="comment" rows="3" maxlength="500" cssClass="form-control"
-                               placeholder="${commentPlaceholder}"/>
+            <%-- Comment with char counter --%>
+            <div class="review-card-form__section">
+                <label class="review-card-form__label" for="reviewComment">
+                    <c:out value="${commentLabel}"/>
+                </label>
+                <div class="review-card-form__editor" data-char-wrap="">
+                    <form:textarea path="comment"
+                                   id="reviewComment"
+                                   rows="5"
+                                   maxlength="500"
+                                   cssClass="review-card-form__textarea"
+                                   placeholder="${commentPlaceholder}"
+                                   data-char-input=""/>
+                    <span class="review-card-form__char-count" data-char-count aria-live="polite">
+                        <span data-char-current>0</span>/<span data-char-max>500</span>
+                        <span class="review-card-form__char-suffix"><c:out value="${charCountSuffix}"/></span>
+                    </span>
+                </div>
                 <form:errors path="comment" cssClass="publish-field__error" element="p"/>
             </div>
 
-            <button type="submit" class="btn btn-custom btn-primary-custom btn-sm-custom">
-                <c:out value="${submitLabel}"/>
-            </button>
+            <%-- Submit row --%>
+            <div class="review-card-form__actions">
+                <c:url var="backUrl" value="/rents/${rentId}"/>
+                <a class="review-card-form__back" href="${backUrl}">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <spring:message code="reviews.form.back"/>
+                </a>
+                <button type="submit"
+                        class="review-card-form__submit"
+                        data-submit=""
+                        data-no-spinner="">
+                    <span class="review-card-form__submit-label"><c:out value="${submitLabel}"/></span>
+                    <span class="review-card-form__submit-icon" aria-hidden="true">
+                        <i class="bi bi-send-fill"></i>
+                    </span>
+                </button>
+            </div>
 
         </form:form>
 

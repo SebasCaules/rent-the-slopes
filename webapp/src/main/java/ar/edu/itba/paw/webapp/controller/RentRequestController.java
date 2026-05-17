@@ -60,7 +60,7 @@ public class RentRequestController {
     }
 
     @GetMapping("/rents/{rentId}")
-    public ModelAndView manage(@PathVariable final Long rentId,
+    public ModelAndView manage(@PathVariable("rentId") final Long rentId,
                                @RequestParam(required = false) final String reviewSent,
                                @AuthenticationPrincipal final AuthUser authUser) {
         final Long userId = authUser.getUser().getId();
@@ -83,18 +83,20 @@ public class RentRequestController {
     }
 
     @GetMapping("/rents/{rentId}/review")
-    public ModelAndView reviewForm(@PathVariable final Long rentId,
+    public ModelAndView reviewForm(@PathVariable("rentId") final Long rentId,
                                    @AuthenticationPrincipal final AuthUser authUser) {
-        if (!reviewService.isEligibleForReview(authUser.getUser().getId(), rentId)) {
+        final Long userId = authUser.getUser().getId();
+        if (!reviewService.isEligibleForReview(userId, rentId)) {
             return new ModelAndView("redirect:/rents/" + rentId);
         }
         final ModelAndView mav = new ModelAndView("rent/review");
         mav.addObject("rentId", rentId);
+        mav.addObject("view", buildManageView(rentId, userId));
         return mav;
     }
 
     @PostMapping("/rents/{rentId}/review")
-    public ModelAndView submitReview(@PathVariable final Long rentId,
+    public ModelAndView submitReview(@PathVariable("rentId") final Long rentId,
                                      @Valid @ModelAttribute("reviewForm") final ReviewForm form,
                                      final BindingResult errors,
                                      @AuthenticationPrincipal final AuthUser authUser) {
@@ -113,7 +115,7 @@ public class RentRequestController {
     }
 
     @PostMapping("/rents/{rentId}/respond")
-    public ModelAndView respond(@PathVariable final Long rentId,
+    public ModelAndView respond(@PathVariable("rentId") final Long rentId,
                                 @Valid @ModelAttribute("rentResponseForm") final RentResponseForm form,
                                 final BindingResult errors,
                                 final RedirectAttributes redirectAttrs,
@@ -130,7 +132,7 @@ public class RentRequestController {
     }
 
     @PostMapping("/rents/{rentId}/initiate-payment")
-    public ModelAndView initiatePayment(@PathVariable final Long rentId,
+    public ModelAndView initiatePayment(@PathVariable("rentId") final Long rentId,
                                         @Valid @ModelAttribute("initiatePaymentForm") final InitiatePaymentForm form,
                                         final BindingResult errors,
                                         @AuthenticationPrincipal final AuthUser authUser) throws java.io.IOException {
@@ -144,20 +146,20 @@ public class RentRequestController {
     }
 
     @PostMapping("/rents/{rentId}/accept-payment")
-    public ModelAndView acceptPayment(@PathVariable final Long rentId) {
+    public ModelAndView acceptPayment(@PathVariable("rentId") final Long rentId) {
         rentService.acceptPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
     @PostMapping("/rents/{rentId}/cancel")
-    public ModelAndView cancel(@PathVariable final Long rentId,
+    public ModelAndView cancel(@PathVariable("rentId") final Long rentId,
                                @AuthenticationPrincipal final AuthUser authUser) {
         rentService.cancelRent(rentId, authUser.getUser().getId());
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
     @PostMapping("/rents/{rentId}/cancel-payment")
-    public ModelAndView cancelPayment(@PathVariable final Long rentId) {
+    public ModelAndView cancelPayment(@PathVariable("rentId") final Long rentId) {
         rentService.cancelPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }

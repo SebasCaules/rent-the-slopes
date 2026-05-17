@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
@@ -333,6 +334,7 @@ public class ProductServiceImpl implements ProductService {
         final List<LocalDate> breakpoints = new ArrayList<>(bpSet);
         BigDecimal total = BigDecimal.ZERO;
         Currency currency = null;
+        final List<PriceSegment> segments = new ArrayList<>();
 
         for (int i = 0; i < breakpoints.size() - 1; i++) {
             final LocalDate segFrom = breakpoints.get(i);
@@ -344,7 +346,9 @@ public class ProductServiceImpl implements ProductService {
                     .orElse(null);
             if (eff == null) continue;
             final long days = ChronoUnit.DAYS.between(segFrom, segTo) + 1;
-            total = total.add(eff.getAmount().multiply(BigDecimal.valueOf(days)));
+            final BigDecimal subtotal = eff.getAmount().multiply(BigDecimal.valueOf(days));
+            total = total.add(subtotal);
+            segments.add(new PriceSegment(segFrom, segTo, eff.getAmount(), days, subtotal));
             if (currency == null) {
                 currency = eff.getCurrency();
             }
@@ -353,7 +357,7 @@ public class ProductServiceImpl implements ProductService {
         if (currency == null) {
             throw new NoPriceForRentRangeException(productId, from, to);
         }
-        return new RentPriceResult(total, currency);
+        return new RentPriceResult(total, currency, segments);
     }
 
     @Override

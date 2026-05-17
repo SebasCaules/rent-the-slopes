@@ -29,6 +29,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -883,6 +884,13 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(0, BigDecimal.valueOf(1000).compareTo(result.getTotal()));
         Assertions.assertEquals(Currency.ARS, result.getCurrency());
+        Assertions.assertEquals(1, result.getSegments().size());
+        final PriceSegment seg = result.getSegments().get(0);
+        Assertions.assertEquals(from, seg.getFrom());
+        Assertions.assertEquals(to, seg.getTo());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(seg.getPricePerDay()));
+        Assertions.assertEquals(10L, seg.getDays());
+        Assertions.assertEquals(0, BigDecimal.valueOf(1000).compareTo(seg.getSubtotal()));
     }
 
     @Test
@@ -931,5 +939,16 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(0, BigDecimal.valueOf(1600).compareTo(result.getTotal()));
         Assertions.assertEquals(Currency.ARS, result.getCurrency());
+        Assertions.assertEquals(2, result.getSegments().size());
+        final PriceSegment seg0 = result.getSegments().get(0);
+        Assertions.assertEquals(from, seg0.getFrom());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(seg0.getPricePerDay()));
+        Assertions.assertEquals(4L, seg0.getDays());
+        Assertions.assertEquals(0, BigDecimal.valueOf(400).compareTo(seg0.getSubtotal()));
+        final PriceSegment seg1 = result.getSegments().get(1);
+        Assertions.assertEquals(to, seg1.getTo());
+        Assertions.assertEquals(0, BigDecimal.valueOf(200).compareTo(seg1.getPricePerDay()));
+        Assertions.assertEquals(6L, seg1.getDays());
+        Assertions.assertEquals(0, BigDecimal.valueOf(1200).compareTo(seg1.getSubtotal()));
     }
 }

@@ -100,7 +100,17 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<SpecialPriceDto> getActiveSpecialDtos(final Product product) {
         if (product == null) return Collections.emptyList();
-        return priceService.activeSpecialDtos(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
+        return filterTombstones(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
+    }
+
+    private static List<SpecialPriceDto> filterTombstones(final List<Price> specials,
+                                                          final Price defaultPrice) {
+        if (specials == null || specials.isEmpty()) return Collections.emptyList();
+        final BigDecimal defaultAmount = defaultPrice != null ? defaultPrice.getAmount() : null;
+        return specials.stream()
+                .filter(p -> defaultAmount == null || p.getAmount().compareTo(defaultAmount) != 0)
+                .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
+                .collect(Collectors.toList());
     }
 
     private static final int MY_LISTINGS_PAGE_SIZE = 12;

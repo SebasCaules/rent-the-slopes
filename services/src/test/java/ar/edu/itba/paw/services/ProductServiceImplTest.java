@@ -161,26 +161,84 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
+    private static final BigDecimal DISCOUNT_AMOUNT = BigDecimal.valueOf(80);
+
+    private Product buildShellWithPrices(final Price defaultPrice, final List<Price> specials) {
+        final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]", "provider@test.com", "[P]", null);
+        return new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                ProductStatus.ACTIVE, Collections.emptyList(), null, defaultPrice, specials);
+    }
+
     @Test
-    public void testGetActiveSpecialDtosWhenProductHasSpecialsReturnsFilteredDtos() {
+    public void testGetActiveSpecialDtosWhenDefaultIsNullReturnsAllSpecials() {
         // 1. Arrange
-        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
-        final Price defaultPrice = Mockito.mock(Price.class);
+        final LocalDate from = LocalDate.of(2030, 1, 1);
+        final LocalDate to   = LocalDate.of(2030, 1, 31);
         final Price special = Mockito.mock(Price.class);
-        final SpecialPriceDto expected = new SpecialPriceDto(BigDecimal.valueOf(150),
-                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 10));
-        final Product product = new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
-                shell.getDescription(), shell.getLocation(), shell.getCondition(),
-                shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
-                shell.getStatus(), Collections.emptyList(), null, defaultPrice, List.of(special));
-        Mockito.when(priceService.activeSpecialDtos(product.getEffectiveSpecialPrices(), defaultPrice))
-                .thenReturn(List.of(expected));
+        Mockito.when(special.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        Mockito.when(special.getPriceFrom()).thenReturn(from);
+        Mockito.when(special.getPriceTo()).thenReturn(to);
+        final Product product = buildShellWithPrices(null, List.of(special));
 
         // 2. Exercise
         final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
 
         // 3. Assert
-        Assertions.assertEquals(List.of(expected), result);
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
+        Assertions.assertEquals(from, result.get(0).getPriceFrom());
+        Assertions.assertEquals(to, result.get(0).getPriceTo());
+    }
+
+    @Test
+    public void testGetActiveSpecialDtosWhenTombstonePresentFiltersIt() {
+        // 1. Arrange — tombstone (amount == default) must be excluded; active (amount != default) must remain
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price tombstone = Mockito.mock(Price.class);
+        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price active = Mockito.mock(Price.class);
+        Mockito.when(active.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        Mockito.when(active.getPriceFrom()).thenReturn(LocalDate.of(2030, 1, 1));
+        Mockito.when(active.getPriceTo()).thenReturn(LocalDate.of(2030, 1, 31));
+        final Product product = buildShellWithPrices(defaultPrice, List.of(tombstone, active));
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
+    }
+
+    @Test
+    public void testGetActiveSpecialDtosWhenAllTombstonesReturnsEmpty() {
+        // 1. Arrange
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price tombstone = Mockito.mock(Price.class);
+        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Product product = buildShellWithPrices(defaultPrice, List.of(tombstone));
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testGetActiveSpecialDtosWhenEmptySpecialsReturnsEmpty() {
+        // 1. Arrange
+        final Price defaultPrice = Mockito.mock(Price.class);
+        final Product product = buildShellWithPrices(defaultPrice, Collections.emptyList());
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test

@@ -4,7 +4,6 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
-import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,17 +80,6 @@ public class PriceServiceImpl implements PriceService {
         specials.sort(Comparator.comparing(Price::getPriceFrom));
         final Price effective = selectEffectivePrice(all, at).orElse(null);
         return new ProductPriceBundle(effective, defaultPrice, specials);
-    }
-
-    @Override
-    public List<SpecialPriceDto> activeSpecialDtos(final List<Price> effectiveSpecials,
-                                                   final Price defaultPrice) {
-        if (effectiveSpecials == null || effectiveSpecials.isEmpty()) return Collections.emptyList();
-        final BigDecimal defaultAmount = defaultPrice != null ? defaultPrice.getAmount() : null;
-        return effectiveSpecials.stream()
-                .filter(p -> defaultAmount == null || p.getAmount().compareTo(defaultAmount) != 0)
-                .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
-                .collect(Collectors.toList());
     }
 
     private static Optional<Price> selectEffectivePrice(final List<Price> prices, final LocalDate date) {

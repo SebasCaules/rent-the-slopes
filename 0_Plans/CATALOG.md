@@ -68,6 +68,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [fix-fluctuating-prices-is-special.md](prices/fix-fluctuating-prices-is-special.md) | Bug Fix | `is_special` no funcionaba dentro de una transacción (misma `inserted_at` para todas las filas) |
 | [fix-fluctuating-prices-bugs.md](prices/fix-fluctuating-prices-bugs.md) | Bug Fix | Dos bugs post-implementación de fluctuating prices |
 | [plan_price-service-encapsulation.md](prices/plan_price-service-encapsulation.md) | Refactor | Encapsular `PriceService` dentro de `ProductService`; eliminar su uso en `RentServiceImpl` y `RentRequestController`; mover `computeSegments` a `ProductService.computeRentPrice` |
+| [plan_quote-endpoint.md](prices/plan_quote-endpoint.md) | Feature | Endpoint `GET /products/{id}/quote` con desglose por segmento; reemplaza cálculo de precio JS en `detail.jsp` |
 
 ---
 

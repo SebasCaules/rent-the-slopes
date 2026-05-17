@@ -31,13 +31,6 @@ public class PriceJpaDao implements PriceDao {
     }
 
     @Override
-    public List<Price> findByProductId(final Long productId) {
-        return em.createQuery("FROM Price p WHERE p.product.id = :productId ORDER BY p.priceFrom ASC", Price.class)
-                .setParameter("productId", productId)
-                .getResultList();
-    }
-
-    @Override
     public List<Price> findEffectiveByProductIds(final Collection<Long> productIds, final LocalDate at) {
         if (productIds == null || productIds.isEmpty()) {
             return Collections.emptyList();

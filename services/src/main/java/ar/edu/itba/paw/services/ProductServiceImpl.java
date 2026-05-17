@@ -17,8 +17,10 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
+import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,12 +30,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 @Service
@@ -302,6 +307,53 @@ public class ProductServiceImpl implements ProductService {
             return Locale.forLanguageTag("es");
         }
         return Locale.forLanguageTag(tag);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RentPriceResult computeRentPrice(final Long productId,
+                                            final LocalDate from, final LocalDate to) {
+        final List<Price> prices = priceService.findOverlappingPrices(productId, from, to);
+
+        final TreeSet<LocalDate> bpSet = new TreeSet<>();
+        bpSet.add(from);
+        bpSet.add(to.plusDays(1));
+        for (final Price p : prices) {
+            if (p.getPriceFrom().isAfter(from) && !p.getPriceFrom().isAfter(to)) {
+                bpSet.add(p.getPriceFrom());
+            }
+            if (p.getPriceTo() != null) {
+                final LocalDate next = p.getPriceTo().plusDays(1);
+                if (next.isAfter(from) && !next.isAfter(to.plusDays(1))) {
+                    bpSet.add(next);
+                }
+            }
+        }
+
+        final List<LocalDate> breakpoints = new ArrayList<>(bpSet);
+        BigDecimal total = BigDecimal.ZERO;
+        Currency currency = null;
+
+        for (int i = 0; i < breakpoints.size() - 1; i++) {
+            final LocalDate segFrom = breakpoints.get(i);
+            final LocalDate segTo   = breakpoints.get(i + 1).minusDays(1);
+            final Price eff = prices.stream()
+                    .filter(p -> !segFrom.isBefore(p.getPriceFrom())
+                              && (p.getPriceTo() == null || !segFrom.isAfter(p.getPriceTo())))
+                    .max(Price.EFFECTIVE_ORDER)
+                    .orElse(null);
+            if (eff == null) continue;
+            final long days = ChronoUnit.DAYS.between(segFrom, segTo) + 1;
+            total = total.add(eff.getAmount().multiply(BigDecimal.valueOf(days)));
+            if (currency == null) {
+                currency = eff.getCurrency();
+            }
+        }
+
+        if (currency == null) {
+            throw new NoPriceForRentRangeException(productId, from, to);
+        }
+        return new RentPriceResult(total, currency);
     }
 
     @Override

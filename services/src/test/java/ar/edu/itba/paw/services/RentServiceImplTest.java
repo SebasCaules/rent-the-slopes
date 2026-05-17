@@ -3,7 +3,6 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -16,6 +15,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentData;
+import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
@@ -48,9 +48,6 @@ public class RentServiceImplTest {
 
     @Mock
     private ImageService imageService;
-
-    @Mock
-    private PriceService priceService;
 
     @Mock
     private ProductService productService;
@@ -112,20 +109,17 @@ public class RentServiceImplTest {
         final Product product = productWithProvider(1L, 2L);
         final Block block = new Block(2L, startDate, endDate, product);
         final Long renterId = 3L;
-        final Price price = Mockito.mock(Price.class);
-        Mockito.when(price.getAmount()).thenReturn(BigDecimal.valueOf(50));
-        Mockito.when(price.getCurrency()).thenReturn(Currency.ARS);
-        Mockito.when(price.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
         final User renter = userWithId(renterId);
         final User provider = userWithId(2L);
         final Rent created = Mockito.mock(Rent.class);
         Mockito.when(created.getId()).thenReturn(100L);
         Mockito.when(created.getProduct()).thenReturn(product);
         Mockito.when(created.getRenter()).thenReturn(renter);
-        Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(List.of(price));
+        Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
+                .thenReturn(new RentPriceResult(BigDecimal.valueOf(500), Currency.ARS));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
         Mockito.when(rentDao.createRent(Mockito.eq(1L), Mockito.eq(2L), Mockito.eq(renterId),
-                Mockito.any(BigDecimal.class), Mockito.eq(Currency.ARS)))
+                Mockito.eq(BigDecimal.valueOf(500)), Mockito.eq(Currency.ARS)))
                 .thenReturn(created);
         Mockito.when(rentDao.findById(100L)).thenReturn(Optional.of(created));
         Mockito.when(userService.findById(2L)).thenReturn(Optional.of(provider));
@@ -144,7 +138,8 @@ public class RentServiceImplTest {
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
-        Mockito.when(priceService.findOverlappingPrices(1L, startDate, endDate)).thenReturn(Collections.emptyList());
+        Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
+                .thenThrow(new NoPriceForRentRangeException(1L, startDate, endDate));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(NoPriceForRentRangeException.class,

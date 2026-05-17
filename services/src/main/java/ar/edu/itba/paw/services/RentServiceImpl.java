@@ -3,20 +3,18 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
+import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
-import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
@@ -35,7 +33,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -44,7 +41,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Function;
 
 @Service
@@ -56,7 +52,6 @@ public class RentServiceImpl implements RentService{
 
     private final RentDao rentDao;
     private final BlockService blockService;
-    private final PriceService priceService;
     private final ProductService productService;
     private final UserService userService;
     private final ImageService imageService;
@@ -66,12 +61,11 @@ public class RentServiceImpl implements RentService{
     private String baseUrl;
 
     @Autowired
-    public RentServiceImpl(final RentDao rentDao, final BlockService blockService, final PriceService priceService,
+    public RentServiceImpl(final RentDao rentDao, final BlockService blockService,
                            final ProductService productService, final UserService userService,
                            final ImageService imageService, final EmailService emailService) {
         this.rentDao = rentDao;
         this.blockService = blockService;
-        this.priceService = priceService;
         this.productService = productService;
         this.userService = userService;
         this.imageService = imageService;
@@ -82,85 +76,16 @@ public class RentServiceImpl implements RentService{
     @Transactional
     @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
-        final List<PriceSegment> segments = computeSegments(productId, startDate, endDate);
-
-        BigDecimal total = BigDecimal.ZERO;
-        Currency currency = null;
-        for (final PriceSegment seg : segments) {
-            final long days = ChronoUnit.DAYS.between(seg.from, seg.to) + 1;
-            total = total.add(seg.amount.multiply(BigDecimal.valueOf(days)));
-            if (currency == null) {
-                currency = seg.currency;
-            }
-        }
-        if (currency == null) {
-            throw new NoPriceForRentRangeException(productId, startDate, endDate);
-        }
+        final RentPriceResult priceResult = productService.computeRentPrice(productId, startDate, endDate);
 
         final Block block = blockService.createBlock(startDate, endDate, productId);
-        final Rent created = rentDao.createRent(productId, block.getId(), renterId, total, currency);
+        final Rent created = rentDao.createRent(productId, block.getId(), renterId,
+                priceResult.getTotal(), priceResult.getCurrency());
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
-                created.getId(), productId, renterId, block.getId(), total, currency);
+                created.getId(), productId, renterId, block.getId(),
+                priceResult.getTotal(), priceResult.getCurrency());
         emailService.sendRentRequest(buildEmailPayload(created.getId()));
         return created;
-    }
-
-    private List<PriceSegment> computeSegments(final Long productId, final LocalDate startDate, final LocalDate endDate) {
-        final List<Price> prices = priceService.findOverlappingPrices(productId, startDate, endDate);
-
-        final TreeSet<LocalDate> bpSet = new TreeSet<>();
-        bpSet.add(startDate);
-        bpSet.add(endDate.plusDays(1));
-        for (final Price p : prices) {
-            if (p.getPriceFrom().isAfter(startDate) && !p.getPriceFrom().isAfter(endDate)) {
-                bpSet.add(p.getPriceFrom());
-            }
-            if (p.getPriceTo() != null) {
-                final LocalDate next = p.getPriceTo().plusDays(1);
-                if (next.isAfter(startDate) && !next.isAfter(endDate.plusDays(1))) {
-                    bpSet.add(next);
-                }
-            }
-        }
-
-        final List<LocalDate> breakpoints = new ArrayList<>(bpSet);
-        final List<PriceSegment> segments = new ArrayList<>();
-        for (int i = 0; i < breakpoints.size() - 1; i++) {
-            final LocalDate segFrom = breakpoints.get(i);
-            final LocalDate segTo = breakpoints.get(i + 1).minusDays(1);
-            final Price eff = prices.stream()
-                    .filter(p -> !segFrom.isBefore(p.getPriceFrom())
-                              && (p.getPriceTo() == null || !segFrom.isAfter(p.getPriceTo())))
-                    .max(Comparator.comparing(Price::isSpecial).thenComparing(Price::getInsertedAt))
-                    .orElse(null);
-            if (eff == null) continue;
-            if (!segments.isEmpty()) {
-                final PriceSegment last = segments.get(segments.size() - 1);
-                if (last.priceId.equals(eff.getId())) {
-                    segments.set(segments.size() - 1, new PriceSegment(last.from, segTo, eff.getId(), eff.getAmount(), eff.getCurrency()));
-                    continue;
-                }
-            }
-            segments.add(new PriceSegment(segFrom, segTo, eff.getId(), eff.getAmount(), eff.getCurrency()));
-        }
-        return segments;
-    }
-
-    private static final class PriceSegment {
-        final LocalDate from;
-        final LocalDate to;
-        final Long priceId;
-        final BigDecimal amount;
-        final Currency currency;
-
-        PriceSegment(final LocalDate from, final LocalDate to, final Long priceId,
-                     final BigDecimal amount, final Currency currency) {
-            this.from = from;
-            this.to = to;
-            this.priceId = priceId;
-            this.amount = amount;
-            this.currency = currency;
-        }
     }
 
     @Override

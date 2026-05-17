@@ -6,7 +6,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.services.PriceService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.services.UserService;
@@ -39,17 +39,17 @@ public class RentRequestController {
 
     private final RentService rentService;
     private final UserService userService;
-    private final PriceService priceService;
+    private final ProductService productService;
     private final ReviewService reviewService;
     private final RentProgressHelper rentProgressHelper;
 
     @Autowired
     public RentRequestController(final RentService rentService, final UserService userService,
-                                 final PriceService priceService, final ReviewService reviewService,
+                                 final ProductService productService, final ReviewService reviewService,
                                  final RentProgressHelper rentProgressHelper) {
         this.rentService = rentService;
         this.userService = userService;
-        this.priceService = priceService;
+        this.productService = productService;
         this.reviewService = reviewService;
         this.rentProgressHelper = rentProgressHelper;
     }
@@ -165,10 +165,9 @@ public class RentRequestController {
     private RentManageView buildManageView(final Long rentId, final Long viewerUserId) {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
-        final Product product = rent.getProduct();
-        final User renter    = rent.getRenter();
-        final User provider  = userService.findById(product.getProviderId()).orElse(null);
-        final Price currentPrice = priceService.getCurrentPrice(product.getId());
+        final User renter   = rent.getRenter();
+        final User provider = userService.findById(rent.getProduct().getProviderId()).orElse(null);
+        final Price currentPrice = productService.getProductById(rent.getProduct().getId()).getEffectivePrice();
         final String pricePerDay = rentService.computePricePerDay(rent);
         final RentProgressHelper.ProgressData progress = rentProgressHelper.computeProgress(rent.getStatus());
         return RentManageView.of(rent, renter, provider, viewerUserId, currentPrice, pricePerDay,

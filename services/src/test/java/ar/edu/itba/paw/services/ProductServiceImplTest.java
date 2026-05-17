@@ -860,4 +860,76 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(PRODUCT_ID, result.get(0).getId());
         Assertions.assertEquals(List.of(image), result.get(0).getImages());
     }
+
+    // ===== computeRentPrice =====
+
+    @Test
+    public void testComputeRentPriceWhenSinglePriceCoveringRangeReturnsCorrectTotal() {
+        // 1. Arrange
+        final LocalDate from = LocalDate.of(2026, 6, 1);
+        final LocalDate to   = LocalDate.of(2026, 6, 10);  // 10 days
+        final Price price = Mockito.mock(Price.class);
+        Mockito.when(price.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(price.getPriceTo()).thenReturn(null);
+        Mockito.when(price.getAmount()).thenReturn(BigDecimal.valueOf(100));
+        Mockito.when(price.getCurrency()).thenReturn(Currency.ARS);
+        // single element in stream — comparator not invoked, isSpecial/getInsertedAt not stubbed
+        Mockito.when(priceService.findOverlappingPrices(PRODUCT_ID, from, to)).thenReturn(List.of(price));
+
+        // 2. Exercise
+        final ar.edu.itba.paw.services.dto.RentPriceResult result =
+                productService.computeRentPrice(PRODUCT_ID, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(0, BigDecimal.valueOf(1000).compareTo(result.getTotal()));
+        Assertions.assertEquals(Currency.ARS, result.getCurrency());
+    }
+
+    @Test
+    public void testComputeRentPriceWhenNoOverlappingPricesThrowsException() {
+        // 1. Arrange
+        final LocalDate from = LocalDate.of(2026, 6, 1);
+        final LocalDate to   = LocalDate.of(2026, 6, 10);
+        Mockito.when(priceService.findOverlappingPrices(PRODUCT_ID, from, to))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException.class,
+                () -> productService.computeRentPrice(PRODUCT_ID, from, to));
+    }
+
+    @Test
+    public void testComputeRentPriceWhenSpecialPriceActiveForPartOfRangeReturnsMixedTotal() {
+        // 1. Arrange — default $100/day; special $200/day for jun 5–10
+        // Renting jun 1–10 (10 days): days 1-4 at $100 = $400, days 5-10 at $200 = $1200 → total $1600
+        final LocalDate from = LocalDate.of(2026, 6, 1);
+        final LocalDate to   = LocalDate.of(2026, 6, 10);
+
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(defaultPrice.getPriceTo()).thenReturn(null);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(BigDecimal.valueOf(100));
+        Mockito.when(defaultPrice.getCurrency()).thenReturn(Currency.ARS);
+        Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
+        // getInsertedAt not stubbed: isSpecial() always decides the comparison, thenComparing never reached
+
+        final Price specialPrice = Mockito.mock(Price.class);
+        Mockito.when(specialPrice.getPriceFrom()).thenReturn(LocalDate.of(2026, 6, 5));
+        Mockito.when(specialPrice.getPriceTo()).thenReturn(LocalDate.of(2026, 6, 10));
+        Mockito.when(specialPrice.getAmount()).thenReturn(BigDecimal.valueOf(200));
+        // getCurrency not stubbed: currency is captured from defaultPrice in the first segment
+        Mockito.when(specialPrice.isSpecial()).thenReturn(true);
+        // getInsertedAt not stubbed: isSpecial() always decides the comparison
+
+        Mockito.when(priceService.findOverlappingPrices(PRODUCT_ID, from, to))
+                .thenReturn(List.of(defaultPrice, specialPrice));
+
+        // 2. Exercise
+        final ar.edu.itba.paw.services.dto.RentPriceResult result =
+                productService.computeRentPrice(PRODUCT_ID, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(0, BigDecimal.valueOf(1600).compareTo(result.getTotal()));
+        Assertions.assertEquals(Currency.ARS, result.getCurrency());
+    }
 }

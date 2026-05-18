@@ -25,6 +25,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,6 +75,19 @@ public class ProductJpaDaoTest {
 
     private static final Long ROSSIGNOL_PRODUCT_ID = 1L;
     private static final Long COMBINED_FILTER_MATCH_ID = 2L;
+
+    // Date-range fixtures — product 1 has block [2025-01-01, 2025-01-31] (populator.sql block id=1).
+    // Active BARILOCHE+JACKET products by title ASC: 2 (Burton), 3 (Dakine), 10 (Rip Curl), 1 (Rossignol Hero).
+    private static final LocalDate DATE_RANGE_INSIDE_BLOCK_FROM   = LocalDate.of(2025, 1, 15);
+    private static final LocalDate DATE_RANGE_INSIDE_BLOCK_TO     = LocalDate.of(2025, 1, 20);
+    private static final LocalDate DATE_RANGE_NO_OVERLAP_FROM     = LocalDate.of(2025, 2, 1);
+    private static final LocalDate DATE_RANGE_NO_OVERLAP_TO       = LocalDate.of(2025, 2, 28);
+    private static final LocalDate DATE_RANGE_BORDER_TOUCH_FROM   = LocalDate.of(2025, 1, 31);
+    private static final LocalDate DATE_RANGE_BORDER_TOUCH_TO     = LocalDate.of(2025, 2, 5);
+    private static final List<Long> BARILOCHE_JACKETS_ORDERED_BY_TITLE
+            = List.of(2L, 3L, 10L, 1L);
+    private static final List<Long> BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE
+            = List.of(2L, 3L, 10L);
     private static final Long ALPHA_FIRST_ID = 8L;
     private static final Long ALPHA_SECOND_ID = 9L;
     private static final Long ALPHA_THIRD_ID = 2L;
@@ -646,6 +660,71 @@ public class ProductJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenDateRangeFilterExcludesBlockedProducts() {
+        // 1. Arrange — date range fully inside product 1's block excludes it from BARILOCHE+JACKET results.
+        final CatalogCriteria criteria = new CatalogCriteria(
+                List.of(Location.BARILOCHE),
+                Map.of(Category.JACKET, Collections.emptySet()),
+                Collections.emptyList(), Collections.emptyList(),
+                null, null, 1, CatalogCriteria.PAGE_SIZE, null, null,
+                DATE_RANGE_INSIDE_BLOCK_FROM, DATE_RANGE_INSIDE_BLOCK_TO);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE.size(),
+                result.getTotalCount());
+        Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE,
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenDateRangeFilterIncludesAvailableProducts() {
+        // 1. Arrange — date range with no overlap against any product 1 block includes all BARILOCHE+JACKET products.
+        final CatalogCriteria criteria = new CatalogCriteria(
+                List.of(Location.BARILOCHE),
+                Map.of(Category.JACKET, Collections.emptySet()),
+                Collections.emptyList(), Collections.emptyList(),
+                null, null, 1, CatalogCriteria.PAGE_SIZE, null, null,
+                DATE_RANGE_NO_OVERLAP_FROM, DATE_RANGE_NO_OVERLAP_TO);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(BARILOCHE_JACKETS_ORDERED_BY_TITLE.size(), result.getTotalCount());
+        Assertions.assertEquals(BARILOCHE_JACKETS_ORDERED_BY_TITLE,
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenDateRangeFilterBordersBlockBoundaryExcludesProduct() {
+        // 1. Arrange — date range starts on the last day of product 1's block: 1-day overlap excludes it.
+        final CatalogCriteria criteria = new CatalogCriteria(
+                List.of(Location.BARILOCHE),
+                Map.of(Category.JACKET, Collections.emptySet()),
+                Collections.emptyList(), Collections.emptyList(),
+                null, null, 1, CatalogCriteria.PAGE_SIZE, null, null,
+                DATE_RANGE_BORDER_TOUCH_FROM, DATE_RANGE_BORDER_TOUCH_TO);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE.size(),
+                result.getTotalCount());
+        Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE,
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
     }
 
     @Test

@@ -271,6 +271,15 @@ public class ProductJpaDao implements ProductDao {
             where.append(" AND LOWER(p.title) LIKE LOWER(?) ESCAPE '\\'");
             params.add("%" + escaped + "%");
         }
+        if (criteria.getDateFrom() != null && criteria.getDateTo() != null) {
+            where.append(" AND NOT EXISTS (")
+                 .append("SELECT 1 FROM blocks b")
+                 .append(" WHERE b.product_id = p.id")
+                 .append(" AND b.block_from <= ? AND b.block_to >= ?")
+                 .append(")");
+            params.add(criteria.getDateTo());
+            params.add(criteria.getDateFrom());
+        }
         return where.toString();
     }
 

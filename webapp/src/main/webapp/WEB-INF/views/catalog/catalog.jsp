@@ -197,24 +197,21 @@
                     </c:choose>
                 </div>
 
-                <c:if test="${not empty criteria.dateFrom and not empty criteria.dateTo}">
-                    <fmt:parseDate value="${criteria.dateFrom}" pattern="yyyy-MM-dd" var="parsedDateFrom" type="date"/>
-                    <fmt:parseDate value="${criteria.dateTo}"   pattern="yyyy-MM-dd" var="parsedDateTo"   type="date"/>
-                    <fmt:formatDate value="${parsedDateFrom}" pattern="dd/MM/yyyy" var="formattedDateFrom"/>
-                    <fmt:formatDate value="${parsedDateTo}"   pattern="dd/MM/yyyy" var="formattedDateTo"/>
-                    <spring:message code="catalog.day.singular" var="daySingularWord"/>
-                    <spring:message code="catalog.day.plural"   var="dayPluralWord"/>
-                    <c:set var="pillDayWord" value="${daysCount == 1 ? daySingularWord : dayPluralWord}"/>
-                    <spring:message code="catalog.dateRange.pill" var="catalogDateRangePill"
-                                    arguments="${formattedDateFrom},${formattedDateTo},${daysCount},${pillDayWord}"/>
-                    <div class="mt-2">
-                        <span class="filter-clear-chip" role="status">
-                            <i class="bi bi-calendar3" aria-hidden="true"></i>
-                            <c:out value="${catalogDateRangePill}"/>
-                        </span>
-                    </div>
-                </c:if>
             </div>
+
+            <%-- Pre-compute the per-card pill text once for the whole page when the date filter
+                 is active. Cards receive it via the rentRangePill attribute. --%>
+            <c:if test="${not empty criteria.dateFrom and not empty criteria.dateTo}">
+                <fmt:parseDate value="${criteria.dateFrom}" pattern="yyyy-MM-dd" var="parsedDateFrom" type="date"/>
+                <fmt:parseDate value="${criteria.dateTo}"   pattern="yyyy-MM-dd" var="parsedDateTo"   type="date"/>
+                <fmt:formatDate value="${parsedDateFrom}" pattern="dd/MM/yyyy" var="formattedDateFrom"/>
+                <fmt:formatDate value="${parsedDateTo}"   pattern="dd/MM/yyyy" var="formattedDateTo"/>
+                <spring:message code="catalog.day.singular" var="daySingularWord"/>
+                <spring:message code="catalog.day.plural"   var="dayPluralWord"/>
+                <c:set var="pillDayWord" value="${daysCount == 1 ? daySingularWord : dayPluralWord}"/>
+                <spring:message code="catalog.dateRange.pill" var="catalogDateRangePill"
+                                arguments="${formattedDateFrom},${formattedDateTo},${daysCount},${pillDayWord}"/>
+            </c:if>
 
     <c:choose>
         <c:when test="${empty items}">
@@ -238,6 +235,7 @@
                                 price="${publication.effectivePrice}"
                                 rentTotal="${item.rentTotal}"
                                 rentDays="${daysCount}"
+                                rentRangePill="${catalogDateRangePill}"
                                 isFavorite="${not empty favoriteProductIds and favoriteProductIds.contains(publication.id)}" />
                     </div>
                 </c:forEach>

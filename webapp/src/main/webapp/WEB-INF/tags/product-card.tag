@@ -19,6 +19,7 @@
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
 <%@ attribute name="rentTotal" required="false" type="java.lang.Object" %>
 <%@ attribute name="rentDays" required="false" type="java.lang.Long" %>
+<%@ attribute name="rentRangePill" required="false" type="java.lang.String" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>
 
@@ -118,6 +119,13 @@
     </div>
 
     <div class="product-card__body">
+        <c:if test="${not empty rentRangePill}">
+            <span class="filter-clear-chip product-card__rent-range mb-2" role="status">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <c:out value="${rentRangePill}"/>
+            </span>
+        </c:if>
+
         <h3 class="product-card__title" title="${fn:escapeXml(resolvedTitle)}">
             <c:out value="${resolvedTitle}" />
         </h3>

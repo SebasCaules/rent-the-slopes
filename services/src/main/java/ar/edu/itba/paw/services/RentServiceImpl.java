@@ -41,6 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.time.YearMonth;
 import java.util.function.Function;
 
 @Service
@@ -431,5 +432,41 @@ public class RentServiceImpl implements RentService{
         if (user == null) return Locale.forLanguageTag("es");
         final String lang = user.getPreferredLanguage();
         return (lang != null && !lang.isEmpty()) ? Locale.forLanguageTag(lang) : Locale.forLanguageTag("es");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<RentStatus, Long> countByStatusForProduct(final Long productId) {
+        return rentDao.countByStatusForProduct(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal sumRevenueByProduct(final Long productId) {
+        return rentDao.sumRevenueByProduct(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(final Long productId, final LocalDate since) {
+        return rentDao.sumRevenueByProductPerMonth(productId, since);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<YearMonth> findMonthsWithCompletedRents(final Long productId) {
+        return rentDao.findMonthsWithCompletedRents(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Double> avgRentDurationDaysByProduct(final Long productId) {
+        return rentDao.avgRentDurationDaysByProduct(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countRepeatRenters(final Long productId) {
+        return rentDao.countRepeatRenters(productId);
     }
 }

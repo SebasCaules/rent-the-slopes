@@ -13,7 +13,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -91,5 +93,29 @@ public class ProductViewServiceImpl implements ProductViewService {
             return true;
         }
         return !viewerUserId.equals(product.getProviderId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long sumViewCountByProduct(final Long productId) {
+        return productViewDao.sumViewCountByProduct(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countIdentifiedViewers(final Long productId) {
+        return productViewDao.countIdentifiedViewers(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countAnonymousViews(final Long productId) {
+        return productViewDao.countAnonymousViews(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<YearMonth, Long> sumViewsByProductPerMonth(final Long productId, final LocalDateTime since) {
+        return productViewDao.sumViewsByProductPerMonth(productId, since);
     }
 }

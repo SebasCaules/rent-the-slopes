@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Repository
@@ -78,5 +79,22 @@ public class PriceJpaDao implements PriceDao {
                 .getResultList();
     }
 
+    @Override
+    public Map<Long, List<Price>> findOverlappingPricesByProductIds(
+            final Collection<Long> productIds, final LocalDate startDate, final LocalDate endDate) {
+        if (productIds == null || productIds.isEmpty()) return Collections.emptyMap();
+
+        final List<Price> prices = em.createQuery(
+                        "FROM Price p WHERE p.product.id IN :productIds " +
+                                "AND p.priceFrom <= :endDate " +
+                                "AND (p.priceTo IS NULL OR p.priceTo >= :startDate) " +
+                                "ORDER BY p.insertedAt ASC", Price.class)
+                .setParameter("productIds", productIds)
+                .setParameter("startDate", startDate)
+                .setParameter("endDate", endDate)
+                .getResultList();
+
+        return prices.stream().collect(Collectors.groupingBy(Price::getProductId));
+    }
 
 }

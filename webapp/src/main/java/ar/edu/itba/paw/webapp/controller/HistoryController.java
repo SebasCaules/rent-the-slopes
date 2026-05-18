@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -35,13 +36,13 @@ public class HistoryController {
             @ModelAttribute("loggedUser") final User loggedUser,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
         final Page<ProductView> page = productViewService.getViewHistory(loggedUser.getId(), pageNumber);
-        final List<Product> products = page.getContent().stream()
-                .map(ProductView::getProduct)
+        final List<Long> productIds = page.getContent().stream()
+                .map(pv -> pv.getProduct().getId())
                 .collect(Collectors.toList());
         final ModelAndView mav = new ModelAndView("history/list");
         mav.addObject("page", page);
         mav.addObject("views", page.getContent());
-        mav.addObject("currentPrices", priceService.getCurrentPricesMap(products));
+        mav.addObject("currentPrices", priceService.getEffectivePricesMap(productIds, LocalDate.now()));
         return mav;
     }
 }

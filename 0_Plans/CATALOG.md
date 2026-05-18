@@ -2,7 +2,7 @@
 
 > Índice plano de **todos** los planes del proyecto, organizado por **tópico** → **tipo**.
 > Para auditorías ver [`audits/README.md`](audits/README.md).
-> Última actualización: **2026-05-09**.
+> Última actualización: **2026-05-17**.
 
 ---
 
@@ -15,7 +15,7 @@
    - `fix-<slug>.md` — bug fix post-implementación.
    - `prompt_<slug>.md` — prompt reutilizable.
    - `<NOMBRE_MAYUS>.md` — documentación canónica de un tópico (ej. `FOREIGN_KEY_HANDLING.md`).
-4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
+4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
 5. **Después de crear el plan, agregar su entrada en este `CATALOG.md`** en la sección correspondiente, con tipo (Feature / Refactor / Bug Fix / Tests / Doc / Prompt) y una descripción de una línea.
 
 > Esta regla está citada en `CLAUDE.md` (sección "Implementation Plans" en `docs/guidelines.md`) — al crear cualquier plan, releer esta sección antes de elegir el path.
@@ -117,6 +117,14 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_favourites.md](users/plan_favourites.md) | Feature | Favoritos: guardar publicaciones, vista `/favorites`, indicador en catálogo |
 | [plan_availability-time-range.md](users/plan_availability-time-range.md) | Feature | Convertir `availabilityTime` a rango `from/to` con validación cross-field |
 | [plan_pagination-user-views.md](users/plan_pagination-user-views.md) | Feature | Paginación server-side para `my-listings`, `favorites`, `my-rents`, `my-products-rents` |
+
+---
+
+## `moderation/` — Moderación, reports y audit log
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_admin-moderation-and-reports.md](moderation/plan_admin-moderation-and-reports.md) | Feature | Admin Panel final touches (deactivate/reactivate users + audit log) + Product Reporting & Moderation System completo (submit reports, admin dashboard con filtros, detail con acciones, repeated reports, 4 tipos de email notifications). Plan fase-a-fase con review gates por skill |
 
 ---
 

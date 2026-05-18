@@ -202,8 +202,11 @@
                     <fmt:parseDate value="${criteria.dateTo}"   pattern="yyyy-MM-dd" var="parsedDateTo"   type="date"/>
                     <fmt:formatDate value="${parsedDateFrom}" pattern="dd/MM/yyyy" var="formattedDateFrom"/>
                     <fmt:formatDate value="${parsedDateTo}"   pattern="dd/MM/yyyy" var="formattedDateTo"/>
+                    <spring:message code="catalog.day.singular" var="daySingularWord"/>
+                    <spring:message code="catalog.day.plural"   var="dayPluralWord"/>
+                    <c:set var="pillDayWord" value="${daysCount == 1 ? daySingularWord : dayPluralWord}"/>
                     <spring:message code="catalog.dateRange.pill" var="catalogDateRangePill"
-                                    arguments="${formattedDateFrom},${formattedDateTo},${daysCount}"/>
+                                    arguments="${formattedDateFrom},${formattedDateTo},${daysCount},${pillDayWord}"/>
                     <div class="mt-2">
                         <span class="filter-clear-chip" role="status">
                             <i class="bi bi-calendar3" aria-hidden="true"></i>

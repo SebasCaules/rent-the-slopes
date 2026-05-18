@@ -150,7 +150,11 @@
 
 <c:choose>
                 <c:when test="${not empty rentTotal}">
-                    <spring:message code="productCard.totalDays" var="pcTotalDaysLabel" arguments="${rentDays}"/>
+                    <spring:message code="catalog.day.singular" var="pcDaySingular"/>
+                    <spring:message code="catalog.day.plural"   var="pcDayPlural"/>
+                    <c:set var="pcDayWord" value="${rentDays == 1 ? pcDaySingular : pcDayPlural}"/>
+                    <spring:message code="productCard.totalDays" var="pcTotalDaysLabel"
+                                    arguments="${rentDays},${pcDayWord}"/>
                     <c:set var="resolvedRentTotalTitle" value="${rentTotal.currency.symbol}${rentTotal.total}" />
                     <paw:price amount="${rentTotal.total}"
                                currencySymbol="${rentTotal.currency.symbol}"

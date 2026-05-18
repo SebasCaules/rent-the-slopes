@@ -80,7 +80,7 @@ public class ProductServiceImpl implements ProductService {
     public Product getProductDetail(final Long productId) {
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
-        final ProductPriceBundle bundle = priceService.getPriceBundle(productId, LocalDate.now());
+        final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
         final List<Image> images = productImageService.findByProductId(productId);
         return rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
     }

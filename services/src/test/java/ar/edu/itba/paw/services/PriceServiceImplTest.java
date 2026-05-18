@@ -97,19 +97,19 @@ public class PriceServiceImplTest {
     @Test
     public void testGetPriceBundleWhenDefaultAndSpecialExistReturnsBundle() {
         // 1. Arrange
-        final LocalDate at = LocalDate.now();
+        final LocalDate today = LocalDate.now();
         final Price defaultPrice = Mockito.mock(Price.class);
         Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
         Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
         Mockito.when(defaultPrice.getPriceTo()).thenReturn(null);
         final Price specialPrice = Mockito.mock(Price.class);
         Mockito.when(specialPrice.isSpecial()).thenReturn(true);
-        Mockito.when(specialPrice.getPriceFrom()).thenReturn(at.minusDays(1));
-        Mockito.when(specialPrice.getPriceTo()).thenReturn(at.plusDays(5));
+        Mockito.when(specialPrice.getPriceFrom()).thenReturn(today.minusDays(1));
+        Mockito.when(specialPrice.getPriceTo()).thenReturn(today.plusDays(5));
         Mockito.when(priceDao.findAllCurrentPrices(PRODUCT_ID)).thenReturn(List.of(defaultPrice, specialPrice));
 
         // 2. Exercise
-        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID, at);
+        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID);
 
         // 3. Assert
         Assertions.assertEquals(defaultPrice, result.getDefaultPrice());
@@ -120,7 +120,6 @@ public class PriceServiceImplTest {
     @Test
     public void testGetPriceBundleWhenNoSpecialsReturnsEmptySpecials() {
         // 1. Arrange
-        final LocalDate at = LocalDate.now();
         final Price defaultPrice = Mockito.mock(Price.class);
         Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
         Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
@@ -128,7 +127,7 @@ public class PriceServiceImplTest {
         Mockito.when(priceDao.findAllCurrentPrices(PRODUCT_ID)).thenReturn(List.of(defaultPrice));
 
         // 2. Exercise
-        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID, at);
+        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID);
 
         // 3. Assert
         Assertions.assertEquals(defaultPrice, result.getDefaultPrice());

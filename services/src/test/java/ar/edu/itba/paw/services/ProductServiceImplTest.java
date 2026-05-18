@@ -99,7 +99,7 @@ public class ProductServiceImplTest {
                                     final Price effectivePrice, final Price defaultPrice,
                                     final List<Price> specials, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.getPriceBundle(Mockito.eq(productId), Mockito.any(LocalDate.class)))
+        Mockito.when(priceService.getPriceBundle(Mockito.eq(productId)))
                 .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, specials));
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
     }
@@ -108,7 +108,7 @@ public class ProductServiceImplTest {
                                          final List<Price> currentSpecials, final Price returnedPrice) {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
         // getOwnedProduct → getProductDetail → getPriceBundle
-        Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID), Mockito.any(LocalDate.class)))
+        Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID)))
                 .thenReturn(new ProductPriceBundle(currentDefault, currentDefault, currentSpecials));
         Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
         // final getProductById return value

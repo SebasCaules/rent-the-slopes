@@ -60,7 +60,8 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
-    public ProductPriceBundle getPriceBundle(final Long productId, final LocalDate at) {
+    public ProductPriceBundle getPriceBundle(final Long productId) {
+        final LocalDate today = LocalDate.now();
         final List<Price> all = priceDao.findAllCurrentPrices(productId);
         final Price defaultPrice = all.stream()
                 .filter(p -> !p.isSpecial())
@@ -78,7 +79,7 @@ public class PriceServiceImpl implements PriceService {
                         }
                 )).values());
         specials.sort(Comparator.comparing(Price::getPriceFrom));
-        final Price effective = selectEffectivePrice(all, at).orElse(null);
+        final Price effective = selectEffectivePrice(all, today).orElse(null);
         return new ProductPriceBundle(effective, defaultPrice, specials);
     }
 

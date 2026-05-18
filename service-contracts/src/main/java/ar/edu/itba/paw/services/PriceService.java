@@ -20,6 +20,6 @@ public interface PriceService {
 
     Map<Long, Price> getEffectivePricesMap(Collection<Long> productIds, LocalDate at);
 
-    ProductPriceBundle getPriceBundle(Long productId, LocalDate at);
+    ProductPriceBundle getPriceBundle(Long productId);
 
 }

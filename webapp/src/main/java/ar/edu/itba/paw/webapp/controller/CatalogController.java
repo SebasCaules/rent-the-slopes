@@ -2,7 +2,6 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -39,7 +38,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Controller
 public class CatalogController {
@@ -131,17 +129,13 @@ public class CatalogController {
 
         final Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
 
-        final List<Product> publications = resultPage.getContent().stream()
-                .map(CatalogItem::getProduct)
-                .collect(Collectors.toList());
-
         final Set<Long> favoriteProductIds = loggedUser != null
                 ? favoriteService.getFavoriteProductIds(loggedUser.getId())
                 : Collections.emptySet();
 
         final ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("page",                       resultPage);
-        mav.addObject("publications",               publications);
+        mav.addObject("items",                      resultPage.getContent());
         mav.addObject("criteria",                   criteria);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);

@@ -17,6 +17,8 @@
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
+<%@ attribute name="rentTotal" required="false" type="java.lang.Object" %>
+<%@ attribute name="rentDays" required="false" type="java.lang.Long" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>
 
@@ -146,8 +148,20 @@
                 <span class="product-card__location-text" title="${fn:escapeXml(resolvedLocation)}"><c:out value="${resolvedLocation}" /></span>
             </span>
 
-<c:set var="resolvedPriceTitle" value="${price.currency.symbol}${price.amount}" />
-            <paw:price amount="${price.amount}" currencySymbol="${price.currency.symbol}" title="${fn:escapeXml(resolvedPriceTitle)}" />
+<c:choose>
+                <c:when test="${not empty rentTotal}">
+                    <spring:message code="productCard.totalDays" var="pcTotalDaysLabel" arguments="${rentDays}"/>
+                    <c:set var="resolvedRentTotalTitle" value="${rentTotal.currency.symbol}${rentTotal.total}" />
+                    <paw:price amount="${rentTotal.total}"
+                               currencySymbol="${rentTotal.currency.symbol}"
+                               period="${pcTotalDaysLabel}"
+                               title="${fn:escapeXml(resolvedRentTotalTitle)}" />
+                </c:when>
+                <c:otherwise>
+                    <c:set var="resolvedPriceTitle" value="${price.currency.symbol}${price.amount}" />
+                    <paw:price amount="${price.amount}" currencySymbol="${price.currency.symbol}" title="${fn:escapeXml(resolvedPriceTitle)}" />
+                </c:otherwise>
+            </c:choose>
         </div>
     </div>
 </a>

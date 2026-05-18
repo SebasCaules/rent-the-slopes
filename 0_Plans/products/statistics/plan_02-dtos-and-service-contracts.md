@@ -8,7 +8,7 @@
 
 ## Goal
 
-Create the four DTO classes that carry pre-computed chart data to the view, create the `ProductStatisticsService` interface, and add the new method signatures to the existing service interfaces (`RentService`, `ProductViewService`, `ReviewService`). No implementations yet.
+Create the three DTO classes that carry pre-computed chart data to the view, create the `ProductStatisticsService` interface, and add the new method signatures to the existing service interfaces (`RentService`, `ProductViewService`, `ReviewService`). No implementations yet.
 
 ---
 
@@ -16,7 +16,7 @@ Create the four DTO classes that carry pre-computed chart data to the view, crea
 
 **Location:** `service-contracts/src/main/java/ar/edu/itba/paw/services/dto/`
 
-Create the package if it doesn't exist.
+The package already exists — add the new files alongside `ProductPriceBundle.java`, `RentPriceResult.java`, etc.
 
 ### `MonthlyValue.java`
 
@@ -48,18 +48,6 @@ public class DoughnutSlice {
 }
 ```
 
-### `CurrencyMonthlySeries.java`
-
-```java
-public class CurrencyMonthlySeries {
-    private final Currency currency;
-    private final List<MonthlyValue<BigDecimal>> values;  // always 12 entries
-
-    public CurrencyMonthlySeries(Currency currency, List<MonthlyValue<BigDecimal>> values) { ... }
-    // getters only
-}
-```
-
 ### `ProductStatistics.java`
 
 ```java
@@ -76,16 +64,17 @@ public class ProductStatistics {
     private final long expiredRents;
     private final long rejectedRents;
 
-    // revenue
-    private final Map<Currency, BigDecimal> revenueByCurrency;
+    // revenue — single currency per product lifetime
+    private final BigDecimal totalRevenue;
+    private final Currency currency;
 
     // views
     private final long totalViews;
-    private final long uniqueIdentifiedViewers;
+    private final long identifiedViewers;
     private final long anonymousViews;
 
     // derived
-    private final Double conversionRate;           // null when uniqueIdentifiedViewers == 0
+    private final Double conversionRate;           // null when identifiedViewers == 0
     private final Double averageRating;            // null when no reviews
     private final long reviewCount;
     private final Double averageRentDurationDays;  // null when no completed rents
@@ -93,8 +82,8 @@ public class ProductStatistics {
 
     // chart geometry (pre-computed by service)
     private final List<DoughnutSlice> rentStatusSlices;
-    private final List<MonthlyValue<Long>> viewsLast12Months;          // exactly 12 entries
-    private final List<CurrencyMonthlySeries> revenueLast12Months;     // one per currency
+    private final List<MonthlyValue<Long>> viewsLast12Months;        // exactly 12 entries
+    private final List<MonthlyValue<BigDecimal>> revenueLast12Months; // exactly 12 entries
     private final Set<Month> monthsWithRentsThisYear;
 
     // all-args constructor + getters only
@@ -130,8 +119,8 @@ Add at the bottom:
 
 ```java
 Map<RentStatus, Long> countByStatusForProduct(Long productId);
-Map<Currency, BigDecimal> sumRevenueByProductGroupedByCurrency(Long productId);
-Map<Currency, Map<YearMonth, BigDecimal>> sumRevenueByProductPerMonth(Long productId, LocalDate since);
+BigDecimal sumRevenueByProduct(Long productId);
+Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(Long productId, LocalDate since);
 Set<YearMonth> findMonthsWithCompletedRents(Long productId);
 Optional<Double> avgRentDurationDaysByProduct(Long productId);
 long countRepeatRenters(Long productId);
@@ -143,7 +132,7 @@ Add:
 
 ```java
 long sumViewCountByProduct(Long productId);
-long countDistinctIdentifiedViewers(Long productId);
+long countIdentifiedViewers(Long productId);
 long countAnonymousViews(Long productId);
 Map<YearMonth, Long> sumViewsByProductPerMonth(Long productId, LocalDateTime since);
 ```

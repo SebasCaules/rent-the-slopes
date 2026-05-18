@@ -12,7 +12,7 @@ Add the new aggregation methods to the three existing DAO interfaces and their J
 
 ---
 
-## 1. `RentDao` — 6 new methods
+## 1. `RentDao` — 5 new methods
 
 **Interface:** `persistence-contracts/src/main/java/ar/edu/itba/paw/persistence/RentDao.java`
 
@@ -23,12 +23,13 @@ Add:
  *  for EVERY RentStatus (zero when none). */
 Map<RentStatus, Long> countByStatusForProduct(Long productId);
 
-/** SUM(total_price) GROUP BY currency for PAYMENT_ACCEPTED rents of one product. */
-Map<Currency, BigDecimal> sumRevenueByProductGroupedByCurrency(Long productId);
+/** SUM(total_price) for PAYMENT_ACCEPTED rents of one product.
+ *  No currency grouping — a product has a single currency for its lifetime. */
+BigDecimal sumRevenueByProduct(Long productId);
 
-/** Monthly revenue (PAYMENT_ACCEPTED) grouped by (currency, YearMonth), restricted to
- *  block_to >= since. */
-Map<Currency, Map<YearMonth, BigDecimal>> sumRevenueByProductPerMonth(Long productId, LocalDate since);
+/** Monthly revenue (PAYMENT_ACCEPTED) bucketed by YearMonth of block_to,
+ *  restricted to block_to >= since. */
+Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(Long productId, LocalDate since);
 
 /** Set of distinct YearMonth values where a PAYMENT_ACCEPTED rent's block_to falls. */
 Set<YearMonth> findMonthsWithCompletedRents(Long productId);
@@ -44,8 +45,8 @@ long countRepeatRenters(Long productId);
 
 Implementation notes:
 - `countByStatusForProduct`: GROUP BY `r.status` over `r.product.id = :pid`. Initialise a map with all `RentStatus` values at 0, then overwrite with query results.
-- `sumRevenueByProductGroupedByCurrency`: `SELECT r.currency, SUM(r.totalPrice) FROM Rent r WHERE r.product.id = :pid AND r.status = :status GROUP BY r.currency`.
-- `sumRevenueByProductPerMonth`: use `FUNCTION('to_char', r.block.blockTo, 'YYYY-MM')` to get a string key, parse to `YearMonth`, then build a nested map `Currency → YearMonth → BigDecimal`.
+- `sumRevenueByProduct`: `SELECT SUM(r.totalPrice) FROM Rent r WHERE r.product.id = :pid AND r.status = :status`. Return `BigDecimal.ZERO` if the result is null (no accepted rents).
+- `sumRevenueByProductPerMonth`: use `FUNCTION('to_char', r.block.blockTo, 'YYYY-MM')` to get a string key, parse to `YearMonth`, then build a `Map<YearMonth, BigDecimal>`.
 - `findMonthsWithCompletedRents`: same `to_char` trick, return a `Set<YearMonth>`.
 - `avgRentDurationDaysByProduct`: JPQL `SELECT AVG(FUNCTION('datediff', 'day', r.block.blockFrom, r.block.blockTo) + 1)` — check HSQLDB compatibility. If `datediff` doesn't work in HSQLDB, use the `TIMESTAMPDIFF` approach or compute it differently. Wrap result in `Optional`.
 - `countRepeatRenters`: JPQL below; Java counts the result list size.
@@ -69,7 +70,7 @@ Add:
 long sumViewCountByProduct(Long productId);
 
 /** COUNT(DISTINCT user_id) where user_id IS NOT NULL. */
-long countDistinctIdentifiedViewers(Long productId);
+long countIdentifiedViewers(Long productId);
 
 /** Count of rows where user_id IS NULL. */
 long countAnonymousViews(Long productId);
@@ -83,7 +84,7 @@ Map<YearMonth, Long> sumViewsByProductPerMonth(Long productId, LocalDateTime sin
 
 Notes:
 - `sumViewCountByProduct`: `SELECT SUM(pv.viewCount) FROM ProductView pv WHERE pv.product.id = :pid`. Return 0L if null.
-- `countDistinctIdentifiedViewers`: `SELECT COUNT(DISTINCT pv.user.id) FROM ProductView pv WHERE pv.product.id = :pid AND pv.user IS NOT NULL`.
+- `countIdentifiedViewers`: `SELECT COUNT(pv) FROM ProductView pv WHERE pv.product.id = :pid AND pv.user IS NOT NULL`. No DISTINCT needed — the table has one row per (product, user) pair.
 - `countAnonymousViews`: `SELECT COUNT(pv) FROM ProductView pv WHERE pv.product.id = :pid AND pv.user IS NULL`.
 - `sumViewsByProductPerMonth`: `FUNCTION('to_char', pv.lastViewedAt, 'YYYY-MM')` → parse to `YearMonth`.
 
@@ -112,8 +113,8 @@ JPQL: `SELECT COUNT(r) FROM Review r WHERE r.rent.product.id = :pid`.
 Add test methods for:
 - `testCountByStatusForProductWhenHasRents` — assert the full map (all statuses, correct counts). Use a `productId` from `populator.sql` that has rents with various statuses.
 - `testCountByStatusForProductWhenNoRents` — use a product with no rents; all values must be 0.
-- `testSumRevenueByProductGroupedByCurrencyWhenHasAcceptedRents`
-- `testSumRevenueByProductGroupedByCurrencyWhenNoAcceptedRents` — returns empty map.
+- `testSumRevenueByProductWhenHasAcceptedRents` — assert the returned `BigDecimal` equals the expected sum.
+- `testSumRevenueByProductWhenNoAcceptedRents` — returns `BigDecimal.ZERO`.
 - `testSumRevenueByProductPerMonth` — assert correct bucketing for a product with accepted rents.
 - `testFindMonthsWithCompletedRents` — assert the set contains the expected months.
 - `testAvgRentDurationDaysByProductWhenHasAcceptedRents` — returns `Optional.of(...)`.

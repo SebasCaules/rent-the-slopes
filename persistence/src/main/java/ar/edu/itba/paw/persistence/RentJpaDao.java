@@ -15,8 +15,12 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -297,6 +301,93 @@ public class RentJpaDao implements RentDao {
                 .setParameter("rejected", RentStatus.valuesForDashboardCategory(RentDashboardCategory.REJECTED))
                 .getSingleResult();
         return toDashboardCountMap(row);
+    }
+
+    @Override
+    public Map<RentStatus, Long> countByStatusForProduct(final Long productId) {
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.status, COUNT(r) FROM Rent r WHERE r.product.id = :pid GROUP BY r.status",
+                Object[].class)
+                .setParameter("pid", productId)
+                .getResultList();
+        final Map<RentStatus, Long> result = new EnumMap<>(RentStatus.class);
+        for (final RentStatus s : RentStatus.values()) result.put(s, 0L);
+        for (final Object[] row : rows) result.put((RentStatus) row[0], (Long) row[1]);
+        return result;
+    }
+
+    @Override
+    public BigDecimal sumRevenueByProduct(final Long productId) {
+        final BigDecimal sum = em.createQuery(
+                "SELECT SUM(r.totalPrice) FROM Rent r " +
+                "WHERE r.product.id = :pid AND r.status = :status",
+                BigDecimal.class)
+                .setParameter("pid", productId)
+                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .getSingleResult();
+        return sum != null ? sum : BigDecimal.ZERO;
+    }
+
+    @Override
+    public Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(final Long productId, final LocalDate since) {
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.block.blockTo, r.totalPrice FROM Rent r " +
+                "WHERE r.product.id = :pid AND r.status = :status AND r.block.blockTo >= :since",
+                Object[].class)
+                .setParameter("pid", productId)
+                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("since", since)
+                .getResultList();
+        final Map<YearMonth, BigDecimal> result = new HashMap<>();
+        for (final Object[] row : rows) {
+            final YearMonth ym = YearMonth.from((LocalDate) row[0]);
+            result.merge(ym, (BigDecimal) row[1], BigDecimal::add);
+        }
+        return result;
+    }
+
+    @Override
+    public Set<YearMonth> findMonthsWithCompletedRents(final Long productId) {
+        final List<LocalDate> dates = em.createQuery(
+                "SELECT r.block.blockTo FROM Rent r " +
+                "WHERE r.product.id = :pid AND r.status = :status",
+                LocalDate.class)
+                .setParameter("pid", productId)
+                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .getResultList();
+        final Set<YearMonth> result = new HashSet<>();
+        for (final LocalDate d : dates) result.add(YearMonth.from(d));
+        return result;
+    }
+
+    @Override
+    public Optional<Double> avgRentDurationDaysByProduct(final Long productId) {
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.block.blockFrom, r.block.blockTo FROM Rent r " +
+                "WHERE r.product.id = :pid AND r.status = :status",
+                Object[].class)
+                .setParameter("pid", productId)
+                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .getResultList();
+        if (rows.isEmpty()) return Optional.empty();
+        final double avg = rows.stream()
+                .mapToLong(row -> ChronoUnit.DAYS.between((LocalDate) row[0], (LocalDate) row[1]) + 1)
+                .average()
+                .getAsDouble();
+        return Optional.of(avg);
+    }
+
+    @Override
+    public long countRepeatRenters(final Long productId) {
+        return em.createQuery(
+                "SELECT r.renter.id FROM Rent r " +
+                "WHERE r.product.id = :pid AND r.status = :status " +
+                "GROUP BY r.renter.id HAVING COUNT(r) >= 2",
+                Long.class)
+                .setParameter("pid", productId)
+                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .getResultList()
+                .size();
     }
 
     private List<Rent> fetchByIds(final List<Long> ids) {

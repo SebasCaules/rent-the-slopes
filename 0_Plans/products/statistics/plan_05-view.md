@@ -115,7 +115,7 @@ Structure (top to bottom):
         <spring:message code="productStats.card.totalRents" var="lbl"/>
         <paw:stat-card label="${lbl}" value="${stats.approvedRents}" icon="bi-bag-check"/>
     </div>
-    <%-- repeat for revenue, totalViews, uniqueViewers, conversion, avgRating,
+    <%-- repeat for revenue, totalViews, identifiedViewers, conversion, avgRating,
          reviewCount, avgDuration, repeatRenters.
          Use <c:choose> to render emptyVal when the value is null or 0. --%>
 </div>
@@ -128,17 +128,15 @@ For nullable fields (`conversionRate`, `averageRating`, `averageRentDurationDays
                value="${not empty stats.conversionRate ? stats.conversionRate : emptyVal}"/>
 ```
 
-For revenue: iterate `stats.revenueByCurrency` and show one card per currency:
+For revenue (single currency per product lifetime):
 
 ```jsp
-<c:forEach var="entry" items="${stats.revenueByCurrency}">
-    <div class="col-6 col-md-3">
-        <spring:message code="productStats.card.revenue" var="lbl"/>
-        <paw:stat-card label="${lbl}"
-                       value="${entry.key.symbol} ${entry.value}"
-                       icon="bi-currency-dollar"/>
-    </div>
-</c:forEach>
+<div class="col-6 col-md-3">
+    <spring:message code="productStats.card.revenue" var="lbl"/>
+    <paw:stat-card label="${lbl}"
+                   value="${stats.currency.symbol} ${stats.totalRevenue}"
+                   icon="bi-currency-dollar"/>
+</div>
 ```
 
 ### Rent status doughnut
@@ -203,21 +201,41 @@ For revenue: iterate `stats.revenueByCurrency` and show one card per currency:
 </svg>
 ```
 
-### Revenue over time bar chart(s)
+### Revenue over time bar chart
 
 ```jsp
 <spring:message code="productStats.chart.revenueByMonth" var="revTitle"/>
 <paw:h2 text="${revTitle}"/>
 
-<c:forEach var="series" items="${stats.revenueLast12Months}">
-    <h3><c:out value="${series.currency.symbol}"/></h3>
-    <svg class="stats-chart" width="480" height="220" viewBox="0 0 480 220">
-        <%-- same bar pattern as views chart, using series.values --%>
-    </svg>
-</c:forEach>
-<c:if test="${empty stats.revenueLast12Months}">
-    <spring:message code="productStats.noData"/>
-</c:if>
+<c:choose>
+    <c:when test="${empty stats.revenueLast12Months}">
+        <spring:message code="productStats.noData"/>
+    </c:when>
+    <c:otherwise>
+        <%-- single bar chart — one currency per product lifetime --%>
+        <svg class="stats-chart" width="480" height="220" viewBox="0 0 480 220">
+            <c:set var="barWidth"    value="30"/>
+            <c:set var="chartHeight" value="180"/>
+            <c:set var="idx"         value="0"/>
+            <c:forEach var="mv" items="${stats.revenueLast12Months}">
+                <c:set var="x"    value="${idx * 40 + 5}"/>
+                <c:set var="barH" value="${mv.barHeightPercent * chartHeight / 100}"/>
+                <c:set var="y"    value="${chartHeight - barH}"/>
+                <g>
+                    <title><spring:message code="productStats.tooltip.month"
+                           arguments="${mv.month},${stats.currency.symbol} ${mv.value}"/></title>
+                    <rect class="stats-bar" x="${x}" y="${y}"
+                          width="${barWidth}" height="${barH}"/>
+                </g>
+                <text x="${x + barWidth/2}" y="${chartHeight + 15}"
+                      text-anchor="middle" font-size="9">
+                    <c:out value="${mv.month.month}"/>
+                </text>
+                <c:set var="idx" value="${idx + 1}"/>
+            </c:forEach>
+        </svg>
+    </c:otherwise>
+</c:choose>
 ```
 
 ### Calendar heatmap
@@ -295,7 +313,7 @@ productStats.empty.value=—
 productStats.card.totalRents=Reservas completadas
 productStats.card.revenue=Ingresos
 productStats.card.totalViews=Vistas totales
-productStats.card.uniqueViewers=Visitantes únicos
+productStats.card.identifiedViewers=Visitantes únicos
 productStats.card.conversion=Tasa de conversión
 productStats.card.avgRating=Calificación promedio
 productStats.card.reviewCount=Reseñas

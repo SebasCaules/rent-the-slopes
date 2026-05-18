@@ -30,7 +30,7 @@ public Map<RentStatus, Long> countByStatusForProduct(final Long productId) {
 // ... same pattern for the other 5 methods
 ```
 
-Repeat for all 6 methods added to `RentService` in Phase 2.
+Repeat for all 5 methods added to `RentService` in Phase 2 (`sumRevenueByProduct` returns `BigDecimal`, `sumRevenueByProductPerMonth` returns `Map<YearMonth, BigDecimal>`).
 
 ### `ProductViewServiceImpl`
 
@@ -54,12 +54,14 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
     private final RentService rentService;
     private final ProductViewService productViewService;
     private final ReviewService reviewService;
+    private final PriceService priceService;
 
     @Autowired
     public ProductStatisticsServiceImpl(ProductService productService,
                                         RentService rentService,
                                         ProductViewService productViewService,
-                                        ReviewService reviewService) { ... }
+                                        ReviewService reviewService,
+                                        PriceService priceService) { ... }
 
     @Override
     @Transactional(readOnly = true)
@@ -73,9 +75,9 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
 
         final Map<RentStatus, Long> countsByStatus =
                 rentService.countByStatusForProduct(productId);
-        final Map<Currency, BigDecimal> revenueByCurrency =
-                rentService.sumRevenueByProductGroupedByCurrency(productId);
-        final Map<Currency, Map<YearMonth, BigDecimal>> revenuePerMonth =
+        final BigDecimal totalRevenue =
+                rentService.sumRevenueByProduct(productId);
+        final Map<YearMonth, BigDecimal> revenuePerMonth =
                 rentService.sumRevenueByProductPerMonth(productId, twelveMonthsAgo);
         final Set<YearMonth> monthsWithRents =
                 rentService.findMonthsWithCompletedRents(productId);
@@ -86,8 +88,8 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
 
         final long totalViews =
                 productViewService.sumViewCountByProduct(productId);
-        final long uniqueIdentifiedViewers =
-                productViewService.countDistinctIdentifiedViewers(productId);
+        final long identifiedViewers =
+                productViewService.countIdentifiedViewers(productId);
         final long anonymousViews =
                 productViewService.countAnonymousViews(productId);
         final Map<YearMonth, Long> viewsPerMonth =
@@ -107,8 +109,8 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
         final long expiredRents   = sumByCategory(countsByStatus, RentDashboardCategory.EXPIRED);
         final long rejectedRents  = sumByCategory(countsByStatus, RentDashboardCategory.REJECTED);
 
-        final Double conversionRate = uniqueIdentifiedViewers > 0
-                ? (double) approvedRents / uniqueIdentifiedViewers
+        final Double conversionRate = identifiedViewers > 0
+                ? (double) approvedRents / identifiedViewers
                 : null;
 
         // 4. Pre-compute chart geometry
@@ -118,19 +120,23 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
         final List<YearMonth> last12Months = buildLast12Months();
         final List<MonthlyValue<Long>> viewsChart =
                 buildBarChart(last12Months, viewsPerMonth);
-        final List<CurrencyMonthlySeries> revenueChart =
-                buildRevenueChart(last12Months, revenuePerMonth);
+        final List<MonthlyValue<BigDecimal>> revenueChart =
+                buildBarChart(last12Months, revenuePerMonth);
 
         final Set<Month> heatmapMonths = monthsWithRents.stream()
                 .filter(ym -> ym.getYear() == YearMonth.now().getYear())
                 .map(YearMonth::getMonth)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(Month.class)));
 
+        // Product has no getCurrency() — currency lives on Price entities and is immutable after publish
+        final Currency currency = priceService.getPriceBundle(productId)
+                .getDefaultPrice().getCurrency();
+
         return new ProductStatistics(
                 productId, product.getTitle(),
                 totalRents, pendingRents, approvedRents, expiredRents, rejectedRents,
-                revenueByCurrency,
-                totalViews, uniqueIdentifiedViewers, anonymousViews,
+                totalRevenue, currency,
+                totalViews, identifiedViewers, anonymousViews,
                 conversionRate, avgRating.orElse(null), reviewCount,
                 avgDuration.orElse(null), repeatRenters,
                 slices, viewsChart, revenueChart, heatmapMonths
@@ -159,12 +165,6 @@ private <T extends Number> List<MonthlyValue<T>> buildBarChart(
     // barHeightPercent = max > 0 ? round(100 * value / max) : 0
 }
 
-private List<CurrencyMonthlySeries> buildRevenueChart(
-        List<YearMonth> months,
-        Map<Currency, Map<YearMonth, BigDecimal>> data) {
-    // one CurrencyMonthlySeries per currency in data
-}
-
 private List<DoughnutSlice> buildDoughnutSlices(
         long pending, long approved, long expired, long rejected) {
     final long total = pending + approved + expired + rejected;
@@ -189,7 +189,7 @@ private long sumByCategory(Map<RentStatus, Long> counts, RentDashboardCategory c
 }
 ```
 
-**Layering reminder:** `ProductStatisticsServiceImpl` injects only **service interfaces** (`ProductService`, `RentService`, `ProductViewService`, `ReviewService`) — never DAOs directly.
+**Layering reminder:** `ProductStatisticsServiceImpl` injects only **service interfaces** (`ProductService`, `RentService`, `ProductViewService`, `ReviewService`, `PriceService`) — never DAOs directly. `PriceService` is needed to retrieve the product's `Currency` since `Product` has no `getCurrency()` — currency is stored on `Price` entities and is immutable after publish.
 
 ---
 
@@ -205,6 +205,7 @@ public class ProductStatisticsServiceImplTest {
     @Mock private RentService rentService;
     @Mock private ProductViewService productViewService;
     @Mock private ReviewService reviewService;
+    @Mock private PriceService priceService;
 
     @InjectMocks private ProductStatisticsServiceImpl productStatisticsService;
 }
@@ -214,7 +215,7 @@ Test cases (5 required):
 
 1. **`testGetStatisticsWhenViewerIsOwnerReturnsFullDto`** — set up all mocks with realistic values; assert every field of the returned `ProductStatistics`.
 2. **`testGetStatisticsWhenViewerIsNotOwnerThrowsForbidden`** — `productService.getOwnedProduct` throws `ForbiddenException`; assert it propagates.
-3. **`testGetStatisticsWhenNoIdentifiedViewersReturnsConversionRateNull`** — `countDistinctIdentifiedViewers` returns 0; assert `conversionRate` is null.
+3. **`testGetStatisticsWhenNoIdentifiedViewersReturnsConversionRateNull`** — `countIdentifiedViewers` returns 0; assert `conversionRate` is null.
 4. **`testGetStatisticsWhenAllChartDataEmptyReturnsZeroBarHeights`** — all view/revenue per-month maps empty; assert all 12 `MonthlyValue` entries have `barHeightPercent == 0`.
 5. **`testGetStatisticsReturns12ChronologicalMonthsRegardlessOfData`** — assert `viewsLast12Months.size() == 12` and months are in chronological order.
 

@@ -106,6 +106,15 @@ public class ReviewJpaDao implements ReviewDao {
     }
 
     @Override
+    public long countByProductId(final Long productId) {
+        return em.createQuery(
+                "SELECT COUNT(r) FROM Review r WHERE r.rent.product.id = :pid",
+                Long.class)
+                .setParameter("pid", productId)
+                .getSingleResult();
+    }
+
+    @Override
     public Set<Long> findReviewedRentIds(final Long userId, final Collection<Long> rentIds) {
         if (rentIds == null || rentIds.isEmpty()) {
             return Collections.emptySet();

@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -37,6 +39,14 @@ public class ProductViewJpaDaoTest {
     private static final Long EXISTING_VIEW_ID = 1L;
     private static final int EXISTING_VIEW_INITIAL_COUNT = 1;
     private static final Long PRODUCT_NEVER_VIEWED_BY_USER_1 = 5L;
+    // product 2: (user 2, view_count=3, last_viewed_at='2024-06-01')
+    private static final Long PRODUCT_WITH_MULTI_COUNT_VIEW = 2L;
+    private static final long EXPECTED_SUM_VIEW_COUNT_PRODUCT_2 = 3L;
+    // product 4: (user_id=NULL, view_count=1, last_viewed_at='2024-04-01')
+    private static final Long PRODUCT_WITH_ANON_VIEW = 4L;
+    // product 7: no rows in product_views at all
+    private static final Long PRODUCT_WITH_NO_VIEWS = 7L;
+    private static final YearMonth PRODUCT_2_VIEW_MONTH = YearMonth.of(2024, 6);
 
     @Autowired
     private ProductViewDao productViewDao;
@@ -202,6 +212,92 @@ public class ProductViewJpaDaoTest {
         Assertions.assertTrue(result.getContent().isEmpty());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testSumViewCountByProductWhenHasViewsReturnsSum() {
+        // 1. Arrange — product 2: one row with view_count=3
+        final Long productId = PRODUCT_WITH_MULTI_COUNT_VIEW;
+
+        // 2. Exercise
+        final long result = productViewDao.sumViewCountByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(EXPECTED_SUM_VIEW_COUNT_PRODUCT_2, result);
+    }
+
+    @Test
+    public void testSumViewCountByProductWhenNoViewsReturnsZero() {
+        // 1. Arrange
+        final Long productId = PRODUCT_WITH_NO_VIEWS;
+
+        // 2. Exercise
+        final long result = productViewDao.sumViewCountByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testCountIdentifiedViewersWhenHasIdentifiedReturnsCount() {
+        // 1. Arrange — product 2: one row with user_id=2
+        final Long productId = PRODUCT_WITH_MULTI_COUNT_VIEW;
+
+        // 2. Exercise
+        final long result = productViewDao.countIdentifiedViewers(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result);
+    }
+
+    @Test
+    public void testCountIdentifiedViewersWhenNoneReturnsZero() {
+        // 1. Arrange — product 4: only an anonymous row
+        final Long productId = PRODUCT_WITH_ANON_VIEW;
+
+        // 2. Exercise
+        final long result = productViewDao.countIdentifiedViewers(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testCountAnonymousViewsWhenHasAnonymousReturnsCount() {
+        // 1. Arrange — product 4: one row with user_id IS NULL
+        final Long productId = PRODUCT_WITH_ANON_VIEW;
+
+        // 2. Exercise
+        final long result = productViewDao.countAnonymousViews(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result);
+    }
+
+    @Test
+    public void testCountAnonymousViewsWhenNoneReturnsZero() {
+        // 1. Arrange — product 2: identified row only
+        final Long productId = PRODUCT_WITH_MULTI_COUNT_VIEW;
+
+        // 2. Exercise
+        final long result = productViewDao.countAnonymousViews(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testSumViewsByProductPerMonthWhenHasViewsReturnsBucketedMap() {
+        // 1. Arrange — product 2: last_viewed_at='2024-06-01', view_count=3
+        final Long productId = PRODUCT_WITH_MULTI_COUNT_VIEW;
+        final LocalDateTime since = LocalDateTime.of(2024, 1, 1, 0, 0);
+        final Map<YearMonth, Long> expected = Map.of(PRODUCT_2_VIEW_MONTH, 3L);
+
+        // 2. Exercise
+        final Map<YearMonth, Long> result = productViewDao.sumViewsByProductPerMonth(productId, since);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
     }
 
     @Test

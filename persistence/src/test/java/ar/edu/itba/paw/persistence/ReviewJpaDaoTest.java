@@ -280,4 +280,28 @@ public class ReviewJpaDaoTest {
         // 3. Assert
         Assertions.assertFalse(result);
     }
+
+    @Test
+    public void testCountByProductIdWhenHasReviewsReturnsCount() {
+        // 1. Arrange — product 1 has reviews 1, 2, 3
+        final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
+
+        // 2. Exercise
+        final long result = reviewDao.countByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(3L, result);
+    }
+
+    @Test
+    public void testCountByProductIdWhenNoReviewsReturnsZero() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
+
+        // 2. Exercise
+        final long result = reviewDao.countByProductId(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result);
+    }
 }

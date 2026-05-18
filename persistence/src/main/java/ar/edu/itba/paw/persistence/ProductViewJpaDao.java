@@ -9,8 +9,11 @@ import org.springframework.stereotype.Repository;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -72,5 +75,50 @@ public class ProductViewJpaDao implements ProductViewDao {
                 .getResultList();
 
         return new Page<>(content, pageNumber, pageSize, totalCount);
+    }
+
+    @Override
+    public long sumViewCountByProduct(final Long productId) {
+        final Long sum = em.createQuery(
+                "SELECT SUM(pv.viewCount) FROM ProductView pv WHERE pv.product.id = :pid",
+                Long.class)
+                .setParameter("pid", productId)
+                .getSingleResult();
+        return sum != null ? sum : 0L;
+    }
+
+    @Override
+    public long countIdentifiedViewers(final Long productId) {
+        return em.createQuery(
+                "SELECT COUNT(pv) FROM ProductView pv WHERE pv.product.id = :pid AND pv.user IS NOT NULL",
+                Long.class)
+                .setParameter("pid", productId)
+                .getSingleResult();
+    }
+
+    @Override
+    public long countAnonymousViews(final Long productId) {
+        return em.createQuery(
+                "SELECT COUNT(pv) FROM ProductView pv WHERE pv.product.id = :pid AND pv.user IS NULL",
+                Long.class)
+                .setParameter("pid", productId)
+                .getSingleResult();
+    }
+
+    @Override
+    public Map<YearMonth, Long> sumViewsByProductPerMonth(final Long productId, final LocalDateTime since) {
+        final List<Object[]> rows = em.createQuery(
+                "SELECT pv.lastViewedAt, pv.viewCount FROM ProductView pv " +
+                "WHERE pv.product.id = :pid AND pv.lastViewedAt >= :since",
+                Object[].class)
+                .setParameter("pid", productId)
+                .setParameter("since", since)
+                .getResultList();
+        final Map<YearMonth, Long> result = new HashMap<>();
+        for (final Object[] row : rows) {
+            final YearMonth ym = YearMonth.from(((LocalDateTime) row[0]).toLocalDate());
+            result.merge(ym, ((Number) row[1]).longValue(), Long::sum);
+        }
+        return result;
     }
 }

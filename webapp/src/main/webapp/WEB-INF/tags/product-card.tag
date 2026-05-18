@@ -19,6 +19,7 @@
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>
+<%@ attribute name="noFavorite" required="false" type="java.lang.Boolean" %>
 
 <c:set var="resolvedId" value="${publication.id}" />
 <c:set var="resolvedTitle" value="${publication.title}" />
@@ -91,28 +92,30 @@
         </span>
 
 
-        <c:choose>
-            <c:when test="${not empty loggedUser and loggedUser.id != publication.providerId}">
-                <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="pcFavLabel"/>
-                <c:url var="pcFavUrl" value="/favorites/${resolvedId}/${isFavorite ? 'remove' : 'add'}"/>
-                <form method="post" action="${pcFavUrl}" class="product-card__favorite-form" onclick="event.stopPropagation()">
-                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
-                    <button type="submit"
-                            class="product-card__favorite-btn${isFavorite ? ' is-active' : ''}"
-                            title="${pcFavLabel}"
-                            aria-label="${pcFavLabel}"
-                            aria-pressed="${isFavorite}">
-                        <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
-                    </button>
-                </form>
-            </c:when>
-            <c:when test="${isFavorite}">
-                <spring:message code="favorite.indicator" var="pcFavIndicator"/>
-                <span class="product-card__favorite-badge" title="${pcFavIndicator}" aria-label="${pcFavIndicator}">
-                    <i class="bi bi-heart-fill" aria-hidden="true"></i>
-                </span>
-            </c:when>
-        </c:choose>
+        <c:if test="${not (noFavorite eq true)}">
+            <c:choose>
+                <c:when test="${not empty loggedUser and loggedUser.id != publication.providerId}">
+                    <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="pcFavLabel"/>
+                    <c:url var="pcFavUrl" value="/favorites/${resolvedId}/${isFavorite ? 'remove' : 'add'}"/>
+                    <form method="post" action="${pcFavUrl}" class="product-card__favorite-form" onclick="event.stopPropagation()">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
+                        <button type="submit"
+                                class="product-card__favorite-btn${isFavorite ? ' is-active' : ''}"
+                                title="${pcFavLabel}"
+                                aria-label="${pcFavLabel}"
+                                aria-pressed="${isFavorite}">
+                            <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </c:when>
+                <c:when test="${isFavorite}">
+                    <spring:message code="favorite.indicator" var="pcFavIndicator"/>
+                    <span class="product-card__favorite-badge" title="${pcFavIndicator}" aria-label="${pcFavIndicator}">
+                        <i class="bi bi-heart-fill" aria-hidden="true"></i>
+                    </span>
+                </c:when>
+            </c:choose>
+        </c:if>
     </div>
 
     <div class="product-card__body">

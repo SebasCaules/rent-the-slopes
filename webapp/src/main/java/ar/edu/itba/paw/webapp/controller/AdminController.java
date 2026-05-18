@@ -1,13 +1,27 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.AdminAction;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.ProductReportCount;
+import ar.edu.itba.paw.models.ProviderReportCount;
+import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.AdminActionTargetType;
+import ar.edu.itba.paw.models.enums.ReportReason;
+import ar.edu.itba.paw.models.enums.ReportResolution;
+import ar.edu.itba.paw.models.enums.ReportStatus;
+import ar.edu.itba.paw.services.AdminActionService;
 import ar.edu.itba.paw.services.AdminInviteResult;
 import ar.edu.itba.paw.services.PasswordResetService;
 import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.ReportService;
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.webapp.form.DeactivateUserForm;
 import ar.edu.itba.paw.webapp.form.InviteAdminForm;
+import ar.edu.itba.paw.webapp.form.ResolveReportForm;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -21,6 +35,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -35,14 +50,20 @@ public class AdminController {
     private final UserService userService;
     private final ProductService productService;
     private final PasswordResetService passwordResetService;
+    private final ReportService reportService;
+    private final AdminActionService adminActionService;
 
     @Autowired
     public AdminController(final UserService userService,
                            final ProductService productService,
-                           final PasswordResetService passwordResetService) {
+                           final PasswordResetService passwordResetService,
+                           final ReportService reportService,
+                           final AdminActionService adminActionService) {
         this.userService = userService;
         this.productService = productService;
         this.passwordResetService = passwordResetService;
+        this.reportService = reportService;
+        this.adminActionService = adminActionService;
     }
 
     @RequestMapping(method = RequestMethod.GET)
@@ -55,7 +76,8 @@ public class AdminController {
     @RequestMapping(value = "/users", method = RequestMethod.GET)
     public ModelAndView listUsers(@RequestParam(value = "query", required = false) final String query,
                                   @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
-                                  @ModelAttribute("inviteAdminForm") final InviteAdminForm inviteAdminForm) {
+                                  @ModelAttribute("inviteAdminForm") final InviteAdminForm inviteAdminForm,
+                                  @ModelAttribute("deactivateUserForm") final DeactivateUserForm deactivateUserForm) {
         return buildUsersView(query, page);
     }
 
@@ -113,6 +135,30 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/users");
     }
 
+    @RequestMapping(value = "/users/{userId}/deactivate", method = RequestMethod.POST)
+    public ModelAndView deactivateUser(@PathVariable("userId") final Long targetUserId,
+                                       @Valid @ModelAttribute("deactivateUserForm") final DeactivateUserForm form,
+                                       final BindingResult br,
+                                       @ModelAttribute("loggedUser") final User loggedUser,
+                                       final RedirectAttributes ra) {
+        if (br.hasErrors()) {
+            ra.addFlashAttribute("adminDeactivateValidationError", true);
+            return new ModelAndView("redirect:/admin/users");
+        }
+        userService.deactivateUser(loggedUser.getId(), targetUserId, form.getReason());
+        ra.addFlashAttribute("adminUserDeactivatedId", targetUserId);
+        return new ModelAndView("redirect:/admin/users");
+    }
+
+    @RequestMapping(value = "/users/{userId}/reactivate", method = RequestMethod.POST)
+    public ModelAndView reactivateUser(@PathVariable("userId") final Long targetUserId,
+                                       @ModelAttribute("loggedUser") final User loggedUser,
+                                       final RedirectAttributes ra) {
+        userService.reactivateUser(loggedUser.getId(), targetUserId);
+        ra.addFlashAttribute("adminUserReactivatedId", targetUserId);
+        return new ModelAndView("redirect:/admin/users");
+    }
+
     // ===== Products tab =====
 
     @RequestMapping(value = "/products", method = RequestMethod.GET)
@@ -156,5 +202,124 @@ public class AdminController {
         productService.adminForceDelete(loggedUser.getId(), productId);
         ra.addFlashAttribute("adminProductDeletedId", productId);
         return new ModelAndView("redirect:/admin/products");
+    }
+
+    // ===== Reports tab =====
+
+    @RequestMapping(value = "/reports", method = RequestMethod.GET)
+    public ModelAndView listReports(
+            @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
+            @RequestParam(value = "status", required = false) final String statusParam,
+            @RequestParam(value = "reason", required = false) final String reasonParam,
+            @RequestParam(value = "fromDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate fromDate,
+            @RequestParam(value = "toDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate toDate) {
+
+        final ReportStatus status = parseEnumOrNull(ReportStatus.class, statusParam);
+        final ReportReason reason = parseEnumOrNull(ReportReason.class, reasonParam);
+
+        final Page<Report> reportsPage = reportService.findAllPaginated(page, status, reason, fromDate, toDate);
+
+        final ModelAndView mav = new ModelAndView("admin/reports");
+        mav.addObject("reportsPage", reportsPage);
+        mav.addObject("filterStatus", statusParam);
+        mav.addObject("filterReason", reasonParam);
+        mav.addObject("filterFromDate", fromDate);
+        mav.addObject("filterToDate", toDate);
+        mav.addObject("statusOptions", ReportStatus.values());
+        mav.addObject("reasonOptions", ReportReason.values());
+        return mav;
+    }
+
+    @RequestMapping(value = "/reports/repeated", method = RequestMethod.GET)
+    public ModelAndView listRepeatedReports() {
+        final List<ProductReportCount> products = reportService.getRepeatedProductReports(2);
+        final List<ProviderReportCount> providers = reportService.getRepeatedProviderReports(2);
+        final ModelAndView mav = new ModelAndView("admin/reports-repeated");
+        mav.addObject("repeatedProducts", products);
+        mav.addObject("repeatedProviders", providers);
+        return mav;
+    }
+
+    @RequestMapping(value = "/reports/{reportId}", method = RequestMethod.GET)
+    public ModelAndView reportDetail(@PathVariable("reportId") final Long reportId,
+                                     @ModelAttribute("resolveReportForm") final ResolveReportForm form) {
+        final Report report = reportService.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
+        final Long productId = report.getProduct() != null ? report.getProduct().getId() : null;
+        final Long providerId = report.getProduct() != null && report.getProduct().getProvider() != null
+                ? report.getProduct().getProvider().getId() : null;
+
+        // Hydrate product with images + effective price so the admin can preview the reported product
+        // via the catalog's product-card (which needs both attributes computed by the service layer).
+        Product reportedProduct = null;
+        if (productId != null) {
+            try {
+                reportedProduct = productService.getProductById(productId);
+            } catch (final ResourceNotFoundException ex) {
+                reportedProduct = null;
+            }
+        }
+
+        final List<AdminAction> reportActions = adminActionService.findByTarget(
+                AdminActionTargetType.REPORT, reportId);
+        final List<AdminAction> productActions = productId != null
+                ? adminActionService.findByTarget(AdminActionTargetType.PRODUCT, productId)
+                : java.util.Collections.<AdminAction>emptyList();
+        final List<AdminAction> userActions = providerId != null
+                ? adminActionService.findByTarget(AdminActionTargetType.USER, providerId)
+                : java.util.Collections.<AdminAction>emptyList();
+
+        final ModelAndView mav = new ModelAndView("admin/report-detail");
+        mav.addObject("report", report);
+        mav.addObject("reportedProduct", reportedProduct);
+        mav.addObject("reportedProductPrice", reportedProduct != null ? reportedProduct.getEffectivePrice() : null);
+        mav.addObject("reportActions", reportActions);
+        mav.addObject("productActions", productActions);
+        mav.addObject("userActions", userActions);
+        mav.addObject("resolutionOptions", ReportResolution.values());
+        return mav;
+    }
+
+    @RequestMapping(value = "/reports/{reportId}/resolve", method = RequestMethod.POST)
+    public ModelAndView resolveReport(@PathVariable("reportId") final Long reportId,
+                                      @Valid @ModelAttribute("resolveReportForm") final ResolveReportForm form,
+                                      final BindingResult br,
+                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      final RedirectAttributes ra) {
+        if (br.hasErrors()) {
+            ra.addFlashAttribute("reportResolveValidationError", true);
+            return new ModelAndView("redirect:/admin/reports/" + reportId);
+        }
+        // ConflictException ("already resolved") propagates to GlobalExceptionHandler → 409 / error/400.
+        // Two admins resolving the same report at once is rare; surfacing a real HTTP status is fine.
+        if (form.getResolution() == ReportResolution.NO_ACTION) {
+            reportService.rejectReport(loggedUser.getId(), reportId, form.getReason());
+            ra.addFlashAttribute("reportRejectedId", reportId);
+        } else {
+            reportService.resolveReport(loggedUser.getId(), reportId, form.getResolution(), form.getReason());
+            ra.addFlashAttribute("reportResolvedId", reportId);
+        }
+        return new ModelAndView("redirect:/admin/reports/" + reportId);
+    }
+
+    // ===== Admin actions log =====
+
+    @RequestMapping(value = "/actions", method = RequestMethod.GET)
+    public ModelAndView listActions(@RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
+        final Page<AdminAction> actionsPage = adminActionService.findAllPaginated(page);
+        final ModelAndView mav = new ModelAndView("admin/actions");
+        mav.addObject("actionsPage", actionsPage);
+        return mav;
+    }
+
+    private static <E extends Enum<E>> E parseEnumOrNull(final Class<E> enumClass, final String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return Enum.valueOf(enumClass, value.toUpperCase(Locale.ROOT));
+        } catch (final IllegalArgumentException ex) {
+            return null;
+        }
     }
 }

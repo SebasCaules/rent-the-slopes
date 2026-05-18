@@ -314,4 +314,41 @@ public class UserJpaDao implements UserDao {
                 .setParameter("role", role)
                 .getResultList();
     }
+
+    @Override
+    public List<User> findEnabledByRole(final UserRole role) {
+        return em.createQuery(
+                "FROM User u WHERE u.role = :role AND u.enabled = TRUE ORDER BY u.id ASC", User.class)
+                .setParameter("role", role)
+                .getResultList();
+    }
+
+    @Override
+    public List<User> findEnabledByRoleExcept(final UserRole role, final Long excludeUserId) {
+        if (excludeUserId == null) {
+            return findEnabledByRole(role);
+        }
+        return em.createQuery(
+                "FROM User u WHERE u.role = :role AND u.enabled = TRUE AND u.id <> :excludeId ORDER BY u.id ASC",
+                User.class)
+                .setParameter("role", role)
+                .setParameter("excludeId", excludeUserId)
+                .getResultList();
+    }
+
+    @Override
+    public User updateDeactivation(final Long userId, final boolean enabled,
+                                   final LocalDateTime deactivatedAt,
+                                   final Long deactivatedByUserId,
+                                   final String deactivationReason) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setEnabled(enabled);
+            user.setDeactivatedAt(deactivatedAt);
+            user.setDeactivatedByUserId(deactivatedByUserId);
+            user.setDeactivationReason(deactivationReason);
+            em.flush();
+        }
+        return user;
+    }
 }

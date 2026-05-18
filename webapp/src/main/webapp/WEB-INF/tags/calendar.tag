@@ -17,6 +17,7 @@
 <%@ attribute name="defaultPrice"      required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="specialPricesJson" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="currencySymbol"    required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="allowPast"         required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <spring:message code="calendar.label"              var="defaultLabel"/>
 <spring:message code="calendar.placeholder"        var="defaultPlaceholder"/>
@@ -55,6 +56,7 @@
     data-calendar-picker
     data-min="${fn:escapeXml(min)}"
     data-max="${fn:escapeXml(max)}"
+    data-allow-past="${allowPast eq true ? 'true' : 'false'}"
     data-blocked-ranges="${fn:escapeXml(resolvedBlockedRanges)}"
     data-special-prices="${fn:escapeXml(resolvedSpecialPrices)}"
     data-default-price="${fn:escapeXml(resolvedDefaultPrice)}"
@@ -231,6 +233,7 @@
     this.status = root.querySelector(".calendar-picker__status");
     this.minDate = parseIsoDate(root.getAttribute("data-min"));
     this.maxDate = parseIsoDate(root.getAttribute("data-max"));
+    this.allowPast = root.getAttribute("data-allow-past") === "true";
     this.monthNames = getMonthNames(root);
 
     this.msgCleared          = root.getAttribute('data-msg-cleared')           || '';
@@ -457,7 +460,7 @@
   CalendarPicker.prototype.isDisabled = function (date) {
     var today = normalizeDate(new Date());
 
-    if (date.getTime() < today.getTime()) {
+    if (!this.allowPast && date.getTime() < today.getTime()) {
       return true;
     }
 

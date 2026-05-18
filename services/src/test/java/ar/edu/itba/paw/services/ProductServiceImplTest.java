@@ -67,6 +67,9 @@ public class ProductServiceImplTest {
     @Mock
     private EmailService emailService;
 
+    @Mock
+    private AdminActionService adminActionService;
+
     @InjectMocks
     private ProductServiceImpl productService;
 

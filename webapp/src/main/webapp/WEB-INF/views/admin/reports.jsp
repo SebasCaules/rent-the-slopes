@@ -1,0 +1,278 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
+
+<spring:message code="admin.reports.title"                var="pageTitle"/>
+<spring:message code="admin.reports.subtitle"             var="pageSubtitle"/>
+<spring:message code="admin.tab.users"                    var="tabUsersLabel"/>
+<spring:message code="admin.tab.products"                 var="tabProductsLabel"/>
+<spring:message code="admin.tab.reports"                  var="tabReportsLabel"/>
+<spring:message code="admin.tab.actions"                  var="tabActionsLabel"/>
+<spring:message code="admin.reports.empty.title"          var="emptyNoFiltersTitle"/>
+<spring:message code="admin.reports.empty.description"    var="emptyNoFiltersDescription"/>
+<spring:message code="admin.reports.empty.filtered.title" var="emptyFilteredTitle"/>
+<spring:message code="admin.reports.empty.filtered.description" var="emptyFilteredDescription"/>
+<spring:message code="admin.reports.empty.filtered.cta"   var="emptyFilteredCta"/>
+<spring:message code="admin.reports.column.id"            var="colId"/>
+<spring:message code="admin.reports.column.product"       var="colProduct"/>
+<spring:message code="admin.reports.column.reporter"      var="colReporter"/>
+<spring:message code="admin.reports.column.reason"        var="colReason"/>
+<spring:message code="admin.reports.column.status"        var="colStatus"/>
+<spring:message code="admin.reports.column.created"       var="colCreated"/>
+<spring:message code="admin.reports.column.actions"       var="colActions"/>
+<spring:message code="admin.reports.action.view"          var="actionView"/>
+<spring:message code="admin.reports.filter.status"        var="filterStatusLabel"/>
+<spring:message code="admin.reports.filter.reason"        var="filterReasonLabel"/>
+<spring:message code="admin.reports.filter.fromDate"      var="filterFromLabel"/>
+<spring:message code="admin.reports.filter.toDate"        var="filterToLabel"/>
+<spring:message code="admin.reports.filter.dateRange"     var="filterDateRangeLabel"/>
+<spring:message code="admin.reports.filter.dateRange.placeholder" var="filterDateRangePlaceholder"/>
+<spring:message code="admin.reports.filter.all"           var="filterAllLabel"/>
+<spring:message code="admin.reports.filter.apply"         var="filterApplyLabel"/>
+<spring:message code="admin.reports.filter.clear"         var="filterClearLabel"/>
+<spring:message code="admin.reports.tab.dashboard"        var="reportsTabDashboard"/>
+<spring:message code="admin.reports.tab.repeated"         var="reportsTabRepeated"/>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="adminCssUrl" value="/css/admin.css"/>
+    <link rel="stylesheet" href="${adminCssUrl}"/>
+    <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
+</head>
+<body class="page-bg">
+
+<paw:navbar/>
+
+<section class="section-secondary">
+    <div class="container">
+
+        <header class="admin-header">
+            <paw:h1 cssClass="publish-hero__title mb-2" text="${pageTitle}"/>
+            <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
+        </header>
+
+        <c:url var="usersTabUrl"    value="/admin/users"/>
+        <c:url var="productsTabUrl" value="/admin/products"/>
+        <c:url var="reportsTabUrl"  value="/admin/reports"/>
+        <c:url var="actionsTabUrl"  value="/admin/actions"/>
+        <nav class="admin-tabs" aria-label="Admin sections">
+            <a class="admin-tabs__link" href="${usersTabUrl}">
+                <i class="bi bi-people" aria-hidden="true"></i><span><c:out value="${tabUsersLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${productsTabUrl}">
+                <i class="bi bi-box-seam" aria-hidden="true"></i><span><c:out value="${tabProductsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link admin-tabs__link--active" href="${reportsTabUrl}">
+                <i class="bi bi-flag" aria-hidden="true"></i><span><c:out value="${tabReportsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${actionsTabUrl}">
+                <i class="bi bi-clock-history" aria-hidden="true"></i><span><c:out value="${tabActionsLabel}"/></span>
+            </a>
+        </nav>
+
+        <c:url var="repeatedUrl" value="/admin/reports/repeated"/>
+        <nav class="admin-tabs admin-tabs--inner mb-3" aria-label="Reports sub-sections">
+            <a class="admin-tabs__link admin-tabs__link--active" href="${reportsTabUrl}">
+                <i class="bi bi-list-ul" aria-hidden="true"></i><span><c:out value="${reportsTabDashboard}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${repeatedUrl}">
+                <i class="bi bi-bar-chart" aria-hidden="true"></i><span><c:out value="${reportsTabRepeated}"/></span>
+            </a>
+        </nav>
+
+        <c:url var="filterAction" value="/admin/reports"/>
+
+        <%-- Active-filter chip summary --%>
+        <c:set var="activeFilterCount" value="0"/>
+        <c:if test="${not empty filterStatus}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterReason}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${filterFromDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${filterToDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+
+        <form action="${filterAction}" method="get" class="admin-filters mb-4">
+            <input type="hidden" name="page" value="1"/>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label for="filterStatus" class="form-label small fw-semibold">
+                        <c:out value="${filterStatusLabel}"/>
+                    </label>
+                    <select id="filterStatus" name="status" class="form-select form-select-sm">
+                        <option value=""><c:out value="${filterAllLabel}"/></option>
+                        <c:forEach var="s" items="${statusOptions}">
+                            <spring:message code="report.status.${s}" var="sLabel"/>
+                            <option value="<c:out value='${s}'/>"
+                                <c:if test="${filterStatus == s.toString()}">selected</c:if>>
+                                <c:out value="${sLabel}"/>
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="filterReason" class="form-label small fw-semibold">
+                        <c:out value="${filterReasonLabel}"/>
+                    </label>
+                    <select id="filterReason" name="reason" class="form-select form-select-sm">
+                        <option value=""><c:out value="${filterAllLabel}"/></option>
+                        <c:forEach var="r" items="${reasonOptions}">
+                            <spring:message code="report.reason.${r}" var="rLabel"/>
+                            <option value="<c:out value='${r}'/>"
+                                <c:if test="${filterReason == r.toString()}">selected</c:if>>
+                                <c:out value="${rLabel}"/>
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+                <div class="col-md-4 admin-filters__date-range">
+                    <paw:calendar
+                            id="filterReportsDateRange"
+                            label="${filterDateRangeLabel}"
+                            placeholder="${filterDateRangePlaceholder}"
+                            startName="fromDate"
+                            endName="toDate"
+                            startValue="${filterFromDate != null ? filterFromDate : ''}"
+                            endValue="${filterToDate != null ? filterToDate : ''}"
+                            allowPast="${true}"/>
+                </div>
+                <div class="col-md-2">
+                    <span class="form-label small fw-semibold admin-filters__label-spacer" aria-hidden="true">&nbsp;</span>
+                    <div class="admin-filters__actions">
+                        <paw:button text="${filterApplyLabel}" variant="primary" size="sm" type="submit" iconClass="bi-funnel-fill"/>
+                        <paw:button text="${filterClearLabel}" variant="secondary" size="sm" href="${filterAction}"/>
+                    </div>
+                </div>
+            </div>
+
+            <c:if test="${activeFilterCount > 0}">
+                <div class="admin-filter-summary">
+                    <span class="admin-filter-summary__label">
+                        <c:choose>
+                            <c:when test="${activeFilterCount == 1}">
+                                <spring:message code="admin.reports.filters.activeOne"/>
+                            </c:when>
+                            <c:otherwise>
+                                <spring:message code="admin.reports.filters.activeMany" arguments="${activeFilterCount}"/>
+                            </c:otherwise>
+                        </c:choose>
+                    </span>
+                    <c:if test="${not empty filterStatus}">
+                        <spring:message code="report.status.${filterStatus}" var="chipStatusVal"/>
+                        <spring:message code="admin.reports.filters.chip.status" arguments="${chipStatusVal}" var="chipStatus"/>
+                        <span class="admin-filter-chip"><i class="bi bi-shield-check" aria-hidden="true"></i><c:out value="${chipStatus}"/></span>
+                    </c:if>
+                    <c:if test="${not empty filterReason}">
+                        <spring:message code="report.reason.${filterReason}" var="chipReasonVal"/>
+                        <spring:message code="admin.reports.filters.chip.reason" arguments="${chipReasonVal}" var="chipReason"/>
+                        <span class="admin-filter-chip"><i class="bi bi-flag" aria-hidden="true"></i><c:out value="${chipReason}"/></span>
+                    </c:if>
+                    <c:if test="${filterFromDate != null}">
+                        <spring:message code="admin.reports.filters.chip.fromDate" arguments="${filterFromDate}" var="chipFrom"/>
+                        <span class="admin-filter-chip"><i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipFrom}"/></span>
+                    </c:if>
+                    <c:if test="${filterToDate != null}">
+                        <spring:message code="admin.reports.filters.chip.toDate" arguments="${filterToDate}" var="chipTo"/>
+                        <span class="admin-filter-chip"><i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipTo}"/></span>
+                    </c:if>
+                </div>
+            </c:if>
+        </form>
+
+        <c:choose>
+            <c:when test="${empty reportsPage.content}">
+                <c:set var="hasReportFilters" value="${activeFilterCount > 0}"/>
+                <c:choose>
+                    <c:when test="${hasReportFilters}">
+                        <div class="admin-empty">
+                            <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-funnel"></i></div>
+                            <paw:h3 cssClass="admin-empty__title" text="${emptyFilteredTitle}"/>
+                            <p class="admin-empty__description"><c:out value="${emptyFilteredDescription}"/></p>
+                            <div class="admin-empty__cta">
+                                <paw:button text="${emptyFilteredCta}" variant="secondary" size="md" href="${filterAction}"/>
+                            </div>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="admin-empty">
+                            <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
+                            <paw:h3 cssClass="admin-empty__title" text="${emptyNoFiltersTitle}"/>
+                            <p class="admin-empty__description"><c:out value="${emptyNoFiltersDescription}"/></p>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
+            </c:when>
+            <c:otherwise>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                        <tr>
+                            <th class="admin-table__cell-id"><c:out value="${colId}"/></th>
+                            <th><c:out value="${colProduct}"/></th>
+                            <th><c:out value="${colReporter}"/></th>
+                            <th><c:out value="${colReason}"/></th>
+                            <th><c:out value="${colStatus}"/></th>
+                            <th><c:out value="${colCreated}"/></th>
+                            <th class="admin-table__cell-actions"><c:out value="${colActions}"/></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <c:forEach var="r" items="${reportsPage.content}">
+                            <c:url var="detailUrl" value="/admin/reports/${r.id}"/>
+                            <c:url var="productDetailUrl" value="/products/${r.product.id}"/>
+                            <spring:message code="report.status.${r.status}" var="statusLabel"/>
+                            <spring:message code="report.reason.${r.reason}" var="reasonLabel"/>
+                            <c:set var="statusClass" value="admin-report-badge--rejected"/>
+                            <c:if test="${r.status == 'PENDING'}"><c:set var="statusClass" value="admin-report-badge--pending"/></c:if>
+                            <c:if test="${r.status == 'RESOLVED'}"><c:set var="statusClass" value="admin-report-badge--resolved"/></c:if>
+                            <%-- Format createdAt: "2026-05-18T14:23" — drop seconds + nanoseconds, replace T with a space --%>
+                            <c:set var="createdRaw" value="${r.createdAt}"/>
+                            <c:set var="createdStr" value="${fn:substring(createdRaw, 0, 16)}"/>
+                            <c:set var="createdDisplay" value="${fn:replace(createdStr, 'T', ' ')}"/>
+                            <tr>
+                                <td class="admin-table__cell-id">#<c:out value="${r.id}"/></td>
+                                <td>
+                                    <a href="${productDetailUrl}" class="admin-table__cell-product-link">
+                                        <c:out value="${r.product.title}"/>
+                                    </a>
+                                </td>
+                                <td class="admin-table__cell-reporter"><c:out value="${r.reporter.email}"/></td>
+                                <td class="admin-table__cell-reason"><c:out value="${reasonLabel}"/></td>
+                                <td>
+                                    <span class="admin-report-badge ${statusClass}">
+                                        <c:out value="${statusLabel}"/>
+                                    </span>
+                                </td>
+                                <td class="admin-table__cell-when"><c:out value="${createdDisplay}"/></td>
+                                <td class="admin-table__cell-actions">
+                                    <c:set var="viewVariant" value="outline"/>
+                                    <c:if test="${r.status == 'PENDING'}"><c:set var="viewVariant" value="primary"/></c:if>
+                                    <paw:button text="${actionView}" variant="${viewVariant}" size="sm" href="${detailUrl}" iconClass="bi-eye-fill"/>
+                                </td>
+                            </tr>
+                        </c:forEach>
+                        </tbody>
+                    </table>
+                </div>
+
+                <c:if test="${reportsPage.totalPages gt 1}">
+                    <c:url var="paginationBase" value="/admin/reports">
+                        <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                        <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                        <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
+                        <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
+                    </c:url>
+                    <paw:pagination currentPage="${reportsPage.pageNumber}"
+                                    totalPages="${reportsPage.totalPages}"
+                                    baseUrl="${paginationBase}?"/>
+                </c:if>
+            </c:otherwise>
+        </c:choose>
+
+    </div>
+</section>
+
+<paw:footer></paw:footer>
+</body>
+</html>

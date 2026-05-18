@@ -1,0 +1,33 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.ProductReportCount;
+import ar.edu.itba.paw.models.ProviderReportCount;
+import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.enums.ReportReason;
+import ar.edu.itba.paw.models.enums.ReportStatus;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+public interface ReportDao {
+
+    Report create(Long productId, Long reporterUserId, ReportReason reason, String comments);
+
+    Optional<Report> findById(Long id);
+
+    /** Paginated list of reports. All filter parameters are optional (null = no filter). */
+    Page<Report> findAll(int pageNumber, int pageSize,
+                         ReportStatus status, ReportReason reason,
+                         LocalDate fromDate, LocalDate toDate);
+
+    /** All reports about a given product, paginated, newest first. */
+    Page<Report> findByProductId(Long productId, int pageNumber, int pageSize);
+
+    long countByProductId(Long productId);
+
+    /** Aggregations for the "repeated reports" view. minCount must be >= 1. */
+    List<ProductReportCount> findProductReportCounts(int minCount);
+    List<ProviderReportCount> findProviderReportCounts(int minCount);
+}

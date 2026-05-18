@@ -58,6 +58,11 @@ public class EmailServiceImpl implements EmailService {
     private final String productRemovedByAdminTemplate;
     private final String productPausedByAdminTemplate;
     private final String productResumedByAdminTemplate;
+    private final String reportReceivedTemplate;
+    private final String reportSubmittedAdminAlertTemplate;
+    private final String reportResolvedAdminBroadcastTemplate;
+    private final String reportReviewedReporterTemplate;
+    private final String productModeratedDueToReportTemplate;
 
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender,
@@ -92,7 +97,13 @@ public class EmailServiceImpl implements EmailService {
         this.productRemovedByAdminTemplate = loadTemplate("product-removed-by-admin.html");
         this.productPausedByAdminTemplate  = loadTemplate("product-paused-by-admin.html");
         this.productResumedByAdminTemplate = loadTemplate("product-resumed-by-admin.html");
+        this.reportReceivedTemplate                = loadTemplate("report-received.html");
+        this.reportSubmittedAdminAlertTemplate     = loadTemplate("report-submitted-admin-alert.html");
+        this.reportResolvedAdminBroadcastTemplate  = loadTemplate("report-resolved-admin-broadcast.html");
+        this.reportReviewedReporterTemplate        = loadTemplate("report-reviewed-reporter.html");
+        this.productModeratedDueToReportTemplate   = loadTemplate("product-moderated-due-to-report.html");
     }
+
 
     private static String loadTemplate(final String name) {
         final ClassPathResource resource = new ClassPathResource("email-templates/" + name);
@@ -739,6 +750,169 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{LISTINGS_URL}", listingsUrl);
 
         send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
+    }
+
+    // ===== Moderation / reports =====
+
+    @Async
+    @Override
+    public void sendReportReceived(final String reporterEmail, final String reporterName,
+                                   final String productTitle, final String reasonLabel,
+                                   final String reporterComments, final Locale locale) {
+        try {
+            final String cleanEmail   = requireText(reporterEmail, "reporterEmail");
+            final String cleanName    = requireText(reporterName,  "reporterName");
+            final String cleanTitle   = requireText(productTitle,  "productTitle");
+            final String cleanReason  = requireText(reasonLabel,   "reasonLabel");
+            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final String commentsBlock = renderCommentsBlock(reporterComments, resolvedLocale,
+                    "email.report-received.comments.label");
+            final String body = reportReceivedTemplate
+                    .replace("{LANG}",         resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",      escapeHtml(t("email.report-received.title", resolvedLocale)))
+                    .replace("{T_GREETING}",   t("email.report-received.greeting", resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_INTRO}",      t("email.report-received.intro", resolvedLocale, escapeHtml(cleanTitle)))
+                    .replace("{T_REASON_LABEL}", escapeHtml(t("email.report-received.reason.label", resolvedLocale)))
+                    .replace("{REASON_VALUE}", escapeHtml(cleanReason))
+                    .replace("{COMMENTS_BLOCK}", commentsBlock)
+                    .replace("{T_FOOTER}",     escapeHtml(t("email.report-received.footer", resolvedLocale)))
+                    .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright", resolvedLocale)));
+            send(cleanEmail, t("email.report-received.subject", resolvedLocale), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for report-received to={}", reporterEmail, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendReportSubmittedAdminAlert(final String adminEmail, final String adminName,
+                                              final String productTitle, final String reasonLabel,
+                                              final String reporterEmail, final Long reportId,
+                                              final Locale locale) {
+        try {
+            final String cleanAdminEmail  = requireText(adminEmail, "adminEmail");
+            final String cleanAdminName   = requireText(adminName,  "adminName");
+            final String cleanTitle       = requireText(productTitle, "productTitle");
+            final String cleanReason      = requireText(reasonLabel, "reasonLabel");
+            final String cleanReporterEm  = requireText(reporterEmail, "reporterEmail");
+            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final String dashboardUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
+            final String body = reportSubmittedAdminAlertTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.report-submitted-admin.title", resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.report-submitted-admin.greeting", resolvedLocale, escapeHtml(cleanAdminName)))
+                    .replace("{T_INTRO}",     t("email.report-submitted-admin.intro", resolvedLocale, escapeHtml(cleanTitle)))
+                    .replace("{T_REASON_LABEL}",   escapeHtml(t("email.report-submitted-admin.reason.label", resolvedLocale)))
+                    .replace("{REASON_VALUE}",     escapeHtml(cleanReason))
+                    .replace("{T_REPORTER_LABEL}", escapeHtml(t("email.report-submitted-admin.reporter.label", resolvedLocale)))
+                    .replace("{REPORTER_EMAIL}",   escapeHtml(cleanReporterEm))
+                    .replace("{T_CTA}",       escapeHtml(t("email.report-submitted-admin.cta", resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
+                    .replace("{DASHBOARD_URL}", dashboardUrl);
+            send(cleanAdminEmail, t("email.report-submitted-admin.subject", resolvedLocale), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for report-submitted-admin-alert to={}", adminEmail, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendReportResolvedAdminBroadcast(final String adminEmail, final String adminName,
+                                                 final String resolverAdminEmail, final Long reportId,
+                                                 final String productTitle, final String resolutionLabel,
+                                                 final Locale locale) {
+        try {
+            final String cleanAdminEmail = requireText(adminEmail, "adminEmail");
+            final String cleanAdminName  = requireText(adminName,  "adminName");
+            final String cleanResolver   = requireText(resolverAdminEmail, "resolverAdminEmail");
+            final String cleanTitle      = requireText(productTitle, "productTitle");
+            final String cleanResolution = requireText(resolutionLabel, "resolutionLabel");
+            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final String reportUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
+            final String body = reportResolvedAdminBroadcastTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.report-resolved-broadcast.title", resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.report-resolved-broadcast.greeting", resolvedLocale, escapeHtml(cleanAdminName)))
+                    .replace("{T_INTRO}",     t("email.report-resolved-broadcast.intro", resolvedLocale,
+                            escapeHtml(cleanResolver), reportId, escapeHtml(cleanTitle)))
+                    .replace("{T_RESOLUTION_LABEL}", escapeHtml(t("email.report-resolved-broadcast.resolution.label", resolvedLocale)))
+                    .replace("{RESOLUTION_VALUE}",   escapeHtml(cleanResolution))
+                    .replace("{T_CTA}",       escapeHtml(t("email.report-resolved-broadcast.cta", resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
+                    .replace("{REPORT_URL}",  reportUrl);
+            send(cleanAdminEmail, t("email.report-resolved-broadcast.subject", resolvedLocale), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for report-resolved-admin-broadcast to={}", adminEmail, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendReportReviewedToReporter(final String reporterEmail, final String reporterName,
+                                             final String productTitle, final String statusLabel,
+                                             final Locale locale) {
+        try {
+            final String cleanEmail = requireText(reporterEmail, "reporterEmail");
+            final String cleanName  = requireText(reporterName,  "reporterName");
+            final String cleanTitle = requireText(productTitle,  "productTitle");
+            final String cleanStatus = requireText(statusLabel,  "statusLabel");
+            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final String appUrl = requireText(baseUrl, "baseUrl");
+            final String body = reportReviewedReporterTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.report-reviewed-reporter.title", resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.report-reviewed-reporter.greeting", resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_INTRO}",     t("email.report-reviewed-reporter.intro", resolvedLocale, escapeHtml(cleanTitle)))
+                    .replace("{T_STATUS_LABEL}", escapeHtml(t("email.report-reviewed-reporter.status.label", resolvedLocale)))
+                    .replace("{STATUS_VALUE}",   escapeHtml(cleanStatus))
+                    .replace("{T_CTA}",       escapeHtml(t("email.report-reviewed-reporter.cta", resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
+                    .replace("{APP_URL}",     appUrl);
+            send(cleanEmail, t("email.report-reviewed-reporter.subject", resolvedLocale), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for report-reviewed-reporter to={}", reporterEmail, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendProductModeratedToProvider(final String providerEmail, final String providerName,
+                                               final String productTitle, final String resolutionLabel,
+                                               final Locale locale) {
+        try {
+            final String cleanEmail = requireText(providerEmail, "providerEmail");
+            final String cleanName  = requireText(providerName,  "providerName");
+            final String cleanTitle = requireText(productTitle,  "productTitle");
+            final String cleanResolution = requireText(resolutionLabel, "resolutionLabel");
+            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
+            final String body = productModeratedDueToReportTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.product-moderated.title", resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.product-moderated.greeting", resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_INTRO}",     t("email.product-moderated.intro", resolvedLocale, escapeHtml(cleanTitle)))
+                    .replace("{T_RESOLUTION_LABEL}", escapeHtml(t("email.product-moderated.resolution.label", resolvedLocale)))
+                    .replace("{RESOLUTION_VALUE}",   escapeHtml(cleanResolution))
+                    .replace("{T_NEXT_STEPS}", escapeHtml(t("email.product-moderated.next-steps", resolvedLocale)))
+                    .replace("{T_CTA}",       escapeHtml(t("email.product-moderated.cta", resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
+                    .replace("{LISTINGS_URL}", listingsUrl);
+            send(cleanEmail, t("email.product-moderated.subject", resolvedLocale), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for product-moderated to={}", providerEmail, e);
+        }
+    }
+
+    private String renderCommentsBlock(final String comments, final Locale locale, final String labelKey) {
+        if (comments == null || comments.trim().isEmpty()) {
+            return "";
+        }
+        return "<p style=\"margin:0 0 4px;font-weight:700;color:#1e293b;\">"
+                + escapeHtml(t(labelKey, locale))
+                + "</p>"
+                + "<p style=\"margin:0 0 16px;color:#475569;\">"
+                + escapeHtml(comments)
+                + "</p>";
     }
 
     private User findUserById(final Long userId, final String fieldName) {

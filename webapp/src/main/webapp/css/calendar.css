@@ -17,6 +17,16 @@
   cursor: pointer;
 }
 
+.calendar-picker__input.publish-field__control[readonly] {
+  cursor: pointer;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.calendar-picker__input.publish-field__control[readonly]::placeholder {
+  color: var(--color-text-subtle);
+}
+
 .calendar-picker__control-icon {
   position: absolute;
   top: 50%;

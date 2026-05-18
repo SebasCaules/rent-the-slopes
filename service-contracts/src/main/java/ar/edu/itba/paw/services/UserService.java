@@ -67,6 +67,25 @@ public interface UserService {
 
     List<Long> findAdminUserIds();
 
+    /** Returns enabled admin users. */
+    List<User> findAdmins();
+
+    /** Returns enabled admin users excluding the user with id {@code excludeUserId}. If {@code excludeUserId}
+     *  is null, behaves like {@link #findAdmins()}. */
+    List<User> findAdminsExcept(Long excludeUserId);
+
+    // --- Deactivation (admin-only) ---
+
+    /** Deactivates the target user. Sets enabled=false, persists timestamp + actor + reason.
+     *  Throws ForbiddenException if actor tries to deactivate themselves.
+     *  Throws ConflictException if the target user is already deactivated.
+     *  Returns the updated User. */
+    User deactivateUser(Long actorAdminId, Long targetUserId, String reason);
+
+    /** Re-enables a previously deactivated user. Throws ConflictException if user is already enabled.
+     *  Returns the updated User. */
+    User reactivateUser(Long actorAdminId, Long targetUserId);
+
     /** Invites a user as admin by email. If the email already maps to a user, promotes them (idempotent
      *  if they are already admin). If the email is unknown, creates a stub admin user with no password
      *  and sends an invite mail (in {@code inviteLocale}) with a link to complete registration.

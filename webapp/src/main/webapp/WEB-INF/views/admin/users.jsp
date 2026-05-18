@@ -8,11 +8,27 @@
 <spring:message code="admin.users.subtitle"             var="pageSubtitle"/>
 <spring:message code="admin.users.search.placeholder"   var="searchPlaceholder"/>
 <spring:message code="admin.users.search.button"        var="searchButton"/>
-<spring:message code="admin.users.empty"                var="emptyTitle"/>
+<spring:message code="admin.users.empty"                       var="emptyLabel"/>
+<spring:message code="admin.users.empty.title"                 var="emptyTitle"/>
+<spring:message code="admin.users.empty.description"           var="emptyDescription"/>
+<spring:message code="admin.users.empty.searched.description"  arguments="${query}" var="emptySearchedDescription"/>
 <spring:message code="admin.users.action.demote"        var="demoteLabel"/>
 <spring:message code="admin.users.action.resetPassword" var="resetPasswordLabel"/>
 <spring:message code="admin.tab.users"                  var="tabUsersLabel"/>
 <spring:message code="admin.tab.products"               var="tabProductsLabel"/>
+<spring:message code="admin.tab.reports"                var="tabReportsLabel"/>
+<spring:message code="admin.tab.actions"                var="tabActionsLabel"/>
+<spring:message code="admin.users.column.status"        var="statusColumnLabel"/>
+<spring:message code="admin.users.status.active"        var="statusActiveLabel"/>
+<spring:message code="admin.users.status.disabled"      var="statusDisabledLabel"/>
+<spring:message code="admin.users.action.deactivate"    var="deactivateLabel"/>
+<spring:message code="admin.users.action.reactivate"    var="reactivateLabel"/>
+<spring:message code="admin.users.deactivate.modal.title"  var="deactivateModalTitle"/>
+<spring:message code="admin.users.deactivate.modal.reason.label"       var="deactivateReasonLabel"/>
+<spring:message code="admin.users.deactivate.modal.reason.placeholder" var="deactivateReasonPlaceholder"/>
+<spring:message code="admin.users.deactivate.modal.confirm" var="deactivateConfirmLabel"/>
+<spring:message code="admin.users.deactivate.modal.cancel"  var="deactivateCancelLabel"/>
+<spring:message code="confirm.close"                       var="closeLabel"/>
 <spring:message code="admin.users.invite.title"         var="inviteTitle"/>
 <spring:message code="admin.users.invite.subtitle"      var="inviteSubtitle"/>
 <spring:message code="admin.users.invite.placeholder"   var="invitePlaceholder"/>
@@ -50,6 +66,21 @@
         <spring:message code="admin.users.invite.flash.already" arguments="${adminInviteAlreadyEmail}"/>
     </span>
 </c:if>
+<c:if test="${not empty adminUserDeactivatedId}">
+    <span class="d-none rts-flash" data-type="success">
+        <spring:message code="admin.users.deactivate.flash.success" arguments="${adminUserDeactivatedId}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminUserReactivatedId}">
+    <span class="d-none rts-flash" data-type="success">
+        <spring:message code="admin.users.reactivate.flash.success" arguments="${adminUserReactivatedId}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminDeactivateValidationError}">
+    <span class="d-none rts-flash" data-type="error">
+        <spring:message code="admin.users.deactivate.flash.validation"/>
+    </span>
+</c:if>
 
 <section class="section-secondary">
     <div class="container">
@@ -61,6 +92,8 @@
 
         <c:url var="usersTabUrl"    value="/admin/users"/>
         <c:url var="productsTabUrl" value="/admin/products"/>
+        <c:url var="reportsTabUrl"  value="/admin/reports"/>
+        <c:url var="actionsTabUrl"  value="/admin/actions"/>
         <nav class="admin-tabs" aria-label="Admin sections">
             <a class="admin-tabs__link admin-tabs__link--active" href="${usersTabUrl}">
                 <i class="bi bi-people" aria-hidden="true"></i>
@@ -69,6 +102,14 @@
             <a class="admin-tabs__link" href="${productsTabUrl}">
                 <i class="bi bi-box-seam" aria-hidden="true"></i>
                 <span><c:out value="${tabProductsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${reportsTabUrl}">
+                <i class="bi bi-flag" aria-hidden="true"></i>
+                <span><c:out value="${tabReportsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${actionsTabUrl}">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <span><c:out value="${tabActionsLabel}"/></span>
             </a>
         </nav>
 
@@ -117,24 +158,31 @@
 
         <c:choose>
             <c:when test="${empty usersPage.content}">
-                <div class="admin-empty">
-                    <div class="admin-empty__icon" aria-hidden="true">
-                        <i class="bi bi-people"></i>
-                    </div>
-                    <c:choose>
-                        <c:when test="${not empty query}">
-                            <spring:message code="admin.users.empty.searched" arguments="${query}" var="searchedEmptyTitle"/>
-                            <spring:message code="admin.users.empty.cta" var="emptyCtaLabel"/>
+                <c:choose>
+                    <c:when test="${not empty query}">
+                        <spring:message code="admin.users.empty.searched.title" var="searchedEmptyTitle"/>
+                        <spring:message code="admin.users.empty.cta" var="emptyCtaLabel"/>
+                        <div class="admin-empty">
+                            <div class="admin-empty__icon" aria-hidden="true">
+                                <i class="bi bi-funnel"></i>
+                            </div>
                             <paw:h3 cssClass="admin-empty__title"><c:out value="${searchedEmptyTitle}"/></paw:h3>
-                            <div class="mt-3">
+                            <p class="admin-empty__description"><c:out value="${emptySearchedDescription}"/></p>
+                            <div class="admin-empty__cta">
                                 <paw:button text="${emptyCtaLabel}" variant="primary" size="md" href="${searchUrl}"/>
                             </div>
-                        </c:when>
-                        <c:otherwise>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="admin-empty">
+                            <div class="admin-empty__icon" aria-hidden="true">
+                                <i class="bi bi-people"></i>
+                            </div>
                             <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
-                        </c:otherwise>
-                    </c:choose>
-                </div>
+                            <p class="admin-empty__description"><c:out value="${emptyDescription}"/></p>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
             </c:when>
             <c:otherwise>
                 <div class="admin-table-wrap">
@@ -142,9 +190,11 @@
                         <thead>
                         <tr>
                             <th class="admin-table__cell-id"><spring:message code="admin.users.column.id"/></th>
+                            <th class="admin-table__cell-avatar" aria-label="<spring:message code='admin.users.column.avatar'/>"></th>
                             <th><spring:message code="admin.users.column.email"/></th>
                             <th><spring:message code="admin.users.column.name"/></th>
                             <th><spring:message code="admin.users.column.role"/></th>
+                            <th><c:out value="${statusColumnLabel}"/></th>
                             <th class="admin-table__cell-actions"><spring:message code="admin.users.column.actions"/></th>
                         </tr>
                         </thead>
@@ -153,6 +203,20 @@
                             <c:set var="isAdmin" value="${adminUserIds.contains(u.id)}"/>
                             <tr>
                                 <td class="admin-table__cell-id">#<c:out value="${u.id}"/></td>
+                                <td class="admin-table__cell-avatar">
+                                    <span class="admin-user-avatar">
+                                        <c:choose>
+                                            <c:when test="${not empty u.profilePicture}">
+                                                <c:url var="userAvatarUrl" value="/images/${u.profilePicture.id}"/>
+                                                <spring:message code="admin.users.avatar.alt" arguments="${u.email}" var="userAvatarAlt"/>
+                                                <img src="${userAvatarUrl}" alt="${userAvatarAlt}" class="admin-user-avatar__img"/>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <i class="bi bi-person-fill" aria-hidden="true"></i>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </span>
+                                </td>
                                 <td class="admin-table__cell-email"><c:out value="${u.email}"/></td>
                                 <td class="admin-table__cell-name">
                                     <c:out value="${u.name}"/>&nbsp;<c:out value="${u.surname}"/>
@@ -161,12 +225,30 @@
                                     <c:choose>
                                         <c:when test="${isAdmin}">
                                             <span class="admin-role-badge admin-role-badge--admin">
+                                                <i class="bi bi-shield-fill-check" aria-hidden="true"></i>
                                                 <spring:message code="admin.users.role.admin"/>
                                             </span>
                                         </c:when>
                                         <c:otherwise>
                                             <span class="admin-role-badge admin-role-badge--user">
+                                                <i class="bi bi-person-fill" aria-hidden="true"></i>
                                                 <spring:message code="admin.users.role.user"/>
+                                            </span>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </td>
+                                <td>
+                                    <c:choose>
+                                        <c:when test="${u.enabled}">
+                                            <span class="admin-role-badge admin-role-badge--active">
+                                                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                <c:out value="${statusActiveLabel}"/>
+                                            </span>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <span class="admin-role-badge admin-role-badge--disabled">
+                                                <i class="bi bi-slash-circle-fill" aria-hidden="true"></i>
+                                                <c:out value="${statusDisabledLabel}"/>
                                             </span>
                                         </c:otherwise>
                                     </c:choose>
@@ -181,6 +263,26 @@
                                         <form action="${demoteUrl}" method="post" class="admin-table__action-form">
                                             <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
                                         </form>
+                                    </c:if>
+                                    <c:if test="${u.id != loggedUser.id and not isAdmin}">
+                                        <c:choose>
+                                            <c:when test="${u.enabled}">
+                                                <button type="button"
+                                                        class="btn btn-custom btn-danger-soft-custom btn-sm-custom admin-table__action-btn"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#deactivateUserModal"
+                                                        data-user-id="<c:out value='${u.id}'/>"
+                                                        data-user-email="<c:out value='${u.email}'/>">
+                                                    <c:out value="${deactivateLabel}"/>
+                                                </button>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <c:url var="reactivateUrl" value="/admin/users/${u.id}/reactivate"/>
+                                                <form action="${reactivateUrl}" method="post" class="admin-table__action-form">
+                                                    <paw:button text="${reactivateLabel}" variant="success-soft" size="sm" type="submit"/>
+                                                </form>
+                                            </c:otherwise>
+                                        </c:choose>
                                     </c:if>
                                 </td>
                             </tr>
@@ -204,6 +306,67 @@
 
     </div>
 </section>
+
+<%-- Deactivate user modal --%>
+<div class="modal fade" id="deactivateUserModal" tabindex="-1"
+     aria-labelledby="deactivateUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form:form modelAttribute="deactivateUserForm" method="post"
+                       action="" id="deactivateUserForm" cssClass="m-0">
+                <button type="button" class="btn-close position-absolute modal-close-corner"
+                        data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
+                <div class="px-4 pt-4 pb-2">
+                    <h5 class="fw-bold mb-3" id="deactivateUserModalLabel">
+                        <c:out value="${deactivateModalTitle}"/>
+                    </h5>
+                    <p class="text-muted small mb-3" id="deactivateUserModalIntro"></p>
+                    <div class="publish-field mb-2">
+                        <label for="deactivateReasonField" class="publish-field__label">
+                            <c:out value="${deactivateReasonLabel}"/>
+                        </label>
+                        <form:textarea path="reason"
+                                       id="deactivateReasonField"
+                                       cssClass="publish-field__control"
+                                       rows="3"
+                                       maxlength="500"
+                                       placeholder="${deactivateReasonPlaceholder}"/>
+                        <form:errors path="reason" cssClass="publish-field__error" element="p"/>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 px-4 pb-4">
+                    <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom"
+                            data-bs-dismiss="modal">
+                        <c:out value="${deactivateCancelLabel}"/>
+                    </button>
+                    <button type="submit" class="btn btn-custom btn-danger-custom btn-md-custom">
+                        <c:out value="${deactivateConfirmLabel}"/>
+                    </button>
+                </div>
+            </form:form>
+        </div>
+    </div>
+</div>
+
+<c:url var="deactivateBaseUrl" value="/admin/users/"/>
+<spring:message code="admin.users.deactivate.modal.intro" arguments="__USERID__" var="deactivateIntroTemplate"/>
+<script>
+    (function () {
+        var modal = document.getElementById('deactivateUserModal');
+        if (!modal) return;
+        var form = document.getElementById('deactivateUserForm');
+        var introEl = document.getElementById('deactivateUserModalIntro');
+        var baseUrl = '<c:out value="${deactivateBaseUrl}"/>';
+        var introTemplate = '<c:out value="${deactivateIntroTemplate}" escapeXml="true"/>';
+        modal.addEventListener('show.bs.modal', function (event) {
+            var btn = event.relatedTarget;
+            if (!btn) return;
+            var userId = btn.getAttribute('data-user-id') || '';
+            if (form) form.action = baseUrl + encodeURIComponent(userId) + '/deactivate';
+            if (introEl) introEl.textContent = introTemplate.replace('__USERID__', userId);
+        });
+    })();
+</script>
 
 <paw:footer></paw:footer>
 </body>

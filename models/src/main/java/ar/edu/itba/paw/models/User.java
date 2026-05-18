@@ -84,6 +84,18 @@ public class User {
     @Column(name = "role", length = 32, nullable = false)
     private UserRole role;
 
+    @Column(name = "enabled", nullable = false)
+    private boolean enabled = true;
+
+    @Column(name = "deactivated_at")
+    private LocalDateTime deactivatedAt;
+
+    @Column(name = "deactivated_by_user_id")
+    private Long deactivatedByUserId;
+
+    @Column(name = "deactivation_reason", length = 500)
+    private String deactivationReason;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "user_favorites",
@@ -155,6 +167,10 @@ public class User {
     public String getPreferredLanguage() { return preferredLanguage; }
     public String getCbu() { return cbu; }
     public UserRole getRole() { return role; }
+    public boolean isEnabled() { return enabled; }
+    public LocalDateTime getDeactivatedAt() { return deactivatedAt; }
+    public Long getDeactivatedByUserId() { return deactivatedByUserId; }
+    public String getDeactivationReason() { return deactivationReason; }
     public List<Product> getFavorites() {
         return favorites == null ? Collections.emptyList() : Collections.unmodifiableList(favorites);
     }
@@ -175,6 +191,10 @@ public class User {
     public void setVerificationTokenIssuedAt(final LocalDateTime verificationTokenIssuedAt) { this.verificationTokenIssuedAt = verificationTokenIssuedAt; }
     public void setResetToken(final String resetToken) { this.resetToken = resetToken; }
     public void setResetTokenExpiration(final LocalDateTime resetTokenExpiration) { this.resetTokenExpiration = resetTokenExpiration; }
+    public void setEnabled(final boolean enabled) { this.enabled = enabled; }
+    public void setDeactivatedAt(final LocalDateTime deactivatedAt) { this.deactivatedAt = deactivatedAt; }
+    public void setDeactivatedByUserId(final Long deactivatedByUserId) { this.deactivatedByUserId = deactivatedByUserId; }
+    public void setDeactivationReason(final String deactivationReason) { this.deactivationReason = deactivationReason; }
 
     @Override
     public boolean equals(final Object o) {

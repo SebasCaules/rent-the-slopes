@@ -6,6 +6,8 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.AdminActionTargetType;
+import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.CategoryGroup;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -52,16 +54,19 @@ public class ProductServiceImpl implements ProductService {
     private final ProductImageService productImageService;
     private final UserService userService;
     private final EmailService emailService;
+    private final AdminActionService adminActionService;
 
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
                               final ProductImageService productImageService,
-                              final UserService userService, final EmailService emailService) {
+                              final UserService userService, final EmailService emailService,
+                              final AdminActionService adminActionService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
         this.userService = userService;
         this.emailService = emailService;
+        this.adminActionService = adminActionService;
     }
 
     @Override
@@ -276,6 +281,8 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.DELETED);
         LOGGER.info("Admin action actor={} action=FORCE_DELETE productId={} providerId={}",
                 actorUserId, productId, provider.getId());
+        adminActionService.log(actorUserId, AdminActionType.PRODUCT_DELETED,
+                AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductRemovedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
@@ -292,6 +299,8 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.PAUSED);
         LOGGER.info("Admin action actor={} action=FORCE_PAUSE productId={} providerId={}",
                 actorUserId, productId, provider.getId());
+        adminActionService.log(actorUserId, AdminActionType.PRODUCT_PAUSED,
+                AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductPausedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
@@ -308,6 +317,8 @@ public class ProductServiceImpl implements ProductService {
         productDao.updateStatus(productId, ProductStatus.ACTIVE);
         LOGGER.info("Admin action actor={} action=FORCE_RESUME productId={} providerId={}",
                 actorUserId, productId, provider.getId());
+        adminActionService.log(actorUserId, AdminActionType.PRODUCT_RESUMED,
+                AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductResumedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;

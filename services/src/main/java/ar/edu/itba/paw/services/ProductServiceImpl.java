@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
@@ -79,7 +80,7 @@ public class ProductServiceImpl implements ProductService {
     public Product getProductDetail(final Long productId) {
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
-        final ProductPriceBundle bundle = priceService.getPriceBundle(productId, LocalDate.now());
+        final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
         final List<Image> images = productImageService.findByProductId(productId);
         return rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
     }
@@ -99,7 +100,17 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<SpecialPriceDto> getActiveSpecialDtos(final Product product) {
         if (product == null) return Collections.emptyList();
-        return priceService.activeSpecialDtos(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
+        return filterTombstones(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
+    }
+
+    private static List<SpecialPriceDto> filterTombstones(final List<Price> specials,
+                                                          final Price defaultPrice) {
+        if (specials == null || specials.isEmpty()) return Collections.emptyList();
+        final BigDecimal defaultAmount = defaultPrice != null ? defaultPrice.getAmount() : null;
+        return specials.stream()
+                .filter(p -> defaultAmount == null || p.getAmount().compareTo(defaultAmount) != 0)
+                .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
+                .collect(Collectors.toList());
     }
 
     private static final int MY_LISTINGS_PAGE_SIZE = 12;
@@ -333,6 +344,7 @@ public class ProductServiceImpl implements ProductService {
         final List<LocalDate> breakpoints = new ArrayList<>(bpSet);
         BigDecimal total = BigDecimal.ZERO;
         Currency currency = null;
+        final List<PriceSegment> segments = new ArrayList<>();
 
         for (int i = 0; i < breakpoints.size() - 1; i++) {
             final LocalDate segFrom = breakpoints.get(i);
@@ -344,7 +356,9 @@ public class ProductServiceImpl implements ProductService {
                     .orElse(null);
             if (eff == null) continue;
             final long days = ChronoUnit.DAYS.between(segFrom, segTo) + 1;
-            total = total.add(eff.getAmount().multiply(BigDecimal.valueOf(days)));
+            final BigDecimal subtotal = eff.getAmount().multiply(BigDecimal.valueOf(days));
+            total = total.add(subtotal);
+            segments.add(new PriceSegment(segFrom, segTo, eff.getAmount(), days, subtotal));
             if (currency == null) {
                 currency = eff.getCurrency();
             }
@@ -353,7 +367,7 @@ public class ProductServiceImpl implements ProductService {
         if (currency == null) {
             throw new NoPriceForRentRangeException(productId, from, to);
         }
-        return new RentPriceResult(total, currency);
+        return new RentPriceResult(total, currency, segments);
     }
 
     @Override

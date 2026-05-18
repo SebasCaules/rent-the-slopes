@@ -147,40 +147,6 @@ public class PriceJpaDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenProductExistsReturnsAllPrices() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;
-        final Product product = productRef(productId);
-        final List<Price> expectedPrices = List.of(
-                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_EXPIRED_SPECIAL_FROM, POPULATOR_EXPIRED_SPECIAL_TO),
-                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null),
-                new Price(product, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
-        );
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findByProductId(productId);
-
-        // 3. Assert
-        assertPriceListEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindByProductIdWhenProductDoesNotExistReturnsEmptyList() {
-        // 1. Arrange
-        final Long productId = NON_EXISTENT_PRODUCT_ID;
-        final List<Price> expectedPrices = List.of();
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrices, result);
-    }
-
-    @Test
     public void testFindAllCurrentPricesWhenDefaultAndNonExpiredSpecialsExistReturnsAllCurrentPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;

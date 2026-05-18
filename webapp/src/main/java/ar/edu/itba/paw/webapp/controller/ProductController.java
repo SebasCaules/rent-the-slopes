@@ -8,11 +8,16 @@ import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
+import ar.edu.itba.paw.services.dto.RentPriceResult;
+import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
+import ar.edu.itba.paw.webapp.dto.QuoteResponse;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +31,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -93,6 +99,23 @@ public class ProductController {
     @ResponseBody
     public List<BlockedDateRange> blockedDates(@PathVariable("id") final Long id) {
         return blockService.getBlockedDateRanges(id);
+    }
+
+    @GetMapping(value = "/products/{id}/quote", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<?> quote(
+            @PathVariable("id") final Long id,
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate to) {
+        if (from.isAfter(to)) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            final RentPriceResult result = productService.computeRentPrice(id, from, to);
+            return ResponseEntity.ok(QuoteResponse.from(result));
+        } catch (NoPriceForRentRangeException e) {
+            return ResponseEntity.unprocessableEntity().build();
+        }
     }
 
     private ModelAndView renderProductDetail(final Long id) {

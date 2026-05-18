@@ -12,8 +12,6 @@ public interface PriceDao { // Magui
 
     Price createPrice(Long productId, BigDecimal amount, Currency currency, LocalDate priceFrom, LocalDate priceTo);
 
-    List<Price> findByProductId(Long productId);
-
     List<Price> findEffectiveByProductIds(Collection<Long> productIds, LocalDate at);
 
     List<Price> findAllCurrentPrices(Long productId);

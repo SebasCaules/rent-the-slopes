@@ -4,7 +4,6 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.persistence.PriceDao;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
-import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,24 +45,10 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Price> findByProductId(final Long productId) {
-        return priceDao.findByProductId(productId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<Price> findAllCurrentPrices(final Long productId) {
-        return priceDao.findAllCurrentPrices(productId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<Price> findOverlappingPrices(final Long productId, final LocalDate startDate,
                                              final LocalDate endDate) {
         return priceDao.findOverlappingPrices(productId, startDate, endDate);
     }
-
-    // getCurrentPricesMap(List<Product>) replaced by getEffectivePricesMap(Collection<Long>, LocalDate)
 
     @Override
     @Transactional(readOnly = true)
@@ -75,7 +60,8 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
-    public ProductPriceBundle getPriceBundle(final Long productId, final LocalDate at) {
+    public ProductPriceBundle getPriceBundle(final Long productId) {
+        final LocalDate today = LocalDate.now();
         final List<Price> all = priceDao.findAllCurrentPrices(productId);
         final Price defaultPrice = all.stream()
                 .filter(p -> !p.isSpecial())
@@ -93,32 +79,8 @@ public class PriceServiceImpl implements PriceService {
                         }
                 )).values());
         specials.sort(Comparator.comparing(Price::getPriceFrom));
-        final Price effective = selectEffectivePrice(all, at).orElse(null);
+        final Price effective = selectEffectivePrice(all, today).orElse(null);
         return new ProductPriceBundle(effective, defaultPrice, specials);
-    }
-
-    @Override
-    public List<SpecialPriceDto> activeSpecialDtos(final List<Price> effectiveSpecials, final Price defaultPrice) {
-        if (effectiveSpecials == null || effectiveSpecials.isEmpty()) return Collections.emptyList();
-        final BigDecimal defaultAmount = defaultPrice != null ? defaultPrice.getAmount() : null;
-        return effectiveSpecials.stream()
-                .filter(p -> defaultAmount == null || p.getAmount().compareTo(defaultAmount) != 0)
-                .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Price getEffectivePriceAt(final Long productId, final LocalDate date) {
-        return selectEffectivePrice(priceDao.findByProductId(productId), date).orElseThrow(
-                () -> new IllegalStateException("Product " + productId + " has no effective price on " + date)
-        );
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Price getCurrentPrice(final Long productId) {
-        return getEffectivePriceAt(productId, LocalDate.now());
     }
 
     private static Optional<Price> selectEffectivePrice(final List<Price> prices, final LocalDate date) {

@@ -429,17 +429,43 @@ public class ProductServiceImpl implements ProductService {
         final List<Long> ids = partialPage.getContent().stream()
                 .map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
-        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
 
-        final List<CatalogItem> items = partialPage.getContent().stream()
-                .map(p -> new CatalogItem(
-                        rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
-                                pricesMap.get(p.getId())),
-                        null))
-                .collect(Collectors.toList());
+        final LocalDate dateFrom = normalized.getDateFrom();
+        final LocalDate dateTo   = normalized.getDateTo();
+        final boolean dateFilterActive = dateFrom != null && dateTo != null;
 
+        if (!dateFilterActive) {
+            final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
+            final List<CatalogItem> items = partialPage.getContent().stream()
+                    .map(p -> new CatalogItem(
+                            rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                                    pricesMap.get(p.getId())),
+                            null))
+                    .collect(Collectors.toList());
+            return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
+                    partialPage.getTotalCount());
+        }
+
+        final Map<Long, List<Price>> overlappingByProduct =
+                priceService.findOverlappingPricesByProductIds(ids, dateFrom, dateTo);
+
+        final List<CatalogItem> items = new ArrayList<>();
+        int excluded = 0;
+        for (final Product p : partialPage.getContent()) {
+            final List<Price> prices = overlappingByProduct.getOrDefault(p.getId(), Collections.emptyList());
+            try {
+                final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
+                items.add(new CatalogItem(
+                        rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
+                        rentTotal));
+            } catch (final NoPriceForRentRangeException e) {
+                LOGGER.warn("Excluding product from catalog: no price for range productId={} from={} to={}",
+                        p.getId(), dateFrom, dateTo);
+                excluded++;
+            }
+        }
         return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
-                partialPage.getTotalCount());
+                partialPage.getTotalCount() - excluded);
     }
 
     private static Product rebuild(final Product shell, final List<Image> images, final Price effectivePrice) {

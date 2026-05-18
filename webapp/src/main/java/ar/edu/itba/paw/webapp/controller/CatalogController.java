@@ -108,7 +108,8 @@ public class CatalogController {
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 locations, categoryFilters, genders, conditions, currencies,
-                query, pageNumber, orderBy, direction
+                query, pageNumber, orderBy, direction,
+                null, null
         );
 
         final Page<Product> resultPage = productService.searchCatalog(criteria);

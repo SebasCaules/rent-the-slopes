@@ -646,7 +646,7 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1, null, null);
         final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
@@ -666,7 +666,7 @@ public class ProductServiceImplTest {
     public void testSearchCatalogWhenNoProductsReturnsEmptyPage() {
         // 1. Arrange
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
 
@@ -684,7 +684,7 @@ public class ProductServiceImplTest {
         final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
-                "   ", 0, CatalogOrderBy.PRICE, OrderDirection.DESC);
+                "   ", 0, CatalogOrderBy.PRICE, OrderDirection.DESC, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
             forwarded.set(invocation.getArgument(0));
@@ -709,7 +709,7 @@ public class ProductServiceImplTest {
         categoryFilters.put(Category.HELMET, Collections.emptySet());
         final CatalogCriteria input = new CatalogCriteria(List.of(Location.BARILOCHE), categoryFilters,
                 List.of(Gender.MEN), List.of(Condition.NEW), List.of(DEFAULT_CURRENCY),
-                "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC);
+                "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
             forwarded.set(invocation.getArgument(0));

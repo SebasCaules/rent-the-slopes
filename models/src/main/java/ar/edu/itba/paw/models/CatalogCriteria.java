@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -30,14 +31,17 @@ public class CatalogCriteria {
     private final int                         pageSize;
     private final CatalogOrderBy              orderBy;
     private final OrderDirection              direction;
+    private final LocalDate                   dateFrom;
+    private final LocalDate                   dateTo;
 
     public CatalogCriteria(final List<Location> locations,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
                            final List<Currency> currencies,
                            final String query,
-                           final int pageNumber) {
-        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, null, null);
+                           final int pageNumber,
+                           final LocalDate dateFrom, final LocalDate dateTo) {
+        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, null, null, dateFrom, dateTo);
     }
 
     public CatalogCriteria(final List<Location> locations,
@@ -46,8 +50,9 @@ public class CatalogCriteria {
                            final List<Currency> currencies,
                            final String query,
                            final int pageNumber,
-                           final CatalogOrderBy orderBy, final OrderDirection direction) {
-        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction);
+                           final CatalogOrderBy orderBy, final OrderDirection direction,
+                           final LocalDate dateFrom, final LocalDate dateTo) {
+        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction, dateFrom, dateTo);
     }
 
     public CatalogCriteria(final List<Location> locations,
@@ -57,7 +62,8 @@ public class CatalogCriteria {
                            final String query,
                            final int pageNumber,
                            final int pageSize,
-                           final CatalogOrderBy orderBy, final OrderDirection direction) {
+                           final CatalogOrderBy orderBy, final OrderDirection direction,
+                           final LocalDate dateFrom, final LocalDate dateTo) {
         this.locations   = locations   != null ? List.copyOf(locations)   : Collections.emptyList();
         this.genders     = genders     != null ? List.copyOf(genders)     : Collections.emptyList();
         this.conditions  = conditions  != null ? List.copyOf(conditions)  : Collections.emptyList();
@@ -68,6 +74,8 @@ public class CatalogCriteria {
         this.pageSize   = pageSize;
         this.orderBy    = orderBy;
         this.direction  = direction;
+        this.dateFrom   = dateFrom;
+        this.dateTo     = dateTo;
     }
 
     private static Map<Category, Set<Size>> copyCategoryAndSizeFilters(final Map<Category, Set<Size>> source) {
@@ -95,6 +103,8 @@ public class CatalogCriteria {
     public int                         getPageSize()        { return pageSize; }
     public CatalogOrderBy              getOrderBy()         { return orderBy; }
     public OrderDirection              getDirection()       { return direction; }
+    public LocalDate                   getDateFrom()        { return dateFrom; }
+    public LocalDate                   getDateTo()          { return dateTo; }
 
     public Set<Category> getCategories() {
         return categoryFilters.keySet();

@@ -410,7 +410,8 @@ public class ProductServiceImpl implements ProductService {
                 raw.getLocations(), raw.getCategoryFilters(),
                 raw.getGenders(), raw.getConditions(), raw.getCurrencies(),
                 query, pageNumber,
-                raw.getOrderBy(), raw.getDirection()
+                raw.getOrderBy(), raw.getDirection(),
+                raw.getDateFrom(), raw.getDateTo()
         );
 
         final Page<Product> partialPage = productDao.findByCriteria(normalized);

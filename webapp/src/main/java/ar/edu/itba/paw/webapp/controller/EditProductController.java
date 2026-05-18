@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ProductStatus;
-import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
@@ -32,15 +31,12 @@ import java.util.stream.Collectors;
 public class EditProductController {
 
     private final ProductService productService;
-    private final PriceService priceService;
     private final PublicationFormOptionsHelper formOptionsHelper;
 
     @Autowired
     public EditProductController(final ProductService productService,
-                                 final PriceService priceService,
                                  final PublicationFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
-        this.priceService = priceService;
         this.formOptionsHelper = formOptionsHelper;
     }
 
@@ -107,8 +103,10 @@ public class EditProductController {
     }
 
     private EditProductForm buildFormFromProduct(final Product product) {
-        final Price defaultPrice = priceService.findEffectiveDefaultPrice(product.getId())
-                .orElseThrow(() -> new IllegalStateException("Product " + product.getId() + " has no default price"));
+        final Price defaultPrice = product.getDefaultPrice();
+        if (defaultPrice == null) {
+            throw new IllegalStateException("Product " + product.getId() + " has no default price");
+        }
         final EditProductForm form = new EditProductForm();
         form.setTitle(product.getTitle());
         form.setDescription(product.getDescription());
@@ -123,7 +121,8 @@ public class EditProductController {
         form.setExistingImageOrder(
                 product.getImages().stream().map(Image::getId).collect(Collectors.toList())
         );
-        final List<PublishProductForm.SpecialPrice> specials = priceService.getActiveSpecialPricesAsDto(product.getId())
+        final List<PublishProductForm.SpecialPrice> specials = productService
+                .getActiveSpecialDtos(product)
                 .stream()
                 .map(PublishProductForm.SpecialPrice::new)
                 .collect(Collectors.toList());

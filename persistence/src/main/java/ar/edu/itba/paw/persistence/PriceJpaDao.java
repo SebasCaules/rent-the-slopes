@@ -9,7 +9,10 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Repository
@@ -28,58 +31,7 @@ public class PriceJpaDao implements PriceDao {
     }
 
     @Override
-    public List<Price> findByProductId(final Long productId) {
-        return em.createQuery("FROM Price p WHERE p.product.id = :productId ORDER BY p.priceFrom ASC", Price.class)
-                .setParameter("productId", productId)
-                .getResultList();
-    }
-
-    @Override
-    public Optional<Price> findCurrentByProductId(final Long productId) {
-        final List<Price> results = em.createQuery(
-                        "FROM Price p WHERE p.product.id = :productId " +
-                                "AND p.priceFrom <= CURRENT_DATE " +
-                                "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE) " +
-                                "ORDER BY CASE WHEN p.priceTo IS NOT NULL THEN 1 ELSE 0 END DESC, p.insertedAt DESC",
-                        Price.class
-                )
-                .setParameter("productId", productId)
-                .setMaxResults(1)
-                .getResultList();
-
-        return results.stream().findFirst();
-    }
-
-//    //ETSTA VERSION LA DEJO X SI NO ANDA LA DE ABAJO, PORQUE en JPQL no siempre está permitido usar ORDER BY dentro de subqueries, según versión/proveedor. Hibernate a veces lo tolera, pero JPA estándar no lo garantiza.
-//    @Override
-//    public List<Price> findCurrentByProductIds(final Collection<Long> productIds) {
-//        if (productIds == null || productIds.isEmpty()) {
-//            return Collections.emptyList();
-//        }
-//
-//        final List<Price> candidates = em.createQuery(
-//                        "FROM Price p WHERE p.productId IN :productIds " +
-//                                "AND p.priceFrom <= CURRENT_DATE " +
-//                                "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE)",
-//                        Price.class
-//                )
-//                .setParameter("productIds", productIds)
-//                .getResultList();
-//
-//        return candidates.stream()
-//                .collect(Collectors.groupingBy(Price::getProductId))
-//                .values()
-//                .stream()
-//                .map(prices -> prices.stream()
-//                        .max(Comparator
-//                                .comparing((Price p) -> p.getPriceTo() != null)
-//                                .thenComparing(Price::getInsertedAt))
-//                        .orElseThrow())
-//                .collect(Collectors.toList());
-//    }
-
-    @Override
-    public List<Price> findCurrentByProductIds(final Collection<Long> productIds) {
+    public List<Price> findEffectiveByProductIds(final Collection<Long> productIds, final LocalDate at) {
         if (productIds == null || productIds.isEmpty()) {
             return Collections.emptyList();
         }
@@ -87,11 +39,12 @@ public class PriceJpaDao implements PriceDao {
         final List<Price> candidates = em.createQuery(
                         "FROM Price p " +
                                 "WHERE p.product.id IN :productIds " +
-                                "AND p.priceFrom <= CURRENT_DATE " +
-                                "AND (p.priceTo IS NULL OR p.priceTo >= CURRENT_DATE)",
+                                "AND p.priceFrom <= :atDate " +
+                                "AND (p.priceTo IS NULL OR p.priceTo >= :atDate)",
                         Price.class
                 )
                 .setParameter("productIds", productIds)
+                .setParameter("atDate", at)
                 .getResultList();
 
         return new ArrayList<>(candidates.stream()
@@ -125,38 +78,5 @@ public class PriceJpaDao implements PriceDao {
                 .getResultList();
     }
 
-    @Override
-    public Optional<Price> findEffectiveDefaultPrice(final Long productId) {
-        final List<Price> results = em.createQuery(
-                        "FROM Price p WHERE p.product.id = :productId " +
-                                "AND p.priceTo IS NULL " +
-                                "ORDER BY p.insertedAt DESC", Price.class)
-                .setParameter("productId", productId)
-                .setMaxResults(1)
-                .getResultList();
-        return results.stream().findFirst();
-    }
-
-    //ESTA PUEDE LLEGAR A TENER PROBLEMAS, LA VOY A TENER QUE CAMBIAR EN ESE CASO
-    @Override
-    public List<Price> findCurrentEffectiveSpecialPrices(final Long productId) {
-        return em.createQuery(
-                        "FROM Price p " +
-                                "WHERE p.product.id = :productId " +
-                                "AND p.priceTo IS NOT NULL " +
-                                "AND p.priceTo >= CURRENT_DATE " +
-                                "AND p.insertedAt = (" +
-                                "   SELECT MAX(p2.insertedAt) FROM Price p2 " +
-                                "   WHERE p2.product.id = p.product.id " +
-                                "   AND p2.priceFrom = p.priceFrom " +
-                                "   AND p2.priceTo = p.priceTo " +
-                                "   AND p2.priceTo IS NOT NULL" +
-                                ") " +
-                                "ORDER BY p.priceFrom ASC",
-                        Price.class
-                )
-                .setParameter("productId", productId)
-                .getResultList();
-    }
 
 }

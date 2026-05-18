@@ -29,6 +29,8 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import ar.edu.itba.paw.services.dto.PriceSegment;
+import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -77,15 +79,7 @@ public class ProductServiceImplTest {
         return new Product(id, provider, "[TITLE]", "[DESC]",
                 Location.BARILOCHE, Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.ACTIVE, Collections.emptyList(), Collections.emptyList());
-    }
-
-    private Product buildPartial(final Long id, final List<Price> prices) {
-        final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]", "provider@test.com", "[P]", null);
-        return new Product(id, provider, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M,
-                "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.ACTIVE, Collections.emptyList(), prices);
+                ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
     }
 
     private Image buildImage(final Long id) {
@@ -93,25 +87,34 @@ public class ProductServiceImplTest {
     }
 
     private void mockAssemble(final Long productId, final Product shell,
-                              final List<Price> prices, final List<Image> images) {
+                              final Price price, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.findByProductId(productId)).thenReturn(prices);
+        Mockito.lenient().when(priceService.getEffectivePricesMap(
+                Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(price != null ? Map.of(productId, price) : Collections.emptyMap());
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
     }
 
-    private void mockAssembleTwice(final Long productId, final Product shell,
-                                   final List<Price> firstPrices, final List<Price> secondPrices) {
+    private void mockAssembleDetail(final Long productId, final Product shell,
+                                    final Price effectivePrice, final Price defaultPrice,
+                                    final List<Price> specials, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.findByProductId(productId)).thenReturn(firstPrices).thenReturn(secondPrices);
-        Mockito.when(productImageService.findByProductId(productId))
-                .thenReturn(Collections.emptyList()).thenReturn(Collections.emptyList());
+        Mockito.when(priceService.getPriceBundle(Mockito.eq(productId)))
+                .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, specials));
+        Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
     }
 
     private void mockUpdatePreconditions(final Product shell, final Price currentDefault,
-                                         final List<Price> currentSpecials, final List<Price> returnedPrices) {
-        mockAssembleTwice(PRODUCT_ID, shell, List.of(currentDefault), returnedPrices);
-        Mockito.when(priceService.findEffectiveDefaultPrice(PRODUCT_ID)).thenReturn(Optional.of(currentDefault));
-        Mockito.when(priceService.findCurrentEffectiveSpecialPrices(PRODUCT_ID)).thenReturn(currentSpecials);
+                                         final List<Price> currentSpecials, final Price returnedPrice) {
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        // getOwnedProduct → getProductDetail → getPriceBundle
+        Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID)))
+                .thenReturn(new ProductPriceBundle(currentDefault, currentDefault, currentSpecials));
+        Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
+        // final getProductById return value
+        Mockito.when(priceService.getEffectivePricesMap(
+                Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(returnedPrice != null ? Map.of(PRODUCT_ID, returnedPrice) : Collections.emptyMap());
     }
 
     @Test
@@ -120,14 +123,14 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID);
         final Price price = Mockito.mock(Price.class);
         final Image image = buildImage(1L);
-        mockAssemble(PRODUCT_ID, shell, List.of(price), List.of(image));
+        mockAssemble(PRODUCT_ID, shell, price, List.of(image));
 
         // 2. Exercise
         final Product result = productService.getProductById(PRODUCT_ID);
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
-        Assertions.assertEquals(List.of(price), result.getPrices());
+        Assertions.assertEquals(price, result.getEffectivePrice());
         Assertions.assertEquals(List.of(image), result.getImages());
     }
 
@@ -149,7 +152,7 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
-        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
 
         // 2. Exercise
         final Product result = productService.getOwnedProduct(PRODUCT_ID, PROVIDER_ID);
@@ -158,12 +161,92 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
+    private static final BigDecimal DISCOUNT_AMOUNT = BigDecimal.valueOf(80);
+
+    private Product buildShellWithPrices(final Price defaultPrice, final List<Price> specials) {
+        final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]", "provider@test.com", "[P]", null);
+        return new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
+                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                ProductStatus.ACTIVE, Collections.emptyList(), null, defaultPrice, specials);
+    }
+
+    @Test
+    public void testGetActiveSpecialDtosWhenDefaultIsNullReturnsAllSpecials() {
+        // 1. Arrange
+        final LocalDate from = LocalDate.of(2030, 1, 1);
+        final LocalDate to   = LocalDate.of(2030, 1, 31);
+        final Price special = Mockito.mock(Price.class);
+        Mockito.when(special.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        Mockito.when(special.getPriceFrom()).thenReturn(from);
+        Mockito.when(special.getPriceTo()).thenReturn(to);
+        final Product product = buildShellWithPrices(null, List.of(special));
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
+        Assertions.assertEquals(from, result.get(0).getPriceFrom());
+        Assertions.assertEquals(to, result.get(0).getPriceTo());
+    }
+
+    @Test
+    public void testGetActiveSpecialDtosWhenTombstonePresentFiltersIt() {
+        // 1. Arrange — tombstone (amount == default) must be excluded; active (amount != default) must remain
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price tombstone = Mockito.mock(Price.class);
+        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price active = Mockito.mock(Price.class);
+        Mockito.when(active.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        Mockito.when(active.getPriceFrom()).thenReturn(LocalDate.of(2030, 1, 1));
+        Mockito.when(active.getPriceTo()).thenReturn(LocalDate.of(2030, 1, 31));
+        final Product product = buildShellWithPrices(defaultPrice, List.of(tombstone, active));
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
+    }
+
+    @Test
+    public void testGetActiveSpecialDtosWhenAllTombstonesReturnsEmpty() {
+        // 1. Arrange
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Price tombstone = Mockito.mock(Price.class);
+        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        final Product product = buildShellWithPrices(defaultPrice, List.of(tombstone));
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testGetActiveSpecialDtosWhenEmptySpecialsReturnsEmpty() {
+        // 1. Arrange
+        final Price defaultPrice = Mockito.mock(Price.class);
+        final Product product = buildShellWithPrices(defaultPrice, Collections.emptyList());
+
+        // 2. Exercise
+        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
     @Test
     public void testGetOwnedProductWhenNotOwnerThrowsForbiddenException() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
-        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
 
         // 2. Exercise
         final Executable exercise = () -> productService.getOwnedProduct(PRODUCT_ID, OTHER_USER_ID);
@@ -176,12 +259,14 @@ public class ProductServiceImplTest {
     public void testGetProductsByProviderWhenHasProductsReturnsPage() {
         // 1. Arrange
         final Price price = Mockito.mock(Price.class);
-        final Product partial = buildPartial(PRODUCT_ID, List.of(price));
+        final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
-        final Page<Product> daoPage = new Page<>(List.of(partial), 2, MY_LISTINGS_PAGE_SIZE, 15L);
+        final Page<Product> daoPage = new Page<>(List.of(shell), 2, MY_LISTINGS_PAGE_SIZE, 15L);
         Mockito.when(productDao.findByProvider(PROVIDER_ID, 2, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
         final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 2);
@@ -234,7 +319,7 @@ public class ProductServiceImplTest {
             persistedImages.set(invocation.getArgument(1));
             return null;
         }).when(productImageService).addImages(PRODUCT_ID, imageBytes);
-        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+        mockAssemble(PRODUCT_ID, shell, price, Collections.emptyList());
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -264,7 +349,7 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
         Mockito.doAnswer(invocation -> null).when(productImageService).addImages(PRODUCT_ID, imageBytes);
-        mockAssemble(PRODUCT_ID, shell, List.of(defaultPrice, specialPrice), Collections.emptyList());
+        mockAssemble(PRODUCT_ID, shell, defaultPrice, Collections.emptyList());
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -272,7 +357,7 @@ public class ProductServiceImplTest {
                 imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto));
 
         // 3. Assert
-        Assertions.assertEquals(2, result.getPrices().size());
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
     @Test
@@ -281,8 +366,7 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
         Mockito.when(price.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        mockUpdatePreconditions(shell, price, Collections.emptyList(), List.of(price));
-        Mockito.when(priceService.getEffectivePriceAt(Mockito.anyLong(), Mockito.any(LocalDate.class))).thenReturn(price);
+        mockUpdatePreconditions(shell, price, Collections.emptyList(), price);
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -291,7 +375,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(priceService.getEffectivePriceAt(result.getId(), LocalDate.now()).getAmount()));
+        Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.getEffectivePrice().getAmount()));
     }
 
     @Test
@@ -302,10 +386,9 @@ public class ProductServiceImplTest {
         Mockito.when(oldPrice.getCurrency()).thenReturn(DEFAULT_CURRENCY);
         final Price newPrice = Mockito.mock(Price.class);
         Mockito.when(newPrice.getAmount()).thenReturn(UPDATED_AMOUNT);
-        mockUpdatePreconditions(shell, oldPrice, Collections.emptyList(), List.of(newPrice));
+        mockUpdatePreconditions(shell, oldPrice, Collections.emptyList(), newPrice);
         Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(newPrice);
-        Mockito.when(priceService.getEffectivePriceAt(Mockito.anyLong(), Mockito.any(LocalDate.class))).thenReturn(newPrice);
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -314,7 +397,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(priceService.getEffectivePriceAt(result.getId(), LocalDate.now()).getAmount()));
+        Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(result.getEffectivePrice().getAmount()));
     }
 
     @Test
@@ -328,7 +411,7 @@ public class ProductServiceImplTest {
         final LocalDate specialTo = LocalDate.of(2026, 7, 7);
         final SpecialPriceDto specialPriceDto = new SpecialPriceDto(BigDecimal.valueOf(150), specialFrom, specialTo);
         final Price specialPrice = Mockito.mock(Price.class);
-        mockUpdatePreconditions(shell, defaultPrice, Collections.emptyList(), List.of(defaultPrice, specialPrice));
+        mockUpdatePreconditions(shell, defaultPrice, Collections.emptyList(), defaultPrice);
         Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
 
@@ -339,7 +422,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, List.of(specialPriceDto));
 
         // 3. Assert
-        Assertions.assertEquals(2, result.getPrices().size());
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
     @Test
@@ -356,7 +439,7 @@ public class ProductServiceImplTest {
         Mockito.when(activeSpecial.getPriceFrom()).thenReturn(specialFrom);
         Mockito.when(activeSpecial.getPriceTo()).thenReturn(specialTo);
         final Price tombstone = Mockito.mock(Price.class);
-        mockUpdatePreconditions(shell, defaultPrice, List.of(activeSpecial), List.of(defaultPrice, tombstone));
+        mockUpdatePreconditions(shell, defaultPrice, List.of(activeSpecial), defaultPrice);
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(tombstone);
 
@@ -367,7 +450,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(tombstone, result.getPrices().get(1));
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
     @Test
@@ -385,7 +468,7 @@ public class ProductServiceImplTest {
         Mockito.when(oldTombstone.getPriceTo()).thenReturn(specialTo);
         final Price newDefault = Mockito.mock(Price.class);
         final Price newTombstone = Mockito.mock(Price.class);
-        mockUpdatePreconditions(shell, oldDefault, List.of(oldTombstone), List.of(newDefault, newTombstone));
+        mockUpdatePreconditions(shell, oldDefault, List.of(oldTombstone), newDefault);
         Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(newDefault);
         Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
@@ -398,7 +481,7 @@ public class ProductServiceImplTest {
                 ProductStatus.ACTIVE, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(newTombstone, result.getPrices().get(1));
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
     @Test
@@ -410,7 +493,7 @@ public class ProductServiceImplTest {
         final List<byte[]> newImages = List.of(new byte[]{9});
         final AtomicReference<List<Long>> syncedOrder = new AtomicReference<>();
         final AtomicReference<List<byte[]>> syncedImages = new AtomicReference<>();
-        mockUpdatePreconditions(shell, price, Collections.emptyList(), List.of(price));
+        mockUpdatePreconditions(shell, price, Collections.emptyList(), price);
         Mockito.doAnswer(invocation -> {
             syncedOrder.set(invocation.getArgument(1));
             syncedImages.set(invocation.getArgument(2));
@@ -434,7 +517,7 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
-        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
 
         // 2. Exercise
         final Executable exercise = () -> productService.updateProduct(PRODUCT_ID, OTHER_USER_ID, "[TITLE]", "[DESC]",
@@ -451,7 +534,11 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
-        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+        // getOwnedProduct → getProductDetail → getPriceBundle
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
+        // final getProductById after status update → getEffectivePricesMap
+        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
         final Product result = productService.updateStatus(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
@@ -466,7 +553,7 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
-        mockAssemble(PRODUCT_ID, shell, List.of(price), Collections.emptyList());
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
 
         // 2. Exercise
         final Executable exercise = () -> productService.updateStatus(PRODUCT_ID, OTHER_USER_ID, ProductStatus.PAUSED);
@@ -556,14 +643,16 @@ public class ProductServiceImplTest {
     public void testSearchCatalogWhenHasProductsReturnsPage() {
         // 1. Arrange
         final Price price = Mockito.mock(Price.class);
-        final Product partial = buildPartial(PRODUCT_ID, List.of(price));
+        final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
-        final Page<Product> daoPage = new Page<>(List.of(partial), 1, CatalogCriteria.PAGE_SIZE, 1L);
+        final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
         final Page<Product> result = productService.searchCatalog(input);
@@ -671,10 +760,13 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(7L);
+        final Price price = Mockito.mock(Price.class);
         final Page<Product> partial = new Page<>(List.of(shell), 1, 12, 1L);
         Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(partial);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
         final Page<Product> result = productService.getAllProductsPaginated(1);
@@ -809,11 +901,13 @@ public class ProductServiceImplTest {
         // 1. Arrange
         final List<Long> ids = List.of(PRODUCT_ID);
         final Price price = Mockito.mock(Price.class);
-        final Product partial = buildPartial(PRODUCT_ID, List.of(price));
+        final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
-        Mockito.when(productDao.findByIds(List.of(PRODUCT_ID))).thenReturn(List.of(partial));
+        Mockito.when(productDao.findByIds(List.of(PRODUCT_ID))).thenReturn(List.of(shell));
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
         final List<Product> result = productService.findByIds(ids);
@@ -822,5 +916,95 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals(PRODUCT_ID, result.get(0).getId());
         Assertions.assertEquals(List.of(image), result.get(0).getImages());
+    }
+
+    // ===== computeRentPrice =====
+
+    @Test
+    public void testComputeRentPriceWhenSinglePriceCoveringRangeReturnsCorrectTotal() {
+        // 1. Arrange
+        final LocalDate from = LocalDate.of(2026, 6, 1);
+        final LocalDate to   = LocalDate.of(2026, 6, 10);  // 10 days
+        final Price price = Mockito.mock(Price.class);
+        Mockito.when(price.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(price.getPriceTo()).thenReturn(null);
+        Mockito.when(price.getAmount()).thenReturn(BigDecimal.valueOf(100));
+        Mockito.when(price.getCurrency()).thenReturn(Currency.ARS);
+        // single element in stream — comparator not invoked, isSpecial/getInsertedAt not stubbed
+        Mockito.when(priceService.findOverlappingPrices(PRODUCT_ID, from, to)).thenReturn(List.of(price));
+
+        // 2. Exercise
+        final ar.edu.itba.paw.services.dto.RentPriceResult result =
+                productService.computeRentPrice(PRODUCT_ID, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(0, BigDecimal.valueOf(1000).compareTo(result.getTotal()));
+        Assertions.assertEquals(Currency.ARS, result.getCurrency());
+        Assertions.assertEquals(1, result.getSegments().size());
+        final PriceSegment seg = result.getSegments().get(0);
+        Assertions.assertEquals(from, seg.getFrom());
+        Assertions.assertEquals(to, seg.getTo());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(seg.getPricePerDay()));
+        Assertions.assertEquals(10L, seg.getDays());
+        Assertions.assertEquals(0, BigDecimal.valueOf(1000).compareTo(seg.getSubtotal()));
+    }
+
+    @Test
+    public void testComputeRentPriceWhenNoOverlappingPricesThrowsException() {
+        // 1. Arrange
+        final LocalDate from = LocalDate.of(2026, 6, 1);
+        final LocalDate to   = LocalDate.of(2026, 6, 10);
+        Mockito.when(priceService.findOverlappingPrices(PRODUCT_ID, from, to))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException.class,
+                () -> productService.computeRentPrice(PRODUCT_ID, from, to));
+    }
+
+    @Test
+    public void testComputeRentPriceWhenSpecialPriceActiveForPartOfRangeReturnsMixedTotal() {
+        // 1. Arrange — default $100/day; special $200/day for jun 5–10
+        // Renting jun 1–10 (10 days): days 1-4 at $100 = $400, days 5-10 at $200 = $1200 → total $1600
+        final LocalDate from = LocalDate.of(2026, 6, 1);
+        final LocalDate to   = LocalDate.of(2026, 6, 10);
+
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(defaultPrice.getPriceTo()).thenReturn(null);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(BigDecimal.valueOf(100));
+        Mockito.when(defaultPrice.getCurrency()).thenReturn(Currency.ARS);
+        Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
+        // getInsertedAt not stubbed: isSpecial() always decides the comparison, thenComparing never reached
+
+        final Price specialPrice = Mockito.mock(Price.class);
+        Mockito.when(specialPrice.getPriceFrom()).thenReturn(LocalDate.of(2026, 6, 5));
+        Mockito.when(specialPrice.getPriceTo()).thenReturn(LocalDate.of(2026, 6, 10));
+        Mockito.when(specialPrice.getAmount()).thenReturn(BigDecimal.valueOf(200));
+        // getCurrency not stubbed: currency is captured from defaultPrice in the first segment
+        Mockito.when(specialPrice.isSpecial()).thenReturn(true);
+        // getInsertedAt not stubbed: isSpecial() always decides the comparison
+
+        Mockito.when(priceService.findOverlappingPrices(PRODUCT_ID, from, to))
+                .thenReturn(List.of(defaultPrice, specialPrice));
+
+        // 2. Exercise
+        final ar.edu.itba.paw.services.dto.RentPriceResult result =
+                productService.computeRentPrice(PRODUCT_ID, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(0, BigDecimal.valueOf(1600).compareTo(result.getTotal()));
+        Assertions.assertEquals(Currency.ARS, result.getCurrency());
+        Assertions.assertEquals(2, result.getSegments().size());
+        final PriceSegment seg0 = result.getSegments().get(0);
+        Assertions.assertEquals(from, seg0.getFrom());
+        Assertions.assertEquals(0, BigDecimal.valueOf(100).compareTo(seg0.getPricePerDay()));
+        Assertions.assertEquals(4L, seg0.getDays());
+        Assertions.assertEquals(0, BigDecimal.valueOf(400).compareTo(seg0.getSubtotal()));
+        final PriceSegment seg1 = result.getSegments().get(1);
+        Assertions.assertEquals(to, seg1.getTo());
+        Assertions.assertEquals(0, BigDecimal.valueOf(200).compareTo(seg1.getPricePerDay()));
+        Assertions.assertEquals(6L, seg1.getDays());
+        Assertions.assertEquals(0, BigDecimal.valueOf(1200).compareTo(seg1.getSubtotal()));
     }
 }

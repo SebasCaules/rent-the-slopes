@@ -12,9 +12,7 @@ import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.services.FavoriteService;
-import ar.edu.itba.paw.services.PriceService;
 import ar.edu.itba.paw.services.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -35,7 +33,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Controller
 public class CatalogController {
@@ -51,15 +48,12 @@ public class CatalogController {
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
-    private final PriceService priceService;
 
     @Autowired
     public CatalogController(final ProductService productService,
-                             final FavoriteService favoriteService,
-                             final PriceService priceService) {
+                             final FavoriteService favoriteService) {
         this.productService = productService;
         this.favoriteService = favoriteService;
-        this.priceService = priceService;
     }
 
     @ModelAttribute("locations")
@@ -126,7 +120,6 @@ public class CatalogController {
         final ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("page",                       resultPage);
         mav.addObject("publications",               resultPage.getContent());
-        mav.addObject("currentPrices",              priceService.getCurrentPricesMap(resultPage.getContent()));
         mav.addObject("criteria",                   criteria);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
@@ -232,11 +225,6 @@ public class CatalogController {
     private <E> E parseEnum(final String slug, final Function<String, Optional<E>> parser) {
         if (slug == null) return null;
         return parser.apply(slug).orElse(null);
-    }
-
-    private Map<Long, Price> buildCurrentPricesMap(final List<Product> products) {
-        return products.stream()
-                .collect(Collectors.toMap(Product::getId, p -> priceService.getCurrentPrice(p.getId())));
     }
 
     private static Map<String, String> buildSortOptions() {

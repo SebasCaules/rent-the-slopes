@@ -60,7 +60,7 @@
     </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
-    <%-- currentPrice is resolved by ProductController --%>
+    <c:set var="specialPricesJson">[<c:forEach var="sp" items="${publication.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
 
     <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
     <spring:message code="product.detail.admin.label"                var="adminActionsLabel"/>
@@ -189,8 +189,8 @@
                     <i class="bi bi-geo-alt-fill"></i>
                     <span><c:out value="${publication.location.displayName}" /></span>
                 </div>
-                <paw:price amount="${currentPrice.amount}"
-                    currencySymbol="${currentPrice.currency.symbol}"
+                <paw:price amount="${publication.effectivePrice.amount}"
+                    currencySymbol="${publication.effectivePrice.currency.symbol}"
                     cssClass="price--detail" />
             </div>
 
@@ -221,20 +221,20 @@
                             endName="endDate"
                             placeholder="${prodRentDatesPlaceholder}"
                             blockedRanges="${blockedDatesJson}"
-                            defaultPrice="${productDefaultAmount}"
-                            specialPricesJson="${productSpecialPricesJson}"
-                            currencySymbol="${currentPrice.currency.symbol}"
+                            defaultPrice="${publication.defaultPrice.amount}"
+                            specialPricesJson="${specialPricesJson}"
+                            currencySymbol="${publication.effectivePrice.currency.symbol}"
                             cssClass="mb-3" />
 
                         <paw:product-attribute-total
                             label="${prodTotal}"
-                            pricePerDay="${not empty currentPrice.amount ? currentPrice.amount : '0'}"
+                            pricePerDay="${not empty publication.effectivePrice.amount ? publication.effectivePrice.amount : '0'}"
                             totalDays="0"
                             totalPrice="0"
                             perDayLabel="${prodPerDay}"
                             totalDaysLabel="${prodTotalDays}"
-                            iconClass="${currentPrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
-                            currencySymbol="${currentPrice.currency.symbol}"
+                            iconClass="${publication.effectivePrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
+                            currencySymbol="${publication.effectivePrice.currency.symbol}"
                             cssClass="d-none mb-3" />
 
                         <paw:button text="${prodRequestBooking}"
@@ -342,8 +342,8 @@
 
 <c:if test="${not isOwner}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-               priceAmount="${currentPrice.amount}" currencySymbol="${currentPrice.currency.symbol}"
-               defaultPrice="${productDefaultAmount}" specialPricesJson="${productSpecialPricesJson}" />
+               priceAmount="${publication.effectivePrice.amount}" currencySymbol="${publication.effectivePrice.currency.symbol}"
+               defaultPrice="${publication.defaultPrice.amount}" specialPricesJson="${specialPricesJson}" />
 </c:if>
 
 <c:choose>
@@ -389,50 +389,19 @@
     </script>
 </c:if>
 
+<c:url value="/products/${publication.id}/quote" var="productQuoteUrl"/>
 <div id="product-price-data"
-     data-default-amount="${fn:escapeXml(productDefaultAmount)}"
-     data-currency-symbol="${fn:escapeXml(currentPrice.currency.symbol)}"
-     data-special-prices="<c:out value='${productSpecialPricesJson}'/>"
+     data-quote-url="${productQuoteUrl}"
      hidden></div>
 <script>
 (function () {
     var priceData = document.getElementById('product-price-data').dataset;
-    var specialPrices = JSON.parse(priceData.specialPrices || '[]');
-    var defaultAmount = parseFloat(priceData.defaultAmount || '0');
-    var currencySymbol = priceData.currencySymbol || '';
+    var quoteUrl  = priceData.quoteUrl;
 
     var summaryEl  = document.getElementById('price-summary');
     var perDayEl   = document.getElementById('summary-per-day');
     var daysEl     = document.getElementById('summary-days');
     var totalEl    = document.getElementById('summary-total');
-
-    function addDays(isoDate, n) {
-        var d = new Date(isoDate + 'T00:00:00');
-        d.setDate(d.getDate() + n);
-        return d.toISOString().slice(0, 10);
-    }
-
-    function effectiveAmount(isoDate) {
-        var sp = specialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
-        return sp ? parseFloat(sp.amount) : defaultAmount;
-    }
-
-    function quoteRange(fromIso, toIso) {
-        var segments = [];
-        var cur = null;
-        var d = fromIso;
-        while (d <= toIso) {
-            var amt = effectiveAmount(d);
-            if (!cur || cur.amount !== amt) {
-                if (cur) segments.push(cur);
-                cur = { from: d, to: d, amount: amt, days: 1 };
-            } else { cur.to = d; cur.days++; }
-            d = addDays(d, 1);
-        }
-        if (cur) segments.push(cur);
-        var total = segments.reduce(function (s, seg) { return s + seg.amount * seg.days; }, 0);
-        return { total: total, segments: segments };
-    }
 
     function updatePriceSummary(startDate, endDate) {
         if (!startDate || !endDate) {
@@ -441,18 +410,27 @@
         }
         var fromIso = startDate.toISOString().slice(0, 10);
         var toIso   = endDate.toISOString().slice(0, 10);
-        var msPerDay  = 1000 * 60 * 60 * 24;
-        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay) + 1);
 
-        var quote = quoteRange(fromIso, toIso);
-        var total = quote.total > 0 ? quote.total : 0;
-        var singleSegment = quote.segments.length === 1;
-        var perDay = singleSegment ? quote.segments[0].amount : (total / totalDays);
+        fetch(quoteUrl + '?from=' + fromIso + '&to=' + toIso)
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (quote) {
+                if (!quote || !quote.total) {
+                    summaryEl.classList.add('d-none');
+                    return;
+                }
+                var totalDays = quote.segments.reduce(function (s, seg) { return s + seg.days; }, 0);
+                var sym = quote.currencySymbol;
+                var singleSegment = quote.segments.length === 1;
+                var perDay = singleSegment
+                    ? Number(quote.segments[0].pricePerDay)
+                    : Number(quote.total) / totalDays;
 
-        if (perDayEl) perDayEl.textContent = currencySymbol + ' ' + perDay.toFixed(2);
-        if (daysEl)   daysEl.textContent   = '\u00d7 ' + totalDays;
-        if (totalEl)  totalEl.textContent  = currencySymbol + ' ' + total.toFixed(2);
-        summaryEl.classList.remove('d-none');
+                if (perDayEl) perDayEl.textContent = sym + ' ' + perDay.toFixed(2);
+                if (daysEl)   daysEl.textContent   = '\u00d7 ' + totalDays;
+                if (totalEl)  totalEl.textContent  = sym + ' ' + Number(quote.total).toFixed(2);
+                summaryEl.classList.remove('d-none');
+            })
+            .catch(function () { summaryEl.classList.add('d-none'); });
     }
 
     document.addEventListener('DOMContentLoaded', function () {

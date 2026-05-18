@@ -20,13 +20,7 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Rollback
 @Transactional
@@ -38,16 +32,8 @@ public class PriceJpaDaoTest {
 
     private static final Long POPULATOR_PRODUCT_ID = 1L;
     private static final Long NON_EXISTENT_PRODUCT_ID = 999L;
-    private static final Long NON_EXISTENT_PRODUCT_ID_2 = 1000L;
-    private static final Long NON_EXISTENT_PRODUCT_ID_3 = 1001L;
     private static final Long POPULATOR_PRODUCT_MIXED_PRICES_ID = 17L;
-    private static final Long POPULATOR_PRODUCT_LATEST_DEFAULT_ID = 18L;
-    private static final Long POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID = 17L;
-    private static final Long POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID = 19L;
-    private static final Long POPULATOR_PRODUCT_DUPLICATE_SPECIALS_ID = 20L;
-    private static final Long POPULATOR_PRODUCT_MULTIPLE_SPECIALS_ID = 21L;
     private static final Long POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID = 22L;
-    private static final Long POPULATOR_PRODUCT_SPECIAL_CURRENT_WINS_ID = 22L;
 
     private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(50);
     private static final BigDecimal UPDATED_AMOUNT = BigDecimal.valueOf(100);
@@ -60,8 +46,6 @@ public class PriceJpaDaoTest {
     private static final LocalDate POPULATOR_DEFAULT_FROM = LocalDate.of(2020, 1, 1);
     private static final LocalDate POPULATOR_SPECIAL_FROM = LocalDate.of(2030, 1, 10);
     private static final LocalDate POPULATOR_SPECIAL_TO = LocalDate.of(2030, 1, 20);
-    private static final LocalDate POPULATOR_SPECIAL_FROM_2 = LocalDate.of(2030, 2, 1);
-    private static final LocalDate POPULATOR_SPECIAL_TO_2 = LocalDate.of(2030, 2, 10);
     private static final LocalDate POPULATOR_CURRENT_SPECIAL_FROM = LocalDate.of(2026, 1, 1);
     private static final LocalDate POPULATOR_CURRENT_SPECIAL_TO = LocalDate.of(2099, 12, 31);
 
@@ -102,26 +86,11 @@ public class PriceJpaDaoTest {
         Assertions.assertEquals(expected.isSpecial(), actual.isSpecial());
     }
 
-    private void assertOptionalPriceEquals(final Price expected, final Optional<Price> actual) {
-        Assertions.assertTrue(actual.isPresent());
-        assertPriceEquals(expected, actual.get());
-    }
-
     private void assertPriceListEquals(final List<Price> expected, final List<Price> actual) {
         Assertions.assertEquals(expected.size(), actual.size());
         for (int i = 0; i < expected.size(); i++) {
             assertPriceEquals(expected.get(i), actual.get(i));
         }
-    }
-
-    private void assertPriceListByProductIdEquals(final List<Price> expected, final List<Price> actual) {
-        final Map<Long, Price> expectedByProductId = expected.stream()
-                .collect(Collectors.toMap(Price::getProductId, Function.identity()));
-        final Map<Long, Price> actualByProductId = actual.stream()
-                .collect(Collectors.toMap(Price::getProductId, Function.identity()));
-        Assertions.assertEquals(expectedByProductId.keySet(), actualByProductId.keySet());
-        expectedByProductId.forEach((productId, expectedPrice) ->
-                assertPriceEquals(expectedPrice, actualByProductId.get(productId)));
     }
 
     @Test
@@ -178,40 +147,6 @@ public class PriceJpaDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenProductExistsReturnsAllPrices() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;
-        final Product product = productRef(productId);
-        final List<Price> expectedPrices = List.of(
-                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_EXPIRED_SPECIAL_FROM, POPULATOR_EXPIRED_SPECIAL_TO),
-                new Price(product, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null),
-                new Price(product, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
-        );
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findByProductId(productId);
-
-        // 3. Assert
-        assertPriceListEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindByProductIdWhenProductDoesNotExistReturnsEmptyList() {
-        // 1. Arrange
-        final Long productId = NON_EXISTENT_PRODUCT_ID;
-        final List<Price> expectedPrices = List.of();
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrices, result);
-    }
-
-    @Test
     public void testFindAllCurrentPricesWhenDefaultAndNonExpiredSpecialsExistReturnsAllCurrentPrices() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_MIXED_PRICES_ID;
@@ -225,282 +160,6 @@ public class PriceJpaDaoTest {
 
         // 2. Exercise
         final List<Price> result = priceDao.findAllCurrentPrices(productId);
-
-        // 3. Assert
-        assertPriceListEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdWhenCurrentPriceExistsReturnsCurrentPrice() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
-        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null);
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findCurrentByProductId(productId);
-
-        // 3. Assert
-        assertOptionalPriceEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdWhenOverlappingRowsReturnsMostRecentInsertedAt() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_LATEST_DEFAULT_ID;
-        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null);
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findCurrentByProductId(productId);
-
-        // 3. Assert
-        assertOptionalPriceEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdWhenSpecialAndDefaultOverlapThenReturnsSpecial() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_SPECIAL_CURRENT_WINS_ID;
-        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(80), Currency.ARS,
-                POPULATOR_CURRENT_SPECIAL_FROM, POPULATOR_CURRENT_SPECIAL_TO);
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findCurrentByProductId(productId);
-
-        // 3. Assert
-        assertOptionalPriceEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdWhenProductDoesNotExistReturnsEmptyOptional() {
-        // 1. Arrange
-        final Long productId = NON_EXISTENT_PRODUCT_ID;
-        final Optional<Price> expectedPrice = Optional.empty();
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findCurrentByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdWhenSpecialPriceIsExpiredReturnsDefault() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID;
-        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(50), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null);
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findCurrentByProductId(productId);
-
-        // 3. Assert
-        assertOptionalPriceEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdsWhenMultipleProductsExistReturnsAllCurrentPrices() {
-        // 1. Arrange
-        final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, POPULATOR_PRODUCT_MIXED_PRICES_ID);
-        final List<Price> expectedPrices = List.of(
-                new Price(productRef(POPULATOR_PRODUCT_ID), BigDecimal.valueOf(100), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null),
-                new Price(productRef(POPULATOR_PRODUCT_MIXED_PRICES_ID), BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null)
-        );
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentByProductIds(productIds);
-
-        // 3. Assert
-        assertPriceListByProductIdEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdsWhenOnlySubsetExistsReturnsOnlyCurrentPrices() {
-        // 1. Arrange
-        final List<Long> productIds = List.of(POPULATOR_PRODUCT_ID, NON_EXISTENT_PRODUCT_ID);
-        final List<Price> expectedPrices = List.of(
-                new Price(productRef(POPULATOR_PRODUCT_ID), BigDecimal.valueOf(100), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null)
-        );
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentByProductIds(productIds);
-
-        // 3. Assert
-        assertPriceListByProductIdEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdsWhenEmptyCollectionReturnsEmptyList() {
-        // 1. Arrange
-        final Collection<Long> productIds = Collections.emptyList();
-        final List<Price> expectedPrices = List.of();
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentByProductIds(productIds);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdsWhenNullCollectionReturnsEmptyList() {
-        // 1. Arrange
-        final Collection<Long> productIds = null;
-        final List<Price> expectedPrices = List.of();
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentByProductIds(productIds);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentByProductIdsWhenNoneMatchReturnsEmptyList() {
-        // 1. Arrange
-        final Long productId = NON_EXISTENT_PRODUCT_ID;
-        final Long productId2 = NON_EXISTENT_PRODUCT_ID_2;
-        final Long productId3 = NON_EXISTENT_PRODUCT_ID_3;
-        final List<Long> productIds = List.of(productId, productId2, productId3);
-        final List<Price> expectedPrices = List.of();
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentByProductIds(productIds);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindEffectiveDefaultPriceWhenExistsReturnsPrice() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
-        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null);
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
-
-        // 3. Assert
-        assertOptionalPriceEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindEffectiveDefaultPriceWhenNotExistsReturnsEmptyOptional() {
-        // 1. Arrange
-        final Long productId = NON_EXISTENT_PRODUCT_ID;
-        final Optional<Price> expectedPrice = Optional.empty();
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindEffectiveDefaultPriceWhenSpecialExistsReturnsDefault() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID;
-        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(50), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null);
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
-
-        // 3. Assert
-        assertOptionalPriceEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindEffectiveDefaultPriceWhenMultipleDefaultsReturnsLatest() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_LATEST_DEFAULT_ID;
-        final Price expectedPrice = new Price(productRef(productId), BigDecimal.valueOf(100), Currency.ARS,
-                POPULATOR_DEFAULT_FROM, null);
-
-        // 2. Exercise
-        final Optional<Price> result = priceDao.findEffectiveDefaultPrice(productId);
-
-        // 3. Assert
-        assertOptionalPriceEquals(expectedPrice, result);
-    }
-
-    @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenNoneReturnsEmptyList() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
-        final List<Price> expectedPrices = List.of();
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenExpiredReturnsEmptyList() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_WITH_EXPIRED_SPECIAL_ID;
-        final List<Price> expectedPrices = List.of();
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenCurrentExistsReturnsListOfPrices() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_WITH_SPECIAL_PRICE_ID;
-        final List<Price> expectedPrices = List.of(
-                new Price(productRef(productId), BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
-        );
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
-
-        // 3. Assert
-        assertPriceListEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenDuplicateRangeReturnsLatest() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_DUPLICATE_SPECIALS_ID;
-        final List<Price> expectedPrices = List.of(
-                new Price(productRef(productId), BigDecimal.valueOf(120), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO)
-        );
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
-
-        // 3. Assert
-        assertPriceListEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindCurrentEffectiveSpecialPricesWhenMultipleDistinctRangesReturnsListOfPrices() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_MULTIPLE_SPECIALS_ID;
-        final List<Price> expectedPrices = List.of(
-                new Price(productRef(productId), BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM, POPULATOR_SPECIAL_TO),
-                new Price(productRef(productId), BigDecimal.valueOf(120), Currency.ARS,
-                        POPULATOR_SPECIAL_FROM_2, POPULATOR_SPECIAL_TO_2)
-        );
-
-        // 2. Exercise
-        final List<Price> result = priceDao.findCurrentEffectiveSpecialPrices(productId);
 
         // 3. Assert
         assertPriceListEquals(expectedPrices, result);

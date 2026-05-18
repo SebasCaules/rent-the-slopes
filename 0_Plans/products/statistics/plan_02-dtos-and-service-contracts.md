@@ -24,7 +24,9 @@ The package already exists — add the new files alongside `ProductPriceBundle.j
 public class MonthlyValue<T> {
     private final YearMonth month;
     private final T value;
-    private final int barHeightPercent;  // 0..100, pre-computed by service
+    private final int barHeightPercent;  // 0..100; pre-computed by service as (value / maxValue) * 100
+                                         // so the JSP can set bar height directly: style="height: ${entry.barHeightPercent}%"
+                                         // without any arithmetic in the template
 
     public MonthlyValue(YearMonth month, T value, int barHeightPercent) { ... }
     // getters only
@@ -33,14 +35,35 @@ public class MonthlyValue<T> {
 
 ### `DoughnutSlice.java`
 
+A doughnut chart in SVG is drawn by painting each slice as a `<circle>` with two CSS stroke properties:
+
+- **`stroke-dasharray`**: sets the "dash, gap" pattern along the circle's stroke.
+  Setting it to `dashLength (C − dashLength)` draws exactly one arc of length `dashLength`
+  and leaves the rest transparent. For a circle of radius 50, C = 2π × 50 ≈ 314.16.
+  `dashLength = (percent / 100) × C`.
+
+- **`stroke-dashoffset`**: shifts where the dash starts along the circumference,
+  positioning each slice immediately after the previous one.
+  `dashOffset = C − (sum of all preceding slices' dashLengths)`.
+  Conventionally subtract C/4 to rotate the chart so the first slice starts at the top.
+
+The service pre-computes both values for every slice so the JSP can render the whole chart
+with no arithmetic:
+
+```jsp
+<circle stroke-dasharray="${slice.dashLength} ${remaining}"
+        stroke-dashoffset="${slice.dashOffset}"
+        class="${slice.cssClass}" />
+```
+
 ```java
 public class DoughnutSlice {
     private final String label;          // e.g. "PAYMENT_ACCEPTED"
-    private final long count;
-    private final double percent;        // 0..100
-    private final double dashLength;     // pre-computed for stroke-dasharray
-    private final double dashOffset;     // pre-computed for stroke-dashoffset
-    private final String cssClass;       // e.g. "doughnut-slice--accepted"
+    private final long count;            // raw count for this status
+    private final double percent;        // count / totalRents * 100
+    private final double dashLength;     // (percent / 100) * C  — arc length for stroke-dasharray
+    private final double dashOffset;     // C − cumulative dashLength so far — positions the arc start
+    private final String cssClass;       // e.g. "doughnut-slice--accepted", used for slice colour
 
     public DoughnutSlice(String label, long count, double percent,
                          double dashLength, double dashOffset, String cssClass) { ... }

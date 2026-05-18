@@ -28,4 +28,7 @@ public interface ReviewService {
      *  Empty input → empty output. Used by the dashboard to hide the review CTA on already-reviewed rents. */
     Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);
     boolean isEligibleForReview(Long userId, Long rentId);
+
+    // Statistics — per-product aggregation used by ProductStatisticsService
+    long countByProductId(Long productId);
 }

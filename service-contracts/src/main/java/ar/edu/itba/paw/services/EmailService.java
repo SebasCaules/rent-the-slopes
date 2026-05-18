@@ -47,4 +47,27 @@ public interface EmailService {
 
     /** Notifies a provider that an admin re-activated one of their products. */
     void sendProductResumedByAdmin(Long providerId, String productTitle, Locale locale);
+
+    // ===== Moderation / reports =====
+
+    /** Confirms to the reporter that we received their report. All identity data is passed inline
+     *  so this service does not need to depend on ReportService / ProductService. */
+    void sendReportReceived(String reporterEmail, String reporterName, String productTitle,
+                            String reasonLabel, String reporterComments, Locale locale);
+
+    /** Notifies a single admin that a new report was submitted. */
+    void sendReportSubmittedAdminAlert(String adminEmail, String adminName, String productTitle,
+                                       String reasonLabel, String reporterEmail, Long reportId, Locale locale);
+
+    /** Notifies a single admin that another admin resolved a report. */
+    void sendReportResolvedAdminBroadcast(String adminEmail, String adminName, String resolverAdminEmail,
+                                          Long reportId, String productTitle, String resolutionLabel, Locale locale);
+
+    /** Notifies the reporter that their report has been reviewed. */
+    void sendReportReviewedToReporter(String reporterEmail, String reporterName, String productTitle,
+                                      String statusLabel, Locale locale);
+
+    /** Notifies the provider that their product was moderated as a result of a report. */
+    void sendProductModeratedToProvider(String providerEmail, String providerName, String productTitle,
+                                        String resolutionLabel, Locale locale);
 }

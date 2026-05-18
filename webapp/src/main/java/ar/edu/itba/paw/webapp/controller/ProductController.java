@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.ProductService;
@@ -13,6 +14,7 @@ import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.webapp.dto.QuoteResponse;
 import ar.edu.itba.paw.webapp.form.RentForm;
+import ar.edu.itba.paw.webapp.form.ReportProductForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -136,6 +138,16 @@ public class ProductController {
     @ModelAttribute("rentForm")
     public RentForm rentForm() {
         return new RentForm();
+    }
+
+    @ModelAttribute("reportProductForm")
+    public ReportProductForm reportProductForm() {
+        return new ReportProductForm();
+    }
+
+    @ModelAttribute("reportReasonOptions")
+    public ReportReason[] reportReasonOptions() {
+        return ReportReason.values();
     }
 
     private String blockedDatesJson(final Long productId) {

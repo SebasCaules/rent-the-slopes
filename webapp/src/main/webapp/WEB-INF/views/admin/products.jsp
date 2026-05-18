@@ -5,12 +5,16 @@
 
 <spring:message code="admin.products.title"          var="pageTitle"/>
 <spring:message code="admin.products.subtitle"       var="pageSubtitle"/>
-<spring:message code="admin.products.empty"          var="emptyTitle"/>
+<spring:message code="admin.products.empty"             var="emptyLabel"/>
+<spring:message code="admin.products.empty.title"       var="emptyTitle"/>
+<spring:message code="admin.products.empty.description" var="emptyDescription"/>
 <spring:message code="admin.products.action.pause"   var="pauseLabel"/>
 <spring:message code="admin.products.action.delete"  var="deleteLabel"/>
 <spring:message code="admin.products.action.resume"  var="resumeLabel"/>
 <spring:message code="admin.tab.users"               var="tabUsersLabel"/>
 <spring:message code="admin.tab.products"            var="tabProductsLabel"/>
+<spring:message code="admin.tab.reports"             var="tabReportsLabel"/>
+<spring:message code="admin.tab.actions"             var="tabActionsLabel"/>
 <spring:message code="admin.products.pause.confirm.title"   var="adminPauseConfirmTitle"/>
 <spring:message code="admin.products.pause.confirm.body"    var="adminPauseConfirmBody"/>
 <spring:message code="admin.products.pause.confirm.confirm" var="adminPauseConfirmText"/>
@@ -58,6 +62,8 @@
 
         <c:url var="usersTabUrl"    value="/admin/users"/>
         <c:url var="productsTabUrl" value="/admin/products"/>
+        <c:url var="reportsTabUrl"  value="/admin/reports"/>
+        <c:url var="actionsTabUrl"  value="/admin/actions"/>
         <nav class="admin-tabs" aria-label="Admin sections">
             <a class="admin-tabs__link" href="${usersTabUrl}">
                 <i class="bi bi-people" aria-hidden="true"></i>
@@ -66,6 +72,14 @@
             <a class="admin-tabs__link admin-tabs__link--active" href="${productsTabUrl}">
                 <i class="bi bi-box-seam" aria-hidden="true"></i>
                 <span><c:out value="${tabProductsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${reportsTabUrl}">
+                <i class="bi bi-flag" aria-hidden="true"></i>
+                <span><c:out value="${tabReportsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${actionsTabUrl}">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <span><c:out value="${tabActionsLabel}"/></span>
             </a>
         </nav>
 
@@ -76,6 +90,7 @@
                         <i class="bi bi-box-seam"></i>
                     </div>
                     <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
+                    <p class="admin-empty__description"><c:out value="${emptyDescription}"/></p>
                 </div>
             </c:when>
             <c:otherwise>

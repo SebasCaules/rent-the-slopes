@@ -323,7 +323,36 @@
   border-radius: 0.95rem;
   font-size: 0.96rem;
   font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-text);
+  background-color: var(--color-surface);
   box-shadow: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.publish-field__control::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}
+
+.publish-field__control:hover {
+  border-color: color-mix(in srgb, var(--btn-cyan-300) 80%, var(--color-surface));
+}
+
+.publish-field__control:focus,
+.publish-field__control:focus-visible {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--btn-cyan-200) 38%, transparent);
+  outline: none;
+}
+
+.publish-field__control:disabled,
+.publish-field__control[readonly] {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
 }
 
 .publish-field__control--error,
@@ -492,8 +521,12 @@
 }
 
 textarea.publish-field__control {
-  min-height: 8rem;
+  min-height: 5.5rem;
+  padding: 0.85rem 1rem;
   resize: vertical;
+  font-family: inherit;
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }
 
 .publish-field input[type="number"]::-webkit-outer-spin-button,

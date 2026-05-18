@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
@@ -76,6 +77,13 @@ public class GlobalExceptionHandler {
     public ModelAndView handle403(final ForbiddenException ex) {
         LOGGER.warn("Forbidden access: {}", ex.getMessage());
         return new ModelAndView("error/403");
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleConflict(final ConflictException ex) {
+        LOGGER.warn("Conflict: {}", ex.getMessage());
+        return new ModelAndView("error/400");
     }
 
     @ExceptionHandler(InvalidPasswordResetTokenException.class)

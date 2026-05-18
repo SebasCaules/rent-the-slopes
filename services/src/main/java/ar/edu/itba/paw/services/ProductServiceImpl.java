@@ -326,7 +326,12 @@ public class ProductServiceImpl implements ProductService {
     public RentPriceResult computeRentPrice(final Long productId,
                                             final LocalDate from, final LocalDate to) {
         final List<Price> prices = priceService.findOverlappingPrices(productId, from, to);
+        return computeRentPriceFromPrices(productId, from, to, prices);
+    }
 
+    private static RentPriceResult computeRentPriceFromPrices(final Long productId,
+                                                              final LocalDate from, final LocalDate to,
+                                                              final List<Price> prices) {
         final TreeSet<LocalDate> bpSet = new TreeSet<>();
         bpSet.add(from);
         bpSet.add(to.plusDays(1));

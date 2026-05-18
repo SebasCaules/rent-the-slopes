@@ -17,6 +17,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -655,11 +656,12 @@ public class ProductServiceImplTest {
                 .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertEquals(1, result.getContent().size());
-        Assertions.assertEquals(List.of(image), result.getContent().get(0).getImages());
+        Assertions.assertEquals(List.of(image), result.getContent().get(0).getProduct().getImages());
+        Assertions.assertNull(result.getContent().get(0).getRentTotal());
     }
 
     @Test
@@ -671,7 +673,7 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertTrue(result.getContent().isEmpty());
@@ -692,7 +694,7 @@ public class ProductServiceImplTest {
         });
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertTrue(result.getContent().isEmpty());
@@ -717,7 +719,7 @@ public class ProductServiceImplTest {
         });
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertTrue(result.getContent().isEmpty());

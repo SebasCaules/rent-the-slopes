@@ -14,6 +14,7 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.dto.CatalogItem;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
@@ -33,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Controller
 public class CatalogController {
@@ -112,7 +114,11 @@ public class CatalogController {
                 null, null
         );
 
-        final Page<Product> resultPage = productService.searchCatalog(criteria);
+        final Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
+
+        final List<Product> publications = resultPage.getContent().stream()
+                .map(CatalogItem::getProduct)
+                .collect(Collectors.toList());
 
         final Set<Long> favoriteProductIds = loggedUser != null
                 ? favoriteService.getFavoriteProductIds(loggedUser.getId())
@@ -120,7 +126,7 @@ public class CatalogController {
 
         final ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("page",                       resultPage);
-        mav.addObject("publications",               resultPage.getContent());
+        mav.addObject("publications",               publications);
         mav.addObject("criteria",                   criteria);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);

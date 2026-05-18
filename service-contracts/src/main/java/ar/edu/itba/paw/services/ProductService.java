@@ -10,6 +10,7 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
@@ -75,5 +76,5 @@ public interface ProductService {
 
     boolean existsById(Long productId);
 
-    Page<Product> searchCatalog(CatalogCriteria criteria);
+    Page<CatalogItem> searchCatalog(CatalogCriteria criteria);
 }

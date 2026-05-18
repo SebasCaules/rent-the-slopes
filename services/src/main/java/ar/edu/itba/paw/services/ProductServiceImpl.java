@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
@@ -402,7 +403,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Product> searchCatalog(final CatalogCriteria raw) {
+    public Page<CatalogItem> searchCatalog(final CatalogCriteria raw) {
         final int pageNumber = normalizePageNumber(raw.getPageNumber());
         final String query = normalizeQuery(raw.getQuery());
 
@@ -416,7 +417,8 @@ public class ProductServiceImpl implements ProductService {
 
         final Page<Product> partialPage = productDao.findByCriteria(normalized);
         if (partialPage.getContent().isEmpty()) {
-            return partialPage;
+            return new Page<>(Collections.emptyList(), partialPage.getPageNumber(),
+                    partialPage.getPageSize(), partialPage.getTotalCount());
         }
 
         final List<Long> ids = partialPage.getContent().stream()
@@ -424,12 +426,14 @@ public class ProductServiceImpl implements ProductService {
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
         final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
 
-        final List<Product> products = partialPage.getContent().stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
-                        pricesMap.get(p.getId())))
+        final List<CatalogItem> items = partialPage.getContent().stream()
+                .map(p -> new CatalogItem(
+                        rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                                pricesMap.get(p.getId())),
+                        null))
                 .collect(Collectors.toList());
 
-        return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(),
+        return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
                 partialPage.getTotalCount());
     }
 

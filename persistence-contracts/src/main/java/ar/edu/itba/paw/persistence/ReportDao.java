@@ -30,4 +30,12 @@ public interface ReportDao {
     /** Aggregations for the "repeated reports" view. minCount must be >= 1. */
     List<ProductReportCount> findProductReportCounts(int minCount);
     List<ProviderReportCount> findProviderReportCounts(int minCount);
+
+    /** Bulk-fetches every report whose product is in the given ids. Reporter is eager-fetched.
+     *  Newest first. Empty input returns an empty list. */
+    List<Report> findByProductIds(List<Long> productIds);
+
+    /** Bulk-fetches every report whose product.provider is in the given ids. Reporter and product
+     *  are eager-fetched. Newest first. Empty input returns an empty list. */
+    List<Report> findByProviderIds(List<Long> providerIds);
 }

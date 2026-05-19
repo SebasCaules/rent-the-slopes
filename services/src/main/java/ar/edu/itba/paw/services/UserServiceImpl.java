@@ -104,6 +104,12 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> findProfilePictureIdsByUserIds(final Collection<Long> userIds) {
+        return userDao.findProfilePictureIdsByUserIds(userIds);
+    }
+
+    @Override
     @Transactional
     public User updatePassword(final Long userId, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);

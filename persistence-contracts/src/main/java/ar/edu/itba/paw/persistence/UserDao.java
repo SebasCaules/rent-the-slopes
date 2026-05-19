@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import ar.edu.itba.paw.models.Image;
@@ -26,6 +27,10 @@ public interface UserDao { // Sebas
     /** Batch lookup. Returns the users whose ids are in the given collection. Avoids N+1 in
      *  callers that need to map a list of foreign keys to user data. */
     List<User> findByIds(final Collection<Long> ids);
+
+    /** Bulk-fetches the profile picture id for each given user. Returns userId → pictureId only
+     *  for users that have a profile picture; users without a picture are absent from the map. */
+    Map<Long, Long> findProfilePictureIdsByUserIds(final Collection<Long> userIds);
 
     /** Paginated search by email/name/surname (LIKE, case-insensitive). A null/blank query lists everyone. */
     Page<User> searchPaginated(String query, int pageNumber, int pageSize);

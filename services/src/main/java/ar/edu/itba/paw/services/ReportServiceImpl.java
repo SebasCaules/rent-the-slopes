@@ -24,8 +24,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -154,6 +158,45 @@ public class ReportServiceImpl implements ReportService {
     public List<ProviderReportCount> getRepeatedProviderReports(final int minCount) {
         final int safe = Math.max(2, minCount);
         return reportDao.findProviderReportCounts(safe);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, List<Report>> findReportsGroupedByProduct(final List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final List<Report> all = reportDao.findByProductIds(productIds);
+        final Map<Long, List<Report>> grouped = new LinkedHashMap<>();
+        for (final Long pid : productIds) {
+            grouped.put(pid, new ArrayList<>());
+        }
+        for (final Report r : all) {
+            final Long pid = r.getProduct() != null ? r.getProduct().getId() : null;
+            if (pid == null) continue;
+            grouped.computeIfAbsent(pid, k -> new ArrayList<>()).add(r);
+        }
+        return grouped;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, List<Report>> findReportsGroupedByProvider(final List<Long> providerIds) {
+        if (providerIds == null || providerIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final List<Report> all = reportDao.findByProviderIds(providerIds);
+        final Map<Long, List<Report>> grouped = new LinkedHashMap<>();
+        for (final Long uid : providerIds) {
+            grouped.put(uid, new ArrayList<>());
+        }
+        for (final Report r : all) {
+            final Long uid = r.getProduct() != null && r.getProduct().getProvider() != null
+                    ? r.getProduct().getProvider().getId() : null;
+            if (uid == null) continue;
+            grouped.computeIfAbsent(uid, k -> new ArrayList<>()).add(r);
+        }
+        return grouped;
     }
 
     @Override

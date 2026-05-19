@@ -230,14 +230,50 @@
                             <c:set var="createdRaw" value="${r.createdAt}"/>
                             <c:set var="createdStr" value="${fn:substring(createdRaw, 0, 16)}"/>
                             <c:set var="createdDisplay" value="${fn:replace(createdStr, 'T', ' ')}"/>
+                            <c:set var="rowCoverImageId" value="${coverImageByProductId[r.product.id]}"/>
+                            <c:set var="rowReporterAvatarId" value="${profilePictureByUserId[r.reporter.id]}"/>
                             <tr>
                                 <td class="admin-table__cell-id">#<c:out value="${r.id}"/></td>
                                 <td>
-                                    <a href="${productDetailUrl}" class="admin-table__cell-product-link">
-                                        <c:out value="${r.product.title}"/>
-                                    </a>
+                                    <div class="admin-table__cell-product">
+                                        <c:choose>
+                                            <c:when test="${not empty rowCoverImageId}">
+                                                <c:url var="rowCoverUrl" value="/images/${rowCoverImageId}"/>
+                                                <img class="admin-table__cell-thumb"
+                                                     src="${rowCoverUrl}"
+                                                     alt="<c:out value='${r.product.title}'/>"/>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <c:url var="rowPlaceholderUrl" value="/assets/images/product-placeholder.jpg"/>
+                                                <img class="admin-table__cell-thumb admin-table__cell-thumb--placeholder"
+                                                     src="${rowPlaceholderUrl}"
+                                                     alt=""/>
+                                            </c:otherwise>
+                                        </c:choose>
+                                        <a href="${productDetailUrl}" class="admin-table__cell-product-link">
+                                            <c:out value="${r.product.title}"/>
+                                        </a>
+                                    </div>
                                 </td>
-                                <td class="admin-table__cell-reporter"><c:out value="${r.reporter.email}"/></td>
+                                <td class="admin-table__cell-reporter">
+                                    <div class="admin-table__cell-reporter-row">
+                                        <c:choose>
+                                            <c:when test="${not empty rowReporterAvatarId}">
+                                                <c:url var="rowReporterAvatarUrl" value="/images/${rowReporterAvatarId}"/>
+                                                <img class="admin-table__cell-avatar"
+                                                     src="${rowReporterAvatarUrl}"
+                                                     alt=""/>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span class="admin-table__cell-avatar admin-table__cell-avatar--placeholder"
+                                                      aria-hidden="true">
+                                                    <i class="bi bi-person-fill"></i>
+                                                </span>
+                                            </c:otherwise>
+                                        </c:choose>
+                                        <span><c:out value="${r.reporter.email}"/></span>
+                                    </div>
+                                </td>
                                 <td class="admin-table__cell-reason"><c:out value="${reasonLabel}"/></td>
                                 <td>
                                     <span class="admin-report-badge ${statusClass}">

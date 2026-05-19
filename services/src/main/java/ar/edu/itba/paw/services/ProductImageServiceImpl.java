@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -75,5 +76,20 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Transactional(readOnly = true)
     public Map<Long, List<Image>> findByProductIds(final Collection<Long> productIds) {
         return productImageDao.findByProductIds(productIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> findCoverImageIdsByProductIds(final Collection<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) return Collections.emptyMap();
+        final Map<Long, List<Image>> imagesByProduct = productImageDao.findByProductIds(productIds);
+        final Map<Long, Long> out = new HashMap<>(imagesByProduct.size());
+        for (final Map.Entry<Long, List<Image>> e : imagesByProduct.entrySet()) {
+            final List<Image> imgs = e.getValue();
+            if (imgs != null && !imgs.isEmpty()) {
+                out.put(e.getKey(), imgs.get(0).getId());
+            }
+        }
+        return out;
     }
 }

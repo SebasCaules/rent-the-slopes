@@ -164,6 +164,37 @@ public class ReportJpaDao implements ReportDao {
     }
 
     @Override
+    public List<Report> findByProductIds(final List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return em.createQuery(
+                "SELECT DISTINCT r FROM Report r " +
+                        "JOIN FETCH r.reporter " +
+                        "WHERE r.product.id IN :pids " +
+                        "ORDER BY r.createdAt DESC, r.id DESC",
+                Report.class)
+                .setParameter("pids", productIds)
+                .getResultList();
+    }
+
+    @Override
+    public List<Report> findByProviderIds(final List<Long> providerIds) {
+        if (providerIds == null || providerIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return em.createQuery(
+                "SELECT DISTINCT r FROM Report r " +
+                        "JOIN FETCH r.product p " +
+                        "JOIN FETCH r.reporter " +
+                        "WHERE p.provider.id IN :uids " +
+                        "ORDER BY r.createdAt DESC, r.id DESC",
+                Report.class)
+                .setParameter("uids", providerIds)
+                .getResultList();
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public List<ProviderReportCount> findProviderReportCounts(final int minCount) {
         final int safeMin = Math.max(1, minCount);

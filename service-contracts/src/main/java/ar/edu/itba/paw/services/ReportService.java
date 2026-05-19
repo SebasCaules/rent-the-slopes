@@ -10,6 +10,7 @@ import ar.edu.itba.paw.models.enums.ReportStatus;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface ReportService {
@@ -31,6 +32,14 @@ public interface ReportService {
 
     List<ProductReportCount> getRepeatedProductReports(int minCount);
     List<ProviderReportCount> getRepeatedProviderReports(int minCount);
+
+    /** Returns every report grouped by product id, for the given products. Used to render the
+     *  per-product report list in the "repeated reports" view without N+1 queries. */
+    Map<Long, List<Report>> findReportsGroupedByProduct(List<Long> productIds);
+
+    /** Returns every report grouped by provider id, for the given providers. Used to render the
+     *  per-provider report list in the "repeated reports" view without N+1 queries. */
+    Map<Long, List<Report>> findReportsGroupedByProvider(List<Long> providerIds);
 
     /** Resolves a report (status = RESOLVED). Cascades to the relevant action depending on resolution.
      *  Throws ConflictException if the report is not PENDING.

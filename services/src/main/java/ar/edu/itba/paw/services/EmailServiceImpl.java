@@ -58,6 +58,8 @@ public class EmailServiceImpl implements EmailService {
     private final String productRemovedByAdminTemplate;
     private final String productPausedByAdminTemplate;
     private final String productResumedByAdminTemplate;
+    private final String returnInitiatedTemplate;
+    private final String returnConfirmedTemplate;
 
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender,
@@ -92,6 +94,8 @@ public class EmailServiceImpl implements EmailService {
         this.productRemovedByAdminTemplate = loadTemplate("product-removed-by-admin.html");
         this.productPausedByAdminTemplate  = loadTemplate("product-paused-by-admin.html");
         this.productResumedByAdminTemplate = loadTemplate("product-resumed-by-admin.html");
+        this.returnInitiatedTemplate       = loadTemplate("return-initiated.html");
+        this.returnConfirmedTemplate       = loadTemplate("return-confirmed.html");
     }
 
     private static String loadTemplate(final String name) {
@@ -583,6 +587,101 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
 
         send(toEmail, t("email.rent-expired.subject", locale, productTitle), body);
+    }
+
+    @Async
+    @Override
+    public void sendReturnInitiated(final RentEmailPayload payload) {
+        final User provider = payload.getProvider();
+        final User renter   = payload.getRenter();
+        final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+
+        final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
+        final String cleanProviderName  = requireText(provider.getName(),  "providerName");
+        final String cleanRenterName    = requireText(renter.getName(),    "renterName");
+        final String cleanProductTitle  = requireText(payload.getProductTitle(),  "productTitle");
+        final String cleanDateFrom      = requireText(payload.getDateFrom(),      "dateFrom");
+        final String cleanDateTo        = requireText(payload.getDateTo(),        "dateTo");
+        final long   totalDays          = payload.getTotalDays();
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo,   "dateTo");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
+
+        final String preheaderRaw = tStatic("email.return-initiated.preheader", locale)
+                .replace("{RENTER_NAME}", escapeHtml(cleanRenterName));
+
+        final String introRaw = tStatic("email.return-initiated.intro", locale)
+                .replace("{PROVIDER_NAME}", escapeHtml(cleanProviderName))
+                .replace("{RENTER_NAME}",   escapeHtml(cleanRenterName));
+
+        final String body = returnInitiatedTemplate
+                .replace("{T_PREHEADER}",     preheaderRaw)
+                .replace("{T_TITLE}",         tStatic("email.return-initiated.title", locale))
+                .replace("{T_INTRO}",         introRaw)
+                .replace("{T_LABEL_PRODUCT}", tStatic("email.label.product", locale))
+                .replace("{T_LABEL_PERIOD}",  tStatic("email.label.period", locale))
+                .replace("{T_LABEL_TOTAL}",   tStatic("email.label.total", locale))
+                .replace("{T_DAYS}",          tStatic("email.label.days", locale))
+                .replace("{T_PER_DAY}",       tStatic("email.label.per-day", locale))
+                .replace("{T_CTA}",           tStatic("email.return-initiated.cta", locale))
+                .replace("{T_FOOTER}",        tStatic("email.return-initiated.footer", locale))
+                .replace("{PROVIDER_NAME}",  escapeHtml(cleanProviderName))
+                .replace("{RENTER_NAME}",    escapeHtml(cleanRenterName))
+                .replace("{PRODUCT_TITLE}",  escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",      escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",        escapeHtml(cleanDateTo))
+                .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
+                .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+
+        send(cleanProviderEmail, t("email.return-initiated.subject", locale, cleanProductTitle), body);
+    }
+
+    @Async
+    @Override
+    public void sendReturnConfirmed(final RentEmailPayload payload) {
+        final User renter = payload.getRenter();
+        final Locale locale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
+
+        final String cleanRenterEmail  = requireText(renter.getEmail(),  "renterEmail");
+        final String cleanRenterName   = requireText(renter.getName(),   "renterName");
+        final String cleanProductTitle = requireText(payload.getProductTitle(), "productTitle");
+        final String cleanDateFrom     = requireText(payload.getDateFrom(),     "dateFrom");
+        final String cleanDateTo       = requireText(payload.getDateTo(),       "dateTo");
+        final long   totalDays         = payload.getTotalDays();
+        validateDateFormat(cleanDateFrom, "dateFrom");
+        validateDateFormat(cleanDateTo,   "dateTo");
+        final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+        final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+        final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
+
+        final String introRaw = tStatic("email.return-confirmed.intro", locale)
+                .replace("{RENTER_NAME}", escapeHtml(cleanRenterName));
+
+        final String body = returnConfirmedTemplate
+                .replace("{T_PREHEADER}",     tStatic("email.return-confirmed.preheader", locale))
+                .replace("{T_TITLE}",         tStatic("email.return-confirmed.title", locale))
+                .replace("{T_INTRO}",         introRaw)
+                .replace("{T_LABEL_PRODUCT}", tStatic("email.label.product", locale))
+                .replace("{T_LABEL_PERIOD}",  tStatic("email.label.period", locale))
+                .replace("{T_LABEL_TOTAL}",   tStatic("email.label.total", locale))
+                .replace("{T_DAYS}",          tStatic("email.label.days", locale))
+                .replace("{T_PER_DAY}",       tStatic("email.label.per-day", locale))
+                .replace("{T_CTA}",           tStatic("email.return-confirmed.cta", locale))
+                .replace("{T_FOOTER}",        tStatic("email.return-confirmed.footer", locale))
+                .replace("{RENTER_NAME}",    escapeHtml(cleanRenterName))
+                .replace("{PRODUCT_TITLE}",  escapeHtml(cleanProductTitle))
+                .replace("{DATE_FROM}",      escapeHtml(cleanDateFrom))
+                .replace("{DATE_TO}",        escapeHtml(cleanDateTo))
+                .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
+                .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
+                .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+
+        send(cleanRenterEmail, t("email.return-confirmed.subject", locale, cleanProductTitle), body);
     }
 
     @Async

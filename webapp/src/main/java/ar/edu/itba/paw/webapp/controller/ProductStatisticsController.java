@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.time.Month;
+
 @Controller
 public class ProductStatisticsController {
 
@@ -29,6 +31,7 @@ public class ProductStatisticsController {
         final ProductStatistics stats = productStatisticsService.getStatistics(id, loggedUser.getId());
         final ModelAndView mav = new ModelAndView("statistics/product");
         mav.addObject("stats", stats);
+        mav.addObject("months", Month.values());
         return mav;
     }
 }

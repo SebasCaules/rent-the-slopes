@@ -1,0 +1,130 @@
+/* ============================================================
+   Per-product statistics (GET /products/{id}/stats)
+   ============================================================ */
+
+/* ---------- Stat cards ---------- */
+.stat-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    height: 100%;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+    border-color: var(--color-accent-border);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.stat-card__icon {
+    color: var(--color-accent);
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.stat-card__value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--color-text);
+    line-height: 1.2;
+}
+
+.stat-card__label {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.stat-card__hint {
+    font-size: 0.75rem;
+    color: var(--color-text-subtle);
+}
+
+/* ---------- SVG bar chart ---------- */
+.stats-chart {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.stats-bar {
+    fill: var(--color-accent);
+    transition: fill 0.15s ease;
+}
+
+.stats-bar:hover {
+    fill: var(--color-accent-hover);
+}
+
+/* ---------- Doughnut chart ---------- */
+.doughnut-slice--active   { stroke: var(--color-accent,  #4e9af1); }
+.doughnut-slice--finished { stroke: var(--color-success, #43c97e); }
+.doughnut-slice--expired  { stroke: var(--color-text-subtle, #adb5bd); }
+.doughnut-slice--rejected { stroke: var(--color-danger,  #f87171); }
+
+.doughnut-legend {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+}
+
+.doughnut-legend__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.doughnut-legend__swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.2rem;
+    display: inline-block;
+}
+
+.doughnut-legend__swatch--active   { background-color: var(--color-accent,  #4e9af1); }
+.doughnut-legend__swatch--finished { background-color: var(--color-success, #43c97e); }
+.doughnut-legend__swatch--expired  { background-color: var(--color-text-subtle, #adb5bd); }
+.doughnut-legend__swatch--rejected { background-color: var(--color-danger,  #f87171); }
+
+/* ---------- Calendar heatmap ---------- */
+.calendar-heatmap {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 0.5rem;
+}
+
+.calendar-cell {
+    border: 1px solid var(--color-border);
+    border-radius: 0.4rem;
+    padding: 0.5rem 0.25rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-muted);
+}
+
+.calendar-cell--active {
+    background-color: var(--color-success, #43c97e);
+    color: var(--color-text-on-accent);
+    border-color: var(--color-success, #43c97e);
+}
+
+/* ---------- Stats page layout helpers ---------- */
+.stats-section {
+    margin-bottom: 2.5rem;
+}
+
+.stats-section__empty {
+    color: var(--color-text-muted);
+    font-style: italic;
+}

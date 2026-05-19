@@ -10,7 +10,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -25,9 +24,6 @@ public class PasswordResetServiceImplTest {
     @Mock
     private EmailService emailService;
 
-    @Mock
-    private PasswordEncoder passwordEncoder;
-
     private PasswordResetServiceImpl passwordResetService;
 
     // Lowercase: service normalizes via toLowerCase before delegating to userService.findByEmail.
@@ -36,7 +32,7 @@ public class PasswordResetServiceImplTest {
 
     @BeforeEach
     public void setUp() {
-        passwordResetService = new PasswordResetServiceImpl(userService, emailService, passwordEncoder,
+        passwordResetService = new PasswordResetServiceImpl(userService, emailService,
                 "http://localhost:8080");
     }
 
@@ -132,7 +128,6 @@ public class PasswordResetServiceImplTest {
         final User updatedUser = User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]")
                 .email(EMAIL).password("[NEW_HASH]").verified(true).build();
         Mockito.when(userService.findByResetToken(user.getResetToken())).thenReturn(Optional.of(user));
-        Mockito.when(passwordEncoder.encode(Mockito.anyString())).thenReturn("[NEW_HASH]");
         Mockito.when(userService.clearResetToken(USER_ID)).thenReturn(updatedUser);
 
         // 2. Exercise

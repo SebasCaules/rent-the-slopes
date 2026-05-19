@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,17 +24,14 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     private final UserService userService;
     private final EmailService emailService;
-    private final PasswordEncoder passwordEncoder;
     private final String baseUrl;
 
     @Autowired
     public PasswordResetServiceImpl(final UserService userService,
                                     final EmailService emailService,
-                                    final PasswordEncoder passwordEncoder,
                                     @Value("${app.base-url}") final String baseUrl) {
         this.userService = userService;
         this.emailService = emailService;
-        this.passwordEncoder = passwordEncoder;
         this.baseUrl = baseUrl;
     }
 
@@ -81,7 +77,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new InvalidPasswordResetTokenException();
         }
         final User u = opt.get();
-        userService.updatePassword(u.getId(), passwordEncoder.encode(newPassword));
+        userService.updatePassword(u.getId(), newPassword);
         final User updated = userService.clearResetToken(u.getId());
         LOGGER.info("Password reset completed for user id={}", u.getId());
         return updated;

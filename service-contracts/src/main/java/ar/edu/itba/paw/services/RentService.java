@@ -34,12 +34,14 @@ public interface RentService {
     Optional<Rent> findOwnedByParticipant(final Long rentId, final Long userId);
 
     // Provider actions
+    Rent confirmReturn(final Long rentId);
     Rent approveRent(final Long rentId);
     Rent rejectRent(final Long rentId);
     Rent respondToRent(final Long rentId, final boolean accepted);
     Rent acceptPayment(final Long rentId);
 
     // Renter actions
+    Rent initiateReturn(final Long rentId);
     Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes);
 
     // Either participant

@@ -186,6 +186,26 @@ public class RentServiceImpl implements RentService{
         return updated;
     }
 
+    // --- Return flow ---
+
+    @Override
+    @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId.toString())")
+    public Rent initiateReturn(final Long rentId) {
+        final Rent updated = transition(rentId, RentStatus.PAYMENT_ACCEPTED, RentStatus.RETURN_PENDING);
+        emailService.sendReturnInitiated(buildEmailPayload(rentId));
+        return updated;
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
+    public Rent confirmReturn(final Long rentId) {
+        final Rent updated = transition(rentId, RentStatus.RETURN_PENDING, RentStatus.RETURNED);
+        emailService.sendReturnConfirmed(buildEmailPayload(rentId));
+        return updated;
+    }
+
     // --- Either participant ---
 
     @Override

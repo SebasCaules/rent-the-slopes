@@ -93,12 +93,17 @@ public class ReviewJpaDao implements ReviewDao {
         final List<Long> results = em.createQuery(
                 "SELECT r.id FROM Rent r " +
                         "WHERE r.id = :rentId AND r.renter.id = :userId " +
-                        "  AND r.status = :status " +
-                        "  AND r.block.blockTo < :today " +
+                        "  AND (" +
+                        "    (r.status = :paymentAccepted AND r.block.blockTo < :today)" +
+                        "    OR r.status = :returnPending" +
+                        "    OR r.status = :returned" +
+                        "  ) " +
                         "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id)", Long.class)
                 .setParameter("rentId", rentId)
                 .setParameter("userId", userId)
-                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("paymentAccepted", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("returnPending", RentStatus.RETURN_PENDING)
+                .setParameter("returned", RentStatus.RETURNED)
                 .setParameter("today", LocalDate.now())
                 .setMaxResults(1)
                 .getResultList();

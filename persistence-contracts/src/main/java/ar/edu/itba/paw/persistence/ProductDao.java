@@ -41,4 +41,6 @@ public interface ProductDao { // Azu
     List<Product> findByIds(Collection<Long> productIds);
 
     Page<Product> findByCriteria(CatalogCriteria criteria);
+
+    List<Long> findIdsByCriteriaWithoutPagination(CatalogCriteria criteria);
 }

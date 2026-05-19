@@ -176,7 +176,7 @@
         <c:url var="finalizedReviewUrl" value="/rents/${view.rentId}/review"/>
         <spring:message code="manage.finalized.eyebrow" var="finalizedEyebrow"/>
         <spring:message code="manage.finalized.title" var="finalizedTitle" arguments="${view.providerFullName}"/>
-        <spring:message code="manage.finalized.body" var="finalizedBody"/>
+        <spring:message code="manage.finalized.body" var="finalizedBody" arguments="${view.providerFullName}"/>
         <spring:message code="manage.finalized.cta" var="finalizedCta"/>
         <section class="rent-finalized" role="region" aria-label="${fn:escapeXml(finalizedEyebrow)}">
             <div class="rent-finalized__seal" aria-hidden="true">

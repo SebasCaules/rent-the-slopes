@@ -2,7 +2,7 @@
 
 > Índice plano de **todos** los planes del proyecto, organizado por **tópico** → **tipo**.
 > Para auditorías ver [`audits/README.md`](audits/README.md).
-> Última actualización: **2026-05-09**.
+> Última actualización: **2026-05-17**.
 
 ---
 
@@ -15,7 +15,7 @@
    - `fix-<slug>.md` — bug fix post-implementación.
    - `prompt_<slug>.md` — prompt reutilizable.
    - `<NOMBRE_MAYUS>.md` — documentación canónica de un tópico (ej. `FOREIGN_KEY_HANDLING.md`).
-4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
+4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
 5. **Después de crear el plan, agregar su entrada en este `CATALOG.md`** en la sección correspondiente, con tipo (Feature / Refactor / Bug Fix / Tests / Doc / Prompt) y una descripción de una línea.
 
 > Esta regla está citada en `CLAUDE.md` (sección "Implementation Plans" en `docs/guidelines.md`) — al crear cualquier plan, releer esta sección antes de elegir el path.
@@ -85,6 +85,15 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_auto-deselect-sizes-on-category-deselect.md](products/plan_auto-deselect-sizes-on-category-deselect.md) | Bug Fix | Auto-deseleccionar talles al quitar categoría para evitar HTTP 400 |
 | [plan_fix-wf3-product-detail-script-data.md](products/plan_fix-wf3-product-detail-script-data.md) | Bug Fix | Mover `productCanonicalUrl`/`productDefaultAmount`/`currencySymbol` de strings JS a `data-*` escapados |
 | [plan_catalog-date-range-filter.md](products/plan_catalog-date-range-filter.md) | Feature | Filtro `dateFrom`/`dateTo` en catálogo (excluye productos con blocks solapando) + total estimado en cards + sort `TOTAL_PRICE` normalizado a USD via `exchange_rates` |
+| [plan_product-views.md](products/plan_product-views.md) | Feature | Tracking de vistas de producto (`product_views` table, upsert por (user, product), skip self-view) + página `/my-history` para que el usuario vea su historial |
+| [plan_provider-statistics.md](products/plan_provider-statistics.md) | Feature | Página `/products/{id}/stats` — plan maestro; ver sub-planes en `products/statistics/` |
+| [statistics/plan_01-persistence.md](products/statistics/plan_01-persistence.md) | Feature | Estadísticas fase 1: métodos de agregación en RentDao, ProductViewDao, ReviewDao + tests de persistencia |
+| [statistics/plan_02-dtos-and-service-contracts.md](products/statistics/plan_02-dtos-and-service-contracts.md) | Feature | Estadísticas fase 2: DTOs (ProductStatistics, MonthlyValue, DoughnutSlice, CurrencyMonthlySeries) + interfaces de servicio |
+| [statistics/plan_03-service-implementation.md](products/statistics/plan_03-service-implementation.md) | Feature | Estadísticas fase 3: delegaciones en servicios existentes + ProductStatisticsServiceImpl + tests de servicio |
+| [statistics/plan_04-controller.md](products/statistics/plan_04-controller.md) | Feature | Estadísticas fase 4: ProductStatisticsController (`GET /products/{id}/stats`) |
+| [statistics/plan_05-view.md](products/statistics/plan_05-view.md) | Feature | Estadísticas fase 5: JSP, CSS, stat-card.tag, i18n, link en product-card.tag |
+| [statistics/plan_06-frontend-refactor.md](products/statistics/plan_06-frontend-refactor.md) | Refactor | Estadísticas fase 6: charts side-by-side, completar i18n FR + auditar es/en, tooltips de explicación por stat-card (draft v1, pendiente de más requerimientos) |
+| [statistics/plan_07-design-system-alignment.md](products/statistics/plan_07-design-system-alignment.md) | Refactor | Estadísticas fase 7: alineación con docs/design-system.md — quitar HEX/rgba, usar `.surface-card` y typography scale, mover doughnut/charts a cards, empty states con icono, validación dark mode |
 
 ---
 
@@ -118,6 +127,14 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_favourites.md](users/plan_favourites.md) | Feature | Favoritos: guardar publicaciones, vista `/favorites`, indicador en catálogo |
 | [plan_availability-time-range.md](users/plan_availability-time-range.md) | Feature | Convertir `availabilityTime` a rango `from/to` con validación cross-field |
 | [plan_pagination-user-views.md](users/plan_pagination-user-views.md) | Feature | Paginación server-side para `my-listings`, `favorites`, `my-rents`, `my-products-rents` |
+
+---
+
+## `moderation/` — Moderación, reports y audit log
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_admin-moderation-and-reports.md](moderation/plan_admin-moderation-and-reports.md) | Feature | Admin Panel final touches (deactivate/reactivate users + audit log) + Product Reporting & Moderation System completo (submit reports, admin dashboard con filtros, detail con acciones, repeated reports, 4 tipos de email notifications). Plan fase-a-fase con review gates por skill |
 
 ---
 

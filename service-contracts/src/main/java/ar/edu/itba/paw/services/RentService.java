@@ -3,12 +3,16 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.dto.RentData;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface RentService {
     Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId);
@@ -30,12 +34,14 @@ public interface RentService {
     Optional<Rent> findOwnedByParticipant(final Long rentId, final Long userId);
 
     // Provider actions
+    Rent confirmReturn(final Long rentId);
     Rent approveRent(final Long rentId);
     Rent rejectRent(final Long rentId);
     Rent respondToRent(final Long rentId, final boolean accepted);
     Rent acceptPayment(final Long rentId);
 
     // Renter actions
+    Rent initiateReturn(final Long rentId);
     Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes);
 
     // Either participant
@@ -78,4 +84,12 @@ public interface RentService {
      * vs "completed" (block_to < today). Empty rows are kept.
      */
     Map<String, List<RentData>> groupForFinishedTab(final List<RentData> rents);
+
+    // Statistics — per-product aggregations used by ProductStatisticsService
+    Map<RentStatus, Long> countByStatusForProduct(Long productId);
+    BigDecimal sumRevenueByProduct(Long productId);
+    Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(Long productId, LocalDate since);
+    Set<YearMonth> findMonthsWithCompletedRents(Long productId);
+    Optional<Double> avgRentDurationDaysByProduct(Long productId);
+    long countRepeatRenters(Long productId);
 }

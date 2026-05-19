@@ -1,0 +1,226 @@
+/* ============================================================
+   Per-product statistics (GET /products/{id}/stats)
+   All colors via tokens from colors.css. No HEX literals.
+   ============================================================ */
+
+/* ---------- Stat cards (extend .surface-card) ---------- */
+.stat-card {
+    background-color: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+    border-radius: 1.1rem;
+    box-shadow: var(--shadow-card);
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    height: 100%;
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+.stat-card__icon {
+    color: var(--color-accent);
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.stat-card__value {
+    color: var(--color-text);
+    line-height: 1.2;
+}
+
+.stat-card__label {
+    color: var(--color-text-muted);
+}
+
+.stat-card__hint {
+    color: var(--color-text-subtle);
+}
+
+.stat-card[data-bs-toggle="tooltip"] {
+    cursor: help;
+}
+
+.stat-card[data-bs-toggle="tooltip"]:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-accent) 40%, white);
+    outline-offset: 2px;
+}
+
+/* ---------- SVG bar chart ---------- */
+.stats-chart {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+}
+
+.stats-chart text {
+    font-size: 0.75rem;
+    fill: var(--color-text-muted);
+}
+
+.stats-chart__baseline {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.stats-bar {
+    fill: var(--color-accent);
+    transition: fill 200ms ease;
+    rx: 3;
+    cursor: help;
+}
+
+.stats-bar:hover {
+    fill: var(--color-accent-hover);
+}
+
+.stats-bar:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-accent) 40%, white);
+    outline-offset: 2px;
+}
+
+/* ---------- Doughnut card ---------- */
+.doughnut-card {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) 1fr;
+    gap: 1.5rem;
+    align-items: center;
+}
+
+.doughnut-card__chart {
+    max-width: 240px;
+}
+
+.doughnut-svg {
+    width: 100%;
+    height: auto;
+}
+
+.doughnut-svg circle {
+    stroke-width: 20;
+}
+
+@media (max-width: 575.98px) {
+    .doughnut-card { grid-template-columns: 1fr; }
+    .doughnut-card__chart { margin: 0 auto; }
+}
+
+.doughnut-slice--active   { stroke: var(--color-accent); }
+.doughnut-slice--finished { stroke: var(--color-success); }
+.doughnut-slice--expired  { stroke: var(--color-text-subtle); }
+.doughnut-slice--rejected { stroke: var(--color-danger); }
+
+.doughnut-legend {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.doughnut-legend__item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background-color: var(--color-surface-muted);
+}
+
+.doughnut-legend__label {
+    color: var(--color-text);
+}
+
+.doughnut-legend__count {
+    color: var(--color-text-muted);
+}
+
+.doughnut-legend__swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+.doughnut-legend__swatch--active   { background-color: var(--color-accent); }
+.doughnut-legend__swatch--finished { background-color: var(--color-success); }
+.doughnut-legend__swatch--expired  { background-color: var(--color-text-subtle); }
+.doughnut-legend__swatch--rejected { background-color: var(--color-danger); }
+
+/* ---------- Calendar heatmap ---------- */
+.calendar-heatmap {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+    .calendar-heatmap { grid-template-columns: repeat(6, 1fr); }
+}
+
+.calendar-cell {
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 0.5rem 0.25rem;
+    text-align: center;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-muted);
+    transition: transform 200ms ease;
+}
+
+.calendar-cell:hover {
+    transform: translateY(-1px);
+}
+
+.calendar-cell--active {
+    background-color: var(--color-success);
+    color: var(--color-text-on-accent);
+    border-color: var(--color-success);
+}
+
+/* ---------- Stats page layout helpers ---------- */
+.stats-section {
+    margin-bottom: 2.5rem;
+}
+
+.stats-section__empty {
+    color: var(--color-text-muted);
+}
+
+.surface-card--empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-muted);
+}
+
+.stats-empty__icon {
+    font-size: 1.75rem;
+    color: var(--color-text-subtle);
+}
+
+/* ---------- Hero band ---------- */
+.stats-hero {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.stats-hero__back {
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.stats-hero__back:hover {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+}

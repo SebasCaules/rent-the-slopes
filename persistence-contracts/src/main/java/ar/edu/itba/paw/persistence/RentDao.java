@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,4 +47,22 @@ public interface RentDao { // Jose
     List<Rent> findRentsByStatusAndBlockFrom(final RentStatus status, final LocalDate blockFrom, final boolean reminderSent);
     List<Rent> findRentsByStatusesAndBlockFrom(final List<RentStatus> statuses, final LocalDate blockFrom);
     void markReminderSent(final Long rentId);
+
+    /** Counts per RentStatus for a product. Every RentStatus has an entry (0 when none). */
+    Map<RentStatus, Long> countByStatusForProduct(Long productId);
+
+    /** SUM(total_price) of PAYMENT_ACCEPTED rents for a product. Returns ZERO when none. */
+    BigDecimal sumRevenueByProduct(Long productId);
+
+    /** Monthly SUM(total_price) for PAYMENT_ACCEPTED rents where block_to >= since. */
+    Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(Long productId, LocalDate since);
+
+    /** Distinct YearMonth values of block_to for PAYMENT_ACCEPTED rents. */
+    Set<YearMonth> findMonthsWithCompletedRents(Long productId);
+
+    /** AVG(block_to - block_from + 1) in days for PAYMENT_ACCEPTED rents. */
+    Optional<Double> avgRentDurationDaysByProduct(Long productId);
+
+    /** Number of distinct renters with >= 2 PAYMENT_ACCEPTED rents on this product. */
+    long countRepeatRenters(Long productId);
 }

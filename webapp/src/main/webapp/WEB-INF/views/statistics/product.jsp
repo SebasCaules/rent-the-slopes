@@ -1,0 +1,378 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <title><spring:message code="productStats.title"/> — Rent The Slopes</title>
+</head>
+
+<body class="page-bg">
+
+<paw:navbar />
+
+<section class="section-secondary">
+    <div class="container">
+
+        <spring:message code="productStats.title"           var="pageTitle"/>
+        <spring:message code="productStats.subtitle.for"    arguments="${stats.productTitle}" var="subtitle"/>
+        <spring:message code="productStats.noData"          var="noDataText"/>
+        <spring:message code="productStats.empty.value"     var="emptyVal"/>
+
+        <%-- Tooltip explanations — one per unique metric --%>
+        <spring:message code="productStats.card.totalRents.explain"        var="explTotalRents"/>
+        <spring:message code="productStats.card.revenue.explain"           var="explRevenue"/>
+        <spring:message code="productStats.card.totalViews.explain"        var="explTotalViews"/>
+        <spring:message code="productStats.card.identifiedViewers.explain" var="explIdentified"/>
+        <spring:message code="productStats.card.conversion.explain"        var="explConversion"/>
+        <spring:message code="productStats.card.avgDuration.explain"       var="explAvgDuration"/>
+        <spring:message code="productStats.card.repeatRenters.explain"     var="explRepeat"/>
+        <spring:message code="productStats.card.reviewCount.explain"       var="explReviewCount"/>
+        <spring:message code="productStats.card.avgRating.explain"         var="explAvgRating"/>
+
+        <%-- ============================ HEADER ============================ --%>
+        <div class="mb-4 stats-hero">
+            <paw:h1 cssClass="stats-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
+            <paw:p text="${subtitle}" cssClass="text text-subtitle"/>
+            <div class="stats-hero__crumbs text text-meta">
+                <c:url var="backUrl" value="/products/${stats.productId}"/>
+                <a href="${backUrl}" class="stats-hero__back">
+                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+                    <spring:message code="productStats.back.toProduct"/>
+                </a>
+            </div>
+        </div>
+
+        <%-- ============================ BIG-NUMBER CARDS ============================ --%>
+        <section class="stats-section">
+            <div class="row g-3">
+
+                <c:set var="conversionDisplay">
+                    <c:choose>
+                        <c:when test="${not empty stats.conversionRate}">
+                            <c:out value="${stats.conversionRate}"/>
+                        </c:when>
+                        <c:otherwise><c:out value="${emptyVal}"/></c:otherwise>
+                    </c:choose>
+                </c:set>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.totalRents" var="lblTotalRents"/>
+                    <paw:stat-card label="${lblTotalRents}"
+                                   value="${stats.approvedRents}"
+                                   icon="bi-bag-check"
+                                   explanation="${explTotalRents}"/>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.revenue" var="lblRevenue"/>
+                    <c:set var="revenueDisplay" value="${stats.currency.symbol} ${stats.totalRevenue}"/>
+                    <paw:stat-card label="${lblRevenue}"
+                                   value="${revenueDisplay}"
+                                   icon="bi-currency-dollar"
+                                   explanation="${explRevenue}"/>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.totalViews" var="lblTotalViews"/>
+                    <paw:stat-card label="${lblTotalViews}"
+                                   value="${stats.totalViews}"
+                                   icon="bi-eye"
+                                   explanation="${explTotalViews}"/>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.identifiedViewers" var="lblIdentified"/>
+                    <paw:stat-card label="${lblIdentified}"
+                                   value="${stats.identifiedViewers}"
+                                   icon="bi-person-check"
+                                   explanation="${explIdentified}"/>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.conversion" var="lblConversion"/>
+                    <paw:stat-card label="${lblConversion}"
+                                   value="${conversionDisplay}"
+                                   icon="bi-graph-up"
+                                   explanation="${explConversion}"/>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.avgDuration" var="lblAvgDuration"/>
+                    <c:set var="avgDurationDisplay">
+                        <c:choose>
+                            <c:when test="${not empty stats.averageRentDurationDays}">
+                                <c:out value="${stats.averageRentDurationDays}"/>
+                            </c:when>
+                            <c:otherwise><c:out value="${emptyVal}"/></c:otherwise>
+                        </c:choose>
+                    </c:set>
+                    <paw:stat-card label="${lblAvgDuration}"
+                                   value="${avgDurationDisplay}"
+                                   icon="bi-calendar-range"
+                                   explanation="${explAvgDuration}"/>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.repeatRenters" var="lblRepeat"/>
+                    <paw:stat-card label="${lblRepeat}"
+                                   value="${stats.repeatRenters}"
+                                   icon="bi-arrow-repeat"
+                                   explanation="${explRepeat}"/>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <spring:message code="productStats.card.reviewCount" var="lblReviewCount"/>
+                    <paw:stat-card label="${lblReviewCount}"
+                                   value="${stats.reviewCount}"
+                                   icon="bi-chat-square-text"
+                                   explanation="${explReviewCount}"/>
+                </div>
+            </div>
+        </section>
+
+        <%-- ============================ RENT STATUS DOUGHNUT ============================ --%>
+        <section class="stats-section">
+            <spring:message code="productStats.chart.rentStatus" var="doughnutTitle"/>
+            <paw:h2 text="${doughnutTitle}" cssClass="mb-3"/>
+
+            <c:choose>
+                <c:when test="${stats.totalRents == 0}">
+                    <div class="surface-card surface-card--empty p-4 text-center">
+                        <i class="bi bi-pie-chart stats-empty__icon" aria-hidden="true"></i>
+                        <paw:p text="${noDataText}" cssClass="text text-meta mb-0"/>
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <div class="surface-card p-4 doughnut-card">
+                        <div class="doughnut-card__chart">
+                            <%-- circumference = 2 * PI * 40 ≈ 251.33 (service uses radius 40) --%>
+                            <svg class="doughnut-svg" viewBox="0 0 100 100"
+                                 role="img" aria-label="${doughnutTitle}">
+                                <c:forEach var="slice" items="${stats.rentStatusSlices}">
+                                    <circle cx="50" cy="50" r="40"
+                                            fill="none"
+                                            class="<c:out value='${slice.cssClass}'/>"
+                                            stroke-dasharray="${slice.dashLength} ${251.33 - slice.dashLength}"
+                                            stroke-dashoffset="${slice.dashOffset}"/>
+                                </c:forEach>
+                            </svg>
+                        </div>
+
+                        <ul class="doughnut-legend">
+                            <c:forEach var="slice" items="${stats.rentStatusSlices}">
+                                <c:set var="swatchClass" value="doughnut-legend__swatch"/>
+                                <c:set var="sliceLabel"  value=""/>
+                                <c:choose>
+                                    <c:when test="${slice.cssClass == 'doughnut-slice--active'}">
+                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--active"/>
+                                        <spring:message code="productStats.doughnut.active" var="sliceLabel"/>
+                                    </c:when>
+                                    <c:when test="${slice.cssClass == 'doughnut-slice--finished'}">
+                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--finished"/>
+                                        <spring:message code="productStats.doughnut.finished" var="sliceLabel"/>
+                                    </c:when>
+                                    <c:when test="${slice.cssClass == 'doughnut-slice--expired'}">
+                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--expired"/>
+                                        <spring:message code="productStats.doughnut.expired" var="sliceLabel"/>
+                                    </c:when>
+                                    <c:when test="${slice.cssClass == 'doughnut-slice--rejected'}">
+                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--rejected"/>
+                                        <spring:message code="productStats.doughnut.rejected" var="sliceLabel"/>
+                                    </c:when>
+                                </c:choose>
+                                <li class="doughnut-legend__item text text-meta">
+                                    <span class="${swatchClass}" aria-hidden="true"></span>
+                                    <span class="doughnut-legend__label"><c:out value="${sliceLabel}"/></span>
+                                    <span class="doughnut-legend__count">
+                                        <c:out value="${slice.count}"/> (<c:out value="${slice.percent}"/>%)
+                                    </span>
+                                </li>
+                            </c:forEach>
+                        </ul>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </section>
+
+        <%-- ============================ MONTHLY CHARTS (side-by-side on ≥ lg) ============================ --%>
+        <div class="row g-3 stats-section">
+
+            <%-- ---------- VIEWS OVER TIME ---------- --%>
+            <div class="col-12 col-lg-6">
+                <spring:message code="productStats.chart.viewsByMonth" var="viewsTitle"/>
+                <paw:h2 text="${viewsTitle}" cssClass="mb-3"/>
+
+                <c:choose>
+                    <c:when test="${stats.totalViews == 0}">
+                        <div class="surface-card surface-card--empty p-4 text-center">
+                            <i class="bi bi-bar-chart-line stats-empty__icon" aria-hidden="true"></i>
+                            <paw:p text="${noDataText}" cssClass="text text-meta mb-0"/>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="surface-card p-3">
+                            <svg class="stats-chart" viewBox="0 0 480 220"
+                                 preserveAspectRatio="xMidYMid meet"
+                                 role="img" aria-label="${viewsTitle}">
+                                <line class="stats-chart__baseline" x1="0" y1="180" x2="480" y2="180"/>
+                                <c:set var="barWidth"    value="30"/>
+                                <c:set var="chartHeight" value="180"/>
+                                <c:set var="idx"         value="0"/>
+                                <c:forEach var="mv" items="${stats.viewsLast12Months}">
+                                    <c:set var="x"          value="${idx * 40 + 5}"/>
+                                    <c:set var="barH"       value="${mv.barHeightPercent * chartHeight / 100}"/>
+                                    <c:set var="y"          value="${chartHeight - barH}"/>
+                                    <c:set var="monthLabel" value="${fn:substring(mv.month.month, 0, 3)} ${mv.month.year}"/>
+                                    <spring:message code="productStats.tooltip.month"
+                                                    arguments="${monthLabel},${mv.value}" var="barTooltip"/>
+                                    <rect class="stats-bar"
+                                          x="${x}" y="${y}"
+                                          width="${barWidth}" height="${barH}"
+                                          tabindex="0"
+                                          data-bs-toggle="tooltip"
+                                          data-bs-placement="top"
+                                          data-bs-trigger="hover focus"
+                                          aria-label="${barTooltip}"
+                                          title="${barTooltip}"/>
+                                    <text x="${x + barWidth/2}" y="${chartHeight + 15}"
+                                          text-anchor="middle">
+                                        <c:out value="${fn:substring(mv.month.month, 0, 3)}"/>
+                                    </text>
+                                    <c:set var="idx" value="${idx + 1}"/>
+                                </c:forEach>
+                            </svg>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+
+            <%-- ---------- REVENUE OVER TIME ---------- --%>
+            <div class="col-12 col-lg-6">
+                <spring:message code="productStats.chart.revenueByMonth" var="revTitle"/>
+                <paw:h2 text="${revTitle}" cssClass="mb-3"/>
+
+                <c:choose>
+                    <c:when test="${stats.totalRevenue == 0}">
+                        <div class="surface-card surface-card--empty p-4 text-center">
+                            <i class="bi bi-currency-dollar stats-empty__icon" aria-hidden="true"></i>
+                            <paw:p text="${noDataText}" cssClass="text text-meta mb-0"/>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="surface-card p-3">
+                            <svg class="stats-chart" viewBox="0 0 480 220"
+                                 preserveAspectRatio="xMidYMid meet"
+                                 role="img" aria-label="${revTitle}">
+                                <line class="stats-chart__baseline" x1="0" y1="180" x2="480" y2="180"/>
+                                <c:set var="barWidth"    value="30"/>
+                                <c:set var="chartHeight" value="180"/>
+                                <c:set var="idx"         value="0"/>
+                                <c:forEach var="mv" items="${stats.revenueLast12Months}">
+                                    <c:set var="x"           value="${idx * 40 + 5}"/>
+                                    <c:set var="barH"        value="${mv.barHeightPercent * chartHeight / 100}"/>
+                                    <c:set var="y"           value="${chartHeight - barH}"/>
+                                    <c:set var="monthLabel"  value="${fn:substring(mv.month.month, 0, 3)} ${mv.month.year}"/>
+                                    <c:set var="tooltipValue" value="${stats.currency.symbol} ${mv.value}"/>
+                                    <spring:message code="productStats.tooltip.month"
+                                                    arguments="${monthLabel},${tooltipValue}" var="barTooltip"/>
+                                    <rect class="stats-bar"
+                                          x="${x}" y="${y}"
+                                          width="${barWidth}" height="${barH}"
+                                          tabindex="0"
+                                          data-bs-toggle="tooltip"
+                                          data-bs-placement="top"
+                                          data-bs-trigger="hover focus"
+                                          aria-label="${barTooltip}"
+                                          title="${barTooltip}"/>
+                                    <text x="${x + barWidth/2}" y="${chartHeight + 15}"
+                                          text-anchor="middle">
+                                        <c:out value="${fn:substring(mv.month.month, 0, 3)}"/>
+                                    </text>
+                                    <c:set var="idx" value="${idx + 1}"/>
+                                </c:forEach>
+                            </svg>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </div>
+
+        <%-- ============================ CALENDAR HEATMAP ============================ --%>
+        <section class="stats-section">
+            <spring:message code="productStats.heatmap.title" var="heatTitle"/>
+            <paw:h2 text="${heatTitle}" cssClass="mb-3"/>
+
+            <div class="calendar-heatmap">
+                <c:forEach var="m" items="${months}">
+                    <c:set var="cellClass"
+                           value="${stats.monthsWithRentsThisYear.contains(m) ? 'calendar-cell calendar-cell--active text text-meta' : 'calendar-cell text text-meta'}"/>
+                    <div class="${cellClass}">
+                        <c:out value="${fn:substring(m, 0, 3)}"/>
+                    </div>
+                </c:forEach>
+            </div>
+        </section>
+
+        <%-- ============================ REVIEWS & LOYALTY FOOTER ============================ --%>
+        <section class="stats-section">
+            <spring:message code="productStats.section.reviews" var="reviewsTitle"/>
+            <paw:h2 text="${reviewsTitle}" cssClass="mb-3"/>
+
+            <div class="row g-3">
+                <div class="col-6 col-md-4">
+                    <spring:message code="productStats.card.avgRating" var="lblAvgRating"/>
+                    <c:set var="avgRatingDisplay">
+                        <c:choose>
+                            <c:when test="${not empty stats.averageRating}">
+                                <c:out value="${stats.averageRating}"/>
+                            </c:when>
+                            <c:otherwise><c:out value="${emptyVal}"/></c:otherwise>
+                        </c:choose>
+                    </c:set>
+                    <paw:stat-card label="${lblAvgRating}"
+                                   value="${avgRatingDisplay}"
+                                   icon="bi-star-fill"
+                                   explanation="${explAvgRating}"/>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <paw:stat-card label="${lblReviewCount}"
+                                   value="${stats.reviewCount}"
+                                   icon="bi-chat-square-text"
+                                   explanation="${explReviewCount}"/>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <paw:stat-card label="${lblRepeat}"
+                                   value="${stats.repeatRenters}"
+                                   icon="bi-arrow-repeat"
+                                   explanation="${explRepeat}"/>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</section>
+
+<paw:footer></paw:footer>
+
+<script defer>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.bootstrap || !window.bootstrap.Tooltip) return;
+        document.querySelectorAll('.stat-card[data-bs-toggle="tooltip"]').forEach(function (el) {
+            new window.bootstrap.Tooltip(el);
+        });
+        // SVG bars: container 'body' keeps the popup outside the SVG viewport so it doesn't get clipped
+        document.querySelectorAll('.stats-bar[data-bs-toggle="tooltip"]').forEach(function (el) {
+            new window.bootstrap.Tooltip(el, { container: 'body' });
+        });
+    });
+</script>
+</body>
+</html>

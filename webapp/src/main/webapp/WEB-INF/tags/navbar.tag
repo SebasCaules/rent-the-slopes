@@ -81,6 +81,7 @@
                         <c:url var="myRentsUrl" value="/dashboard/my-rents"/>
                         <c:url var="myProductsRentsUrl" value="/dashboard/my-products-rents"/>
                         <c:url var="favoritesUrl" value="/favorites"/>
+                        <c:url var="myHistoryUrl" value="/my-history"/>
                         <c:url var="logoutUrl" value="/logout"/>
 
                         <c:set var="profileDropdownClass" value="nav-link dropdown-toggle navbar-profile" />
@@ -147,6 +148,12 @@
                                     <a class="dropdown-item navbar-profile-menu__item" href="${favoritesUrl}">
                                         <i class="bi bi-heart"></i>
                                         <span><spring:message code="navbar.favorites"/></span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item navbar-profile-menu__item" href="${myHistoryUrl}">
+                                        <i class="bi bi-clock-history"></i>
+                                        <span><spring:message code="navbar.myHistory"/></span>
                                     </a>
                                 </li>
                                 <sec:authorize access="hasRole('ADMIN')">

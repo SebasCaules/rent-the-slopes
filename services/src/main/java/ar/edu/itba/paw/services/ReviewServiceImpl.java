@@ -118,4 +118,10 @@ public class ReviewServiceImpl implements ReviewService {
     public Set<Long> findReviewedRentIds(final Long userId, final Collection<Long> rentIds) {
         return reviewDao.findReviewedRentIds(userId, rentIds);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByProductId(final Long productId) {
+        return reviewDao.countByProductId(productId);
+    }
 }

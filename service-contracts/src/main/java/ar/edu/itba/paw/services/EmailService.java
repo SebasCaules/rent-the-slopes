@@ -18,6 +18,12 @@ public interface EmailService {
 
     void sendPaymentCancelled(RentEmailPayload payload);
 
+    /** Notifies the provider that the renter initiated a return (RETURN_PENDING). */
+    void sendReturnInitiated(RentEmailPayload payload);
+
+    /** Notifies the renter that the provider confirmed the return (RETURNED). */
+    void sendReturnConfirmed(RentEmailPayload payload);
+
     void sendRentReminder(RentEmailPayload payload);
 
     void sendRentExpired(RentEmailPayload payload);

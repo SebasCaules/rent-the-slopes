@@ -14,6 +14,7 @@ import ar.edu.itba.paw.models.enums.ReportStatus;
 import ar.edu.itba.paw.services.AdminActionService;
 import ar.edu.itba.paw.services.AdminInviteResult;
 import ar.edu.itba.paw.services.PasswordResetService;
+import ar.edu.itba.paw.services.ProductImageService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.ReportService;
 import ar.edu.itba.paw.services.UserService;
@@ -40,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -52,18 +54,21 @@ public class AdminController {
     private final PasswordResetService passwordResetService;
     private final ReportService reportService;
     private final AdminActionService adminActionService;
+    private final ProductImageService productImageService;
 
     @Autowired
     public AdminController(final UserService userService,
                            final ProductService productService,
                            final PasswordResetService passwordResetService,
                            final ReportService reportService,
-                           final AdminActionService adminActionService) {
+                           final AdminActionService adminActionService,
+                           final ProductImageService productImageService) {
         this.userService = userService;
         this.productService = productService;
         this.passwordResetService = passwordResetService;
         this.reportService = reportService;
         this.adminActionService = adminActionService;
+        this.productImageService = productImageService;
     }
 
     @RequestMapping(method = RequestMethod.GET)
@@ -221,6 +226,11 @@ public class AdminController {
 
         final Page<Report> reportsPage = reportService.findAllPaginated(page, status, reason, fromDate, toDate);
 
+        final Map<Long, Long> coverImageByProductId = productImageService.findCoverImageIdsByProductIds(
+                productIdsOf(reportsPage.getContent()));
+        final Map<Long, Long> profilePictureByUserId = userService.findProfilePictureIdsByUserIds(
+                reporterIdsOf(reportsPage.getContent()));
+
         final ModelAndView mav = new ModelAndView("admin/reports");
         mav.addObject("reportsPage", reportsPage);
         mav.addObject("filterStatus", statusParam);
@@ -229,6 +239,8 @@ public class AdminController {
         mav.addObject("filterToDate", toDate);
         mav.addObject("statusOptions", ReportStatus.values());
         mav.addObject("reasonOptions", ReportReason.values());
+        mav.addObject("coverImageByProductId", coverImageByProductId);
+        mav.addObject("profilePictureByUserId", profilePictureByUserId);
         return mav;
     }
 
@@ -236,10 +248,68 @@ public class AdminController {
     public ModelAndView listRepeatedReports() {
         final List<ProductReportCount> products = reportService.getRepeatedProductReports(2);
         final List<ProviderReportCount> providers = reportService.getRepeatedProviderReports(2);
+
+        final List<Long> productIds = products.stream()
+                .map(ProductReportCount::getProductId)
+                .collect(Collectors.toList());
+        final List<Long> providerIds = providers.stream()
+                .map(ProviderReportCount::getProviderId)
+                .collect(Collectors.toList());
+        final Map<Long, List<Report>> reportsByProduct =
+                reportService.findReportsGroupedByProduct(productIds);
+        final Map<Long, List<Report>> reportsByProvider =
+                reportService.findReportsGroupedByProvider(providerIds);
+
+        // Every product whose cover we may render: leaderboard products + every product
+        // referenced by a report inside the provider modal.
+        final Set<Long> productIdsForCovers = new HashSet<>(productIds);
+        productIdsForCovers.addAll(productIdsOf(flatten(reportsByProvider)));
+        final Map<Long, Long> coverImageByProductId =
+                productImageService.findCoverImageIdsByProductIds(productIdsForCovers);
+
+        // Every user whose avatar we may render: leaderboard providers + every reporter
+        // visible inside either modal.
+        final Set<Long> userIdsForAvatars = new HashSet<>(providerIds);
+        userIdsForAvatars.addAll(reporterIdsOf(flatten(reportsByProduct)));
+        userIdsForAvatars.addAll(reporterIdsOf(flatten(reportsByProvider)));
+        final Map<Long, Long> profilePictureByUserId =
+                userService.findProfilePictureIdsByUserIds(userIdsForAvatars);
+
         final ModelAndView mav = new ModelAndView("admin/reports-repeated");
         mav.addObject("repeatedProducts", products);
         mav.addObject("repeatedProviders", providers);
+        mav.addObject("reportsByProduct", reportsByProduct);
+        mav.addObject("reportsByProvider", reportsByProvider);
+        mav.addObject("coverImageByProductId", coverImageByProductId);
+        mav.addObject("profilePictureByUserId", profilePictureByUserId);
         return mav;
+    }
+
+    private static Set<Long> productIdsOf(final Iterable<Report> reports) {
+        final Set<Long> ids = new HashSet<>();
+        for (final Report r : reports) {
+            if (r.getProduct() != null && r.getProduct().getId() != null) {
+                ids.add(r.getProduct().getId());
+            }
+        }
+        return ids;
+    }
+
+    private static Set<Long> reporterIdsOf(final Iterable<Report> reports) {
+        final Set<Long> ids = new HashSet<>();
+        for (final Report r : reports) {
+            if (r.getReporter() != null && r.getReporter().getId() != null) {
+                ids.add(r.getReporter().getId());
+            }
+        }
+        return ids;
+    }
+
+    private static List<Report> flatten(final Map<Long, List<Report>> grouped) {
+        return grouped.values().stream()
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .collect(Collectors.toList());
     }
 
     @RequestMapping(value = "/reports/{reportId}", method = RequestMethod.GET)

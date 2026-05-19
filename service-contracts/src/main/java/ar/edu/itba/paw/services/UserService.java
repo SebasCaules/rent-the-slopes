@@ -16,6 +16,11 @@ public interface UserService {
     Optional<User> findById(final Long id);
     List<User> findByIds(Collection<Long> ids);
     Map<Long, User> findAsMapByIds(Collection<Long> ids);
+
+    /** Bulk-fetches the profile picture id for each given user. Returns userId → pictureId only
+     *  for users that have a profile picture; users without one are absent. Used to render
+     *  avatars in admin lists without N+1 lazy loads of the User → Image relationship. */
+    Map<Long, Long> findProfilePictureIdsByUserIds(Collection<Long> userIds);
     Page<User> searchPaginated(String query, int pageNumber);
     User updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);

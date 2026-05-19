@@ -24,6 +24,7 @@
 <spring:message code="admin.reports.tab.repeated"             var="reportsTabRepeated"/>
 <spring:message code="admin.reports.repeated.count.label"     var="reportsCountLabel"/>
 <spring:message code="admin.reports.repeated.count.singular"  var="reportsCountSingular"/>
+<spring:message code="admin.reports.repeated.modal.trigger"   var="modalTriggerLabel"/>
 
 <!DOCTYPE html>
 <html>
@@ -112,8 +113,24 @@
                                             <c:url var="prodUrl" value="/products/${p.productId}"/>
                                             <c:set var="rowExtra" value=""/>
                                             <c:if test="${loop.index == 0}"><c:set var="rowExtra" value="admin-leaderboard__row--top"/></c:if>
+                                            <c:set var="productModalId" value="repeatedReportsProductModal-${p.productId}"/>
+                                            <c:set var="rowCoverImageId" value="${coverImageByProductId[p.productId]}"/>
                                             <li class="admin-leaderboard__row ${rowExtra}">
                                                 <span class="admin-leaderboard__rank">#<c:out value="${loop.index + 1}"/></span>
+                                                <c:choose>
+                                                    <c:when test="${not empty rowCoverImageId}">
+                                                        <c:url var="rowCoverUrl" value="/images/${rowCoverImageId}"/>
+                                                        <img class="admin-leaderboard__cover"
+                                                             src="${rowCoverUrl}"
+                                                             alt="<c:out value='${p.productTitle}'/>"/>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <c:url var="rowPlaceholderUrl" value="/assets/images/product-placeholder.jpg"/>
+                                                        <img class="admin-leaderboard__cover admin-leaderboard__cover--placeholder"
+                                                             src="${rowPlaceholderUrl}"
+                                                             alt=""/>
+                                                    </c:otherwise>
+                                                </c:choose>
                                                 <div class="admin-leaderboard__main">
                                                     <span class="admin-leaderboard__name">
                                                         <a href="${prodUrl}"><c:out value="${p.productTitle}"/></a>
@@ -131,6 +148,15 @@
                                                         </c:choose>
                                                     </span>
                                                 </span>
+                                                <button type="button"
+                                                        class="btn btn-custom btn-outline-custom btn-sm-custom admin-leaderboard__view-btn"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#${productModalId}"
+                                                        title="${modalTriggerLabel}"
+                                                        aria-label="${modalTriggerLabel}">
+                                                    <i class="bi bi-eye-fill btn-custom__icon" aria-hidden="true"></i>
+                                                    <span class="admin-leaderboard__view-btn-label"><c:out value="${modalTriggerLabel}"/></span>
+                                                </button>
                                             </li>
                                         </c:forEach>
                                     </ol>
@@ -163,8 +189,24 @@
                                         <c:forEach var="u" items="${repeatedProviders}" varStatus="loop">
                                             <c:set var="rowExtra" value=""/>
                                             <c:if test="${loop.index == 0}"><c:set var="rowExtra" value="admin-leaderboard__row--top"/></c:if>
+                                            <c:set var="providerModalId" value="repeatedReportsProviderModal-${u.providerId}"/>
+                                            <c:set var="rowAvatarId" value="${profilePictureByUserId[u.providerId]}"/>
                                             <li class="admin-leaderboard__row ${rowExtra}">
                                                 <span class="admin-leaderboard__rank">#<c:out value="${loop.index + 1}"/></span>
+                                                <c:choose>
+                                                    <c:when test="${not empty rowAvatarId}">
+                                                        <c:url var="rowAvatarUrl" value="/images/${rowAvatarId}"/>
+                                                        <img class="admin-leaderboard__avatar"
+                                                             src="${rowAvatarUrl}"
+                                                             alt="<c:out value='${u.providerEmail}'/>"/>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <span class="admin-leaderboard__avatar admin-leaderboard__avatar--placeholder"
+                                                              aria-hidden="true">
+                                                            <i class="bi bi-person-fill"></i>
+                                                        </span>
+                                                    </c:otherwise>
+                                                </c:choose>
                                                 <div class="admin-leaderboard__main">
                                                     <span class="admin-leaderboard__name">
                                                         <c:out value="${u.providerEmail}"/>
@@ -182,6 +224,15 @@
                                                         </c:choose>
                                                     </span>
                                                 </span>
+                                                <button type="button"
+                                                        class="btn btn-custom btn-outline-custom btn-sm-custom admin-leaderboard__view-btn"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#${providerModalId}"
+                                                        title="${modalTriggerLabel}"
+                                                        aria-label="${modalTriggerLabel}">
+                                                    <i class="bi bi-eye-fill btn-custom__icon" aria-hidden="true"></i>
+                                                    <span class="admin-leaderboard__view-btn-label"><c:out value="${modalTriggerLabel}"/></span>
+                                                </button>
                                             </li>
                                         </c:forEach>
                                     </ol>
@@ -195,6 +246,46 @@
 
     </div>
 </section>
+
+<%-- Per-row Bootstrap modals, rendered outside the leaderboard cards to avoid clipping
+     by `overflow: hidden`. Each modal lists every report associated with the row. --%>
+<c:forEach var="p" items="${repeatedProducts}">
+    <c:set var="productModalId" value="repeatedReportsProductModal-${p.productId}"/>
+    <spring:message code="admin.reports.repeated.modal.title.product" var="modalProductTitle">
+        <spring:argument value="${p.productTitle}"/>
+    </spring:message>
+    <spring:message code="admin.reports.repeated.modal.subtitle.product" var="modalProductSubtitle">
+        <spring:argument value="${p.productId}"/>
+        <spring:argument value="${p.reportCount}"/>
+    </spring:message>
+    <paw:admin-reports-list-modal modalId="${productModalId}"
+                                  title="${modalProductTitle}"
+                                  subtitle="${modalProductSubtitle}"
+                                  reports="${reportsByProduct[p.productId]}"
+                                  showProductColumn="${false}"
+                                  headerCoverImageId="${coverImageByProductId[p.productId]}"
+                                  coverImageByProductId="${coverImageByProductId}"
+                                  profilePictureByUserId="${profilePictureByUserId}"/>
+</c:forEach>
+
+<c:forEach var="u" items="${repeatedProviders}">
+    <c:set var="providerModalId" value="repeatedReportsProviderModal-${u.providerId}"/>
+    <spring:message code="admin.reports.repeated.modal.title.provider" var="modalProviderTitle">
+        <spring:argument value="${u.providerEmail}"/>
+    </spring:message>
+    <spring:message code="admin.reports.repeated.modal.subtitle.provider" var="modalProviderSubtitle">
+        <spring:argument value="${u.providerId}"/>
+        <spring:argument value="${u.reportCount}"/>
+    </spring:message>
+    <paw:admin-reports-list-modal modalId="${providerModalId}"
+                                  title="${modalProviderTitle}"
+                                  subtitle="${modalProviderSubtitle}"
+                                  reports="${reportsByProvider[u.providerId]}"
+                                  showProductColumn="${true}"
+                                  headerAvatarId="${profilePictureByUserId[u.providerId]}"
+                                  coverImageByProductId="${coverImageByProductId}"
+                                  profilePictureByUserId="${profilePictureByUserId}"/>
+</c:forEach>
 
 <paw:footer></paw:footer>
 </body>

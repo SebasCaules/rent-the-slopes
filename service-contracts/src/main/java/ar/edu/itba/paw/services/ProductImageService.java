@@ -15,4 +15,10 @@ public interface ProductImageService {
     List<Image> findByProductId(Long productId);
 
     Map<Long, List<Image>> findByProductIds(Collection<Long> productIds);
+
+    /** Returns productId → cover image id (the first image in the product's ordered list) for every
+     *  product in the input that has at least one image. Products without images are absent from the
+     *  result. Empty input yields an empty map. Used to bulk-resolve covers in admin lists without
+     *  N+1 lookups. */
+    Map<Long, Long> findCoverImageIdsByProductIds(Collection<Long> productIds);
 }

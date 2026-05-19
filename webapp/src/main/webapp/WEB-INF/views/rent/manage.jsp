@@ -176,7 +176,7 @@
         <c:url var="finalizedReviewUrl" value="/rents/${view.rentId}/review"/>
         <spring:message code="manage.finalized.eyebrow" var="finalizedEyebrow"/>
         <spring:message code="manage.finalized.title" var="finalizedTitle" arguments="${view.providerFullName}"/>
-        <spring:message code="manage.finalized.body" var="finalizedBody"/>
+        <spring:message code="manage.finalized.body" var="finalizedBody" arguments="${view.providerFullName}"/>
         <spring:message code="manage.finalized.cta" var="finalizedCta"/>
         <section class="rent-finalized" role="region" aria-label="${fn:escapeXml(finalizedEyebrow)}">
             <div class="rent-finalized__seal" aria-hidden="true">
@@ -519,11 +519,10 @@
                                                 <spring:message code="manage.snapshot.eyebrow.step"/> 03
                                             </span>
                                             <p class="rent-detail__snapshot-text"><c:out value="${step3ProofLabel}"/></p>
-                                            <div class="rent-detail__snapshot-image-frame">
+                                            <div class="rent-detail__snapshot-image-frame" onclick="openPaymentLightbox(this.querySelector('img').src)">
                                                 <img src="<c:url value='/images/${view.paymentImageId}'/>"
                                                      alt="${fn:escapeXml(step3ProofLabel)}"
-                                                     class="rent-detail__snapshot-image"
-                                                     onclick="openPaymentLightbox(this.src)"/>
+                                                     class="rent-detail__snapshot-image"/>
                                                 <span class="rent-detail__snapshot-zoom" aria-hidden="true">
                                                     <i class="bi bi-arrows-fullscreen"></i>
                                                 </span>

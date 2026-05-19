@@ -15,6 +15,7 @@
 <%@ attribute name="providerEmail"  required="false" type="java.lang.String" %>
 <%@ attribute name="providerAvailability" required="false" type="java.lang.String" %>
 <%@ attribute name="canReview"           required="false" type="java.lang.Boolean" %>
+<%@ attribute name="returnDueDate"       required="false" type="java.lang.String" %>
 
 <%-- ======================================================================
      ACTION AREA: depends on isProvider + rentStatus
@@ -155,10 +156,43 @@
                 </div>
             </c:when>
 
+            <%-- PAYMENT_ACCEPTED: reserva en curso, provider espera el producto de vuelta --%>
+            <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
+                <div class="status-card status-card--approved">
+                    <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
+                    <div>
+                        <p class="status-card__title"><spring:message code="manage.provider.status.payment_accepted.title"/></p>
+                        <p class="status-card__body mb-0"><spring:message code="manage.provider.status.payment_accepted.body"/></p>
+                    </div>
+                </div>
+            </c:when>
+
+            <%-- RETURN_PENDING: provider confirma recepción del producto --%>
+            <c:when test="${rentStatus == 'RETURN_PENDING'}">
+                <p class="text-center fw-semibold mb-2">
+                    <spring:message code="manage.provider.status.return_pending.title"/>
+                </p>
+                <p class="text-center mb-3 manage-action__info">
+                    <spring:message code="manage.provider.status.return_pending.body"/>
+                </p>
+                <spring:message code="manage.action.confirmReturn"          var="confirmReturnText"/>
+                <spring:message code="manage.confirm.confirmReturn.message" var="confirmReturnMsg"/>
+                <spring:message code="manage.confirm.confirmReturn.cta"     var="ctaConfirmReturn"/>
+                <span id="manage-confirm-return-i18n" class="visually-hidden"
+                      data-msg="${confirmReturnMsg}" data-cta="${ctaConfirmReturn}"></span>
+                <div class="d-flex justify-content-center gap-3">
+                    <paw:button id="btn-confirm-return"
+                                text="${confirmReturnText}"
+                                variant="primary"
+                                cssClass="px-4"/>
+                </div>
+            </c:when>
+
             <%-- All other terminal states --%>
             <c:otherwise>
                 <c:choose>
                         <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
+                            <%-- Legacy fallback — should not be reached with updated flow --%>
                             <div class="status-card status-card--approved">
                                 <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
                                 <div>
@@ -367,11 +401,44 @@
                 </div>
             </c:when>
 
+            <%-- PAYMENT_ACCEPTED: renter tiene el producto, muestra fecha de devolución --%>
+            <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
+                <p class="text-center fw-semibold mb-1">
+                    <spring:message code="manage.renter.status.payment_accepted.title"/>
+                </p>
+                <p class="text-center mb-3 manage-action__info">
+                    <spring:message code="manage.renter.status.payment_accepted.body" arguments="${returnDueDate}"/>
+                </p>
+                <spring:message code="manage.action.initiateReturn"          var="initiateReturnText"/>
+                <spring:message code="manage.confirm.initiateReturn.message" var="confirmInitiateReturnMsg"/>
+                <spring:message code="manage.confirm.initiateReturn.cta"     var="ctaInitiateReturn"/>
+                <span id="manage-initiate-return-i18n" class="visually-hidden"
+                      data-msg="${confirmInitiateReturnMsg}" data-cta="${ctaInitiateReturn}"></span>
+                <div class="d-flex justify-content-center gap-3 mt-3">
+                    <paw:button id="btn-initiate-return"
+                                text="${initiateReturnText}"
+                                variant="primary"
+                                cssClass="px-4"/>
+                </div>
+            </c:when>
+
+            <%-- RETURN_PENDING: renter espera confirmación del provider --%>
+            <c:when test="${rentStatus == 'RETURN_PENDING'}">
+                <div class="status-card status-card--approved">
+                    <div class="status-card__icon"><i class="bi bi-hourglass-split"></i></div>
+                    <div>
+                        <p class="status-card__title"><spring:message code="manage.renter.status.return_pending.title"/></p>
+                        <p class="status-card__body mb-0"><spring:message code="manage.renter.status.return_pending.body"/></p>
+                    </div>
+                </div>
+            </c:when>
+
             <%-- Terminal states --%>
             <c:otherwise>
                 <div class="w-100">
                     <c:choose>
                         <c:when test="${rentStatus == 'PAYMENT_ACCEPTED'}">
+                            <%-- Legacy fallback — should not be reached with updated flow --%>
                             <div class="d-flex flex-column align-items-center gap-3 w-100">
                                 <div class="status-card status-card--approved">
                                     <div class="status-card__icon"><i class="bi bi-check-circle-fill"></i></div>
@@ -450,6 +517,11 @@
 </c:choose>
 
 <%-- Hidden forms for confirmation-modal-triggered actions --%>
+<c:url var="initiateReturnUrl" value="/rents/${rentId}/initiate-return"/>
+<c:url var="confirmReturnUrl"  value="/rents/${rentId}/confirm-return"/>
+<form id="initiate-return-form" method="post" action="${initiateReturnUrl}"></form>
+<form id="confirm-return-form"  method="post" action="${confirmReturnUrl}"></form>
+
 <c:url var="respondUrl"       value="/rents/${rentId}/respond"/>
 <c:url var="cancelUrl"        value="/rents/${rentId}/cancel"/>
 <c:url var="cancelPaymentUrl" value="/rents/${rentId}/cancel-payment"/>
@@ -469,6 +541,12 @@
 <spring:message code="manage.confirm.title"  var="confirmTitle"/>
 <spring:message code="manage.confirm.btn"    var="confirmBtn"/>
 <spring:message code="manage.confirm.cancel" var="confirmCancel"/>
+
+<paw:confirm-modal modalId="rent-initiate-return-confirm-modal"
+                   cancelText="${confirmCancel}"/>
+
+<paw:confirm-modal modalId="rent-confirm-return-confirm-modal"
+                   cancelText="${confirmCancel}"/>
 
 <paw:confirm-modal modalId="rent-response-confirm-modal"
                    title="${confirmTitle}"
@@ -672,6 +750,26 @@
             function() { return i18n.getAttribute("data-msg"); },
             function() { return i18n.getAttribute("data-cta"); },
             "bi bi-x-circle-fill", "danger");
+    }());
+
+    // --- Initiate return (renter, PAYMENT_ACCEPTED) ---
+    (function () {
+        var i18n = document.getElementById("manage-initiate-return-i18n");
+        if (!i18n) return;
+        wireConfirmModal("rent-initiate-return-confirm-modal", "btn-initiate-return", "initiate-return-form",
+            function() { return i18n.getAttribute("data-msg"); },
+            function() { return i18n.getAttribute("data-cta"); },
+            "bi bi-box-seam", "success");
+    }());
+
+    // --- Confirm return (provider, RETURN_PENDING) ---
+    (function () {
+        var i18n = document.getElementById("manage-confirm-return-i18n");
+        if (!i18n) return;
+        wireConfirmModal("rent-confirm-return-confirm-modal", "btn-confirm-return", "confirm-return-form",
+            function() { return i18n.getAttribute("data-msg"); },
+            function() { return i18n.getAttribute("data-cta"); },
+            "bi bi-box-seam-fill", "success");
     }());
 
     // --- Payment proof upload: file name + image preview ---

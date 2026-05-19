@@ -147,7 +147,9 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (20, 31, 12, 4, 'PAYMENT_EXPIRED', 100.00, 'ARS'),
     (21, 32, 13, 4, 'EXPIRED', 100.00, 'ARS'),
     (22, 33, 14, 4, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
-    (23, 34, 15, 4, 'APPROVED', 100.00, 'ARS');
+    (23, 34, 15, 4, 'APPROVED', 100.00, 'ARS'),
+    (24, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (25, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS');
 
 UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
 

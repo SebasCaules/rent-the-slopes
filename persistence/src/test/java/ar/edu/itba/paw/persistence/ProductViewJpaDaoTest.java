@@ -301,6 +301,19 @@ public class ProductViewJpaDaoTest {
     }
 
     @Test
+    public void testSumViewsByProductPerMonthWhenNoViewsReturnsEmptyMap() {
+        // 1. Arrange
+        final Long productId = PRODUCT_WITH_NO_VIEWS;
+        final LocalDateTime since = LocalDateTime.of(2024, 1, 1, 0, 0);
+
+        // 2. Exercise
+        final Map<YearMonth, Long> result = productViewDao.sumViewsByProductPerMonth(productId, since);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
     public void testFindByUserExcludesAnonymousRows() {
         // 1. Arrange — populator has one row with user_id IS NULL (id=4) that must never be
         // attributed to any user via findByUser

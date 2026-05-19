@@ -96,8 +96,7 @@ public class ProductViewServiceImplTest {
     public void testGetViewHistoryWhenPageNumberIsZeroReturnsFirstPage() {
         // 1. Arrange — page 0 must clamp to 1 before the DAO call
         final Page<ProductView> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(productViewDao.findByUser(Mockito.eq(VIEWER_ID), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(emptyPage);
+        Mockito.when(productViewDao.findByUser(Mockito.eq(VIEWER_ID), Mockito.eq(1), Mockito.anyInt())).thenReturn(emptyPage);
 
         // 2. Exercise
         final Page<ProductView> result = productViewService.getViewHistory(VIEWER_ID, 0);

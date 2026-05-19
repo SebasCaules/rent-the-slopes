@@ -230,7 +230,7 @@ Reglas: una sola llamada al método bajo test en Exercise, asserts sobre el reto
 
 ---
 
-## Implementación incremental (10 pasos)
+## Implementación incremental (14 pasos)
 
 Cada paso es self-contained: compila (`mvn clean package`) y los tests pasan (`mvn test`). El orden minimiza diffs y permite parar / revisar entre pasos.
 
@@ -313,29 +313,68 @@ Cada paso es self-contained: compila (`mvn clean package`) y los tests pasan (`m
 
 **Verificación:** `mvn clean test` verde + smoke manual: seleccionar rango → ver pill, totales en cards, productos no disponibles excluidos.
 
-### Paso 9 — `ExchangeRateDao` + `findIdsByCriteriaWithoutPagination` + sort `TOTAL_PRICE` en memoria
+### Paso 9 — `CatalogOrderBy.TOTAL_PRICE` enum value
 
-- `CatalogOrderBy.TOTAL_PRICE`.
-- `ExchangeRateDao` (contrato + impl) con `Map<Currency, BigDecimal> findAllToUsd()`. Test mínimo del DAO.
-- `ProductDao.findIdsByCriteriaWithoutPagination(CatalogCriteria)` → `List<Long>` aplicando todos los filtros del `WHERE` actual (incluyendo el `NOT EXISTS` del Paso 3) pero sin `LIMIT`/`OFFSET`.
-- `ProductServiceImpl.searchCatalog`: si `orderBy == TOTAL_PRICE` y filtro de fechas activo, usar el camino "load all IDs → batch prices → compute totals → sort by `total × rate(currency)` con direction → paginar en memoria". Mismo defensive WARN para excluir productos sin precio.
-- Si `orderBy == TOTAL_PRICE` sin filtro: el controller lo mappea a `PRICE` (se hace en el Paso 10, por ahora ignorar).
-- Tests:
-  - `testSearchCatalogWhenOrderByTotalPriceSortsAcrossCurrencies` (productos en ARS y USD, normalizado a USD).
-  - `testSearchCatalogWhenOrderByTotalPriceWithoutDateFilterIgnoresSort` (graceful).
+- Agregar el valor `TOTAL_PRICE` al enum `CatalogOrderBy` (con su `slug` y entry en `tryFromSlug`).
+- No hay callers todavía: el valor existe pero no es seleccionable desde el dropdown ni interpretado por el service.
 
-**Verificación:** `mvn clean test` verde + smoke manual con sort.
+**Verificación:** `mvn clean test` verde. Sin cambios de comportamiento.
 
-### Paso 10 — Sort dropdown swap + mapeo `PRICE` ↔ `TOTAL_PRICE` en controller
+### Paso 10 — `ExchangeRateDao` (contrato + impl + test)
 
-- En el JSP del sort dropdown: condicional `<c:choose>` sobre `criteria.dateFrom != null && criteria.dateTo != null`:
-  - Activo → ítem "Precio total" (asc/desc) con value `TOTAL_PRICE`. "Precio por día" oculto.
-  - Inactivo → ítem "Precio por día" (asc/desc) con value `PRICE`. "Precio total" oculto.
-- En el controller, después de normalizar el filtro de fechas: si `orderBy == PRICE` y filtro activo, sobreescribir a `TOTAL_PRICE` (preservando direction). Si `orderBy == TOTAL_PRICE` y filtro inactivo, sobreescribir a `PRICE`. Esto evita estados inválidos al navegar con bookmarks o cambiar las fechas con sort puesto.
-- Agregar claves i18n: `catalog.sort.totalPrice` (ya estaba en la lista del Paso 8 — moverla acá si no se agregó).
-- Smoke manual: cambiar fechas con sort=PRICE → URL queda con orderBy=TOTAL_PRICE; sacar fechas → vuelve a PRICE.
+- Crear `persistence-contracts/.../persistence/ExchangeRateDao.java` con `Map<Currency, BigDecimal> findAllToUsd()`.
+- Impl en `persistence/.../persistence/ExchangeRateJpaDao.java`: una query simple `SELECT from_currency, rate FROM exchange_rates WHERE to_currency = 'USD'` → `Map<Currency, BigDecimal>`. Currency sin rate a USD se omite del map (caller usa `getOrDefault(c, BigDecimal.ONE)`).
+- Test mínimo en `ExchangeRateJpaDaoTest` siguiendo `docs/testing.md`: verificar el map devuelto contra los rates en `populator.sql` (la tabla `exchange_rates` ya existe en el schema).
+- No tiene callers todavía.
 
-**Verificación:** `mvn clean test` verde + smoke manual completo del flujo.
+**Verificación:** `mvn clean test` verde.
+
+### Paso 11 — `ProductDao.findIdsByCriteriaWithoutPagination` (contrato + impl + test)
+
+- Agregar `List<Long> findIdsByCriteriaWithoutPagination(CatalogCriteria criteria)` al contrato.
+- Impl en `ProductJpaDao`: reusa `buildWhereClause(criteria, params)` para el WHERE (incluye `NOT EXISTS blocks` del Paso 3, currencies, location, etc.), pero sin `LIMIT`/`OFFSET` ni `ORDER BY` (el sort es post-query en memoria para el caso TOTAL_PRICE).
+- Test en `ProductJpaDaoTest` que ejercite el método con filtros, verificando el set completo de IDs devuelto.
+- No tiene callers todavía.
+
+**Verificación:** `mvn clean test` verde.
+
+### Paso 12 — `searchCatalog` rama TOTAL_PRICE (sort en memoria normalizado a USD)
+
+- Inyectar `ExchangeRateDao` en `ProductServiceImpl`.
+- En `searchCatalog`: si `orderBy == TOTAL_PRICE` y filtro de fechas activo:
+  1. `productDao.findIdsByCriteriaWithoutPagination(criteria)` → todos los IDs matching.
+  2. `priceService.findOverlappingPricesByProductIds(ids, dateFrom, dateTo)` → batch prices.
+  3. `exchangeRateDao.findAllToUsd()` → tasas USD.
+  4. Loop: por cada ID, computar `rentTotal` (helper del Paso 5). Sort key = `total × rateToUsd(currency)` (con `BigDecimal.ONE` fallback). Excluir productos sin precio en el rango (mismo defensive WARN).
+  5. Ordenar la lista por sort key respetando `direction`.
+  6. Slice según `pageNumber`/`pageSize` para paginar en memoria. `totalCount` = tamaño total de la lista ordenada.
+  7. Hidratar imágenes y `effectivePrice = null` para la página visible.
+- Tests nuevos en `ProductServiceImplTest`:
+  - `testSearchCatalogWhenOrderByTotalPriceAscSortsByUsdNormalizedTotal` — 2+ productos en monedas distintas, USD normalizado debe determinar el orden.
+  - `testSearchCatalogWhenOrderByTotalPriceDescReversesOrder`.
+  - `testSearchCatalogWhenOrderByTotalPricePaginatesInMemory` — verifica que `pageNumber=2` devuelve el slice correcto del total ordenado.
+- El controller todavía no expone `TOTAL_PRICE` (sin entry en el dropdown); las pruebas se hacen vía URL manual o test.
+
+**Verificación:** `mvn clean test` verde + smoke opcional con `?orderBy=total-price&dateFrom=...&dateTo=...`.
+
+### Paso 13 — Controller: mapeo `PRICE` ↔ `TOTAL_PRICE` según filtro
+
+- En `CatalogController.catalog`, después de normalizar `dateFrom`/`dateTo`:
+  - Si `orderBy == PRICE` y filtro de fechas activo → reemplazar por `TOTAL_PRICE` (preservando `direction`).
+  - Si `orderBy == TOTAL_PRICE` y filtro inactivo → reemplazar por `PRICE`.
+- Esto evita estados inválidos cuando el usuario navega con bookmarks viejos o cambia las fechas sin tocar el sort.
+- El sort dropdown del JSP aún no ofrece `TOTAL_PRICE` — el mapeo solo cubre URLs manuales. El Paso 14 cierra el ciclo en la UI.
+
+**Verificación:** `mvn clean test` verde. Smoke: `GET /catalog?orderBy=price-asc&dateFrom=...&dateTo=...` → URL final con `orderBy=total-price-asc`.
+
+### Paso 14 — Sort dropdown: swap `PRICE` ↔ `TOTAL_PRICE` según filtro
+
+- Agregar i18n keys `catalog.sort.totalPrice.asc` y `catalog.sort.totalPrice.desc` en `messages.properties` y `messages_en.properties`.
+- En el controller, construir `SORT_OPTIONS` dinámicamente según `dateFilterActive` (en vez de constante estática): si activo, reemplazar las entries `price-*` por `total-price-*`. Pasar el map resultante como `sortOptions` al model.
+- El JSP no cambia (sigue iterando `${sortOptions}` y renderizando el dropdown).
+- Smoke manual completo: sin filtro → dropdown muestra "Precio por día"; aplicar filtro → dropdown cambia a "Precio total"; ordenar asc/desc funciona; quitar filtro → vuelve a "Precio por día".
+
+**Verificación:** `mvn clean test` verde + smoke manual end-to-end del flujo completo.
 
 ---
 

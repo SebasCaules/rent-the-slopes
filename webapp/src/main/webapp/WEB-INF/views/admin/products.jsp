@@ -11,6 +11,7 @@
 <spring:message code="admin.products.action.resume"  var="resumeLabel"/>
 <spring:message code="admin.tab.users"               var="tabUsersLabel"/>
 <spring:message code="admin.tab.products"            var="tabProductsLabel"/>
+<spring:message code="admin.tab.locations"           var="tabLocationsLabel"/>
 <spring:message code="admin.products.pause.confirm.title"   var="adminPauseConfirmTitle"/>
 <spring:message code="admin.products.pause.confirm.body"    var="adminPauseConfirmBody"/>
 <spring:message code="admin.products.pause.confirm.confirm" var="adminPauseConfirmText"/>
@@ -56,8 +57,9 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"    value="/admin/users"/>
-        <c:url var="productsTabUrl" value="/admin/products"/>
+        <c:url var="usersTabUrl"     value="/admin/users"/>
+        <c:url var="productsTabUrl"  value="/admin/products"/>
+        <c:url var="locationsTabUrl" value="/admin/locations"/>
         <nav class="admin-tabs" aria-label="Admin sections">
             <a class="admin-tabs__link" href="${usersTabUrl}">
                 <i class="bi bi-people" aria-hidden="true"></i>
@@ -66,6 +68,10 @@
             <a class="admin-tabs__link admin-tabs__link--active" href="${productsTabUrl}">
                 <i class="bi bi-box-seam" aria-hidden="true"></i>
                 <span><c:out value="${tabProductsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${locationsTabUrl}">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span><c:out value="${tabLocationsLabel}"/></span>
             </a>
         </nav>
 

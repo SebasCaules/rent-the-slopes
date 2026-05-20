@@ -8,7 +8,6 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
@@ -72,6 +71,10 @@ public class ProductJpaDaoTest {
     private static final Long PROVIDER_1_NON_DELETED_PRODUCTS = 14L;
     private static final Long PROVIDER_WITH_SINGLE_PRODUCT_NON_DELETED_PRODUCTS = 1L;
 
+    private static final Long LOCATION_BARILOCHE_ID = 1L;
+    private static final Long LOCATION_MENDOZA_ID   = 3L;
+    private static final Long LOCATION_USHUAIA_ID   = 4L;
+
     private static final Long ROSSIGNOL_PRODUCT_ID = 1L;
     private static final Long COMBINED_FILTER_MATCH_ID = 2L;
     private static final Long ALPHA_FIRST_ID = 8L;
@@ -105,11 +108,11 @@ public class ProductJpaDaoTest {
         return "'" + value.replace("'", "''") + "'";
     }
 
-    private CatalogCriteria criteriaWithFilters(final List<Location> locations,
+    private CatalogCriteria criteriaWithFilters(final List<Long> locationIds,
                                                 final Map<Category, Set<Size>> categoryFilters,
                                                 final List<Gender> genders,
                                                 final List<Condition> conditions) {
-        return new CatalogCriteria(locations, categoryFilters, genders, conditions, null, null, 1,
+        return new CatalogCriteria(locationIds, categoryFilters, genders, conditions, null, null, 1,
                 PAGE_SIZE, null, null);
     }
 
@@ -143,7 +146,7 @@ public class ProductJpaDaoTest {
     public void testCreateProductReturnsProduct() {
         // 1. Arrange
         final Long userId = POPULATOR_PROVIDER_ID;
-        final Location location = Location.BARILOCHE;
+        final Long locationId = LOCATION_BARILOCHE_ID;
         final Condition condition = Condition.NEW;
         final Size size = Size.M;
         final Gender gender = Gender.MEN;
@@ -152,14 +155,14 @@ public class ProductJpaDaoTest {
         // 2. Exercise
         final Product result = productDao.createProduct(
                 userId, TEST_PRODUCT_TITLE, TEST_PRODUCT_DESCRIPTION,
-                location, condition, size, TEST_BRAND, gender, category);
+                locationId, condition, size, TEST_BRAND, gender, category);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(userId, result.getProviderId());
         Assertions.assertEquals(TEST_PRODUCT_TITLE, result.getTitle());
         Assertions.assertEquals(TEST_PRODUCT_DESCRIPTION, result.getDescription());
-        Assertions.assertEquals(location, result.getLocation());
+        Assertions.assertEquals(locationId, result.getLocation().getId());
         Assertions.assertEquals(condition, result.getCondition());
         Assertions.assertEquals(size, result.getSize());
         Assertions.assertEquals(TEST_BRAND, result.getBrand());
@@ -171,7 +174,7 @@ public class ProductJpaDaoTest {
                         + " AND provider_id = " + userId
                         + " AND title = " + sqlString(TEST_PRODUCT_TITLE)
                         + " AND description = " + sqlString(TEST_PRODUCT_DESCRIPTION)
-                        + " AND location = " + sqlString(location.name())
+                        + " AND location_id = " + locationId
                         + " AND condition = " + sqlString(condition.name())
                         + " AND size = " + sqlString(size.name())
                         + " AND brand = " + sqlString(TEST_BRAND)
@@ -353,7 +356,7 @@ public class ProductJpaDaoTest {
     public void testUpdateProductFieldsReturnsUpdatedProduct() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
-        final Location location = Location.MENDOZA;
+        final Long locationId = LOCATION_MENDOZA_ID;
         final Condition condition = Condition.GOOD;
         final Size size = Size.L;
         final Gender gender = Gender.UNISEX;
@@ -363,13 +366,13 @@ public class ProductJpaDaoTest {
         // 2. Exercise
         final Optional<Product> result = productDao.updateProduct(
                 productId, TEST_UPDATED_TITLE, TEST_UPDATED_DESCRIPTION,
-                location, condition, size, TEST_BRAND_2, gender, category, status);
+                locationId, condition, size, TEST_BRAND_2, gender, category, status);
 
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(TEST_UPDATED_TITLE, result.get().getTitle());
         Assertions.assertEquals(TEST_UPDATED_DESCRIPTION, result.get().getDescription());
-        Assertions.assertEquals(location, result.get().getLocation());
+        Assertions.assertEquals(locationId, result.get().getLocation().getId());
         Assertions.assertEquals(condition, result.get().getCondition());
         Assertions.assertEquals(size, result.get().getSize());
         Assertions.assertEquals(TEST_BRAND_2, result.get().getBrand());
@@ -380,7 +383,7 @@ public class ProductJpaDaoTest {
                 "id = " + productId
                         + " AND title = " + sqlString(TEST_UPDATED_TITLE)
                         + " AND description = " + sqlString(TEST_UPDATED_DESCRIPTION)
-                        + " AND location = " + sqlString(location.name())
+                        + " AND location_id = " + locationId
                         + " AND condition = " + sqlString(condition.name())
                         + " AND size = " + sqlString(size.name())
                         + " AND brand = " + sqlString(TEST_BRAND_2)
@@ -498,7 +501,7 @@ public class ProductJpaDaoTest {
     public void testFindByCriteriaWhenLocationFilterMatchesReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithFilters(
-                List.of(Location.BARILOCHE, Location.USHUAIA), Collections.emptyMap(),
+                List.of(LOCATION_BARILOCHE_ID, LOCATION_USHUAIA_ID), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList());
 
         // 2. Exercise
@@ -706,7 +709,7 @@ public class ProductJpaDaoTest {
     public void testFindByCriteriaCombinesMultipleParametersReturnsFilteredProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = criteriaWithFilters(
-                List.of(Location.BARILOCHE),
+                List.of(LOCATION_BARILOCHE_ID),
                 Map.of(Category.JACKET, Set.of(Size.S)),
                 List.of(Gender.WOMEN),
                 List.of(Condition.NEW));

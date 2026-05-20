@@ -65,7 +65,7 @@ public class EditProductController {
                 loggedUser.getId(),
                 form.getTitle().trim(),
                 form.getDescription().trim(),
-                form.getLocation(),
+                form.getLocationId(),
                 form.getCondition(),
                 form.getSize(),
                 form.getBrand() == null ? "" : form.getBrand().trim(),
@@ -110,7 +110,7 @@ public class EditProductController {
         final EditProductForm form = new EditProductForm();
         form.setTitle(product.getTitle());
         form.setDescription(product.getDescription());
-        form.setLocation(product.getLocation());
+        form.setLocationId(product.getLocation().getId());
         form.setCondition(product.getCondition());
         form.setSize(product.getSize());
         form.setBrand(product.getBrand());

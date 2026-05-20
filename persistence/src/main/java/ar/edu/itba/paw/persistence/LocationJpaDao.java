@@ -1,0 +1,49 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.models.Location;
+import ar.edu.itba.paw.models.enums.LocationStatus;
+import org.springframework.stereotype.Repository;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class LocationJpaDao implements LocationDao {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public Location create(final Location location) {
+        em.persist(location);
+        return location;
+    }
+
+    @Override
+    public Optional<Location> findById(final Long id) {
+        return Optional.ofNullable(em.find(Location.class, id));
+    }
+
+    @Override
+    public List<Location> findAll() {
+        return em.createQuery("FROM Location l ORDER BY l.name ASC", Location.class)
+                .getResultList();
+    }
+
+    @Override
+    public List<Location> findByStatus(final LocationStatus status) {
+        return em.createQuery("FROM Location l WHERE l.status = :status ORDER BY l.name ASC", Location.class)
+                .setParameter("status", status)
+                .getResultList();
+    }
+
+    @Override
+    public void updateStatus(final Long locationId, final LocationStatus newStatus) {
+        em.createQuery("UPDATE Location l SET l.status = :status WHERE l.id = :id")
+                .setParameter("status", newStatus)
+                .setParameter("id", locationId)
+                .executeUpdate();
+    }
+}

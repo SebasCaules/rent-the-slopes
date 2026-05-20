@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
+import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
@@ -39,12 +40,13 @@ public class ProductJpaDao implements ProductDao {
 
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
-                                 final ar.edu.itba.paw.models.enums.Location location,
+                                 final Long locationId,
                                  final Condition condition, final Size size,
                                  final String brand,
                                  final ar.edu.itba.paw.models.enums.Gender gender,
                                  final Category category) {
         final User provider = em.getReference(User.class, providerId);
+        final Location location = em.getReference(Location.class, locationId);
         final Product product = new Product(null, provider, title, description, location, condition,
                 size, brand, gender, category, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
@@ -108,12 +110,13 @@ public class ProductJpaDao implements ProductDao {
 
     @Override
     public Optional<Product> updateProduct(final Long productId, final String title, final String description,
-                                           final ar.edu.itba.paw.models.enums.Location location,
+                                           final Long locationId,
                                            final Condition condition, final Size size,
                                            final String brand,
                                            final ar.edu.itba.paw.models.enums.Gender gender,
                                            final Category category,
                                            final ProductStatus status) {
+        final Location location = em.getReference(Location.class, locationId);
         em.createQuery(
                 "UPDATE Product p SET p.title = :title, p.description = :description, " +
                 "p.location = :location, p.condition = :condition, p.size = :size, " +
@@ -131,6 +134,18 @@ public class ProductJpaDao implements ProductDao {
                 .setParameter("id", productId)
                 .executeUpdate();
         return findById(productId);
+    }
+
+    @Override
+    public void updateStatusForLocation(final Long locationId, final ProductStatus fromStatus,
+                                        final ProductStatus toStatus) {
+        em.createQuery(
+                "UPDATE Product p SET p.status = :toStatus " +
+                "WHERE p.location.id = :locationId AND p.status = :fromStatus")
+                .setParameter("toStatus", toStatus)
+                .setParameter("locationId", locationId)
+                .setParameter("fromStatus", fromStatus)
+                .executeUpdate();
     }
 
     @Override
@@ -246,9 +261,9 @@ public class ProductJpaDao implements ProductDao {
         final StringBuilder where = new StringBuilder(" WHERE p.status = ?");
         params.add(ProductStatus.ACTIVE.name());
 
-        if (!criteria.getLocations().isEmpty()) {
-            where.append(" AND p.location IN (").append(placeholders(criteria.getLocations().size())).append(")");
-            criteria.getLocations().forEach(l -> params.add(l.name()));
+        if (!criteria.getLocationIds().isEmpty()) {
+            where.append(" AND p.location_id IN (").append(placeholders(criteria.getLocationIds().size())).append(")");
+            criteria.getLocationIds().forEach(params::add);
         }
         appendCategoryFiltersClause(where, params, criteria.getCategoryFilters());
         if (!criteria.getGenders().isEmpty()) {

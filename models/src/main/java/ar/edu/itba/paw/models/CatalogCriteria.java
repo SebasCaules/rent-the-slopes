@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 
@@ -20,7 +19,7 @@ public class CatalogCriteria {
 
     public static final int PAGE_SIZE = 12;
 
-    private final List<Location>              locations;
+    private final List<Long>                  locationIds;
     private final Map<Category, Set<Size>>    categoryFilters;
     private final List<Gender>                genders;
     private final List<Condition>             conditions;
@@ -31,26 +30,26 @@ public class CatalogCriteria {
     private final CatalogOrderBy              orderBy;
     private final OrderDirection              direction;
 
-    public CatalogCriteria(final List<Location> locations,
+    public CatalogCriteria(final List<Long> locationIds,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
                            final List<Currency> currencies,
                            final String query,
                            final int pageNumber) {
-        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, null, null);
+        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, null, null);
     }
 
-    public CatalogCriteria(final List<Location> locations,
+    public CatalogCriteria(final List<Long> locationIds,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
                            final List<Currency> currencies,
                            final String query,
                            final int pageNumber,
                            final CatalogOrderBy orderBy, final OrderDirection direction) {
-        this(locations, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction);
+        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction);
     }
 
-    public CatalogCriteria(final List<Location> locations,
+    public CatalogCriteria(final List<Long> locationIds,
                            final Map<Category, Set<Size>> categoryFilters,
                            final List<Gender> genders, final List<Condition> conditions,
                            final List<Currency> currencies,
@@ -58,7 +57,7 @@ public class CatalogCriteria {
                            final int pageNumber,
                            final int pageSize,
                            final CatalogOrderBy orderBy, final OrderDirection direction) {
-        this.locations   = locations   != null ? List.copyOf(locations)   : Collections.emptyList();
+        this.locationIds = locationIds != null ? List.copyOf(locationIds) : Collections.emptyList();
         this.genders     = genders     != null ? List.copyOf(genders)     : Collections.emptyList();
         this.conditions  = conditions  != null ? List.copyOf(conditions)  : Collections.emptyList();
         this.currencies  = currencies  != null ? List.copyOf(currencies)  : Collections.emptyList();
@@ -85,7 +84,7 @@ public class CatalogCriteria {
         return Collections.unmodifiableMap(copy);
     }
 
-    public List<Location>              getLocations()       { return locations; }
+    public List<Long>                  getLocationIds()     { return locationIds; }
     public Map<Category, Set<Size>>    getCategoryFilters() { return categoryFilters; }
     public List<Gender>                getGenders()         { return genders; }
     public List<Condition>             getConditions()      { return conditions; }

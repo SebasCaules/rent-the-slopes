@@ -16,7 +16,12 @@
 <spring:message code="form.label.defaultPrice"     var="labelPrice"/>
 <spring:message code="form.placeholder.price"      var="placeholderPrice"/>
 <spring:message code="form.label.currency"         var="labelCurrency"/>
-<spring:message code="form.label.location"         var="labelLocation"/>
+<spring:message code="form.label.location"                   var="labelLocation"/>
+<spring:message code="form.label.location.request.link"     var="labelLocationRequestLink"/>
+<spring:message code="form.label.location.request.title"    var="labelLocationRequestTitle"/>
+<spring:message code="form.label.location.request.name"     var="labelLocationRequestName"/>
+<spring:message code="form.label.location.request.region"   var="labelLocationRequestRegion"/>
+<spring:message code="form.label.location.request.back"     var="labelLocationRequestBack"/>
 <spring:message code="form.label.category"         var="labelCategory"/>
 <spring:message code="form.label.brand"            var="labelBrand"/>
 <spring:message code="form.placeholder.brand"      var="placeholderBrand"/>
@@ -55,7 +60,91 @@
                 <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.currency" />
             </c:otherwise>
         </c:choose>
-        <paw:dropdown path="location" id="location" label="${labelLocation}" options="${locations}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.location" />
+        <%-- Location: DB-backed dropdown + optional "request new location" inline form --%>
+        <div class="publish-field" id="location-field-wrapper">
+            <%-- Select panel --%>
+            <div id="location-select-panel">
+                <form:label path="locationId" cssClass="form-label publish-field__label" for="locationId">
+                    <c:out value="${labelLocation}"/>
+                </form:label>
+                <div class="publish-select">
+                    <form:select path="locationId" id="locationId"
+                                 cssClass="form-select publish-field__control"
+                                 cssErrorClass="form-select publish-field__control publish-field__control--error">
+                        <form:option value=""><c:out value="${placeholderSelect}"/></form:option>
+                        <c:forEach var="loc" items="${locations}">
+                            <form:option value="${loc.id}"><c:out value="${loc.name}"/></form:option>
+                        </c:forEach>
+                    </form:select>
+                    <span class="publish-select__icon" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
+                </div>
+                <form:errors path="locationId" cssClass="publish-field__error" element="p"/>
+                <a href="#" class="publish-field__hint-link" id="location-request-link">
+                    <c:out value="${labelLocationRequestLink}"/>
+                </a>
+            </div>
+
+            <%-- Request panel (hidden by default, shown via JS) --%>
+            <div id="location-request-panel" class="d-none">
+                <p class="form-label publish-field__label"><c:out value="${labelLocationRequestTitle}"/></p>
+                <div class="mb-2">
+                    <label for="requestLocation_name" class="form-label publish-field__label small">
+                        <c:out value="${labelLocationRequestName}"/>
+                    </label>
+                    <form:input path="requestLocation.name" id="requestLocation_name"
+                                cssClass="form-control form-control-sm publish-field__control"
+                                cssErrorClass="form-control form-control-sm publish-field__control publish-field__control--error"
+                                maxlength="100"/>
+                    <form:errors path="requestLocation.name" cssClass="publish-field__error" element="p"/>
+                </div>
+                <div class="mb-2">
+                    <label for="requestLocation_countryRegion" class="form-label publish-field__label small">
+                        <c:out value="${labelLocationRequestRegion}"/>
+                    </label>
+                    <form:input path="requestLocation.countryRegion" id="requestLocation_countryRegion"
+                                cssClass="form-control form-control-sm publish-field__control"
+                                cssErrorClass="form-control form-control-sm publish-field__control publish-field__control--error"
+                                maxlength="100"/>
+                    <form:errors path="requestLocation.countryRegion" cssClass="publish-field__error" element="p"/>
+                </div>
+                <a href="#" class="publish-field__hint-link" id="location-back-link">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    <c:out value="${labelLocationRequestBack}"/>
+                </a>
+            </div>
+        </div>
+        <script>
+        (function () {
+            var selectPanel  = document.getElementById('location-select-panel');
+            var requestPanel = document.getElementById('location-request-panel');
+            var requestLink  = document.getElementById('location-request-link');
+            var backLink     = document.getElementById('location-back-link');
+            var locationSelect = document.getElementById('locationId');
+            var nameInput    = document.getElementById('requestLocation_name');
+            var regionInput  = document.getElementById('requestLocation_countryRegion');
+
+            function showRequestPanel() {
+                if (locationSelect) locationSelect.value = '';
+                selectPanel.classList.add('d-none');
+                requestPanel.classList.remove('d-none');
+            }
+
+            function showSelectPanel() {
+                if (nameInput)   nameInput.value   = '';
+                if (regionInput) regionInput.value = '';
+                requestPanel.classList.add('d-none');
+                selectPanel.classList.remove('d-none');
+            }
+
+            if (requestLink) requestLink.addEventListener('click', function (e) { e.preventDefault(); showRequestPanel(); });
+            if (backLink)    backLink.addEventListener('click',    function (e) { e.preventDefault(); showSelectPanel(); });
+
+            <%-- If the request fields already have values (server-side re-render after validation error), show the request panel --%>
+            if ((nameInput && nameInput.value.trim() !== '') || (regionInput && regionInput.value.trim() !== '')) {
+                showRequestPanel();
+            }
+        }());
+        </script>
         <paw:dropdown path="category" id="category" label="${labelCategory}" options="${categories}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.category" />
         <paw:text-input path="brand" id="brand" label="${labelBrand}" placeholder="${placeholderBrand}" />
         <paw:dropdown path="size" id="size" label="${labelSize}" options="${sizes}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.size" />

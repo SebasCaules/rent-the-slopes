@@ -2,7 +2,7 @@
 
 > Índice plano de **todos** los planes del proyecto, organizado por **tópico** → **tipo**.
 > Para auditorías ver [`audits/README.md`](audits/README.md).
-> Última actualización: **2026-05-09**.
+> Última actualización: **2026-05-18**.
 
 ---
 
@@ -15,7 +15,7 @@
    - `fix-<slug>.md` — bug fix post-implementación.
    - `prompt_<slug>.md` — prompt reutilizable.
    - `<NOMBRE_MAYUS>.md` — documentación canónica de un tópico (ej. `FOREIGN_KEY_HANDLING.md`).
-4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
+4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
 5. **Después de crear el plan, agregar su entrada en este `CATALOG.md`** en la sección correspondiente, con tipo (Feature / Refactor / Bug Fix / Tests / Doc / Prompt) y una descripción de una línea.
 
 > Esta regla está citada en `CLAUDE.md` (sección "Implementation Plans" en `docs/guidelines.md`) — al crear cualquier plan, releer esta sección antes de elegir el path.

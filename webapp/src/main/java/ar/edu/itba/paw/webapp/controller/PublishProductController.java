@@ -30,7 +30,6 @@ public class PublishProductController {
         this.formOptionsHelper = formOptionsHelper;
     }
 
-    // GET inicial: muestra la pantalla de publicar con un formulario vacio.
     @RequestMapping(value = "/publish", method = RequestMethod.GET)
     public ModelAndView publishProduct(@ModelAttribute("publishForm") final PublishProductForm form) {
         final ModelAndView mav = publishView();
@@ -38,7 +37,6 @@ public class PublishProductController {
         return mav;
     }
 
-    // POST del formulario: valida, transforma archivos y delega la creacion al service.
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Validated(PublishGroup.class) @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
@@ -50,11 +48,18 @@ public class PublishProductController {
             return mav;
         }
 
+        final String requestedName = form.getRequestLocation() != null
+                ? form.getRequestLocation().getName() : null;
+        final String requestedCountryRegion = form.getRequestLocation() != null
+                ? form.getRequestLocation().getCountryRegion() : null;
+
         final Product product = productService.createProduct(
                 loggedUser.getId(),
                 form.getTitle().trim(),
                 form.getDescription().trim(),
-                form.getLocation(),
+                form.getLocationId(),
+                requestedName,
+                requestedCountryRegion,
                 form.getCondition(),
                 form.getSize(),
                 form.getBrand() == null ? "" : form.getBrand().trim(),
@@ -70,7 +75,6 @@ public class PublishProductController {
         return new ModelAndView("redirect:/products/" + product.getId());
     }
 
-    // Construye la vista base con todos los datos auxiliares que la JSP necesita para renderizar.
     private ModelAndView publishView() {
         final ModelAndView mav = new ModelAndView("publish/publishProduct");
         formOptionsHelper.addFormOptions(mav);

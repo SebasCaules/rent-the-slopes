@@ -4,7 +4,6 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.webapp.exception.ImageProcessingException;
@@ -12,6 +11,7 @@ import ar.edu.itba.paw.webapp.validation.DateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidLocationSelection;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@ValidLocationSelection
 @ProductSizeForCategory
 @NoOverlappingSpecialPrices
 @NoSpecialMatchingDefault
@@ -52,8 +53,9 @@ public class PublishProductForm {
     @NotNull
     private Currency currency;
 
-    @NotNull
-    private Location location;
+    private Long locationId;
+
+    private RequestLocationForm requestLocation;
 
     @NotNull
     private Category category;
@@ -133,8 +135,11 @@ public class PublishProductForm {
     public Currency getCurrency() { return currency; }
     public void setCurrency(final Currency currency) { this.currency = currency; }
 
-    public Location getLocation() { return location; }
-    public void setLocation(final Location location) { this.location = location; }
+    public Long getLocationId() { return locationId; }
+    public void setLocationId(final Long locationId) { this.locationId = locationId; }
+
+    public RequestLocationForm getRequestLocation() { return requestLocation; }
+    public void setRequestLocation(final RequestLocationForm requestLocation) { this.requestLocation = requestLocation; }
 
     public Category getCategory() { return category; }
     public void setCategory(final Category category) { this.category = category; }

@@ -23,41 +23,47 @@ INSERT INTO users (
     (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
     (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER');
 
-INSERT INTO products (id, provider_id, title, description, location, condition, size, brand, gender, category, status) VALUES
-    (1, 1, 'Campera Rossignol Hero', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', 'Rossignol', 'MEN', 'JACKET', 'ACTIVE'),
-    (2, 1, 'Campera Burton', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'S', 'Burton', 'WOMEN', 'JACKET', 'ACTIVE'),
-    (3, 1, 'Campera Dakine', '[DESCRIPTION]', 'BARILOCHE', 'LIKE_NEW', 'L', 'Dakine', 'WOMEN', 'JACKET', 'ACTIVE'),
-    (4, 1, 'Pantalon Burton Cargo', '[DESCRIPTION]', 'MENDOZA', 'GOOD', 'L', 'Burton', 'WOMEN', 'PANTS', 'ACTIVE'),
-    (5, 1, 'Pantalon Salomon', '[DESCRIPTION]', 'MENDOZA', 'FAIR', 'XL', 'Salomon', 'MEN', 'PANTS', 'ACTIVE'),
-    (6, 1, 'Casco Smith', '[DESCRIPTION]', 'USHUAIA', 'LIKE_NEW', NULL, 'Smith', 'UNISEX', 'HELMET', 'ACTIVE'),
-    (7, 1, 'Casco POC', '[DESCRIPTION]', 'USHUAIA', 'GOOD', NULL, 'POC', 'UNISEX', 'HELMET', 'ACTIVE'),
-    (8, 1, 'Anteojos Oakley', '[DESCRIPTION]', 'BARILOCHE', 'NEW', NULL, 'Oakley', 'UNISEX', 'GOGGLES', 'ACTIVE'),
-    (9, 1, 'Botas Head', '[DESCRIPTION]', 'MENDOZA', 'GOOD', 'EU_40', 'Head', 'MEN', 'SKI_BOOTS', 'ACTIVE'),
-    (10, 1, 'Campera Rip Curl', '[DESCRIPTION]', 'BARILOCHE', 'FAIR', 'XL', 'Rip Curl', 'WOMEN', 'JACKET', 'ACTIVE'),
-    (11, 1, 'Guantes Spyder', '[DESCRIPTION]', 'MENDOZA', 'LIKE_NEW', NULL, 'Spyder', 'WOMEN', 'GLOVES', 'ACTIVE'),
-    (12, 1, 'Capa Media Under Armor', '[DESCRIPTION]', 'USHUAIA', 'FAIR', 'M', 'Under Armor', 'MEN', 'MID_LAYER', 'ACTIVE'),
-    (13, 1, 'Pantalon Quiksilver', '[DESCRIPTION]', 'BARILOCHE', 'GOOD', 'M', 'Quiksilver', 'MEN', 'PANTS', 'ACTIVE'),
-    (14, 1, 'Campera Paused', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'PAUSED'),
-    (15, 5, 'Botas Proveedor 3', '[DESCRIPTION]', 'MENDOZA', 'GOOD', 'EU_40', '[BRAND]', 'MEN', 'SKI_BOOTS', 'PAUSED'),
-    (16, 4, 'Campera Proveedor 2', '[DESCRIPTION]', 'USHUAIA', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'PAUSED'),
-    (17, 1, 'Fixture Price Mixed Rows', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (18, 1, 'Fixture Price Latest Default', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (19, 1, 'Fixture Price With Expired Special', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (20, 1, 'Fixture Price Duplicate Specials', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (21, 1, 'Fixture Price Multiple Specials', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (22, 1, 'Fixture Price Special Current Wins', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (23, 5, 'Fixture Block Without Rent', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (24, 5, 'Fixture Block Payment Pending', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (25, 5, 'Fixture Block Payment Accepted', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (26, 5, 'Fixture Block Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (27, 5, 'Fixture Block Payment Cancelled', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (28, 11, 'Fixture Provider Two Rents', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (29, 5, 'Fixture Block Rejected', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (30, 5, 'Fixture Block Payment Rejected', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (31, 5, 'Fixture Block Payment Expired', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (32, 5, 'Fixture Block Expired', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (33, 5, 'Fixture Block Payment Acceptance Expired', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED'),
-    (34, 5, 'Fixture Block Approved', '[DESCRIPTION]', 'BARILOCHE', 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED');
+INSERT INTO locations (id, name, country_region, status) VALUES
+    (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE'),
+    (2, 'San Martín de los Andes', 'Neuquén, Argentina',          'ACTIVE'),
+    (3, 'Mendoza',                 'Mendoza, Argentina',          'ACTIVE'),
+    (4, 'Ushuaia',                 'Tierra del Fuego, Argentina', 'ACTIVE');
+
+INSERT INTO products (id, provider_id, title, description, location_id, condition, size, brand, gender, category, status) VALUES
+    (1,  1,  'Campera Rossignol Hero',                    '[DESCRIPTION]', 1, 'NEW',      'M',     'Rossignol',   'MEN',   'JACKET',    'ACTIVE'),
+    (2,  1,  'Campera Burton',                            '[DESCRIPTION]', 1, 'NEW',      'S',     'Burton',      'WOMEN', 'JACKET',    'ACTIVE'),
+    (3,  1,  'Campera Dakine',                            '[DESCRIPTION]', 1, 'LIKE_NEW', 'L',     'Dakine',      'WOMEN', 'JACKET',    'ACTIVE'),
+    (4,  1,  'Pantalon Burton Cargo',                     '[DESCRIPTION]', 3, 'GOOD',     'L',     'Burton',      'WOMEN', 'PANTS',     'ACTIVE'),
+    (5,  1,  'Pantalon Salomon',                          '[DESCRIPTION]', 3, 'FAIR',     'XL',    'Salomon',     'MEN',   'PANTS',     'ACTIVE'),
+    (6,  1,  'Casco Smith',                               '[DESCRIPTION]', 4, 'LIKE_NEW', NULL,    'Smith',       'UNISEX','HELMET',    'ACTIVE'),
+    (7,  1,  'Casco POC',                                 '[DESCRIPTION]', 4, 'GOOD',     NULL,    'POC',         'UNISEX','HELMET',    'ACTIVE'),
+    (8,  1,  'Anteojos Oakley',                           '[DESCRIPTION]', 1, 'NEW',      NULL,    'Oakley',      'UNISEX','GOGGLES',   'ACTIVE'),
+    (9,  1,  'Botas Head',                                '[DESCRIPTION]', 3, 'GOOD',     'EU_40', 'Head',        'MEN',   'SKI_BOOTS', 'ACTIVE'),
+    (10, 1,  'Campera Rip Curl',                          '[DESCRIPTION]', 1, 'FAIR',     'XL',    'Rip Curl',    'WOMEN', 'JACKET',    'ACTIVE'),
+    (11, 1,  'Guantes Spyder',                            '[DESCRIPTION]', 3, 'LIKE_NEW', NULL,    'Spyder',      'WOMEN', 'GLOVES',    'ACTIVE'),
+    (12, 1,  'Capa Media Under Armor',                    '[DESCRIPTION]', 4, 'FAIR',     'M',     'Under Armor', 'MEN',   'MID_LAYER', 'ACTIVE'),
+    (13, 1,  'Pantalon Quiksilver',                       '[DESCRIPTION]', 1, 'GOOD',     'M',     'Quiksilver',  'MEN',   'PANTS',     'ACTIVE'),
+    (14, 1,  'Campera Paused',                            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'PAUSED'),
+    (15, 5,  'Botas Proveedor 3',                         '[DESCRIPTION]', 3, 'GOOD',     'EU_40', '[BRAND]',     'MEN',   'SKI_BOOTS', 'PAUSED'),
+    (16, 4,  'Campera Proveedor 2',                       '[DESCRIPTION]', 4, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'PAUSED'),
+    (17, 1,  'Fixture Price Mixed Rows',                  '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (18, 1,  'Fixture Price Latest Default',              '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (19, 1,  'Fixture Price With Expired Special',        '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (20, 1,  'Fixture Price Duplicate Specials',          '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (21, 1,  'Fixture Price Multiple Specials',           '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (22, 1,  'Fixture Price Special Current Wins',        '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (23, 5,  'Fixture Block Without Rent',                '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (24, 5,  'Fixture Block Payment Pending',             '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (25, 5,  'Fixture Block Payment Accepted',            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (26, 5,  'Fixture Block Cancelled',                   '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (27, 5,  'Fixture Block Payment Cancelled',           '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (28, 11, 'Fixture Provider Two Rents',                '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (29, 5,  'Fixture Block Rejected',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (30, 5,  'Fixture Block Payment Rejected',            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (31, 5,  'Fixture Block Payment Expired',             '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (32, 5,  'Fixture Block Expired',                     '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (33, 5,  'Fixture Block Payment Acceptance Expired',  '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    (34, 5,  'Fixture Block Approved',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED');
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
@@ -170,10 +176,11 @@ INSERT INTO user_favorites (user_id, product_id) VALUES
     (10, 1), (10, 2);
 
 -- para que los tests que insertan datos no choquen con los datos iniciales
-ALTER TABLE images   ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE users    ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE products ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE blocks   ALTER COLUMN id RESTART WITH 200;
-ALTER TABLE prices   ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE rents    ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE reviews  ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE images    ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE users     ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE locations ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE products  ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE blocks    ALTER COLUMN id RESTART WITH 200;
+ALTER TABLE prices    ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE rents     ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE reviews   ALTER COLUMN id RESTART WITH 100;

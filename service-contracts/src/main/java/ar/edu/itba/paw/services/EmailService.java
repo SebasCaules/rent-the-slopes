@@ -41,4 +41,10 @@ public interface EmailService {
 
     /** Notifies a provider that an admin re-activated one of their products. */
     void sendProductResumedByAdmin(Long providerId, String productTitle, Locale locale);
+
+    /** Notifies the requester that their requested location was approved. */
+    void sendLocationApproved(Long requesterId, String locationName, Locale locale);
+
+    /** Notifies the requester that their requested location was rejected. */
+    void sendLocationRejected(Long requesterId, String locationName, Locale locale);
 }

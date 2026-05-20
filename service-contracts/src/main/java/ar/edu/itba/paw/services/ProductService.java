@@ -7,7 +7,6 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
@@ -38,16 +37,19 @@ public interface ProductService {
     Page<Product> getAllProductsPaginated(int pageNumber);
 
     Product createProduct(Long userId, String title, String description,
-                          Location location, Condition condition, Size size,
+                          Long locationId, String requestedLocationName, String requestedLocationCountryRegion,
+                          Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
                           List<SpecialPriceDto> specialPrices);
 
     Product updateProduct(Long productId, Long userId, String title, String description,
-                          Location location, Condition condition, Size size,
+                          Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
+
+    void activatePendingForLocation(Long locationId);
 
     Product updateStatus(Long productId, Long userId, ProductStatus status);
 

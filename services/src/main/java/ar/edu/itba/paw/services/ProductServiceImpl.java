@@ -10,12 +10,14 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.CategoryGroup;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.enums.LocationStatus;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
@@ -26,6 +28,7 @@ import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,16 +55,19 @@ public class ProductServiceImpl implements ProductService {
     private final ProductImageService productImageService;
     private final UserService userService;
     private final EmailService emailService;
+    private final LocationService locationService;
 
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
                               final ProductImageService productImageService,
-                              final UserService userService, final EmailService emailService) {
+                              final UserService userService, final EmailService emailService,
+                              @Lazy final LocationService locationService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
         this.userService = userService;
         this.emailService = emailService;
+        this.locationService = locationService;
     }
 
     @Override
@@ -161,7 +167,9 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public Product createProduct(final Long userId, final String title, final String description,
-                                 final Location location, final Condition condition, final Size size,
+                                 final Long locationId, final String requestedLocationName,
+                                 final String requestedLocationCountryRegion,
+                                 final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category,
                                  final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
                                  final List<SpecialPriceDto> specialPrices) {
@@ -169,8 +177,25 @@ public class ProductServiceImpl implements ProductService {
             LOGGER.warn("Product creation rejected providerId={}: no images", userId);
             throw new IllegalArgumentException("A product requires at least one image");
         }
-        final Product shell = productDao.createProduct(userId, title, description, location, condition,
+
+        final Long resolvedLocationId;
+        if (locationId != null) {
+            resolvedLocationId = locationId;
+        } else {
+            final Location newLocation = locationService.requestLocation(
+                    requestedLocationName, requestedLocationCountryRegion, userId);
+            resolvedLocationId = newLocation.getId();
+        }
+
+        final Product shell = productDao.createProduct(userId, title, description, resolvedLocationId, condition,
                 size, brand, gender, category);
+        locationService.findById(resolvedLocationId).ifPresent(loc -> {
+            if (loc.getStatus() == LocationStatus.PENDING) {
+                productDao.updateStatus(shell.getId(), ProductStatus.PENDING_LOCATION);
+                LOGGER.info("Product id={} set to PENDING_LOCATION because locationId={} is PENDING",
+                        shell.getId(), resolvedLocationId);
+            }
+        });
         priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
@@ -178,21 +203,21 @@ public class ProductServiceImpl implements ProductService {
             }
         }
         productImageService.addImages(shell.getId(), imageBytes);
-        LOGGER.info("Product created id={} providerId={} category={} location={} images={}",
-                shell.getId(), userId, category, location, imageBytes.size());
+        LOGGER.info("Product created id={} providerId={} category={} locationId={} images={}",
+                shell.getId(), userId, category, resolvedLocationId, imageBytes.size());
         return getProductById(shell.getId());
     }
 
     @Override
     @Transactional
     public Product updateProduct(final Long productId, final Long userId, final String title,
-                                 final String description, final Location location, final Condition condition,
+                                 final String description, final Long locationId, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
                                  final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
         final Product product = getOwnedProduct(productId, userId);
 
-        productDao.updateProduct(productId, title, description, location, condition, size,
+        productDao.updateProduct(productId, title, description, locationId, condition, size,
                 brand, gender, category, status);
 
         final Price currentDefault = product.getDefaultPrice();
@@ -303,6 +328,13 @@ public class ProductServiceImpl implements ProductService {
         return product;
     }
 
+    @Override
+    @Transactional
+    public void activatePendingForLocation(final Long locationId) {
+        productDao.updateStatusForLocation(locationId, ProductStatus.PENDING_LOCATION, ProductStatus.ACTIVE);
+        LOGGER.info("Activated PENDING_LOCATION products for locationId={}", locationId);
+    }
+
     private static Locale parseLocale(final String tag) {
         if (tag == null || tag.trim().isEmpty()) {
             return Locale.forLanguageTag("es");
@@ -397,7 +429,7 @@ public class ProductServiceImpl implements ProductService {
         final String query = normalizeQuery(raw.getQuery());
 
         final CatalogCriteria normalized = new CatalogCriteria(
-                raw.getLocations(), raw.getCategoryFilters(),
+                raw.getLocationIds(), raw.getCategoryFilters(),
                 raw.getGenders(), raw.getConditions(), raw.getCurrencies(),
                 query, pageNumber,
                 raw.getOrderBy(), raw.getDirection()

@@ -3,7 +3,6 @@ package ar.edu.itba.paw.models;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
@@ -46,8 +45,8 @@ public class Product {
     @Column(length = 1000)
     private String description;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "location_id", nullable = false)
     private Location location;
 
     @Enumerated(EnumType.STRING)
@@ -129,9 +128,10 @@ public class Product {
     public Category getCategory() { return category; }
     public ProductStatus getStatus() { return status; }
 
-    public boolean isActive()  { return status == ProductStatus.ACTIVE; }
-    public boolean isPaused()  { return status == ProductStatus.PAUSED; }
-    public boolean isDeleted() { return status == ProductStatus.DELETED; }
+    public boolean isActive()          { return status == ProductStatus.ACTIVE; }
+    public boolean isPaused()          { return status == ProductStatus.PAUSED; }
+    public boolean isDeleted()         { return status == ProductStatus.DELETED; }
+    public boolean isPendingLocation() { return status == ProductStatus.PENDING_LOCATION; }
 
     public List<Image> getImages() {
         return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);

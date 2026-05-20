@@ -4,8 +4,8 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.Currency;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.math.BigDecimal;

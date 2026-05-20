@@ -602,6 +602,11 @@ public class ProductServiceImpl implements ProductService {
                                     final List<Long> sourceImageIds, final List<byte[]> newImageBytes,
                                     final BigDecimal price, final Currency currency,
                                     final List<SpecialPriceDto> specialPrices) {
+        // TODO: reemplazar getProductDetail por productDao.findById para evitar cargar los blobs
+        //       de las imágenes del producto fuente — solo necesitamos el providerId.
+        //       final Long providerId = productDao.findById(sourceProductId)
+        //               .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
+        //               .getProviderId();
         final Product source = getProductDetail(sourceProductId);
         final List<byte[]> keptBytes = new ArrayList<>();
         if (sourceImageIds != null) {

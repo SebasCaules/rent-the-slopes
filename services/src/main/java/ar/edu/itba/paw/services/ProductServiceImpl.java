@@ -30,6 +30,7 @@ import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +54,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductDao productDao;
     private final PriceService priceService;
     private final ProductImageService productImageService;
+    private final ImageService imageService;
     private final UserService userService;
     private final EmailService emailService;
     private final AdminActionService adminActionService;
@@ -61,12 +63,14 @@ public class ProductServiceImpl implements ProductService {
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
                               final ProductImageService productImageService,
+                              final ImageService imageService,
                               final UserService userService, final EmailService emailService,
                               final AdminActionService adminActionService,
                               final ProductViewService productViewService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
+        this.imageService = imageService;
         this.userService = userService;
         this.emailService = emailService;
         this.productViewService = productViewService;
@@ -586,5 +590,34 @@ public class ProductServiceImpl implements ProductService {
     private String normalizeQuery(final String query) {
         if (query == null || query.isBlank()) return null;
         return query.trim();
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #sourceProductId.toString())")
+    public Product replicateProduct(final Long sourceProductId,
+                                    final String title, final String description,
+                                    final Long locationId, final Condition condition, final Size size,
+                                    final String brand, final Gender gender, final Category category,
+                                    final List<Long> sourceImageIds, final List<byte[]> newImageBytes,
+                                    final BigDecimal price, final Currency currency,
+                                    final List<SpecialPriceDto> specialPrices) {
+        final Product source = getProductDetail(sourceProductId);
+        final List<byte[]> keptBytes = new ArrayList<>();
+        if (sourceImageIds != null) {
+            for (final Long imageId : sourceImageIds) {
+                imageService.findById(imageId).ifPresent(img -> keptBytes.add(img.getBytes()));
+            }
+        }
+        final List<byte[]> allImageBytes = new ArrayList<>(keptBytes);
+        if (newImageBytes != null) {
+            allImageBytes.addAll(newImageBytes);
+        }
+        final Product newProduct = createProduct(
+                source.getProviderId(), title, description, locationId, condition,
+                size, brand, gender, category, allImageBytes, price, currency, specialPrices);
+        LOGGER.info("Product replicated sourceId={} newId={} providerId={}",
+                sourceProductId, newProduct.getId(), source.getProviderId());
+        return newProduct;
     }
 }

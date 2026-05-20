@@ -1,0 +1,81 @@
+package ar.edu.itba.paw.webapp.controller;
+
+import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.webapp.form.EditProductForm;
+import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class ReplicateProductController extends BaseProductFormController {
+
+    @Autowired
+    public ReplicateProductController(final ProductService productService,
+                                      final PublicationFormOptionsHelper formOptionsHelper) {
+        super(productService, formOptionsHelper);
+    }
+
+    @RequestMapping(value = "/products/{id}/replicate", method = RequestMethod.GET)
+    public ModelAndView replicateForm(@PathVariable("id") final Long id,
+                                      @ModelAttribute("loggedUser") final User loggedUser) {
+        final Product source = productService.getOwnedProduct(id, loggedUser.getId());
+        final EditProductForm form = buildFormFromProduct(source);
+        return replicateView(source, id, form);
+    }
+
+    @RequestMapping(value = "/products/{id}/replicate", method = RequestMethod.POST)
+    public ModelAndView submitReplicate(@PathVariable("id") final Long id,
+                                        @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
+                                        final BindingResult errors,
+                                        @ModelAttribute("loggedUser") final User loggedUser,
+                                        final RedirectAttributes redirectAttrs) {
+        final Product source = productService.getOwnedProduct(id, loggedUser.getId());
+
+        if (errors.hasErrors()) {
+            return replicateView(source, id, form);
+        }
+
+        final Product newProduct = productService.replicateProduct(
+                id,
+                form.getTitle().trim(),
+                form.getDescription().trim(),
+                form.getLocationId(),
+                form.getCondition(),
+                form.getSize(),
+                form.getBrand() == null ? "" : form.getBrand().trim(),
+                form.getGender(),
+                form.getCategory(),
+                form.getExistingImageOrder(),
+                form.getImageBytes(),
+                form.getPrice(),
+                form.getCurrency(),
+                form.getSpecialPriceDtos()
+        );
+
+        redirectAttrs.addFlashAttribute("publishSuccess", true);
+        return new ModelAndView("redirect:/products/" + newProduct.getId());
+    }
+
+    private ModelAndView replicateView(final Product source, final Long sourceId, final EditProductForm form) {
+        final ModelAndView mav = new ModelAndView("replicate/replicateProduct");
+        mav.addObject("publishForm", form);
+        mav.addObject("publication", source);
+        mav.addObject("productId", sourceId);
+        formOptionsHelper.addFormOptions(mav);
+        mav.addObject("publishFormConfigJson",
+                formOptionsHelper.buildPublishFormConfigJson(false, false));
+        return mav;
+    }
+}

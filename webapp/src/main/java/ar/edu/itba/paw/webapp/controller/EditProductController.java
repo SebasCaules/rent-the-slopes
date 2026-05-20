@@ -1,15 +1,13 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
-import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.form.UpdateProductStatusForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+
 
 import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,20 +22,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import org.springframework.validation.annotation.Validated;
 import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Controller
-public class EditProductController {
-
-    private final ProductService productService;
-    private final PublicationFormOptionsHelper formOptionsHelper;
+public class EditProductController extends BaseProductFormController {
 
     @Autowired
     public EditProductController(final ProductService productService,
                                  final PublicationFormOptionsHelper formOptionsHelper) {
-        this.productService = productService;
-        this.formOptionsHelper = formOptionsHelper;
+        super(productService, formOptionsHelper);
     }
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
@@ -100,34 +92,6 @@ public class EditProductController {
             default:      redirectAttrs.addFlashAttribute("editSuccess",     true); break;
         }
         return new ModelAndView("redirect:/my-listings");
-    }
-
-    private EditProductForm buildFormFromProduct(final Product product) {
-        final Price defaultPrice = product.getDefaultPrice();
-        if (defaultPrice == null) {
-            throw new IllegalStateException("Product " + product.getId() + " has no default price");
-        }
-        final EditProductForm form = new EditProductForm();
-        form.setTitle(product.getTitle());
-        form.setDescription(product.getDescription());
-        form.setLocationId(product.getLocation().getId());
-        form.setCondition(product.getCondition());
-        form.setSize(product.getSize());
-        form.setBrand(product.getBrand());
-        form.setGender(product.getGender());
-        form.setCategory(product.getCategory());
-        form.setPrice(defaultPrice.getAmount());
-        form.setCurrency(defaultPrice.getCurrency());
-        form.setExistingImageOrder(
-                product.getImages().stream().map(Image::getId).collect(Collectors.toList())
-        );
-        final List<PublishProductForm.SpecialPrice> specials = productService
-                .getActiveSpecialDtos(product)
-                .stream()
-                .map(PublishProductForm.SpecialPrice::new)
-                .collect(Collectors.toList());
-        form.setSpecialPrices(specials);
-        return form;
     }
 
     private ModelAndView editView(final Product product, final Long productId, final EditProductForm form) {

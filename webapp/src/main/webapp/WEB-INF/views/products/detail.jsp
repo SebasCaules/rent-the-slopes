@@ -73,6 +73,7 @@
 
     <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
     <spring:message code="product.pauses.manage"                     var="ownerPausesLabel"/>
+    <spring:message code="product.detail.owner.replicate"            var="ownerReplicateLabel"/>
     <spring:message code="product.detail.admin.label"                var="adminActionsLabel"/>
     <spring:message code="admin.products.action.pause"               var="adminPauseLabel"/>
     <spring:message code="admin.products.action.resume"              var="adminResumeLabel"/>
@@ -226,13 +227,19 @@
             <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
                 <c:choose>
                     <c:when test="${isOwner}">
-                        <c:url var="ownerEditUrl"   value="/products/${publication.id}/edit"/>
-                        <c:url var="ownerPausesUrl" value="/products/${publication.id}/pauses"/>
+                        <c:url var="ownerEditUrl"      value="/products/${publication.id}/edit"/>
+                        <c:url var="ownerReplicateUrl" value="/products/${publication.id}/replicate"/>
+                        <c:url var="ownerPausesUrl"    value="/products/${publication.id}/pauses"/>
                         <paw:button text="${ownerEditLabel}"
                             variant="primary"
                             size="lg"
                             cssClass="w-100 mb-2"
                             href="${ownerEditUrl}" />
+                        <paw:button text="${ownerReplicateLabel}"
+                            variant="outline"
+                            size="lg"
+                            cssClass="w-100 mb-2"
+                            href="${ownerReplicateUrl}" />
 
                         <paw:button text="${ownerPausesLabel}"
                             variant="outline"

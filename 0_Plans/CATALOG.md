@@ -97,6 +97,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [statistics/plan_06-frontend-refactor.md](products/statistics/plan_06-frontend-refactor.md) | Refactor | Estadísticas fase 6: charts side-by-side, completar i18n FR + auditar es/en, tooltips de explicación por stat-card (draft v1, pendiente de más requerimientos) |
 | [statistics/plan_07-design-system-alignment.md](products/statistics/plan_07-design-system-alignment.md) | Refactor | Estadísticas fase 7: alineación con docs/design-system.md — quitar HEX/rgba, usar `.surface-card` y typography scale, mover doughnut/charts a cards, empty states con icono, validación dark mode |
 | [statistics/plan_08-recordview-layering-and-boolean.md](products/statistics/plan_08-recordview-layering-and-boolean.md) | Refactor | `recordView` → `Boolean (productId, providerId, viewerUserId)` boxed por el proxy JDK de `@Async` (testabilidad por `docs/testing.md`) + nuevo `ProductService.getProductDetailAndRecordView` para mover la composición fuera de `ProductController`; elimina el ciclo `ProductService ↔ ProductViewService` pasando `providerId` como parámetro (sin `@Lazy`) |
+| [plan_replicate-product.md](products/plan_replicate-product.md) | Feature | Replicar publicación: formulario pre-poblado desde producto existente que crea un producto nuevo; `@PreAuthorize` con `ProductAccessHandler`; `BaseProductFormController` como clase base compartida |
 
 ---
 

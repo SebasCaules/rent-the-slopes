@@ -107,4 +107,12 @@ public interface ProductService {
     boolean existsById(Long productId);
 
     Page<CatalogItem> searchCatalog(CatalogCriteria criteria);
+
+    Product replicateProduct(Long sourceProductId,
+                             String title, String description,
+                             Long locationId, Condition condition, Size size,
+                             String brand, Gender gender, Category category,
+                             List<Long> sourceImageIds, List<byte[]> newImageBytes,
+                             BigDecimal price, Currency currency,
+                             List<SpecialPriceDto> specialPrices);
 }

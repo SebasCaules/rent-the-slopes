@@ -15,6 +15,7 @@
 <spring:message code="productCard.stats"         var="pcStatsText"/>
 <spring:message code="productCard.availability"  var="pcAvailabilityText"/>
 <spring:message code="productCard.moderation"    var="pcModerationText"/>
+<spring:message code="productCard.replicate"      var="pcReplicateText"/>
 <spring:message code="productCard.status.active" var="pcStatusActive"/>
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 <spring:message code="productCard.status.underReview" var="pcStatusUnderReview"/>
@@ -284,6 +285,12 @@
                     </a>
                 </li>
                 <c:if test="${publication.status.name() != 'DELETED'}">
+                    <li>
+                        <c:url var="pcReplicateUrl" value="/products/${resolvedId}/replicate"/>
+                        <a class="dropdown-item" href="${pcReplicateUrl}">
+                            <i class="bi bi-copy me-2"></i><c:out value="${pcReplicateText}"/>
+                        </a>
+                    </li>
                     <li><hr class="dropdown-divider my-1"></li>
                     <li>
                         <button class="dropdown-item dropdown-item--danger" type="button"

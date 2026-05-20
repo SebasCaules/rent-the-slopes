@@ -12,7 +12,6 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.LocationStatus;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
@@ -179,23 +178,19 @@ public class ProductServiceImpl implements ProductService {
         }
 
         final Long resolvedLocationId;
+        final ProductStatus initialStatus;
         if (locationId != null) {
             resolvedLocationId = locationId;
+            initialStatus = ProductStatus.ACTIVE;
         } else {
             final Location newLocation = locationService.requestLocation(
                     requestedLocationName, requestedLocationCountryRegion, userId);
             resolvedLocationId = newLocation.getId();
+            initialStatus = ProductStatus.PENDING_LOCATION;
         }
 
         final Product shell = productDao.createProduct(userId, title, description, resolvedLocationId, condition,
-                size, brand, gender, category);
-        locationService.findById(resolvedLocationId).ifPresent(loc -> {
-            if (loc.getStatus() == LocationStatus.PENDING) {
-                productDao.updateStatus(shell.getId(), ProductStatus.PENDING_LOCATION);
-                LOGGER.info("Product id={} set to PENDING_LOCATION because locationId={} is PENDING",
-                        shell.getId(), resolvedLocationId);
-            }
-        });
+                size, brand, gender, category, initialStatus);
         priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
@@ -203,8 +198,8 @@ public class ProductServiceImpl implements ProductService {
             }
         }
         productImageService.addImages(shell.getId(), imageBytes);
-        LOGGER.info("Product created id={} providerId={} category={} locationId={} images={}",
-                shell.getId(), userId, category, resolvedLocationId, imageBytes.size());
+        LOGGER.info("Product created id={} providerId={} category={} locationId={} status={} images={}",
+                shell.getId(), userId, category, resolvedLocationId, initialStatus, imageBytes.size());
         return getProductById(shell.getId());
     }
 

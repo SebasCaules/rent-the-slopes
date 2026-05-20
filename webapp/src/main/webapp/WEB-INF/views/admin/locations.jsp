@@ -162,7 +162,6 @@
     </div>
 </section>
 
-<%@ include file="/WEB-INF/views/layout/footer.jsp" %>
-
+<paw:footer></paw:footer>
 </body>
 </html>

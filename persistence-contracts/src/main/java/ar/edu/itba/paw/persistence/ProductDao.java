@@ -17,7 +17,8 @@ public interface ProductDao { // Azu
 
     Product createProduct(Long providerId, String title, String description,
                           Long locationId, Condition condition, Size size,
-                          String brand, Gender gender, Category category);
+                          String brand, Gender gender, Category category,
+                          ProductStatus status);
 
     Optional<Product> findById(Long productId);
 

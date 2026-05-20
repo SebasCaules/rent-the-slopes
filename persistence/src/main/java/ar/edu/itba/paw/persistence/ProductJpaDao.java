@@ -44,11 +44,12 @@ public class ProductJpaDao implements ProductDao {
                                  final Condition condition, final Size size,
                                  final String brand,
                                  final ar.edu.itba.paw.models.enums.Gender gender,
-                                 final Category category) {
+                                 final Category category,
+                                 final ProductStatus status) {
         final User provider = em.getReference(User.class, providerId);
         final Location location = em.getReference(Location.class, locationId);
         final Product product = new Product(null, provider, title, description, location, condition,
-                size, brand, gender, category, ProductStatus.ACTIVE,
+                size, brand, gender, category, status,
                 Collections.emptyList(), null, null, Collections.emptyList());
         em.persist(product);
         return product;

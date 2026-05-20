@@ -47,7 +47,19 @@
 
     <div class="container">
     <c:if test="${publishSuccess}">
-        <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
+        <c:choose>
+            <c:when test="${publication.pendingLocation}">
+                <span class="d-none rts-flash" data-type="info"><spring:message code="publish.flash.pending.location"/></span>
+            </c:when>
+            <c:otherwise>
+                <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
+            </c:otherwise>
+        </c:choose>
+    </c:if>
+    <c:if test="${publication.pendingLocation}">
+        <div class="alert alert-warning" role="alert">
+            <spring:message code="product.status.pending.location.banner"/>
+        </div>
     </c:if>
     <c:if test="${favoriteAdded}">
         <span class="d-none rts-flash" data-type="success"><spring:message code="favorite.flash.added"/></span>

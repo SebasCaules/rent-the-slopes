@@ -16,6 +16,9 @@
 <spring:message code="admin.locations.create.name"    var="createNameLabel"/>
 <spring:message code="admin.locations.create.region"  var="createRegionLabel"/>
 <spring:message code="admin.locations.create.submit"  var="createSubmitLabel"/>
+<spring:message code="admin.locations.column.slug"    var="columnSlugLabel"/>
+<spring:message code="admin.locations.create.slug"    var="createSlugLabel"/>
+<spring:message code="admin.locations.approve.slug"   var="approveSlugLabel"/>
 
 <!DOCTYPE html>
 <html>
@@ -109,8 +112,16 @@
                                 </td>
                                 <td class="admin-table__cell-actions">
                                     <c:url var="approveUrl" value="/admin/locations/${loc.id}/approve"/>
-                                    <form method="post" action="${approveUrl}" class="d-inline">
+                                    <form method="post" action="${approveUrl}" class="d-inline-flex gap-1 align-items-start flex-wrap">
                                         <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                        <div>
+                                            <input type="text" name="slug" class="form-control form-control-sm"
+                                                   placeholder="${approveSlugLabel}" maxlength="50"
+                                                   value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
+                                            <c:if test="${approveErrorLocationId == loc.id}">
+                                                <p class="formError"><spring:message code="location.slug.invalid"/></p>
+                                            </c:if>
+                                        </div>
                                         <button type="submit" class="btn btn-sm btn-success">
                                             <c:out value="${approveLabel}"/>
                                         </button>
@@ -150,6 +161,12 @@
                     <form:input path="countryRegion" id="createRegion" cssClass="form-control form-control-sm"
                                 maxlength="100"/>
                     <form:errors path="countryRegion" cssClass="formError" element="p"/>
+                </div>
+                <div>
+                    <label for="createSlug"><c:out value="${createSlugLabel}"/></label>
+                    <form:input path="slug" id="createSlug" cssClass="form-control form-control-sm"
+                                maxlength="50"/>
+                    <form:errors path="slug" cssClass="formError" element="p"/>
                 </div>
                 <div class="align-self-end">
                     <button type="submit" class="btn btn-primary btn-sm">

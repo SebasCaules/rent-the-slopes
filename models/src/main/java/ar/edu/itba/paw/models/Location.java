@@ -41,11 +41,15 @@ public class Location {
     @Column(name = "requested_at", nullable = false)
     private LocalDateTime requestedAt;
 
+    @Column(unique = true)
+    private String slug;
+
     protected Location() {}
 
-    public Location(final String name, final String countryRegion) {
+    public Location(final String name, final String countryRegion, final String slug) {
         this.name = name;
         this.countryRegion = countryRegion;
+        this.slug = slug;
         this.status = LocationStatus.ACTIVE;
         this.requestedAt = LocalDateTime.now();
     }
@@ -65,8 +69,10 @@ public class Location {
     public LocationStatus getStatus() { return status; }
     public User getRequester() { return requester; }
     public LocalDateTime getRequestedAt() { return requestedAt; }
+    public String getSlug() { return slug; }
 
     public void setStatus(final LocationStatus status) { this.status = status; }
+    public void setSlug(final String slug) { this.slug = slug; }
 
     @Override
     public boolean equals(final Object o) {

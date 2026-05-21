@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Controller
 public class CatalogController {
@@ -87,7 +88,7 @@ public class CatalogController {
 
     @RequestMapping(value = "/catalog", method = RequestMethod.GET)
     public ModelAndView catalog(
-            @RequestParam(value = "locationId", required = false) final List<Long> locationIds,
+            @RequestParam(value = "location",   required = false) final List<String> locationSlugs,
             @RequestParam(value = "category",   required = false) final List<String> categorySlugs,
             @RequestParam(value = "gender",     required = false) final List<String> genderSlugs,
             @RequestParam(value = "condition",  required = false) final List<String> conditionSlugs,
@@ -97,7 +98,7 @@ public class CatalogController {
             @RequestParam(value = "direction",  required = false) final String directionSlug,
             @RequestParam(value = "page",       defaultValue = "1")  final int pageNumber,
             @RequestParam                                             final MultiValueMap<String, String> allParams,
-            @ModelAttribute("loggedUser")                            final User loggedUser) {
+            @ModelAttribute(value = "loggedUser", binding = false)    final User loggedUser) {
 
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::tryFromSlug);
         final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::tryFromSlug);
@@ -108,7 +109,12 @@ public class CatalogController {
         final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::tryFromSlug);
 
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
-        final List<Long> resolvedLocationIds = locationIds != null ? locationIds : Collections.emptyList();
+
+        final List<Location> resolvedLocations = resolveLocationSlugs(locationSlugs);
+        final List<Long>     resolvedLocationIds = resolvedLocations.stream()
+                .map(Location::getId).collect(Collectors.toList());
+        final Set<String>    selectedLocationSlugs = resolvedLocations.stream()
+                .map(Location::getSlug).collect(Collectors.toCollection(LinkedHashSet::new));
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 resolvedLocationIds, categoryFilters, genders, conditions, currencies,
@@ -125,14 +131,25 @@ public class CatalogController {
         mav.addObject("page",                       resultPage);
         mav.addObject("publications",               resultPage.getContent());
         mav.addObject("criteria",                   criteria);
+        mav.addObject("selectedLocationSlugs",      selectedLocationSlugs);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
-        mav.addObject("filterQueryString",          buildFilterQueryString(resolvedLocationIds, categorySlugs,
+        mav.addObject("filterQueryString",          buildFilterQueryString(selectedLocationSlugs, categorySlugs,
                 genderSlugs, conditionSlugs, currencySlugs, categoryFilters, query, orderBy, direction));
         mav.addObject("sortOptions",      SORT_OPTIONS);
         mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
         return mav;
+    }
+
+    private List<Location> resolveLocationSlugs(final List<String> slugs) {
+        if (slugs == null || slugs.isEmpty()) return Collections.emptyList();
+        final List<Location> result = new ArrayList<>();
+        for (final String slug : slugs) {
+            if (slug == null || slug.isBlank()) continue;
+            locationService.findBySlug(slug).ifPresent(result::add);
+        }
+        return result;
     }
 
     private static Map<Category, Set<Size>> parseCategoryFilters(final List<Category> selectedCategories,
@@ -167,15 +184,15 @@ public class CatalogController {
         return filters;
     }
 
-    private String buildFilterQueryString(final List<Long> locationIds,  final List<String> categories,
+    private String buildFilterQueryString(final Set<String> locationSlugs, final List<String> categories,
                                           final List<String> genders,    final List<String> conditions,
                                           final List<String> currencies,
                                           final Map<Category, Set<Size>> categoryFilters,
                                           final String query,
                                           final CatalogOrderBy orderBy, final OrderDirection direction) {
         final StringBuilder sb = new StringBuilder();
-        if (locationIds != null) {
-            for (final Long id : locationIds) appendParam(sb, "locationId", String.valueOf(id));
+        if (locationSlugs != null) {
+            for (final String slug : locationSlugs) appendParam(sb, "location", slug);
         }
         appendMulti(sb, "category",  categories);
         appendMulti(sb, "gender",    genders);

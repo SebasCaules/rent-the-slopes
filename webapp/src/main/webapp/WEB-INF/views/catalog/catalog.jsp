@@ -48,7 +48,7 @@
 
                     <%-- Clear-filters chip: shown only when at least one filter is active.
                          Preserves current sort (orderBy/direction) so clearing filters doesn't reset ordering. --%>
-                    <c:set var="hasFilters" value="${not empty criteria.locationIds or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions or not empty criteria.currencies}"/>
+                    <c:set var="hasFilters" value="${not empty selectedLocationSlugs or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions or not empty criteria.currencies}"/>
                     <c:if test="${hasFilters}">
                         <c:url var="clearFiltersUrl" value="/catalog">
                             <c:if test="${not empty criteria.query}">
@@ -63,13 +63,13 @@
                         </a>
                     </c:if>
 
-                    <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="${not empty criteria.locationIds}">
+                    <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="${not empty selectedLocationSlugs}">
                         <c:forEach var="locationOpt" items="${locations}">
                             <paw:filter-checkbox
                                     text="${locationOpt.name}"
-                                    name="locationId"
-                                    value="${locationOpt.id}"
-                                    checked="${criteria.locationIds.contains(locationOpt.id)}" />
+                                    name="location"
+                                    value="${locationOpt.slug}"
+                                    checked="${selectedLocationSlugs.contains(locationOpt.slug)}" />
                         </c:forEach>
                     </paw:filter-section>
 
@@ -142,8 +142,8 @@
                 <div class="d-flex align-items-center gap-4 mb-2">
                     <div class="flex-grow-1">
                         <paw:search-bar action="${catalogUrl}" searchValue="${criteria.query}">
-                            <c:forEach var="locId" items="${criteria.locationIds}">
-                                <input type="hidden" name="locationId" value="${locId}" />
+                            <c:forEach var="locSlug" items="${selectedLocationSlugs}">
+                                <input type="hidden" name="location" value="${locSlug}" />
                             </c:forEach>
                             <c:forEach var="category" items="${criteria.categories}">
                                 <input type="hidden" name="category" value="${category.slug}" />

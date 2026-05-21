@@ -23,11 +23,11 @@ INSERT INTO users (
     (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
     (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER');
 
-INSERT INTO locations (id, name, country_region, status) VALUES
-    (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE'),
-    (2, 'San Martín de los Andes', 'Neuquén, Argentina',          'ACTIVE'),
-    (3, 'Mendoza',                 'Mendoza, Argentina',          'ACTIVE'),
-    (4, 'Ushuaia',                 'Tierra del Fuego, Argentina', 'ACTIVE');
+INSERT INTO locations (id, name, country_region, status, slug) VALUES
+    (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE', 'bariloche'),
+    (2, 'San Martín de los Andes', 'Neuquén, Argentina',          'ACTIVE', 'san-martin'),
+    (3, 'Mendoza',                 'Mendoza, Argentina',          'ACTIVE', 'mendoza'),
+    (4, 'Ushuaia',                 'Tierra del Fuego, Argentina', 'ACTIVE', 'ushuaia');
 
 INSERT INTO products (id, provider_id, title, description, location_id, condition, size, brand, gender, category, status) VALUES
     (1,  1,  'Campera Rossignol Hero',                    '[DESCRIPTION]', 1, 'NEW',      'M',     'Rossignol',   'MEN',   'JACKET',    'ACTIVE'),

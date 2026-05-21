@@ -43,19 +43,19 @@
                 <div class="location-card-grid">
                     <c:forEach var="loc" items="${activeLocations}">
                         <c:url var="locCatalogUrl" value="/catalog">
-                            <c:param name="locationId" value="${loc.id}"/>
+                            <c:param name="location" value="${loc.slug}"/>
                         </c:url>
                         <c:choose>
-                            <c:when test="${loc.id == 1}">
+                            <c:when test="${loc.slug == 'bariloche'}">
                                 <c:url var="locImgUrl" value="/assets/images/locations/bariloche.jpg"/>
                             </c:when>
-                            <c:when test="${loc.id == 2}">
+                            <c:when test="${loc.slug == 'san-martin'}">
                                 <c:url var="locImgUrl" value="/assets/images/locations/san-martin.jpg"/>
                             </c:when>
-                            <c:when test="${loc.id == 3}">
+                            <c:when test="${loc.slug == 'mendoza'}">
                                 <c:url var="locImgUrl" value="/assets/images/locations/mendoza.png"/>
                             </c:when>
-                            <c:when test="${loc.id == 4}">
+                            <c:when test="${loc.slug == 'ushuaia'}">
                                 <c:url var="locImgUrl" value="/assets/images/locations/ushuaia.jpg"/>
                             </c:when>
                             <c:otherwise>

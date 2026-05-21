@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.LocationStatus;
 import ar.edu.itba.paw.services.LocationService;
+import ar.edu.itba.paw.webapp.form.ApproveLocationForm;
 import ar.edu.itba.paw.webapp.form.CreateLocationForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -30,26 +31,37 @@ public class AdminLocationController {
     }
 
     @RequestMapping(method = RequestMethod.GET)
-    public ModelAndView listPending(@ModelAttribute("createLocationForm") final CreateLocationForm form) {
+    public ModelAndView listPending(@ModelAttribute("createLocationForm") final CreateLocationForm createForm,
+                                    @ModelAttribute("approveLocationForm") final ApproveLocationForm approveForm) {
         final List<Location> pendingLocations = locationService.findByStatus(LocationStatus.PENDING);
         final ModelAndView mav = new ModelAndView("admin/locations");
         mav.addObject("pendingLocations", pendingLocations);
-        mav.addObject("createLocationForm", form);
+        mav.addObject("createLocationForm", createForm);
+        mav.addObject("approveLocationForm", approveForm);
         return mav;
     }
 
     @RequestMapping(value = "/{id}/approve", method = RequestMethod.POST)
     public ModelAndView approve(@PathVariable("id") final Long locationId,
-                                @ModelAttribute("loggedUser") final User loggedUser,
+                                @Valid @ModelAttribute("approveLocationForm") final ApproveLocationForm approveForm,
+                                final BindingResult approveErrors,
+                                @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                 final RedirectAttributes redirectAttrs) {
-        locationService.approve(locationId, loggedUser.getId());
+        if (approveErrors.hasErrors()) {
+            final List<Location> pendingLocations = locationService.findByStatus(LocationStatus.PENDING);
+            final ModelAndView mav = new ModelAndView("admin/locations");
+            mav.addObject("pendingLocations", pendingLocations);
+            mav.addObject("approveErrorLocationId", locationId);
+            return mav;
+        }
+        locationService.approve(locationId, loggedUser.getId(), approveForm.getSlug().trim());
         redirectAttrs.addFlashAttribute("locationApproved", true);
         return new ModelAndView("redirect:/admin/locations");
     }
 
     @RequestMapping(value = "/{id}/reject", method = RequestMethod.POST)
     public ModelAndView reject(@PathVariable("id") final Long locationId,
-                               @ModelAttribute("loggedUser") final User loggedUser,
+                               @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                final RedirectAttributes redirectAttrs) {
         locationService.reject(locationId, loggedUser.getId());
         redirectAttrs.addFlashAttribute("locationRejected", true);
@@ -67,7 +79,7 @@ public class AdminLocationController {
             mav.addObject("createLocationForm", form);
             return mav;
         }
-        locationService.createByAdmin(form.getName().trim(), form.getCountryRegion().trim());
+        locationService.createByAdmin(form.getName().trim(), form.getCountryRegion().trim(), form.getSlug().trim());
         redirectAttrs.addFlashAttribute("locationCreated", true);
         return new ModelAndView("redirect:/admin/locations");
     }

@@ -40,7 +40,7 @@ public class PublishProductController {
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Validated(PublishGroup.class) @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
             final ModelAndView mav = publishView();

@@ -20,7 +20,7 @@ public class LandingController {
     @RequestMapping(value="/", method= RequestMethod.GET)
     public ModelAndView landing() {
         final ModelAndView mav = new ModelAndView("landing/landing");
-        mav.addObject("activeLocations", locationService.findAllActive());
+        mav.addObject("activeLocations", locationService.findFeatured());
         return mav;
     }
 

@@ -42,7 +42,7 @@ public class EditProductController {
 
     @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
     public ModelAndView editForm(@PathVariable("id") final Long id,
-                                 @ModelAttribute("loggedUser") final User loggedUser) {
+                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         final Product product = productService.getOwnedProduct(id, loggedUser.getId());
         final EditProductForm form = buildFormFromProduct(product);
         return editView(product, id, form);
@@ -52,7 +52,7 @@ public class EditProductController {
     public ModelAndView saveEdit(@PathVariable("id") final Long id,
                                  @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
                                  final BindingResult errors,
-                                 @ModelAttribute("loggedUser") final User loggedUser,
+                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                  final RedirectAttributes redirectAttrs) {
         final Product product = productService.getOwnedProduct(id, loggedUser.getId());
 
@@ -86,7 +86,7 @@ public class EditProductController {
     public ModelAndView updateStatus(@PathVariable("id") final Long id,
                                      @Valid @ModelAttribute("updateProductStatusForm") final UpdateProductStatusForm form,
                                      final BindingResult errors,
-                                     @ModelAttribute("loggedUser") final User loggedUser,
+                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                      final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
             return new ModelAndView("redirect:/my-listings");

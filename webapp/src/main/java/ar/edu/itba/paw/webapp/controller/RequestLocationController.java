@@ -34,7 +34,7 @@ public class RequestLocationController {
     public ModelAndView submitLocationRequest(
             @Valid @ModelAttribute("requestLocationForm") final RequestLocationForm form,
             final BindingResult errors,
-            @ModelAttribute("loggedUser") final User loggedUser,
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
             final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
             return new ModelAndView("location/requestLocation");

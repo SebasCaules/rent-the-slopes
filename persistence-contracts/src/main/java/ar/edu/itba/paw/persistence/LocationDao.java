@@ -12,9 +12,13 @@ public interface LocationDao {
 
     Optional<Location> findById(Long id);
 
+    Optional<Location> findBySlug(String slug);
+
     List<Location> findAll();
 
     List<Location> findByStatus(LocationStatus status);
 
     void updateStatus(Long locationId, LocationStatus newStatus);
+
+    void updateSlug(Long locationId, String slug);
 }

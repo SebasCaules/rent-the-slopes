@@ -61,7 +61,7 @@ public class RentServiceImplTest {
     private static Product productWithProvider(final Long productId, final Long providerId) {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(productId, provider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]"), Condition.NEW, null, "[BRAND]",
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
     }

@@ -65,7 +65,7 @@ public class ProductController {
     @RequestMapping(value = "/products/{id}", method = RequestMethod.GET)
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       @RequestParam(required = false) final String rentSent,
                                       @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
         final Product product = productService.getProductDetail(id);
@@ -86,7 +86,7 @@ public class ProductController {
     public ModelAndView rentProduct(@PathVariable("id") final Long id,
                                     @Valid @ModelAttribute("rentForm") final RentForm rentForm,
                                     final BindingResult errors,
-                                    @ModelAttribute("loggedUser") final User loggedUser) {
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (errors.hasErrors()) {
             return renderProductDetail(id);
         }

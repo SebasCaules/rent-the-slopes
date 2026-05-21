@@ -26,7 +26,7 @@ public class MyListingsController {
 
     @RequestMapping(value = "/my-listings", method = RequestMethod.GET)
     public ModelAndView myListings(
-            @ModelAttribute("loggedUser") final User loggedUser,
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
         final Page<Product> page = productService.getProductsByProvider(loggedUser.getId(), pageNumber);
         final List<Product> publications = page.getContent();

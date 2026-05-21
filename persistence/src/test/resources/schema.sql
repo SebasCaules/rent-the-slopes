@@ -44,8 +44,10 @@ CREATE TABLE IF NOT EXISTS locations (
     status         VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     requester_id   BIGINT,
     requested_at   TIMESTAMP NOT NULL DEFAULT NOW(),
+    slug           VARCHAR(50),
     FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE SET NULL,
-    CONSTRAINT chk_location_status CHECK (status IN ('ACTIVE', 'PENDING', 'REJECTED'))
+    CONSTRAINT chk_location_status CHECK (status IN ('ACTIVE', 'PENDING', 'REJECTED')),
+    CONSTRAINT uq_location_slug UNIQUE (slug)
 );
 
 CREATE TABLE IF NOT EXISTS products (

@@ -82,7 +82,7 @@ public class ProductServiceImplTest {
     private Product buildShell(final Long id, final Long providerId) {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(id, provider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]"), Condition.NEW, Size.M,
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
     }

@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.CategoryGroup;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -39,7 +40,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
@@ -420,6 +420,10 @@ public class ProductServiceImpl implements ProductService {
                 raw.getDateFrom(), raw.getDateTo()
         );
 
+        final LocalDate dateFrom = normalized.getDateFrom();
+        final LocalDate dateTo   = normalized.getDateTo();
+        final boolean dateFilterActive = dateFrom != null && dateTo != null;
+
         final Page<Product> partialPage = productDao.findByCriteria(normalized);
         if (partialPage.getContent().isEmpty()) {
             return new Page<>(Collections.emptyList(), partialPage.getPageNumber(),
@@ -429,10 +433,6 @@ public class ProductServiceImpl implements ProductService {
         final List<Long> ids = partialPage.getContent().stream()
                 .map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
-
-        final LocalDate dateFrom = normalized.getDateFrom();
-        final LocalDate dateTo   = normalized.getDateTo();
-        final boolean dateFilterActive = dateFrom != null && dateTo != null;
 
         if (!dateFilterActive) {
             final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());

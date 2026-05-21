@@ -189,22 +189,6 @@ public class ProductJpaDao implements ProductDao {
         return new Page<>(loadProducts(ids), criteria.getPageNumber(), criteria.getPageSize(), total);
     }
 
-    @Override
-    public List<Long> findIdsByCriteriaWithoutPagination(final CatalogCriteria criteria) {
-        final List<Object> whereParams = new ArrayList<>();
-        final String where = buildWhereClause(criteria, whereParams);
-
-        final Query idsQuery = em.createNativeQuery(
-                "SELECT p.id FROM products p" + buildPricesJoinForCount(criteria) + where);
-        for (int i = 0; i < whereParams.size(); i++) {
-            idsQuery.setParameter(i + 1, whereParams.get(i));
-        }
-
-        @SuppressWarnings("unchecked")
-        final List<Number> rawIds = idsQuery.getResultList();
-        return toIds(rawIds);
-    }
-
     private List<Product> loadProducts(final List<Long> ids) {
         if (ids.isEmpty()) return Collections.emptyList();
         final List<Product> products = em.createQuery(

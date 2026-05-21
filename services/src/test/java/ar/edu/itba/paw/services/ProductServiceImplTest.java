@@ -270,7 +270,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
-                TEST_LOCATION_ID, null, null, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, Collections.emptyList());
 
         // 3. Assert
@@ -300,7 +300,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
-                TEST_LOCATION_ID, null, null, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto));
 
         // 3. Assert

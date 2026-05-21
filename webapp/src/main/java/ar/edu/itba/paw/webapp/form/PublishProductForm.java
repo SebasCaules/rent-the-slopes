@@ -11,7 +11,6 @@ import ar.edu.itba.paw.webapp.validation.DateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
-import ar.edu.itba.paw.webapp.validation.annotations.ValidLocationSelection;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
@@ -31,7 +30,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@ValidLocationSelection
 @ProductSizeForCategory
 @NoOverlappingSpecialPrices
 @NoSpecialMatchingDefault
@@ -53,9 +51,8 @@ public class PublishProductForm {
     @NotNull
     private Currency currency;
 
+    @NotNull
     private Long locationId;
-
-    private RequestLocationForm requestLocation;
 
     @NotNull
     private Category category;
@@ -137,9 +134,6 @@ public class PublishProductForm {
 
     public Long getLocationId() { return locationId; }
     public void setLocationId(final Long locationId) { this.locationId = locationId; }
-
-    public RequestLocationForm getRequestLocation() { return requestLocation; }
-    public void setRequestLocation(final RequestLocationForm requestLocation) { this.requestLocation = requestLocation; }
 
     public Category getCategory() { return category; }
     public void setCategory(final Category category) { this.category = category; }

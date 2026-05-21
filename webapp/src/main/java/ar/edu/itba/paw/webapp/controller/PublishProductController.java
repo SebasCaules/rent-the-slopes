@@ -48,18 +48,11 @@ public class PublishProductController {
             return mav;
         }
 
-        final String requestedName = form.getRequestLocation() != null
-                ? form.getRequestLocation().getName() : null;
-        final String requestedCountryRegion = form.getRequestLocation() != null
-                ? form.getRequestLocation().getCountryRegion() : null;
-
         final Product product = productService.createProduct(
                 loggedUser.getId(),
                 form.getTitle().trim(),
                 form.getDescription().trim(),
                 form.getLocationId(),
-                requestedName,
-                requestedCountryRegion,
                 form.getCondition(),
                 form.getSize(),
                 form.getBrand() == null ? "" : form.getBrand().trim(),

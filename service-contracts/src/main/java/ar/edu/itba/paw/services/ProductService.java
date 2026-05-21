@@ -37,8 +37,7 @@ public interface ProductService {
     Page<Product> getAllProductsPaginated(int pageNumber);
 
     Product createProduct(Long userId, String title, String description,
-                          Long locationId, String requestedLocationName, String requestedLocationCountryRegion,
-                          Condition condition, Size size,
+                          Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
                           List<SpecialPriceDto> specialPrices);

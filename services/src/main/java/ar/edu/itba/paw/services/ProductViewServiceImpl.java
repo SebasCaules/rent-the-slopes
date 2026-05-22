@@ -34,7 +34,7 @@ public class ProductViewServiceImpl implements ProductViewService {
     @Async
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Override
-    public boolean recordView(final Long productId, final Long providerId, final Long viewerUserId) {
+    public Boolean recordView(final Long productId, final Long providerId, final Long viewerUserId) {
         try {
             if (productId == null) {
                 return false;

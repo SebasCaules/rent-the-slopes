@@ -70,14 +70,16 @@ void recordView(Long productId, Long viewerUserId);
 ```
 To:
 ```java
-boolean recordView(Long productId, Long providerId, Long viewerUserId);
+Boolean recordView(Long productId, Long providerId, Long viewerUserId);
 ```
 
 Returns:
 - `true` when a view row is inserted **or** an existing row is touched (i.e. the side effect happened).
 - `false` in every short-circuit branch (`productId == null`, viewer equals provider, caught `RuntimeException`).
 
-`@Async` stays on the method. In production the Spring proxy returns the default (`false`) immediately to the caller and the boolean is effectively lost — but the unit test calls the bean directly via `@InjectMocks` (no proxy) and observes the real return. This is the exact pattern `docs/testing.md` recommends as the "narrow exception" for void-with-side-effect methods.
+**Important: the return type is the boxed `Boolean`, not the primitive `boolean`.** `@Async` stays on the method. `ProductViewService` is an interface, so Spring uses a JDK dynamic proxy. For non-`Future`/non-`void` return types, Spring's async dispatcher returns `null` to the proxy. If the declared return type were primitive `boolean`, the proxy would have to unbox that `null` → `NullPointerException` propagated as HTTP 500. Boxed `Boolean` lets the proxy return `null` cleanly; the production caller (`getProductDetailAndRecordView`) discards the return value; and unit tests still observe `Boolean.TRUE`/`Boolean.FALSE` directly because `@InjectMocks` bypasses the proxy.
+
+This is the pattern `docs/testing.md` recommends as the "narrow exception" for void-with-side-effect methods — adjusted to fit Spring's `@Async` proxy contract.
 
 The internal `productService.getProductById(productId)` call inside `recordView` is removed: the self-view check now uses the `providerId` parameter directly.
 
@@ -155,7 +157,7 @@ Remove the `ProductViewService` field, constructor parameter, and import from `P
 ## File-by-file changes
 
 ### `service-contracts/src/main/java/ar/edu/itba/paw/services/ProductViewService.java`
-- Change `void recordView(Long productId, Long viewerUserId);` → `boolean recordView(Long productId, Long providerId, Long viewerUserId);`
+- Change `void recordView(Long productId, Long viewerUserId);` → `Boolean recordView(Long productId, Long providerId, Long viewerUserId);` (boxed `Boolean`, see step 1 for the JDK-proxy / `@Async` reason)
 - Update Javadoc:
   - Add `providerId` parameter doc: the provider of the product, used for the self-view check; pass `product.getProviderId()` from a freshly loaded `Product`.
   - Document that it returns `true` when a view row is inserted or touched, `false` otherwise (no-op cases: null product id, self-view, internal failure).
@@ -166,7 +168,7 @@ Remove the `ProductViewService` field, constructor parameter, and import from `P
 
 ### `services/src/main/java/ar/edu/itba/paw/services/ProductViewServiceImpl.java`
 - Remove the `ProductService productService` field, the constructor parameter, and the `@Autowired` import if no longer needed.
-- Change `recordView` signature to `boolean recordView(Long productId, Long providerId, Long viewerUserId)` and `return true;` / `return false;` from each branch.
+- Change `recordView` signature to `Boolean recordView(Long productId, Long providerId, Long viewerUserId)` and `return true;` / `return false;` from each branch (the primitives auto-box).
 - Inside `recordView`, delete the `productService.getProductById(productId)` lookup; use the `providerId` parameter in the self-view check instead.
 - Refactor `shouldRecord` to `shouldRecord(Long providerId, Long viewerUserId)`:
   ```java
@@ -269,7 +271,7 @@ No need for a "did it call recordView?" test — that would require `Mockito.ver
 
 ## Acceptance checklist
 
-- [ ] `ProductViewService.recordView` is `boolean recordView(Long productId, Long providerId, Long viewerUserId)`.
+- [ ] `ProductViewService.recordView` is `Boolean recordView(Long productId, Long providerId, Long viewerUserId)` (boxed; primitive would NPE through the `@Async` JDK proxy).
 - [ ] `recordView` returns `true` only when a row is inserted or touched; returns `false` in every short-circuit and in the `catch` block.
 - [ ] `ProductViewServiceImpl` no longer depends on `ProductService` (field, constructor parameter, and import all gone).
 - [ ] `shouldRecord` helper now takes `(Long providerId, Long viewerUserId)` and no longer has a "null product" branch.

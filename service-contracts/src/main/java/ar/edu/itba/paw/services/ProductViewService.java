@@ -19,10 +19,16 @@ public interface ProductViewService {
      * {@code viewerUserId.equals(providerId)}); callers should pass {@code product.getProviderId()}
      * from a freshly loaded {@link ar.edu.itba.paw.models.Product}.
      * <p>
+     * The return type is the boxed {@link Boolean} (not the primitive) because Spring's
+     * {@code @Async} JDK proxy returns {@code null} to callers for non-{@code Future} return types;
+     * unboxing {@code null} to a primitive would throw {@code NullPointerException}. The boolean
+     * value is observable in unit tests (which bypass the proxy via {@code @InjectMocks}); in
+     * production the caller discards the {@code null} returned by the proxy.
+     * <p>
      * The intended caller is {@link ProductService#getProductDetailAndRecordView(Long, Long)}.
      * Controllers should not call this method directly.
      */
-    boolean recordView(Long productId, Long providerId, Long viewerUserId);
+    Boolean recordView(Long productId, Long providerId, Long viewerUserId);
 
     /**
      * Paginated list of products viewed by {@code userId}, most-recently-viewed first.

@@ -33,7 +33,7 @@ El enum `Location` actual tiene 4 valores hardcodeados en Java y un `CHECK` cons
 #### 1.1 Nueva tabla `locations`
 
 ```sql
--- V24__dynamic_locations.sql
+-- V26__dynamic_locations.sql
 
 CREATE TABLE locations (
     id             SERIAL PRIMARY KEY,

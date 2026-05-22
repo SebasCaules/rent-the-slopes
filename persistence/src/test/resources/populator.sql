@@ -153,7 +153,9 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (20, 31, 12, 4, 'PAYMENT_EXPIRED', 100.00, 'ARS'),
     (21, 32, 13, 4, 'EXPIRED', 100.00, 'ARS'),
     (22, 33, 14, 4, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
-    (23, 34, 15, 4, 'APPROVED', 100.00, 'ARS');
+    (23, 34, 15, 4, 'APPROVED', 100.00, 'ARS'),
+    (24, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (25, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS');
 
 UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
 
@@ -175,12 +177,21 @@ INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3),
     (10, 1), (10, 2);
 
+INSERT INTO product_views (id, product_id, user_id, last_viewed_at, view_count) VALUES
+    (1, 1, 2, '2024-01-01 10:00:00', 1),
+    (2, 2, 2, '2024-06-01 10:00:00', 3),
+    (3, 3, 2, '2024-05-01 10:00:00', 2),
+    (4, 4, NULL, '2024-04-01 10:00:00', 1),
+    (5, 5, 3, '2024-07-01 10:00:00', 1),
+    (6, 6, 3, '2024-08-01 10:00:00', 1);
+
 -- para que los tests que insertan datos no choquen con los datos iniciales
-ALTER TABLE images    ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE users     ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE images         ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE users          ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE products       ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE blocks         ALTER COLUMN id RESTART WITH 200;
+ALTER TABLE prices         ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE rents          ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE reviews        ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE product_views  ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE locations ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE products  ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE blocks    ALTER COLUMN id RESTART WITH 200;
-ALTER TABLE prices    ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE rents     ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE reviews   ALTER COLUMN id RESTART WITH 100;

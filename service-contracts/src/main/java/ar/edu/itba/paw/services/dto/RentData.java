@@ -50,8 +50,9 @@ public final class RentData {
     public static RentData of(final Rent rent, final User counterparty, final LocalDate today) {
         final Product product = rent.getProduct();
         final LocalDate blockTo = rent.getBlock() != null ? rent.getBlock().getBlockTo() : null;
-        final boolean isFinished = rent.getStatus() == RentStatus.PAYMENT_ACCEPTED
-                && blockTo != null && today != null && blockTo.isBefore(today);
+        final boolean isFinished = rent.getStatus() == RentStatus.RETURNED
+                || (rent.getStatus() == RentStatus.PAYMENT_ACCEPTED
+                        && blockTo != null && today != null && blockTo.isBefore(today));
         return new RentData(
                 rent.getId(),
                 rent.getStatus(),

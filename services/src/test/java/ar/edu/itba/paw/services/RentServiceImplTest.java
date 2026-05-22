@@ -953,4 +953,84 @@ public class RentServiceImplTest {
         // 2. Exercise + 3. Assert
         Assertions.assertDoesNotThrow(() -> rentService.sendUpcomingRentReminders());
     }
+
+    // ===== initiateReturn =====
+
+    @Test
+    public void testInitiateReturnWhenPaymentAcceptedTransitionsToReturnPending() {
+        // 1. Arrange
+        final Product product = productWithProvider(10L, 100L);
+        final User renter   = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent paymentAccepted = Mockito.mock(Rent.class);
+        Mockito.when(paymentAccepted.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
+        final Rent returnPending = Mockito.mock(Rent.class);
+        Mockito.when(returnPending.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
+        Mockito.when(returnPending.getProduct()).thenReturn(product);
+        Mockito.when(returnPending.getRenter()).thenReturn(renter);
+        Mockito.when(returnPending.getTotalPrice()).thenReturn(java.math.BigDecimal.TEN);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(paymentAccepted))
+                .thenReturn(Optional.of(returnPending))
+                .thenReturn(Optional.of(returnPending));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
+
+        // 2. Exercise
+        final Rent result = rentService.initiateReturn(1L);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.RETURN_PENDING, result.getStatus());
+    }
+
+    @Test
+    public void testInitiateReturnWhenWrongStatusThrowsInvalidRentStateException() {
+        // 1. Arrange
+        final Rent approved = Mockito.mock(Rent.class);
+        Mockito.when(approved.getStatus()).thenReturn(RentStatus.APPROVED);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(approved));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.initiateReturn(1L));
+    }
+
+    // ===== confirmReturn =====
+
+    @Test
+    public void testConfirmReturnWhenReturnPendingTransitionsToReturned() {
+        // 1. Arrange
+        final Product product = productWithProvider(10L, 100L);
+        final User renter   = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent returnPending = Mockito.mock(Rent.class);
+        Mockito.when(returnPending.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
+        final Rent returned = Mockito.mock(Rent.class);
+        Mockito.when(returned.getStatus()).thenReturn(RentStatus.RETURNED);
+        Mockito.when(returned.getProduct()).thenReturn(product);
+        Mockito.when(returned.getRenter()).thenReturn(renter);
+        Mockito.when(returned.getTotalPrice()).thenReturn(java.math.BigDecimal.TEN);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(returnPending))
+                .thenReturn(Optional.of(returned))
+                .thenReturn(Optional.of(returned));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
+
+        // 2. Exercise
+        final Rent result = rentService.confirmReturn(1L);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.RETURNED, result.getStatus());
+    }
+
+    @Test
+    public void testConfirmReturnWhenWrongStatusThrowsInvalidRentStateException() {
+        // 1. Arrange
+        final Rent paymentAccepted = Mockito.mock(Rent.class);
+        Mockito.when(paymentAccepted.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(paymentAccepted));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.confirmReturn(1L));
+    }
 }

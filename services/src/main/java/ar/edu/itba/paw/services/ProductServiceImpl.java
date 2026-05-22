@@ -51,16 +51,19 @@ public class ProductServiceImpl implements ProductService {
     private final ProductImageService productImageService;
     private final UserService userService;
     private final EmailService emailService;
+    private final ProductViewService productViewService;
 
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
                               final ProductImageService productImageService,
-                              final UserService userService, final EmailService emailService) {
+                              final UserService userService, final EmailService emailService,
+                              final ProductViewService productViewService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
         this.userService = userService;
         this.emailService = emailService;
+        this.productViewService = productViewService;
     }
 
     @Override
@@ -79,9 +82,17 @@ public class ProductServiceImpl implements ProductService {
     public Product getProductDetail(final Long productId) {
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
-        final ProductPriceBundle bundle = priceService.getPriceBundle(productId, LocalDate.now());
+        final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
         final List<Image> images = productImageService.findByProductId(productId);
         return rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Product getProductDetailAndRecordView(final Long productId, final Long viewerUserId) {
+        final Product product = getProductDetail(productId);
+        productViewService.recordView(productId, product.getProviderId(), viewerUserId);
+        return product;
     }
 
     @Override
@@ -99,7 +110,17 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<SpecialPriceDto> getActiveSpecialDtos(final Product product) {
         if (product == null) return Collections.emptyList();
-        return priceService.activeSpecialDtos(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
+        return filterTombstones(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
+    }
+
+    private static List<SpecialPriceDto> filterTombstones(final List<Price> specials,
+                                                          final Price defaultPrice) {
+        if (specials == null || specials.isEmpty()) return Collections.emptyList();
+        final BigDecimal defaultAmount = defaultPrice != null ? defaultPrice.getAmount() : null;
+        return specials.stream()
+                .filter(p -> defaultAmount == null || p.getAmount().compareTo(defaultAmount) != 0)
+                .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
+                .collect(Collectors.toList());
     }
 
     private static final int MY_LISTINGS_PAGE_SIZE = 12;

@@ -22,4 +22,6 @@ public interface ReviewDao { // Jose
     /** Returns the subset of {@code rentIds} for which {@code userId} already submitted a review. */
     Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);
     boolean isEligibleForReview(Long userId, Long rentId);
+
+    long countByProductId(Long productId);
 }

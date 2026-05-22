@@ -164,6 +164,20 @@ public class RentRequestController {
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    @PostMapping("/rents/{rentId}/initiate-return")
+    public ModelAndView initiateReturn(@PathVariable("rentId") final Long rentId,
+                                       @AuthenticationPrincipal final AuthUser authUser) {
+        rentService.initiateReturn(rentId);
+        return new ModelAndView("redirect:/rents/" + rentId);
+    }
+
+    @PostMapping("/rents/{rentId}/confirm-return")
+    public ModelAndView confirmReturn(@PathVariable("rentId") final Long rentId,
+                                      @AuthenticationPrincipal final AuthUser authUser) {
+        rentService.confirmReturn(rentId);
+        return new ModelAndView("redirect:/rents/" + rentId);
+    }
+
     private RentManageView buildManageView(final Long rentId, final Long viewerUserId) {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));

@@ -68,7 +68,8 @@ public class ProductController {
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       @RequestParam(required = false) final String rentSent,
                                       @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
-        final Product product = productService.getProductDetail(id);
+        final Product product = productService.getProductDetailAndRecordView(
+                id, loggedUser != null ? loggedUser.getId() : null);
         rentForm.setProductId(id);
 
         final ModelAndView mav = new ModelAndView("products/detail");

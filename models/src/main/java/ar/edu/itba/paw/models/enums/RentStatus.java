@@ -14,7 +14,10 @@ public enum RentStatus implements HasDisplayName, HasSlug {
     PAYMENT_CANCELLED("payment-cancelled", "Pago rechazado", RentDashboardCategory.REJECTED),
     PAYMENT_EXPIRED("payment-expired", "Pago expirado", RentDashboardCategory.EXPIRED),
     EXPIRED("expired", "Expirado", RentDashboardCategory.EXPIRED),
-    PAYMENT_ACCEPTANCE_EXPIRED("payment-acceptance-expired", "Aceptación de pago caducada", RentDashboardCategory.EXPIRED);
+    PAYMENT_ACCEPTANCE_EXPIRED("payment-acceptance-expired", "Aceptación de pago caducada", RentDashboardCategory.EXPIRED),
+    RETURN_PENDING("return-pending", "Devolución pendiente", RentDashboardCategory.ACTIVE),
+    RETURNED("returned",             "Devuelto",             RentDashboardCategory.FINISHED),
+    RETURN_LATE("return-late",       "Devolución tardía",    RentDashboardCategory.EXPIRED);
 
     private final String slug;
     private final String displayName;

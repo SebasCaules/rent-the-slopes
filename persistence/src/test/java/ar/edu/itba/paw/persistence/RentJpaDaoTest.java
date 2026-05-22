@@ -25,11 +25,14 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Rollback
 @Transactional
@@ -71,6 +74,15 @@ public class RentJpaDaoTest {
     private static final Long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 26L;
     private static final Long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 27L;
     private static final Long POPULATOR_NO_RENT_PRODUCT_ID = 23L;
+    // product 16: rents PENDING×2, APPROVED×1, PAYMENT_ACCEPTED×3 (block 3: 2025-04-01→2025-04-07).
+    // Three PAYMENT_ACCEPTED rents are all from renter 3 (POPULATOR_RENTER_B_ID) → product 16 has 1 repeat renter.
+    private static final Long STATS_PRODUCT_ID = 16L;
+    private static final Long STATS_PRODUCT_BLOCK_ID = 3L;
+    // product 25: one PAYMENT_ACCEPTED rent (renter 4, block 6) — no repeat renters
+    private static final Long STATS_PRODUCT_NO_REPEAT_ID = 25L;
+    private static final BigDecimal STATS_EXPECTED_REVENUE = new BigDecimal("300.00");
+    private static final YearMonth STATS_EXPECTED_MONTH = YearMonth.of(2025, 4);
+    private static final double STATS_EXPECTED_AVG_DURATION = 7.0;
     private static final Long POPULATOR_BLOCK_ID = 1L;
     private static final Long POPULATOR_RENT_ID = 1L;
     private static final Long POPULATOR_IMAGE_ID = 4L;
@@ -333,7 +345,7 @@ public class RentJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(2L, counts.get(RentStatus.PENDING));
         Assertions.assertEquals(1L, counts.get(RentStatus.APPROVED));
-        Assertions.assertEquals(2L, counts.get(RentStatus.PAYMENT_ACCEPTED));
+        Assertions.assertEquals(4L, counts.get(RentStatus.PAYMENT_ACCEPTED));
         Assertions.assertNull(counts.get(RentStatus.REJECTED));
     }
 
@@ -361,7 +373,7 @@ public class RentJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(2L, counts.get(RentStatus.PENDING));
         Assertions.assertEquals(1L, counts.get(RentStatus.APPROVED));
-        Assertions.assertEquals(1L, counts.get(RentStatus.PAYMENT_ACCEPTED));
+        Assertions.assertEquals(3L, counts.get(RentStatus.PAYMENT_ACCEPTED));
         Assertions.assertNull(counts.get(RentStatus.REJECTED));
     }
 
@@ -644,5 +656,166 @@ public class RentJpaDaoTest {
         Assertions.assertTrue(result.getContent().isEmpty());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testCountByStatusForProductWhenHasRentsReturnsFullMap() {
+        // 1. Arrange — product 16: PENDING×2, APPROVED×1, PAYMENT_ACCEPTED×3, all others 0
+        final Long productId = STATS_PRODUCT_ID;
+        final Map<RentStatus, Long> expected = new EnumMap<>(RentStatus.class);
+        for (final RentStatus s : RentStatus.values()) {
+            expected.put(s, 0L);
+        }
+        expected.put(RentStatus.PENDING, 2L);
+        expected.put(RentStatus.APPROVED, 1L);
+        expected.put(RentStatus.PAYMENT_ACCEPTED, 3L);
+
+        // 2. Exercise
+        final Map<RentStatus, Long> result = rentDao.countByStatusForProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testCountByStatusForProductWhenNoRentsReturnsAllZeroes() {
+        // 1. Arrange
+        final Long productId = POPULATOR_NO_RENT_PRODUCT_ID;
+        final Map<RentStatus, Long> expected = new EnumMap<>(RentStatus.class);
+        for (final RentStatus s : RentStatus.values()) {
+            expected.put(s, 0L);
+        }
+
+        // 2. Exercise
+        final Map<RentStatus, Long> result = rentDao.countByStatusForProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testSumRevenueByProductWhenHasAcceptedRentsReturnsSum() {
+        // 1. Arrange
+        final Long productId = STATS_PRODUCT_ID;
+
+        // 2. Exercise
+        final BigDecimal result = rentDao.sumRevenueByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0, STATS_EXPECTED_REVENUE.compareTo(result));
+    }
+
+    @Test
+    public void testSumRevenueByProductWhenNoAcceptedRentsReturnsZero() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_ID;
+
+        // 2. Exercise
+        final BigDecimal result = rentDao.sumRevenueByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0, BigDecimal.ZERO.compareTo(result));
+    }
+
+    @Test
+    public void testSumRevenueByProductPerMonthWhenHasAcceptedRentsReturnsBucketedMap() {
+        // 1. Arrange
+        final Long productId = STATS_PRODUCT_ID;
+        final LocalDate since = LocalDate.of(2025, 1, 1);
+        final Map<YearMonth, BigDecimal> expected = Map.of(STATS_EXPECTED_MONTH, STATS_EXPECTED_REVENUE);
+
+        // 2. Exercise
+        final Map<YearMonth, BigDecimal> result = rentDao.sumRevenueByProductPerMonth(productId, since);
+
+        // 3. Assert
+        Assertions.assertEquals(expected.keySet(), result.keySet());
+        Assertions.assertEquals(0, expected.get(STATS_EXPECTED_MONTH).compareTo(result.get(STATS_EXPECTED_MONTH)));
+    }
+
+    @Test
+    public void testSumRevenueByProductPerMonthWhenNoAcceptedRentsReturnsEmptyMap() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_ID;
+        final LocalDate since = LocalDate.of(2025, 1, 1);
+
+        // 2. Exercise
+        final Map<YearMonth, BigDecimal> result = rentDao.sumRevenueByProductPerMonth(productId, since);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindMonthsWithCompletedRentsWhenHasAcceptedRentsReturnsMonthSet() {
+        // 1. Arrange
+        final Long productId = STATS_PRODUCT_ID;
+        final Set<YearMonth> expected = Set.of(STATS_EXPECTED_MONTH);
+
+        // 2. Exercise
+        final Set<YearMonth> result = rentDao.findMonthsWithCompletedRents(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindMonthsWithCompletedRentsWhenNoAcceptedRentsReturnsEmptySet() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_ID;
+
+        // 2. Exercise
+        final Set<YearMonth> result = rentDao.findMonthsWithCompletedRents(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testAvgRentDurationDaysByProductWhenHasAcceptedRentsReturnsAverage() {
+        // 1. Arrange — block 3: 2025-04-01 to 2025-04-07 = 7 days
+        final Long productId = STATS_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Double> result = rentDao.avgRentDurationDaysByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(STATS_EXPECTED_AVG_DURATION, result.get(), 0.001);
+    }
+
+    @Test
+    public void testAvgRentDurationDaysByProductWhenNoAcceptedRentsReturnsEmpty() {
+        // 1. Arrange
+        final Long productId = POPULATOR_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Double> result = rentDao.avgRentDurationDaysByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testCountRepeatRentersWhenSomeRenterHasMultipleRentsReturnsCount() {
+        // 1. Arrange — product 16 has 3 PAYMENT_ACCEPTED rents, all from renter 3 (see populator)
+        final Long productId = STATS_PRODUCT_ID;
+
+        // 2. Exercise
+        final long result = rentDao.countRepeatRenters(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result);
+    }
+
+    @Test
+    public void testCountRepeatRentersWhenNoRepeatRentersReturnsZero() {
+        // 1. Arrange — product 25 has exactly 1 PAYMENT_ACCEPTED rent (renter 4)
+        final Long productId = STATS_PRODUCT_NO_REPEAT_ID;
+
+        // 2. Exercise
+        final long result = rentDao.countRepeatRenters(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result);
     }
 }

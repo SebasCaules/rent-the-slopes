@@ -360,6 +360,23 @@
   border-color: var(--color-danger-border);
 }
 
+/* Compact inputs inside table cells (overrides forms.css min-height) */
+.admin-table .form-control {
+  min-height: unset;
+}
+
+.admin-table__slug-input {
+  width: 12rem;
+}
+
+.admin-table__slug-wrap {
+  max-width: 12rem;
+}
+
+.admin-table__cell-actions form {
+  margin: 0;
+}
+
 /* ---------------- Invite admin panel ---------------- */
 
 .admin-invite-panel {

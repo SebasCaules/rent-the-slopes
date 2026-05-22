@@ -19,6 +19,8 @@
 <spring:message code="admin.locations.column.slug"    var="columnSlugLabel"/>
 <spring:message code="admin.locations.create.slug"    var="createSlugLabel"/>
 <spring:message code="admin.locations.approve.slug"   var="approveSlugLabel"/>
+<spring:message code="admin.locations.active.title"   var="activeSectionTitle"/>
+<spring:message code="admin.locations.active.empty"   var="activeEmptyTitle"/>
 
 <!DOCTYPE html>
 <html>
@@ -81,7 +83,7 @@
                     <div class="admin-empty__icon" aria-hidden="true">
                         <i class="bi bi-geo-alt"></i>
                     </div>
-                    <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
+                    <paw:h3 cssClass="admin-empty__title" text="${emptyTitle}"/>
                 </div>
             </c:when>
             <c:otherwise>
@@ -89,7 +91,6 @@
                     <table class="admin-table">
                         <thead>
                         <tr>
-                            <th class="admin-table__cell-id"><spring:message code="admin.locations.column.id"/></th>
                             <th><spring:message code="admin.locations.column.name"/></th>
                             <th><spring:message code="admin.locations.column.region"/></th>
                             <th><spring:message code="admin.locations.column.requester"/></th>
@@ -99,7 +100,6 @@
                         <tbody>
                         <c:forEach var="loc" items="${pendingLocations}">
                             <tr>
-                                <td class="admin-table__cell-id"><c:out value="${loc.id}"/></td>
                                 <td><c:out value="${loc.name}"/></td>
                                 <td><c:out value="${loc.countryRegion}"/></td>
                                 <td>
@@ -111,28 +111,26 @@
                                     </c:choose>
                                 </td>
                                 <td class="admin-table__cell-actions">
-                                    <c:url var="approveUrl" value="/admin/locations/${loc.id}/approve"/>
-                                    <form method="post" action="${approveUrl}" class="d-inline-flex gap-1 align-items-start flex-wrap">
-                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                        <div>
-                                            <input type="text" name="slug" class="form-control form-control-sm"
-                                                   placeholder="${approveSlugLabel}" maxlength="50"
-                                                   value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
-                                            <c:if test="${approveErrorLocationId == loc.id}">
-                                                <p class="formError"><spring:message code="location.slug.invalid"/></p>
-                                            </c:if>
-                                        </div>
-                                        <button type="submit" class="btn btn-sm btn-success">
-                                            <c:out value="${approveLabel}"/>
-                                        </button>
-                                    </form>
-                                    <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
-                                    <form method="post" action="${rejectUrl}" class="d-inline ms-1">
-                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                                            <c:out value="${rejectLabel}"/>
-                                        </button>
-                                    </form>
+                                    <div class="d-flex gap-2 align-items-start">
+                                        <c:url var="approveUrl" value="/admin/locations/${loc.id}/approve"/>
+                                        <form:form modelAttribute="approveLocationForm" action="${approveUrl}" method="post" cssClass="d-flex gap-2 align-items-start">
+                                            <div class="admin-table__slug-wrap">
+                                                <input type="text" name="slug"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="${approveSlugLabel}" maxlength="50"
+                                                       value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
+                                                <c:if test="${approveErrorLocationId == loc.id}">
+                                                    <p class="formError"><spring:message code="location.slug.invalid"/></p>
+                                                </c:if>
+                                            </div>
+                                            <paw:button type="submit" variant="success-soft" size="sm" text="${approveLabel}"/>
+                                        </form:form>
+                                        <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
+                                        <form method="post" action="${rejectUrl}">
+                                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                            <paw:button type="submit" variant="danger-soft" size="sm" text="${rejectLabel}"/>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         </c:forEach>
@@ -141,6 +139,43 @@
                 </div>
             </c:otherwise>
         </c:choose>
+
+        <%-- Active locations list --%>
+        <div class="mt-5">
+            <paw:h3 cssClass="mb-3" text="${activeSectionTitle}"/>
+            <c:choose>
+                <c:when test="${empty activeLocations}">
+                    <div class="admin-empty">
+                        <div class="admin-empty__icon" aria-hidden="true">
+                            <i class="bi bi-geo-alt"></i>
+                        </div>
+                        <paw:h3 cssClass="admin-empty__title" text="${activeEmptyTitle}"/>
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                            <tr>
+                                <th><spring:message code="admin.locations.column.name"/></th>
+                                <th><spring:message code="admin.locations.column.region"/></th>
+                                <th><c:out value="${columnSlugLabel}"/></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <c:forEach var="loc" items="${activeLocations}">
+                                <tr>
+                                    <td><c:out value="${loc.name}"/></td>
+                                    <td><c:out value="${loc.countryRegion}"/></td>
+                                    <td><code><c:out value="${loc.slug}"/></code></td>
+                                </tr>
+                            </c:forEach>
+                            </tbody>
+                        </table>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </div>
 
         <%-- Admin direct create --%>
         <div class="admin-invite-panel mt-5">
@@ -169,9 +204,7 @@
                     <form:errors path="slug" cssClass="formError" element="p"/>
                 </div>
                 <div class="align-self-end">
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <c:out value="${createSubmitLabel}"/>
-                    </button>
+                    <paw:button type="submit" variant="primary" size="sm" text="${createSubmitLabel}"/>
                 </div>
             </form:form>
         </div>

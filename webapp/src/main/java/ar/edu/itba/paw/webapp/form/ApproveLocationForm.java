@@ -3,8 +3,9 @@ package ar.edu.itba.paw.webapp.form;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
+import java.io.Serializable;
 
-public class ApproveLocationForm {
+public class ApproveLocationForm implements Serializable {
 
     @NotBlank
     @Size(max = 50)

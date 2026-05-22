@@ -30,15 +30,20 @@ public class AdminLocationController {
         this.locationService = locationService;
     }
 
+    @ModelAttribute("pendingLocations")
+    public List<Location> pendingLocations() {
+        return locationService.findByStatus(LocationStatus.PENDING);
+    }
+
+    @ModelAttribute("activeLocations")
+    public List<Location> activeLocations() {
+        return locationService.findAllActive();
+    }
+
     @RequestMapping(method = RequestMethod.GET)
     public ModelAndView listPending(@ModelAttribute("createLocationForm") final CreateLocationForm createForm,
                                     @ModelAttribute("approveLocationForm") final ApproveLocationForm approveForm) {
-        final List<Location> pendingLocations = locationService.findByStatus(LocationStatus.PENDING);
-        final ModelAndView mav = new ModelAndView("admin/locations");
-        mav.addObject("pendingLocations", pendingLocations);
-        mav.addObject("createLocationForm", createForm);
-        mav.addObject("approveLocationForm", approveForm);
-        return mav;
+        return new ModelAndView("admin/locations");
     }
 
     @RequestMapping(value = "/{id}/approve", method = RequestMethod.POST)
@@ -48,11 +53,9 @@ public class AdminLocationController {
                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                 final RedirectAttributes redirectAttrs) {
         if (approveErrors.hasErrors()) {
-            final List<Location> pendingLocations = locationService.findByStatus(LocationStatus.PENDING);
-            final ModelAndView mav = new ModelAndView("admin/locations");
-            mav.addObject("pendingLocations", pendingLocations);
-            mav.addObject("approveErrorLocationId", locationId);
-            return mav;
+            redirectAttrs.addFlashAttribute("approveErrorLocationId", locationId);
+            redirectAttrs.addFlashAttribute("approveLocationForm", approveForm);
+            return new ModelAndView("redirect:/admin/locations");
         }
         locationService.approve(locationId, loggedUser.getId(), approveForm.getSlug().trim());
         redirectAttrs.addFlashAttribute("locationApproved", true);
@@ -73,11 +76,7 @@ public class AdminLocationController {
                                final BindingResult errors,
                                final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
-            final List<Location> pendingLocations = locationService.findByStatus(LocationStatus.PENDING);
-            final ModelAndView mav = new ModelAndView("admin/locations");
-            mav.addObject("pendingLocations", pendingLocations);
-            mav.addObject("createLocationForm", form);
-            return mav;
+            return new ModelAndView("admin/locations");
         }
         locationService.createByAdmin(form.getName().trim(), form.getCountryRegion().trim(), form.getSlug().trim());
         redirectAttrs.addFlashAttribute("locationCreated", true);

@@ -63,6 +63,8 @@ public class EmailServiceImpl implements EmailService {
     private final String reportResolvedAdminBroadcastTemplate;
     private final String reportReviewedReporterTemplate;
     private final String productModeratedDueToReportTemplate;
+    private final String locationApprovedTemplate;
+    private final String locationRejectedTemplate;
     private final String returnInitiatedTemplate;
     private final String returnConfirmedTemplate;
 
@@ -104,6 +106,8 @@ public class EmailServiceImpl implements EmailService {
         this.reportResolvedAdminBroadcastTemplate  = loadTemplate("report-resolved-admin-broadcast.html");
         this.reportReviewedReporterTemplate        = loadTemplate("report-reviewed-reporter.html");
         this.productModeratedDueToReportTemplate   = loadTemplate("product-moderated-due-to-report.html");
+        this.locationApprovedTemplate      = loadTemplate("location-approved.html");
+        this.locationRejectedTemplate      = loadTemplate("location-rejected.html");
         this.returnInitiatedTemplate       = loadTemplate("return-initiated.html");
         this.returnConfirmedTemplate       = loadTemplate("return-confirmed.html");
     }
@@ -849,6 +853,59 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{LISTINGS_URL}", listingsUrl);
 
         send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
+    }
+
+    @Async
+    @Override
+    public void sendLocationApproved(final Long requesterId, final String locationName, final Locale locale) {
+        final User requester = findUserById(requesterId, "requesterId");
+        final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
+        final String cleanName     = requireText(requester.getName(),  "requesterName");
+        final String cleanLocation = requireText(locationName,         "locationName");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String catalogUrl = requireText(baseUrl, "baseUrl");
+
+        try {
+            final String body = locationApprovedTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.location-approved.title",    resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.location-approved.greeting",            resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_BODY}",      t("email.location-approved.body",                resolvedLocale, escapeHtml(cleanName), escapeHtml(cleanLocation)))
+                    .replace("{T_CTA}",       escapeHtml(t("email.location-approved.cta",      resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",           resolvedLocale)))
+                    .replace("{CATALOG_URL}", catalogUrl);
+
+            send(cleanEmail, t("email.location-approved.subject", resolvedLocale, cleanLocation), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for location-approved requesterId={} locationName={}", requesterId, locationName, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendLocationRejected(final Long requesterId, final String locationName, final Locale locale) {
+        final User requester = findUserById(requesterId, "requesterId");
+        final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
+        final String cleanName     = requireText(requester.getName(),  "requesterName");
+        final String cleanLocation = requireText(locationName,         "locationName");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String publishUrl = requireText(baseUrl, "baseUrl") + "/publish";
+
+        try {
+            final String body = locationRejectedTemplate
+                    .replace("{LANG}",         resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",      escapeHtml(t("email.location-rejected.title",      resolvedLocale)))
+                    .replace("{T_GREETING}",   t("email.location-rejected.greeting",              resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_BODY}",       t("email.location-rejected.body",                  resolvedLocale, escapeHtml(cleanName), escapeHtml(cleanLocation)))
+                    .replace("{T_NEXT_STEPS}", escapeHtml(t("email.location-rejected.next-steps", resolvedLocale)))
+                    .replace("{T_CTA}",        escapeHtml(t("email.location-rejected.cta",        resolvedLocale)))
+                    .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",             resolvedLocale)))
+                    .replace("{PUBLISH_URL}",  publishUrl);
+
+            send(cleanEmail, t("email.location-rejected.subject", resolvedLocale, cleanLocation), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed for location-rejected requesterId={} locationName={}", requesterId, locationName, e);
+        }
     }
 
     // ===== Moderation / reports =====

@@ -91,7 +91,7 @@ public class AdminController {
                                     final BindingResult errors,
                                     @RequestParam(value = "query", required = false) final String query,
                                     @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
-                                    @ModelAttribute("loggedUser") final User loggedUser,
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                     final Locale locale,
                                     final RedirectAttributes ra) {
         if (errors.hasErrors()) {
@@ -119,21 +119,21 @@ public class AdminController {
 
     @RequestMapping(value = "/users/{userId}/promote", method = RequestMethod.POST)
     public ModelAndView promote(@PathVariable("userId") final Long userId,
-                                @ModelAttribute("loggedUser") final User loggedUser) {
+                                @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         userService.promoteToAdmin(loggedUser.getId(), userId);
         return new ModelAndView("redirect:/admin/users");
     }
 
     @RequestMapping(value = "/users/{userId}/demote", method = RequestMethod.POST)
     public ModelAndView demote(@PathVariable("userId") final Long userId,
-                               @ModelAttribute("loggedUser") final User loggedUser) {
+                               @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         userService.demoteFromAdmin(loggedUser.getId(), userId);
         return new ModelAndView("redirect:/admin/users");
     }
 
     @RequestMapping(value = "/users/{userId}/reset-password", method = RequestMethod.POST)
     public ModelAndView resetUserPassword(@PathVariable("userId") final Long userId,
-                                          @ModelAttribute("loggedUser") final User loggedUser,
+                                          @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                           final RedirectAttributes ra) {
         passwordResetService.adminTriggerReset(loggedUser.getId(), userId);
         ra.addFlashAttribute("adminPasswordResetSentForUserId", userId);
@@ -184,7 +184,7 @@ public class AdminController {
 
     @RequestMapping(value = "/products/{productId}/pause", method = RequestMethod.POST)
     public ModelAndView pauseProduct(@PathVariable("productId") final Long productId,
-                                     @ModelAttribute("loggedUser") final User loggedUser,
+                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                      final RedirectAttributes ra) {
         productService.adminForcePause(loggedUser.getId(), productId);
         ra.addFlashAttribute("adminProductPausedId", productId);
@@ -193,7 +193,7 @@ public class AdminController {
 
     @RequestMapping(value = "/products/{productId}/resume", method = RequestMethod.POST)
     public ModelAndView resumeProduct(@PathVariable("productId") final Long productId,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes ra) {
         productService.adminForceResume(loggedUser.getId(), productId);
         ra.addFlashAttribute("adminProductResumedId", productId);
@@ -202,7 +202,7 @@ public class AdminController {
 
     @RequestMapping(value = "/products/{productId}/delete", method = RequestMethod.POST)
     public ModelAndView deleteProduct(@PathVariable("productId") final Long productId,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes ra) {
         productService.adminForceDelete(loggedUser.getId(), productId);
         ra.addFlashAttribute("adminProductDeletedId", productId);

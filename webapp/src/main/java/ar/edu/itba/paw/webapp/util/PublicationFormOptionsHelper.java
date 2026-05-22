@@ -4,8 +4,8 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.services.LocationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -18,10 +18,13 @@ import java.util.Map;
 public class PublicationFormOptionsHelper {
 
     private final ObjectMapper objectMapper;
+    private final LocationService locationService;
 
     @Autowired
-    public PublicationFormOptionsHelper(final ObjectMapper objectMapper) {
+    public PublicationFormOptionsHelper(final ObjectMapper objectMapper,
+                                        final LocationService locationService) {
         this.objectMapper = objectMapper;
+        this.locationService = locationService;
     }
 
     public String buildPublishFormConfigJson(final boolean showCoverBadge, final boolean requirePhotos) {
@@ -56,7 +59,7 @@ public class PublicationFormOptionsHelper {
         mav.addObject("conditions", Condition.values());
         mav.addObject("genders",    Gender.values());
         mav.addObject("sizes",      Size.values());
-        mav.addObject("locations",  Location.values());
+        mav.addObject("locations",  locationService.findAllActive());
         mav.addObject("currencies", Currency.values());
     }
 }

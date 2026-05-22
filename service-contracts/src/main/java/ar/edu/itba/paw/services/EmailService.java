@@ -70,4 +70,10 @@ public interface EmailService {
     /** Notifies the provider that their product was moderated as a result of a report. */
     void sendProductModeratedToProvider(String providerEmail, String providerName, String productTitle,
                                         String resolutionLabel, Locale locale);
+
+    /** Notifies the requester that their requested location was approved. */
+    void sendLocationApproved(Long requesterId, String locationName, Locale locale);
+
+    /** Notifies the requester that their requested location was rejected. */
+    void sendLocationRejected(Long requesterId, String locationName, Locale locale);
 }

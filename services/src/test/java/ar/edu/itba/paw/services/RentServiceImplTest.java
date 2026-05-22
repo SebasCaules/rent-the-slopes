@@ -10,7 +10,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
@@ -61,7 +61,7 @@ public class RentServiceImplTest {
     private static Product productWithProvider(final Long productId, final Long providerId) {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(productId, provider, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, null, "[BRAND]",
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
     }

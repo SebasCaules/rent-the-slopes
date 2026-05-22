@@ -7,7 +7,6 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
@@ -26,6 +25,15 @@ public interface ProductService {
     /** Full detail: hydrates effectivePrice, defaultPrice, effectiveSpecialPrices and images. */
     Product getProductDetail(Long productId);
 
+    /**
+     * Returns the same product detail as {@link #getProductDetail(Long)} and additionally records a
+     * view via {@link ProductViewService#recordView(Long, Long, Long)} for the given
+     * {@code viewerUserId} (nullable for anonymous viewers). This is the intended entry point for
+     * public detail-page rendering; other callers that just need the detail (form-error re-render,
+     * owner management screens) should keep using {@link #getProductDetail(Long)}.
+     */
+    Product getProductDetailAndRecordView(Long productId, Long viewerUserId);
+
     Product getOwnedProduct(Long productId, Long userId);
 
     List<SpecialPriceDto> getActiveSpecialDtos(Product product);
@@ -38,16 +46,18 @@ public interface ProductService {
     Page<Product> getAllProductsPaginated(int pageNumber);
 
     Product createProduct(Long userId, String title, String description,
-                          Location location, Condition condition, Size size,
+                          Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
                           List<SpecialPriceDto> specialPrices);
 
     Product updateProduct(Long productId, Long userId, String title, String description,
-                          Location location, Condition condition, Size size,
+                          Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
+
+    void activatePendingForLocation(Long locationId);
 
     Product updateStatus(Long productId, Long userId, ProductStatus status);
 

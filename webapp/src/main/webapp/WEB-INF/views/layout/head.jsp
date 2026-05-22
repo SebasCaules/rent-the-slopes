@@ -137,6 +137,7 @@
 
         /* Auto-spinner on any form submit (skip icon-only and already-handled buttons) */
         document.addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
             var form = e.target;
             var btn = form.querySelector(
                 'button[type="submit"]:not([data-no-spinner]):not(.profile-icon-btn)'

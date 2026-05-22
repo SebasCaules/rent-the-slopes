@@ -29,6 +29,7 @@
 <spring:message code="admin.users.deactivate.modal.confirm" var="deactivateConfirmLabel"/>
 <spring:message code="admin.users.deactivate.modal.cancel"  var="deactivateCancelLabel"/>
 <spring:message code="confirm.close"                       var="closeLabel"/>
+<spring:message code="admin.tab.locations"              var="tabLocationsLabel"/>
 <spring:message code="admin.users.invite.title"         var="inviteTitle"/>
 <spring:message code="admin.users.invite.subtitle"      var="inviteSubtitle"/>
 <spring:message code="admin.users.invite.placeholder"   var="invitePlaceholder"/>
@@ -90,6 +91,9 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
+        <c:url var="usersTabUrl"     value="/admin/users"/>
+        <c:url var="productsTabUrl"  value="/admin/products"/>
+        <c:url var="locationsTabUrl" value="/admin/locations"/>
         <c:url var="usersTabUrl"    value="/admin/users"/>
         <c:url var="productsTabUrl" value="/admin/products"/>
         <c:url var="reportsTabUrl"  value="/admin/reports"/>
@@ -110,6 +114,10 @@
             <a class="admin-tabs__link" href="${actionsTabUrl}">
                 <i class="bi bi-clock-history" aria-hidden="true"></i>
                 <span><c:out value="${tabActionsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${locationsTabUrl}">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span><c:out value="${tabLocationsLabel}"/></span>
             </a>
         </nav>
 

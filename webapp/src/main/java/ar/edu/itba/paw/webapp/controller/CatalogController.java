@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
+import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
@@ -8,11 +9,11 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
+import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.services.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -33,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Controller
 public class CatalogController {
@@ -48,17 +50,20 @@ public class CatalogController {
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
+    private final LocationService locationService;
 
     @Autowired
     public CatalogController(final ProductService productService,
-                             final FavoriteService favoriteService) {
+                             final FavoriteService favoriteService,
+                             final LocationService locationService) {
         this.productService = productService;
         this.favoriteService = favoriteService;
+        this.locationService = locationService;
     }
 
     @ModelAttribute("locations")
-    public Location[] locations() {
-        return Location.values();
+    public List<Location> locations() {
+        return locationService.findAllActive();
     }
 
     @ModelAttribute("categories")
@@ -83,19 +88,18 @@ public class CatalogController {
 
     @RequestMapping(value = "/catalog", method = RequestMethod.GET)
     public ModelAndView catalog(
-            @RequestParam(value = "location",  required = false) final List<String> locationSlugs,
-            @RequestParam(value = "category",  required = false) final List<String> categorySlugs,
-            @RequestParam(value = "gender",    required = false) final List<String> genderSlugs,
-            @RequestParam(value = "condition", required = false) final List<String> conditionSlugs,
-            @RequestParam(value = "currency",  required = false) final List<String> currencySlugs,
-            @RequestParam(value = "search",    required = false) final String query,
-            @RequestParam(value = "orderBy",   required = false) final String orderBySlug,
-            @RequestParam(value = "direction", required = false) final String directionSlug,
-            @RequestParam(value = "page",      defaultValue = "1")  final int pageNumber,
-            @RequestParam                                            final MultiValueMap<String, String> allParams,
-            @ModelAttribute("loggedUser")                           final User loggedUser) {
+            @RequestParam(value = "location",   required = false) final List<String> locationSlugs,
+            @RequestParam(value = "category",   required = false) final List<String> categorySlugs,
+            @RequestParam(value = "gender",     required = false) final List<String> genderSlugs,
+            @RequestParam(value = "condition",  required = false) final List<String> conditionSlugs,
+            @RequestParam(value = "currency",   required = false) final List<String> currencySlugs,
+            @RequestParam(value = "search",     required = false) final String query,
+            @RequestParam(value = "orderBy",    required = false) final String orderBySlug,
+            @RequestParam(value = "direction",  required = false) final String directionSlug,
+            @RequestParam(value = "page",       defaultValue = "1")  final int pageNumber,
+            @RequestParam                                             final MultiValueMap<String, String> allParams,
+            @ModelAttribute(value = "loggedUser", binding = false)    final User loggedUser) {
 
-        final List<Location>  locations  = parseSlugs(locationSlugs,  Location::tryFromSlug);
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::tryFromSlug);
         final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::tryFromSlug);
         final List<Condition> conditions = parseSlugs(conditionSlugs, Condition::tryFromSlug);
@@ -106,8 +110,14 @@ public class CatalogController {
 
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
+        final List<Location> resolvedLocations = resolveLocationSlugs(locationSlugs);
+        final List<Long>     resolvedLocationIds = resolvedLocations.stream()
+                .map(Location::getId).collect(Collectors.toList());
+        final Set<String>    selectedLocationSlugs = resolvedLocations.stream()
+                .map(Location::getSlug).collect(Collectors.toCollection(LinkedHashSet::new));
+
         final CatalogCriteria criteria = new CatalogCriteria(
-                locations, categoryFilters, genders, conditions, currencies,
+                resolvedLocationIds, categoryFilters, genders, conditions, currencies,
                 query, pageNumber, orderBy, direction
         );
 
@@ -121,14 +131,25 @@ public class CatalogController {
         mav.addObject("page",                       resultPage);
         mav.addObject("publications",               resultPage.getContent());
         mav.addObject("criteria",                   criteria);
+        mav.addObject("selectedLocationSlugs",      selectedLocationSlugs);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
-        mav.addObject("filterQueryString",          buildFilterQueryString(locationSlugs, categorySlugs,
+        mav.addObject("filterQueryString",          buildFilterQueryString(selectedLocationSlugs, categorySlugs,
                 genderSlugs, conditionSlugs, currencySlugs, categoryFilters, query, orderBy, direction));
         mav.addObject("sortOptions",      SORT_OPTIONS);
         mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
         return mav;
+    }
+
+    private List<Location> resolveLocationSlugs(final List<String> slugs) {
+        if (slugs == null || slugs.isEmpty()) return Collections.emptyList();
+        final List<Location> result = new ArrayList<>();
+        for (final String slug : slugs) {
+            if (slug == null || slug.isBlank()) continue;
+            locationService.findBySlug(slug).ifPresent(result::add);
+        }
+        return result;
     }
 
     private static Map<Category, Set<Size>> parseCategoryFilters(final List<Category> selectedCategories,
@@ -163,14 +184,16 @@ public class CatalogController {
         return filters;
     }
 
-    private String buildFilterQueryString(final List<String> locations, final List<String> categories,
-                                          final List<String> genders,   final List<String> conditions,
+    private String buildFilterQueryString(final Set<String> locationSlugs, final List<String> categories,
+                                          final List<String> genders,    final List<String> conditions,
                                           final List<String> currencies,
                                           final Map<Category, Set<Size>> categoryFilters,
                                           final String query,
                                           final CatalogOrderBy orderBy, final OrderDirection direction) {
         final StringBuilder sb = new StringBuilder();
-        appendMulti(sb, "location",  locations);
+        if (locationSlugs != null) {
+            for (final String slug : locationSlugs) appendParam(sb, "location", slug);
+        }
         appendMulti(sb, "category",  categories);
         appendMulti(sb, "gender",    genders);
         appendMulti(sb, "condition", conditions);

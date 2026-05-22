@@ -52,16 +52,19 @@ public class ProductServiceImpl implements ProductService {
     private final ProductImageService productImageService;
     private final UserService userService;
     private final EmailService emailService;
+    private final ProductViewService productViewService;
 
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
                               final ProductImageService productImageService,
-                              final UserService userService, final EmailService emailService) {
+                              final UserService userService, final EmailService emailService,
+                              final ProductViewService productViewService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
         this.userService = userService;
         this.emailService = emailService;
+        this.productViewService = productViewService;
     }
 
     @Override
@@ -83,6 +86,14 @@ public class ProductServiceImpl implements ProductService {
         final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
         final List<Image> images = productImageService.findByProductId(productId);
         return rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Product getProductDetailAndRecordView(final Long productId, final Long viewerUserId) {
+        final Product product = getProductDetail(productId);
+        productViewService.recordView(productId, product.getProviderId(), viewerUserId);
+        return product;
     }
 
     @Override

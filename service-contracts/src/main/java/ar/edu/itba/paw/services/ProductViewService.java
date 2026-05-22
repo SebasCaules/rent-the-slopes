@@ -11,9 +11,18 @@ public interface ProductViewService {
 
     /**
      * Records a view of {@code productId} by {@code viewerUserId} (nullable for anonymous viewers).
-     * Runs asynchronously and is a no-op when the viewer is the product's provider.
+     * Runs asynchronously. Returns {@code true} when a view row is inserted or an existing row is
+     * touched; returns {@code false} when the recording is a no-op (null product id, self-view) or
+     * when an internal failure is swallowed by the {@code @Async} boundary.
+     * <p>
+     * The {@code providerId} parameter is used for the self-view check (skip when
+     * {@code viewerUserId.equals(providerId)}); callers should pass {@code product.getProviderId()}
+     * from a freshly loaded {@link ar.edu.itba.paw.models.Product}.
+     * <p>
+     * The intended caller is {@link ProductService#getProductDetailAndRecordView(Long, Long)}.
+     * Controllers should not call this method directly.
      */
-    void recordView(Long productId, Long viewerUserId);
+    boolean recordView(Long productId, Long providerId, Long viewerUserId);
 
     /**
      * Paginated list of products viewed by {@code userId}, most-recently-viewed first.

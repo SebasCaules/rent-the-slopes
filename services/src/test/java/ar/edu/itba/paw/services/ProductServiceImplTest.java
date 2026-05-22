@@ -67,6 +67,9 @@ public class ProductServiceImplTest {
     @Mock
     private EmailService emailService;
 
+    @Mock
+    private ProductViewService productViewService;
+
     @InjectMocks
     private ProductServiceImpl productService;
 
@@ -158,6 +161,22 @@ public class ProductServiceImplTest {
         final Product result = productService.getOwnedProduct(PRODUCT_ID, PROVIDER_ID);
 
         // 3. Assert
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
+    }
+
+    @Test
+    public void testGetProductDetailAndRecordViewReturnsProductDetail() {
+        // 1. Arrange — same setup as getProductDetail happy-path; productViewService is a mock
+        // whose default boolean return (false) is acceptable since the test does not assert it.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = Mockito.mock(Price.class);
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
+
+        // 2. Exercise
+        final Product result = productService.getProductDetailAndRecordView(PRODUCT_ID, OTHER_USER_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
         Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 

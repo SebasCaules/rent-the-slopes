@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductView;
 import ar.edu.itba.paw.persistence.ProductViewDao;
 import org.junit.jupiter.api.Assertions;
@@ -13,6 +12,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductViewServiceImplTest {
@@ -24,20 +24,15 @@ public class ProductViewServiceImplTest {
     @Mock
     private ProductViewDao productViewDao;
 
-    @Mock
-    private ProductService productService;
-
     @InjectMocks
     private ProductViewServiceImpl productViewService;
 
     @Test
     public void testShouldRecordWhenViewerIsProviderReturnsFalse() {
         // 1. Arrange
-        final Product product = Mockito.mock(Product.class);
-        Mockito.when(product.getProviderId()).thenReturn(VIEWER_ID);
 
         // 2. Exercise
-        final boolean result = productViewService.shouldRecord(product, VIEWER_ID);
+        final boolean result = productViewService.shouldRecord(VIEWER_ID, VIEWER_ID);
 
         // 3. Assert
         Assertions.assertFalse(result);
@@ -46,11 +41,9 @@ public class ProductViewServiceImplTest {
     @Test
     public void testShouldRecordWhenViewerIsNotProviderReturnsTrue() {
         // 1. Arrange
-        final Product product = Mockito.mock(Product.class);
-        Mockito.when(product.getProviderId()).thenReturn(PROVIDER_ID);
 
         // 2. Exercise
-        final boolean result = productViewService.shouldRecord(product, VIEWER_ID);
+        final boolean result = productViewService.shouldRecord(PROVIDER_ID, VIEWER_ID);
 
         // 3. Assert
         Assertions.assertTrue(result);
@@ -59,22 +52,82 @@ public class ProductViewServiceImplTest {
     @Test
     public void testShouldRecordWhenViewerIsNullReturnsTrue() {
         // 1. Arrange
-        final Product product = Mockito.mock(Product.class);
 
         // 2. Exercise
-        final boolean result = productViewService.shouldRecord(product, null);
+        final boolean result = productViewService.shouldRecord(PROVIDER_ID, null);
 
         // 3. Assert
         Assertions.assertTrue(result);
     }
 
     @Test
-    public void testShouldRecordWhenProductIsNullReturnsFalse() {
+    public void testRecordViewWhenProductIdIsNullReturnsFalse() {
         // 1. Arrange
-        // (no product)
 
         // 2. Exercise
-        final boolean result = productViewService.shouldRecord(null, VIEWER_ID);
+        final boolean result = productViewService.recordView(null, PROVIDER_ID, VIEWER_ID);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testRecordViewWhenViewerIsProviderReturnsFalse() {
+        // 1. Arrange — no DAO stubs; the self-view check short-circuits before reaching the DAO
+
+        // 2. Exercise
+        final boolean result = productViewService.recordView(PRODUCT_ID, VIEWER_ID, VIEWER_ID);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testRecordViewWhenViewerIsAnonymousReturnsTrue() {
+        // 1. Arrange — anonymous insert: productViewDao.save default-mock return is fine
+
+        // 2. Exercise
+        final boolean result = productViewService.recordView(PRODUCT_ID, PROVIDER_ID, null);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testRecordViewWhenViewerIsIdentifiedAndNewReturnsTrue() {
+        // 1. Arrange
+        Mockito.when(productViewDao.findByUserAndProduct(VIEWER_ID, PRODUCT_ID))
+                .thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final boolean result = productViewService.recordView(PRODUCT_ID, PROVIDER_ID, VIEWER_ID);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testRecordViewWhenViewerIsIdentifiedAndExistingReturnsTrue() {
+        // 1. Arrange
+        final ProductView existing = Mockito.mock(ProductView.class);
+        Mockito.when(productViewDao.findByUserAndProduct(VIEWER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(existing));
+
+        // 2. Exercise
+        final boolean result = productViewService.recordView(PRODUCT_ID, PROVIDER_ID, VIEWER_ID);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testRecordViewWhenDaoThrowsRuntimeExceptionReturnsFalse() {
+        // 1. Arrange
+        Mockito.when(productViewDao.findByUserAndProduct(VIEWER_ID, PRODUCT_ID))
+                .thenThrow(new RuntimeException("boom"));
+
+        // 2. Exercise
+        final boolean result = productViewService.recordView(PRODUCT_ID, PROVIDER_ID, VIEWER_ID);
 
         // 3. Assert
         Assertions.assertFalse(result);

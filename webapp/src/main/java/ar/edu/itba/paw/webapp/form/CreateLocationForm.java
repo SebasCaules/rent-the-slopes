@@ -16,7 +16,8 @@ public class CreateLocationForm {
 
     @NotBlank
     @Size(max = 50)
-    @Pattern(regexp = "[a-z0-9]+(-[a-z0-9]+)*", message = "{location.slug.invalid}")
+    @Pattern(regexp = "([a-z0-9]+(-[a-z0-9]+)*)?")
+
     private String slug;
 
     public String getName() { return name; }

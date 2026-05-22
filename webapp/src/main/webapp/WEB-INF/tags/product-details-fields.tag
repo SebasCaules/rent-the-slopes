@@ -74,7 +74,7 @@
             </div>
             <form:errors path="locationId" cssClass="publish-field__error" element="p"/>
             <c:url value="/locations/request" var="requestLocationUrl"/>
-            <a href="${requestLocationUrl}" class="publish-field__hint-link" target="_blank">
+            <a href="${requestLocationUrl}" class="publish-field__hint-link">
                 <c:out value="${labelLocationRequestLink}"/>
             </a>
         </div>

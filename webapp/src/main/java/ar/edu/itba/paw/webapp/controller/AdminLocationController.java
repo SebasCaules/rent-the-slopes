@@ -51,11 +51,12 @@ public class AdminLocationController {
                                 @Valid @ModelAttribute("approveLocationForm") final ApproveLocationForm approveForm,
                                 final BindingResult approveErrors,
                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                @ModelAttribute(value = "createLocationForm", binding = false) final CreateLocationForm createForm,
                                 final RedirectAttributes redirectAttrs) {
         if (approveErrors.hasErrors()) {
-            redirectAttrs.addFlashAttribute("approveErrorLocationId", locationId);
-            redirectAttrs.addFlashAttribute("approveLocationForm", approveForm);
-            return new ModelAndView("redirect:/admin/locations");
+            final ModelAndView mav = new ModelAndView("admin/locations");
+            mav.addObject("approveErrorLocationId", locationId);
+            return mav;
         }
         locationService.approve(locationId, loggedUser.getId(), approveForm.getSlug().trim());
         redirectAttrs.addFlashAttribute("locationApproved", true);
@@ -74,6 +75,7 @@ public class AdminLocationController {
     @RequestMapping(value = "/create", method = RequestMethod.POST)
     public ModelAndView create(@Valid @ModelAttribute("createLocationForm") final CreateLocationForm form,
                                final BindingResult errors,
+                               @ModelAttribute(value = "approveLocationForm", binding = false) final ApproveLocationForm approveForm,
                                final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
             return new ModelAndView("admin/locations");

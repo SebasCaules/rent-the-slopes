@@ -111,16 +111,17 @@
                                     </c:choose>
                                 </td>
                                 <td class="admin-table__cell-actions">
-                                    <div class="d-flex gap-2 align-items-start">
+                                    <div class="d-flex gap-2 align-items-start justify-content-end">
                                         <c:url var="approveUrl" value="/admin/locations/${loc.id}/approve"/>
                                         <form:form modelAttribute="approveLocationForm" action="${approveUrl}" method="post" cssClass="d-flex gap-2 align-items-start">
                                             <div class="admin-table__slug-wrap">
+                                                <c:set var="slugValue" value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
                                                 <input type="text" name="slug"
                                                        class="form-control form-control-sm"
                                                        placeholder="${approveSlugLabel}" maxlength="50"
-                                                       value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
+                                                       value="<c:out value='${slugValue}'/>"/>
                                                 <c:if test="${approveErrorLocationId == loc.id}">
-                                                    <p class="formError"><spring:message code="location.slug.invalid"/></p>
+                                                    <form:errors path="slug" cssClass="formError" element="p"/>
                                                 </c:if>
                                             </div>
                                             <paw:button type="submit" variant="success-soft" size="sm" text="${approveLabel}"/>

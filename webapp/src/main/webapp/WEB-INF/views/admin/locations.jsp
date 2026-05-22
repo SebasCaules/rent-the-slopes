@@ -19,6 +19,7 @@
 <spring:message code="admin.locations.column.slug"    var="columnSlugLabel"/>
 <spring:message code="admin.locations.create.slug"    var="createSlugLabel"/>
 <spring:message code="admin.locations.approve.slug"   var="approveSlugLabel"/>
+<spring:message code="admin.locations.pending.title"  var="pendingSectionTitle"/>
 <spring:message code="admin.locations.active.title"   var="activeSectionTitle"/>
 <spring:message code="admin.locations.active.empty"   var="activeEmptyTitle"/>
 
@@ -77,6 +78,7 @@
         </nav>
 
         <%-- Pending location requests --%>
+        <paw:h3 cssClass="mb-3" text="${pendingSectionTitle}"/>
         <c:choose>
             <c:when test="${empty pendingLocations}">
                 <div class="admin-empty">
@@ -128,7 +130,6 @@
                                         </form:form>
                                         <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
                                         <form method="post" action="${rejectUrl}">
-                                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                             <paw:button type="submit" variant="danger-soft" size="sm" text="${rejectLabel}"/>
                                         </form>
                                     </div>

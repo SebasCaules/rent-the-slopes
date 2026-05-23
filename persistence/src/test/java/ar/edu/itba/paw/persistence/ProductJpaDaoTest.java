@@ -185,39 +185,6 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testCreateProductWhenPendingLocationStatusPersistsStatus() {
-        // 1. Arrange
-        final Long userId = POPULATOR_PROVIDER_ID;
-        final Long locationId = LOCATION_BARILOCHE_ID;
-        final Condition condition = Condition.GOOD;
-        final Size size = Size.L;
-        final Gender gender = Gender.WOMEN;
-        final Category category = Category.JACKET;
-        final ProductStatus status = ProductStatus.PENDING_LOCATION;
-
-        // 2. Exercise
-        final Product result = productDao.createProduct(
-                userId, TEST_PRODUCT_TITLE, TEST_PRODUCT_DESCRIPTION,
-                locationId, condition, size, TEST_BRAND, gender, category, status);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(status, result.getStatus());
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
-                "id = " + result.getId()
-                        + " AND provider_id = " + userId
-                        + " AND title = " + sqlString(TEST_PRODUCT_TITLE)
-                        + " AND description = " + sqlString(TEST_PRODUCT_DESCRIPTION)
-                        + " AND location_id = " + locationId
-                        + " AND condition = " + sqlString(condition.name())
-                        + " AND size = " + sqlString(size.name())
-                        + " AND brand = " + sqlString(TEST_BRAND)
-                        + " AND gender = " + sqlString(gender.name())
-                        + " AND category = " + sqlString(category.name())
-                        + " AND status = " + sqlString(status.name())));
-    }
-
-    @Test
     public void testFindByIdWhenExistsReturnsProduct() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;

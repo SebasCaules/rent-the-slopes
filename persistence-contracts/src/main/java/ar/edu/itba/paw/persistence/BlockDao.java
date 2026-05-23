@@ -6,8 +6,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-public interface BlockDao { // Sebas
+public interface BlockDao {
     Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId);
     Optional<Block> findById(final Long id);
     List<Block> getBlocksByProduct(final Long productId);
+    List<Block> findManualByProduct(final Long productId);
+    void deleteBlock(final Long blockId);
 }

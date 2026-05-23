@@ -57,8 +57,6 @@ public interface ProductService {
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
-    void activatePendingForLocation(Long locationId);
-
     Product updateStatus(Long productId, Long userId, ProductStatus status);
 
     /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.

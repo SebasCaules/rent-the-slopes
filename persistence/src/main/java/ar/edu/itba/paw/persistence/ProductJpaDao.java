@@ -137,17 +137,6 @@ public class ProductJpaDao implements ProductDao {
         return findById(productId);
     }
 
-    @Override
-    public void updateStatusForLocation(final Long locationId, final ProductStatus fromStatus,
-                                        final ProductStatus toStatus) {
-        em.createQuery(
-                "UPDATE Product p SET p.status = :toStatus " +
-                "WHERE p.location.id = :locationId AND p.status = :fromStatus")
-                .setParameter("toStatus", toStatus)
-                .setParameter("locationId", locationId)
-                .setParameter("fromStatus", fromStatus)
-                .executeUpdate();
-    }
 
     @Override
     public void updateStatus(final Long productId, final ProductStatus status) {

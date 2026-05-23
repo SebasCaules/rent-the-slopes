@@ -47,19 +47,7 @@
 
     <div class="container">
     <c:if test="${publishSuccess}">
-        <c:choose>
-            <c:when test="${publication.pendingLocation}">
-                <span class="d-none rts-flash" data-type="info"><spring:message code="publish.flash.pending.location"/></span>
-            </c:when>
-            <c:otherwise>
-                <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
-            </c:otherwise>
-        </c:choose>
-    </c:if>
-    <c:if test="${publication.pendingLocation}">
-        <div class="alert alert-warning" role="alert">
-            <spring:message code="product.status.pending.location.banner"/>
-        </div>
+        <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
     </c:if>
     <c:if test="${reportFlashSuccess}">
         <span class="d-none rts-flash" data-type="success"><spring:message code="product.report.flash.success"/></span>
@@ -84,6 +72,7 @@
     <c:set var="specialPricesJson">[<c:forEach var="sp" items="${publication.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
 
     <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
+    <spring:message code="product.pauses.manage"                     var="ownerPausesLabel"/>
     <spring:message code="product.detail.admin.label"                var="adminActionsLabel"/>
     <spring:message code="admin.products.action.pause"               var="adminPauseLabel"/>
     <spring:message code="admin.products.action.resume"              var="adminResumeLabel"/>
@@ -237,12 +226,19 @@
             <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
                 <c:choose>
                     <c:when test="${isOwner}">
-                        <c:url var="ownerEditUrl" value="/products/${publication.id}/edit"/>
+                        <c:url var="ownerEditUrl"   value="/products/${publication.id}/edit"/>
+                        <c:url var="ownerPausesUrl" value="/products/${publication.id}/pauses"/>
                         <paw:button text="${ownerEditLabel}"
                             variant="primary"
                             size="lg"
                             cssClass="w-100 mb-2"
                             href="${ownerEditUrl}" />
+
+                        <paw:button text="${ownerPausesLabel}"
+                            variant="outline"
+                            size="lg"
+                            cssClass="w-100 mb-2"
+                            href="${ownerPausesUrl}" />
 
                         <paw:p text="${prodSelfProviderDisabled}"
                             variant="meta"

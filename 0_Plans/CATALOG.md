@@ -85,6 +85,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_auto-deselect-sizes-on-category-deselect.md](products/plan_auto-deselect-sizes-on-category-deselect.md) | Bug Fix | Auto-deseleccionar talles al quitar categoría para evitar HTTP 400 |
 | [plan_fix-wf3-product-detail-script-data.md](products/plan_fix-wf3-product-detail-script-data.md) | Bug Fix | Mover `productCanonicalUrl`/`productDefaultAmount`/`currencySymbol` de strings JS a `data-*` escapados |
 | [plan_product-views.md](products/plan_product-views.md) | Feature | Tracking de vistas de producto (`product_views` table, upsert por (user, product), skip self-view) + página `/my-history` para que el usuario vea su historial |
+| [plan_scheduled-pauses.md](products/plan_scheduled-pauses.md) | Feature | Pausas programadas: proveedor bloquea rangos de fechas en `scheduled_pauses`; integración con calendario, validación en createRent y vista de gestión |
 | [plan_provider-statistics.md](products/plan_provider-statistics.md) | Feature | Página `/products/{id}/stats` — plan maestro; ver sub-planes en `products/statistics/` |
 | [statistics/plan_01-persistence.md](products/statistics/plan_01-persistence.md) | Feature | Estadísticas fase 1: métodos de agregación en RentDao, ProductViewDao, ReviewDao + tests de persistencia |
 | [statistics/plan_02-dtos-and-service-contracts.md](products/statistics/plan_02-dtos-and-service-contracts.md) | Feature | Estadísticas fase 2: DTOs (ProductStatistics, MonthlyValue, DoughnutSlice, CurrencyMonthlySeries) + interfaces de servicio |

@@ -27,6 +27,9 @@ public interface LocationService {
 
     List<Location> findByStatus(LocationStatus status);
 
+    /** True iff there is at least one location in PENDING_LOCATION status — drives the admin navbar dot. */
+    boolean hasPendingLocations();
+
     Optional<Location> findById(Long locationId);
 
     Optional<Location> findBySlug(String slug);

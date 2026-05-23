@@ -4,7 +4,7 @@
 > **Caso:** `paw-2026a-10` · branch `moderation` · commit `d2dd86b`
 > **Fecha:** 2026-05-20
 > **Metodología:** 8 agentes verticales en paralelo (uno por feature, de raíz a punta) sobre 263 archivos Java, 73 JSP/tag, 27 CSS, 28 migraciones Flyway y los bundles i18n. Pasada horizontal omitida; los patrones cross-feature emergieron orgánicamente de la pasada vertical y fueron consolidados en deduplicación. Validación anti-alucinación: cada hallazgo de severidad CRÍTICA/ALTA fue verificado releyendo el archivo en el rango citado **antes** de incluirlo en el DICTAMEN. 2 hallazgos del agente de SHARED-INFRA se descartaron en validación (ver Apéndice A).
-> **Veredicto:** **SISTEMA FUNCIONAL CON DEFECTOS BLOQUEANTES DE BUILD Y POLÍTICA DE SEGURIDAD GLOBAL ROTA.** La rama `moderation` introdujo el panel admin, sistema de reports y desactivación de usuarios; el plan está bien diseñado pero la entrega tiene **4 hallazgos CRÍTICOS** que impiden un build limpio (Flyway V24/V25 duplicados, tabla `reports` duplicada en HSQLDB, `hibernate.show_sql=true` en prod) y **CSRF deshabilitado globalmente sin justificación**, mientras el código intenta usar `${_csrf.token}` en un JSP — síntoma de implementación inconclusa. Otros 18 hallazgos ALTOS cubren patrones cross-feature: 10 usos de `@AuthenticationPrincipal AuthUser` en controllers (`docs/security.md` exige `@ModelAttribute("loggedUser")`), 2 validators que acceden a `SecurityContextHolder` (violación de strict-placement), N+1 en dashboard, ausencia de tests para admin/reports DAOs+services, conflación de `verified && enabled` en `AuthUser` (UX confuso + disclosure), zero validación de transiciones de `ProductStatus`, y race posible en `RentService.createRent`. **Total: 57 hallazgos consolidados — 4 CRÍTICOS · 18 ALTOS · 22 MEDIOS · 13 BAJOS · 3 descartados (`application.properties` fuera de scope por skill rule).**
+> **Veredicto:** **SISTEMA FUNCIONAL CON DEFECTOS BLOQUEANTES DE BUILD.** La rama `moderation` introdujo el panel admin, sistema de reports y desactivación de usuarios; el plan está bien diseñado pero la entrega tiene **3 hallazgos CRÍTICOS** que impiden un build limpio: Flyway V24/V25 duplicados, tabla `reports` duplicada en HSQLDB, `hibernate.show_sql=true` en config de producción. Otros 18 hallazgos ALTOS cubren patrones cross-feature: 10 usos de `@AuthenticationPrincipal AuthUser` en controllers (`docs/security.md` exige `@ModelAttribute("loggedUser")`), 2 validators que acceden a `SecurityContextHolder` (violación de strict-placement), N+1 en dashboard, ausencia de tests para admin/reports DAOs+services, conflación de `verified && enabled` en `AuthUser` (UX confuso + disclosure), zero validación de transiciones de `ProductStatus`, y race posible en `RentService.createRent`. **Total: 55 hallazgos consolidados — 3 CRÍTICOS · 18 ALTOS · 22 MEDIOS · 12 BAJOS · 5 descartados (CSRF disabled y `application.properties` fuera de scope por skill rule §5).**
 
 ---
 
@@ -14,7 +14,7 @@ Esta es una **auditoría completamente nueva** sobre el branch `moderation` (seg
 
 **Pasada vertical (completada):** 8 agentes paralelos cubrieron `AUTH`, `CATALOG`, `PRODUCT MANAGEMENT`, `RENTS`, `REVIEWS`, `MODERATION/ADMIN`, `PROFILE & FAVORITES`, `STATISTICS + HISTORY`, `SHARED INFRA`. Cada agente leyó TODA la cadena de su feature (model → DAO → service → controller → forms → validators → JSP → tests → migrations), corrió ~12 búsquedas dirigidas (grep) y produjo hallazgos con archivo:línea exactos y justificación contra `docs/<archivo>.md` / `wiki/` / `PAW_Directives.md`.
 
-**Pasada horizontal (omitida):** los patrones cross-feature (CSRF disabled, `@AuthenticationPrincipal AuthUser`, V24/V25 duplicados, `hibernate.show_sql=true`, DAOs zombis comentados, `SecurityContextHolder` en validators) ya emergieron de la pasada vertical y se consolidaron como PATRONES en este DICTAMEN. Los outputs crudos individuales viven en `meta/raw-agent-outputs/vertical-*.md`.
+**Pasada horizontal (omitida):** los patrones cross-feature (`@AuthenticationPrincipal AuthUser`, V24/V25 duplicados, `hibernate.show_sql=true`, DAOs zombis comentados, `SecurityContextHolder` en validators) ya emergieron de la pasada vertical y se consolidaron como PATRONES en este DICTAMEN. Los outputs crudos individuales viven en `meta/raw-agent-outputs/vertical-*.md`.
 
 **Validación anti-alucinación:** todo hallazgo CRÍTICO y ALTO fue re-leído con `Read` antes de confirmar. Justificaciones validadas contra los archivos canónicos. Hallazgos sin evidencia o con justificación inválida → Apéndice A.
 
@@ -89,7 +89,7 @@ paw-2026a-10/
 │   │   ├── auth/
 │   │   │   └── <a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/auth/AuthUser.java">AuthUser.java</a>                                       ❌ S3 (conflaciona verified && enabled → UX/disclosure)
 │   │   ├── config/
-│   │   │   ├── <a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java">WebAuthConfig.java</a>                                  ❌ S1 (CSRF disabled, línea 122)
+│   │   │   ├── <a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java">WebAuthConfig.java</a>                                  ✅
 │   │   │   └── <a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java">WebConfig.java</a>                                      ❌ B3 (hibernate.show_sql=true en prod, líneas 196-197)
 │   │   ├── controller/
 │   │   │   ├── <a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java">RentRequestController.java</a>                          ❌ L1 (8 usos @AuthenticationPrincipal), L5 (respond duplicate check), V3 (RentResponseForm bypass)
@@ -109,7 +109,6 @@ paw-2026a-10/
 │   │   └── form/                                                ⚠️ C4 ChangePasswordForm + otros con messages literales
 │   └── webapp/
 │       ├── WEB-INF/views/
-│       │   ├── <a href="../../../../webapp/src/main/webapp/WEB-INF/views/auth/verify-email-sent.jsp">auth/verify-email-sent.jsp</a>                          ❌ V1 (dead code ${_csrf.token} con CSRF off)
 │       │   ├── <a href="../../../../webapp/src/main/webapp/WEB-INF/views/products/detail.jsp">products/detail.jsp</a>                                 ❌ V6 (specialPrices JSON sin <c:out>)
 │       │   ├── <a href="../../../../webapp/src/main/webapp/WEB-INF/views/landing/landing.jsp">landing/landing.jsp</a>                                 ❌ V8 (slugs hardcoded magic strings)
 │       │   ├── <a href="../../../../webapp/src/main/webapp/WEB-INF/views/layout/head.jsp">layout/head.jsp</a>                                     ❌ V7 (JS inline ~225 líneas)
@@ -144,11 +143,10 @@ paw-2026a-10/
 
 Ordenados por severidad. Detalle completo en las secciones que siguen.
 
-### 🔴 CRÍTICOS (4)
+### 🔴 CRÍTICOS (3)
 
 | ID | Severidad | Área | Descripción corta | Archivo:línea |
 |----|-----------|------|-------------------|---------------|
-| S1 | CRÍTICA | Seguridad | CSRF deshabilitado globalmente sin justificación; JSPs intentan usar `${_csrf.token}` (implementación inconclusa) | `WebAuthConfig.java:122` |
 | B1 | CRÍTICA | Build | Dos migraciones Flyway con versión V24 (y otras dos con V25) — Flyway aborta arranque en BD limpia | `db/migration/V24*.sql`, `V25*.sql` |
 | B2 | CRÍTICA | Build | `CREATE TABLE IF NOT EXISTS reports` duplicado en HSQLDB test schema (líneas 188 + 227) | `persistence/src/test/resources/schema.sql:188,227` |
 | B3 | CRÍTICA | Logging | `hibernate.show_sql=true` + `format_sql=true` en config de producción — error conceptual grave per docs/anti-patterns.md | `WebConfig.java:196-197` |
@@ -205,7 +203,7 @@ Ordenados por severidad. Detalle completo en las secciones que siguen.
 | I1 | MEDIA | i18n | Labels hardcodeadas en español en `ProductStatisticsServiceImpl.java:167-170` (`DoughnutSlice.label` = "Activas", "Finalizadas", etc.) | `ProductStatisticsServiceImpl.java:167-170` |
 | S8 | MEDIA | Seguridad | `sanitizeInternalUrl` no rechaza `javascript:` / `data:` / control chars — frágil (no explotable hoy con setup actual) | `WebAuthConfig.java:156-162` |
 
-### ⚪ BAJOS (13)
+### ⚪ BAJOS (12)
 
 | ID | Severidad | Área | Descripción corta | Archivo:línea |
 |----|-----------|------|-------------------|---------------|
@@ -219,52 +217,12 @@ Ordenados por severidad. Detalle completo en las secciones que siguen.
 | C8 | BAJA | Calidad | Tokens `--btn-cyan-*` duplicados entre `colors.css` y `buttons.css` | `css/colors.css`, `css/buttons.css` |
 | C9 | BAJA | Calidad | `DateRange.java` en root de `webapp/validation/` (no en subpaquete `annotations/` o `validators/`) | `webapp/validation/DateRange.java` |
 | C10 | BAJA | Calidad | `Currency.displayName` contiene símbolo `$` redundante con `Currency.symbol` | `Currency.java` |
-| V1 | BAJA | Vista | `verify-email-sent.jsp:44` dead-code `${_csrf.token}` con CSRF off | `auth/verify-email-sent.jsp:44` |
 | V8 | BAJA | Vista | `landing.jsp` hardcodea slugs de locations como strings literales (`bariloche`, `mendoza`, etc.) | `landing/landing.jsp:9-12,34-37` |
 | V11 | BAJA | Vista | `LOGGER.debug` para state transitions importantes (ya consolidado en C4); `<%-- ... --%>` zombis con texto español | múltiples |
 
 ---
 
 ## SECCIONES DETALLADAS
-
-### S1 — CSRF deshabilitado globalmente
-
-**Severidad:** CRÍTICA · **Estado:** ⬜ pendiente
-
-**Localización:** [`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java:122`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java)
-
-**Problema:**
-
-Todos los POST de la app (login, register, publish, edit, delete, status change, rent request, payment, review, report, admin actions, deactivate, resolve report, favorites add/remove, profile updates) están expuestos a Cross-Site Request Forgery. Un atacante puede armar un HTML que el usuario logueado renderice (página externa) y forzarlo a ejecutar mutaciones. Evidencia de implementación inconclusa: `verify-email-sent.jsp:44` y `product-card.tag:102` imprimen `${_csrf.token}` / `${_csrf.parameterName}` como si el filter estuviera activo, sin que el filter chain valide nada.
-
-**Código actual:**
-```java
-// WebAuthConfig.java:121-122
-http
-    .csrf(AbstractHttpConfigurer::disable)
-```
-
-**Fix propuesto:** Re-habilitar CSRF y propagar `${_csrf.token}` en todos los `<form:form>`. Si hay un motivo documentado para tenerlo off (e.g., REST API en construcción), dejar comentario explícito justo encima del `.csrf(::disable)` con la razón y el ticket que lo trackea.
-
-```java
-// WebAuthConfig.java (FIX)
-http
-    .csrf(csrf -> csrf
-        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-    )
-    // ...
-```
-
-**Archivos a modificar:**
-- [`webapp/.../config/WebAuthConfig.java:122`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java)
-- TODOS los `<form:form>` que ya no usen el token (debería propagarse automáticamente vía taglib si CSRF está on).
-
-**Justificación:**
-- **`docs/security.md`** — la configuración con `SecurityFilterChain` se documenta sin desactivar CSRF; ningún documento autoriza explícitamente disable.
-- **`docs/anti-patterns.md`** §"Severidad: error conceptual grave" — *"Spring Security con orden de matchers incorrecto"* y otras vulnerabilidades de auth caen en esta categoría. CSRF disable de facto.
-- **OWASP Top 10**: CSRF está en A8:2017 / A1:2021 (Broken Access Control).
-
----
 
 ### B1 — Migraciones Flyway V24 y V25 con número duplicado
 
@@ -694,7 +652,7 @@ Cubriendo:
 
 **Localización:** [`webapp/.../tags/rent-card.tag:169-178`](../../../../webapp/src/main/webapp/WEB-INF/tags/rent-card.tag) + [`webapp/.../tags/rent-action-panel.tag:530-538`](../../../../webapp/src/main/webapp/WEB-INF/tags/rent-action-panel.tag)
 
-**Problema:** los POST a `/rents/{id}/respond` se hacen con `<form action="..."> <input type="hidden" name="accepted">` plano, sin `<form:form modelAttribute="rentResponseForm">`. Si CSRF se activa (S1), todos esos forms rompen. Adicionalmente, los `BindingResult.hasErrors()` del controller setean `responseError` flash, pero ningún JSP lo lee → dead flow.
+**Problema:** los POST a `/rents/{id}/respond` se hacen con `<form action="..."> <input type="hidden" name="accepted">` plano, sin `<form:form modelAttribute="rentResponseForm">`. Resultado: los `BindingResult.hasErrors()` del controller setean `responseError` flash, pero ningún JSP lo lee → dead flow; tampoco se renderizan `<form:errors>` ni se valida el bind del DTO. La conversión a Spring form taglib alinea el flujo con el patrón canónico de `docs/forms-and-validation.md`.
 
 **Fix:** convertir los forms a `<form:form modelAttribute="rentResponseForm">` con `<form:hidden path="accepted">` y `<form:errors path="accepted">`.
 
@@ -819,7 +777,6 @@ Cada uno se documenta con su archivo:línea y la regla violada. Para brevedad de
 - **C8** Tokens `--btn-cyan-*` duplicados entre `colors.css` y `buttons.css`. **`docs/design-system.md`**.
 - **C9** [`webapp/.../validation/DateRange.java`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/DateRange.java) — en root level. **`docs/forms-and-validation.md`** §"Folder layout".
 - **C10** [`models/.../enums/Currency.java`](../../../../models/src/main/java/ar/edu/itba/paw/models/enums/Currency.java) — `displayName` contiene `$` redundante con `symbol`.
-- **V1** [`verify-email-sent.jsp:44`](../../../../webapp/src/main/webapp/WEB-INF/views/auth/verify-email-sent.jsp) — dead code `${_csrf.parameterName}` con CSRF off (síntoma de S1 inconcluso).
 - **V8** [`landing.jsp:9-12,34-37`](../../../../webapp/src/main/webapp/WEB-INF/views/landing/landing.jsp) — slugs de locations hardcoded. **`docs/guidelines.md`** §"Magic Strings".
 - **V11** `<%-- ... --%>` zombis con texto en español en `landing.jsp:78` y `location-card.tag:32-46`. **`docs/guidelines.md`** §"Repository hygiene".
 
@@ -831,7 +788,9 @@ Cada uno se documenta con su archivo:línea y la regla violada. Para brevedad de
 |---|---|---|
 | SHARED-C1 | CRÍTICA (shared-infra agent) | Hallazgo originalmente referido al manejo de `application.properties`. **Excluido por skill rule §5**: el archivo está fuera de scope de la auditoría. |
 | SHARED-C2 (parte hardcoded creds) | CRÍTICA (shared-infra agent) | El agente afirmó "credenciales hardcoded en `WebConfig`". **PARCIALMENTE FALSO**: validé con `grep -n "jdbc:postgresql\|password" WebConfig.java`. `db.username`, `db.password`, `mail.username`, `mail.password` están externalizados con `@Value("${...}")` (líneas 63-67, usadas en 125-127 y 144-145). La única parte CRÍTICA real es `hibernate.show_sql=true` (líneas 196-197) que se mantiene como **B3 CRÍTICA**. |
-| B4 (original) | BAJA | Proponía crear `application.example.properties`. **Excluido por skill rule §5**: `webapp/src/main/resources/application.properties` está fuera de scope de la auditoría — el equipo gestiona ese archivo aparte. Removido del DICTAMEN. |
+| B4 (original) | BAJA | Proponía crear `application.example.properties`. **Excluido por skill rule §6**: `webapp/src/main/resources/application.properties` está fuera de scope de la auditoría — el equipo gestiona ese archivo aparte. Removido del DICTAMEN. |
+| S1 (original) | CRÍTICA | Proponía re-habilitar CSRF en `WebAuthConfig.java:122 .csrf(...disable)` y propagar `${_csrf.token}` en todos los `<form:form>`. **Excluido por skill rule §5**: CSRF disabled es decisión consciente del equipo y no debe alarmar futuras auditorías. Plan individual `critica/plan_1_S1.md` eliminado. |
+| V1 (original) | BAJA | `verify-email-sent.jsp:44` `${_csrf.parameterName}` como "dead code". **Excluido por skill rule §5**: los leftovers de CSRF no son hallazgos. |
 
 ## Apéndice B — Verificación de build
 
@@ -853,12 +812,12 @@ mvn test          → PENDIENTE
 - **`docs/guidelines.md`** — Data Access, error handling, CSS, code style, layer boundaries, optional rules, naming · citado en C1, C3, C5, C6, C7, C8, C9, C10, V2
 - **`docs/logging.md`** — SLF4J, Logback dev/prod, PII, async logging · citado en B3, A3, C4, S5
 - **`docs/views-and-jsp.md`** — JSP, JSTL, XSS, c:out, c:url, spring:message, sec:authorize · citado en I1, V3, V5, V6, V8, V10
-- **`docs/security.md`** — Spring Security, ownership, SecurityContextHolder placement, exception convention · citado en L1, L3, L4, L5, L6, S3, S4, S6, S8
+- **`docs/security.md`** — Spring Security, ownership, SecurityContextHolder placement, exception convention · citado en L1, L3, L4, L5, L6, S3, S4, S5, S6, S7, S8
 - **`docs/pagination-and-search.md`** — paginación + filtros + búsqueda · citado en V4, V9
 - **`docs/anti-patterns.md`** — errores recurrentes castigados por el corrector · citado en B1, B3, B5, A1, A6, T1, V2, V7
+- **`PAW_Directives.md`** — reglas vigentes de la cátedra · citado en B1, B3
 - **`docs/design-system.md`** — variables CSS, dark mode · citado en C8
-- **`PAW_Directives.md`** — reglas vigentes de la cátedra · citado en B1, B3, S1
-- **Wiki:** `~/Desktop/ITBA/26-1C/PAW/PAW_Obsidian/wiki/` — `concepts/spring-security.md` (S3, L1), `concepts/hibernate-jpa.md` (V2, M2), `concepts/testing-practices.md` (T1-T5), `analyses/errores-comunes-tp1.md` (S1, B3, T2)
+- **Wiki:** `~/Desktop/ITBA/26-1C/PAW/PAW_Obsidian/wiki/` — `concepts/spring-security.md` (S3, L1), `concepts/hibernate-jpa.md` (V2, M2), `concepts/testing-practices.md` (T1-T5), `analyses/errores-comunes-tp1.md` (B3, T2)
 - **Raw outputs de agentes:** `0_Plans/audits/2daEntrega/V1/meta/raw-agent-outputs/vertical-*.md` (9 archivos, 351 KB)
 
 ---

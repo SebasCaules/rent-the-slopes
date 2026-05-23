@@ -10,6 +10,9 @@
 <spring:message code="admin.tab.products"         var="tabProductsLabel"/>
 <spring:message code="admin.tab.reports"          var="tabReportsLabel"/>
 <spring:message code="admin.tab.actions"          var="tabActionsLabel"/>
+<spring:message code="admin.tab.locations"        var="tabLocationsLabel"/>
+<spring:message code="admin.tabs.notification.reports"   var="adminTabDotAriaReports"/>
+<spring:message code="admin.tabs.notification.locations" var="adminTabDotAriaLocations"/>
 <spring:message code="admin.actions.empty.title"       var="emptyTitle"/>
 <spring:message code="admin.actions.empty.description" var="emptyDescription"/>
 <spring:message code="admin.actions.column.date"  var="colDate"/>
@@ -38,10 +41,11 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"    value="/admin/users"/>
-        <c:url var="productsTabUrl" value="/admin/products"/>
-        <c:url var="reportsTabUrl"  value="/admin/reports"/>
-        <c:url var="actionsTabUrl"  value="/admin/actions"/>
+        <c:url var="usersTabUrl"     value="/admin/users"/>
+        <c:url var="productsTabUrl"  value="/admin/products"/>
+        <c:url var="reportsTabUrl"   value="/admin/reports"/>
+        <c:url var="actionsTabUrl"   value="/admin/actions"/>
+        <c:url var="locationsTabUrl" value="/admin/locations"/>
         <nav class="admin-tabs" aria-label="Admin sections">
             <a class="admin-tabs__link" href="${usersTabUrl}">
                 <i class="bi bi-people" aria-hidden="true"></i><span><c:out value="${tabUsersLabel}"/></span>
@@ -51,9 +55,18 @@
             </a>
             <a class="admin-tabs__link" href="${reportsTabUrl}">
                 <i class="bi bi-flag" aria-hidden="true"></i><span><c:out value="${tabReportsLabel}"/></span>
+                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
+                                      ariaLabel="${adminTabDotAriaReports}"
+                                      variant="tab" />
             </a>
             <a class="admin-tabs__link admin-tabs__link--active" href="${actionsTabUrl}">
                 <i class="bi bi-clock-history" aria-hidden="true"></i><span><c:out value="${tabActionsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${locationsTabUrl}">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i><span><c:out value="${tabLocationsLabel}"/></span>
+                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
+                                      ariaLabel="${adminTabDotAriaLocations}"
+                                      variant="tab" />
             </a>
         </nav>
 

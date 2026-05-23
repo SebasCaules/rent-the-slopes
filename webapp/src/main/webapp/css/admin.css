@@ -30,6 +30,7 @@
 }
 
 .admin-tabs__link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -76,6 +77,22 @@
 .admin-tabs__link--active .admin-tabs__count {
   background: var(--color-accent-soft);
   color: var(--color-accent);
+}
+
+/* Notification dot variant for admin tabs — anchored to the upper-right of
+   the tab. Position-only; base color/shape/ring come from .notification-dot. */
+.notification-dot--tab {
+  top: 0.3rem;
+  right: 0.4rem;
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+/* Active tab background flips to var(--color-surface) — the dot ring already
+   blends. Hovered inactive tabs flip to color-mix(accent-soft) — keep the ring
+   visible by re-blending it against the new background. */
+.admin-tabs__link:hover .notification-dot--tab {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent-soft) 60%, var(--color-surface));
 }
 
 /* ---------------- Search toolbar ---------------- */
@@ -211,10 +228,12 @@
 .admin-product-thumb {
   width: 56px;
   height: 56px;
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
   object-fit: cover;
   background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   display: block;
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .admin-product-thumb--placeholder {
@@ -225,13 +244,20 @@
   font-size: 1.4rem;
 }
 
-.admin-table__cell-thumb {
+.admin-table__thumb-link:hover .admin-product-thumb,
+.admin-table__thumb-link:focus-visible .admin-product-thumb {
+  transform: scale(1.04);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.admin-table__cell-thumb-col {
   width: 72px;
+  padding-right: 0.5rem;
 }
 
 /* ---------------- Users table avatar ---------------- */
 
-.admin-table__cell-avatar {
+.admin-table__cell-avatar-col {
   width: 56px;
   padding-right: 0.5rem;
 }

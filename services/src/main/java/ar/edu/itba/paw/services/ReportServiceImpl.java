@@ -148,6 +148,12 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasPendingReports() {
+        return reportDao.existsByStatus(ReportStatus.PENDING);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ProductReportCount> getRepeatedProductReports(final int minCount) {
         final int safe = Math.max(2, minCount);
         return reportDao.findProductReportCounts(safe);

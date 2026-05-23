@@ -60,8 +60,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
                               final ProductImageService productImageService,
                               final UserService userService, final EmailService emailService,
-                              final AdminActionService adminActionService) {
-                              final UserService userService, final EmailService emailService,
+                              final AdminActionService adminActionService,
                               final ProductViewService productViewService) {
         this.productDao = productDao;
         this.priceService = priceService;

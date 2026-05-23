@@ -143,6 +143,17 @@ public class ReportJpaDao implements ReportDao {
     }
 
     @Override
+    public boolean existsByStatus(final ReportStatus status) {
+        if (status == null) return false;
+        return !em.createQuery(
+                "SELECT 1 FROM Report r WHERE r.status = :status", Integer.class)
+                .setParameter("status", status)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public List<ProductReportCount> findProductReportCounts(final int minCount) {
         final int safeMin = Math.max(1, minCount);

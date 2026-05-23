@@ -32,6 +32,11 @@
 <spring:message code="navbar.logoAlt" var="navLogoAlt"/>
 <spring:message code="navbar.menu.toggle" var="navMenuToggle"/>
 <spring:message code="navbar.avatar.alt" var="navAvatarAlt"/>
+<spring:message code="navbar.notification.dot" var="navDotAriaAny"/>
+<spring:message code="navbar.notification.profile" var="navDotAriaProfile"/>
+<spring:message code="navbar.notification.myRentals" var="navDotAriaMyRentals"/>
+<spring:message code="navbar.notification.requests" var="navDotAriaRequests"/>
+<spring:message code="navbar.notification.admin" var="navDotAriaAdmin"/>
 
 <nav class="navbar navbar-expand-lg fixed-top">
     <div class="container-fluid navbar-container">
@@ -97,16 +102,20 @@
                                role="button"
                                data-bs-toggle="dropdown"
                                aria-expanded="false">
-                                <span class="navbar-profile__avatar">
-                                    <c:choose>
-                                        <c:when test="${not empty loggedUser.profilePicture}">
-                                            <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePicture.id}" />
-                                            <img src="${navbarAvatarUrl}" alt="${navAvatarAlt}" class="navbar-profile__avatar-img" />
-                                        </c:when>
-                                        <c:otherwise>
-                                            <i class="bi bi-person-fill"></i>
-                                        </c:otherwise>
-                                    </c:choose>
+                                <span class="navbar-profile__avatar-wrap">
+                                    <span class="navbar-profile__avatar">
+                                        <c:choose>
+                                            <c:when test="${not empty loggedUser.profilePicture}">
+                                                <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePicture.id}" />
+                                                <img src="${navbarAvatarUrl}" alt="${navAvatarAlt}" class="navbar-profile__avatar-img" />
+                                            </c:when>
+                                            <c:otherwise>
+                                                <i class="bi bi-person-fill"></i>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </span>
+                                    <t:notification-dot show="${navbarCounters.anyPending}"
+                                                        ariaLabel="${navDotAriaAny}" />
                                 </span>
                                 <span class="navbar-profile__name"><c:out value="${loggedUser.name}" /></span>
                             </a>
@@ -124,6 +133,9 @@
                                     <a class="dropdown-item navbar-profile-menu__item" href="${profileUrl}">
                                         <i class="bi bi-person-circle"></i>
                                         <span><spring:message code="navbar.profile"/></span>
+                                        <t:notification-dot show="${navbarCounters.profilePending}"
+                                                            ariaLabel="${navDotAriaProfile}"
+                                                            variant="inline" />
                                     </a>
                                 </li>
                                 <li>
@@ -136,12 +148,18 @@
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myRentsUrl}">
                                         <i class="bi bi-box-arrow-down"></i>
                                         <span><spring:message code="navbar.myRentals"/></span>
+                                        <t:notification-dot show="${navbarCounters.renterPending}"
+                                                            ariaLabel="${navDotAriaMyRentals}"
+                                                            variant="inline" />
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myProductsRentsUrl}">
                                         <i class="bi bi-inbox"></i>
                                         <span><spring:message code="navbar.requests"/></span>
+                                        <t:notification-dot show="${navbarCounters.providerPending}"
+                                                            ariaLabel="${navDotAriaRequests}"
+                                                            variant="inline" />
                                     </a>
                                 </li>
                                 <li>
@@ -163,6 +181,9 @@
                                         <a class="dropdown-item navbar-profile-menu__item" href="${adminUrl}">
                                             <i class="bi bi-shield-lock"></i>
                                             <span><spring:message code="navbar.admin"/></span>
+                                            <t:notification-dot show="${navbarCounters.adminPending}"
+                                                                ariaLabel="${navDotAriaAdmin}"
+                                                                variant="inline" />
                                         </a>
                                     </li>
                                 </sec:authorize>

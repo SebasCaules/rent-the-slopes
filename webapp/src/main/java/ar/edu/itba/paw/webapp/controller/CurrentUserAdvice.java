@@ -1,8 +1,13 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
+import ar.edu.itba.paw.services.LocationService;
+import ar.edu.itba.paw.services.RentService;
+import ar.edu.itba.paw.services.ReportService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
+import ar.edu.itba.paw.webapp.dto.NavbarCounters;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -13,10 +18,19 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class CurrentUserAdvice {
 
     private final UserService userService;
+    private final RentService rentService;
+    private final ReportService reportService;
+    private final LocationService locationService;
 
     @Autowired
-    public CurrentUserAdvice(final UserService userService) {
+    public CurrentUserAdvice(final UserService userService,
+                             final RentService rentService,
+                             final ReportService reportService,
+                             final LocationService locationService) {
         this.userService = userService;
+        this.rentService = rentService;
+        this.reportService = reportService;
+        this.locationService = locationService;
     }
 
     @ModelAttribute("loggedUser")
@@ -33,5 +47,22 @@ public class CurrentUserAdvice {
         return userService.findById(authUser.getUserId()).orElse(authUser.getUser());
     }
 
-
+    @ModelAttribute("navbarCounters")
+    public NavbarCounters navbarCounters(@ModelAttribute("loggedUser") final User loggedUser) {
+        if (loggedUser == null) {
+            return NavbarCounters.EMPTY;
+        }
+        final Long userId = loggedUser.getId();
+        final boolean renterPending = rentService.hasRenterPendingAction(userId);
+        final boolean providerPending = rentService.hasProviderPendingAction(userId);
+        final boolean emailUnverified = !loggedUser.isVerified();
+        boolean adminReports = false;
+        boolean adminLocations = false;
+        if (loggedUser.getRole() == UserRole.ADMIN) {
+            adminReports = reportService.hasPendingReports();
+            adminLocations = locationService.hasPendingLocations();
+        }
+        return new NavbarCounters(renterPending, providerPending, emailUnverified,
+                adminReports, adminLocations);
+    }
 }

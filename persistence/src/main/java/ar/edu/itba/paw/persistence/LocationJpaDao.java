@@ -48,6 +48,16 @@ public class LocationJpaDao implements LocationDao {
     }
 
     @Override
+    public boolean existsByStatus(final LocationStatus status) {
+        return !em.createQuery(
+                "SELECT 1 FROM Location l WHERE l.status = :status", Integer.class)
+                .setParameter("status", status)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    @Override
     public void updateStatus(final Long locationId, final LocationStatus newStatus) {
         em.createQuery("UPDATE Location l SET l.status = :status WHERE l.id = :id")
                 .setParameter("status", newStatus)

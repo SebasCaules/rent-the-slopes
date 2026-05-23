@@ -27,6 +27,10 @@ public interface ReportDao {
 
     long countByProductId(Long productId);
 
+    /** True iff there is at least one report in the given status. Fast EXISTS-style query for
+     *  the admin navbar notification dot. */
+    boolean existsByStatus(ReportStatus status);
+
     /** Aggregations for the "repeated reports" view. minCount must be >= 1. */
     List<ProductReportCount> findProductReportCounts(int minCount);
     List<ProviderReportCount> findProviderReportCounts(int minCount);

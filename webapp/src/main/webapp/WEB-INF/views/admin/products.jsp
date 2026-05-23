@@ -16,6 +16,8 @@
 <spring:message code="admin.tab.reports"             var="tabReportsLabel"/>
 <spring:message code="admin.tab.actions"             var="tabActionsLabel"/>
 <spring:message code="admin.tab.locations"           var="tabLocationsLabel"/>
+<spring:message code="admin.tabs.notification.reports"   var="adminTabDotAriaReports"/>
+<spring:message code="admin.tabs.notification.locations" var="adminTabDotAriaLocations"/>
 <spring:message code="admin.products.pause.confirm.title"   var="adminPauseConfirmTitle"/>
 <spring:message code="admin.products.pause.confirm.body"    var="adminPauseConfirmBody"/>
 <spring:message code="admin.products.pause.confirm.confirm" var="adminPauseConfirmText"/>
@@ -61,12 +63,10 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"    value="/admin/users"/>
-        <c:url var="productsTabUrl" value="/admin/products"/>
-        <c:url var="reportsTabUrl"  value="/admin/reports"/>
-        <c:url var="actionsTabUrl"  value="/admin/actions"/>
         <c:url var="usersTabUrl"     value="/admin/users"/>
         <c:url var="productsTabUrl"  value="/admin/products"/>
+        <c:url var="reportsTabUrl"   value="/admin/reports"/>
+        <c:url var="actionsTabUrl"   value="/admin/actions"/>
         <c:url var="locationsTabUrl" value="/admin/locations"/>
         <nav class="admin-tabs" aria-label="Admin sections">
             <a class="admin-tabs__link" href="${usersTabUrl}">
@@ -77,17 +77,23 @@
                 <i class="bi bi-box-seam" aria-hidden="true"></i>
                 <span><c:out value="${tabProductsLabel}"/></span>
             </a>
-            <a class="admin-tabs__link" href="${locationsTabUrl}">
-                <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                <span><c:out value="${tabLocationsLabel}"/></span>
-            </a>
             <a class="admin-tabs__link" href="${reportsTabUrl}">
                 <i class="bi bi-flag" aria-hidden="true"></i>
                 <span><c:out value="${tabReportsLabel}"/></span>
+                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
+                                      ariaLabel="${adminTabDotAriaReports}"
+                                      variant="tab" />
             </a>
             <a class="admin-tabs__link" href="${actionsTabUrl}">
                 <i class="bi bi-clock-history" aria-hidden="true"></i>
                 <span><c:out value="${tabActionsLabel}"/></span>
+            </a>
+            <a class="admin-tabs__link" href="${locationsTabUrl}">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span><c:out value="${tabLocationsLabel}"/></span>
+                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
+                                      ariaLabel="${adminTabDotAriaLocations}"
+                                      variant="tab" />
             </a>
         </nav>
 
@@ -106,7 +112,7 @@
                     <table class="admin-table">
                         <thead>
                         <tr>
-                            <th class="admin-table__cell-thumb" aria-label="thumb">&nbsp;</th>
+                            <th class="admin-table__cell-thumb-col" aria-label="thumb">&nbsp;</th>
                             <th class="admin-table__cell-id"><spring:message code="admin.products.column.id"/></th>
                             <th><spring:message code="admin.products.column.title"/></th>
                             <th><spring:message code="admin.products.column.provider"/></th>
@@ -120,7 +126,7 @@
                             <c:set var="firstImageId" value="${not empty p.images ? p.images[0].id : null}"/>
                             <c:url var="detailUrl" value="/products/${p.id}"/>
                             <tr class="admin-table__row--clickable">
-                                <td class="admin-table__cell-thumb">
+                                <td class="admin-table__cell-thumb-col">
                                     <a href="${detailUrl}" class="admin-table__thumb-link" aria-label="<c:out value='${p.title}'/>">
                                         <c:choose>
                                             <c:when test="${not empty firstImageId}">

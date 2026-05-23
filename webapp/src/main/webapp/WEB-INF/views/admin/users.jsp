@@ -30,6 +30,8 @@
 <spring:message code="admin.users.deactivate.modal.cancel"  var="deactivateCancelLabel"/>
 <spring:message code="confirm.close"                       var="closeLabel"/>
 <spring:message code="admin.tab.locations"              var="tabLocationsLabel"/>
+<spring:message code="admin.tabs.notification.reports"   var="adminTabDotAriaReports"/>
+<spring:message code="admin.tabs.notification.locations" var="adminTabDotAriaLocations"/>
 <spring:message code="admin.users.invite.title"         var="inviteTitle"/>
 <spring:message code="admin.users.invite.subtitle"      var="inviteSubtitle"/>
 <spring:message code="admin.users.invite.placeholder"   var="invitePlaceholder"/>
@@ -93,11 +95,9 @@
 
         <c:url var="usersTabUrl"     value="/admin/users"/>
         <c:url var="productsTabUrl"  value="/admin/products"/>
+        <c:url var="reportsTabUrl"   value="/admin/reports"/>
+        <c:url var="actionsTabUrl"   value="/admin/actions"/>
         <c:url var="locationsTabUrl" value="/admin/locations"/>
-        <c:url var="usersTabUrl"    value="/admin/users"/>
-        <c:url var="productsTabUrl" value="/admin/products"/>
-        <c:url var="reportsTabUrl"  value="/admin/reports"/>
-        <c:url var="actionsTabUrl"  value="/admin/actions"/>
         <nav class="admin-tabs" aria-label="Admin sections">
             <a class="admin-tabs__link admin-tabs__link--active" href="${usersTabUrl}">
                 <i class="bi bi-people" aria-hidden="true"></i>
@@ -110,6 +110,9 @@
             <a class="admin-tabs__link" href="${reportsTabUrl}">
                 <i class="bi bi-flag" aria-hidden="true"></i>
                 <span><c:out value="${tabReportsLabel}"/></span>
+                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
+                                      ariaLabel="${adminTabDotAriaReports}"
+                                      variant="tab" />
             </a>
             <a class="admin-tabs__link" href="${actionsTabUrl}">
                 <i class="bi bi-clock-history" aria-hidden="true"></i>
@@ -118,6 +121,9 @@
             <a class="admin-tabs__link" href="${locationsTabUrl}">
                 <i class="bi bi-geo-alt" aria-hidden="true"></i>
                 <span><c:out value="${tabLocationsLabel}"/></span>
+                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
+                                      ariaLabel="${adminTabDotAriaLocations}"
+                                      variant="tab" />
             </a>
         </nav>
 
@@ -198,7 +204,7 @@
                         <thead>
                         <tr>
                             <th class="admin-table__cell-id"><spring:message code="admin.users.column.id"/></th>
-                            <th class="admin-table__cell-avatar" aria-label="<spring:message code='admin.users.column.avatar'/>"></th>
+                            <th class="admin-table__cell-avatar-col" aria-label="<spring:message code='admin.users.column.avatar'/>"></th>
                             <th><spring:message code="admin.users.column.email"/></th>
                             <th><spring:message code="admin.users.column.name"/></th>
                             <th><spring:message code="admin.users.column.role"/></th>
@@ -211,11 +217,11 @@
                             <c:set var="isAdmin" value="${adminUserIds.contains(u.id)}"/>
                             <tr>
                                 <td class="admin-table__cell-id">#<c:out value="${u.id}"/></td>
-                                <td class="admin-table__cell-avatar">
+                                <td class="admin-table__cell-avatar-col">
                                     <span class="admin-user-avatar">
                                         <c:choose>
-                                            <c:when test="${not empty u.profilePicture}">
-                                                <c:url var="userAvatarUrl" value="/images/${u.profilePicture.id}"/>
+                                            <c:when test="${not empty profilePictureByUserId[u.id]}">
+                                                <c:url var="userAvatarUrl" value="/images/${profilePictureByUserId[u.id]}"/>
                                                 <spring:message code="admin.users.avatar.alt" arguments="${u.email}" var="userAvatarAlt"/>
                                                 <img src="${userAvatarUrl}" alt="${userAvatarAlt}" class="admin-user-avatar__img"/>
                                             </c:when>

@@ -110,9 +110,15 @@ public class AdminController {
         final Page<User> usersPage = userService.searchPaginated(query, page);
         final Set<Long> adminUserIds = new HashSet<>(userService.findAdminUserIds());
 
+        final List<Long> userIds = usersPage.getContent().stream()
+                .map(User::getId)
+                .collect(Collectors.toList());
+        final Map<Long, Long> profilePictureByUserId = userService.findProfilePictureIdsByUserIds(userIds);
+
         final ModelAndView mav = new ModelAndView("admin/users");
         mav.addObject("usersPage", usersPage);
         mav.addObject("adminUserIds", adminUserIds);
+        mav.addObject("profilePictureByUserId", profilePictureByUserId);
         mav.addObject("query", query == null ? "" : query);
         return mav;
     }

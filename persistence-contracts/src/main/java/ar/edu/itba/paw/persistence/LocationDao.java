@@ -18,6 +18,10 @@ public interface LocationDao {
 
     List<Location> findByStatus(LocationStatus status);
 
+    /** True iff there is at least one location in the given status. Fast EXISTS-style query for
+     *  the admin navbar notification dot. */
+    boolean existsByStatus(LocationStatus status);
+
     void updateStatus(Long locationId, LocationStatus newStatus);
 
     void updateSlug(Long locationId, String slug);

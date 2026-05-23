@@ -30,6 +30,9 @@ public interface ReportService {
 
     long countByProductId(Long productId);
 
+    /** True iff there is at least one report in PENDING status — drives the admin navbar dot. */
+    boolean hasPendingReports();
+
     List<ProductReportCount> getRepeatedProductReports(int minCount);
     List<ProviderReportCount> getRepeatedProviderReports(int minCount);
 

@@ -128,6 +128,12 @@ public class LocationServiceImpl implements LocationService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasPendingLocations() {
+        return locationDao.existsByStatus(LocationStatus.PENDING);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Location> findById(final Long locationId) {
         return locationDao.findById(locationId);
     }

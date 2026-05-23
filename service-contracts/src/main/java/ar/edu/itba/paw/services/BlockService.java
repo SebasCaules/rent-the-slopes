@@ -15,4 +15,5 @@ public interface BlockService {
     Block createManualBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId, final Long requesterId);
     void deleteManualBlock(final Long blockId, final Long requesterId);
     List<Block> findManualByProduct(final Long productId);
+    List<Block> findPauseBlocksByProduct(Long productId);
 }

@@ -53,6 +53,12 @@ public class BlockServiceImpl implements BlockService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Block> findPauseBlocksByProduct(final Long productId) {
+        return blockDao.findPauseBlocksByProduct(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<BlockedDateRange> getBlockedDateRanges(final Long productId) {
         final List<BlockedDateRange> ranges = blockDao.getBlocksByProduct(productId).stream()
                 .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))

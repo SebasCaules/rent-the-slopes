@@ -34,6 +34,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,6 +51,11 @@ public class RentServiceImpl implements RentService{
     private static final Logger LOGGER = LoggerFactory.getLogger(RentServiceImpl.class);
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private static final Set<RentStatus> CALENDAR_STATUSES = Collections.unmodifiableSet(
+            EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING,
+                    RentStatus.PAYMENT_ACCEPTED, RentStatus.RETURN_PENDING,
+                    RentStatus.RETURNED, RentStatus.RETURN_LATE));
 
     private final RentDao rentDao;
     private final BlockService blockService;
@@ -466,6 +472,12 @@ public class RentServiceImpl implements RentService{
         if (user == null) return Locale.forLanguageTag("es");
         final String lang = user.getPreferredLanguage();
         return (lang != null && !lang.isEmpty()) ? Locale.forLanguageTag(lang) : Locale.forLanguageTag("es");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Rent> findActiveByProduct(final Long productId) {
+        return rentDao.findByProduct(productId, CALENDAR_STATUSES);
     }
 
     @Override

@@ -25,8 +25,7 @@
         <spring:message code="product.pauses.from"        var="fromLabel"/>
         <spring:message code="product.pauses.to"          var="toLabel"/>
         <spring:message code="product.pauses.empty"       var="emptyLabel"/>
-        <spring:message code="product.pauses.form.pauseFrom" var="pauseFromLabel"/>
-        <spring:message code="product.pauses.form.pauseTo"   var="pauseToLabel"/>
+        <spring:message code="product.pauses.form.range"    var="pauseRangeLabel"/>
         <spring:message code="product.detail.owner.edit"  var="backToProductLabel"/>
 
         <div class="d-flex align-items-center gap-3 mb-4">
@@ -42,7 +41,7 @@
         <div class="surface-card rounded-3 shadow-sm p-4 mb-4">
             <c:choose>
                 <c:when test="${empty pauses}">
-                    <p class="text-muted mb-0"><c:out value="${emptyLabel}"/></p>
+                    <paw:p text="${emptyLabel}" cssClass="text-muted mb-0"/>
                 </c:when>
                 <c:otherwise>
                     <div class="table-responsive">
@@ -63,10 +62,7 @@
                                             <c:url var="deleteUrl" value="/products/${product.id}/pauses/${pause.id}/delete"/>
                                             <form method="post" action="${deleteUrl}" class="d-inline">
                                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                                <button type="submit"
-                                                        class="btn btn-custom btn-danger-soft-custom btn-sm-custom">
-                                                    <c:out value="${deleteLabel}"/>
-                                                </button>
+                                                <paw:button text="${deleteLabel}" type="submit" variant="danger-soft" size="sm"/>
                                             </form>
                                         </td>
                                     </tr>
@@ -83,29 +79,17 @@
             <paw:h2 text="${createLabel}"/>
             <c:url var="formAction" value="/products/${product.id}/pauses"/>
             <form:form modelAttribute="pauseForm" action="${formAction}" method="post">
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <label for="pauseFrom" class="form-label">
-                            <c:out value="${pauseFromLabel}"/>
-                        </label>
-                        <form:input path="pauseFrom" type="date" id="pauseFrom"
-                                    cssClass="form-control"
-                                    cssErrorClass="form-control is-invalid"/>
-                        <form:errors path="pauseFrom" cssClass="invalid-feedback" element="div"/>
-                    </div>
-                    <div class="col-12 col-md-5">
-                        <label for="pauseTo" class="form-label">
-                            <c:out value="${pauseToLabel}"/>
-                        </label>
-                        <form:input path="pauseTo" type="date" id="pauseTo"
-                                    cssClass="form-control"
-                                    cssErrorClass="form-control is-invalid"/>
-                        <form:errors path="pauseTo" cssClass="invalid-feedback" element="div"/>
-                    </div>
-                    <div class="col-12 col-md-2 d-flex align-items-end">
-                        <paw:button text="${createLabel}" type="submit" variant="primary" cssClass="w-100"/>
-                    </div>
-                </div>
+                <paw:calendar
+                    id="pauseDateRange"
+                    label="${pauseRangeLabel}"
+                    startName="pauseFrom"
+                    endName="pauseTo"
+                    startValue="${pauseForm.pauseFrom}"
+                    endValue="${pauseForm.pauseTo}"
+                    blockedRanges="${pausesJson}"
+                    cssClass="mb-3"/>
+                <form:errors path="pauseTo" cssClass="invalid-feedback d-block" element="div"/>
+                <paw:button text="${createLabel}" type="submit" variant="primary"/>
             </form:form>
         </div>
 

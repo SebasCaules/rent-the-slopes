@@ -58,6 +58,21 @@
         <c:set var="badgeKey"      value="rent.status.badge.expired" />
         <c:set var="badgeIcon"     value="bi-clock-history" />
     </c:when>
+    <c:when test="${status.name() == 'RETURN_PENDING'}">
+        <c:set var="badgeModifier" value="return-pending" />
+        <c:set var="badgeKey"      value="rent.status.badge.return-pending" />
+        <c:set var="badgeIcon"     value="bi-box-arrow-in-left" />
+    </c:when>
+    <c:when test="${status.name() == 'RETURNED'}">
+        <c:set var="badgeModifier" value="returned" />
+        <c:set var="badgeKey"      value="rent.status.badge.returned" />
+        <c:set var="badgeIcon"     value="bi-check2-all" />
+    </c:when>
+    <c:when test="${status.name() == 'RETURN_LATE'}">
+        <c:set var="badgeModifier" value="return-late" />
+        <c:set var="badgeKey"      value="rent.status.badge.return-late" />
+        <c:set var="badgeIcon"     value="bi-exclamation-triangle" />
+    </c:when>
 </c:choose>
 
 <spring:message code="${badgeKey}" var="badgeLabel" />

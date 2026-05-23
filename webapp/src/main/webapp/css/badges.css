@@ -559,3 +559,39 @@
   color: #ddd6fe;
   border-color: #4c1d95;
 }
+
+.badge.rent-badge--return-pending {
+  background: #fef9c3;
+  color: #713f12;
+  border-color: #fde047;
+}
+
+.badge.rent-badge--returned {
+  background: #dcfce7;
+  color: #14532d;
+  border-color: #86efac;
+}
+
+.badge.rent-badge--return-late {
+  background: #ffe4e6;
+  color: #9f1239;
+  border-color: #fda4af;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--return-pending {
+  background: #3f2d00;
+  color: #fef08a;
+  border-color: #713f12;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--returned {
+  background: #052e16;
+  color: #86efac;
+  border-color: #166534;
+}
+
+:root[data-theme="dark"] .badge.rent-badge--return-late {
+  background: #4c0519;
+  color: #fda4af;
+  border-color: #9f1239;
+}

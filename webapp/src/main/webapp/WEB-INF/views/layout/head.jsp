@@ -6,7 +6,8 @@
 <c:url var="typographyCssUrl"  value="/css/typography.css" />
 <c:url var="buttonsCssUrl"     value="/css/buttons.css" />
 <c:url var="formsCssUrl"       value="/css/forms.css" />
-<c:url var="calendarCssUrl"    value="/css/calendar.css" />
+<c:url var="calendarCssUrl"      value="/css/calendar.css" />
+<c:url var="calendarSharedJsUrl" value="/assets/js/calendar-shared.js" />
 <c:url var="filtersCssUrl"     value="/css/filters.css" />
 <c:url var="navbarCssUrl"      value="/css/navbar.css" />
 <c:url var="cardsCssUrl"       value="/css/cards.css" />
@@ -46,6 +47,7 @@
 <link rel="stylesheet" href="${buttonsCssUrl}" />
 <link rel="stylesheet" href="${formsCssUrl}" />
 <link rel="stylesheet" href="${calendarCssUrl}" />
+<script src="${calendarSharedJsUrl}"></script>
 <link rel="stylesheet" href="${filtersCssUrl}" />
 <link rel="stylesheet" href="${navbarCssUrl}" />
 <link rel="stylesheet" href="${cardsCssUrl}" />

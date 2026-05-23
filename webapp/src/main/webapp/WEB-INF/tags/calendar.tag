@@ -158,128 +158,68 @@
 (function () {
   "use strict";
 
-  if (window.__calendarPickerBootstrapped) {
-    return;
-  }
+  if (window.__calendarPickerBootstrapped) { return; }
   window.__calendarPickerBootstrapped = true;
 
-  function getMonthNames(root) {
-    var raw = root.getAttribute('data-months') || '';
-    return raw.split(',');
+  var CS = window.CalendarShared; // alias
+
+  // ---- Display helpers (calendar-picker specific, not shared) ----
+
+  function formatDisplayDate(date) {
+    return String(date.getDate()).padStart(2, "0") + "/" +
+           String(date.getMonth() + 1).padStart(2, "0") + "/" +
+           String(date.getFullYear());
   }
 
-  function formatMonthLabel(date, monthNames) {
+  function monthName(monthNames, date) {
     return monthNames[date.getMonth()] || String(date.getMonth() + 1);
   }
 
-  function parseIsoDate(raw) {
-    if (!raw) {
-      return null;
-    }
-
-    var parts = raw.split("-");
-    if (parts.length !== 3) {
-      return null;
-    }
-
-    var year = Number(parts[0]);
-    var month = Number(parts[1]) - 1;
-    var day = Number(parts[2]);
-    var parsed = new Date(year, month, day);
-
-    if (Number.isNaN(parsed.getTime())) {
-      return null;
-    }
-
-    return parsed;
-  }
-
-  function normalizeDate(date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  }
-
-  function formatIsoDate(date) {
-    var year = String(date.getFullYear());
-    var month = String(date.getMonth() + 1).padStart(2, "0");
-    var day = String(date.getDate()).padStart(2, "0");
-    return year + "-" + month + "-" + day;
-  }
-
-  function formatDisplayDate(date) {
-    var day = String(date.getDate()).padStart(2, "0");
-    var month = String(date.getMonth() + 1).padStart(2, "0");
-    var year = String(date.getFullYear());
-    return day + "/" + month + "/" + year;
-  }
-
-  function sameDay(first, second) {
-    return first && second && first.getTime() === second.getTime();
-  }
-
-  function isBetween(target, start, end) {
-    return !!(target && start && end && target.getTime() > start.getTime() && target.getTime() < end.getTime());
-  }
+  // ---- Constructor ----
 
   function CalendarPicker(root) {
-    this.root = root;
-    this.input = root.querySelector(".calendar-picker__input");
-    this.startField = root.querySelector(".calendar-picker__start-value");
-    this.endField = root.querySelector(".calendar-picker__end-value");
-    this.popover = root.querySelector(".calendar-picker__popover");
-    this.yearLabel = root.querySelector("[data-calendar-year]");
+    this.root        = root;
+    this.input       = root.querySelector(".calendar-picker__input");
+    this.startField  = root.querySelector(".calendar-picker__start-value");
+    this.endField    = root.querySelector(".calendar-picker__end-value");
+    this.popover     = root.querySelector(".calendar-picker__popover");
+    this.yearLabel   = root.querySelector("[data-calendar-year]");
     this.monthLabels = root.querySelectorAll("[data-calendar-month]");
-    this.grids = root.querySelectorAll("[data-calendar-grid]");
+    this.grids       = root.querySelectorAll("[data-calendar-grid]");
     this.clearButton = root.querySelector("[data-calendar-clear]");
-    this.status = root.querySelector(".calendar-picker__status");
-    this.minDate = parseIsoDate(root.getAttribute("data-min"));
-    this.maxDate = parseIsoDate(root.getAttribute("data-max"));
-    this.allowPast = root.getAttribute("data-allow-past") === "true";
-    this.monthNames = getMonthNames(root);
+    this.status      = root.querySelector(".calendar-picker__status");
+    this.minDate     = CS.parseIso(root.getAttribute("data-min"));
+    this.maxDate     = CS.parseIso(root.getAttribute("data-max"));
+    this.allowPast   = root.getAttribute("data-allow-past") === "true";
+    this.monthNames  = (root.getAttribute("data-months") || "").split(",");
 
-    this.msgCleared          = root.getAttribute('data-msg-cleared')           || '';
-    this.msgStartSelected    = root.getAttribute('data-msg-start-selected')    || '';
-    this.msgStartUpdated     = root.getAttribute('data-msg-start-updated')     || '';
-    this.msgRangeUnavailable = root.getAttribute('data-msg-range-unavailable') || '';
-    this.msgRangeSelected    = root.getAttribute('data-msg-range-selected')    || '';
+    this.msgCleared          = root.getAttribute("data-msg-cleared")           || "";
+    this.msgStartSelected    = root.getAttribute("data-msg-start-selected")    || "";
+    this.msgStartUpdated     = root.getAttribute("data-msg-start-updated")     || "";
+    this.msgRangeUnavailable = root.getAttribute("data-msg-range-unavailable") || "";
+    this.msgRangeSelected    = root.getAttribute("data-msg-range-selected")    || "";
 
-    var rawBlocked = root.getAttribute("data-blocked-ranges");
-    try {
-      var parsed = JSON.parse(rawBlocked || "[]");
-      this.blockedRanges = parsed.map(function (r) {
-        return { from: parseIsoDate(r.from), to: parseIsoDate(r.to) };
-      }).filter(function (r) { return r.from && r.to; });
-    } catch (e) {
-      this.blockedRanges = [];
-    }
+    this.blockedRanges = CS.parseRanges(root.getAttribute("data-blocked-ranges"));
 
-    var rawDefault = root.getAttribute("data-default-price");
-    this.defaultPrice = (rawDefault !== null && rawDefault !== "") ? parseFloat(rawDefault) : null;
+    var pricing         = CS.parsePricing(root.getAttribute("data-default-price"),
+                                          root.getAttribute("data-special-prices"),
+                                          root.getAttribute("data-currency-symbol") || "");
+    this.defaultPrice   = pricing.defaultPrice;
+    this.hasPricing     = pricing.hasPricing;
+    this.currencySymbol = pricing.currencySymbol;
+    this.specialPrices  = pricing.specialPrices;
 
-    var rawSymbol = root.getAttribute("data-currency-symbol") || "";
-    var compactSymbols = { "AR$": "$", "US$": "U$", "EUR€": "€" };
-    this.currencySymbol = compactSymbols[rawSymbol] || rawSymbol;
+    if (this.hasPricing) { root.classList.add("calendar-picker--with-prices"); }
 
-    try {
-      this.specialPrices = JSON.parse(root.getAttribute("data-special-prices") || "[]");
-    } catch (e) {
-      this.specialPrices = [];
-    }
-
-    this.hasPricing = this.defaultPrice !== null && !Number.isNaN(this.defaultPrice);
-
-    if (this.hasPricing) {
-      root.classList.add("calendar-picker--with-prices");
-    }
-
-    this.startDate = parseIsoDate(this.startField.value);
-    this.endDate = parseIsoDate(this.endField.value);
+    this.startDate = CS.parseIso(this.startField.value);
+    this.endDate   = CS.parseIso(this.endField.value);
     this.hoverDate = null;
 
     if (this.startDate && this.endDate && this.endDate.getTime() < this.startDate.getTime()) {
       this.endDate = null;
     }
 
-    this.viewDate = normalizeDate(this.startDate || new Date());
+    this.viewDate = CS.normalizeDate(this.startDate || new Date());
     this.viewDate.setDate(1);
 
     this.bindEvents();
@@ -287,80 +227,82 @@
     this.render();
   }
 
+  // ---- Popover ----
+
+  CalendarPicker.prototype.openPopover = function () {
+    this.root.classList.add("calendar-picker--open");
+    this.popover.setAttribute("aria-hidden", "false");
+    this.input.setAttribute("aria-expanded", "true");
+    var popover = this.popover;
+    setTimeout(function () { popover.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 0);
+  };
+
+  CalendarPicker.prototype.closePopover = function () {
+    this.hoverDate = null;
+    this.root.classList.remove("calendar-picker--open");
+    this.popover.setAttribute("aria-hidden", "true");
+    this.input.setAttribute("aria-expanded", "false");
+  };
+
+  CalendarPicker.prototype.togglePopover = function () {
+    if (this.root.classList.contains("calendar-picker--open")) { this.closePopover(); }
+    else { this.openPopover(); }
+  };
+
+  CalendarPicker.prototype.announce = function (message) {
+    if (this.status) { this.status.textContent = message; }
+  };
+
+  // ---- Events ----
+
   CalendarPicker.prototype.bindEvents = function () {
     var self = this;
 
-    this.input.addEventListener("click", function () {
-      self.togglePopover();
-    });
-
-    this.input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
-        event.preventDefault();
+    this.input.addEventListener("click", function () { self.togglePopover(); });
+    this.input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+        e.preventDefault();
         self.openPopover();
       }
     });
 
-    this.popover.addEventListener("click", function (event) {
-      event.stopPropagation();
-
-      var action = event.target.closest("[data-calendar-nav]");
+    this.popover.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var action = e.target.closest("[data-calendar-nav]");
       if (action) {
-        var navAction = action.getAttribute("data-calendar-nav");
-        if (navAction === "prev") {
-          self.changeMonth(-1);
-        } else if (navAction === "next") {
-          self.changeMonth(1);
-        } else if (navAction === "prev-year") {
-          self.changeYear(-1);
-        } else {
-          self.changeYear(1);
-        }
+        var nav = action.getAttribute("data-calendar-nav");
+        if (nav === "prev")        { self.changeMonth(-1); }
+        else if (nav === "next")   { self.changeMonth(1);  }
+        else if (nav === "prev-year") { self.changeYear(-1); }
+        else                       { self.changeYear(1);   }
         return;
       }
-
-      var dayButton = event.target.closest(".calendar-picker__day");
-      if (dayButton && dayButton.dataset.date) {
-        self.selectDate(parseIsoDate(dayButton.dataset.date));
-      }
+      var dayBtn = e.target.closest(".calendar-picker__day");
+      if (dayBtn && dayBtn.dataset.date) { self.selectDate(CS.parseIso(dayBtn.dataset.date)); }
     });
 
-    this.popover.addEventListener("mouseover", function (event) {
-      var dayButton = event.target.closest(".calendar-picker__day");
-      if (!dayButton || !dayButton.dataset.date || !self.startDate || self.endDate) {
+    this.popover.addEventListener("mouseover", function (e) {
+      var dayBtn = e.target.closest(".calendar-picker__day");
+      if (!dayBtn || !dayBtn.dataset.date || !self.startDate || self.endDate) { return; }
+      var hd = CS.parseIso(dayBtn.dataset.date);
+      if (!hd || self.isDisabled(hd) || hd.getTime() <= self.startDate.getTime()) {
+        if (self.hoverDate) { self.hoverDate = null; self.render(); }
         return;
       }
-
-      var hoverDate = parseIsoDate(dayButton.dataset.date);
-      if (!hoverDate || self.isDisabled(hoverDate) || hoverDate.getTime() <= self.startDate.getTime()) {
-        if (self.hoverDate) {
-          self.hoverDate = null;
-          self.render();
-        }
-        return;
-      }
-
-      if (!self.hoverDate || self.hoverDate.getTime() !== hoverDate.getTime()) {
-        self.hoverDate = hoverDate;
+      if (!self.hoverDate || self.hoverDate.getTime() !== hd.getTime()) {
+        self.hoverDate = hd;
         self.render();
       }
     });
 
     this.grids.forEach(function (grid) {
       grid.addEventListener("mouseleave", function () {
-        if (self.hoverDate && !self.endDate) {
-          self.hoverDate = null;
-          self.render();
-        }
+        if (self.hoverDate && !self.endDate) { self.hoverDate = null; self.render(); }
       });
     });
 
-    this.popover.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        self.closePopover();
-        self.input.focus();
-      }
+    this.popover.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.preventDefault(); self.closePopover(); self.input.focus(); }
     });
 
     this.clearButton.addEventListener("click", function () {
@@ -372,33 +314,12 @@
       self.closePopover();
     });
 
-    document.addEventListener("click", function (event) {
-      if (!self.root.contains(event.target)) {
-        self.closePopover();
-      }
+    document.addEventListener("click", function (e) {
+      if (!self.root.contains(e.target)) { self.closePopover(); }
     });
   };
 
-  CalendarPicker.prototype.openPopover = function () {
-    this.root.classList.add("calendar-picker--open");
-    this.popover.setAttribute("aria-hidden", "false");
-    this.input.setAttribute("aria-expanded", "true");
-  };
-
-  CalendarPicker.prototype.closePopover = function () {
-    this.hoverDate = null;
-    this.root.classList.remove("calendar-picker--open");
-    this.popover.setAttribute("aria-hidden", "true");
-    this.input.setAttribute("aria-expanded", "false");
-  };
-
-  CalendarPicker.prototype.togglePopover = function () {
-    if (this.root.classList.contains("calendar-picker--open")) {
-      this.closePopover();
-    } else {
-      this.openPopover();
-    }
-  };
+  // ---- Navigation ----
 
   CalendarPicker.prototype.changeMonth = function (diff) {
     this.viewDate = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth() + diff, 1);
@@ -410,79 +331,31 @@
     this.render();
   };
 
-  CalendarPicker.prototype.effectivePriceAt = function (isoDate) {
-    if (!this.hasPricing) {
-      return null;
-    }
-    for (var i = 0; i < this.specialPrices.length; i++) {
-      var p = this.specialPrices[i];
-      if (p.from <= isoDate && p.to >= isoDate) {
-        return parseFloat(p.amount);
-      }
-    }
-    return this.defaultPrice;
-  };
-
-  CalendarPicker.prototype.formatPriceLabel = function (amount) {
-    if (amount < 1000) {
-      return String(Math.round(amount));
-    }
-    var k = amount / 1000;
-    if (k >= 10) {
-      return Math.round(k) + "k";
-    }
-    var oneDecimal = Math.round(k * 10) / 10;
-    var label = oneDecimal % 1 === 0 ? String(oneDecimal) : oneDecimal.toFixed(1);
-    return label + "k";
-  };
+  // ---- Date validation ----
 
   CalendarPicker.prototype.isBlocked = function (date) {
-    var t = date.getTime();
-    for (var i = 0; i < this.blockedRanges.length; i++) {
-      var r = this.blockedRanges[i];
-      if (t >= r.from.getTime() && t <= r.to.getTime()) {
-        return true;
-      }
-    }
-    return false;
+    return CS.isInRange(date, this.blockedRanges);
   };
 
   CalendarPicker.prototype.rangeContainsBlocked = function (start, end) {
-    for (var i = 0; i < this.blockedRanges.length; i++) {
-      var r = this.blockedRanges[i];
-      if (r.from.getTime() <= end.getTime() && r.to.getTime() >= start.getTime()) {
-        return true;
-      }
-    }
-    return false;
+    return CS.rangeContainsBlocked(start, end, this.blockedRanges);
   };
 
   CalendarPicker.prototype.isDisabled = function (date) {
-    var today = normalizeDate(new Date());
-
-    if (!this.allowPast && date.getTime() < today.getTime()) {
-      return true;
-    }
-
-    if (this.minDate && date.getTime() < this.minDate.getTime()) {
-      return true;
-    }
-
-    if (this.maxDate && date.getTime() > this.maxDate.getTime()) {
-      return true;
-    }
-
+    var today = CS.normalizeDate(new Date());
+    if (!this.allowPast && date.getTime() < today.getTime()) { return true; }
+    if (this.minDate && date.getTime() < this.minDate.getTime()) { return true; }
+    if (this.maxDate && date.getTime() > this.maxDate.getTime()) { return true; }
     return this.isBlocked(date);
   };
 
-  CalendarPicker.prototype.selectDate = function (date) {
-    if (!date || this.isDisabled(date)) {
-      return;
-    }
+  // ---- Selection ----
 
+  CalendarPicker.prototype.selectDate = function (date) {
+    if (!date || this.isDisabled(date)) { return; }
     if (!this.startDate) {
       this.startDate = date;
-      this.endDate = null;
+      this.endDate   = null;
       this.hoverDate = null;
       this.announce(this.msgStartSelected);
       this.openPopover();
@@ -498,26 +371,27 @@
         this.announce(this.msgRangeUnavailable);
         this.openPopover();
       } else {
-        this.endDate = date;
+        this.endDate   = date;
         this.hoverDate = null;
         this.announce(this.msgRangeSelected);
         this.closePopover();
       }
     } else {
       this.startDate = date;
-      this.endDate = null;
+      this.endDate   = null;
       this.hoverDate = null;
       this.announce(this.msgStartSelected);
       this.openPopover();
     }
-
     this.updateFieldValues();
     this.render();
   };
 
+  // ---- Field sync ----
+
   CalendarPicker.prototype.updateFieldValues = function () {
-    this.startField.value = this.startDate ? formatIsoDate(this.startDate) : "";
-    this.endField.value = this.endDate ? formatIsoDate(this.endDate) : "";
+    this.startField.value = this.startDate ? CS.fmtIso(this.startDate) : "";
+    this.endField.value   = this.endDate   ? CS.fmtIso(this.endDate)   : "";
 
     if (this.startDate && this.endDate) {
       this.input.value = formatDisplayDate(this.startDate) + " - " + formatDisplayDate(this.endDate);
@@ -534,166 +408,116 @@
       }));
     } catch (e) {
       var ev = document.createEvent("CustomEvent");
-      ev.initCustomEvent("calendar:change", true, false, { from: this.startField.value, to: this.endField.value });
+      ev.initCustomEvent("calendar:change", true, false,
+        { from: this.startField.value, to: this.endField.value });
       this.root.dispatchEvent(ev);
     }
   };
 
   CalendarPicker.prototype.setBlockedRanges = function (ranges) {
     this.blockedRanges = (ranges || []).map(function (r) {
-      return { from: parseIsoDate(r.from), to: parseIsoDate(r.to) };
+      return { from: CS.parseIso(r.from), to: CS.parseIso(r.to) };
     }).filter(function (r) { return r.from && r.to; });
     this.render();
   };
 
-  CalendarPicker.prototype.announce = function (message) {
-    if (this.status) {
-      this.status.textContent = message;
-    }
-  };
-
-  CalendarPicker.prototype.renderMonthIntoGrid = function (monthDate, grid, monthLabel) {
-    monthLabel.textContent = formatMonthLabel(monthDate, this.monthNames);
-    grid.innerHTML = "";
-
-    var firstDay = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
-    var daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
-    var leadingEmptyDays = (firstDay.getDay() + 6) % 7;
-    var today = normalizeDate(new Date());
-    var previewStart = null;
-    var previewEnd = null;
-    var activeRangeEnd;
-    var hasRangeSpan;
-    var self = this;
-
-    if (this.startDate && !this.endDate && this.hoverDate && this.hoverDate.getTime() > this.startDate.getTime()) {
-      previewStart = this.startDate;
-      previewEnd = this.hoverDate;
-    }
-
-    activeRangeEnd = this.endDate || previewEnd;
-    hasRangeSpan = !!(this.startDate && activeRangeEnd && activeRangeEnd.getTime() > this.startDate.getTime());
-
-    function appendDayButton(currentDate, dayNumber, isOutsideMonth) {
-      var button = document.createElement("button");
-      var isStart = sameDay(currentDate, self.startDate);
-      var isEnd = sameDay(currentDate, self.endDate);
-      var isPreviewEnd = !!(previewEnd && sameDay(currentDate, previewEnd));
-      var isoDate = formatIsoDate(currentDate);
-      var disabled = self.isDisabled(currentDate);
-
-      button.type = "button";
-      button.className = "calendar-picker__day";
-      button.dataset.date = isoDate;
-
-      var numberSpan = document.createElement("span");
-      numberSpan.className = "calendar-picker__day-number";
-      numberSpan.textContent = String(dayNumber);
-      button.appendChild(numberSpan);
-
-      if (self.hasPricing && !disabled && !isOutsideMonth) {
-        var amount = self.effectivePriceAt(isoDate);
-        if (amount !== null && !Number.isNaN(amount) && amount > 0) {
-          var priceSpan = document.createElement("span");
-          priceSpan.className = "calendar-picker__day-price";
-          if (self.currencySymbol) {
-            var currencySpan = document.createElement("span");
-            currencySpan.className = "calendar-picker__day-currency";
-            currencySpan.textContent = self.currencySymbol;
-            priceSpan.appendChild(currencySpan);
-          }
-          priceSpan.appendChild(document.createTextNode(self.formatPriceLabel(amount)));
-          button.appendChild(priceSpan);
-          button.classList.add("calendar-picker__day--has-price");
-        }
-      }
-
-      if (isOutsideMonth) {
-        button.classList.add("calendar-picker__day--outside-month");
-      }
-
-      if (sameDay(currentDate, today)) {
-        button.classList.add("calendar-picker__day--today");
-      }
-
-      if (isStart || isEnd) {
-        button.classList.add("calendar-picker__day--selected");
-      } else if (isBetween(currentDate, self.startDate, self.endDate)) {
-        button.classList.add("calendar-picker__day--in-range");
-      } else if (isBetween(currentDate, previewStart, previewEnd)) {
-        button.classList.add("calendar-picker__day--in-range-preview");
-      }
-
-      if (isPreviewEnd) {
-        button.classList.add("calendar-picker__day--hover-end");
-      }
-
-      if (isStart) {
-        if (hasRangeSpan) {
-          button.classList.add("calendar-picker__day--range-start");
-        } else {
-          button.classList.add("calendar-picker__day--range-single");
-        }
-      }
-
-      if ((isEnd || isPreviewEnd) && hasRangeSpan) {
-        button.classList.add("calendar-picker__day--range-end");
-      }
-
-      if (disabled) {
-        button.disabled = true;
-      }
-
-      grid.appendChild(button);
-    }
-
-    for (var emptyIndex = 0; emptyIndex < leadingEmptyDays; emptyIndex += 1) {
-      var emptyCell = document.createElement("span");
-      emptyCell.className = "calendar-picker__day--empty";
-      emptyCell.setAttribute("aria-hidden", "true");
-      grid.appendChild(emptyCell);
-    }
-
-    for (var day = 1; day <= daysInMonth; day += 1) {
-      var currentDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), day);
-      appendDayButton(currentDate, day, false);
-    }
-  };
-
-  CalendarPicker.prototype.render = function () {
-    this.yearLabel.textContent = String(this.viewDate.getFullYear());
-
-    for (var monthIndex = 0; monthIndex < this.grids.length; monthIndex += 1) {
-      var monthDate = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth() + monthIndex, 1);
-      this.renderMonthIntoGrid(monthDate, this.grids[monthIndex], this.monthLabels[monthIndex]);
-    }
-  };
-
   CalendarPicker.prototype.setDates = function (startIso, endIso) {
-    this.startDate = parseIsoDate(startIso);
-    this.endDate   = parseIsoDate(endIso);
+    this.startDate = CS.parseIso(startIso);
+    this.endDate   = CS.parseIso(endIso);
     if (this.startDate && this.endDate && this.endDate.getTime() < this.startDate.getTime()) {
       this.endDate = null;
     }
-    this.viewDate = normalizeDate(this.startDate || new Date());
+    this.viewDate = CS.normalizeDate(this.startDate || new Date());
     this.viewDate.setDate(1);
     this.hoverDate = null;
     this.updateFieldValues();
     this.render();
   };
 
-  var _openPopoverOrig = CalendarPicker.prototype.openPopover;
-  CalendarPicker.prototype.openPopover = function () {
-    _openPopoverOrig.call(this);
-    var popover = this.popover;
-    setTimeout(function () {
-      popover.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 0);
+  // ---- Render ----
+
+  CalendarPicker.prototype.render = function () {
+    this.yearLabel.textContent = String(this.viewDate.getFullYear());
+    for (var i = 0; i < this.grids.length; i++) {
+      var md = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth() + i, 1);
+      this.renderMonthIntoGrid(md, this.grids[i], this.monthLabels[i]);
+    }
   };
 
+  CalendarPicker.prototype.renderMonthIntoGrid = function (monthDate, grid, monthLabel) {
+    monthLabel.textContent = monthName(this.monthNames, monthDate);
+    grid.innerHTML = "";
+
+    var firstDay      = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+    var daysInMonth   = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+    var leadingEmpty  = (firstDay.getDay() + 6) % 7;
+    var today         = CS.normalizeDate(new Date());
+    var self          = this;
+
+    var previewStart = null;
+    var previewEnd   = null;
+    if (this.startDate && !this.endDate && this.hoverDate &&
+        this.hoverDate.getTime() > this.startDate.getTime()) {
+      previewStart = this.startDate;
+      previewEnd   = this.hoverDate;
+    }
+    var activeEnd  = this.endDate || previewEnd;
+    var hasRange   = !!(this.startDate && activeEnd && activeEnd.getTime() > this.startDate.getTime());
+
+    for (var e = 0; e < leadingEmpty; e++) {
+      var empty = document.createElement("span");
+      empty.className = "calendar-picker__day--empty";
+      empty.setAttribute("aria-hidden", "true");
+      grid.appendChild(empty);
+    }
+
+    for (var day = 1; day <= daysInMonth; day++) {
+      var date     = new Date(monthDate.getFullYear(), monthDate.getMonth(), day);
+      var isoDate  = CS.fmtIso(date);
+      var disabled = self.isDisabled(date);
+      var isStart  = CS.sameDay(date, self.startDate);
+      var isEnd    = CS.sameDay(date, self.endDate);
+      var isPvwEnd = !!(previewEnd && CS.sameDay(date, previewEnd));
+
+      var btn = document.createElement("button");
+      btn.type      = "button";
+      btn.className = "calendar-picker__day";
+      btn.dataset.date = isoDate;
+
+      CS.appendDayNumber(btn, day);
+
+      if (self.hasPricing && !disabled) {
+        CS.appendPriceSpan(btn, isoDate, self.specialPrices, self.defaultPrice, self.currencySymbol);
+      }
+
+      if (CS.sameDay(date, today)) { btn.classList.add("calendar-picker__day--today"); }
+
+      if (isStart || isEnd) {
+        btn.classList.add("calendar-picker__day--selected");
+      } else if (CS.isBetween(date, self.startDate, self.endDate)) {
+        btn.classList.add("calendar-picker__day--in-range");
+      } else if (CS.isBetween(date, previewStart, previewEnd)) {
+        btn.classList.add("calendar-picker__day--in-range-preview");
+      }
+
+      if (isPvwEnd) { btn.classList.add("calendar-picker__day--hover-end"); }
+
+      if (isStart) {
+        btn.classList.add(hasRange ? "calendar-picker__day--range-start"
+                                   : "calendar-picker__day--range-single");
+      }
+      if ((isEnd || isPvwEnd) && hasRange) { btn.classList.add("calendar-picker__day--range-end"); }
+
+      if (disabled) { btn.disabled = true; }
+
+      grid.appendChild(btn);
+    }
+  };
+
+  // ---- Bootstrap ----
+
   function initializeCalendarPickers() {
-    var pickers = document.querySelectorAll("[data-calendar-picker]");
-    pickers.forEach(function (picker) {
+    document.querySelectorAll("[data-calendar-picker]").forEach(function (picker) {
       if (!picker.dataset.calendarReady) {
         picker._calendarInstance = new CalendarPicker(picker);
         picker.dataset.calendarReady = "true";
@@ -708,5 +532,5 @@
   } else {
     initializeCalendarPickers();
   }
-})();
+}());
 </script>

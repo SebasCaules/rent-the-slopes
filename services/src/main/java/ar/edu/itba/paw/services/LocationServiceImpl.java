@@ -72,8 +72,6 @@ public class LocationServiceImpl implements LocationService {
         location.setSlug(slug);
         LOGGER.info("Location approved locationId={} adminId={} slug='{}'", locationId, adminId, slug);
 
-        productService.activatePendingForLocation(locationId);
-
         final User requester = location.getRequester();
         if (requester != null) {
             final Locale locale = parseLocale(requester.getPreferredLanguage());

@@ -36,8 +36,6 @@ public interface ProductDao { // Azu
 
     void updateStatus(Long productId, ProductStatus status);
 
-    void updateStatusForLocation(Long locationId, ProductStatus fromStatus, ProductStatus toStatus);
-
     boolean existsById(Long productId);
 
     List<Product> findByIds(Collection<Long> productIds);

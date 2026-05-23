@@ -14,10 +14,8 @@ public interface LocationService {
     /** Admin creates a location directly — immediately ACTIVE, no approval step. */
     Location createByAdmin(String name, String countryRegion, String slug);
 
-    /** Admin approves a pending location. Activates all PENDING_LOCATION products for it and emails the requester. */
     Location approve(Long locationId, Long adminId, String slug);
 
-    /** Admin rejects a pending location. Products stay PENDING_LOCATION; emails the requester. */
     Location reject(Long locationId, Long adminId);
 
     List<Location> findAllActive();

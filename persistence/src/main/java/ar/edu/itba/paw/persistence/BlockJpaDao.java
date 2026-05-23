@@ -48,4 +48,23 @@ public class BlockJpaDao implements BlockDao {
                         RentStatus.PAYMENT_ACCEPTED))
                 .getResultList();
     }
+
+    @Override
+    public List<Block> findManualByProduct(final Long productId) {
+        return em.createQuery(
+                "SELECT b FROM Block b WHERE b.product.id = :productId " +
+                "AND b.id NOT IN (SELECT r.block.id FROM Rent r)",
+                Block.class)
+                .setParameter("productId", productId)
+                .getResultList();
+    }
+
+    @Override
+    public void deleteBlock(final Long blockId) {
+        final Block block = em.find(Block.class, blockId);
+        if (block != null) {
+            em.remove(block);
+            em.flush();
+        }
+    }
 }

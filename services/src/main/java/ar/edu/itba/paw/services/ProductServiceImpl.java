@@ -324,13 +324,6 @@ public class ProductServiceImpl implements ProductService {
         return product;
     }
 
-    @Override
-    @Transactional
-    public void activatePendingForLocation(final Long locationId) {
-        productDao.updateStatusForLocation(locationId, ProductStatus.PENDING_LOCATION, ProductStatus.ACTIVE);
-        LOGGER.info("Activated PENDING_LOCATION products for locationId={}", locationId);
-    }
-
     private static Locale parseLocale(final String tag) {
         if (tag == null || tag.trim().isEmpty()) {
             return Locale.forLanguageTag("es");

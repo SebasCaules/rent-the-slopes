@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS products (
         'SKIS', 'SKI_POLES', 'SNOWBOARD', 'SKI_BOOTS', 'SNOWBOARD_BOOTS',
         'GLOVES', 'HELMET', 'GOGGLES'
     )),
-    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED', 'PENDING_LOCATION'))
+    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED'))
 );
 
 CREATE TABLE IF NOT EXISTS blocks (

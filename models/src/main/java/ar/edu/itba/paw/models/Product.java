@@ -131,7 +131,6 @@ public class Product {
     public boolean isActive()          { return status == ProductStatus.ACTIVE; }
     public boolean isPaused()          { return status == ProductStatus.PAUSED; }
     public boolean isDeleted()         { return status == ProductStatus.DELETED; }
-    public boolean isPendingLocation() { return status == ProductStatus.PENDING_LOCATION; }
 
     public List<Image> getImages() {
         return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);

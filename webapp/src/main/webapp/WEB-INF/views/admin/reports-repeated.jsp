@@ -6,13 +6,6 @@
 
 <spring:message code="admin.reports.repeated.title"           var="pageTitle"/>
 <spring:message code="admin.reports.repeated.subtitle"        var="pageSubtitle"/>
-<spring:message code="admin.tab.users"                        var="tabUsersLabel"/>
-<spring:message code="admin.tab.products"                     var="tabProductsLabel"/>
-<spring:message code="admin.tab.reports"                      var="tabReportsLabel"/>
-<spring:message code="admin.tab.actions"                      var="tabActionsLabel"/>
-<spring:message code="admin.tab.locations"                    var="tabLocationsLabel"/>
-<spring:message code="admin.tabs.notification.reports"         var="adminTabDotAriaReports"/>
-<spring:message code="admin.tabs.notification.locations"       var="adminTabDotAriaLocations"/>
 <spring:message code="admin.reports.repeated.products.title"  var="productsTitle"/>
 <spring:message code="admin.reports.repeated.providers.title" var="providersTitle"/>
 <spring:message code="admin.reports.repeated.column.count"    var="countLabel"/>
@@ -49,36 +42,10 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"     value="/admin/users"/>
-        <c:url var="productsTabUrl"  value="/admin/products"/>
-        <c:url var="reportsTabUrl"   value="/admin/reports"/>
-        <c:url var="actionsTabUrl"   value="/admin/actions"/>
-        <c:url var="locationsTabUrl" value="/admin/locations"/>
-        <nav class="admin-tabs" aria-label="Admin sections">
-            <a class="admin-tabs__link" href="${usersTabUrl}">
-                <i class="bi bi-people" aria-hidden="true"></i><span><c:out value="${tabUsersLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${productsTabUrl}">
-                <i class="bi bi-box-seam" aria-hidden="true"></i><span><c:out value="${tabProductsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link admin-tabs__link--active" href="${reportsTabUrl}">
-                <i class="bi bi-flag" aria-hidden="true"></i><span><c:out value="${tabReportsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
-                                      ariaLabel="${adminTabDotAriaReports}"
-                                      variant="tab" />
-            </a>
-            <a class="admin-tabs__link" href="${actionsTabUrl}">
-                <i class="bi bi-clock-history" aria-hidden="true"></i><span><c:out value="${tabActionsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${locationsTabUrl}">
-                <i class="bi bi-geo-alt" aria-hidden="true"></i><span><c:out value="${tabLocationsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
-                                      ariaLabel="${adminTabDotAriaLocations}"
-                                      variant="tab" />
-            </a>
-        </nav>
+        <paw:admin-tabs active="reports"/>
 
-        <c:url var="repeatedUrl" value="/admin/reports/repeated"/>
+        <c:url var="reportsTabUrl" value="/admin/reports"/>
+        <c:url var="repeatedUrl"   value="/admin/reports/repeated"/>
         <nav class="admin-tabs admin-tabs--inner mb-3" aria-label="Reports sub-sections">
             <a class="admin-tabs__link" href="${reportsTabUrl}">
                 <i class="bi bi-list-ul" aria-hidden="true"></i><span><c:out value="${reportsTabDashboard}"/></span>

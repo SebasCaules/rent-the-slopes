@@ -1404,16 +1404,6 @@
   margin: 0;
 }
 
-/* ---------------- Invite admin panel ---------------- */
-
-.admin-invite-panel {
-  padding: 1rem 1.25rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 0.85rem;
-  margin-bottom: 1rem;
-}
-
 /* ---------------- Empty state ---------------- */
 
 .admin-empty {
@@ -2000,5 +1990,379 @@
   }
   50% {
     box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-danger) 0%, transparent);
+  }
+}
+
+/* ============================================================
+   LOCATIONS — panel chrome, active-locations grid, create card
+   Each section becomes a "panel-card" with header + body so the
+   admin/locations page reads like the rest of admin (reports,
+   leaderboard) instead of being a flat stack of tables.
+   ============================================================ */
+
+.admin-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1.1rem;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 1.75rem;
+  transition:
+    background-color 190ms ease,
+    border-color 190ms ease,
+    box-shadow 190ms ease;
+}
+
+.admin-panel:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.admin-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-panel__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.admin-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.admin-panel__title-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-panel__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.25;
+}
+
+.admin-panel__subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.admin-panel__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.5rem;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.admin-panel__count--accent {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+}
+
+.admin-panel__body {
+  padding: 0;
+}
+
+.admin-panel__body--padded {
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+/* Table inside a panel: drop the panel border so the table fills edge-to-edge */
+.admin-panel .admin-table-wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+
+.admin-panel .admin-empty {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Pagination sits below the table — keep a comfortable gap without panel chrome */
+.admin-panel + .pagination-wrap,
+.admin-panel + nav.pagination {
+  margin-top: 1.25rem;
+}
+
+/* Toolbar/form inside a panel body — reset legacy page-level margins */
+.admin-panel__body .admin-toolbar,
+.admin-panel__body .admin-filters {
+  margin: 0;
+}
+
+/* Pulse on the pending count when something needs attention */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-panel__count--accent {
+    animation: admin-panel-count-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes admin-panel-count-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 0%, transparent);
+  }
+}
+
+/* ---------------- Active locations — tile grid ---------------- */
+
+.admin-locations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.85rem;
+  padding: 1.25rem;
+}
+
+.admin-location-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  transition:
+    transform 190ms ease,
+    border-color 190ms ease,
+    box-shadow 190ms ease,
+    background-color 190ms ease;
+}
+
+.admin-location-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-accent-border);
+  box-shadow: var(--shadow-card);
+  background: color-mix(in srgb, var(--color-accent-soft) 35%, var(--color-surface));
+}
+
+.admin-location-tile__pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.6rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  transition: transform 240ms ease;
+}
+
+.admin-location-tile:hover .admin-location-tile__pin {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.admin-location-tile__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.admin-location-tile__name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-location-tile__region {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-location-tile__slug {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  font-family: var(--bs-font-monospace, ui-monospace, monospace);
+  font-size: 0.72rem;
+  color: var(--color-text-subtle);
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-location-tile__slug-icon {
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+/* Stagger entrance for tiles */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-location-tile {
+    animation: admin-row-in 280ms ease-out both;
+  }
+  .admin-location-tile:nth-child(1) { animation-delay: 40ms; }
+  .admin-location-tile:nth-child(2) { animation-delay: 80ms; }
+  .admin-location-tile:nth-child(3) { animation-delay: 120ms; }
+  .admin-location-tile:nth-child(4) { animation-delay: 160ms; }
+  .admin-location-tile:nth-child(5) { animation-delay: 200ms; }
+  .admin-location-tile:nth-child(6) { animation-delay: 240ms; }
+  .admin-location-tile:nth-child(7) { animation-delay: 280ms; }
+  .admin-location-tile:nth-child(8) { animation-delay: 320ms; }
+  .admin-location-tile:nth-child(n+9) { animation-delay: 360ms; }
+
+  .admin-panel {
+    animation: admin-rise-in 340ms ease-out both;
+  }
+  .admin-panel:nth-of-type(1) { animation-delay: 40ms; }
+  .admin-panel:nth-of-type(2) { animation-delay: 100ms; }
+  .admin-panel:nth-of-type(3) { animation-delay: 160ms; }
+}
+
+/* ---------------- Pending row — tighter slug input layout ---------------- */
+
+.admin-pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.admin-pending-actions__slug {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 12rem;
+}
+
+.admin-pending-actions__slug .form-control {
+  border-radius: 0.55rem;
+}
+
+/* ---------------- Create panel — promoted form layout ---------------- */
+
+.admin-create-panel {
+  display: block;
+}
+
+.admin-create-panel__grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 1fr auto;
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.admin-create-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.admin-create-panel__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-create-panel__field .form-control {
+  border-radius: 0.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition:
+    border-color 190ms ease,
+    box-shadow 190ms ease,
+    background-color 190ms ease;
+}
+
+.admin-create-panel__field .form-control:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.admin-create-panel__submit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 0;
+}
+
+@media (max-width: 991.98px) {
+  .admin-create-panel__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-create-panel__submit {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    padding-top: 0.25rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .admin-create-panel__grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-locations-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    padding: 1rem;
+  }
+  .admin-pending-actions {
+    justify-content: flex-start;
+  }
+  .admin-pending-actions__slug {
+    max-width: 100%;
+    flex: 1 1 100%;
   }
 }

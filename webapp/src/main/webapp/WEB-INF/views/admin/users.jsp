@@ -14,10 +14,6 @@
 <spring:message code="admin.users.empty.searched.description"  arguments="${query}" var="emptySearchedDescription"/>
 <spring:message code="admin.users.action.demote"        var="demoteLabel"/>
 <spring:message code="admin.users.action.resetPassword" var="resetPasswordLabel"/>
-<spring:message code="admin.tab.users"                  var="tabUsersLabel"/>
-<spring:message code="admin.tab.products"               var="tabProductsLabel"/>
-<spring:message code="admin.tab.reports"                var="tabReportsLabel"/>
-<spring:message code="admin.tab.actions"                var="tabActionsLabel"/>
 <spring:message code="admin.users.column.status"        var="statusColumnLabel"/>
 <spring:message code="admin.users.status.active"        var="statusActiveLabel"/>
 <spring:message code="admin.users.status.disabled"      var="statusDisabledLabel"/>
@@ -29,13 +25,14 @@
 <spring:message code="admin.users.deactivate.modal.confirm" var="deactivateConfirmLabel"/>
 <spring:message code="admin.users.deactivate.modal.cancel"  var="deactivateCancelLabel"/>
 <spring:message code="confirm.close"                       var="closeLabel"/>
-<spring:message code="admin.tab.locations"              var="tabLocationsLabel"/>
-<spring:message code="admin.tabs.notification.reports"   var="adminTabDotAriaReports"/>
-<spring:message code="admin.tabs.notification.locations" var="adminTabDotAriaLocations"/>
-<spring:message code="admin.users.invite.title"         var="inviteTitle"/>
-<spring:message code="admin.users.invite.subtitle"      var="inviteSubtitle"/>
 <spring:message code="admin.users.invite.placeholder"   var="invitePlaceholder"/>
 <spring:message code="admin.users.invite.button"        var="inviteButton"/>
+<spring:message code="admin.users.invite.panel.title"   var="invitePanelTitle"/>
+<spring:message code="admin.users.invite.panel.subtitle" var="invitePanelSubtitle"/>
+<spring:message code="admin.users.list.title"           var="listPanelTitle"/>
+<spring:message code="admin.users.list.subtitle"        var="listPanelSubtitle"/>
+<spring:message code="admin.users.search.label"         var="searchPanelTitle"/>
+<spring:message code="admin.panel.count.aria"           var="panelCountAria"/>
 
 <!DOCTYPE html>
 <html>
@@ -93,90 +90,106 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"     value="/admin/users"/>
-        <c:url var="productsTabUrl"  value="/admin/products"/>
-        <c:url var="reportsTabUrl"   value="/admin/reports"/>
-        <c:url var="actionsTabUrl"   value="/admin/actions"/>
-        <c:url var="locationsTabUrl" value="/admin/locations"/>
-        <nav class="admin-tabs" aria-label="Admin sections">
-            <a class="admin-tabs__link admin-tabs__link--active" href="${usersTabUrl}">
-                <i class="bi bi-people" aria-hidden="true"></i>
-                <span><c:out value="${tabUsersLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${productsTabUrl}">
-                <i class="bi bi-box-seam" aria-hidden="true"></i>
-                <span><c:out value="${tabProductsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${reportsTabUrl}">
-                <i class="bi bi-flag" aria-hidden="true"></i>
-                <span><c:out value="${tabReportsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
-                                      ariaLabel="${adminTabDotAriaReports}"
-                                      variant="tab" />
-            </a>
-            <a class="admin-tabs__link" href="${actionsTabUrl}">
-                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                <span><c:out value="${tabActionsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${locationsTabUrl}">
-                <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                <span><c:out value="${tabLocationsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
-                                      ariaLabel="${adminTabDotAriaLocations}"
-                                      variant="tab" />
-            </a>
-        </nav>
+        <paw:admin-tabs active="users"/>
 
+        <%-- =========== Invite admin panel =========== --%>
         <c:url var="inviteAdminUrl" value="/admin/users/invite-admin"/>
-        <div class="admin-invite-panel mb-4">
-            <div class="mb-2">
-                <strong><c:out value="${inviteTitle}"/></strong>
-                <p class="text-muted small mb-2"><c:out value="${inviteSubtitle}"/></p>
+        <section class="admin-panel" aria-labelledby="adminUsersInviteTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-envelope-plus"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminUsersInviteTitle" class="admin-panel__title">
+                            <c:out value="${invitePanelTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${invitePanelSubtitle}"/></p>
+                    </div>
+                </div>
+            </header>
+            <div class="admin-panel__body admin-panel__body--padded">
+                <form:form modelAttribute="inviteAdminForm" action="${inviteAdminUrl}" method="post" cssClass="admin-toolbar">
+                    <span class="admin-toolbar__icon" aria-hidden="true">
+                        <i class="bi bi-envelope-plus"></i>
+                    </span>
+                    <label for="inviteAdminEmail" class="visually-hidden">
+                        <c:out value="${invitePlaceholder}"/>
+                    </label>
+                    <form:input path="email"
+                                id="inviteAdminEmail"
+                                type="email"
+                                placeholder="${invitePlaceholder}"
+                                cssClass="admin-toolbar__input"
+                                maxlength="255"/>
+                    <paw:button text="${inviteButton}" variant="primary" size="md" type="submit"/>
+                    <form:errors path="email" cssClass="text-danger small mt-1 d-block w-100" element="p"/>
+                </form:form>
             </div>
-            <form:form modelAttribute="inviteAdminForm" action="${inviteAdminUrl}" method="post" cssClass="admin-toolbar">
-                <span class="admin-toolbar__icon" aria-hidden="true">
-                    <i class="bi bi-envelope-plus"></i>
-                </span>
-                <label for="inviteAdminEmail" class="visually-hidden">
-                    <c:out value="${invitePlaceholder}"/>
-                </label>
-                <form:input path="email"
-                            id="inviteAdminEmail"
-                            type="email"
-                            placeholder="${invitePlaceholder}"
-                            cssClass="admin-toolbar__input"
-                            maxlength="255"/>
-                <paw:button text="${inviteButton}" variant="primary" size="md" type="submit"/>
-                <form:errors path="email" cssClass="text-danger small mt-1 d-block w-100" element="p"/>
-            </form:form>
-        </div>
+        </section>
 
+        <%-- =========== Search panel =========== --%>
         <c:url var="searchUrl" value="/admin/users"/>
-        <form action="${searchUrl}" method="get" role="search" class="admin-toolbar">
-            <span class="admin-toolbar__icon" aria-hidden="true">
-                <i class="bi bi-search"></i>
-            </span>
-            <label for="adminUserQuery" class="visually-hidden">
-                <c:out value="${searchPlaceholder}"/>
-            </label>
-            <input id="adminUserQuery"
-                   type="search"
-                   name="query"
-                   value="<c:out value='${query}'/>"
-                   placeholder="<c:out value='${searchPlaceholder}'/>"
-                   aria-label="<c:out value='${searchPlaceholder}'/>"
-                   maxlength="200"
-                   class="admin-toolbar__input"/>
-            <paw:button text="${searchButton}" variant="primary" size="md" type="submit"/>
-        </form>
+        <section class="admin-panel" aria-labelledby="adminUsersSearchTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminUsersSearchTitle" class="admin-panel__title">
+                            <c:out value="${searchPanelTitle}"/>
+                        </h2>
+                    </div>
+                </div>
+            </header>
+            <div class="admin-panel__body admin-panel__body--padded">
+                <form action="${searchUrl}" method="get" role="search" class="admin-toolbar">
+                    <span class="admin-toolbar__icon" aria-hidden="true">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <label for="adminUserQuery" class="visually-hidden">
+                        <c:out value="${searchPlaceholder}"/>
+                    </label>
+                    <input id="adminUserQuery"
+                           type="search"
+                           name="query"
+                           value="<c:out value='${query}'/>"
+                           placeholder="<c:out value='${searchPlaceholder}'/>"
+                           aria-label="<c:out value='${searchPlaceholder}'/>"
+                           maxlength="200"
+                           class="admin-toolbar__input"/>
+                    <paw:button text="${searchButton}" variant="primary" size="md" type="submit"/>
+                </form>
+            </div>
+        </section>
 
+        <%-- =========== Users list panel =========== --%>
+        <section class="admin-panel" aria-labelledby="adminUsersListTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-people"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminUsersListTitle" class="admin-panel__title">
+                            <c:out value="${listPanelTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${listPanelSubtitle}"/></p>
+                    </div>
+                </div>
+                <span class="admin-panel__count" aria-label="${panelCountAria}">
+                    <c:out value="${usersPage.totalCount}"/>
+                </span>
+            </header>
+            <div class="admin-panel__body">
         <c:choose>
             <c:when test="${empty usersPage.content}">
                 <c:choose>
                     <c:when test="${not empty query}">
                         <spring:message code="admin.users.empty.searched.title" var="searchedEmptyTitle"/>
                         <spring:message code="admin.users.empty.cta" var="emptyCtaLabel"/>
-                        <div class="admin-empty">
+                        <div class="admin-empty admin-empty--inline">
                             <div class="admin-empty__icon" aria-hidden="true">
                                 <i class="bi bi-funnel"></i>
                             </div>
@@ -188,7 +201,7 @@
                         </div>
                     </c:when>
                     <c:otherwise>
-                        <div class="admin-empty">
+                        <div class="admin-empty admin-empty--inline">
                             <div class="admin-empty__icon" aria-hidden="true">
                                 <i class="bi bi-people"></i>
                             </div>
@@ -305,18 +318,21 @@
                     </table>
                 </div>
 
-                <c:if test="${usersPage.totalPages gt 1}">
-                    <c:url var="adminUsersUrl" value="/admin/users">
-                        <c:if test="${not empty query}">
-                            <c:param name="query" value="${query}"/>
-                        </c:if>
-                    </c:url>
-                    <paw:pagination currentPage="${usersPage.pageNumber}"
-                                    totalPages="${usersPage.totalPages}"
-                                    baseUrl="${adminUsersUrl}?"/>
-                </c:if>
             </c:otherwise>
         </c:choose>
+            </div>
+        </section>
+
+        <c:if test="${not empty usersPage.content and usersPage.totalPages gt 1}">
+            <c:url var="adminUsersUrl" value="/admin/users">
+                <c:if test="${not empty query}">
+                    <c:param name="query" value="${query}"/>
+                </c:if>
+            </c:url>
+            <paw:pagination currentPage="${usersPage.pageNumber}"
+                            totalPages="${usersPage.totalPages}"
+                            baseUrl="${adminUsersUrl}?"/>
+        </c:if>
 
     </div>
 </section>

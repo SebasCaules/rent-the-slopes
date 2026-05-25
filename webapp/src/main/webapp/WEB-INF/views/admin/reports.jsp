@@ -6,13 +6,11 @@
 
 <spring:message code="admin.reports.title"                var="pageTitle"/>
 <spring:message code="admin.reports.subtitle"             var="pageSubtitle"/>
-<spring:message code="admin.tab.users"                    var="tabUsersLabel"/>
-<spring:message code="admin.tab.products"                 var="tabProductsLabel"/>
-<spring:message code="admin.tab.reports"                  var="tabReportsLabel"/>
-<spring:message code="admin.tab.actions"                  var="tabActionsLabel"/>
-<spring:message code="admin.tab.locations"                var="tabLocationsLabel"/>
-<spring:message code="admin.tabs.notification.reports"     var="adminTabDotAriaReports"/>
-<spring:message code="admin.tabs.notification.locations"   var="adminTabDotAriaLocations"/>
+<spring:message code="admin.reports.filters.panel.title"    var="filtersPanelTitle"/>
+<spring:message code="admin.reports.filters.panel.subtitle" var="filtersPanelSubtitle"/>
+<spring:message code="admin.reports.list.title"             var="listPanelTitle"/>
+<spring:message code="admin.reports.list.subtitle"          var="listPanelSubtitle"/>
+<spring:message code="admin.panel.count.aria"               var="panelCountAria"/>
 <spring:message code="admin.reports.empty.title"          var="emptyNoFiltersTitle"/>
 <spring:message code="admin.reports.empty.description"    var="emptyNoFiltersDescription"/>
 <spring:message code="admin.reports.empty.filtered.title" var="emptyFilteredTitle"/>
@@ -58,36 +56,10 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"     value="/admin/users"/>
-        <c:url var="productsTabUrl"  value="/admin/products"/>
-        <c:url var="reportsTabUrl"   value="/admin/reports"/>
-        <c:url var="actionsTabUrl"   value="/admin/actions"/>
-        <c:url var="locationsTabUrl" value="/admin/locations"/>
-        <nav class="admin-tabs" aria-label="Admin sections">
-            <a class="admin-tabs__link" href="${usersTabUrl}">
-                <i class="bi bi-people" aria-hidden="true"></i><span><c:out value="${tabUsersLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${productsTabUrl}">
-                <i class="bi bi-box-seam" aria-hidden="true"></i><span><c:out value="${tabProductsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link admin-tabs__link--active" href="${reportsTabUrl}">
-                <i class="bi bi-flag" aria-hidden="true"></i><span><c:out value="${tabReportsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
-                                      ariaLabel="${adminTabDotAriaReports}"
-                                      variant="tab" />
-            </a>
-            <a class="admin-tabs__link" href="${actionsTabUrl}">
-                <i class="bi bi-clock-history" aria-hidden="true"></i><span><c:out value="${tabActionsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${locationsTabUrl}">
-                <i class="bi bi-geo-alt" aria-hidden="true"></i><span><c:out value="${tabLocationsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
-                                      ariaLabel="${adminTabDotAriaLocations}"
-                                      variant="tab" />
-            </a>
-        </nav>
+        <paw:admin-tabs active="reports"/>
 
-        <c:url var="repeatedUrl" value="/admin/reports/repeated"/>
+        <c:url var="reportsTabUrl" value="/admin/reports"/>
+        <c:url var="repeatedUrl"   value="/admin/reports/repeated"/>
         <nav class="admin-tabs admin-tabs--inner mb-3" aria-label="Reports sub-sections">
             <a class="admin-tabs__link admin-tabs__link--active" href="${reportsTabUrl}">
                 <i class="bi bi-list-ul" aria-hidden="true"></i><span><c:out value="${reportsTabDashboard}"/></span>
@@ -106,7 +78,27 @@
         <c:if test="${filterFromDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
         <c:if test="${filterToDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
 
-        <form action="${filterAction}" method="get" class="admin-filters mb-4">
+        <section class="admin-panel" aria-labelledby="adminReportsFiltersTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-funnel"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminReportsFiltersTitle" class="admin-panel__title">
+                            <c:out value="${filtersPanelTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${filtersPanelSubtitle}"/></p>
+                    </div>
+                </div>
+                <c:if test="${activeFilterCount > 0}">
+                    <span class="admin-panel__count admin-panel__count--accent" aria-label="${panelCountAria}">
+                        <c:out value="${activeFilterCount}"/>
+                    </span>
+                </c:if>
+            </header>
+            <div class="admin-panel__body admin-panel__body--padded">
+        <form action="${filterAction}" method="get" class="admin-filters">
             <input type="hidden" name="page" value="1"/>
             <div class="row g-3 align-items-end">
                 <div class="col-md-3">
@@ -192,13 +184,33 @@
                 </div>
             </c:if>
         </form>
+            </div>
+        </section>
 
+        <section class="admin-panel" aria-labelledby="adminReportsListTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-flag"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminReportsListTitle" class="admin-panel__title">
+                            <c:out value="${listPanelTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${listPanelSubtitle}"/></p>
+                    </div>
+                </div>
+                <span class="admin-panel__count" aria-label="${panelCountAria}">
+                    <c:out value="${reportsPage.totalCount}"/>
+                </span>
+            </header>
+            <div class="admin-panel__body">
         <c:choose>
             <c:when test="${empty reportsPage.content}">
                 <c:set var="hasReportFilters" value="${activeFilterCount > 0}"/>
                 <c:choose>
                     <c:when test="${hasReportFilters}">
-                        <div class="admin-empty">
+                        <div class="admin-empty admin-empty--inline">
                             <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-funnel"></i></div>
                             <paw:h3 cssClass="admin-empty__title" text="${emptyFilteredTitle}"/>
                             <p class="admin-empty__description"><c:out value="${emptyFilteredDescription}"/></p>
@@ -208,7 +220,7 @@
                         </div>
                     </c:when>
                     <c:otherwise>
-                        <div class="admin-empty">
+                        <div class="admin-empty admin-empty--inline">
                             <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
                             <paw:h3 cssClass="admin-empty__title" text="${emptyNoFiltersTitle}"/>
                             <p class="admin-empty__description"><c:out value="${emptyNoFiltersDescription}"/></p>
@@ -305,19 +317,22 @@
                     </table>
                 </div>
 
-                <c:if test="${reportsPage.totalPages gt 1}">
-                    <c:url var="paginationBase" value="/admin/reports">
-                        <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                        <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                        <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
-                        <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
-                    </c:url>
-                    <paw:pagination currentPage="${reportsPage.pageNumber}"
-                                    totalPages="${reportsPage.totalPages}"
-                                    baseUrl="${paginationBase}?"/>
-                </c:if>
             </c:otherwise>
         </c:choose>
+            </div>
+        </section>
+
+        <c:if test="${not empty reportsPage.content and reportsPage.totalPages gt 1}">
+            <c:url var="paginationBase" value="/admin/reports">
+                <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
+                <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
+            </c:url>
+            <paw:pagination currentPage="${reportsPage.pageNumber}"
+                            totalPages="${reportsPage.totalPages}"
+                            baseUrl="${paginationBase}?"/>
+        </c:if>
 
     </div>
 </section>

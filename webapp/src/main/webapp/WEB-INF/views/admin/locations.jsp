@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
@@ -9,13 +10,6 @@
 <spring:message code="admin.locations.pending.empty"  var="emptyTitle"/>
 <spring:message code="admin.locations.action.approve" var="approveLabel"/>
 <spring:message code="admin.locations.action.reject"  var="rejectLabel"/>
-<spring:message code="admin.tab.users"                var="tabUsersLabel"/>
-<spring:message code="admin.tab.products"             var="tabProductsLabel"/>
-<spring:message code="admin.tab.reports"              var="tabReportsLabel"/>
-<spring:message code="admin.tab.actions"              var="tabActionsLabel"/>
-<spring:message code="admin.tab.locations"            var="tabLocationsLabel"/>
-<spring:message code="admin.tabs.notification.reports"   var="adminTabDotAriaReports"/>
-<spring:message code="admin.tabs.notification.locations" var="adminTabDotAriaLocations"/>
 <spring:message code="admin.locations.create.title"   var="createTitle"/>
 <spring:message code="admin.locations.create.name"    var="createNameLabel"/>
 <spring:message code="admin.locations.create.region"  var="createRegionLabel"/>
@@ -26,6 +20,11 @@
 <spring:message code="admin.locations.pending.title"  var="pendingSectionTitle"/>
 <spring:message code="admin.locations.active.title"   var="activeSectionTitle"/>
 <spring:message code="admin.locations.active.empty"   var="activeEmptyTitle"/>
+<spring:message code="admin.locations.pending.subtitle" var="pendingSectionSubtitle"/>
+<spring:message code="admin.locations.active.subtitle"  var="activeSectionSubtitle"/>
+<spring:message code="admin.locations.create.subtitle"  var="createSectionSubtitle"/>
+<spring:message code="admin.locations.count.aria"       var="countAria"/>
+<spring:message code="admin.locations.tile.slugLabel"   var="tileSlugLabel"/>
 
 <!DOCTYPE html>
 <html>
@@ -63,173 +62,200 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"     value="/admin/users"/>
-        <c:url var="productsTabUrl"  value="/admin/products"/>
-        <c:url var="reportsTabUrl"   value="/admin/reports"/>
-        <c:url var="actionsTabUrl"   value="/admin/actions"/>
-        <c:url var="locationsTabUrl" value="/admin/locations"/>
-        <nav class="admin-tabs" aria-label="Admin sections">
-            <a class="admin-tabs__link" href="${usersTabUrl}">
-                <i class="bi bi-people" aria-hidden="true"></i>
-                <span><c:out value="${tabUsersLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${productsTabUrl}">
-                <i class="bi bi-box-seam" aria-hidden="true"></i>
-                <span><c:out value="${tabProductsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${reportsTabUrl}">
-                <i class="bi bi-flag" aria-hidden="true"></i>
-                <span><c:out value="${tabReportsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
-                                      ariaLabel="${adminTabDotAriaReports}"
-                                      variant="tab" />
-            </a>
-            <a class="admin-tabs__link" href="${actionsTabUrl}">
-                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                <span><c:out value="${tabActionsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link admin-tabs__link--active" href="${locationsTabUrl}">
-                <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                <span><c:out value="${tabLocationsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
-                                      ariaLabel="${adminTabDotAriaLocations}"
-                                      variant="tab" />
-            </a>
-        </nav>
+        <paw:admin-tabs active="locations"/>
 
-        <%-- Pending location requests --%>
-        <paw:h3 cssClass="mb-3" text="${pendingSectionTitle}"/>
-        <c:choose>
-            <c:when test="${empty pendingLocations}">
-                <div class="admin-empty">
-                    <div class="admin-empty__icon" aria-hidden="true">
-                        <i class="bi bi-geo-alt"></i>
+        <%-- ============ Pending location requests ============ --%>
+        <c:set var="pendingCount" value="${empty pendingLocations ? 0 : fn:length(pendingLocations)}"/>
+        <section class="admin-panel" aria-labelledby="adminLocationsPendingTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-hourglass-split"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminLocationsPendingTitle" class="admin-panel__title">
+                            <c:out value="${pendingSectionTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${pendingSectionSubtitle}"/></p>
                     </div>
-                    <paw:h3 cssClass="admin-empty__title" text="${emptyTitle}"/>
                 </div>
-            </c:when>
-            <c:otherwise>
-                <div class="admin-table-wrap">
-                    <table class="admin-table">
-                        <thead>
-                        <tr>
-                            <th><spring:message code="admin.locations.column.name"/></th>
-                            <th><spring:message code="admin.locations.column.region"/></th>
-                            <th><spring:message code="admin.locations.column.requester"/></th>
-                            <th class="admin-table__cell-actions"><spring:message code="admin.locations.column.actions"/></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <c:forEach var="loc" items="${pendingLocations}">
-                            <tr>
-                                <td><c:out value="${loc.name}"/></td>
-                                <td><c:out value="${loc.countryRegion}"/></td>
-                                <td>
-                                    <c:choose>
-                                        <c:when test="${not empty loc.requester}">
-                                            <c:out value="${loc.requester.name}"/> <c:out value="${loc.requester.surname}"/>
-                                        </c:when>
-                                        <c:otherwise>—</c:otherwise>
-                                    </c:choose>
-                                </td>
-                                <td class="admin-table__cell-actions">
-                                    <div class="d-flex gap-2 align-items-start justify-content-end">
-                                        <c:url var="approveUrl" value="/admin/locations/${loc.id}/approve"/>
-                                        <form:form modelAttribute="approveLocationForm" action="${approveUrl}" method="post" cssClass="d-flex gap-2 align-items-start">
-                                            <div class="admin-table__slug-wrap">
-                                                <c:set var="slugValue" value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
-                                                <input type="text" name="slug"
-                                                       class="form-control form-control-sm"
-                                                       placeholder="${approveSlugLabel}" maxlength="50"
-                                                       value="<c:out value='${slugValue}'/>"/>
-                                                <c:if test="${approveErrorLocationId == loc.id}">
-                                                    <form:errors path="slug" cssClass="formError" element="p"/>
-                                                </c:if>
-                                            </div>
-                                            <paw:button type="submit" variant="success-soft" size="sm" text="${approveLabel}"/>
-                                        </form:form>
-                                        <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
-                                        <form method="post" action="${rejectUrl}">
-                                            <paw:button type="submit" variant="danger-soft" size="sm" text="${rejectLabel}"/>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        </c:forEach>
-                        </tbody>
-                    </table>
-                </div>
-            </c:otherwise>
-        </c:choose>
-
-        <%-- Active locations list --%>
-        <div class="mt-5">
-            <paw:h3 cssClass="mb-3" text="${activeSectionTitle}"/>
-            <c:choose>
-                <c:when test="${empty activeLocations}">
-                    <div class="admin-empty">
-                        <div class="admin-empty__icon" aria-hidden="true">
-                            <i class="bi bi-geo-alt"></i>
+                <span class="admin-panel__count<c:if test="${not empty pendingLocations}"> admin-panel__count--accent</c:if>"
+                      aria-label="${countAria}">
+                    <c:choose>
+                        <c:when test="${empty pendingLocations}">0</c:when>
+                        <c:otherwise><c:out value="${fn:length(pendingLocations)}"/></c:otherwise>
+                    </c:choose>
+                </span>
+            </header>
+            <div class="admin-panel__body">
+                <c:choose>
+                    <c:when test="${empty pendingLocations}">
+                        <div class="admin-empty admin-empty--inline">
+                            <div class="admin-empty__icon" aria-hidden="true">
+                                <i class="bi bi-check2-circle"></i>
+                            </div>
+                            <paw:h3 cssClass="admin-empty__title" text="${emptyTitle}"/>
                         </div>
-                        <paw:h3 cssClass="admin-empty__title" text="${activeEmptyTitle}"/>
-                    </div>
-                </c:when>
-                <c:otherwise>
-                    <div class="admin-table-wrap">
-                        <table class="admin-table">
-                            <thead>
-                            <tr>
-                                <th><spring:message code="admin.locations.column.name"/></th>
-                                <th><spring:message code="admin.locations.column.region"/></th>
-                                <th><c:out value="${columnSlugLabel}"/></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <c:forEach var="loc" items="${activeLocations}">
+                    </c:when>
+                    <c:otherwise>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead>
                                 <tr>
-                                    <td><c:out value="${loc.name}"/></td>
-                                    <td><c:out value="${loc.countryRegion}"/></td>
-                                    <td><code><c:out value="${loc.slug}"/></code></td>
+                                    <th><spring:message code="admin.locations.column.name"/></th>
+                                    <th><spring:message code="admin.locations.column.region"/></th>
+                                    <th><spring:message code="admin.locations.column.requester"/></th>
+                                    <th class="admin-table__cell-actions"><spring:message code="admin.locations.column.actions"/></th>
                                 </tr>
-                            </c:forEach>
-                            </tbody>
-                        </table>
-                    </div>
-                </c:otherwise>
-            </c:choose>
-        </div>
-
-        <%-- Admin direct create --%>
-        <div class="admin-invite-panel mt-5">
-            <div class="mb-2">
-                <strong><c:out value="${createTitle}"/></strong>
+                                </thead>
+                                <tbody>
+                                <c:forEach var="loc" items="${pendingLocations}">
+                                    <tr>
+                                        <td><strong><c:out value="${loc.name}"/></strong></td>
+                                        <td><c:out value="${loc.countryRegion}"/></td>
+                                        <td>
+                                            <c:choose>
+                                                <c:when test="${not empty loc.requester}">
+                                                    <c:out value="${loc.requester.name}"/> <c:out value="${loc.requester.surname}"/>
+                                                </c:when>
+                                                <c:otherwise><span class="text-muted">—</span></c:otherwise>
+                                            </c:choose>
+                                        </td>
+                                        <td class="admin-table__cell-actions">
+                                            <div class="admin-pending-actions">
+                                                <c:url var="approveUrl" value="/admin/locations/${loc.id}/approve"/>
+                                                <form:form modelAttribute="approveLocationForm" action="${approveUrl}" method="post"
+                                                           cssClass="admin-pending-actions__slug">
+                                                    <c:set var="slugValue" value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
+                                                    <input type="text" name="slug"
+                                                           class="form-control form-control-sm"
+                                                           placeholder="${approveSlugLabel}" maxlength="50"
+                                                           value="<c:out value='${slugValue}'/>"/>
+                                                    <c:if test="${approveErrorLocationId == loc.id}">
+                                                        <form:errors path="slug" cssClass="formError" element="p"/>
+                                                    </c:if>
+                                                    <paw:button type="submit" variant="success-soft" size="sm" text="${approveLabel}"/>
+                                                </form:form>
+                                                <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
+                                                <form method="post" action="${rejectUrl}">
+                                                    <paw:button type="submit" variant="danger-soft" size="sm" text="${rejectLabel}"/>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
+                                </tbody>
+                            </table>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
             </div>
-            <c:url var="createUrl" value="/admin/locations/create"/>
-            <form:form modelAttribute="createLocationForm" action="${createUrl}" method="post"
-                       cssClass="d-flex gap-2 flex-wrap align-items-start">
-                <div>
-                    <label for="createName"><c:out value="${createNameLabel}"/></label>
-                    <form:input path="name" id="createName" cssClass="form-control form-control-sm"
-                                maxlength="100"/>
-                    <form:errors path="name" cssClass="formError" element="p"/>
+        </section>
+
+        <%-- ============ Active locations ============ --%>
+        <section class="admin-panel" aria-labelledby="adminLocationsActiveTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-geo-alt-fill"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminLocationsActiveTitle" class="admin-panel__title">
+                            <c:out value="${activeSectionTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${activeSectionSubtitle}"/></p>
+                    </div>
                 </div>
-                <div>
-                    <label for="createRegion"><c:out value="${createRegionLabel}"/></label>
-                    <form:input path="countryRegion" id="createRegion" cssClass="form-control form-control-sm"
-                                maxlength="100"/>
-                    <form:errors path="countryRegion" cssClass="formError" element="p"/>
+                <span class="admin-panel__count" aria-label="${countAria}">
+                    <c:choose>
+                        <c:when test="${empty activeLocations}">0</c:when>
+                        <c:otherwise><c:out value="${fn:length(activeLocations)}"/></c:otherwise>
+                    </c:choose>
+                </span>
+            </header>
+            <div class="admin-panel__body">
+                <c:choose>
+                    <c:when test="${empty activeLocations}">
+                        <div class="admin-empty admin-empty--inline">
+                            <div class="admin-empty__icon" aria-hidden="true">
+                                <i class="bi bi-geo-alt"></i>
+                            </div>
+                            <paw:h3 cssClass="admin-empty__title" text="${activeEmptyTitle}"/>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <ul class="admin-locations-grid" role="list">
+                            <c:forEach var="loc" items="${activeLocations}">
+                                <li class="admin-location-tile">
+                                    <span class="admin-location-tile__pin" aria-hidden="true">
+                                        <i class="bi bi-geo-alt-fill"></i>
+                                    </span>
+                                    <div class="admin-location-tile__body">
+                                        <p class="admin-location-tile__name"><c:out value="${loc.name}"/></p>
+                                        <p class="admin-location-tile__region"><c:out value="${loc.countryRegion}"/></p>
+                                        <c:set var="slugTitle" value="${tileSlugLabel}: ${loc.slug}"/>
+                                        <span class="admin-location-tile__slug" title="<c:out value='${slugTitle}'/>">
+                                            <i class="bi bi-link-45deg admin-location-tile__slug-icon" aria-hidden="true"></i>
+                                            <c:out value="${loc.slug}"/>
+                                        </span>
+                                    </div>
+                                </li>
+                            </c:forEach>
+                        </ul>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </section>
+
+        <%-- ============ Admin direct create ============ --%>
+        <section class="admin-panel admin-create-panel" aria-labelledby="adminLocationsCreateTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-plus-circle"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminLocationsCreateTitle" class="admin-panel__title">
+                            <c:out value="${createTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${createSectionSubtitle}"/></p>
+                    </div>
                 </div>
-                <div>
-                    <label for="createSlug"><c:out value="${createSlugLabel}"/></label>
-                    <form:input path="slug" id="createSlug" cssClass="form-control form-control-sm"
-                                maxlength="50"/>
-                    <form:errors path="slug" cssClass="formError" element="p"/>
-                </div>
-                <div class="align-self-end">
-                    <paw:button type="submit" variant="primary" size="sm" text="${createSubmitLabel}"/>
-                </div>
-            </form:form>
-        </div>
+            </header>
+            <div class="admin-panel__body admin-panel__body--padded">
+                <c:url var="createUrl" value="/admin/locations/create"/>
+                <form:form modelAttribute="createLocationForm" action="${createUrl}" method="post"
+                           cssClass="admin-create-panel__grid">
+                    <div class="admin-create-panel__field">
+                        <label for="createName" class="admin-create-panel__label">
+                            <c:out value="${createNameLabel}"/>
+                        </label>
+                        <form:input path="name" id="createName" cssClass="form-control form-control-sm"
+                                    maxlength="100"/>
+                        <form:errors path="name" cssClass="formError" element="p"/>
+                    </div>
+                    <div class="admin-create-panel__field">
+                        <label for="createRegion" class="admin-create-panel__label">
+                            <c:out value="${createRegionLabel}"/>
+                        </label>
+                        <form:input path="countryRegion" id="createRegion" cssClass="form-control form-control-sm"
+                                    maxlength="100"/>
+                        <form:errors path="countryRegion" cssClass="formError" element="p"/>
+                    </div>
+                    <div class="admin-create-panel__field">
+                        <label for="createSlug" class="admin-create-panel__label">
+                            <c:out value="${createSlugLabel}"/>
+                        </label>
+                        <form:input path="slug" id="createSlug" cssClass="form-control form-control-sm"
+                                    maxlength="50"/>
+                        <form:errors path="slug" cssClass="formError" element="p"/>
+                    </div>
+                    <div class="admin-create-panel__submit">
+                        <paw:button type="submit" variant="primary" size="md" text="${createSubmitLabel}"/>
+                    </div>
+                </form:form>
+            </div>
+        </section>
 
     </div>
 </section>

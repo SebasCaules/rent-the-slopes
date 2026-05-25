@@ -11,13 +11,9 @@
 <spring:message code="admin.products.action.pause"   var="pauseLabel"/>
 <spring:message code="admin.products.action.delete"  var="deleteLabel"/>
 <spring:message code="admin.products.action.resume"  var="resumeLabel"/>
-<spring:message code="admin.tab.users"               var="tabUsersLabel"/>
-<spring:message code="admin.tab.products"            var="tabProductsLabel"/>
-<spring:message code="admin.tab.reports"             var="tabReportsLabel"/>
-<spring:message code="admin.tab.actions"             var="tabActionsLabel"/>
-<spring:message code="admin.tab.locations"           var="tabLocationsLabel"/>
-<spring:message code="admin.tabs.notification.reports"   var="adminTabDotAriaReports"/>
-<spring:message code="admin.tabs.notification.locations" var="adminTabDotAriaLocations"/>
+<spring:message code="admin.products.list.title"     var="listPanelTitle"/>
+<spring:message code="admin.products.list.subtitle"  var="listPanelSubtitle"/>
+<spring:message code="admin.panel.count.aria"        var="panelCountAria"/>
 <spring:message code="admin.products.pause.confirm.title"   var="adminPauseConfirmTitle"/>
 <spring:message code="admin.products.pause.confirm.body"    var="adminPauseConfirmBody"/>
 <spring:message code="admin.products.pause.confirm.confirm" var="adminPauseConfirmText"/>
@@ -63,43 +59,29 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"     value="/admin/users"/>
-        <c:url var="productsTabUrl"  value="/admin/products"/>
-        <c:url var="reportsTabUrl"   value="/admin/reports"/>
-        <c:url var="actionsTabUrl"   value="/admin/actions"/>
-        <c:url var="locationsTabUrl" value="/admin/locations"/>
-        <nav class="admin-tabs" aria-label="Admin sections">
-            <a class="admin-tabs__link" href="${usersTabUrl}">
-                <i class="bi bi-people" aria-hidden="true"></i>
-                <span><c:out value="${tabUsersLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link admin-tabs__link--active" href="${productsTabUrl}">
-                <i class="bi bi-box-seam" aria-hidden="true"></i>
-                <span><c:out value="${tabProductsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${reportsTabUrl}">
-                <i class="bi bi-flag" aria-hidden="true"></i>
-                <span><c:out value="${tabReportsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminReportsPending}"
-                                      ariaLabel="${adminTabDotAriaReports}"
-                                      variant="tab" />
-            </a>
-            <a class="admin-tabs__link" href="${actionsTabUrl}">
-                <i class="bi bi-clock-history" aria-hidden="true"></i>
-                <span><c:out value="${tabActionsLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link" href="${locationsTabUrl}">
-                <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                <span><c:out value="${tabLocationsLabel}"/></span>
-                <paw:notification-dot show="${navbarCounters.adminLocationsPending}"
-                                      ariaLabel="${adminTabDotAriaLocations}"
-                                      variant="tab" />
-            </a>
-        </nav>
+        <paw:admin-tabs active="products"/>
 
+        <section class="admin-panel" aria-labelledby="adminProductsListTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-box-seam"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminProductsListTitle" class="admin-panel__title">
+                            <c:out value="${listPanelTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${listPanelSubtitle}"/></p>
+                    </div>
+                </div>
+                <span class="admin-panel__count" aria-label="${panelCountAria}">
+                    <c:out value="${productsPage.totalCount}"/>
+                </span>
+            </header>
+            <div class="admin-panel__body">
         <c:choose>
             <c:when test="${empty productsPage.content}">
-                <div class="admin-empty">
+                <div class="admin-empty admin-empty--inline">
                     <div class="admin-empty__icon" aria-hidden="true">
                         <i class="bi bi-box-seam"></i>
                     </div>
@@ -192,14 +174,17 @@
                     </table>
                 </div>
 
-                <c:if test="${productsPage.totalPages gt 1}">
-                    <c:url var="adminProductsUrl" value="/admin/products"/>
-                    <paw:pagination currentPage="${productsPage.pageNumber}"
-                                    totalPages="${productsPage.totalPages}"
-                                    baseUrl="${adminProductsUrl}?"/>
-                </c:if>
             </c:otherwise>
         </c:choose>
+            </div>
+        </section>
+
+        <c:if test="${not empty productsPage.content and productsPage.totalPages gt 1}">
+            <c:url var="adminProductsUrl" value="/admin/products"/>
+            <paw:pagination currentPage="${productsPage.pageNumber}"
+                            totalPages="${productsPage.totalPages}"
+                            baseUrl="${adminProductsUrl}?"/>
+        </c:if>
 
     </div>
 </section>

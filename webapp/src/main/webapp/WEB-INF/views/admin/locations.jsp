@@ -127,27 +127,27 @@
                                                 <form:form modelAttribute="approveLocationForm" action="${approveUrl}" method="post"
                                                            cssClass="admin-pending-review__form">
                                                     <c:set var="slugValue" value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
-                                                    <label class="admin-pending-review__slug-wrap" for="approveSlug-${loc.id}">
-                                                        <span class="admin-pending-review__slug-prefix" aria-hidden="true">
-                                                            <i class="bi bi-link-45deg"></i>
-                                                        </span>
-                                                        <input type="text" name="slug"
-                                                               id="approveSlug-${loc.id}"
-                                                               class="form-control form-control-sm admin-pending-review__slug-input"
-                                                               placeholder="${approveSlugLabel}" maxlength="50"
-                                                               autocomplete="off"
-                                                               spellcheck="false"
-                                                               value="<c:out value='${slugValue}'/>"/>
-                                                    </label>
-                                                    <c:if test="${approveErrorLocationId == loc.id}">
-                                                        <form:errors path="slug" cssClass="admin-pending-review__error" element="p"/>
-                                                    </c:if>
-                                                    <div class="admin-pending-review__actions">
+                                                    <div class="admin-pending-review__slug-row">
+                                                        <label class="admin-pending-review__slug-wrap" for="approveSlug-${loc.id}">
+                                                            <span class="admin-pending-review__slug-prefix" aria-hidden="true">
+                                                                <i class="bi bi-link-45deg"></i>
+                                                            </span>
+                                                            <input type="text" name="slug"
+                                                                   id="approveSlug-${loc.id}"
+                                                                   class="form-control form-control-sm admin-pending-review__slug-input"
+                                                                   placeholder="${approveSlugLabel}" maxlength="50"
+                                                                   autocomplete="off"
+                                                                   spellcheck="false"
+                                                                   value="<c:out value='${slugValue}'/>"/>
+                                                        </label>
                                                         <paw:button type="submit" variant="success-soft" size="sm"
                                                                     text="${approveLabel}"
                                                                     iconClass="bi-check2"
                                                                     cssClass="admin-pending-review__btn admin-pending-review__btn--approve"/>
                                                     </div>
+                                                    <c:if test="${approveErrorLocationId == loc.id}">
+                                                        <form:errors path="slug" cssClass="admin-pending-review__error" element="p"/>
+                                                    </c:if>
                                                 </form:form>
                                                 <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
                                                 <form method="post" action="${rejectUrl}" class="admin-pending-review__reject-form">

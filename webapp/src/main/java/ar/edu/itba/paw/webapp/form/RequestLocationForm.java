@@ -7,14 +7,14 @@ public class RequestLocationForm {
 
     @NotBlank
     @Size(max = 100)
-    private String name;
+    private String cityName;
 
     @NotBlank
     @Size(max = 100)
     private String countryRegion;
 
-    public String getName() { return name; }
-    public void setName(final String name) { this.name = name; }
+    public String getCityName() { return cityName; }
+    public void setCityName(final String cityName) { this.cityName = cityName; }
 
     public String getCountryRegion() { return countryRegion; }
     public void setCountryRegion(final String countryRegion) { this.countryRegion = countryRegion; }

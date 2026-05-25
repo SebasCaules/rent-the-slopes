@@ -2267,25 +2267,105 @@
   .admin-panel:nth-of-type(3) { animation-delay: 160ms; }
 }
 
-/* ---------------- Pending row — tighter slug input layout ---------------- */
+/* ---------------- Pending row — review panel ---------------- */
 
-.admin-pending-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  align-items: flex-start;
-}
-
-.admin-pending-actions__slug {
+.admin-pending-review {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  max-width: 12rem;
+  gap: 0.55rem;
+  width: 16rem;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  box-shadow: var(--shadow-card);
+  text-align: left;
 }
 
-.admin-pending-actions__slug .form-control {
-  border-radius: 0.55rem;
+.admin-pending-review__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.admin-pending-review__slug-wrap {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background: var(--color-surface);
+  transition: border-color 190ms ease, box-shadow 190ms ease;
+}
+
+.admin-pending-review__slug-wrap:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.admin-pending-review__slug-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.55rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 1rem;
+  border-right: 1px solid var(--color-border);
+}
+
+.admin-pending-review__slug-input.form-control {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.85rem;
+  font-family: ui-monospace, "SFMono-Regular", "Menlo", monospace;
+  letter-spacing: 0.01em;
+  padding: 0.4rem 0.6rem;
+  color: var(--color-text);
+}
+
+.admin-pending-review__slug-input.form-control:focus {
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+}
+
+.admin-pending-review__error {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--color-danger-text, #b42318);
+}
+
+.admin-pending-review__actions {
+  display: flex;
+}
+
+.admin-pending-review__reject-form {
+  margin: 0;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--color-border);
+  display: flex;
+}
+
+.admin-pending-review__btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 575.98px) {
+  .admin-pending-review {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 /* ---------------- Create panel — promoted form layout ---------------- */
@@ -2357,12 +2437,5 @@
     grid-template-columns: 1fr;
     gap: 0.65rem;
     padding: 1rem;
-  }
-  .admin-pending-actions {
-    justify-content: flex-start;
-  }
-  .admin-pending-actions__slug {
-    max-width: 100%;
-    flex: 1 1 100%;
   }
 }

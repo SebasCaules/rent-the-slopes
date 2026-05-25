@@ -40,30 +40,32 @@
 
         <c:url var="requestActionUrl" value="/locations/request"/>
         <form:form modelAttribute="requestLocationForm" action="${requestActionUrl}" method="post"
-                   cssClass="publish-form">
+                   cssClass="publish-form" autocomplete="off">
 
             <paw:form-section title="${pageTitle}">
                 <div class="publish-grid publish-grid--single">
 
                     <div class="publish-field">
-                        <form:label path="name" cssClass="form-label publish-field__label" for="name">
+                        <form:label path="cityName" cssClass="form-label publish-field__label" for="requestLocationCity">
                             <c:out value="${labelName}"/>
                         </form:label>
-                        <form:input path="name" id="name"
+                        <form:input path="cityName" id="requestLocationCity"
                                     cssClass="form-control publish-field__control"
                                     cssErrorClass="form-control publish-field__control publish-field__control--error"
-                                    maxlength="100"/>
-                        <form:errors path="name" cssClass="publish-field__error" element="p"/>
+                                    maxlength="100"
+                                    autocomplete="off"/>
+                        <form:errors path="cityName" cssClass="publish-field__error" element="p"/>
                     </div>
 
                     <div class="publish-field">
-                        <form:label path="countryRegion" cssClass="form-label publish-field__label" for="countryRegion">
+                        <form:label path="countryRegion" cssClass="form-label publish-field__label" for="requestLocationRegion">
                             <c:out value="${labelRegion}"/>
                         </form:label>
-                        <form:input path="countryRegion" id="countryRegion"
+                        <form:input path="countryRegion" id="requestLocationRegion"
                                     cssClass="form-control publish-field__control"
                                     cssErrorClass="form-control publish-field__control publish-field__control--error"
-                                    maxlength="100"/>
+                                    maxlength="100"
+                                    autocomplete="off"/>
                         <form:errors path="countryRegion" cssClass="publish-field__error" element="p"/>
                     </div>
 

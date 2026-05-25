@@ -74,8 +74,15 @@
             </div>
             <form:errors path="locationId" cssClass="publish-field__error" element="p"/>
             <c:url value="/locations/request" var="requestLocationUrl"/>
-            <a href="${requestLocationUrl}" class="publish-field__hint-link">
-                <c:out value="${labelLocationRequestLink}"/>
+            <a href="${requestLocationUrl}" class="publish-field__request-chip">
+                <span class="publish-field__request-chip-icon" aria-hidden="true">
+                    <i class="bi bi-geo-alt"></i>
+                    <i class="bi bi-plus-lg publish-field__request-chip-plus"></i>
+                </span>
+                <span class="publish-field__request-chip-text">
+                    <c:out value="${labelLocationRequestLink}"/>
+                </span>
+                <i class="bi bi-arrow-right publish-field__request-chip-arrow" aria-hidden="true"></i>
             </a>
         </div>
         <paw:dropdown path="category" id="category" label="${labelCategory}" options="${categories}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.category" />

@@ -39,7 +39,7 @@ public class RequestLocationController {
         if (errors.hasErrors()) {
             return new ModelAndView("location/requestLocation");
         }
-        locationService.requestLocation(form.getName(), form.getCountryRegion(), loggedUser.getId());
+        locationService.requestLocation(form.getCityName(), form.getCountryRegion(), loggedUser.getId());
         redirectAttrs.addFlashAttribute("locationRequested", true);
         return new ModelAndView("redirect:/locations/request");
     }

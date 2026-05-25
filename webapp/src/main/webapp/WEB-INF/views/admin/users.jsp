@@ -109,7 +109,13 @@
                 </div>
             </header>
             <div class="admin-panel__body admin-panel__body--padded">
-                <form:form modelAttribute="inviteAdminForm" action="${inviteAdminUrl}" method="post" cssClass="admin-toolbar">
+                <c:set var="inviteToolbarErrorClass" value=""/>
+                <spring:hasBindErrors name="inviteAdminForm">
+                    <c:set var="inviteToolbarErrorClass" value=" admin-toolbar--error"/>
+                </spring:hasBindErrors>
+                <form:form modelAttribute="inviteAdminForm" action="${inviteAdminUrl}" method="post"
+                           cssClass="admin-toolbar${inviteToolbarErrorClass}"
+                           autocomplete="off">
                     <span class="admin-toolbar__icon" aria-hidden="true">
                         <i class="bi bi-envelope-plus"></i>
                     </span>
@@ -121,9 +127,23 @@
                                 type="email"
                                 placeholder="${invitePlaceholder}"
                                 cssClass="admin-toolbar__input"
-                                maxlength="255"/>
+                                cssErrorClass="admin-toolbar__input admin-toolbar__input--error"
+                                maxlength="255"
+                                autocomplete="off"
+                                spellcheck="false"/>
                     <paw:button text="${inviteButton}" variant="primary" size="md" type="submit"/>
-                    <form:errors path="email" cssClass="text-danger small mt-1 d-block w-100" element="p"/>
+                    <spring:hasBindErrors name="inviteAdminForm">
+                        <c:if test="${errors.hasFieldErrors('email')}">
+                            <p class="admin-toolbar__error" role="alert">
+                                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                                <span>
+                                    <c:forEach var="err" items="${errors.getFieldErrors('email')}" varStatus="loop">
+                                        <spring:message message="${err}"/><c:if test="${!loop.last}"> · </c:if>
+                                    </c:forEach>
+                                </span>
+                            </p>
+                        </c:if>
+                    </spring:hasBindErrors>
                 </form:form>
             </div>
         </section>
@@ -144,7 +164,7 @@
                 </div>
             </header>
             <div class="admin-panel__body admin-panel__body--padded">
-                <form action="${searchUrl}" method="get" role="search" class="admin-toolbar">
+                <form action="${searchUrl}" method="get" role="search" class="admin-toolbar" autocomplete="off">
                     <span class="admin-toolbar__icon" aria-hidden="true">
                         <i class="bi bi-search"></i>
                     </span>
@@ -158,6 +178,8 @@
                            placeholder="<c:out value='${searchPlaceholder}'/>"
                            aria-label="<c:out value='${searchPlaceholder}'/>"
                            maxlength="200"
+                           autocomplete="off"
+                           spellcheck="false"
                            class="admin-toolbar__input"/>
                     <paw:button text="${searchButton}" variant="primary" size="md" type="submit"/>
                 </form>

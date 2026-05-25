@@ -80,7 +80,7 @@ public class AdminLocationController {
         if (errors.hasErrors()) {
             return new ModelAndView("admin/locations");
         }
-        locationService.createByAdmin(form.getName().trim(), form.getCountryRegion().trim(), form.getSlug().trim());
+        locationService.createByAdmin(form.getCityName().trim(), form.getCountryRegion().trim(), form.getSlug().trim());
         redirectAttrs.addFlashAttribute("locationCreated", true);
         return new ModelAndView("redirect:/admin/locations");
     }

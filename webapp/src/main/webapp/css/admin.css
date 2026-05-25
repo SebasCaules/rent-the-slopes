@@ -99,6 +99,7 @@
 
 .admin-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   margin-bottom: 1.5rem;
@@ -113,6 +114,39 @@
 .admin-toolbar:focus-within {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.admin-toolbar--error {
+  border-color: var(--color-danger-border, #f5b5b3);
+}
+
+.admin-toolbar--error:focus-within {
+  border-color: var(--color-danger, #b42318);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger, #b42318) 18%, transparent);
+}
+
+.admin-toolbar__input--error {
+  color: var(--color-danger-text, #b42318);
+}
+
+.admin-toolbar__error {
+  flex: 1 1 100%;
+  order: 99;
+  margin: 0;
+  padding: 0.35rem 0.25rem 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-danger-text, #b42318);
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.admin-toolbar__error i {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  flex-shrink: 0;
 }
 
 .admin-toolbar__icon {

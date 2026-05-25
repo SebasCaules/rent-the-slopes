@@ -246,9 +246,9 @@
                         <label for="createName" class="admin-create-panel__label">
                             <c:out value="${createNameLabel}"/>
                         </label>
-                        <form:input path="name" id="createName" cssClass="form-control form-control-sm"
-                                    maxlength="100"/>
-                        <form:errors path="name" cssClass="formError" element="p"/>
+                        <form:input path="cityName" id="createName" cssClass="form-control form-control-sm"
+                                    maxlength="100" autocomplete="off"/>
+                        <form:errors path="cityName" cssClass="formError" element="p"/>
                     </div>
                     <div class="admin-create-panel__field">
                         <label for="createRegion" class="admin-create-panel__label">

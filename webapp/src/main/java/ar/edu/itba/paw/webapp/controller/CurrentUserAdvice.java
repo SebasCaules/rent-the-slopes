@@ -48,7 +48,7 @@ public class CurrentUserAdvice {
     }
 
     @ModelAttribute("navbarCounters")
-    public NavbarCounters navbarCounters(@ModelAttribute("loggedUser") final User loggedUser) {
+    public NavbarCounters navbarCounters(@ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (loggedUser == null) {
             return NavbarCounters.EMPTY;
         }

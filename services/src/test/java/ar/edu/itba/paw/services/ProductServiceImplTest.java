@@ -18,6 +18,8 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.CatalogItem;
+import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -673,7 +675,7 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1, null, null);
         final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
@@ -682,23 +684,24 @@ public class ProductServiceImplTest {
                 .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertEquals(1, result.getContent().size());
-        Assertions.assertEquals(List.of(image), result.getContent().get(0).getImages());
+        Assertions.assertEquals(List.of(image), result.getContent().get(0).getProduct().getImages());
+        Assertions.assertNull(result.getContent().get(0).getRentTotal());
     }
 
     @Test
     public void testSearchCatalogWhenNoProductsReturnsEmptyPage() {
         // 1. Arrange
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1);
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertTrue(result.getContent().isEmpty());
@@ -711,7 +714,7 @@ public class ProductServiceImplTest {
         final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
-                "   ", 0, CatalogOrderBy.PRICE, OrderDirection.DESC);
+                "   ", 0, CatalogOrderBy.PRICE, OrderDirection.DESC, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
             forwarded.set(invocation.getArgument(0));
@@ -719,7 +722,7 @@ public class ProductServiceImplTest {
         });
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertTrue(result.getContent().isEmpty());
@@ -736,7 +739,7 @@ public class ProductServiceImplTest {
         categoryFilters.put(Category.HELMET, Collections.emptySet());
         final CatalogCriteria input = new CatalogCriteria(List.of(TEST_LOCATION_ID), categoryFilters,
                 List.of(Gender.MEN), List.of(Condition.NEW), List.of(DEFAULT_CURRENCY),
-                "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC);
+                "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
             forwarded.set(invocation.getArgument(0));
@@ -744,13 +747,77 @@ public class ProductServiceImplTest {
         });
 
         // 2. Exercise
-        final Page<Product> result = productService.searchCatalog(input);
+        final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
         Assertions.assertTrue(result.getContent().isEmpty());
         Assertions.assertEquals(categoryFilters, forwarded.get().getCategoryFilters());
         Assertions.assertEquals("scarpa", forwarded.get().getQuery());
         Assertions.assertEquals(CatalogOrderBy.TITLE, forwarded.get().getOrderBy());
+    }
+
+    @Test
+    public void testSearchCatalogWhenDateFilterActiveComputesRentTotal() {
+        // 1. Arrange — 3-day range at 100 ARS/day default price → total 300 ARS.
+        final LocalDate dateFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate dateTo   = LocalDate.of(2026, 6, 3);
+        final Product shell = buildShell(PRODUCT_ID);
+        final Price defaultPrice = new Price(shell, BigDecimal.valueOf(100), Currency.ARS,
+                LocalDate.of(2020, 1, 1), null);
+        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
+                null, 1, null, null, dateFrom, dateTo);
+        final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
+        Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
+                .thenReturn(Collections.emptyMap());
+        Mockito.when(priceService.findOverlappingPricesByProductIds(
+                        List.of(PRODUCT_ID), dateFrom, dateTo))
+                .thenReturn(Map.of(PRODUCT_ID, List.of(defaultPrice)));
+
+        // 2. Exercise
+        final Page<CatalogItem> result = productService.searchCatalog(input);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(1L, result.getTotalCount());
+        final RentPriceResult rentTotal = result.getContent().get(0).getRentTotal();
+        Assertions.assertNotNull(rentTotal);
+        Assertions.assertEquals(0, BigDecimal.valueOf(300).compareTo(rentTotal.getTotal()));
+        Assertions.assertEquals(Currency.ARS, rentTotal.getCurrency());
+        Assertions.assertEquals(1, rentTotal.getSegments().size());
+    }
+
+    @Test
+    public void testSearchCatalogWhenDateFilterActiveAndProductHasNoPriceExcludesIt() {
+        // 1. Arrange — 2 products: one has a default price, the other has no overlapping prices.
+        final Long productWithPriceId    = PRODUCT_ID;
+        final Long productWithoutPriceId = OTHER_USER_ID; // any other id distinct from PRODUCT_ID
+        final LocalDate dateFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate dateTo   = LocalDate.of(2026, 6, 3);
+        final Product shellWithPrice    = buildShell(productWithPriceId);
+        final Product shellWithoutPrice = buildShell(productWithoutPriceId);
+        final Price defaultPrice = new Price(shellWithPrice, BigDecimal.valueOf(100), Currency.ARS,
+                LocalDate.of(2020, 1, 1), null);
+        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
+                null, 1, null, null, dateFrom, dateTo);
+        final Page<Product> daoPage = new Page<>(
+                List.of(shellWithPrice, shellWithoutPrice), 1, CatalogCriteria.PAGE_SIZE, 2L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
+        Mockito.when(productImageService.findByProductIds(List.of(productWithPriceId, productWithoutPriceId)))
+                .thenReturn(Collections.emptyMap());
+        Mockito.when(priceService.findOverlappingPricesByProductIds(
+                        List.of(productWithPriceId, productWithoutPriceId), dateFrom, dateTo))
+                .thenReturn(Map.of(productWithPriceId, List.of(defaultPrice)));
+
+        // 2. Exercise
+        final Page<CatalogItem> result = productService.searchCatalog(input);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getContent().size());
+        Assertions.assertEquals(productWithPriceId, result.getContent().get(0).getProduct().getId());
+        Assertions.assertEquals(1L, result.getTotalCount());
     }
 
     // ===== getAllProductsPaginated =====

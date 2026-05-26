@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
@@ -48,7 +49,8 @@
 
                     <%-- Clear-filters chip: shown only when at least one filter is active.
                          Preserves current sort (orderBy/direction) so clearing filters doesn't reset ordering. --%>
-                    <c:set var="hasFilters" value="${not empty selectedLocationSlugs or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions or not empty criteria.currencies}"/>
+                    <c:set var="hasDateFilter" value="${not empty criteria.dateFrom and not empty criteria.dateTo}"/>
+                    <c:set var="hasFilters" value="${not empty selectedLocationSlugs or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions or not empty criteria.currencies or hasDateFilter}"/>
                     <c:if test="${hasFilters}">
                         <c:url var="clearFiltersUrl" value="/catalog">
                             <c:if test="${not empty criteria.query}">
@@ -62,6 +64,16 @@
                             <c:out value="${filterClearLabel}"/>
                         </a>
                     </c:if>
+
+                    <spring:message code="filter.label.dateRange" var="filterLabelDateRange"/>
+                    <paw:filter-section title="${filterLabelDateRange}" sectionId="dateRange" expanded="${hasDateFilter}">
+                        <paw:calendar
+                                id="catalog-date-range"
+                                startName="dateFrom"
+                                endName="dateTo"
+                                startValue="${criteria.dateFrom}"
+                                endValue="${criteria.dateTo}" />
+                    </paw:filter-section>
 
                     <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="${not empty selectedLocationSlugs}">
                         <c:forEach var="locationOpt" items="${locations}">
@@ -184,10 +196,25 @@
                         </c:otherwise>
                     </c:choose>
                 </div>
+
             </div>
 
+            <%-- Pre-compute the per-card pill text once for the whole page when the date filter
+                 is active. Cards receive it via the rentRangePill attribute. --%>
+            <c:if test="${not empty criteria.dateFrom and not empty criteria.dateTo}">
+                <fmt:parseDate value="${criteria.dateFrom}" pattern="yyyy-MM-dd" var="parsedDateFrom" type="date"/>
+                <fmt:parseDate value="${criteria.dateTo}"   pattern="yyyy-MM-dd" var="parsedDateTo"   type="date"/>
+                <fmt:formatDate value="${parsedDateFrom}" pattern="dd/MM/yyyy" var="formattedDateFrom"/>
+                <fmt:formatDate value="${parsedDateTo}"   pattern="dd/MM/yyyy" var="formattedDateTo"/>
+                <spring:message code="catalog.day.singular" var="daySingularWord"/>
+                <spring:message code="catalog.day.plural"   var="dayPluralWord"/>
+                <c:set var="pillDayWord" value="${daysCount == 1 ? daySingularWord : dayPluralWord}"/>
+                <spring:message code="catalog.dateRange.pill" var="catalogDateRangePill"
+                                arguments="${formattedDateFrom},${formattedDateTo},${daysCount},${pillDayWord}"/>
+            </c:if>
+
     <c:choose>
-        <c:when test="${empty publications}">
+        <c:when test="${empty items}">
             <c:url var="publishUrl" value="/publish" />
             <div class="d-flex flex-column align-items-center justify-content-center py-5 text-center">
                 <div class="catalog-empty__icon">
@@ -200,11 +227,15 @@
         </c:when>
         <c:otherwise>
             <div class="row g-4">
-                <c:forEach var="publication" items="${publications}">
+                <c:forEach var="item" items="${items}">
+                    <c:set var="publication" value="${item.product}" />
                     <div class="col-12 col-sm-6 col-lg-6 col-xl-4">
                         <paw:product-card
                                 publication="${publication}"
                                 price="${publication.effectivePrice}"
+                                rentTotal="${item.rentTotal}"
+                                rentDays="${daysCount}"
+                                rentRangePill="${catalogDateRangePill}"
                                 isFavorite="${not empty favoriteProductIds and favoriteProductIds.contains(publication.id)}" />
                     </div>
                 </c:forEach>
@@ -238,6 +269,25 @@
                         form.querySelectorAll('input[name="size.' + target.value + '"]')
                             .forEach(function(cb) { cb.checked = false; });
                     }
+                    form.submit();
+                }
+            });
+
+            // Calendar picker emits 'calendar:change' on its root with detail={from, to}.
+            // The picker ALSO emits one event on bootstrap with the initial DOM values —
+            // ignore it (it would cause an infinite reload loop). Only act on subsequent
+            // user-initiated events: submit when both bounds are set (new range) or both
+            // empty (range cleared via the calendar's Clear button).
+            var calendarBootstrapped = false;
+            form.addEventListener('calendar:change', function (event) {
+                if (!calendarBootstrapped) {
+                    calendarBootstrapped = true;
+                    return;
+                }
+                var detail = event.detail || {};
+                var hasFrom = !!detail.from;
+                var hasTo   = !!detail.to;
+                if ((hasFrom && hasTo) || (!hasFrom && !hasTo)) {
                     form.submit();
                 }
             });

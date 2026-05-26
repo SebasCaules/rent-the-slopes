@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.models.enums.Category;
@@ -17,6 +18,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
@@ -39,7 +41,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
@@ -347,7 +348,12 @@ public class ProductServiceImpl implements ProductService {
     public RentPriceResult computeRentPrice(final Long productId,
                                             final LocalDate from, final LocalDate to) {
         final List<Price> prices = priceService.findOverlappingPrices(productId, from, to);
+        return computeRentPriceFromPrices(productId, from, to, prices);
+    }
 
+    private static RentPriceResult computeRentPriceFromPrices(final Long productId,
+                                                              final LocalDate from, final LocalDate to,
+                                                              final List<Price> prices) {
         final TreeSet<LocalDate> bpSet = new TreeSet<>();
         bpSet.add(from);
         bpSet.add(to.plusDays(1));
@@ -424,7 +430,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Product> searchCatalog(final CatalogCriteria raw) {
+    public Page<CatalogItem> searchCatalog(final CatalogCriteria raw) {
         final int pageNumber = normalizePageNumber(raw.getPageNumber());
         final String query = normalizeQuery(raw.getQuery());
 
@@ -432,26 +438,56 @@ public class ProductServiceImpl implements ProductService {
                 raw.getLocationIds(), raw.getCategoryFilters(),
                 raw.getGenders(), raw.getConditions(), raw.getCurrencies(),
                 query, pageNumber,
-                raw.getOrderBy(), raw.getDirection()
+                raw.getOrderBy(), raw.getDirection(),
+                raw.getDateFrom(), raw.getDateTo()
         );
+
+        final LocalDate dateFrom = normalized.getDateFrom();
+        final LocalDate dateTo   = normalized.getDateTo();
+        final boolean dateFilterActive = dateFrom != null && dateTo != null;
 
         final Page<Product> partialPage = productDao.findByCriteria(normalized);
         if (partialPage.getContent().isEmpty()) {
-            return partialPage;
+            return new Page<>(Collections.emptyList(), partialPage.getPageNumber(),
+                    partialPage.getPageSize(), partialPage.getTotalCount());
         }
 
         final List<Long> ids = partialPage.getContent().stream()
                 .map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
-        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
 
-        final List<Product> products = partialPage.getContent().stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
-                        pricesMap.get(p.getId())))
-                .collect(Collectors.toList());
+        if (!dateFilterActive) {
+            final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
+            final List<CatalogItem> items = partialPage.getContent().stream()
+                    .map(p -> new CatalogItem(
+                            rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
+                                    pricesMap.get(p.getId())),
+                            null))
+                    .collect(Collectors.toList());
+            return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
+                    partialPage.getTotalCount());
+        }
 
-        return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(),
-                partialPage.getTotalCount());
+        final Map<Long, List<Price>> overlappingByProduct =
+                priceService.findOverlappingPricesByProductIds(ids, dateFrom, dateTo);
+
+        final List<CatalogItem> items = new ArrayList<>();
+        int excluded = 0;
+        for (final Product p : partialPage.getContent()) {
+            final List<Price> prices = overlappingByProduct.getOrDefault(p.getId(), Collections.emptyList());
+            try {
+                final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
+                items.add(new CatalogItem(
+                        rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
+                        rentTotal));
+            } catch (final NoPriceForRentRangeException e) {
+                LOGGER.warn("Excluding product from catalog: no price for range productId={} from={} to={}",
+                        p.getId(), dateFrom, dateTo);
+                excluded++;
+            }
+        }
+        return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
+                partialPage.getTotalCount() - excluded);
     }
 
     private static Product rebuild(final Product shell, final List<Image> images, final Price effectivePrice) {

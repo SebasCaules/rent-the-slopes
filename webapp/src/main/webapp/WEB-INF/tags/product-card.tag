@@ -19,6 +19,9 @@
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
+<%@ attribute name="rentTotal" required="false" type="java.lang.Object" %>
+<%@ attribute name="rentDays" required="false" type="java.lang.Long" %>
+<%@ attribute name="rentRangePill" required="false" type="java.lang.String" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="noFavorite" required="false" type="java.lang.Boolean" %>
@@ -121,6 +124,13 @@
     </div>
 
     <div class="product-card__body">
+        <c:if test="${not empty rentRangePill}">
+            <span class="filter-clear-chip product-card__rent-range mb-2" role="status">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <c:out value="${rentRangePill}"/>
+            </span>
+        </c:if>
+
         <h3 class="product-card__title" title="${fn:escapeXml(resolvedTitle)}">
             <c:out value="${resolvedTitle}" />
         </h3>
@@ -151,8 +161,24 @@
                 <span class="product-card__location-text" title="${fn:escapeXml(resolvedLocation)}"><c:out value="${resolvedLocation}" /></span>
             </span>
 
-<c:set var="resolvedPriceTitle" value="${price.currency.symbol}${price.amount}" />
-            <paw:price amount="${price.amount}" currencySymbol="${price.currency.symbol}" title="${fn:escapeXml(resolvedPriceTitle)}" />
+<c:choose>
+                <c:when test="${not empty rentTotal}">
+                    <spring:message code="catalog.day.singular" var="pcDaySingular"/>
+                    <spring:message code="catalog.day.plural"   var="pcDayPlural"/>
+                    <c:set var="pcDayWord" value="${rentDays == 1 ? pcDaySingular : pcDayPlural}"/>
+                    <spring:message code="productCard.totalDays" var="pcTotalDaysLabel"
+                                    arguments="${rentDays},${pcDayWord}"/>
+                    <c:set var="resolvedRentTotalTitle" value="${rentTotal.currency.symbol}${rentTotal.total}" />
+                    <paw:price amount="${rentTotal.total}"
+                               currencySymbol="${rentTotal.currency.symbol}"
+                               period="${pcTotalDaysLabel}"
+                               title="${fn:escapeXml(resolvedRentTotalTitle)}" />
+                </c:when>
+                <c:otherwise>
+                    <c:set var="resolvedPriceTitle" value="${price.currency.symbol}${price.amount}" />
+                    <paw:price amount="${price.amount}" currencySymbol="${price.currency.symbol}" title="${fn:escapeXml(resolvedPriceTitle)}" />
+                </c:otherwise>
+            </c:choose>
         </div>
     </div>
 </a>

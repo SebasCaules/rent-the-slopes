@@ -3,7 +3,6 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -15,7 +14,11 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.dto.CatalogItem;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -24,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -38,6 +43,8 @@ import java.util.stream.Collectors;
 
 @Controller
 public class CatalogController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CatalogController.class);
 
     private static final String SIZE_PREFIX = "size.";
 
@@ -97,6 +104,10 @@ public class CatalogController {
             @RequestParam(value = "orderBy",    required = false) final String orderBySlug,
             @RequestParam(value = "direction",  required = false) final String directionSlug,
             @RequestParam(value = "page",       defaultValue = "1")  final int pageNumber,
+            @RequestParam(value = "dateFrom",  required = false)
+                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)       final LocalDate dateFromParam,
+            @RequestParam(value = "dateTo",    required = false)
+                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)       final LocalDate dateToParam,
             @RequestParam                                             final MultiValueMap<String, String> allParams,
             @ModelAttribute(value = "loggedUser", binding = false)    final User loggedUser) {
 
@@ -110,6 +121,10 @@ public class CatalogController {
 
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
+        final LocalDate[] dateRange = normalizeDateFilter(dateFromParam, dateToParam);
+        final LocalDate dateFrom = dateRange[0];
+        final LocalDate dateTo   = dateRange[1];
+        
         final List<Location> resolvedLocations = resolveLocationSlugs(locationSlugs);
         final List<Long>     resolvedLocationIds = resolvedLocations.stream()
                 .map(Location::getId).collect(Collectors.toList());
@@ -118,10 +133,10 @@ public class CatalogController {
 
         final CatalogCriteria criteria = new CatalogCriteria(
                 resolvedLocationIds, categoryFilters, genders, conditions, currencies,
-                query, pageNumber, orderBy, direction
+                query, pageNumber, orderBy, direction, dateFrom, dateTo
         );
 
-        final Page<Product> resultPage = productService.searchCatalog(criteria);
+        final Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
 
         final Set<Long> favoriteProductIds = loggedUser != null
                 ? favoriteService.getFavoriteProductIds(loggedUser.getId())
@@ -129,17 +144,43 @@ public class CatalogController {
 
         final ModelAndView mav = new ModelAndView("catalog/catalog");
         mav.addObject("page",                       resultPage);
-        mav.addObject("publications",               resultPage.getContent());
+        mav.addObject("items",                      resultPage.getContent());
         mav.addObject("criteria",                   criteria);
         mav.addObject("selectedLocationSlugs",      selectedLocationSlugs);
         mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
         mav.addObject("favoriteProductIds",         favoriteProductIds);
         mav.addObject("filterQueryString",          buildFilterQueryString(selectedLocationSlugs, categorySlugs,
-                genderSlugs, conditionSlugs, currencySlugs, categoryFilters, query, orderBy, direction));
+                genderSlugs, conditionSlugs, currencySlugs, categoryFilters, query, orderBy, direction, dateFrom, dateTo));
         mav.addObject("sortOptions",      SORT_OPTIONS);
         mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
+        if (dateFrom != null && dateTo != null) {
+            mav.addObject("daysCount", ChronoUnit.DAYS.between(dateFrom, dateTo) + 1);
+        }
         return mav;
+    }
+
+    /**
+     * Normalizes the dateFrom/dateTo pair received from query params. Returns {null, null}
+     * (filter disabled) if either is null, either is in the past, or from is after to.
+     * A non-trivial invalid combination is logged at WARN; a malformed-but-empty filter is silent.
+     */
+    private static LocalDate[] normalizeDateFilter(final LocalDate from, final LocalDate to) {
+        if (from == null && to == null) return new LocalDate[]{null, null};
+        if (from == null || to == null) {
+            LOGGER.warn("Catalog date filter ignored: only one bound provided dateFrom={} dateTo={}", from, to);
+            return new LocalDate[]{null, null};
+        }
+        final LocalDate today = LocalDate.now();
+        if (from.isBefore(today) || to.isBefore(today)) {
+            LOGGER.warn("Catalog date filter ignored: bound in the past dateFrom={} dateTo={}", from, to);
+            return new LocalDate[]{null, null};
+        }
+        if (from.isAfter(to)) {
+            LOGGER.warn("Catalog date filter ignored: from after to dateFrom={} dateTo={}", from, to);
+            return new LocalDate[]{null, null};
+        }
+        return new LocalDate[]{from, to};
     }
 
     private List<Location> resolveLocationSlugs(final List<String> slugs) {
@@ -189,7 +230,8 @@ public class CatalogController {
                                           final List<String> currencies,
                                           final Map<Category, Set<Size>> categoryFilters,
                                           final String query,
-                                          final CatalogOrderBy orderBy, final OrderDirection direction) {
+                                          final CatalogOrderBy orderBy, final OrderDirection direction,
+                                          final LocalDate dateFrom, final LocalDate dateTo) {
         final StringBuilder sb = new StringBuilder();
         if (locationSlugs != null) {
             for (final String slug : locationSlugs) appendParam(sb, "location", slug);
@@ -207,6 +249,8 @@ public class CatalogController {
         if (query != null && !query.isBlank()) appendParam(sb, "search", query);
         if (orderBy   != null) appendParam(sb, "orderBy",   orderBy.getSlug());
         if (direction != null) appendParam(sb, "direction", direction.getSlug());
+        if (dateFrom != null) appendParam(sb, "dateFrom", dateFrom.toString());
+        if (dateTo   != null) appendParam(sb, "dateTo",   dateTo.toString());
         return sb.toString();
     }
 

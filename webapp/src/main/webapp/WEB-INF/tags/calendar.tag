@@ -373,7 +373,7 @@
     });
 
     document.addEventListener("click", function (event) {
-      if (!self.root.contains(event.target)) {
+      if (!self.root.contains(event.target) && !self.popover.contains(event.target)) {
         self.closePopover();
       }
     });
@@ -383,6 +383,26 @@
     this.root.classList.add("calendar-picker--open");
     this.popover.setAttribute("aria-hidden", "false");
     this.input.setAttribute("aria-expanded", "true");
+    if (!this._portalParent) {
+      this._portalParent = this.popover.parentNode;
+      this._portalNextSibling = this.popover.nextSibling;
+      document.body.appendChild(this.popover);
+    }
+    this._repositionPopover();
+    var self = this;
+    if (!this._scrollHandler) {
+      this._scrollHandler = function () { self._repositionPopover(); };
+      window.addEventListener('scroll', this._scrollHandler, { passive: true });
+    }
+  };
+
+  CalendarPicker.prototype._repositionPopover = function () {
+    var rect = this.root.getBoundingClientRect();
+    this.popover.style.position = 'fixed';
+    this.popover.style.top = (rect.bottom + 9) + 'px';
+    this.popover.style.left = rect.left + 'px';
+    this.popover.style.zIndex = '9000';
+    this.popover.style.display = 'block';
   };
 
   CalendarPicker.prototype.closePopover = function () {
@@ -390,6 +410,20 @@
     this.root.classList.remove("calendar-picker--open");
     this.popover.setAttribute("aria-hidden", "true");
     this.input.setAttribute("aria-expanded", "false");
+    if (this._portalParent) {
+      this._portalParent.insertBefore(this.popover, this._portalNextSibling || null);
+      this._portalParent = null;
+      this._portalNextSibling = null;
+    }
+    this.popover.style.position = '';
+    this.popover.style.top = '';
+    this.popover.style.left = '';
+    this.popover.style.zIndex = '';
+    this.popover.style.display = '';
+    if (this._scrollHandler) {
+      window.removeEventListener('scroll', this._scrollHandler);
+      this._scrollHandler = null;
+    }
   };
 
   CalendarPicker.prototype.togglePopover = function () {
@@ -682,14 +716,6 @@
     this.render();
   };
 
-  var _openPopoverOrig = CalendarPicker.prototype.openPopover;
-  CalendarPicker.prototype.openPopover = function () {
-    _openPopoverOrig.call(this);
-    var popover = this.popover;
-    setTimeout(function () {
-      popover.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 0);
-  };
 
   function initializeCalendarPickers() {
     var pickers = document.querySelectorAll("[data-calendar-picker]");

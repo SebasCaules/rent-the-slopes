@@ -75,6 +75,7 @@
 
 .filter-panel {
   margin: 0;
+  overflow: visible;
 }
 
 .filter-panel .card-body,
@@ -85,6 +86,7 @@
 .filter-panel--sticky {
   position: sticky;
   top: 6rem;
+  z-index: 2000;
 }
 
 .filter-panel__header {

@@ -34,6 +34,14 @@
             </a>
         </div>
 
+        <c:if test="${product.paused}">
+            <spring:message code="availability.paused.banner" var="pausedBanner"/>
+            <div class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+                <i class="bi bi-pause-circle-fill flex-shrink-0" aria-hidden="true"></i>
+                <span><c:out value="${pausedBanner}"/></span>
+            </div>
+        </c:if>
+
         <c:set var="availSpecialPricesJson">[<c:forEach var="sp" items="${product.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
 
         <div class="row g-4 mt-2">

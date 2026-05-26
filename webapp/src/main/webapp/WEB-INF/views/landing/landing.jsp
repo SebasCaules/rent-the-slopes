@@ -4,16 +4,8 @@
 
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
-<%--<c:url var="catalogUrl" value="/catalog" />--%>
-<c:url var="heroImgUrl" value="/assets/images/hero-1.jpeg" />
-<c:url var="barilocheUrl" value="/catalog?location=bariloche" />
-<c:url var="lasLenasUrl" value="/catalog?location=mendoza" />
-<c:url var="sanMartinUrl" value="/catalog?location=san-martin" />
-<c:url var="ushuaiaUrl" value="/catalog?location=ushuaia" />
-<c:url var="barilocheImg" value="/assets/images/locations/bariloche.jpg" />
-<c:url var="lasLenasImg" value="/assets/images/locations/mendoza.png" />
-<c:url var="sanMartinImg" value="/assets/images/locations/san-martin.jpg" />
-<c:url var="ushuaiaImg" value="/assets/images/locations/ushuaia.jpg" />
+<c:url var="heroImgUrl"      value="/assets/images/hero-1.jpeg" />
+<c:url var="defaultLocImg"   value="/assets/images/locations/bariloche.jpg" />
 
 
 
@@ -31,10 +23,6 @@
         <spring:message code="landing.hero.imageAlt"      var="heroImageAlt"/>
         <spring:message code="landing.locations.title"    var="locTitle"/>
         <spring:message code="landing.locations.subtitle" var="locSubtitle"/>
-        <spring:message code="enum.location.bariloche"    var="locNameBariloche"/>
-        <spring:message code="enum.location.san-martin"   var="locNameSanMartin"/>
-        <spring:message code="enum.location.mendoza"      var="locNameMendoza"/>
-        <spring:message code="enum.location.ushuaia"      var="locNameUshuaia"/>
 
         <paw:navbar></paw:navbar>
         <section class="hero position-relative">
@@ -53,27 +41,32 @@
                 <paw:h2 text="${locTitle}" />
                 <paw:p text="${locSubtitle}" cssClass="mb-4" />
                 <div class="location-card-grid">
-
-                    <paw:location-card
-                            name="${locNameBariloche}"
-                            imageUrl="${barilocheImg}"
-                            href="${barilocheUrl}" />
-
-                    <paw:location-card
-                            name="${locNameSanMartin}"
-                            imageUrl="${sanMartinImg}"
-                            href="${sanMartinUrl}" />
-
-                    <paw:location-card
-                            name="${locNameMendoza}"
-                            imageUrl="${lasLenasImg}"
-                            href="${lasLenasUrl}" />
-
-                    <paw:location-card
-                            name="${locNameUshuaia}"
-                            imageUrl="${ushuaiaImg}"
-                            href="${ushuaiaUrl}" />
-
+                    <c:forEach var="loc" items="${activeLocations}">
+                        <c:url var="locCatalogUrl" value="/catalog">
+                            <c:param name="location" value="${loc.slug}"/>
+                        </c:url>
+                        <c:choose>
+                            <c:when test="${loc.slug == 'bariloche'}">
+                                <c:url var="locImgUrl" value="/assets/images/locations/bariloche.jpg"/>
+                            </c:when>
+                            <c:when test="${loc.slug == 'san-martin'}">
+                                <c:url var="locImgUrl" value="/assets/images/locations/san-martin.jpg"/>
+                            </c:when>
+                            <c:when test="${loc.slug == 'mendoza'}">
+                                <c:url var="locImgUrl" value="/assets/images/locations/mendoza.png"/>
+                            </c:when>
+                            <c:when test="${loc.slug == 'ushuaia'}">
+                                <c:url var="locImgUrl" value="/assets/images/locations/ushuaia.jpg"/>
+                            </c:when>
+                            <c:otherwise>
+                                <c:set var="locImgUrl" value="${defaultLocImg}"/>
+                            </c:otherwise>
+                        </c:choose>
+                        <paw:location-card
+                                name="${loc.name}"
+                                imageUrl="${locImgUrl}"
+                                href="${locCatalogUrl}" />
+                    </c:forEach>
                 </div>
                 <%--                <paw:button text="Ver todo el catálogo" variant="primary" size="lg" href="${catalogUrl}"></paw:button>--%>
             </div>

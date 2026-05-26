@@ -1,0 +1,21 @@
+package ar.edu.itba.paw.webapp.form;
+
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Size;
+
+public class RequestLocationForm {
+
+    @NotBlank
+    @Size(max = 100)
+    private String cityName;
+
+    @NotBlank
+    @Size(max = 100)
+    private String countryRegion;
+
+    public String getCityName() { return cityName; }
+    public void setCityName(final String cityName) { this.cityName = cityName; }
+
+    public String getCountryRegion() { return countryRegion; }
+    public void setCountryRegion(final String countryRegion) { this.countryRegion = countryRegion; }
+}

@@ -30,6 +30,7 @@
 }
 
 .admin-tabs__link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -78,10 +79,27 @@
   color: var(--color-accent);
 }
 
+/* Notification dot variant for admin tabs — anchored to the upper-right of
+   the tab. Position-only; base color/shape/ring come from .notification-dot. */
+.notification-dot--tab {
+  top: 0.3rem;
+  right: 0.4rem;
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+/* Active tab background flips to var(--color-surface) — the dot ring already
+   blends. Hovered inactive tabs flip to color-mix(accent-soft) — keep the ring
+   visible by re-blending it against the new background. */
+.admin-tabs__link:hover .notification-dot--tab {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent-soft) 60%, var(--color-surface));
+}
+
 /* ---------------- Search toolbar ---------------- */
 
 .admin-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   margin-bottom: 1.5rem;
@@ -96,6 +114,39 @@
 .admin-toolbar:focus-within {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.admin-toolbar--error {
+  border-color: var(--color-danger-border, #f5b5b3);
+}
+
+.admin-toolbar--error:focus-within {
+  border-color: var(--color-danger, #b42318);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger, #b42318) 18%, transparent);
+}
+
+.admin-toolbar__input--error {
+  color: var(--color-danger-text, #b42318);
+}
+
+.admin-toolbar__error {
+  flex: 1 1 100%;
+  order: 99;
+  margin: 0;
+  padding: 0.35rem 0.25rem 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-danger-text, #b42318);
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.admin-toolbar__error i {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  flex-shrink: 0;
 }
 
 .admin-toolbar__icon {
@@ -211,10 +262,12 @@
 .admin-product-thumb {
   width: 56px;
   height: 56px;
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
   object-fit: cover;
   background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   display: block;
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .admin-product-thumb--placeholder {
@@ -225,8 +278,43 @@
   font-size: 1.4rem;
 }
 
-.admin-table__cell-thumb {
+.admin-table__thumb-link:hover .admin-product-thumb,
+.admin-table__thumb-link:focus-visible .admin-product-thumb {
+  transform: scale(1.04);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.admin-table__cell-thumb-col {
   width: 72px;
+  padding-right: 0.5rem;
+}
+
+/* ---------------- Users table avatar ---------------- */
+
+.admin-table__cell-avatar-col {
+  width: 56px;
+  padding-right: 0.5rem;
+}
+
+.admin-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  font-size: 1.2rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.admin-user-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .admin-table__cell-title {
@@ -307,16 +395,63 @@
   background: currentColor;
 }
 
+.admin-role-badge:has(> i.bi)::before {
+  display: none;
+}
+
+.admin-role-badge > i.bi {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
 .admin-role-badge--admin {
-  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
-  color: var(--color-warning);
-  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
 .admin-role-badge--user {
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
   border-color: var(--color-border);
+}
+
+.admin-role-badge--active {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+
+.admin-role-badge--disabled {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+}
+
+.admin-table__action-btn {
+  margin-top: 0.25rem;
+}
+
+.admin-tabs--inner {
+  margin-top: -0.5rem;
+  margin-bottom: 1rem;
+  background: var(--color-surface-muted);
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+}
+
+.admin-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.admin-filters {
+  background: var(--color-surface-muted);
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
 }
 
 /* ---------------- Status badge (product status) ---------------- */
@@ -360,14 +495,947 @@
   border-color: var(--color-danger-border);
 }
 
-/* ---------------- Invite admin panel ---------------- */
+/* ---------------- Report status badge ---------------- */
 
-.admin-invite-panel {
-  padding: 1rem 1.25rem;
+.admin-report-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.admin-report-badge::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-report-badge--pending {
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+}
+
+.admin-report-badge--resolved {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+
+.admin-report-badge--rejected {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+}
+
+.admin-report-badge--lg {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.78rem;
+}
+
+/* ---------------- Report filter chips (active-filter feedback) ---------------- */
+
+.admin-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.admin-filter-summary__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.admin-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.admin-filter-chip i {
+  font-size: 0.85rem;
+}
+
+/* ---------------- Report meta grid (detail page summary) ---------------- */
+
+.admin-report-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem 1.5rem;
+  align-items: start;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;
-  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
+}
+
+.admin-report-summary__title {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.admin-report-summary__id {
+  color: var(--color-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.admin-report-summary__product {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+}
+
+.admin-report-summary__product a {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.admin-report-summary__product a:hover {
+  text-decoration: underline;
+}
+
+.admin-report-summary__status {
+  justify-self: end;
+  align-self: start;
+}
+
+.admin-report-summary__meta {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.9rem 1.5rem;
+  margin-top: 0.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-report-summary__meta dt {
+  margin: 0 0 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.admin-report-summary__meta dd {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text);
+  word-break: break-word;
+}
+
+.admin-report-summary__meta dd.is-muted {
+  color: var(--color-text-muted);
+}
+
+/* ---------------- Report sections (detail page body) ---------------- */
+
+.admin-report-section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-report-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: 0.01em;
+}
+
+.admin-report-section__title i {
+  color: var(--color-accent);
+  font-size: 1.05rem;
+}
+
+.admin-report-section__body {
+  font-size: 0.95rem;
+  color: var(--color-text);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-report-section__body--muted {
+  color: var(--color-text-subtle);
+  font-style: italic;
+}
+
+/* ---------------- Stacked form fields inside admin report sections ----------------
+   Inline forms inside `.admin-report-section` (e.g. the "Resolver report" form on
+   `/admin/reports/{id}`) reuse the `.publish-field` markup but are NOT inside a
+   `.publish-form` grid, so the label/control would otherwise sit side-by-side and
+   the control would collapse to its intrinsic width. Scoping these rules to
+   `.admin-report-section` mirrors the modal fix (`modals.css`) without touching
+   the publish/edit forms. */
+
+.admin-report-section .publish-field {
+  display: block;
+  width: 100%;
+}
+
+.admin-report-section .publish-field__label {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.admin-report-section .publish-field__control,
+.admin-report-section .publish-field__control.form-select,
+.admin-report-section textarea.publish-field__control {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-report-section .publish-field__error {
+  display: block;
+  width: 100%;
+}
+
+/* Selects inside admin report sections: re-introduce the canonical `.form-select`
+   SVG chevron from `forms.css` (publish.css blanks it because the publish form
+   renders its own `.publish-select__icon` wrapper, which we don't have here).
+   The JSP must add `form-select` alongside `publish-field__control` so Bootstrap's
+   `appearance: none` kicks in. Dark-mode variant mirrors forms.css / modals.css. */
+.admin-report-section .publish-field__control.form-select {
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236D84A1' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 0.95rem 0.95rem;
+}
+
+:root[data-theme="dark"] .admin-report-section .publish-field__control.form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%238fa1bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* ---------------- History timeline (sidebar on report detail) ---------------- */
+
+.admin-timeline-wrapper {
+  position: relative;
+}
+
+.admin-timeline-wrapper::before {
+  content: "";
+  position: absolute;
+  top: 1.6rem;
+  bottom: 1.2rem;
+  left: 0.4rem;
+  width: 2px;
+  background: var(--color-border);
+  border-radius: 1px;
+}
+
+.admin-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: relative;
+}
+
+.admin-timeline__item {
+  position: relative;
+  padding-left: 1.4rem;
+  padding-bottom: 0.9rem;
+}
+
+.admin-timeline__item:last-child {
+  padding-bottom: 0;
+}
+
+.admin-timeline__dot {
+  position: absolute;
+  top: 0.35rem;
+  left: 0;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  z-index: 1;
+}
+
+.admin-timeline__item--resolved .admin-timeline__dot {
+  border-color: var(--color-success);
+}
+
+.admin-timeline__item--rejected .admin-timeline__dot {
+  border-color: var(--color-text-muted);
+}
+
+.admin-timeline__item--danger .admin-timeline__dot {
+  border-color: var(--color-danger);
+}
+
+.admin-timeline__action {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.admin-timeline__meta {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+  line-height: 1.45;
+}
+
+.admin-timeline__group {
+  position: relative;
+  margin: 0 0 0.5rem;
+  padding: 0 0 0 1.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.admin-timeline__group:not(:first-child) {
+  margin-top: 1rem;
+}
+
+/* ---------------- Repeated reports leaderboard ---------------- */
+
+.admin-leaderboard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
+}
+
+.admin-leaderboard__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.95rem 1.25rem;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-leaderboard__title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-leaderboard__title i {
+  color: var(--color-accent);
+  font-size: 1.05rem;
+}
+
+.admin-leaderboard__count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.4rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-leaderboard__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-leaderboard__row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 140ms ease;
+}
+
+.admin-leaderboard__row:last-child {
+  border-bottom: 0;
+}
+
+.admin-leaderboard__row:hover {
+  background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
+}
+
+.admin-leaderboard__rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.55rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.admin-leaderboard__cover {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.admin-leaderboard__cover--placeholder {
+  opacity: 0.55;
+}
+
+.admin-leaderboard__avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-subtle);
+  font-size: 1.2rem;
+}
+
+.admin-leaderboard__avatar--placeholder {
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-muted));
+}
+
+.admin-leaderboard__row--top .admin-leaderboard__rank {
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  color: var(--color-danger);
+}
+
+.admin-leaderboard__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-leaderboard__name {
+  display: block;
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+  word-break: break-word;
+}
+
+.admin-leaderboard__name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-leaderboard__name a:hover {
+  color: var(--color-accent);
+}
+
+.admin-leaderboard__sub {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-leaderboard__count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.admin-leaderboard__count-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: lowercase;
+  opacity: 0.8;
+}
+
+.admin-leaderboard__view-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+  .admin-leaderboard__view-btn-label {
+    display: none;
+  }
+}
+
+/* ---------------- Repeated-reports modal ---------------- */
+
+.admin-reports-modal .modal-content {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.admin-reports-modal__header {
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.4rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.admin-reports-modal__cover {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.6rem;
+  object-fit: cover;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.admin-reports-modal__avatar {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.admin-reports-modal__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-reports-modal__title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  word-break: break-word;
+}
+
+.admin-reports-modal__title i {
+  color: var(--color-accent);
+}
+
+.admin-reports-modal__subtitle {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-reports-modal__body {
+  padding: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.admin-reports-modal__empty {
+  margin: 0;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--color-text-subtle);
+  font-size: 0.9rem;
+}
+
+.admin-reports-modal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-reports-modal__item {
+  padding: 1rem 1.4rem;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.admin-reports-modal__item:last-child {
+  border-bottom: 0;
+}
+
+.admin-reports-modal__item-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.admin-reports-modal__item-id {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-reports-modal__item-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-reports-modal__meta {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(7.5rem, max-content) 1fr;
+  column-gap: 1rem;
+  row-gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.admin-reports-modal__meta-row {
+  display: contents;
+}
+
+.admin-reports-modal__meta dt {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-text-subtle);
+}
+
+.admin-reports-modal__meta dd {
+  margin: 0;
+  color: var(--color-text);
+  word-break: break-word;
+}
+
+.admin-reports-modal__meta-row--comments dd {
+  white-space: pre-wrap;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.admin-reports-modal__link {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.admin-reports-modal__link:hover {
+  text-decoration: underline;
+}
+
+.admin-reports-modal__product-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.admin-reports-modal__item-cover {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.4rem;
+  object-fit: cover;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.admin-reports-modal__item-cover--placeholder {
+  opacity: 0.55;
+}
+
+.admin-reports-modal__reporter-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.admin-reports-modal__item-avatar {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-subtle);
+  font-size: 0.85rem;
+}
+
+.admin-reports-modal__item-avatar--placeholder {
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-muted));
+}
+
+.admin-reports-modal__item-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------------- Report row in table ---------------- */
+
+.admin-table__cell-product {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.admin-table__cell-thumb {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.45rem;
+  object-fit: cover;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.admin-table__cell-thumb--placeholder {
+  opacity: 0.55;
+}
+
+.admin-table__cell-product-link {
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 1px dashed transparent;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.admin-table__cell-product-link:hover {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+.admin-table__cell-reporter {
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  word-break: break-all;
+}
+
+.admin-table__cell-reporter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-table__cell-avatar {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-subtle);
+  font-size: 0.85rem;
+}
+
+.admin-table__cell-avatar--placeholder {
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-muted));
+}
+
+.admin-table__cell-reason {
+  color: var(--color-text);
+  font-size: 0.88rem;
+}
+
+.admin-table__cell-when {
+  color: var(--color-text-subtle);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------------- Report modal (product detail) ---------------- */
+
+.report-modal__dialog .modal-content {
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-modal);
+}
+
+.report-modal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  color: var(--color-warning);
+  font-size: 1.25rem;
+  margin-bottom: 0.85rem;
+}
+
+.report-modal__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.report-modal__intro {
+  margin: 0.35rem 0 1.1rem;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.report-modal__footer {
+  border-top: 1px solid var(--color-border);
+  padding: 1rem 1.5rem;
+  background: var(--color-surface-muted);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  border-bottom-left-radius: 1rem;
+  border-bottom-right-radius: 1rem;
+}
+
+/* ---------------- Audit log target chip ---------------- */
+
+.admin-target-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-target-chip i {
+  font-size: 0.9rem;
+}
+
+.admin-target-chip--user    { color: var(--color-accent); border-color: var(--color-accent-border); background: var(--color-accent-soft); }
+.admin-target-chip--product { color: var(--color-text); }
+.admin-target-chip--report  { color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 35%, transparent); background: color-mix(in srgb, var(--color-warning) 12%, transparent); }
+
+/* ---------------- Section header (with description + actions) ---------------- */
+
+.admin-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  flex-wrap: wrap;
+}
+
+.admin-section-header__title {
+  margin: 0;
+}
+
+.admin-section-header__subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+/* Compact inputs inside table cells (overrides forms.css min-height) */
+.admin-table .form-control {
+  min-height: unset;
+}
+
+.admin-table__slug-input {
+  width: 12rem;
+}
+
+.admin-table__slug-wrap {
+  max-width: 12rem;
+  white-space: normal;
+  text-align: left;
+}
+
+.admin-table__cell-actions form {
+  margin: 0;
 }
 
 /* ---------------- Empty state ---------------- */
@@ -396,6 +1464,34 @@
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--color-text);
+}
+
+.admin-empty__description {
+  margin: 0.5rem 0 0;
+  max-width: 36rem;
+  font-size: 0.95rem;
+  color: var(--color-text-subtle);
+}
+
+.admin-empty__cta {
+  margin-top: 1.25rem;
+}
+
+.admin-empty--inline {
+  padding: 2rem 1rem;
+}
+
+.admin-empty--inline .admin-empty__icon {
+  font-size: 2.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.admin-empty--inline .admin-empty__title {
+  font-size: 1rem;
+}
+
+.admin-empty--inline .admin-empty__description {
+  font-size: 0.875rem;
 }
 
 /* ---------------- Responsive ---------------- */
@@ -553,4 +1649,846 @@
 .product-detail__admin-action--danger:focus-visible {
   background: color-mix(in srgb, var(--color-danger, #dc2626) 10%, white);
   color: var(--color-danger-text, #b91c1c);
+}
+
+/* ---------------- Reports list — filter row layout ---------------- */
+
+/*
+ * The filter row is a Bootstrap grid using `align-items-end`. Plain inputs
+ * have a label above and align to the bottom of the row naturally. The
+ * `Aplicar` / `Limpiar` buttons need their own column to sit at the bottom,
+ * with the same gap as the inputs, instead of stretching across the row.
+ */
+
+.admin-filters__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.admin-filters__label-spacer {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  min-height: calc(0.875rem * 1.5);
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+  .admin-filters__label-spacer {
+    display: none;
+  }
+}
+
+/*
+ * The custom calendar picker becomes a single column inside the filter row.
+ * The popover floats above the row, so the column itself stays compact and
+ * shares the same vertical baseline as the other inputs.
+ */
+
+.admin-filters .admin-filters__date-range .calendar-picker {
+  margin-bottom: 0;
+}
+
+.admin-filters .admin-filters__date-range .publish-field__label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-bottom: 0.35rem;
+  color: var(--color-text);
+}
+
+.admin-filters .admin-filters__date-range .calendar-picker__input {
+  height: calc(1.5em + 0.5rem + 2px);
+  padding: 0.25rem 2.25rem 0.25rem 0.6rem;
+  font-size: 0.875rem;
+}
+
+/* ---------------- Report detail — embedded product card (sidebar) ----------------
+   The reported product lives in the right-hand sidebar above the history timeline.
+   The card takes the full width of the sidebar column — no max-width cap, so it
+   tracks `col-lg-4` on desktop and collapses to full width on mobile. */
+
+.admin-report-section--product {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-report-product-card {
+  width: 100%;
+}
+
+.admin-report-product-card .product-card {
+  cursor: pointer;
+}
+
+/* ============================================================
+   ANIMATIONS — admin moderation / reports / audit flow polish
+   Color/opacity transitions live outside `prefers-reduced-motion`
+   (less disruptive). Movement / scale / translate / keyframe
+   animations are gated by `prefers-reduced-motion: no-preference`.
+   ============================================================ */
+
+/* --- Always-on color/border micro-transitions (no movement) --- */
+
+.admin-report-section,
+.admin-report-summary,
+.admin-leaderboard,
+.admin-leaderboard__row,
+.admin-empty,
+.admin-filter-chip,
+.admin-target-chip,
+.admin-tabs__link,
+.admin-table tbody tr,
+.admin-timeline__item {
+  transition:
+    background-color 190ms ease,
+    border-color 190ms ease,
+    box-shadow 190ms ease,
+    color 190ms ease;
+}
+
+.admin-filter-chip:hover {
+  background: color-mix(in srgb, var(--color-accent-soft) 80%, transparent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.admin-target-chip:hover {
+  background: var(--color-surface);
+  border-color: var(--color-accent-border);
+  color: var(--color-text);
+}
+
+.admin-tabs__link:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* === [A] Entrance — sections / cards fade + rise on page load ===
+   `nth-child` stagger up to 5 elements; later ones fall back to the
+   max delay so very long pages don't drag. */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-report-summary,
+  .admin-report-section,
+  .admin-leaderboard,
+  .admin-empty {
+    animation: admin-rise-in 320ms ease-out both;
+  }
+
+  .admin-report-section:nth-of-type(1) { animation-delay: 40ms; }
+  .admin-report-section:nth-of-type(2) { animation-delay: 90ms; }
+  .admin-report-section:nth-of-type(3) { animation-delay: 140ms; }
+  .admin-report-section:nth-of-type(4) { animation-delay: 190ms; }
+  .admin-report-section:nth-of-type(n+5) { animation-delay: 220ms; }
+
+  /* === [B] Table row stagger — first 8 rows ride in === */
+  .admin-table tbody tr {
+    animation: admin-row-in 280ms ease-out both;
+  }
+  .admin-table tbody tr:nth-child(1) { animation-delay: 30ms; }
+  .admin-table tbody tr:nth-child(2) { animation-delay: 60ms; }
+  .admin-table tbody tr:nth-child(3) { animation-delay: 90ms; }
+  .admin-table tbody tr:nth-child(4) { animation-delay: 120ms; }
+  .admin-table tbody tr:nth-child(5) { animation-delay: 150ms; }
+  .admin-table tbody tr:nth-child(6) { animation-delay: 180ms; }
+  .admin-table tbody tr:nth-child(7) { animation-delay: 210ms; }
+  .admin-table tbody tr:nth-child(8) { animation-delay: 240ms; }
+
+  /* Leaderboard rows replay the row stagger (no thead so use direct child idx). */
+  .admin-leaderboard__row {
+    animation: admin-row-in 300ms ease-out both;
+  }
+  .admin-leaderboard__row:nth-child(1) { animation-delay: 80ms; }
+  .admin-leaderboard__row:nth-child(2) { animation-delay: 120ms; }
+  .admin-leaderboard__row:nth-child(3) { animation-delay: 160ms; }
+  .admin-leaderboard__row:nth-child(4) { animation-delay: 200ms; }
+  .admin-leaderboard__row:nth-child(5) { animation-delay: 240ms; }
+  .admin-leaderboard__row:nth-child(n+6) { animation-delay: 280ms; }
+
+  /* === [F] Timeline items — fade + slight slide-in === */
+  .admin-timeline__item {
+    animation: admin-timeline-in 320ms ease-out both;
+  }
+  .admin-timeline__item:nth-child(1) { animation-delay: 120ms; }
+  .admin-timeline__item:nth-child(2) { animation-delay: 170ms; }
+  .admin-timeline__item:nth-child(3) { animation-delay: 220ms; }
+  .admin-timeline__item:nth-child(4) { animation-delay: 270ms; }
+  .admin-timeline__item:nth-child(n+5) { animation-delay: 310ms; }
+}
+
+@keyframes admin-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes admin-row-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes admin-timeline-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* === [C] PENDING badge — gentle breathing halo to flag "needs action" ===
+   Only PENDING. RESOLVED / REJECTED stay quiet. Color/opacity oscillation
+   only — no movement — so this can stay outside `prefers-reduced-motion`,
+   but we still gate it for users who explicitly opt out below. */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-report-badge--pending {
+    animation: admin-badge-breathe 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes admin-badge-breathe {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-warning) 22%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-warning) 0%, transparent);
+  }
+}
+
+/* === [D] Hover lifts — sections, summaries, leaderboard wrapper === */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-report-section,
+  .admin-report-summary,
+  .admin-leaderboard {
+    transition:
+      background-color 190ms ease,
+      border-color 190ms ease,
+      box-shadow 190ms ease,
+      color 190ms ease,
+      transform 190ms ease;
+  }
+
+  .admin-report-section:hover,
+  .admin-report-summary:hover,
+  .admin-leaderboard:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-border));
+  }
+
+  /* Skip lift when the section is the embedded product card sidebar
+     (its inner paw:product-card already lifts on hover). */
+  .admin-report-section--product:hover {
+    transform: none;
+    box-shadow: var(--shadow-card);
+    border-color: var(--color-border);
+  }
+
+  /* Leaderboard row — slide rank slightly + raise count pill on hover. */
+  .admin-leaderboard__row:hover .admin-leaderboard__rank {
+    transform: translateX(2px);
+    transition: transform 180ms ease;
+  }
+}
+
+/* === [E] Button micro — "Ver detalle" icon slide on hover ===
+   Targets the `<i>` inside any anchor/button inside an `.admin-table__cell-actions`
+   that visually represents "open detail". Animates only transform on the icon. */
+.admin-table__cell-actions .btn-custom i,
+.admin-table__cell-actions a i,
+.admin-table__cell-actions button i {
+  transition: transform 180ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-table__cell-actions .btn-custom:hover i,
+  .admin-table__cell-actions a:hover i,
+  .admin-table__cell-actions button:hover i {
+    transform: translateX(2px);
+  }
+}
+
+/* Filter "Aplicar" submit button — accent glow on hover. */
+.admin-filters__actions button[type="submit"] {
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-filters__actions button[type="submit"]:hover {
+    box-shadow:
+      var(--shadow-card-hover),
+      0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  }
+}
+
+/* === [F] Timeline polish — hover lift on item + dot ring expansion === */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-timeline__item {
+    transition:
+      background-color 190ms ease,
+      transform 190ms ease;
+    border-radius: 0.5rem;
+  }
+
+  .admin-timeline__item:hover {
+    transform: translateX(2px);
+    background-color: color-mix(in srgb, var(--color-accent-soft) 35%, transparent);
+  }
+
+  .admin-timeline__dot {
+    transition: box-shadow 200ms ease, transform 200ms ease;
+  }
+
+  .admin-timeline__item:hover .admin-timeline__dot {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  }
+
+  .admin-timeline__item--resolved:hover .admin-timeline__dot {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-success) 22%, transparent);
+  }
+
+  .admin-timeline__item--rejected:hover .admin-timeline__dot {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-text-muted) 22%, transparent);
+  }
+
+  .admin-timeline__item--danger:hover .admin-timeline__dot {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-danger) 22%, transparent);
+  }
+}
+
+/* === [H] Empty state icon — gentle float (only for full empty state) === */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-empty:not(.admin-empty--inline) .admin-empty__icon i {
+    display: inline-block;
+    animation: admin-icon-float 3s ease-in-out infinite;
+  }
+}
+
+@keyframes admin-icon-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+/* === [I] Focus polish — ensure consistent halo across moderation flow === */
+.admin-table__row--clickable:focus-within,
+.admin-filter-chip:focus-visible,
+.admin-target-chip:focus-visible,
+.admin-leaderboard__name a:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* === [J] Tabs — subtle accent underline on hover (non-active tabs) === */
+.admin-tabs__link:not(.admin-tabs__link--active) {
+  position: relative;
+}
+
+.admin-tabs__link:not(.admin-tabs__link--active)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  bottom: 0.15rem;
+  height: 2px;
+  background: var(--color-accent);
+  border-radius: 999px;
+  opacity: 0;
+  transition: left 180ms ease, right 180ms ease, opacity 180ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-tabs__link:not(.admin-tabs__link--active):hover::after {
+    left: 20%;
+    right: 20%;
+    opacity: 0.6;
+  }
+}
+
+/* === Repeated-leaderboard top-rank pulse ===
+   The leaderboard top row already gets a red accent — make it pulse subtly
+   to call attention to the most-reported product. Color/box-shadow only. */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-leaderboard__row--top .admin-leaderboard__rank {
+    animation: admin-rank-pulse 2.6s ease-in-out infinite;
+  }
+}
+
+@keyframes admin-rank-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger) 25%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-danger) 0%, transparent);
+  }
+}
+
+/* ============================================================
+   LOCATIONS — panel chrome, active-locations grid, create card
+   Each section becomes a "panel-card" with header + body so the
+   admin/locations page reads like the rest of admin (reports,
+   leaderboard) instead of being a flat stack of tables.
+   ============================================================ */
+
+.admin-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1.1rem;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 1.75rem;
+  transition:
+    background-color 190ms ease,
+    border-color 190ms ease,
+    box-shadow 190ms ease;
+}
+
+.admin-panel:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.admin-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-panel__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.admin-panel__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.admin-panel__title-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-panel__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.25;
+}
+
+.admin-panel__subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.admin-panel__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.5rem;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.admin-panel__count--accent {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+}
+
+.admin-panel__body {
+  padding: 0;
+}
+
+.admin-panel__body--padded {
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+/* Table inside a panel: drop the panel border so the table fills edge-to-edge */
+.admin-panel .admin-table-wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+
+.admin-panel .admin-empty {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Pagination sits below the table — keep a comfortable gap without panel chrome */
+.admin-panel + .pagination-wrap,
+.admin-panel + nav.pagination {
+  margin-top: 1.25rem;
+}
+
+/* Toolbar/form inside a panel body — reset legacy page-level margins */
+.admin-panel__body .admin-toolbar,
+.admin-panel__body .admin-filters {
+  margin: 0;
+}
+
+/* Pulse on the pending count when something needs attention */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-panel__count--accent {
+    animation: admin-panel-count-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes admin-panel-count-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 0%, transparent);
+  }
+}
+
+/* ---------------- Active locations — tile grid ---------------- */
+
+.admin-locations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.85rem;
+  padding: 1.25rem;
+}
+
+.admin-location-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  transition:
+    transform 190ms ease,
+    border-color 190ms ease,
+    box-shadow 190ms ease,
+    background-color 190ms ease;
+}
+
+.admin-location-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-accent-border);
+  box-shadow: var(--shadow-card);
+  background: color-mix(in srgb, var(--color-accent-soft) 35%, var(--color-surface));
+}
+
+.admin-location-tile__pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.6rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  transition: transform 240ms ease;
+}
+
+.admin-location-tile:hover .admin-location-tile__pin {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.admin-location-tile__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.admin-location-tile__name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-location-tile__region {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-location-tile__slug {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  font-family: var(--bs-font-monospace, ui-monospace, monospace);
+  font-size: 0.72rem;
+  color: var(--color-text-subtle);
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-location-tile__slug-icon {
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+/* Stagger entrance for tiles */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-location-tile {
+    animation: admin-row-in 280ms ease-out both;
+  }
+  .admin-location-tile:nth-child(1) { animation-delay: 40ms; }
+  .admin-location-tile:nth-child(2) { animation-delay: 80ms; }
+  .admin-location-tile:nth-child(3) { animation-delay: 120ms; }
+  .admin-location-tile:nth-child(4) { animation-delay: 160ms; }
+  .admin-location-tile:nth-child(5) { animation-delay: 200ms; }
+  .admin-location-tile:nth-child(6) { animation-delay: 240ms; }
+  .admin-location-tile:nth-child(7) { animation-delay: 280ms; }
+  .admin-location-tile:nth-child(8) { animation-delay: 320ms; }
+  .admin-location-tile:nth-child(n+9) { animation-delay: 360ms; }
+
+  .admin-panel {
+    animation: admin-rise-in 340ms ease-out both;
+  }
+  .admin-panel:nth-of-type(1) { animation-delay: 40ms; }
+  .admin-panel:nth-of-type(2) { animation-delay: 100ms; }
+  .admin-panel:nth-of-type(3) { animation-delay: 160ms; }
+}
+
+/* ---------------- Pending row — review panel ---------------- */
+
+.admin-pending-review {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 20rem;
+  max-width: 32rem;
+  margin-left: auto;
+  padding: 0.6rem 0.7rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  box-shadow: var(--shadow-card);
+  text-align: left;
+}
+
+.admin-pending-review__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.admin-pending-review__slug-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.admin-pending-review__slug-wrap {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background: var(--color-surface);
+  transition: border-color 190ms ease, box-shadow 190ms ease;
+}
+
+.admin-pending-review__slug-wrap:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.admin-pending-review__slug-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.55rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 1rem;
+  border-right: 1px solid var(--color-border);
+}
+
+.admin-pending-review__slug-input.form-control {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.85rem;
+  font-family: ui-monospace, "SFMono-Regular", "Menlo", monospace;
+  letter-spacing: 0.01em;
+  padding: 0.4rem 0.6rem;
+  color: var(--color-text);
+  min-width: 0;
+  width: 100%;
+}
+
+.admin-pending-review__slug-input.form-control:focus {
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+}
+
+.admin-pending-review__error {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--color-danger-text, #b42318);
+}
+
+.admin-pending-review__reject-form {
+  margin: 0;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+}
+
+.admin-pending-review__btn {
+  flex: 0 0 auto;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .admin-pending-review {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .admin-pending-review__reject-form {
+    flex: 1 1 100%;
+  }
+  .admin-pending-review__btn--reject {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------------- Create panel — promoted form layout ---------------- */
+
+.admin-create-panel {
+  display: block;
+}
+
+.admin-create-panel__grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 1fr auto;
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.admin-create-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.admin-create-panel__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-create-panel__field .form-control {
+  border-radius: 0.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition:
+    border-color 190ms ease,
+    box-shadow 190ms ease,
+    background-color 190ms ease;
+}
+
+.admin-create-panel__field .form-control:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.admin-create-panel__submit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 0;
+}
+
+@media (max-width: 991.98px) {
+  .admin-create-panel__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-create-panel__submit {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    padding-top: 0.25rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .admin-create-panel__grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-locations-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    padding: 1rem;
+  }
 }

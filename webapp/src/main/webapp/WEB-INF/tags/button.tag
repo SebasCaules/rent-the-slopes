@@ -11,6 +11,7 @@
 <%@ attribute name="type" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="onclick" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="href" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="iconClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <c:set var="buttonVariantClass" value="btn-primary-custom" />
 <c:choose>
@@ -67,6 +68,9 @@
         <a href="${href}"
            class="${buttonClasses}"
            <c:if test="${disabled eq true}">aria-disabled="true"</c:if>>
+            <c:if test="${not empty iconClass}">
+                <i class="bi ${fn:escapeXml(iconClass)} btn-custom__icon" aria-hidden="true"></i>
+            </c:if>
             <c:out value="${text}" />
         </a>
     </c:when>
@@ -76,6 +80,9 @@
                 <c:if test="${not empty id}"> id="${fn:escapeXml(id)}"</c:if>
                 <c:if test="${disabled eq true}"> disabled="disabled"</c:if>
                 <c:if test="${not empty onclick}"> onclick="${fn:escapeXml(onclick)}"</c:if>>
+            <c:if test="${not empty iconClass}">
+                <i class="bi ${fn:escapeXml(iconClass)} btn-custom__icon" aria-hidden="true"></i>
+            </c:if>
             <c:out value="${text}" />
         </button>
     </c:otherwise>

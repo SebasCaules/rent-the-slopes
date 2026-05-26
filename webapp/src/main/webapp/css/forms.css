@@ -2,6 +2,16 @@
    FORMS — form controls, labels, textareas, dark mode overrides
    ============================================================ */
 
+/* ---------------- VALIDATION ERRORS ---------------- */
+
+.formError {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-danger-text, #b91c1c);
+}
+
 /* ---------------- FORM FIELDS ---------------- */
 
 .form-label {

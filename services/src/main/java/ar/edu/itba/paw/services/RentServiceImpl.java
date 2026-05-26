@@ -323,6 +323,20 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasRenterPendingAction(final Long renterId) {
+        if (renterId == null) return false;
+        return rentDao.existsRenterPendingAction(renterId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasProviderPendingAction(final Long providerId) {
+        if (providerId == null) return false;
+        return rentDao.existsProviderPendingAction(providerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Page<Rent> getRenterDashboardRents(final Long renterId, final RentDashboardCategory category,
                                               final int pageNumber) {
         final int page = pageNumber >= 1 ? pageNumber : 1;

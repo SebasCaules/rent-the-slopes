@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
-import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductView;
 import ar.edu.itba.paw.persistence.ProductViewDao;
 import org.slf4j.Logger;
@@ -26,34 +25,30 @@ public class ProductViewServiceImpl implements ProductViewService {
     private static final int HISTORY_PAGE_SIZE = 12;
 
     private final ProductViewDao productViewDao;
-    private final ProductService productService;
 
     @Autowired
-    public ProductViewServiceImpl(final ProductViewDao productViewDao,
-                                  final ProductService productService) {
+    public ProductViewServiceImpl(final ProductViewDao productViewDao) {
         this.productViewDao = productViewDao;
-        this.productService = productService;
     }
 
     @Async
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Override
-    public void recordView(final Long productId, final Long viewerUserId) {
+    public Boolean recordView(final Long productId, final Long providerId, final Long viewerUserId) {
         try {
             if (productId == null) {
-                return;
+                return false;
             }
-            final Product product = productService.getProductById(productId);
-            if (!shouldRecord(product, viewerUserId)) {
+            if (!shouldRecord(providerId, viewerUserId)) {
                 LOGGER.info("Skipped self-view productId={} userId={}", productId, viewerUserId);
-                return;
+                return false;
             }
 
             final LocalDateTime now = LocalDateTime.now();
             if (viewerUserId == null) {
                 productViewDao.save(productId, null, now);
                 LOGGER.info("Product view recorded productId={} (anonymous)", productId);
-                return;
+                return true;
             }
 
             final Optional<ProductView> existing = productViewDao.findByUserAndProduct(viewerUserId, productId);
@@ -65,9 +60,11 @@ public class ProductViewServiceImpl implements ProductViewService {
                 productViewDao.save(productId, viewerUserId, now);
                 LOGGER.info("Product view recorded productId={} userId={}", productId, viewerUserId);
             }
+            return true;
         } catch (final RuntimeException e) {
             // @Async swallows exceptions otherwise — log so failures are visible.
             LOGGER.error("Failed to record product view productId={} userId={}", productId, viewerUserId, e);
+            return false;
         }
     }
 
@@ -83,16 +80,14 @@ public class ProductViewServiceImpl implements ProductViewService {
 
     /**
      * Decides whether a view should be recorded. Visible for testing.
-     * Returns false when the viewer is the product's provider (self-view).
+     * Returns false when the viewer is the product's provider (self-view); anonymous viewers
+     * ({@code viewerUserId == null}) are always recorded.
      */
-    /* package */ boolean shouldRecord(final Product product, final Long viewerUserId) {
-        if (product == null) {
-            return false;
-        }
+    /* package */ boolean shouldRecord(final Long providerId, final Long viewerUserId) {
         if (viewerUserId == null) {
             return true;
         }
-        return !viewerUserId.equals(product.getProviderId());
+        return !viewerUserId.equals(providerId);
     }
 
     @Override

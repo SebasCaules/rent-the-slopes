@@ -8,8 +8,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BlockService {
-    public Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId);
-    public Optional<Block> findById(final Long id);
-    public List<Block> getBlocksByProduct(final Long productId);
-    public List<BlockedDateRange> getBlockedDateRanges(final Long productId);
+    Block createBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId);
+    Optional<Block> findById(final Long id);
+    List<Block> getBlocksByProduct(final Long productId);
+    List<BlockedDateRange> getBlockedDateRanges(final Long productId);
+    Block createManualBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId, final Long requesterId);
+    void deleteManualBlock(final Long blockId, final Long requesterId);
+    List<Block> findManualByProduct(final Long productId);
 }

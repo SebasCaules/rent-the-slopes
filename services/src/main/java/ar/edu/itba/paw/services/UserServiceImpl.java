@@ -13,9 +13,12 @@ import java.util.stream.Collectors;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.AdminActionTargetType;
+import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -39,16 +42,19 @@ public class UserServiceImpl implements UserService {
     private final ImageService imageService;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final AdminActionService adminActionService;
     private final String baseUrl;
 
     @Autowired
     public UserServiceImpl(final UserDao userDao, final ImageService imageService,
                            final PasswordEncoder passwordEncoder, final EmailService emailService,
+                           final AdminActionService adminActionService,
                            @Value("${app.base-url}") final String baseUrl) {
         this.userDao = userDao;
         this.imageService = imageService;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.adminActionService = adminActionService;
         this.baseUrl = baseUrl;
     }
 
@@ -95,6 +101,12 @@ public class UserServiceImpl implements UserService {
     public Map<Long, User> findAsMapByIds(final Collection<Long> ids) {
         return userDao.findByIds(ids).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> findProfilePictureIdsByUserIds(final Collection<Long> userIds) {
+        return userDao.findProfilePictureIdsByUserIds(userIds);
     }
 
     @Override
@@ -285,6 +297,10 @@ public class UserServiceImpl implements UserService {
         }
         userDao.updateRole(targetUserId, UserRole.ADMIN);
         LOGGER.info("Admin action actor={} action=PROMOTE target={}", actorUserId, targetUserId);
+        if (actorUserId != null && actorUserId > 0L) {
+            adminActionService.log(actorUserId, AdminActionType.USER_PROMOTED,
+                    AdminActionTargetType.USER, targetUserId, null);
+        }
         emailService.sendAdminPromoted(user.getId(), parseLocale(user.getPreferredLanguage()));
         return true;
     }
@@ -306,6 +322,8 @@ public class UserServiceImpl implements UserService {
         }
         userDao.updateRole(targetUserId, UserRole.USER);
         LOGGER.info("Admin action actor={} action=DEMOTE target={}", actingUserId, targetUserId);
+        adminActionService.log(actingUserId, AdminActionType.USER_DEMOTED,
+                AdminActionTargetType.USER, targetUserId, null);
         return true;
     }
 
@@ -321,6 +339,67 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public List<Long> findAdminUserIds() {
         return userDao.findIdsByRole(UserRole.ADMIN);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> findAdmins() {
+        return userDao.findEnabledByRole(UserRole.ADMIN);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> findAdminsExcept(final Long excludeUserId) {
+        return userDao.findEnabledByRoleExcept(UserRole.ADMIN, excludeUserId);
+    }
+
+    @Override
+    @Transactional
+    public User deactivateUser(final Long actorAdminId, final Long targetUserId, final String reason) {
+        if (actorAdminId == null || targetUserId == null) {
+            throw new InvalidUserException("actorAdminId and targetUserId are required");
+        }
+        if (actorAdminId.equals(targetUserId)) {
+            LOGGER.warn("Admin action rejected actor={} action=DEACTIVATE target={} reason=self-deactivate",
+                    actorAdminId, targetUserId);
+            throw new ForbiddenException("Admins cannot deactivate themselves");
+        }
+        final User target = userDao.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
+        if (!target.isEnabled()) {
+            LOGGER.warn("Admin action rejected actor={} action=DEACTIVATE target={} reason=already-deactivated",
+                    actorAdminId, targetUserId);
+            throw new ConflictException("User " + targetUserId + " is already deactivated");
+        }
+        final String normalizedReason = normalizeNullable(reason);
+        final User updated = userDao.updateDeactivation(
+                targetUserId, false, LocalDateTime.now(), actorAdminId, normalizedReason);
+        final int reasonLength = normalizedReason == null ? 0 : normalizedReason.length();
+        LOGGER.info("User deactivated targetUserId={} byAdminId={} reasonLength={}",
+                targetUserId, actorAdminId, reasonLength);
+        adminActionService.log(actorAdminId, AdminActionType.USER_DEACTIVATED,
+                AdminActionTargetType.USER, targetUserId, normalizedReason);
+        return requireFound(updated, targetUserId);
+    }
+
+    @Override
+    @Transactional
+    public User reactivateUser(final Long actorAdminId, final Long targetUserId) {
+        if (actorAdminId == null || targetUserId == null) {
+            throw new InvalidUserException("actorAdminId and targetUserId are required");
+        }
+        final User target = userDao.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
+        if (target.isEnabled()) {
+            LOGGER.warn("Admin action rejected actor={} action=REACTIVATE target={} reason=already-enabled",
+                    actorAdminId, targetUserId);
+            throw new ConflictException("User " + targetUserId + " is already enabled");
+        }
+        final User updated = userDao.updateDeactivation(targetUserId, true, null, null, null);
+        LOGGER.info("User reactivated targetUserId={} byAdminId={}", targetUserId, actorAdminId);
+        adminActionService.log(actorAdminId, AdminActionType.USER_REACTIVATED,
+                AdminActionTargetType.USER, targetUserId, null);
+        return requireFound(updated, targetUserId);
     }
 
     @Override

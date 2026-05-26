@@ -10,7 +10,11 @@ public class AuthUser extends org.springframework.security.core.userdetails.User
     private final User user;
 
     public AuthUser(final User user, final Collection<? extends GrantedAuthority> authorities) {
-        super(user.getEmail(), user.getPassword(), user.isVerified(), true, true, true, authorities);
+        // enabled = user must be both verified AND not deactivated by an admin.
+        // Spring evaluates `enabled` against UserDetails.isEnabled() in DaoAuthenticationProvider —
+        // a false value triggers DisabledException at login time.
+        super(user.getEmail(), user.getPassword(), user.isVerified() && user.isEnabled(),
+                true, true, true, authorities);
         this.user = user;
     }
 

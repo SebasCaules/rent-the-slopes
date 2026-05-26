@@ -185,6 +185,30 @@ public class RentJpaDao implements RentDao {
     }
 
     @Override
+    public boolean existsRenterPendingAction(final Long renterId) {
+        return !em.createQuery(
+                "SELECT 1 FROM Rent r WHERE r.renter.id = :renterId AND r.status = :status",
+                Integer.class)
+                .setParameter("renterId", renterId)
+                .setParameter("status", RentStatus.PAYMENT_PENDING)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    @Override
+    public boolean existsProviderPendingAction(final Long providerId) {
+        return !em.createQuery(
+                "SELECT 1 FROM Rent r WHERE r.product.provider.id = :providerId AND r.status = :status",
+                Integer.class)
+                .setParameter("providerId", providerId)
+                .setParameter("status", RentStatus.PENDING)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    @Override
     public Map<RentStatus, Long> countByStatusForRenter(final Long renterId) {
         final List<Object[]> rows = em.createQuery(
                 "SELECT r.status, COUNT(r) FROM Rent r WHERE r.renter.id = :renterId GROUP BY r.status",

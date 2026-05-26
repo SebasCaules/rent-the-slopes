@@ -11,8 +11,9 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
-import ar.edu.itba.paw.models.enums.Location;
+import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
+import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
@@ -49,6 +50,7 @@ public class ProductServiceImplTest {
     private static final Long PRODUCT_ID = 1L;
     private static final Long PROVIDER_ID = 10L;
     private static final Long OTHER_USER_ID = 20L;
+    private static final Long TEST_LOCATION_ID = 1L;
     private static final int MY_LISTINGS_PAGE_SIZE = 12;
     private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(100);
     private static final BigDecimal UPDATED_AMOUNT = BigDecimal.valueOf(200);
@@ -69,6 +71,15 @@ public class ProductServiceImplTest {
     @Mock
     private EmailService emailService;
 
+    @Mock
+    private AdminActionService adminActionService;
+
+    @Mock
+    private ProductViewService productViewService;
+
+    @Mock
+    private LocationService locationService;
+
     @InjectMocks
     private ProductServiceImpl productService;
 
@@ -79,7 +90,7 @@ public class ProductServiceImplTest {
     private Product buildShell(final Long id, final Long providerId) {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(id, provider, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M,
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
     }
@@ -163,12 +174,28 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
+    @Test
+    public void testGetProductDetailAndRecordViewReturnsProductDetail() {
+        // 1. Arrange — same setup as getProductDetail happy-path; productViewService is a mock
+        // whose default boolean return (false) is acceptable since the test does not assert it.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price price = Mockito.mock(Price.class);
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
+
+        // 2. Exercise
+        final Product result = productService.getProductDetailAndRecordView(PRODUCT_ID, OTHER_USER_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
+    }
+
     private static final BigDecimal DISCOUNT_AMOUNT = BigDecimal.valueOf(80);
 
     private Product buildShellWithPrices(final Price defaultPrice, final List<Price> specials) {
         final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), null, defaultPrice, specials);
     }
 
@@ -313,8 +340,8 @@ public class ProductServiceImplTest {
         final Price price = Mockito.mock(Price.class);
         final List<byte[]> imageBytes = List.of(new byte[]{1});
         final AtomicReference<List<byte[]>> persistedImages = new AtomicReference<>();
-        Mockito.when(productDao.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]", Location.BARILOCHE,
-                Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET)).thenReturn(shell);
+        Mockito.when(productDao.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]", TEST_LOCATION_ID,
+                Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET, ProductStatus.ACTIVE)).thenReturn(shell);
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(price);
         Mockito.doAnswer(invocation -> {
@@ -325,7 +352,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, Collections.emptyList());
 
         // 3. Assert
@@ -344,8 +371,8 @@ public class ProductServiceImplTest {
         final Price defaultPrice = Mockito.mock(Price.class);
         final Price specialPrice = Mockito.mock(Price.class);
         Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
-                Mockito.any(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any()))
-                .thenReturn(shell);
+                Mockito.anyLong(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any(),
+                Mockito.any())).thenReturn(shell);
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(defaultPrice);
         Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
@@ -355,7 +382,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto));
 
         // 3. Assert
@@ -372,7 +399,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
@@ -394,7 +421,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
@@ -419,7 +446,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, List.of(specialPriceDto));
 
@@ -447,7 +474,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
@@ -478,7 +505,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
@@ -504,7 +531,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 existingOrder, newImages, DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
@@ -523,7 +550,7 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Executable exercise = () -> productService.updateProduct(PRODUCT_ID, OTHER_USER_ID, "[TITLE]", "[DESC]",
-                Location.BARILOCHE, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
 
@@ -710,7 +737,7 @@ public class ProductServiceImplTest {
         final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
         categoryFilters.put(Category.JACKET, Set.of(Size.S, Size.M));
         categoryFilters.put(Category.HELMET, Collections.emptySet());
-        final CatalogCriteria input = new CatalogCriteria(List.of(Location.BARILOCHE), categoryFilters,
+        final CatalogCriteria input = new CatalogCriteria(List.of(TEST_LOCATION_ID), categoryFilters,
                 List.of(Gender.MEN), List.of(Condition.NEW), List.of(DEFAULT_CURRENCY),
                 "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0L);

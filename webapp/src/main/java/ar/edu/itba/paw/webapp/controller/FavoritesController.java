@@ -31,7 +31,7 @@ public class FavoritesController {
 
     @RequestMapping(value = "/favorites", method = RequestMethod.GET)
     public ModelAndView favorites(
-            @ModelAttribute("loggedUser") final User loggedUser,
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
         final Page<Product> page = favoriteService.getFavorites(loggedUser.getId(), pageNumber);
         final List<Product> favorites = page.getContent();
@@ -43,7 +43,7 @@ public class FavoritesController {
 
     @RequestMapping(value = "/favorites/{productId}/add", method = RequestMethod.POST)
     public String addFavorite(@PathVariable final Long productId,
-                              @ModelAttribute("loggedUser") final User loggedUser,
+                              @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                               @RequestHeader(value = "Referer", required = false) final String referer,
                               final HttpServletRequest request,
                               final RedirectAttributes ra) {
@@ -54,7 +54,7 @@ public class FavoritesController {
 
     @RequestMapping(value = "/favorites/{productId}/remove", method = RequestMethod.POST)
     public String removeFavorite(@PathVariable final Long productId,
-                                 @ModelAttribute("loggedUser") final User loggedUser,
+                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                  @RequestHeader(value = "Referer", required = false) final String referer,
                                  final HttpServletRequest request,
                                  final RedirectAttributes ra) {

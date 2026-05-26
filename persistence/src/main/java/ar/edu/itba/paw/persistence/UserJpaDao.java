@@ -13,7 +13,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -75,6 +77,28 @@ public class UserJpaDao implements UserDao {
         return em.createQuery("FROM User u WHERE u.id IN :ids", User.class)
                 .setParameter("ids", ids)
                 .getResultList();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Map<Long, Long> findProfilePictureIdsByUserIds(final Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final List<Object[]> rows = em.createQuery(
+                "SELECT u.id, u.profilePicture.id FROM User u " +
+                        "WHERE u.id IN :ids AND u.profilePicture IS NOT NULL")
+                .setParameter("ids", userIds)
+                .getResultList();
+        final Map<Long, Long> out = new HashMap<>(rows.size());
+        for (final Object[] row : rows) {
+            final Long uid = ((Number) row[0]).longValue();
+            final Long pid = row[1] != null ? ((Number) row[1]).longValue() : null;
+            if (pid != null) {
+                out.put(uid, pid);
+            }
+        }
+        return out;
     }
 
     @Override
@@ -313,5 +337,42 @@ public class UserJpaDao implements UserDao {
                 "SELECT u.id FROM User u WHERE u.role = :role ORDER BY u.id ASC", Long.class)
                 .setParameter("role", role)
                 .getResultList();
+    }
+
+    @Override
+    public List<User> findEnabledByRole(final UserRole role) {
+        return em.createQuery(
+                "FROM User u WHERE u.role = :role AND u.enabled = TRUE ORDER BY u.id ASC", User.class)
+                .setParameter("role", role)
+                .getResultList();
+    }
+
+    @Override
+    public List<User> findEnabledByRoleExcept(final UserRole role, final Long excludeUserId) {
+        if (excludeUserId == null) {
+            return findEnabledByRole(role);
+        }
+        return em.createQuery(
+                "FROM User u WHERE u.role = :role AND u.enabled = TRUE AND u.id <> :excludeId ORDER BY u.id ASC",
+                User.class)
+                .setParameter("role", role)
+                .setParameter("excludeId", excludeUserId)
+                .getResultList();
+    }
+
+    @Override
+    public User updateDeactivation(final Long userId, final boolean enabled,
+                                   final LocalDateTime deactivatedAt,
+                                   final Long deactivatedByUserId,
+                                   final String deactivationReason) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setEnabled(enabled);
+            user.setDeactivatedAt(deactivatedAt);
+            user.setDeactivatedByUserId(deactivatedByUserId);
+            user.setDeactivationReason(deactivationReason);
+            em.flush();
+        }
+        return user;
     }
 }

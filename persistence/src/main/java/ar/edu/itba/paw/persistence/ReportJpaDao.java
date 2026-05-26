@@ -1,0 +1,228 @@
+package ar.edu.itba.paw.persistence;
+
+import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.ProductReportCount;
+import ar.edu.itba.paw.models.ProviderReportCount;
+import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.ReportReason;
+import ar.edu.itba.paw.models.enums.ReportStatus;
+import org.springframework.stereotype.Repository;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import javax.persistence.TypedQuery;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class ReportJpaDao implements ReportDao {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    public Report create(final Long productId, final Long reporterUserId,
+                         final ReportReason reason, final String comments) {
+        final Product productRef = em.getReference(Product.class, productId);
+        final User reporterRef = em.getReference(User.class, reporterUserId);
+        final Report report = new Report(productRef, reporterRef, reason, comments);
+        em.persist(report);
+        return report;
+    }
+
+    @Override
+    public Optional<Report> findById(final Long id) {
+        if (id == null) return Optional.empty();
+        return Optional.ofNullable(em.find(Report.class, id));
+    }
+
+    @Override
+    public Page<Report> findAll(final int pageNumber, final int pageSize,
+                                final ReportStatus status, final ReportReason reason,
+                                final LocalDate fromDate, final LocalDate toDate) {
+        final StringBuilder where = new StringBuilder(" WHERE 1 = 1");
+        if (status != null) where.append(" AND r.status = :status");
+        if (reason != null) where.append(" AND r.reason = :reason");
+        if (fromDate != null) where.append(" AND r.createdAt >= :fromDateTime");
+        if (toDate != null) where.append(" AND r.createdAt <= :toDateTime");
+
+        final TypedQuery<Long> countQuery = em.createQuery(
+                "SELECT COUNT(r) FROM Report r" + where, Long.class);
+        if (status != null) countQuery.setParameter("status", status);
+        if (reason != null) countQuery.setParameter("reason", reason);
+        if (fromDate != null) countQuery.setParameter("fromDateTime", fromDate.atStartOfDay());
+        if (toDate != null) countQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
+
+        final Long total = countQuery.getSingleResult();
+        final long totalCount = total != null ? total : 0L;
+        final int offset = Math.max(0, (pageNumber - 1) * pageSize);
+        if (totalCount == 0L) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+        }
+
+        // Patron 1+1 para evitar N+1: query 1 → solo IDs paginados.
+        final TypedQuery<Long> idsQuery = em.createQuery(
+                "SELECT r.id FROM Report r" + where + " ORDER BY r.createdAt DESC, r.id DESC",
+                Long.class);
+        if (status != null) idsQuery.setParameter("status", status);
+        if (reason != null) idsQuery.setParameter("reason", reason);
+        if (fromDate != null) idsQuery.setParameter("fromDateTime", fromDate.atStartOfDay());
+        if (toDate != null) idsQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
+        idsQuery.setFirstResult(offset).setMaxResults(pageSize);
+        final List<Long> ids = idsQuery.getResultList();
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+        }
+
+        // Query 2 → entidades con JOIN FETCH de product+provider+reporter para evitar N+1
+        // al renderizar r.product.title y r.reporter.email en el dashboard.
+        final List<Report> content = em.createQuery(
+                "SELECT DISTINCT r FROM Report r " +
+                        "JOIN FETCH r.product p " +
+                        "JOIN FETCH p.provider " +
+                        "JOIN FETCH r.reporter " +
+                        "WHERE r.id IN :ids " +
+                        "ORDER BY r.createdAt DESC, r.id DESC",
+                Report.class)
+                .setParameter("ids", ids)
+                .getResultList();
+        return new Page<>(content, pageNumber, pageSize, totalCount);
+    }
+
+    @Override
+    public Page<Report> findByProductId(final Long productId, final int pageNumber, final int pageSize) {
+        if (productId == null) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+        }
+        final Long total = em.createQuery(
+                "SELECT COUNT(r) FROM Report r WHERE r.product.id = :pid", Long.class)
+                .setParameter("pid", productId)
+                .getSingleResult();
+        final long totalCount = total != null ? total : 0L;
+        final int offset = Math.max(0, (pageNumber - 1) * pageSize);
+        if (totalCount == 0L) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+        }
+        // Patron 1+1: page de IDs, luego fetch con joins
+        final List<Long> ids = em.createQuery(
+                "SELECT r.id FROM Report r WHERE r.product.id = :pid ORDER BY r.createdAt DESC, r.id DESC",
+                Long.class)
+                .setParameter("pid", productId)
+                .setFirstResult(offset)
+                .setMaxResults(pageSize)
+                .getResultList();
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+        }
+        final List<Report> content = em.createQuery(
+                "SELECT DISTINCT r FROM Report r " +
+                        "JOIN FETCH r.reporter " +
+                        "WHERE r.id IN :ids " +
+                        "ORDER BY r.createdAt DESC, r.id DESC",
+                Report.class)
+                .setParameter("ids", ids)
+                .getResultList();
+        return new Page<>(content, pageNumber, pageSize, totalCount);
+    }
+
+    @Override
+    public long countByProductId(final Long productId) {
+        if (productId == null) return 0L;
+        final Long total = em.createQuery(
+                "SELECT COUNT(r) FROM Report r WHERE r.product.id = :pid", Long.class)
+                .setParameter("pid", productId)
+                .getSingleResult();
+        return total != null ? total : 0L;
+    }
+
+    @Override
+    public boolean existsByStatus(final ReportStatus status) {
+        if (status == null) return false;
+        return !em.createQuery(
+                "SELECT 1 FROM Report r WHERE r.status = :status", Integer.class)
+                .setParameter("status", status)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<ProductReportCount> findProductReportCounts(final int minCount) {
+        final int safeMin = Math.max(1, minCount);
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.product.id, r.product.title, COUNT(r) AS c FROM Report r " +
+                        "GROUP BY r.product.id, r.product.title " +
+                        "HAVING COUNT(r) >= :minCount " +
+                        "ORDER BY c DESC")
+                .setParameter("minCount", (long) safeMin)
+                .getResultList();
+        final List<ProductReportCount> out = new ArrayList<>(rows.size());
+        for (final Object[] row : rows) {
+            final Long pid = ((Number) row[0]).longValue();
+            final String title = (String) row[1];
+            final long count = ((Number) row[2]).longValue();
+            out.add(new ProductReportCount(pid, title, count));
+        }
+        return out;
+    }
+
+    @Override
+    public List<Report> findByProductIds(final List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return em.createQuery(
+                "SELECT DISTINCT r FROM Report r " +
+                        "JOIN FETCH r.reporter " +
+                        "WHERE r.product.id IN :pids " +
+                        "ORDER BY r.createdAt DESC, r.id DESC",
+                Report.class)
+                .setParameter("pids", productIds)
+                .getResultList();
+    }
+
+    @Override
+    public List<Report> findByProviderIds(final List<Long> providerIds) {
+        if (providerIds == null || providerIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return em.createQuery(
+                "SELECT DISTINCT r FROM Report r " +
+                        "JOIN FETCH r.product p " +
+                        "JOIN FETCH r.reporter " +
+                        "WHERE p.provider.id IN :uids " +
+                        "ORDER BY r.createdAt DESC, r.id DESC",
+                Report.class)
+                .setParameter("uids", providerIds)
+                .getResultList();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<ProviderReportCount> findProviderReportCounts(final int minCount) {
+        final int safeMin = Math.max(1, minCount);
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.product.provider.id, r.product.provider.email, COUNT(r) AS c FROM Report r " +
+                        "GROUP BY r.product.provider.id, r.product.provider.email " +
+                        "HAVING COUNT(r) >= :minCount " +
+                        "ORDER BY c DESC")
+                .setParameter("minCount", (long) safeMin)
+                .getResultList();
+        final List<ProviderReportCount> out = new ArrayList<>(rows.size());
+        for (final Object[] row : rows) {
+            final Long uid = ((Number) row[0]).longValue();
+            final String email = (String) row[1];
+            final long count = ((Number) row[2]).longValue();
+            out.add(new ProviderReportCount(uid, email, count));
+        }
+        return out;
+    }
+}

@@ -49,6 +49,15 @@
     <c:if test="${publishSuccess}">
         <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
     </c:if>
+    <c:if test="${reportFlashSuccess}">
+        <span class="d-none rts-flash" data-type="success"><spring:message code="product.report.flash.success"/></span>
+    </c:if>
+    <c:if test="${reportFlashError == 'self'}">
+        <span class="d-none rts-flash" data-type="error"><spring:message code="product.report.flash.error.self"/></span>
+    </c:if>
+    <c:if test="${reportFlashError == 'invalid'}">
+        <span class="d-none rts-flash" data-type="error"><spring:message code="product.report.flash.error.invalid"/></span>
+    </c:if>
     <c:if test="${favoriteAdded}">
         <span class="d-none rts-flash" data-type="success"><spring:message code="favorite.flash.added"/></span>
     </c:if>
@@ -63,6 +72,7 @@
     <c:set var="specialPricesJson">[<c:forEach var="sp" items="${publication.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
 
     <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
+    <spring:message code="product.pauses.manage"                     var="ownerPausesLabel"/>
     <spring:message code="product.detail.admin.label"                var="adminActionsLabel"/>
     <spring:message code="admin.products.action.pause"               var="adminPauseLabel"/>
     <spring:message code="admin.products.action.resume"              var="adminResumeLabel"/>
@@ -184,6 +194,20 @@
                 </c:if>
             </div>
 
+            <c:if test="${not empty loggedUser and not isOwner}">
+                <spring:message code="product.detail.report.button" var="reportButtonLabel"/>
+                <div class="mb-2">
+                    <button type="button"
+                            class="btn btn-custom btn-outline-custom btn-sm-custom"
+                            data-bs-toggle="modal"
+                            data-bs-target="#reportProductModal"
+                            data-no-spinner>
+                        <i class="bi bi-flag me-1" aria-hidden="true"></i>
+                        <c:out value="${reportButtonLabel}"/>
+                    </button>
+                </div>
+            </c:if>
+
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <div class="product-detail__location">
                     <i class="bi bi-geo-alt-fill"></i>
@@ -202,12 +226,19 @@
             <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
                 <c:choose>
                     <c:when test="${isOwner}">
-                        <c:url var="ownerEditUrl" value="/products/${publication.id}/edit"/>
+                        <c:url var="ownerEditUrl"   value="/products/${publication.id}/edit"/>
+                        <c:url var="ownerPausesUrl" value="/products/${publication.id}/pauses"/>
                         <paw:button text="${ownerEditLabel}"
                             variant="primary"
                             size="lg"
                             cssClass="w-100 mb-2"
                             href="${ownerEditUrl}" />
+
+                        <paw:button text="${ownerPausesLabel}"
+                            variant="outline"
+                            size="lg"
+                            cssClass="w-100 mb-2"
+                            href="${ownerPausesUrl}" />
 
                         <paw:p text="${prodSelfProviderDisabled}"
                             variant="meta"
@@ -545,6 +576,75 @@
         </script>
     </c:if>
 </sec:authorize>
+
+<c:if test="${not empty loggedUser and not isOwner}">
+    <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+    <spring:message code="product.report.modal.title"        var="reportModalTitle"/>
+    <spring:message code="product.report.modal.intro"        var="reportModalIntro"/>
+    <spring:message code="product.report.reason.label"       var="reportReasonLabel"/>
+    <spring:message code="product.report.reason.placeholder" var="reportReasonPlaceholder"/>
+    <spring:message code="product.report.comments.label"     var="reportCommentsLabel"/>
+    <spring:message code="product.report.comments.placeholder" var="reportCommentsPlaceholder"/>
+    <spring:message code="product.report.submit"             var="reportSubmitLabel"/>
+    <spring:message code="product.report.cancel"             var="reportCancelLabel"/>
+    <c:url var="reportSubmitUrl" value="/products/${publication.id}/report"/>
+
+    <div class="modal fade report-modal" id="reportProductModal" tabindex="-1"
+         aria-labelledby="reportProductModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered report-modal__dialog">
+            <div class="modal-content">
+                <form:form modelAttribute="reportProductForm" action="${reportSubmitUrl}" method="post" cssClass="m-0">
+                    <button type="button" class="btn-close position-absolute modal-close-corner"
+                            data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
+                    <div class="px-4 pt-4 pb-2">
+                        <span class="report-modal__icon" aria-hidden="true">
+                            <i class="bi bi-flag-fill"></i>
+                        </span>
+                        <h5 class="report-modal__title" id="reportProductModalLabel">
+                            <c:out value="${reportModalTitle}"/>
+                        </h5>
+                        <p class="report-modal__intro"><c:out value="${reportModalIntro}"/></p>
+                        <div class="publish-field mb-3">
+                            <label for="reportReason" class="publish-field__label">
+                                <c:out value="${reportReasonLabel}"/>
+                            </label>
+                            <form:select path="reason" id="reportReason" cssClass="publish-field__control form-select">
+                                <form:option value="" label="${reportReasonPlaceholder}"/>
+                                <c:forEach var="reasonOpt" items="${reportReasonOptions}">
+                                    <spring:message code="report.reason.${reasonOpt}" var="reasonOptLabel"/>
+                                    <form:option value="${reasonOpt}" label="${reasonOptLabel}"/>
+                                </c:forEach>
+                            </form:select>
+                            <form:errors path="reason" cssClass="publish-field__error" element="p"/>
+                        </div>
+                        <div class="publish-field mb-2">
+                            <label for="reportComments" class="publish-field__label">
+                                <c:out value="${reportCommentsLabel}"/>
+                            </label>
+                            <form:textarea path="comments"
+                                           id="reportComments"
+                                           cssClass="publish-field__control"
+                                           rows="4"
+                                           maxlength="1000"
+                                           placeholder="${reportCommentsPlaceholder}"/>
+                            <form:errors path="comments" cssClass="publish-field__error" element="p"/>
+                        </div>
+                    </div>
+                    <div class="report-modal__footer">
+                        <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom"
+                                data-bs-dismiss="modal" data-no-spinner>
+                            <c:out value="${reportCancelLabel}"/>
+                        </button>
+                        <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom">
+                            <i class="bi bi-send me-1" aria-hidden="true"></i>
+                            <c:out value="${reportSubmitLabel}"/>
+                        </button>
+                    </div>
+                </form:form>
+            </div>
+        </div>
+    </div>
+</c:if>
 
 <paw:footer></paw:footer>
 </body>

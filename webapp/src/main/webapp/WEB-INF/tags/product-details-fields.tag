@@ -16,7 +16,8 @@
 <spring:message code="form.label.defaultPrice"     var="labelPrice"/>
 <spring:message code="form.placeholder.price"      var="placeholderPrice"/>
 <spring:message code="form.label.currency"         var="labelCurrency"/>
-<spring:message code="form.label.location"         var="labelLocation"/>
+<spring:message code="form.label.location"               var="labelLocation"/>
+<spring:message code="form.label.location.request.link" var="labelLocationRequestLink"/>
 <spring:message code="form.label.category"         var="labelCategory"/>
 <spring:message code="form.label.brand"            var="labelBrand"/>
 <spring:message code="form.placeholder.brand"      var="placeholderBrand"/>
@@ -55,7 +56,35 @@
                 <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.currency" />
             </c:otherwise>
         </c:choose>
-        <paw:dropdown path="location" id="location" label="${labelLocation}" options="${locations}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.location" />
+        <%-- Location: DB-backed dropdown --%>
+        <div class="publish-field">
+            <form:label path="locationId" cssClass="form-label publish-field__label" for="locationId">
+                <c:out value="${labelLocation}"/>
+            </form:label>
+            <div class="publish-select">
+                <form:select path="locationId" id="locationId"
+                             cssClass="form-select publish-field__control"
+                             cssErrorClass="form-select publish-field__control publish-field__control--error">
+                    <form:option value=""><c:out value="${placeholderSelect}"/></form:option>
+                    <c:forEach var="loc" items="${locations}">
+                        <form:option value="${loc.id}"><c:out value="${loc.name}"/></form:option>
+                    </c:forEach>
+                </form:select>
+                <span class="publish-select__icon" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
+            </div>
+            <form:errors path="locationId" cssClass="publish-field__error" element="p"/>
+            <c:url value="/locations/request" var="requestLocationUrl"/>
+            <a href="${requestLocationUrl}" class="publish-field__request-chip">
+                <span class="publish-field__request-chip-icon" aria-hidden="true">
+                    <i class="bi bi-geo-alt"></i>
+                    <i class="bi bi-plus-lg publish-field__request-chip-plus"></i>
+                </span>
+                <span class="publish-field__request-chip-text">
+                    <c:out value="${labelLocationRequestLink}"/>
+                </span>
+                <i class="bi bi-arrow-right publish-field__request-chip-arrow" aria-hidden="true"></i>
+            </a>
+        </div>
         <paw:dropdown path="category" id="category" label="${labelCategory}" options="${categories}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.category" />
         <paw:text-input path="brand" id="brand" label="${labelBrand}" placeholder="${placeholderBrand}" />
         <paw:dropdown path="size" id="size" label="${labelSize}" options="${sizes}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.size" />

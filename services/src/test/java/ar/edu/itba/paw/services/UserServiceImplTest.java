@@ -3,6 +3,8 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.UserRole;
+import ar.edu.itba.paw.services.AdminActionService;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -39,6 +41,9 @@ public class UserServiceImplTest {
 
     @Mock
     private EmailService emailService;
+
+    @Mock
+    private AdminActionService adminActionService;
 
     @Test
     public void testCreateUserReturnsCreatedUser() {
@@ -895,5 +900,121 @@ public class UserServiceImplTest {
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidUserException.class,
                 () -> userService.inviteAdmin(actorId, "   ", java.util.Locale.forLanguageTag("es")));
+    }
+
+    // ------ deactivateUser / reactivateUser ------
+
+    @Test
+    public void testDeactivateUserWhenSelfThrowsForbidden() {
+        // 1. Arrange
+        final Long adminId = 1L;
+        final String reason = "[REASON]";
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> userService.deactivateUser(adminId, adminId, reason));
+    }
+
+    @Test
+    public void testDeactivateUserWhenTargetAlreadyDeactivatedThrowsConflict() {
+        // 1. Arrange
+        final Long adminId = 1L;
+        final Long targetId = 2L;
+        final User target = User.builder().id(targetId).name("[N]").surname("[S]")
+                .email("t@example.com").password("[P]").role(UserRole.USER).build();
+        target.setEnabled(false);
+        Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> userService.deactivateUser(adminId, targetId, "[REASON]"));
+    }
+
+    @Test
+    public void testDeactivateUserWhenTargetNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final Long adminId = 1L;
+        final Long targetId = 999L;
+        Mockito.when(userDao.findById(targetId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> userService.deactivateUser(adminId, targetId, "[REASON]"));
+    }
+
+    @Test
+    public void testDeactivateUserWhenValidReturnsUpdatedUser() {
+        // 1. Arrange
+        final Long adminId = 1L;
+        final Long targetId = 2L;
+        final String reason = "[REASON]";
+        final User target = User.builder().id(targetId).name("[N]").surname("[S]")
+                .email("t@example.com").password("[P]").role(UserRole.USER).build();
+        target.setEnabled(true);
+        final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
+                .email("t@example.com").password("[P]").role(UserRole.USER).build();
+        updated.setEnabled(false);
+        Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
+        Mockito.when(userDao.updateDeactivation(Mockito.eq(targetId), Mockito.eq(false),
+                Mockito.any(LocalDateTime.class), Mockito.eq(adminId), Mockito.eq(reason)))
+                .thenReturn(updated);
+
+        // 2. Exercise
+        final User result = userService.deactivateUser(adminId, targetId, reason);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertFalse(result.isEnabled());
+        Assertions.assertEquals(targetId, result.getId());
+    }
+
+    @Test
+    public void testReactivateUserWhenTargetAlreadyEnabledThrowsConflict() {
+        // 1. Arrange
+        final Long adminId = 1L;
+        final Long targetId = 2L;
+        final User target = User.builder().id(targetId).name("[N]").surname("[S]")
+                .email("t@example.com").password("[P]").role(UserRole.USER).build();
+        target.setEnabled(true);
+        Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> userService.reactivateUser(adminId, targetId));
+    }
+
+    @Test
+    public void testReactivateUserWhenTargetNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final Long adminId = 1L;
+        final Long targetId = 999L;
+        Mockito.when(userDao.findById(targetId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> userService.reactivateUser(adminId, targetId));
+    }
+
+    @Test
+    public void testReactivateUserWhenValidReturnsUpdatedUser() {
+        // 1. Arrange
+        final Long adminId = 1L;
+        final Long targetId = 2L;
+        final User target = User.builder().id(targetId).name("[N]").surname("[S]")
+                .email("t@example.com").password("[P]").role(UserRole.USER).build();
+        target.setEnabled(false);
+        final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
+                .email("t@example.com").password("[P]").role(UserRole.USER).build();
+        updated.setEnabled(true);
+        Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
+        Mockito.when(userDao.updateDeactivation(targetId, true, null, null, null)).thenReturn(updated);
+
+        // 2. Exercise
+        final User result = userService.reactivateUser(adminId, targetId);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEnabled());
+        Assertions.assertEquals(targetId, result.getId());
     }
 }

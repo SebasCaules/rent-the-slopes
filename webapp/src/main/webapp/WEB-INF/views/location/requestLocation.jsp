@@ -1,0 +1,89 @@
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
+<%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+
+<spring:message code="location.request.title"       var="pageTitle"/>
+<spring:message code="location.request.subtitle"    var="pageSubtitle"/>
+<spring:message code="location.request.label.name"  var="labelName"/>
+<spring:message code="location.request.label.region" var="labelRegion"/>
+<spring:message code="location.request.btn.submit"  var="btnSubmit"/>
+<spring:message code="location.request.btn.cancel"  var="btnCancel"/>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="stylesCssUrl" value="/css/styles.css"/>
+    <link rel="stylesheet" href="${stylesCssUrl}"/>
+    <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
+</head>
+<body class="page-bg publish-page">
+
+<paw:navbar/>
+
+<div class="container">
+
+    <section class="section-secondary text-center">
+        <paw:h1 text="${pageTitle}" cssClass="publish-hero__title"/>
+        <paw:p text="${pageSubtitle}" color="slate-600" cssClass="mb-4"/>
+    </section>
+
+    <main class="publish-layout">
+
+        <c:if test="${not empty locationRequested}">
+            <span class="d-none rts-flash" data-type="success">
+                <spring:message code="location.request.flash.success"/>
+            </span>
+        </c:if>
+
+        <c:url var="requestActionUrl" value="/locations/request"/>
+        <form:form modelAttribute="requestLocationForm" action="${requestActionUrl}" method="post"
+                   cssClass="publish-form" autocomplete="off">
+
+            <paw:form-section title="${pageTitle}">
+                <div class="publish-grid publish-grid--single">
+
+                    <div class="publish-field">
+                        <form:label path="cityName" cssClass="form-label publish-field__label" for="requestLocationCity">
+                            <c:out value="${labelName}"/>
+                        </form:label>
+                        <form:input path="cityName" id="requestLocationCity"
+                                    cssClass="form-control publish-field__control"
+                                    cssErrorClass="form-control publish-field__control publish-field__control--error"
+                                    maxlength="100"
+                                    autocomplete="off"/>
+                        <form:errors path="cityName" cssClass="publish-field__error" element="p"/>
+                    </div>
+
+                    <div class="publish-field">
+                        <form:label path="countryRegion" cssClass="form-label publish-field__label" for="requestLocationRegion">
+                            <c:out value="${labelRegion}"/>
+                        </form:label>
+                        <form:input path="countryRegion" id="requestLocationRegion"
+                                    cssClass="form-control publish-field__control"
+                                    cssErrorClass="form-control publish-field__control publish-field__control--error"
+                                    maxlength="100"
+                                    autocomplete="off"/>
+                        <form:errors path="countryRegion" cssClass="publish-field__error" element="p"/>
+                    </div>
+
+                </div>
+            </paw:form-section>
+
+            <div class="publish-actions">
+                <paw:button text="${btnCancel}" variant="outline" size="lg"
+                            cssClass="publish-actions__button publish-actions__button--secondary"
+                            onclick="history.back(); return false;"/>
+                <paw:button text="${btnSubmit}" variant="primary" size="lg" type="submit"
+                            cssClass="publish-actions__button publish-actions__button--primary"/>
+            </div>
+
+        </form:form>
+    </main>
+</div>
+
+<paw:footer/>
+</body>
+</html>

@@ -2,6 +2,7 @@
 
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt"    uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
@@ -36,7 +37,7 @@
         <spring:message code="productStats.card.avgRating.explain"         var="explAvgRating"/>
 
         <%-- ============================ HEADER ============================ --%>
-        <div class="mb-4 stats-hero">
+        <div class="mb-4 stats-hero stats-hero--animate">
             <paw:h1 cssClass="stats-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
             <paw:p text="${subtitle}" cssClass="text text-subtitle"/>
             <div class="stats-hero__crumbs text text-meta">
@@ -49,13 +50,13 @@
         </div>
 
         <%-- ============================ BIG-NUMBER CARDS ============================ --%>
-        <section class="stats-section">
-            <div class="row g-3">
+        <section class="stats-section stats-reveal">
+            <div class="row g-3 stats-cards-grid">
 
                 <c:set var="conversionDisplay">
                     <c:choose>
                         <c:when test="${not empty stats.conversionRate}">
-                            <c:out value="${stats.conversionRate}"/>
+                            <fmt:formatNumber value="${stats.conversionRate}" type="percent" maxFractionDigits="1" minFractionDigits="0"/>
                         </c:when>
                         <c:otherwise><c:out value="${emptyVal}"/></c:otherwise>
                     </c:choose>
@@ -137,7 +138,7 @@
         </section>
 
         <%-- ============================ RENT STATUS DOUGHNUT ============================ --%>
-        <section class="stats-section">
+        <section class="stats-section stats-reveal">
             <spring:message code="productStats.chart.rentStatus" var="doughnutTitle"/>
             <paw:h2 text="${doughnutTitle}" cssClass="mb-3"/>
 
@@ -152,15 +153,23 @@
                     <div class="surface-card p-4 doughnut-card">
                         <div class="doughnut-card__chart">
                             <%-- circumference = 2 * PI * 40 ≈ 251.33 (service uses radius 40) --%>
-                            <svg class="doughnut-svg" viewBox="0 0 100 100"
+                            <svg class="doughnut-svg" viewBox="-10 -10 120 120"
+                                 preserveAspectRatio="xMidYMid meet"
                                  role="img" aria-label="${doughnutTitle}">
+                                <circle class="doughnut-svg__track" cx="50" cy="50" r="40" fill="none"/>
                                 <c:forEach var="slice" items="${stats.rentStatusSlices}">
+                                    <c:set var="sliceStatus" value="${fn:substringAfter(slice.cssClass, '--')}"/>
                                     <circle cx="50" cy="50" r="40"
                                             fill="none"
-                                            class="<c:out value='${slice.cssClass}'/>"
+                                            class="doughnut-slice <c:out value='${slice.cssClass}'/>"
+                                            data-status="<c:out value='${sliceStatus}'/>"
                                             stroke-dasharray="${slice.dashLength} ${251.33 - slice.dashLength}"
                                             stroke-dashoffset="${slice.dashOffset}"/>
                                 </c:forEach>
+                                <text class="doughnut-svg__total-value"
+                                      x="50" y="50"
+                                      text-anchor="middle"
+                                      dominant-baseline="central"><c:out value="${stats.totalRents}"/></text>
                             </svg>
                         </div>
 
@@ -168,6 +177,7 @@
                             <c:forEach var="slice" items="${stats.rentStatusSlices}">
                                 <c:set var="swatchClass" value="doughnut-legend__swatch"/>
                                 <c:set var="sliceLabel"  value=""/>
+                                <c:set var="sliceStatus" value="${fn:substringAfter(slice.cssClass, '--')}"/>
                                 <c:choose>
                                     <c:when test="${slice.cssClass == 'doughnut-slice--active'}">
                                         <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--active"/>
@@ -186,11 +196,12 @@
                                         <spring:message code="productStats.doughnut.rejected" var="sliceLabel"/>
                                     </c:when>
                                 </c:choose>
-                                <li class="doughnut-legend__item text text-meta">
+                                <li class="doughnut-legend__item text text-meta"
+                                    data-status="<c:out value='${sliceStatus}'/>">
                                     <span class="${swatchClass}" aria-hidden="true"></span>
                                     <span class="doughnut-legend__label"><c:out value="${sliceLabel}"/></span>
                                     <span class="doughnut-legend__count">
-                                        <c:out value="${slice.count}"/> (<c:out value="${slice.percent}"/>%)
+                                        <c:out value="${slice.count}"/> (<fmt:formatNumber value="${slice.percent}" maxFractionDigits="1" minFractionDigits="0"/>%)
                                     </span>
                                 </li>
                             </c:forEach>
@@ -201,7 +212,7 @@
         </section>
 
         <%-- ============================ MONTHLY CHARTS (side-by-side on ≥ lg) ============================ --%>
-        <div class="row g-3 stats-section">
+        <div class="row g-3 stats-section stats-reveal">
 
             <%-- ---------- VIEWS OVER TIME ---------- --%>
             <div class="col-12 col-lg-6">
@@ -304,7 +315,7 @@
         </div>
 
         <%-- ============================ CALENDAR HEATMAP ============================ --%>
-        <section class="stats-section">
+        <section class="stats-section stats-reveal">
             <spring:message code="productStats.heatmap.title" var="heatTitle"/>
             <paw:h2 text="${heatTitle}" cssClass="mb-3"/>
 
@@ -312,19 +323,22 @@
                 <c:forEach var="m" items="${months}">
                     <c:set var="cellClass"
                            value="${stats.monthsWithRentsThisYear.contains(m) ? 'calendar-cell calendar-cell--active text text-meta' : 'calendar-cell text text-meta'}"/>
-                    <div class="${cellClass}">
-                        <c:out value="${fn:substring(m, 0, 3)}"/>
+                    <div class="${cellClass}" title="<c:out value='${m}'/>">
+                        <span class="calendar-cell__label"><c:out value="${fn:substring(m, 0, 3)}"/></span>
+                        <c:if test="${stats.monthsWithRentsThisYear.contains(m)}">
+                            <i class="bi bi-check2 calendar-cell__check" aria-hidden="true"></i>
+                        </c:if>
                     </div>
                 </c:forEach>
             </div>
         </section>
 
         <%-- ============================ REVIEWS & LOYALTY FOOTER ============================ --%>
-        <section class="stats-section">
+        <section class="stats-section stats-reveal">
             <spring:message code="productStats.section.reviews" var="reviewsTitle"/>
             <paw:h2 text="${reviewsTitle}" cssClass="mb-3"/>
 
-            <div class="row g-3">
+            <div class="row g-3 stats-cards-grid">
                 <div class="col-6 col-md-4">
                     <spring:message code="productStats.card.avgRating" var="lblAvgRating"/>
                     <c:set var="avgRatingDisplay">

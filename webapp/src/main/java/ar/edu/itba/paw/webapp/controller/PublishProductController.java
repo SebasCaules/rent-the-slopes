@@ -30,7 +30,6 @@ public class PublishProductController {
         this.formOptionsHelper = formOptionsHelper;
     }
 
-    // GET inicial: muestra la pantalla de publicar con un formulario vacio.
     @RequestMapping(value = "/publish", method = RequestMethod.GET)
     public ModelAndView publishProduct(@ModelAttribute("publishForm") final PublishProductForm form) {
         final ModelAndView mav = publishView();
@@ -38,11 +37,10 @@ public class PublishProductController {
         return mav;
     }
 
-    // POST del formulario: valida, transforma archivos y delega la creacion al service.
     @RequestMapping(value = "/publish", method = RequestMethod.POST)
     public ModelAndView createProduct(@Validated(PublishGroup.class) @ModelAttribute("publishForm") final PublishProductForm form,
                                       final BindingResult errors,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
             final ModelAndView mav = publishView();
@@ -54,7 +52,7 @@ public class PublishProductController {
                 loggedUser.getId(),
                 form.getTitle().trim(),
                 form.getDescription().trim(),
-                form.getLocation(),
+                form.getLocationId(),
                 form.getCondition(),
                 form.getSize(),
                 form.getBrand() == null ? "" : form.getBrand().trim(),
@@ -70,7 +68,6 @@ public class PublishProductController {
         return new ModelAndView("redirect:/products/" + product.getId());
     }
 
-    // Construye la vista base con todos los datos auxiliares que la JSP necesita para renderizar.
     private ModelAndView publishView() {
         final ModelAndView mav = new ModelAndView("publish/publishProduct");
         formOptionsHelper.addFormOptions(mav);

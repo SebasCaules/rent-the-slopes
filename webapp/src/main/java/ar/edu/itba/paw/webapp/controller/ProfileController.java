@@ -72,14 +72,14 @@ public class ProfileController {
     }
 
     @RequestMapping(value = "/profile", method = RequestMethod.GET)
-    public ModelAndView profile(@ModelAttribute("loggedUser") final User loggedUser, final Model model) {
+    public ModelAndView profile(@ModelAttribute(value = "loggedUser", binding = false) final User loggedUser, final Model model) {
         return renderProfileView(loggedUser, model);
     }
 
     @RequestMapping(value = "/profile/photo", method = RequestMethod.POST)
     public ModelAndView updatePhoto(@Valid @ModelAttribute("updatePictureForm") final UpdateProfilePictureForm form,
                                     final BindingResult errors,
-                                    @ModelAttribute("loggedUser") final User loggedUser,
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                     final Model model,
                                     final RedirectAttributes ra) throws IOException {
         if (errors.hasErrors()) {
@@ -93,7 +93,7 @@ public class ProfileController {
     @RequestMapping(value = "/profile/password", method = RequestMethod.POST)
     public ModelAndView changePassword(@Valid @ModelAttribute("changePasswordForm") final ChangePasswordForm form,
                                        final BindingResult errors,
-                                       @ModelAttribute("loggedUser") final User loggedUser,
+                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                        final Model model,
                                        final RedirectAttributes ra) {
         if (errors.hasErrors()) {
@@ -107,7 +107,7 @@ public class ProfileController {
     @RequestMapping(value = "/profile/name", method = RequestMethod.POST)
     public ModelAndView updateName(@Valid @ModelAttribute("updateNameForm") final UpdateNameForm form,
                                    final BindingResult errors,
-                                   @ModelAttribute("loggedUser") final User loggedUser,
+                                   @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                    final Model model,
                                    final RedirectAttributes ra) {
         if (errors.hasErrors()) {
@@ -121,7 +121,7 @@ public class ProfileController {
     @RequestMapping(value = "/profile/surname", method = RequestMethod.POST)
     public ModelAndView updateSurname(@Valid @ModelAttribute("updateSurnameForm") final UpdateSurnameForm form,
                                       final BindingResult errors,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final Model model,
                                       final RedirectAttributes ra) {
         if (errors.hasErrors()) {
@@ -135,7 +135,7 @@ public class ProfileController {
     @RequestMapping(value = "/profile/address", method = RequestMethod.POST)
     public ModelAndView updateAddress(@Valid @ModelAttribute("updateAddressForm") final UpdateAddressForm form,
                                       final BindingResult errors,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final Model model,
                                       final RedirectAttributes ra) {
         if (errors.hasErrors()) {
@@ -149,7 +149,7 @@ public class ProfileController {
     @RequestMapping(value = "/profile/availability", method = RequestMethod.POST)
     public ModelAndView updateAvailability(@Valid @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm form,
                                            final BindingResult errors,
-                                           @ModelAttribute("loggedUser") final User loggedUser,
+                                           @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                            final Model model,
                                            final RedirectAttributes ra) {
         if (errors.hasErrors()) {
@@ -163,7 +163,7 @@ public class ProfileController {
     @RequestMapping(value = "/profile/cbu", method = RequestMethod.POST)
     public ModelAndView updateCbu(@Valid @ModelAttribute("updateCbuForm") final UpdateCbuForm form,
                                   final BindingResult errors,
-                                  @ModelAttribute("loggedUser") final User loggedUser,
+                                  @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                   final Model model,
                                   final RedirectAttributes ra) {
         if (errors.hasErrors()) {

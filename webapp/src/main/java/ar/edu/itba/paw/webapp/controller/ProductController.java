@@ -3,16 +3,17 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.services.ProductViewService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.webapp.dto.QuoteResponse;
 import ar.edu.itba.paw.webapp.form.RentForm;
+import ar.edu.itba.paw.webapp.form.ReportProductForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +47,6 @@ public class ProductController {
     private final RentService rentService;
     private final FavoriteService favoriteService;
     private final ReviewService reviewService;
-    private final ProductViewService productViewService;
     private final ObjectMapper objectMapper;
 
     @Autowired
@@ -55,26 +55,24 @@ public class ProductController {
                              final RentService rentService,
                              final FavoriteService favoriteService,
                              final ReviewService reviewService,
-                             final ProductViewService productViewService,
                              final ObjectMapper objectMapper) {
         this.productService = productService;
         this.blockService = blockService;
         this.rentService = rentService;
         this.favoriteService = favoriteService;
         this.reviewService = reviewService;
-        this.productViewService = productViewService;
         this.objectMapper = objectMapper;
     }
 
     @RequestMapping(value = "/products/{id}", method = RequestMethod.GET)
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
-                                      @ModelAttribute("loggedUser") final User loggedUser,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       @RequestParam(required = false) final String rentSent,
                                       @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
-        final Product product = productService.getProductDetail(id);
+        final Product product = productService.getProductDetailAndRecordView(
+                id, loggedUser != null ? loggedUser.getId() : null);
         rentForm.setProductId(id);
-        productViewService.recordView(id, loggedUser != null ? loggedUser.getId() : null);
 
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
@@ -91,7 +89,7 @@ public class ProductController {
     public ModelAndView rentProduct(@PathVariable("id") final Long id,
                                     @Valid @ModelAttribute("rentForm") final RentForm rentForm,
                                     final BindingResult errors,
-                                    @ModelAttribute("loggedUser") final User loggedUser) {
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (errors.hasErrors()) {
             return renderProductDetail(id);
         }
@@ -136,6 +134,16 @@ public class ProductController {
     @ModelAttribute("rentForm")
     public RentForm rentForm() {
         return new RentForm();
+    }
+
+    @ModelAttribute("reportProductForm")
+    public ReportProductForm reportProductForm() {
+        return new ReportProductForm();
+    }
+
+    @ModelAttribute("reportReasonOptions")
+    public ReportReason[] reportReasonOptions() {
+        return ReportReason.values();
     }
 
     private String blockedDatesJson(final Long productId) {

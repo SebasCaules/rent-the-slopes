@@ -46,7 +46,7 @@ public class LoginController {
     @RequestMapping(value = "/login", method = RequestMethod.GET)
     public ModelAndView login(@ModelAttribute("loginForm") final LoginForm form,
                               @ModelAttribute("forgotPasswordForm") final ForgotPasswordForm forgotForm,
-                              @ModelAttribute("loggedUser") final User loggedUser) {
+                              @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (loggedUser != null) {
             return new ModelAndView("redirect:/");
         }
@@ -56,7 +56,7 @@ public class LoginController {
     @RequestMapping(value = "/register", method = RequestMethod.GET)
     public ModelAndView registerForm(@ModelAttribute("registerForm") final RegisterForm form,
                                      final HttpServletRequest request,
-                                     @ModelAttribute("loggedUser") final User loggedUser) {
+                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (loggedUser != null) {
             return new ModelAndView("redirect:/");
         }

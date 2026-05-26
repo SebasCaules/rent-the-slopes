@@ -5,12 +5,15 @@
 
 <spring:message code="admin.products.title"          var="pageTitle"/>
 <spring:message code="admin.products.subtitle"       var="pageSubtitle"/>
-<spring:message code="admin.products.empty"          var="emptyTitle"/>
+<spring:message code="admin.products.empty"             var="emptyLabel"/>
+<spring:message code="admin.products.empty.title"       var="emptyTitle"/>
+<spring:message code="admin.products.empty.description" var="emptyDescription"/>
 <spring:message code="admin.products.action.pause"   var="pauseLabel"/>
 <spring:message code="admin.products.action.delete"  var="deleteLabel"/>
 <spring:message code="admin.products.action.resume"  var="resumeLabel"/>
-<spring:message code="admin.tab.users"               var="tabUsersLabel"/>
-<spring:message code="admin.tab.products"            var="tabProductsLabel"/>
+<spring:message code="admin.products.list.title"     var="listPanelTitle"/>
+<spring:message code="admin.products.list.subtitle"  var="listPanelSubtitle"/>
+<spring:message code="admin.panel.count.aria"        var="panelCountAria"/>
 <spring:message code="admin.products.pause.confirm.title"   var="adminPauseConfirmTitle"/>
 <spring:message code="admin.products.pause.confirm.body"    var="adminPauseConfirmBody"/>
 <spring:message code="admin.products.pause.confirm.confirm" var="adminPauseConfirmText"/>
@@ -56,26 +59,34 @@
             <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
         </header>
 
-        <c:url var="usersTabUrl"    value="/admin/users"/>
-        <c:url var="productsTabUrl" value="/admin/products"/>
-        <nav class="admin-tabs" aria-label="Admin sections">
-            <a class="admin-tabs__link" href="${usersTabUrl}">
-                <i class="bi bi-people" aria-hidden="true"></i>
-                <span><c:out value="${tabUsersLabel}"/></span>
-            </a>
-            <a class="admin-tabs__link admin-tabs__link--active" href="${productsTabUrl}">
-                <i class="bi bi-box-seam" aria-hidden="true"></i>
-                <span><c:out value="${tabProductsLabel}"/></span>
-            </a>
-        </nav>
+        <paw:admin-tabs active="products"/>
 
+        <section class="admin-panel" aria-labelledby="adminProductsListTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-box-seam"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminProductsListTitle" class="admin-panel__title">
+                            <c:out value="${listPanelTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${listPanelSubtitle}"/></p>
+                    </div>
+                </div>
+                <span class="admin-panel__count" aria-label="${panelCountAria}">
+                    <c:out value="${productsPage.totalCount}"/>
+                </span>
+            </header>
+            <div class="admin-panel__body">
         <c:choose>
             <c:when test="${empty productsPage.content}">
-                <div class="admin-empty">
+                <div class="admin-empty admin-empty--inline">
                     <div class="admin-empty__icon" aria-hidden="true">
                         <i class="bi bi-box-seam"></i>
                     </div>
                     <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
+                    <p class="admin-empty__description"><c:out value="${emptyDescription}"/></p>
                 </div>
             </c:when>
             <c:otherwise>
@@ -83,7 +94,7 @@
                     <table class="admin-table">
                         <thead>
                         <tr>
-                            <th class="admin-table__cell-thumb" aria-label="thumb">&nbsp;</th>
+                            <th class="admin-table__cell-thumb-col" aria-label="thumb">&nbsp;</th>
                             <th class="admin-table__cell-id"><spring:message code="admin.products.column.id"/></th>
                             <th><spring:message code="admin.products.column.title"/></th>
                             <th><spring:message code="admin.products.column.provider"/></th>
@@ -97,7 +108,7 @@
                             <c:set var="firstImageId" value="${not empty p.images ? p.images[0].id : null}"/>
                             <c:url var="detailUrl" value="/products/${p.id}"/>
                             <tr class="admin-table__row--clickable">
-                                <td class="admin-table__cell-thumb">
+                                <td class="admin-table__cell-thumb-col">
                                     <a href="${detailUrl}" class="admin-table__thumb-link" aria-label="<c:out value='${p.title}'/>">
                                         <c:choose>
                                             <c:when test="${not empty firstImageId}">
@@ -163,14 +174,17 @@
                     </table>
                 </div>
 
-                <c:if test="${productsPage.totalPages gt 1}">
-                    <c:url var="adminProductsUrl" value="/admin/products"/>
-                    <paw:pagination currentPage="${productsPage.pageNumber}"
-                                    totalPages="${productsPage.totalPages}"
-                                    baseUrl="${adminProductsUrl}?"/>
-                </c:if>
             </c:otherwise>
         </c:choose>
+            </div>
+        </section>
+
+        <c:if test="${not empty productsPage.content and productsPage.totalPages gt 1}">
+            <c:url var="adminProductsUrl" value="/admin/products"/>
+            <paw:pagination currentPage="${productsPage.pageNumber}"
+                            totalPages="${productsPage.totalPages}"
+                            baseUrl="${adminProductsUrl}?"/>
+        </c:if>
 
     </div>
 </section>

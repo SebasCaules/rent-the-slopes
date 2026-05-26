@@ -522,3 +522,87 @@
   .modal.show .price-conflict__row { animation: none; }
   .price-conflict__row { opacity: 1; transform: none; }
 }
+
+/* ---------------- Stacked form fields inside Bootstrap modals ----------------
+   Inside Bootstrap modals (`.modal-content`) the `.publish-field` wrappers must
+   render strictly vertical: label on top, full-width control below, errors below.
+   The base `.publish-field` rules in `publish.css` rely on the surrounding grid
+   to set width — inside a modal there's no grid, so the select/textarea collapse
+   to their intrinsic width. Scoping to `.modal-content` keeps publish/edit forms
+   untouched. */
+
+.modal-content .publish-field {
+  display: block;
+  width: 100%;
+}
+
+.modal-content .publish-field__label {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.modal-content .publish-field__control,
+.modal-content .publish-field__control.form-select,
+.modal-content textarea.publish-field__control {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.modal-content .publish-field__error {
+  display: block;
+  width: 100%;
+}
+
+/* Selects inside modals: the publish form hides the native chevron because it
+   renders its own `.publish-select__icon` wrapper element; modals don't have
+   that wrapper, so re-introduce the canonical `.form-select` SVG chevron from
+   `forms.css`, scoped to `.modal-content` (higher specificity than publish's
+   `.publish-field__control.form-select { background-image: none }`). The JSP
+   must add the `form-select` class alongside `publish-field__control` so
+   Bootstrap's `appearance: none` kicks in. Dark-mode variant mirrors forms.css. */
+.modal-content .publish-field__control.form-select {
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236D84A1' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 0.95rem 0.95rem;
+}
+
+:root[data-theme="dark"] .modal-content .publish-field__control.form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%238fa1bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   MODAL ENTRANCE — refined scale + soft backdrop blur
+   Bootstrap already animates `.modal.fade .modal-dialog` with a
+   slide. We overlay a tiny scale-in on the dialog and a backdrop
+   blur on the overlay so the moderation modals (report, deactivate,
+   confirm) feel a touch more premium. Movement gated by
+   `prefers-reduced-motion: no-preference`.
+   ============================================================ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal.fade .modal-dialog {
+    transition:
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease-out;
+    transform: translateY(-8px) scale(0.98);
+    opacity: 0;
+  }
+
+  .modal.show .modal-dialog {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Subtle backdrop blur — color/filter only, no movement, so it can
+   live outside the reduced-motion gate. Safari/iOS support is solid
+   via `-webkit-backdrop-filter`. Falls back gracefully when unsupported. */
+.modal-backdrop.show {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}

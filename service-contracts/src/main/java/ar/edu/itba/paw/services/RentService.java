@@ -60,6 +60,14 @@ public interface RentService {
     Map<RentDashboardCategory, Long> getDashboardCountsAsRenter(final Long renterId);
     Map<RentDashboardCategory, Long> getDashboardCountsAsProvider(final Long providerId);
 
+    /** True iff the renter has at least one rent waiting for renter action (PAYMENT_PENDING).
+     *  Lightweight EXISTS-style check used by the navbar notification dots. */
+    boolean hasRenterPendingAction(final Long renterId);
+
+    /** True iff the provider has at least one rent waiting for provider action (PENDING).
+     *  Lightweight EXISTS-style check used by the navbar notification dots. */
+    boolean hasProviderPendingAction(final Long providerId);
+
     /** Page of rents for the renter dashboard, filtered by category (date-aware). */
     Page<Rent> getRenterDashboardRents(final Long renterId, final RentDashboardCategory category, final int pageNumber);
     /** Page of rents for the provider dashboard, filtered by category (date-aware). */

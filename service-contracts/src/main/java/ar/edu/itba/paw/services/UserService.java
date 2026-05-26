@@ -16,6 +16,11 @@ public interface UserService {
     Optional<User> findById(final Long id);
     List<User> findByIds(Collection<Long> ids);
     Map<Long, User> findAsMapByIds(Collection<Long> ids);
+
+    /** Bulk-fetches the profile picture id for each given user. Returns userId → pictureId only
+     *  for users that have a profile picture; users without one are absent. Used to render
+     *  avatars in admin lists without N+1 lazy loads of the User → Image relationship. */
+    Map<Long, Long> findProfilePictureIdsByUserIds(Collection<Long> userIds);
     Page<User> searchPaginated(String query, int pageNumber);
     User updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
@@ -66,6 +71,25 @@ public interface UserService {
     boolean isAdmin(Long userId);
 
     List<Long> findAdminUserIds();
+
+    /** Returns enabled admin users. */
+    List<User> findAdmins();
+
+    /** Returns enabled admin users excluding the user with id {@code excludeUserId}. If {@code excludeUserId}
+     *  is null, behaves like {@link #findAdmins()}. */
+    List<User> findAdminsExcept(Long excludeUserId);
+
+    // --- Deactivation (admin-only) ---
+
+    /** Deactivates the target user. Sets enabled=false, persists timestamp + actor + reason.
+     *  Throws ForbiddenException if actor tries to deactivate themselves.
+     *  Throws ConflictException if the target user is already deactivated.
+     *  Returns the updated User. */
+    User deactivateUser(Long actorAdminId, Long targetUserId, String reason);
+
+    /** Re-enables a previously deactivated user. Throws ConflictException if user is already enabled.
+     *  Returns the updated User. */
+    User reactivateUser(Long actorAdminId, Long targetUserId);
 
     /** Invites a user as admin by email. If the email already maps to a user, promotes them (idempotent
      *  if they are already admin). If the email is unknown, creates a stub admin user with no password

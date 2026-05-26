@@ -9,14 +9,12 @@
     var sizeGroupMap = config.sizeGroupMap || {};
     var SIZELESS_GROUPS = ['EQUIPMENT', 'ACCESSORIES'];
     var orderedFiles = [];
-    var onFilesChanged = function () {};
 
     initImageUpload();
     initFieldErrorClearing();
     initCategorySizeSync();
     initNumberInputs();
     initDoubleSubmitGuard();
-    initRequiredFieldsGuard();
 
     function initImageUpload() {
         var input = document.getElementById('product-images');
@@ -199,7 +197,6 @@
             syncInput();
             renderPreview();
             updateSummary();
-            onFilesChanged();
         });
 
         updateSummary();
@@ -329,7 +326,7 @@
             var description = document.getElementById('description');
             var price       = document.getElementById('price');
             var currency    = document.getElementById('currency');
-            var location    = document.getElementById('location');
+            var location    = document.getElementById('locationId');
             var category    = document.getElementById('category');
             var gender      = document.getElementById('gender');
             var condition   = document.getElementById('condition');
@@ -355,7 +352,7 @@
 
         onFilesChanged = update;
 
-        ['title', 'description', 'price', 'currency', 'location', 'category', 'gender', 'condition', 'size']
+        ['title', 'description', 'price', 'currency', 'locationId', 'category', 'gender', 'condition', 'size']
             .forEach(function (id) {
                 var el = document.getElementById(id);
                 if (!el) return;

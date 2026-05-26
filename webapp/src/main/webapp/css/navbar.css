@@ -338,7 +338,6 @@
   text-align: left;
   background: transparent;
   border: 0;
-  overflow: hidden;
   transition:
     background 0.2s ease,
     color 0.2s ease,
@@ -1546,4 +1545,50 @@
   .navbar .navbar-profile__name {
     display: none;
   }
+}
+
+/* ---------------- Notification dots ----------------
+   Two variants:
+   - corner: small dot positioned over the upper-right of a parent (e.g. the
+     navbar avatar), used when the dropdown is closed.
+   - inline: dot appended at the end of a dropdown item, used when the menu
+     is open and we want the dot next to the specific row that's pending.
+*/
+
+.navbar-profile__avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notification-dot {
+  position: absolute;
+  background-color: var(--color-danger);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+/* Avatar corner — small overflow outside the upper-right of the avatar wrap. */
+.notification-dot--corner {
+  top: -1px;
+  right: -1px;
+  width: 0.55rem;
+  height: 0.55rem;
+}
+
+/* Dropdown menu item — anchored to the upper-right corner of the row. */
+.notification-dot--inline {
+  top: 0.35rem;
+  right: 0.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+/* Keep the dot's ring visible while the dropdown item is hovered (the row
+   background flips to btn-cyan-50). */
+.navbar-profile-menu__item:hover .notification-dot--inline,
+.navbar-profile-menu__item:focus .notification-dot--inline {
+  box-shadow: 0 0 0 2px var(--btn-cyan-50);
 }

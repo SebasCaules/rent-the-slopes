@@ -1,0 +1,223 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+
+<%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt"    uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <title><spring:message code="availability.title"/> — Rent The Slopes</title>
+</head>
+
+<body class="page-bg">
+
+<paw:navbar />
+
+<section class="section-secondary section-secondary--compact">
+    <div class="container">
+
+        <spring:message code="availability.title"            var="pageTitle"/>
+        <spring:message code="availability.rents.title"    var="rentsTitle"/>
+        <spring:message code="availability.rents.empty"    var="rentsEmpty"/>
+        <spring:message code="availability.rents.empty.month" var="rentsEmptyMonth"/>
+        <spring:message code="product.pauses.manage"       var="managePausesLabel"/>
+
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <paw:h1 text="${pageTitle}" cssClass="mb-0"/>
+            <c:url var="pausesUrl" value="/products/${product.id}/pauses?from=availability"/>
+            <a href="${pausesUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom ms-auto">
+                <i class="bi bi-pause-circle me-1" aria-hidden="true"></i>
+                <c:out value="${managePausesLabel}"/>
+            </a>
+        </div>
+
+        <c:if test="${product.paused}">
+            <spring:message code="availability.paused.banner" var="pausedBanner"/>
+            <div class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+                <i class="bi bi-pause-circle-fill flex-shrink-0" aria-hidden="true"></i>
+                <span><c:out value="${pausedBanner}"/></span>
+            </div>
+        </c:if>
+
+        <c:set var="availSpecialPricesJson">[<c:forEach var="sp" items="${product.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
+
+        <div class="row g-4 mt-2">
+
+            <%-- Left: calendar --%>
+            <div class="col-12 col-lg-8">
+                <div class="surface-card p-4">
+                    <paw:availability-calendar
+                        id="availability-cal"
+                        rentedRangesJson="${rentedRangesJson}"
+                        pausedRangesJson="${pausedRangesJson}"
+                        defaultPrice="${product.defaultPrice.amount}"
+                        specialPricesJson="${availSpecialPricesJson}"
+                        currencySymbol="${product.effectivePrice.currency.symbol}" />
+                </div>
+            </div>
+
+            <%-- Right: rent list --%>
+            <div class="col-12 col-lg-4">
+                <div class="surface-card p-4 h-100">
+                    <paw:h2 text="${rentsTitle}"/>
+                    <c:choose>
+                        <c:when test="${empty rents}">
+                            <p class="text-muted mt-2"><c:out value="${rentsEmpty}"/></p>
+                        </c:when>
+                        <c:otherwise>
+                            <ul class="list-unstyled avail-rent-list mt-2" id="avail-rent-list">
+                                <c:forEach var="rent" items="${rents}">
+                                    <li class="avail-rent-card"
+                                        data-rent-from="${rent.block.blockFrom}"
+                                        data-rent-to="${rent.block.blockTo}">
+                                        <div class="avail-rent-card__header">
+                                            <div class="avail-rent-card__info">
+                                                <div class="avail-rent-card__name">
+                                                    <c:out value="${rent.renter.name}"/>
+                                                    <c:out value=" "/>
+                                                    <c:out value="${rent.renter.surname}"/>
+                                                </div>
+                                                <div class="avail-rent-card__dates">
+                                                    <c:out value="${rent.block.blockFrom}"/>
+                                                    &nbsp;&rarr;&nbsp;
+                                                    <c:out value="${rent.block.blockTo}"/>
+                                                </div>
+                                            </div>
+                                            <div class="avail-rent-card__meta">
+                                                <c:if test="${not empty rent.totalPrice}">
+                                                    <div class="avail-rent-card__price">
+                                                        <c:out value="${rent.currency.symbol}"/>&#8239;<fmt:formatNumber value="${rent.totalPrice}" maxFractionDigits="2" minFractionDigits="0"/>
+                                                    </div>
+                                                </c:if>
+                                                <paw:rent-status-badge status="${rent.status}"/>
+                                            </div>
+                                        </div>
+                                    </li>
+                                </c:forEach>
+                            </ul>
+                            <p class="text-muted mt-2 d-none" id="avail-month-empty">
+                                <c:out value="${rentsEmptyMonth}"/>
+                            </p>
+                        </c:otherwise>
+                    </c:choose>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var CS      = window.CalendarShared;
+  var list    = document.getElementById("avail-rent-list");
+  var noMonth = document.getElementById("avail-month-empty");
+  var calRoot = document.getElementById("availability-cal");
+
+  // --- Shared highlight helpers ---
+
+  function highlightCalendarCells(from, to) {
+    if (!calRoot || !from || !to) { return; }
+    calRoot.querySelectorAll(".avail-calendar__day-cell.avail-calendar__day--rented")
+      .forEach(function (cell) {
+        var d = CS.parseIso(cell.getAttribute("aria-label"));
+        if (d && d.getTime() >= from.getTime() && d.getTime() <= to.getTime()) {
+          cell.classList.add("avail-calendar__day-cell--highlighted");
+        }
+      });
+  }
+
+  function clearHighlights() {
+    if (calRoot) {
+      calRoot.querySelectorAll(".avail-calendar__day-cell--highlighted").forEach(function (cell) {
+        cell.classList.remove("avail-calendar__day-cell--highlighted");
+      });
+    }
+    if (list) {
+      list.querySelectorAll(".avail-rent-card--highlighted").forEach(function (card) {
+        card.classList.remove("avail-rent-card--highlighted");
+      });
+    }
+  }
+
+  // --- Dynamic filter: show only cards that overlap the visible calendar month ---
+  document.addEventListener("availcal:monthchange", function (e) {
+    var year  = e.detail.year;
+    var month = e.detail.month;
+    if (!list) { return; }
+
+    var firstOfMonth = new Date(year, month, 1);
+    var lastOfMonth  = new Date(year, month + 1, 0);
+    var cards        = list.querySelectorAll(".avail-rent-card");
+    var visible      = 0;
+
+    cards.forEach(function (card) {
+      var from     = CS.parseIso(card.getAttribute("data-rent-from"));
+      var to       = CS.parseIso(card.getAttribute("data-rent-to"));
+      var overlaps = from && to &&
+                     from.getTime() <= lastOfMonth.getTime() &&
+                     to.getTime()   >= firstOfMonth.getTime();
+      if (overlaps) {
+        card.classList.remove("d-none");
+        visible++;
+      } else {
+        card.classList.add("d-none");
+        card.classList.remove("avail-rent-card--highlighted");
+      }
+    });
+
+    if (noMonth) {
+      noMonth.classList.toggle("d-none", visible > 0);
+    }
+  });
+
+  if (calRoot && list) {
+    // --- Hover: calendar rented cell → highlight full rent range + matching card ---
+    calRoot.addEventListener("mouseover", function (e) {
+      var cell = e.target.closest(".avail-calendar__day-cell.avail-calendar__day--rented");
+      if (!cell) { clearHighlights(); return; }
+      var hovered = CS.parseIso(cell.getAttribute("aria-label"));
+      if (!hovered) { clearHighlights(); return; }
+
+      var from = null, to = null, matchedCard = null;
+      list.querySelectorAll(".avail-rent-card").forEach(function (card) {
+        if (card.classList.contains("d-none")) { return; }
+        var f = CS.parseIso(card.getAttribute("data-rent-from"));
+        var t = CS.parseIso(card.getAttribute("data-rent-to"));
+        if (f && t && hovered.getTime() >= f.getTime() && hovered.getTime() <= t.getTime()) {
+          from = f; to = t; matchedCard = card;
+        }
+      });
+
+      clearHighlights();
+      if (matchedCard) {
+        matchedCard.classList.add("avail-rent-card--highlighted");
+        highlightCalendarCells(from, to);
+      }
+    });
+
+    calRoot.addEventListener("mouseleave", clearHighlights);
+
+    // --- Hover: rent card → highlight matching calendar cells + card itself ---
+    list.querySelectorAll(".avail-rent-card").forEach(function (card) {
+      card.addEventListener("mouseenter", function () {
+        var from = CS.parseIso(card.getAttribute("data-rent-from"));
+        var to   = CS.parseIso(card.getAttribute("data-rent-to"));
+        clearHighlights();
+        card.classList.add("avail-rent-card--highlighted");
+        highlightCalendarCells(from, to);
+      });
+      card.addEventListener("mouseleave", clearHighlights);
+    });
+  }
+}());
+</script>
+
+<paw:footer />
+
+</body>
+</html>

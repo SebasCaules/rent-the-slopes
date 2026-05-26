@@ -34,6 +34,18 @@ public class BlockJpaDao implements BlockDao {
     }
 
     @Override
+    public List<Block> findPauseBlocksByProduct(final Long productId) {
+        return em.createQuery(
+                "SELECT b FROM Block b " +
+                "WHERE b.product.id = :productId " +
+                "AND NOT EXISTS (SELECT r FROM Rent r WHERE r.block = b) " +
+                "ORDER BY b.blockFrom ASC",
+                Block.class)
+                .setParameter("productId", productId)
+                .getResultList();
+    }
+
+    @Override
     public List<Block> getBlocksByProduct(final Long productId) {
         return em.createQuery(
                 "SELECT r.block FROM Rent r " +

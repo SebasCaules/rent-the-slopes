@@ -31,8 +31,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
 public class RentServiceImplTest {
@@ -1032,5 +1034,33 @@ public class RentServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.confirmReturn(1L));
+    }
+
+    // ===== findActiveByProduct =====
+
+    @Test
+    public void testFindActiveByProductDelegatesToDaoWithNonTerminalStatuses() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final Rent mockRent = Mockito.mock(Rent.class);
+        Mockito.when(rentDao.findByProduct(
+                Mockito.eq(productId),
+                Mockito.argThat(s ->
+                        s.contains(RentStatus.PENDING) &&
+                        s.contains(RentStatus.APPROVED) &&
+                        s.contains(RentStatus.PAYMENT_PENDING) &&
+                        s.contains(RentStatus.PAYMENT_ACCEPTED) &&
+                        s.contains(RentStatus.RETURN_PENDING) &&
+                        s.contains(RentStatus.RETURNED) &&
+                        s.contains(RentStatus.RETURN_LATE) &&
+                        !s.contains(RentStatus.REJECTED) &&
+                        !s.contains(RentStatus.CANCELLED))))
+                .thenReturn(List.of(mockRent));
+
+        // 2. Exercise
+        final List<Rent> result = rentService.findActiveByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(mockRent), result);
     }
 }

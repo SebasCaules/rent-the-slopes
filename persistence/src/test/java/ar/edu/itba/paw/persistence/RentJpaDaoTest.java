@@ -818,4 +818,37 @@ public class RentJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(0L, result);
     }
+
+    @Test
+    public void testFindByProductWhenRentsExistReturnsRents() {
+        // 1. Arrange — product 16 has 6 rents: 2×PENDING, 1×APPROVED, 3×PAYMENT_ACCEPTED
+        final Long productId = STATS_PRODUCT_ID;
+        final Set<RentStatus> statuses = EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_ACCEPTED);
+        final List<Long> expectedIds = List.of(5L, 6L, 7L, 8L, 24L, 25L);
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findByProduct(productId, statuses);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(Rent::getId).toList());
+        result.forEach(r -> {
+            Assertions.assertEquals(productId, r.getProduct().getId());
+            Assertions.assertTrue(statuses.contains(r.getStatus()));
+            Assertions.assertNotNull(r.getBlock());
+            Assertions.assertNotNull(r.getRenter());
+        });
+    }
+
+    @Test
+    public void testFindByProductWhenStatusExcludedReturnsEmpty() {
+        // 1. Arrange — product 16 has no REJECTED rents
+        final Long productId = STATS_PRODUCT_ID;
+        final Set<RentStatus> statuses = EnumSet.of(RentStatus.REJECTED);
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findByProduct(productId, statuses);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
 }

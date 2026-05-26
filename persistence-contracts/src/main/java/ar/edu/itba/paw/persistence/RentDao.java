@@ -56,6 +56,10 @@ public interface RentDao { // Jose
     List<Rent> findRentsByStatusesAndBlockFrom(final List<RentStatus> statuses, final LocalDate blockFrom);
     void markReminderSent(final Long rentId);
 
+    /** Returns all Rents for a product whose status is in the given set,
+     *  ordered by block start date ascending. JOIN FETCHes block and renter to avoid N+1. */
+    List<Rent> findByProduct(Long productId, Set<RentStatus> statuses);
+
     /** Counts per RentStatus for a product. Every RentStatus has an entry (0 when none). */
     Map<RentStatus, Long> countByStatusForProduct(Long productId);
 

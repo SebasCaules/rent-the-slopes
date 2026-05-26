@@ -25,14 +25,22 @@
         <spring:message code="product.pauses.from"        var="fromLabel"/>
         <spring:message code="product.pauses.to"          var="toLabel"/>
         <spring:message code="product.pauses.empty"       var="emptyLabel"/>
-        <spring:message code="product.pauses.form.range"    var="pauseRangeLabel"/>
-        <spring:message code="product.detail.owner.edit"  var="backToProductLabel"/>
+        <spring:message code="product.pauses.form.range"  var="pauseRangeLabel"/>
+        <spring:message code="availability.title"         var="availabilityTitle"/>
+
+        <c:choose>
+            <c:when test="${fromAvailability}">
+                <c:set var="backLabel" value="${availabilityTitle}"/>
+            </c:when>
+            <c:otherwise>
+                <c:set var="backLabel" value="${product.title}"/>
+            </c:otherwise>
+        </c:choose>
 
         <div class="d-flex align-items-center gap-3 mb-4">
-            <c:url var="productUrl" value="/products/${product.id}"/>
-            <a href="${productUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
+            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <c:out value="${product.title}"/>
+                <c:out value="${backLabel}"/>
             </a>
             <paw:h1 text="${pageTitle}"/>
         </div>
@@ -62,6 +70,9 @@
                                             <c:url var="deleteUrl" value="/products/${product.id}/pauses/${pause.id}/delete"/>
                                             <form method="post" action="${deleteUrl}" class="d-inline">
                                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                                <c:if test="${fromAvailability}">
+                                                    <input type="hidden" name="from" value="availability"/>
+                                                </c:if>
                                                 <paw:button text="${deleteLabel}" type="submit" variant="danger-soft" size="sm"/>
                                             </form>
                                         </td>
@@ -78,6 +89,9 @@
         <div class="surface-card rounded-3 shadow-sm p-4">
             <paw:h2 text="${createLabel}"/>
             <c:url var="formAction" value="/products/${product.id}/pauses"/>
+            <c:if test="${fromAvailability}">
+                <c:set var="formAction" value="${formAction}?from=availability"/>
+            </c:if>
             <form:form modelAttribute="pauseForm" action="${formAction}" method="post">
                 <paw:calendar
                     id="pauseDateRange"

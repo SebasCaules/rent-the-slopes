@@ -248,4 +248,29 @@ public class BlockJpaDaoTest {
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEmpty());
     }
+
+    @Test
+    public void testFindPauseBlocksByProductWhenPauseBlocksExistReturnsThem() {
+        // 1. Arrange — product 23 has block 4 with no associated rent
+        final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
+        final List<Long> expectedIds = List.of(POPULATOR_BLOCK_WITHOUT_RENT_ID);
+
+        // 2. Exercise
+        final List<Block> result = blockDao.findPauseBlocksByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(Block::getId).toList());
+    }
+
+    @Test
+    public void testFindPauseBlocksByProductWhenOnlyRentBlocksExistReturnsEmpty() {
+        // 1. Arrange — product 1 has blocks 1, 16, 17, 18, all with associated rents
+        final Long productId = POPULATOR_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = blockDao.findPauseBlocksByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
 }

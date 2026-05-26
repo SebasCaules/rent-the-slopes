@@ -13,6 +13,7 @@
 <spring:message code="productCard.activate"      var="pcActivateText"/>
 <spring:message code="productCard.delete"        var="pcDeleteText"/>
 <spring:message code="productCard.stats"         var="pcStatsText"/>
+<spring:message code="productCard.availability"  var="pcAvailabilityText"/>
 <spring:message code="productCard.status.active" var="pcStatusActive"/>
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 
@@ -259,6 +260,12 @@
                     <c:url var="statsUrl" value="/products/${resolvedId}/stats"/>
                     <a class="dropdown-item" href="${statsUrl}">
                         <i class="bi bi-bar-chart me-2"></i><c:out value="${pcStatsText}"/>
+                    </a>
+                </li>
+                <li>
+                    <c:url var="availabilityUrl" value="/products/${resolvedId}/availability"/>
+                    <a class="dropdown-item" href="${availabilityUrl}">
+                        <i class="bi bi-calendar3 me-2"></i><c:out value="${pcAvailabilityText}"/>
                     </a>
                 </li>
                 <c:if test="${publication.status.name() != 'DELETED'}">

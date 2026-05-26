@@ -93,6 +93,10 @@ public interface RentService {
      */
     Map<String, List<RentData>> groupForFinishedTab(final List<RentData> rents);
 
+    /** Non-terminal rents for a product (PENDING, APPROVED, PAYMENT_PENDING,
+     *  PAYMENT_ACCEPTED, RETURN_PENDING, RETURNED, RETURN_LATE), ordered by start date. */
+    List<Rent> findActiveByProduct(Long productId);
+
     // Statistics — per-product aggregations used by ProductStatisticsService
     Map<RentStatus, Long> countByStatusForProduct(Long productId);
     BigDecimal sumRevenueByProduct(Long productId);

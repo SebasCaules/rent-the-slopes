@@ -414,6 +414,21 @@ public class RentJpaDao implements RentDao {
                 .size();
     }
 
+    @Override
+    public List<Rent> findByProduct(final Long productId, final Set<RentStatus> statuses) {
+        return em.createQuery(
+                "SELECT DISTINCT r FROM Rent r " +
+                "JOIN FETCH r.block b " +
+                "JOIN FETCH r.renter u " +
+                "WHERE r.product.id = :productId " +
+                "AND r.status IN :statuses " +
+                "ORDER BY b.blockFrom ASC",
+                Rent.class)
+                .setParameter("productId", productId)
+                .setParameter("statuses", statuses)
+                .getResultList();
+    }
+
     private List<Rent> fetchByIds(final List<Long> ids) {
         return em.createQuery("FROM Rent r WHERE r.id IN :ids ORDER BY r.id DESC", Rent.class)
                 .setParameter("ids", ids)

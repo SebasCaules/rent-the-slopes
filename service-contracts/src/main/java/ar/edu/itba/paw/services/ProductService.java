@@ -73,6 +73,28 @@ public interface ProductService {
     Product adminForceResume(Long actorUserId, Long productId);
 
     /**
+     * Sets a product to UNDER_REVIEW as a preventive measure while a report is investigated.
+     * Snapshots the current status into status_before_review so it can be restored if the report
+     * is rejected. Throws ConflictException if the product is already UNDER_REVIEW or DELETED.
+     * Only callable from admin-protected endpoints.
+     */
+    Product adminStartReview(Long actorUserId, Long productId, Long sourceReportId);
+
+    /**
+     * Ends an administrative review and restores the previous status from status_before_review
+     * (defaults to ACTIVE if the snapshot is missing). Throws ConflictException if the product is
+     * not currently UNDER_REVIEW. Only callable from admin-protected endpoints.
+     */
+    Product adminEndReview(Long actorUserId, Long productId);
+
+    /**
+     * Clears the status_before_review snapshot without changing status. Called by ReportService
+     * after a terminal admin resolution (pause / delete / deactivate) so the snapshot doesn't
+     * linger.
+     */
+    void clearReviewSnapshot(Long productId);
+
+    /**
      * Computes the total price and currency for a rent of this product across [from, to],
      * applying the effective-price-per-segment algorithm.
      *

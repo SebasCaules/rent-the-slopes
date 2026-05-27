@@ -59,6 +59,26 @@
         <spring:message code="admin.report.detail.flash.rejected" arguments="${reportRejectedId}"/>
     </span>
 </c:if>
+<c:if test="${not empty adminReviewStartedProductId}">
+    <span class="d-none rts-flash" data-type="info">
+        <spring:message code="admin.report.detail.flash.reviewStarted" arguments="${adminReviewStartedProductId}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminReviewEndedProductId}">
+    <span class="d-none rts-flash" data-type="success">
+        <spring:message code="admin.report.detail.flash.reviewEnded" arguments="${adminReviewEndedProductId}"/>
+    </span>
+</c:if>
+<c:if test="${not empty adminQuestionSentReportId}">
+    <span class="d-none rts-flash" data-type="success">
+        <spring:message code="admin.report.detail.flash.questionSent" arguments="${adminQuestionSentReportId}"/>
+    </span>
+</c:if>
+<c:if test="${not empty askProviderValidationError}">
+    <span class="d-none rts-flash" data-type="warning">
+        <spring:message code="admin.report.detail.flash.askValidationError"/>
+    </span>
+</c:if>
 
 <section class="section-secondary">
     <div class="container">
@@ -173,6 +193,175 @@
                     </div>
                 </div>
 
+                <%-- ============ CONVERSATION (admin question + provider response) ============ --%>
+                <c:if test="${not empty report.adminQuestion}">
+                    <div class="admin-report-section">
+                        <h2 class="admin-report-section__title">
+                            <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+                            <spring:message code="admin.report.detail.conversation.title"/>
+                        </h2>
+                        <div class="conversation">
+
+                            <%-- Admin bubble --%>
+                            <c:set var="adminEmailRaw" value="${report.adminQuestionBy.email}"/>
+                            <c:set var="adminInitials" value="${fn:toUpperCase(fn:substring(adminEmailRaw, 0, 2))}"/>
+                            <div class="conversation-bubble conversation-bubble--admin">
+                                <span class="conversation-bubble__avatar" aria-hidden="true"><c:out value="${adminInitials}"/></span>
+                                <div class="conversation-bubble__body">
+                                    <div class="conversation-bubble__head">
+                                        <span class="conversation-bubble__author">
+                                            <spring:message code="admin.report.detail.conversation.role.admin"/>
+                                        </span>
+                                        <c:if test="${report.adminQuestionAt != null}">
+                                            <span class="conversation-bubble__timestamp">
+                                                <c:out value="${fn:replace(fn:substring(report.adminQuestionAt, 0, 16), 'T', ' ')}"/>
+                                            </span>
+                                        </c:if>
+                                    </div>
+                                    <p><c:out value="${report.adminQuestion}"/></p>
+                                </div>
+                            </div>
+
+                            <%-- Provider bubble (only if response exists) --%>
+                            <c:choose>
+                                <c:when test="${not empty report.providerResponse}">
+                                    <c:set var="providerEmailRaw" value="${report.product.provider.email}"/>
+                                    <c:set var="providerInitials" value="${fn:toUpperCase(fn:substring(providerEmailRaw, 0, 2))}"/>
+                                    <div class="conversation-bubble conversation-bubble--provider">
+                                        <span class="conversation-bubble__avatar" aria-hidden="true"><c:out value="${providerInitials}"/></span>
+                                        <div class="conversation-bubble__body">
+                                            <div class="conversation-bubble__head">
+                                                <span class="conversation-bubble__author">
+                                                    <spring:message code="admin.report.detail.conversation.role.provider"/>
+                                                </span>
+                                                <c:if test="${report.providerResponseAt != null}">
+                                                    <span class="conversation-bubble__timestamp">
+                                                        <c:out value="${fn:replace(fn:substring(report.providerResponseAt, 0, 16), 'T', ' ')}"/>
+                                                    </span>
+                                                </c:if>
+                                            </div>
+                                            <p><c:out value="${report.providerResponse}"/></p>
+                                        </div>
+                                    </div>
+                                </c:when>
+                                <c:otherwise>
+                                    <div class="admin-callout">
+                                        <span class="admin-callout__icon" aria-hidden="true">
+                                            <i class="bi bi-hourglass-split"></i>
+                                        </span>
+                                        <div class="admin-callout__body">
+                                            <p class="admin-callout__text">
+                                                <spring:message code="admin.report.detail.conversation.awaitingResponse"/>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </c:otherwise>
+                            </c:choose>
+                        </div>
+                    </div>
+                </c:if>
+
+                <%-- ============ ASK PROVIDER (only when PENDING and no question yet) ============ --%>
+                <c:if test="${report.status == 'PENDING' and empty report.adminQuestion and not empty report.product}">
+                    <div class="admin-report-section">
+                        <h2 class="admin-report-section__title">
+                            <i class="bi bi-question-circle" aria-hidden="true"></i>
+                            <spring:message code="admin.report.detail.askProvider.title"/>
+                        </h2>
+                        <p class="text-muted small mb-3">
+                            <spring:message code="admin.report.detail.askProvider.subtitle"/>
+                        </p>
+
+                        <div class="admin-callout admin-callout--warning mb-3">
+                            <span class="admin-callout__icon" aria-hidden="true">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </span>
+                            <div class="admin-callout__body">
+                                <p class="admin-callout__title">
+                                    <spring:message code="admin.report.detail.askProvider.privacyWarning.title"/>
+                                </p>
+                                <p class="admin-callout__text">
+                                    <spring:message code="admin.report.detail.askProvider.privacyWarning"/>
+                                </p>
+                            </div>
+                        </div>
+
+                        <c:url var="askUrl" value="/admin/reports/${report.id}/ask"/>
+                        <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form">
+                            <div class="publish-field mb-3">
+                                <label for="askQuestion" class="publish-field__label">
+                                    <spring:message code="admin.report.detail.askProvider.questionLabel"/>
+                                </label>
+                                <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
+                                <form:textarea path="question" id="askQuestion" cssClass="publish-field__control"
+                                               rows="4" maxlength="2000" placeholder="${askPlaceholder}"/>
+                                <form:errors path="question" cssClass="publish-field__error" element="p"/>
+                            </div>
+                            <div class="d-flex justify-content-end">
+                                <spring:message code="admin.report.detail.askProvider.submit" var="askSubmitLabel"/>
+                                <paw:button text="${askSubmitLabel}" variant="primary" size="md"
+                                            type="button" onclick="confirmAskQuestion()"/>
+                            </div>
+                        </form:form>
+                    </div>
+                </c:if>
+
+                <%-- ============ INTERIM REVIEW (start/end while PENDING) ============ --%>
+                <c:if test="${report.status == 'PENDING' and not empty report.product}">
+                    <div class="admin-report-section">
+                        <h2 class="admin-report-section__title">
+                            <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+                            <spring:message code="admin.report.detail.section.review"/>
+                        </h2>
+                        <p class="text-muted small mb-3">
+                            <spring:message code="admin.report.detail.section.review.subtitle"/>
+                        </p>
+                        <c:choose>
+                            <c:when test="${report.product.status == 'UNDER_REVIEW'}">
+                                <div class="admin-callout mb-3">
+                                    <span class="admin-callout__icon" aria-hidden="true">
+                                        <i class="bi bi-shield-exclamation"></i>
+                                    </span>
+                                    <div class="admin-callout__body">
+                                        <p class="admin-callout__title">
+                                            <spring:message code="admin.report.detail.review.activeNotice.title"/>
+                                        </p>
+                                        <p class="admin-callout__text">
+                                            <spring:message code="admin.report.detail.review.activeNotice"/>
+                                        </p>
+                                    </div>
+                                </div>
+                                <c:url var="endReviewUrl" value="/admin/reports/${report.id}/end-review"/>
+                                <form:form action="${endReviewUrl}" method="post">
+                                    <input type="hidden" name="productId" value="${report.product.id}"/>
+                                    <div class="cta-cluster">
+                                        <spring:message code="admin.report.detail.action.endReview" var="endReviewLabel"/>
+                                        <paw:button text="${endReviewLabel}" variant="secondary" size="md" type="submit"/>
+                                        <span class="cta-cluster__helper">
+                                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                            <spring:message code="admin.report.detail.action.endReview.helper"/>
+                                        </span>
+                                    </div>
+                                </form:form>
+                            </c:when>
+                            <c:otherwise>
+                                <c:url var="startReviewUrl" value="/admin/reports/${report.id}/start-review"/>
+                                <form:form action="${startReviewUrl}" method="post">
+                                    <input type="hidden" name="productId" value="${report.product.id}"/>
+                                    <div class="cta-cluster">
+                                        <spring:message code="admin.report.detail.action.startReview" var="startReviewLabel"/>
+                                        <paw:button text="${startReviewLabel}" variant="primary" size="md" type="submit"/>
+                                        <span class="cta-cluster__helper">
+                                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                            <spring:message code="admin.report.detail.action.startReview.helper"/>
+                                        </span>
+                                    </div>
+                                </form:form>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </c:if>
+
                 <%-- ============ RESOLVE ACTION (only when PENDING) ============ --%>
                 <c:if test="${report.status == 'PENDING'}">
                     <div class="admin-report-section">
@@ -181,6 +370,22 @@
                             <c:out value="${sectionResolve}"/>
                         </h2>
                         <p class="text-muted small mb-3"><c:out value="${sectionResolveSubtitle}"/></p>
+
+                        <c:if test="${not empty report.adminQuestion and empty report.providerResponse}">
+                            <div class="admin-callout admin-callout--warning mb-3">
+                                <span class="admin-callout__icon" aria-hidden="true">
+                                    <i class="bi bi-hourglass-split"></i>
+                                </span>
+                                <div class="admin-callout__body">
+                                    <p class="admin-callout__title">
+                                        <spring:message code="admin.report.detail.resolveWhileWaiting.title"/>
+                                    </p>
+                                    <p class="admin-callout__text">
+                                        <spring:message code="admin.report.detail.resolveWhileWaiting.text"/>
+                                    </p>
+                                </div>
+                            </div>
+                        </c:if>
 
                         <c:url var="resolveUrl" value="/admin/reports/${report.id}/resolve"/>
                         <form:form modelAttribute="resolveReportForm" action="${resolveUrl}" method="post">
@@ -331,6 +536,54 @@
 
     </div>
 </section>
+
+<c:if test="${report.status == 'PENDING' and empty report.adminQuestion and not empty report.product}">
+    <spring:message code="admin.report.detail.askProvider.confirm.title"      var="askConfirmTitle"/>
+    <spring:message code="admin.report.detail.askProvider.confirm.body"       var="askConfirmBody"/>
+    <spring:message code="admin.report.detail.askProvider.confirm.confirmBtn" var="askConfirmBtn"/>
+    <spring:message code="admin.report.detail.askProvider.confirm.cancelBtn"  var="askConfirmCancelBtn"/>
+
+    <span id="ask-question-confirm-body-text" class="visually-hidden"><c:out value="${askConfirmBody}"/></span>
+    <paw:confirm-modal modalId="ask-question-confirm-modal"
+                       title="${askConfirmTitle}"
+                       confirmText="${askConfirmBtn}"
+                       cancelText="${askConfirmCancelBtn}"/>
+
+    <script>
+    (function () {
+        var modalEl = document.getElementById('ask-question-confirm-modal');
+        if (!modalEl) return;
+        var bodyEl     = document.getElementById('ask-question-confirm-modal-body');
+        var confirmBtn = document.getElementById('ask-question-confirm-modal-confirm-btn');
+        var iconBg     = document.getElementById('ask-question-confirm-modal-icon-bg');
+        var iconEl     = document.getElementById('ask-question-confirm-modal-icon');
+        var bsModal    = new bootstrap.Modal(modalEl);
+
+        iconBg.className   = 'feedback-modal__icon mb-3 feedback-modal__icon--success';
+        iconEl.className   = 'bi bi-question-circle feedback-modal__icon-glyph';
+        bodyEl.textContent = document.getElementById('ask-question-confirm-body-text').textContent;
+
+        window.confirmAskQuestion = function () {
+            var form = document.getElementById('ask-question-form');
+            if (!form) return;
+            var textarea = form.querySelector('textarea[name="question"]');
+            if (textarea && textarea.value.trim().length < 10) {
+                // Let the server validator run for the proper error message + re-render.
+                form.submit();
+                return;
+            }
+            bsModal.show();
+        };
+
+        confirmBtn.addEventListener('click', function () {
+            var form = document.getElementById('ask-question-form');
+            if (!form) return;
+            confirmBtn.disabled = true;
+            form.submit();
+        });
+    }());
+    </script>
+</c:if>
 
 <paw:footer></paw:footer>
 </body>

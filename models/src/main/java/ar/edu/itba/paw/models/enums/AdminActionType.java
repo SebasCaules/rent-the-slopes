@@ -8,8 +8,11 @@ public enum AdminActionType implements HasDisplayName {
     PRODUCT_PAUSED,
     PRODUCT_RESUMED,
     PRODUCT_DELETED,
+    PRODUCT_REVIEW_STARTED,
+    PRODUCT_REVIEW_ENDED,
     REPORT_RESOLVED,
-    REPORT_REJECTED;
+    REPORT_REJECTED,
+    BULK_REPORTS_RESOLVED;
 
     @Override
     public String getDisplayName() {

@@ -138,6 +138,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | Archivo | Tipo | Descripción |
 |---|---|---|
 | [plan_admin-moderation-and-reports.md](moderation/plan_admin-moderation-and-reports.md) | Feature | Admin Panel final touches (deactivate/reactivate users + audit log) + Product Reporting & Moderation System completo (submit reports, admin dashboard con filtros, detail con acciones, repeated reports, 4 tipos de email notifications). Plan fase-a-fase con review gates por skill |
+| [plan_moderation-flow-improvements.md](moderation/plan_moderation-flow-improvements.md) | Feature | 3 mejoras al flujo existente: (1) pausa interim `ProductStatus.UNDER_REVIEW` con snapshot del status previo, (2) back-and-forth admin↔provider 1 round (campos en `reports`, sin tabla de mensajería), (3) dashboard agregado `/admin/reports/by-product/{id}` con bulk uniforme + drill individual. Migraciones V31/V32/V33, ~30 i18n keys, +23 tests |
 
 ---
 

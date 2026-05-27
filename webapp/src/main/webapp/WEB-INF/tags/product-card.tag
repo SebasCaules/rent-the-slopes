@@ -14,8 +14,10 @@
 <spring:message code="productCard.delete"        var="pcDeleteText"/>
 <spring:message code="productCard.stats"         var="pcStatsText"/>
 <spring:message code="productCard.availability"  var="pcAvailabilityText"/>
+<spring:message code="productCard.moderation"    var="pcModerationText"/>
 <spring:message code="productCard.status.active" var="pcStatusActive"/>
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
+<spring:message code="productCard.status.underReview" var="pcStatusUnderReview"/>
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
@@ -238,6 +240,13 @@
                     </label>
                 </div>
             </c:when>
+            <c:when test="${publication.status.name() == 'UNDER_REVIEW'}">
+                <%-- Provider cannot toggle while under administrative review. Show locked label. --%>
+                <span class="product-card-status-label product-card-status-label--review">
+                    <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+                    <c:out value="${pcStatusUnderReview}"/>
+                </span>
+            </c:when>
             <c:otherwise>
                 <%-- DELETED: spacer so dropdown stays right-aligned --%>
                 <span class="product-card-status-spacer"></span>
@@ -266,6 +275,12 @@
                     <c:url var="availabilityUrl" value="/products/${resolvedId}/availability"/>
                     <a class="dropdown-item" href="${availabilityUrl}">
                         <i class="bi bi-calendar3 me-2"></i><c:out value="${pcAvailabilityText}"/>
+                    </a>
+                </li>
+                <li>
+                    <c:url var="moderationUrl" value="/my-listings/products/${resolvedId}/reports"/>
+                    <a class="dropdown-item" href="${moderationUrl}">
+                        <i class="bi bi-shield-exclamation me-2"></i><c:out value="${pcModerationText}"/>
                     </a>
                 </li>
                 <c:if test="${publication.status.name() != 'DELETED'}">

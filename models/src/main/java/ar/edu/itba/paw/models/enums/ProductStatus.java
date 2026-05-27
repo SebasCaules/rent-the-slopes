@@ -3,7 +3,8 @@ package ar.edu.itba.paw.models.enums;
 public enum ProductStatus implements HasDisplayName, HasSlug {
     ACTIVE("active", "Activo"),
     PAUSED("paused", "Pausado"),
-    DELETED("deleted", "Eliminado");
+    DELETED("deleted", "Eliminado"),
+    UNDER_REVIEW("under-review", "Bajo revisión");
 
     private final String slug;
     private final String displayName;

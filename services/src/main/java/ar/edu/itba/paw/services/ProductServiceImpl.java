@@ -23,6 +23,7 @@ import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -218,6 +219,11 @@ public class ProductServiceImpl implements ProductService {
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
                                  final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
         final Product product = getOwnedProduct(productId, userId);
+        if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
+            LOGGER.warn("Provider product update rejected productId={} userId={} reason=under-review",
+                    productId, userId);
+            throw new ConflictException("Product is under administrative review");
+        }
 
         productDao.updateProduct(productId, title, description, locationId, condition, size,
                 brand, gender, category, status);
@@ -275,7 +281,12 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public Product updateStatus(final Long productId, final Long userId, final ProductStatus status) {
-        getOwnedProduct(productId, userId);
+        final Product owned = getOwnedProduct(productId, userId);
+        if (owned.getStatus() == ProductStatus.UNDER_REVIEW) {
+            LOGGER.warn("Provider status update rejected productId={} userId={} reason=under-review",
+                    productId, userId);
+            throw new ConflictException("Product is under administrative review");
+        }
         productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, userId, status);
         return getProductById(productId);
@@ -334,6 +345,72 @@ public class ProductServiceImpl implements ProductService {
         emailService.sendProductResumedByAdmin(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return product;
+    }
+
+    @Override
+    @Transactional
+    public Product adminStartReview(final Long actorUserId, final Long productId, final Long sourceReportId) {
+        // Ownership intentionally NOT checked: gated by /admin/** + hasRole("ADMIN").
+        final Product product = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
+            throw new ConflictException("Product " + productId + " is already under review");
+        }
+        if (product.getStatus() == ProductStatus.DELETED) {
+            throw new ConflictException("Product " + productId + " is deleted");
+        }
+        final ProductStatus current = product.getStatus();
+        final int updated = productDao.updateStatusAndSnapshot(
+                productId, ProductStatus.UNDER_REVIEW, current, current);
+        if (updated != 1) {
+            // Race: another admin transitioned the product in parallel.
+            throw new ConflictException("Product " + productId + " status changed concurrently");
+        }
+        final User provider = product.getProvider();
+        LOGGER.info("Admin action actor={} action=REVIEW_STARTED productId={} prevStatus={} sourceReportId={}",
+                actorUserId, productId, current, sourceReportId);
+        final String reasonMeta = sourceReportId != null ? ("report=" + sourceReportId) : null;
+        adminActionService.log(actorUserId, AdminActionType.PRODUCT_REVIEW_STARTED,
+                AdminActionTargetType.PRODUCT, productId, reasonMeta);
+        emailService.sendProductUnderReviewToProvider(provider.getId(), product.getTitle(),
+                parseLocale(provider.getPreferredLanguage()));
+        return productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+    }
+
+    @Override
+    @Transactional
+    public Product adminEndReview(final Long actorUserId, final Long productId) {
+        final Product product = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        if (product.getStatus() != ProductStatus.UNDER_REVIEW) {
+            throw new ConflictException("Product " + productId + " is not under review");
+        }
+        ProductStatus restore = product.getStatusBeforeReview();
+        if (restore == null) {
+            LOGGER.warn("Product {} ending review with null snapshot; defaulting restore=ACTIVE", productId);
+            restore = ProductStatus.ACTIVE;
+        }
+        final int updated = productDao.updateStatusAndSnapshot(
+                productId, restore, null, ProductStatus.UNDER_REVIEW);
+        if (updated != 1) {
+            throw new ConflictException("Product " + productId + " status changed concurrently");
+        }
+        final User provider = product.getProvider();
+        LOGGER.info("Admin action actor={} action=REVIEW_ENDED productId={} restoredStatus={}",
+                actorUserId, productId, restore);
+        adminActionService.log(actorUserId, AdminActionType.PRODUCT_REVIEW_ENDED,
+                AdminActionTargetType.PRODUCT, productId, "restored=" + restore.name());
+        emailService.sendProductReviewEndedToProvider(provider.getId(), product.getTitle(),
+                parseLocale(provider.getPreferredLanguage()));
+        return productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+    }
+
+    @Override
+    @Transactional
+    public void clearReviewSnapshot(final Long productId) {
+        productDao.clearStatusBeforeReview(productId);
     }
 
     private static Locale parseLocale(final String tag) {

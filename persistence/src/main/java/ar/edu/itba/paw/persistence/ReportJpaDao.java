@@ -206,6 +206,114 @@ public class ReportJpaDao implements ReportDao {
     }
 
     @Override
+    public Page<Report> findAwaitingProviderResponseByProviderId(final Long providerId,
+                                                                 final int pageNumber, final int pageSize) {
+        if (providerId == null) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+        }
+        final Long total = em.createQuery(
+                "SELECT COUNT(r) FROM Report r WHERE r.product.provider.id = :pid " +
+                        "AND r.adminQuestion IS NOT NULL AND r.providerResponse IS NULL", Long.class)
+                .setParameter("pid", providerId)
+                .getSingleResult();
+        final long totalCount = total != null ? total : 0L;
+        final int offset = Math.max(0, (pageNumber - 1) * pageSize);
+        if (totalCount == 0L) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+        }
+        final List<Long> ids = em.createQuery(
+                "SELECT r.id FROM Report r WHERE r.product.provider.id = :pid " +
+                        "AND r.adminQuestion IS NOT NULL AND r.providerResponse IS NULL " +
+                        "ORDER BY r.adminQuestionAt DESC, r.id DESC", Long.class)
+                .setParameter("pid", providerId)
+                .setFirstResult(offset)
+                .setMaxResults(pageSize)
+                .getResultList();
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+        }
+        final List<Report> content = em.createQuery(
+                "SELECT DISTINCT r FROM Report r JOIN FETCH r.product p WHERE r.id IN :ids " +
+                        "ORDER BY r.adminQuestionAt DESC, r.id DESC", Report.class)
+                .setParameter("ids", ids)
+                .getResultList();
+        return new Page<>(content, pageNumber, pageSize, totalCount);
+    }
+
+    @Override
+    public List<Report> findPendingByProductId(final Long productId) {
+        if (productId == null) return Collections.emptyList();
+        return em.createQuery(
+                "SELECT r FROM Report r JOIN FETCH r.reporter " +
+                        "WHERE r.product.id = :pid AND r.status = :pending " +
+                        "ORDER BY r.createdAt DESC, r.id DESC", Report.class)
+                .setParameter("pid", productId)
+                .setParameter("pending", ReportStatus.PENDING)
+                .getResultList();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public long[] countByStatusForProduct(final Long productId) {
+        final long[] result = new long[]{0L, 0L, 0L};   // [pending, resolved, rejected]
+        if (productId == null) return result;
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.status, COUNT(r) FROM Report r WHERE r.product.id = :pid GROUP BY r.status")
+                .setParameter("pid", productId)
+                .getResultList();
+        for (final Object[] row : rows) {
+            final ReportStatus st = (ReportStatus) row[0];
+            final long c = ((Number) row[1]).longValue();
+            switch (st) {
+                case PENDING:  result[0] = c; break;
+                case RESOLVED: result[1] = c; break;
+                case REJECTED: result[2] = c; break;
+                default: break;
+            }
+        }
+        return result;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public java.util.Map<ReportReason, Long> countByReasonForProduct(final Long productId) {
+        if (productId == null) return Collections.emptyMap();
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.reason, COUNT(r) FROM Report r WHERE r.product.id = :pid GROUP BY r.reason")
+                .setParameter("pid", productId)
+                .getResultList();
+        final java.util.Map<ReportReason, Long> out = new java.util.EnumMap<>(ReportReason.class);
+        for (final Object[] row : rows) {
+            out.put((ReportReason) row[0], ((Number) row[1]).longValue());
+        }
+        return out;
+    }
+
+    @Override
+    public LocalDateTime[] firstAndLastReportedAt(final Long productId) {
+        if (productId == null) return new LocalDateTime[]{null, null};
+        final List<Object[]> rows = em.createQuery(
+                "SELECT MIN(r.createdAt), MAX(r.createdAt) FROM Report r WHERE r.product.id = :pid",
+                Object[].class)
+                .setParameter("pid", productId)
+                .getResultList();
+        if (rows.isEmpty()) return new LocalDateTime[]{null, null};
+        final Object[] row = rows.get(0);
+        return new LocalDateTime[]{(LocalDateTime) row[0], (LocalDateTime) row[1]};
+    }
+
+    @Override
+    public long countAwaitingProviderResponseByProviderId(final Long providerId) {
+        if (providerId == null) return 0L;
+        final Long total = em.createQuery(
+                "SELECT COUNT(r) FROM Report r WHERE r.product.provider.id = :pid " +
+                        "AND r.adminQuestion IS NOT NULL AND r.providerResponse IS NULL", Long.class)
+                .setParameter("pid", providerId)
+                .getSingleResult();
+        return total != null ? total : 0L;
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public List<ProviderReportCount> findProviderReportCounts(final int minCount) {
         final int safeMin = Math.max(1, minCount);

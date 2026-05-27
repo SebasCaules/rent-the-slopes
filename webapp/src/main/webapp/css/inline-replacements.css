@@ -242,6 +242,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.product-card-status-label--review {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
+  font-weight: 600;
+  cursor: default;
+}
 .product-card-status-spacer {
   flex: 1;
 }

@@ -54,7 +54,8 @@ public class CurrentUserAdvice {
         }
         final Long userId = loggedUser.getId();
         final boolean renterPending = rentService.hasRenterPendingAction(userId);
-        final boolean providerPending = rentService.hasProviderPendingAction(userId);
+        final boolean providerPending = rentService.hasProviderPendingAction(userId)
+                || reportService.countReportsAwaitingProviderResponse(userId) > 0;
         final boolean emailUnverified = !loggedUser.isVerified();
         boolean adminReports = false;
         boolean adminLocations = false;

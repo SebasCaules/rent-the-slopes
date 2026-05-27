@@ -48,6 +48,12 @@ public interface EmailService {
     /** Notifies a provider that an admin re-activated one of their products. */
     void sendProductResumedByAdmin(Long providerId, String productTitle, Locale locale);
 
+    /** Notifies a provider that an admin started a preventive review on one of their products. */
+    void sendProductUnderReviewToProvider(Long providerId, String productTitle, Locale locale);
+
+    /** Notifies a provider that an admin ended a preventive review (no sanction applied). */
+    void sendProductReviewEndedToProvider(Long providerId, String productTitle, Locale locale);
+
     // ===== Moderation / reports =====
 
     /** Confirms to the reporter that we received their report. All identity data is passed inline
@@ -70,6 +76,20 @@ public interface EmailService {
     /** Notifies the provider that their product was moderated as a result of a report. */
     void sendProductModeratedToProvider(String providerEmail, String providerName, String productTitle,
                                         String resolutionLabel, Locale locale);
+
+    /** Sends the admin's clarification question to the provider. */
+    void sendAdminQuestionToProvider(String providerEmail, String providerName, String productTitle,
+                                     String adminQuestion, Long reportId, Locale locale);
+
+    /** Notifies a single admin that the provider answered the question (loop-broadcast at call site). */
+    void sendProviderResponseToAdmin(String adminEmail, String adminName, String productTitle,
+                                     String providerEmail, String providerResponse, Long reportId, Locale locale);
+
+    /** Notifies a single admin that another admin bulk-resolved N reports on a product. */
+    void sendBulkReportsResolvedAdminBroadcast(String adminEmail, String adminName,
+                                               String resolverAdminEmail, int reportCount,
+                                               String productTitle, String resolutionLabel,
+                                               Locale locale);
 
     /** Notifies the requester that their requested location was approved. */
     void sendLocationApproved(Long requesterId, String locationName, Locale locale);

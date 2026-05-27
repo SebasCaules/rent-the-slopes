@@ -36,6 +36,20 @@ public interface ProductDao { // Azu
 
     void updateStatus(Long productId, ProductStatus status);
 
+    /**
+     * Atomically updates status and snapshots the previous status into status_before_review.
+     * Only applies when the current status matches {@code expectedCurrent} — otherwise returns 0
+     * and the caller must throw a conflict exception. Pass {@code statusBeforeReview = null} to
+     * clear the snapshot column.
+     *
+     * @return number of rows updated (0 if the expectedCurrent guard did not match, 1 otherwise).
+     */
+    int updateStatusAndSnapshot(Long productId, ProductStatus newStatus,
+                                ProductStatus statusBeforeReview, ProductStatus expectedCurrent);
+
+    /** Clears status_before_review without touching status. Used after a terminal admin action. */
+    void clearStatusBeforeReview(Long productId);
+
     boolean existsById(Long productId);
 
     List<Product> findByIds(Collection<Long> productIds);

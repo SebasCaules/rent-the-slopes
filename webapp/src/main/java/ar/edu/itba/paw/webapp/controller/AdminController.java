@@ -19,6 +19,10 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.ReportService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.dto.BulkResolutionResult;
+import ar.edu.itba.paw.services.dto.ProductReportSummary;
+import ar.edu.itba.paw.webapp.form.AskProviderForm;
+import ar.edu.itba.paw.webapp.form.BulkResolveReportsForm;
 import ar.edu.itba.paw.webapp.form.DeactivateUserForm;
 import ar.edu.itba.paw.webapp.form.InviteAdminForm;
 import ar.edu.itba.paw.webapp.form.ResolveReportForm;
@@ -320,7 +324,8 @@ public class AdminController {
 
     @RequestMapping(value = "/reports/{reportId}", method = RequestMethod.GET)
     public ModelAndView reportDetail(@PathVariable("reportId") final Long reportId,
-                                     @ModelAttribute("resolveReportForm") final ResolveReportForm form) {
+                                     @ModelAttribute("resolveReportForm") final ResolveReportForm form,
+                                     @ModelAttribute("askProviderForm") final AskProviderForm askForm) {
         final Report report = reportService.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
         final Long productId = report.getProduct() != null ? report.getProduct().getId() : null;
@@ -378,6 +383,81 @@ public class AdminController {
             ra.addFlashAttribute("reportResolvedId", reportId);
         }
         return new ModelAndView("redirect:/admin/reports/" + reportId);
+    }
+
+    @RequestMapping(value = "/reports/{reportId}/start-review", method = RequestMethod.POST)
+    public ModelAndView startReview(@PathVariable("reportId") final Long reportId,
+                                    @RequestParam("productId") final Long productId,
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                    final RedirectAttributes ra) {
+        productService.adminStartReview(loggedUser.getId(), productId, reportId);
+        ra.addFlashAttribute("adminReviewStartedProductId", productId);
+        return new ModelAndView("redirect:/admin/reports/" + reportId);
+    }
+
+    @RequestMapping(value = "/reports/{reportId}/end-review", method = RequestMethod.POST)
+    public ModelAndView endReview(@PathVariable("reportId") final Long reportId,
+                                  @RequestParam("productId") final Long productId,
+                                  @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                  final RedirectAttributes ra) {
+        productService.adminEndReview(loggedUser.getId(), productId);
+        ra.addFlashAttribute("adminReviewEndedProductId", productId);
+        return new ModelAndView("redirect:/admin/reports/" + reportId);
+    }
+
+    @RequestMapping(value = "/reports/{reportId}/ask", method = RequestMethod.POST)
+    public ModelAndView askProvider(@PathVariable("reportId") final Long reportId,
+                                    @Valid @ModelAttribute("askProviderForm") final AskProviderForm form,
+                                    final BindingResult br,
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                    final RedirectAttributes ra) {
+        if (br.hasErrors()) {
+            ra.addFlashAttribute("askProviderValidationError", true);
+            return new ModelAndView("redirect:/admin/reports/" + reportId);
+        }
+        reportService.askProviderForInfo(loggedUser.getId(), reportId, form.getQuestion());
+        ra.addFlashAttribute("adminQuestionSentReportId", reportId);
+        return new ModelAndView("redirect:/admin/reports/" + reportId);
+    }
+
+    // ===== Aggregated dashboard per product (Mejora 3) =====
+
+    @RequestMapping(value = "/reports/by-product/{productId}", method = RequestMethod.GET)
+    public ModelAndView reportsByProduct(@PathVariable("productId") final Long productId,
+                                         @ModelAttribute("bulkResolveReportsForm") final BulkResolveReportsForm form,
+                                         @RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
+        final Product product = productService.getProductById(productId);
+        final ProductReportSummary summary = reportService.getProductReportSummary(productId);
+        final Page<Report> reportsPage = reportService.findByProductIdPaginated(productId, page);
+
+        final Map<Long, Long> coverImageByProductId = productImageService.findCoverImageIdsByProductIds(
+                java.util.Collections.singletonList(productId));
+
+        final ModelAndView mav = new ModelAndView("admin/reports-by-product");
+        mav.addObject("product", product);
+        mav.addObject("summary", summary);
+        mav.addObject("reportsPage", reportsPage);
+        mav.addObject("reasonOptions", ReportReason.values());
+        mav.addObject("resolutionOptions", ReportResolution.values());
+        mav.addObject("coverImageByProductId", coverImageByProductId);
+        return mav;
+    }
+
+    @RequestMapping(value = "/reports/by-product/{productId}/bulk-resolve", method = RequestMethod.POST)
+    public ModelAndView bulkResolve(@PathVariable("productId") final Long productId,
+                                    @Valid @ModelAttribute("bulkResolveReportsForm") final BulkResolveReportsForm form,
+                                    final BindingResult br,
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                    final RedirectAttributes ra) {
+        if (br.hasErrors()) {
+            ra.addFlashAttribute("bulkResolveValidationError", true);
+            return new ModelAndView("redirect:/admin/reports/by-product/" + productId);
+        }
+        final BulkResolutionResult result = reportService.bulkResolveProductReports(
+                loggedUser.getId(), productId, form.getResolution(), form.getReason());
+        ra.addFlashAttribute("bulkResolvedCount", result.getTotalAffected());
+        ra.addFlashAttribute("bulkResolvedResolution", result.getResolutionApplied().name());
+        return new ModelAndView("redirect:/admin/reports/by-product/" + productId);
     }
 
     // ===== Admin actions log =====

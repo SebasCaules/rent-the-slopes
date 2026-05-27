@@ -1101,4 +1101,180 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(6L, seg1.getDays());
         Assertions.assertEquals(0, BigDecimal.valueOf(1200).compareTo(seg1.getSubtotal()));
     }
+
+    // ===================== Mejora 1: Pausa interim (UNDER_REVIEW) =====================
+
+    @Test
+    public void testAdminStartReviewSnapshotsAndPauses() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
+        final AtomicReference<ProductStatus> capturedSnapshot  = new AtomicReference<>();
+        final AtomicReference<ProductStatus> capturedExpected  = new AtomicReference<>();
+        Mockito.when(productDao.updateStatusAndSnapshot(
+                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.any(), Mockito.any()))
+                .thenAnswer(inv -> {
+                    capturedNewStatus.set(inv.getArgument(1));
+                    capturedSnapshot.set(inv.getArgument(2));
+                    capturedExpected.set(inv.getArgument(3));
+                    return 1;
+                });
+
+        // 2. Exercise
+        final Product result = productService.adminStartReview(99L, PRODUCT_ID, 42L);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(ProductStatus.UNDER_REVIEW, capturedNewStatus.get());
+        Assertions.assertEquals(ProductStatus.ACTIVE,       capturedSnapshot.get());
+        Assertions.assertEquals(ProductStatus.ACTIVE,       capturedExpected.get());
+    }
+
+    @Test
+    public void testAdminStartReviewWhenAlreadyUnderReviewThrowsConflict() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        shell.setStatus(ProductStatus.UNDER_REVIEW);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.adminStartReview(99L, PRODUCT_ID, null);
+
+        // 3. Assert
+        Assertions.assertThrows(
+                ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
+
+    @Test
+    public void testAdminStartReviewWhenDeletedThrowsConflict() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        shell.setStatus(ProductStatus.DELETED);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.adminStartReview(99L, PRODUCT_ID, null);
+
+        // 3. Assert
+        Assertions.assertThrows(
+                ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
+
+    @Test
+    public void testAdminStartReviewWhenRaceLosesThrowsConflict() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        Mockito.when(productDao.updateStatusAndSnapshot(
+                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.any(), Mockito.any()))
+                .thenReturn(0);  // Another admin moved the product in parallel.
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.adminStartReview(99L, PRODUCT_ID, null);
+
+        // 3. Assert
+        Assertions.assertThrows(
+                ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
+
+    @Test
+    public void testAdminEndReviewRestoresStatus() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        shell.setStatus(ProductStatus.UNDER_REVIEW);
+        shell.setStatusBeforeReview(ProductStatus.ACTIVE);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
+        final AtomicReference<ProductStatus> capturedSnapshot  = new AtomicReference<>();
+        final AtomicReference<ProductStatus> capturedExpected  = new AtomicReference<>();
+        Mockito.when(productDao.updateStatusAndSnapshot(
+                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.nullable(ProductStatus.class), Mockito.any()))
+                .thenAnswer(inv -> {
+                    capturedNewStatus.set(inv.getArgument(1));
+                    capturedSnapshot.set(inv.getArgument(2));
+                    capturedExpected.set(inv.getArgument(3));
+                    return 1;
+                });
+
+        // 2. Exercise
+        final Product result = productService.adminEndReview(99L, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(ProductStatus.ACTIVE,        capturedNewStatus.get());
+        Assertions.assertNull(capturedSnapshot.get());
+        Assertions.assertEquals(ProductStatus.UNDER_REVIEW,  capturedExpected.get());
+    }
+
+    @Test
+    public void testAdminEndReviewWhenWasPausedRestoresPaused() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);
+        shell.setStatus(ProductStatus.UNDER_REVIEW);
+        shell.setStatusBeforeReview(ProductStatus.PAUSED);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
+        Mockito.when(productDao.updateStatusAndSnapshot(
+                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.nullable(ProductStatus.class), Mockito.any()))
+                .thenAnswer(inv -> { capturedNewStatus.set(inv.getArgument(1)); return 1; });
+
+        // 2. Exercise
+        productService.adminEndReview(99L, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(ProductStatus.PAUSED, capturedNewStatus.get());
+    }
+
+    @Test
+    public void testAdminEndReviewWhenSnapshotNullDefaultsToActive() {
+        // 1. Arrange — UNDER_REVIEW but no snapshot (data corruption fallback).
+        final Product shell = buildShell(PRODUCT_ID);
+        shell.setStatus(ProductStatus.UNDER_REVIEW);
+        // statusBeforeReview is null by default.
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
+        Mockito.when(productDao.updateStatusAndSnapshot(
+                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.nullable(ProductStatus.class), Mockito.any()))
+                .thenAnswer(inv -> { capturedNewStatus.set(inv.getArgument(1)); return 1; });
+
+        // 2. Exercise
+        productService.adminEndReview(99L, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(ProductStatus.ACTIVE, capturedNewStatus.get());
+    }
+
+    @Test
+    public void testAdminEndReviewWhenNotUnderReviewThrowsConflict() {
+        // 1. Arrange
+        final Product shell = buildShell(PRODUCT_ID);   // status = ACTIVE
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.adminEndReview(99L, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertThrows(
+                ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
+
+    @Test
+    public void testUpdateStatusByProviderWhenUnderReviewThrowsConflict() {
+        // 1. Arrange — provider tries to flip status while admin has it under review.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        shell.setStatus(ProductStatus.UNDER_REVIEW);
+        // getOwnedProduct → getProductDetail → productDao.findById + getPriceBundle + findByProductId
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID)))
+                .thenReturn(new ProductPriceBundle(null, null, Collections.emptyList()));
+        Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.updateStatus(PRODUCT_ID, PROVIDER_ID, ProductStatus.ACTIVE);
+
+        // 3. Assert
+        Assertions.assertThrows(
+                ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
 }

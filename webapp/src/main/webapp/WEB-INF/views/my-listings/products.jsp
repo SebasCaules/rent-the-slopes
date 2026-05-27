@@ -8,6 +8,8 @@
 <html>
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="adminCssUrl" value="/css/admin.css"/>
+    <link rel="stylesheet" href="${adminCssUrl}"/>
     <title><spring:message code="myListings.title"/> — Rent The Slopes</title>
 </head>
 
@@ -45,18 +47,55 @@
         <spring:message code="myListings.pause.confirm" var="mlPauseConfirm"/>
         <spring:message code="myListings.pause.cancel"  var="mlPauseCancel"/>
 
-        <div class="mb-4">
-            <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${myListingsTitle}"/></paw:h1>
+        <c:url var="moderationInboxUrl" value="/my-listings/reports"/>
 
-            <c:choose>
-                <c:when test="${page.totalCount == 1}">
-                    <paw:p text="${mlCountSingle}" />
-                </c:when>
-                <c:otherwise>
-                    <paw:p text="${mlCountMany}" />
-                </c:otherwise>
-            </c:choose>
+        <div class="mb-4 d-flex flex-wrap align-items-end justify-content-between gap-3">
+            <div>
+                <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${myListingsTitle}"/></paw:h1>
+
+                <c:choose>
+                    <c:when test="${page.totalCount == 1}">
+                        <paw:p text="${mlCountSingle}" />
+                    </c:when>
+                    <c:otherwise>
+                        <paw:p text="${mlCountMany}" />
+                    </c:otherwise>
+                </c:choose>
+            </div>
+
+            <%-- Persistent secondary link to the moderation inbox. --%>
+            <a href="${moderationInboxUrl}" class="my-listings-inbox-link">
+                <i class="bi bi-chat-left-dots" aria-hidden="true"></i>
+                <span><spring:message code="myListings.reports.entryPoint.link"/></span>
+                <c:if test="${reportsAwaitingCount > 0}">
+                    <span class="my-listings-inbox-link__count">
+                        <c:out value="${reportsAwaitingCount}"/>
+                    </span>
+                </c:if>
+            </a>
         </div>
+
+        <%-- Highlighted callout: only when the provider has pending admin questions. --%>
+        <c:if test="${reportsAwaitingCount > 0}">
+            <div class="admin-callout admin-callout--warning admin-callout--with-cta mb-4">
+                <span class="admin-callout__icon" aria-hidden="true">
+                    <i class="bi bi-chat-left-dots"></i>
+                </span>
+                <div class="admin-callout__body">
+                    <p class="admin-callout__title">
+                        <spring:message code="myListings.reports.entryPoint.banner.title"
+                                        arguments="${reportsAwaitingCount}"/>
+                    </p>
+                    <p class="admin-callout__text">
+                        <spring:message code="myListings.reports.entryPoint.banner.text"/>
+                    </p>
+                </div>
+                <div class="d-flex align-items-center">
+                    <spring:message code="myListings.reports.entryPoint.banner.cta" var="inboxCtaLabel"/>
+                    <paw:button text="${inboxCtaLabel}" variant="primary" size="sm" href="${moderationInboxUrl}"/>
+                </div>
+            </div>
+        </c:if>
 
         <c:choose>
             <c:when test="${empty publications}">

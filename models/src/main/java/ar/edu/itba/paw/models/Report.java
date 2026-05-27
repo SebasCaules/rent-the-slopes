@@ -60,6 +60,24 @@ public class Report {
     @JoinColumn(name = "resolved_by_user_id")
     private User resolvedBy;
 
+    // ============ Mejora 2: back-and-forth admin↔provider (1 round) ============
+
+    @Column(name = "admin_question", length = 2000)
+    private String adminQuestion;
+
+    @Column(name = "admin_question_at")
+    private LocalDateTime adminQuestionAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "admin_question_by_user_id")
+    private User adminQuestionBy;
+
+    @Column(name = "provider_response", length = 2000)
+    private String providerResponse;
+
+    @Column(name = "provider_response_at")
+    private LocalDateTime providerResponseAt;
+
     /* package */ Report() {
         // Para Hibernate
     }
@@ -88,6 +106,24 @@ public class Report {
     public void setResolution(final ReportResolution resolution) { this.resolution = resolution; }
     public void setResolvedAt(final LocalDateTime resolvedAt) { this.resolvedAt = resolvedAt; }
     public void setResolvedBy(final User resolvedBy) { this.resolvedBy = resolvedBy; }
+
+    public String getAdminQuestion() { return adminQuestion; }
+    public LocalDateTime getAdminQuestionAt() { return adminQuestionAt; }
+    public User getAdminQuestionBy() { return adminQuestionBy; }
+    public String getProviderResponse() { return providerResponse; }
+    public LocalDateTime getProviderResponseAt() { return providerResponseAt; }
+
+    public void setAdminQuestion(final String adminQuestion) { this.adminQuestion = adminQuestion; }
+    public void setAdminQuestionAt(final LocalDateTime adminQuestionAt) { this.adminQuestionAt = adminQuestionAt; }
+    public void setAdminQuestionBy(final User adminQuestionBy) { this.adminQuestionBy = adminQuestionBy; }
+    public void setProviderResponse(final String providerResponse) { this.providerResponse = providerResponse; }
+    public void setProviderResponseAt(final LocalDateTime providerResponseAt) { this.providerResponseAt = providerResponseAt; }
+
+    public boolean hasAdminQuestion() { return adminQuestion != null; }
+    public boolean hasProviderResponse() { return providerResponse != null; }
+    public boolean isAwaitingProviderResponse() {
+        return hasAdminQuestion() && !hasProviderResponse();
+    }
 
     @Override
     public boolean equals(final Object o) {

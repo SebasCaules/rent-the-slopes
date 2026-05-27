@@ -147,6 +147,27 @@ public class ProductJpaDao implements ProductDao {
     }
 
     @Override
+    public int updateStatusAndSnapshot(final Long productId, final ProductStatus newStatus,
+                                       final ProductStatus statusBeforeReview,
+                                       final ProductStatus expectedCurrent) {
+        return em.createQuery(
+                "UPDATE Product p SET p.status = :newStatus, p.statusBeforeReview = :snap"
+                        + " WHERE p.id = :id AND p.status = :expected")
+                .setParameter("newStatus", newStatus)
+                .setParameter("snap", statusBeforeReview)
+                .setParameter("id", productId)
+                .setParameter("expected", expectedCurrent)
+                .executeUpdate();
+    }
+
+    @Override
+    public void clearStatusBeforeReview(final Long productId) {
+        em.createQuery("UPDATE Product p SET p.statusBeforeReview = NULL WHERE p.id = :id")
+                .setParameter("id", productId)
+                .executeUpdate();
+    }
+
+    @Override
     public boolean existsById(final Long productId) {
         final Long count = em.createQuery("SELECT COUNT(p) FROM Product p WHERE p.id = :id", Long.class)
                 .setParameter("id", productId)

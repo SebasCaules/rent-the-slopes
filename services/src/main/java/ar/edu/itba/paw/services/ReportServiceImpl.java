@@ -12,6 +12,8 @@ import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.ReportStatus;
 import ar.edu.itba.paw.persistence.ReportDao;
+import ar.edu.itba.paw.services.dto.BulkResolutionResult;
+import ar.edu.itba.paw.services.dto.ProductReportSummary;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -229,15 +231,30 @@ public class ReportServiceImpl implements ReportService {
         final String normalizedReason = normalizeAdminReason(adminReason);
 
         // Cascade to the underlying action. Each underlying call also logs its own admin_action entry.
+        // If the product is currently UNDER_REVIEW we must transition it out first, because admin
+        // force-actions expect the product to be in a "normal" status (ACTIVE/PAUSED) — they don't
+        // know how to clear the review snapshot themselves.
+        final boolean productWasUnderReview = report.getProduct() != null
+                && report.getProduct().getStatus() == ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW;
         switch (resolution) {
             case PRODUCT_PAUSED:
-                if (productId != null) productService.adminForcePause(adminId, productId);
+                if (productId != null) {
+                    if (productWasUnderReview) productService.adminEndReview(adminId, productId);
+                    productService.adminForcePause(adminId, productId);
+                }
                 break;
             case PRODUCT_DELETED:
-                if (productId != null) productService.adminForceDelete(adminId, productId);
+                if (productId != null) {
+                    if (productWasUnderReview) productService.adminEndReview(adminId, productId);
+                    productService.adminForceDelete(adminId, productId);
+                }
                 break;
             case USER_DEACTIVATED:
                 if (providerId != null) userService.deactivateUser(adminId, providerId, normalizedReason);
+                if (productId != null && productWasUnderReview) {
+                    // Release the snapshot/lock even though the resolution targets the user, not the product.
+                    productService.clearReviewSnapshot(productId);
+                }
                 break;
             default:
                 // Already handled NO_ACTION above
@@ -289,9 +306,264 @@ public class ReportServiceImpl implements ReportService {
 
         LOGGER.info("Report rejected reportId={} adminId={}", reportId, adminId);
 
+        // If we had preventively paused the product while investigating, lift the review now.
+        final Product rejectedReportProduct = report.getProduct();
+        if (rejectedReportProduct != null
+                && rejectedReportProduct.getStatus() == ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW) {
+            productService.adminEndReview(adminId, rejectedReportProduct.getId());
+        }
+
         notifyReporterReviewed(report);
         notifyAdminsResolved(report, adminId, ReportResolution.NO_ACTION);
         return report;
+    }
+
+    // ============ Mejora 2: back-and-forth admin↔provider (1 round) ============
+
+    @Override
+    @Transactional
+    public Report askProviderForInfo(final Long adminId, final Long reportId, final String question) {
+        if (adminId == null || reportId == null) {
+            throw new IllegalArgumentException("adminId and reportId are required");
+        }
+        final String cleanQuestion = normalizeConversationText(question, 2000);
+        if (cleanQuestion == null) {
+            throw new IllegalArgumentException("question is required");
+        }
+        final Report report = reportDao.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
+        if (report.getStatus() != ReportStatus.PENDING) {
+            LOGGER.warn("askProviderForInfo rejected reportId={} actor={} reason=not-pending status={}",
+                    reportId, adminId, report.getStatus());
+            throw new ConflictException("Report " + reportId + " is not pending");
+        }
+        if (report.hasAdminQuestion()) {
+            LOGGER.warn("askProviderForInfo rejected reportId={} actor={} reason=already-asked",
+                    reportId, adminId);
+            throw new ConflictException("Report " + reportId + " already has an admin question");
+        }
+        final User admin = userService.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminId));
+        report.setAdminQuestion(cleanQuestion);
+        report.setAdminQuestionAt(LocalDateTime.now());
+        report.setAdminQuestionBy(admin);
+
+        LOGGER.info("Admin question sent reportId={} adminId={}", reportId, adminId);
+
+        final User provider = report.getProduct() != null ? report.getProduct().getProvider() : null;
+        if (provider != null) {
+            final Locale locale = parseLocale(provider.getPreferredLanguage());
+            final String productTitle = report.getProduct().getTitle();
+            emailService.sendAdminQuestionToProvider(
+                    provider.getEmail(), safeName(provider), productTitle,
+                    cleanQuestion, reportId, locale);
+        }
+        return report;
+    }
+
+    @Override
+    @Transactional
+    public Report respondToAdmin(final Long providerId, final Long reportId, final String response) {
+        if (providerId == null || reportId == null) {
+            throw new IllegalArgumentException("providerId and reportId are required");
+        }
+        final String cleanResponse = normalizeConversationText(response, 2000);
+        if (cleanResponse == null) {
+            throw new IllegalArgumentException("response is required");
+        }
+        final Report report = reportDao.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
+        // Ownership: only the provider of the reported product can respond.
+        final Long productProviderId = report.getProduct() != null && report.getProduct().getProvider() != null
+                ? report.getProduct().getProvider().getId() : null;
+        if (productProviderId == null || !productProviderId.equals(providerId)) {
+            LOGGER.warn("respondToAdmin rejected reportId={} actor={} reason=not-owner ownerId={}",
+                    reportId, providerId, productProviderId);
+            throw new ForbiddenException("User " + providerId + " is not the provider of report " + reportId);
+        }
+        if (report.getStatus() != ReportStatus.PENDING) {
+            throw new ConflictException("Report " + reportId + " is not pending");
+        }
+        if (!report.hasAdminQuestion()) {
+            throw new ConflictException("Report " + reportId + " has no admin question to respond to");
+        }
+        if (report.hasProviderResponse()) {
+            throw new ConflictException("Report " + reportId + " already has a provider response");
+        }
+        report.setProviderResponse(cleanResponse);
+        report.setProviderResponseAt(LocalDateTime.now());
+
+        LOGGER.info("Provider response sent reportId={} providerId={}", reportId, providerId);
+
+        // Broadcast to all admins (response is short-enough text, one email per admin is acceptable).
+        final String productTitle = report.getProduct().getTitle();
+        final String providerEmail = report.getProduct().getProvider().getEmail();
+        final List<User> admins = userService.findAdmins();
+        for (final User admin : admins) {
+            final Locale locale = parseLocale(admin.getPreferredLanguage());
+            emailService.sendProviderResponseToAdmin(
+                    admin.getEmail(), safeName(admin), productTitle,
+                    providerEmail, cleanResponse, reportId, locale);
+        }
+        return report;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Report> findReportsAwaitingProviderResponse(final Long providerId, final int pageNumber) {
+        final int normalizedPage = pageNumber < 1 ? 1 : pageNumber;
+        return reportDao.findAwaitingProviderResponseByProviderId(providerId, normalizedPage, REPORTS_PAGE_SIZE);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countReportsAwaitingProviderResponse(final Long providerId) {
+        if (providerId == null) return 0L;
+        return reportDao.countAwaitingProviderResponseByProviderId(providerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Report> findByIdForProvider(final Long providerId, final Long reportId) {
+        if (providerId == null || reportId == null) return Optional.empty();
+        final Optional<Report> reportOpt = reportDao.findById(reportId);
+        if (reportOpt.isEmpty()) return Optional.empty();
+        final Report report = reportOpt.get();
+        final Long ownerId = report.getProduct() != null && report.getProduct().getProvider() != null
+                ? report.getProduct().getProvider().getId() : null;
+        if (ownerId == null || !ownerId.equals(providerId)) {
+            return Optional.empty();
+        }
+        return Optional.of(report);
+    }
+
+    // ============ Mejora 3: dashboard agregado + bulk uniforme ============
+
+    @Override
+    @Transactional
+    public BulkResolutionResult bulkResolveProductReports(final Long adminId, final Long productId,
+                                                          final ReportResolution resolution,
+                                                          final String adminReason) {
+        if (adminId == null || productId == null || resolution == null) {
+            throw new IllegalArgumentException("adminId, productId and resolution are required");
+        }
+        final List<Report> pending = reportDao.findPendingByProductId(productId);
+        if (pending.isEmpty()) {
+            throw new ConflictException("Product " + productId + " has no pending reports");
+        }
+        final String normalizedReason = normalizeAdminReason(adminReason);
+
+        // Resolve the provider id from the first pending report's product (all pending reports
+        // share the same product → same provider).
+        final Long providerId = pending.get(0).getProduct() != null
+                && pending.get(0).getProduct().getProvider() != null
+                ? pending.get(0).getProduct().getProvider().getId() : null;
+        final boolean productWasUnderReview = pending.get(0).getProduct() != null
+                && pending.get(0).getProduct().getStatus()
+                        == ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW;
+
+        // Apply the terminal action ONCE (each underlying call logs its own admin_action entry
+        // and sends one email to the provider).
+        switch (resolution) {
+            case PRODUCT_PAUSED:
+                if (productWasUnderReview) productService.adminEndReview(adminId, productId);
+                productService.adminForcePause(adminId, productId);
+                break;
+            case PRODUCT_DELETED:
+                if (productWasUnderReview) productService.adminEndReview(adminId, productId);
+                productService.adminForceDelete(adminId, productId);
+                break;
+            case USER_DEACTIVATED:
+                if (providerId != null) {
+                    userService.deactivateUser(adminId, providerId, normalizedReason);
+                    if (productWasUnderReview) productService.clearReviewSnapshot(productId);
+                }
+                break;
+            case NO_ACTION:
+                if (productWasUnderReview) productService.adminEndReview(adminId, productId);
+                break;
+            default:
+                break;
+        }
+
+        // Mark each pending report. We do this directly (not via resolveReport / rejectReport) to
+        // avoid duplicating the terminal action and the provider email.
+        final User adminRef = userService.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminId));
+        final LocalDateTime now = LocalDateTime.now();
+        final ReportStatus newStatus = resolution == ReportResolution.NO_ACTION
+                ? ReportStatus.REJECTED : ReportStatus.RESOLVED;
+        final List<Long> affectedIds = new ArrayList<>(pending.size());
+        for (final Report r : pending) {
+            r.setStatus(newStatus);
+            r.setResolution(resolution);
+            r.setResolvedAt(now);
+            r.setResolvedBy(adminRef);
+            affectedIds.add(r.getId());
+        }
+
+        // Per-reporter notification: one mail per UNIQUE reporter — if the same user reported the
+        // same product twice (which is allowed), they shouldn't get two identical "reviewed"
+        // emails for what they perceive as one moderation outcome.
+        final java.util.Set<Long> notifiedReporters = new java.util.HashSet<>();
+        for (final Report r : pending) {
+            final Long reporterId = r.getReporter() != null ? r.getReporter().getId() : null;
+            if (reporterId != null && notifiedReporters.add(reporterId)) {
+                notifyReporterReviewed(r);
+            }
+        }
+
+        // One broadcast to admin peers summarising the bulk action.
+        final String productTitle = pending.get(0).getProduct() != null
+                ? pending.get(0).getProduct().getTitle() : "";
+        final List<User> peers = userService.findAdminsExcept(adminId);
+        final User resolver = userService.findById(adminId).orElse(null);
+        final String resolverEmail = resolver != null ? resolver.getEmail() : "unknown";
+        for (final User peer : peers) {
+            final Locale locale = parseLocale(peer.getPreferredLanguage());
+            final String resolutionLbl = translateEnum("report.resolution.", resolution.name(), locale);
+            emailService.sendBulkReportsResolvedAdminBroadcast(
+                    peer.getEmail(), safeName(peer), resolverEmail,
+                    pending.size(), productTitle, resolutionLbl, locale);
+        }
+
+        // Single audit-log entry summarising the bulk operation.
+        final String metadata = "N=" + pending.size() + " resolution=" + resolution.name()
+                + (normalizedReason != null ? (" | " + normalizedReason) : "");
+        adminActionService.log(adminId, AdminActionType.BULK_REPORTS_RESOLVED,
+                AdminActionTargetType.PRODUCT, productId, metadata);
+
+        LOGGER.info("Bulk reports resolved productId={} adminId={} resolution={} affected={}",
+                productId, adminId, resolution, pending.size());
+
+        return new BulkResolutionResult(productId, resolution, affectedIds, pending.size());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Report> findPendingByProductId(final Long productId) {
+        if (productId == null) return Collections.emptyList();
+        return reportDao.findPendingByProductId(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductReportSummary getProductReportSummary(final Long productId) {
+        if (productId == null) {
+            return new ProductReportSummary(0L, 0L, 0L, Collections.emptyMap(), null, null);
+        }
+        final long[] byStatus = reportDao.countByStatusForProduct(productId);
+        final java.util.Map<ReportReason, Long> byReason = reportDao.countByReasonForProduct(productId);
+        final LocalDateTime[] firstLast = reportDao.firstAndLastReportedAt(productId);
+        return new ProductReportSummary(byStatus[0], byStatus[1], byStatus[2],
+                byReason, firstLast[0], firstLast[1]);
+    }
+
+    private static String normalizeConversationText(final String input, final int maxLen) {
+        if (input == null) return null;
+        final String trimmed = input.trim();
+        if (trimmed.isEmpty()) return null;
+        return trimmed.length() > maxLen ? trimmed.substring(0, maxLen) : trimmed;
     }
 
     private void notifyReporterReviewed(final Report report) {

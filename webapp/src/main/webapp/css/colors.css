@@ -59,8 +59,17 @@
   --color-danger-text:    #b91c1c;
   --color-success:        #116149;
   --color-success-soft:   #ecfdf5;
+  --color-success-border: #a7f3d0;
   --color-success-text:   #065f46;
   --color-warning:        #7a5a12;
+  --color-warning-soft:   #fef3c7;
+  --color-warning-border: #fcd34d;
+
+  /* Copper (cabin warmth) — used by provider role in conversation bubbles */
+  --color-copper:         #b07a4d;
+  --color-copper-soft:    #f3e8dc;
+  --color-copper-text:    #6b4a30;
+  --color-copper-border:  #e0c5a8;
 
   /* Soft button tokens — danger */
   --danger-soft-bg:          #fee2e2;
@@ -172,8 +181,17 @@
   --color-danger-text:    #fca5a5;
   --color-success:        #4ade80;
   --color-success-soft:   #0f2a1f;
+  --color-success-border: #166534;
   --color-success-text:   #86efac;
   --color-warning:        #fbbf24;
+  --color-warning-soft:   #2a1e08;
+  --color-warning-border: #78350f;
+
+  /* Copper (cabin warmth) — provider role in conversation bubbles */
+  --color-copper:         #d1996a;
+  --color-copper-soft:    #2a1f15;
+  --color-copper-text:    #e9c8a4;
+  --color-copper-border:  #7a5630;
 
   /* Soft button tokens — danger */
   --danger-soft-bg:          #3a1d1d;

@@ -72,6 +72,10 @@ public class Product {
     @Column(nullable = false, length = 20)
     private ProductStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_before_review", length = 20)
+    private ProductStatus statusBeforeReview;
+
     @ManyToMany
     @JoinTable(name = "product_images",
         joinColumns = @JoinColumn(name = "product_id"),
@@ -127,10 +131,15 @@ public class Product {
     public Gender getGender() { return gender; }
     public Category getCategory() { return category; }
     public ProductStatus getStatus() { return status; }
+    public ProductStatus getStatusBeforeReview() { return statusBeforeReview; }
 
     public boolean isActive()          { return status == ProductStatus.ACTIVE; }
     public boolean isPaused()          { return status == ProductStatus.PAUSED; }
     public boolean isDeleted()         { return status == ProductStatus.DELETED; }
+    public boolean isUnderReview()     { return status == ProductStatus.UNDER_REVIEW; }
+
+    public void setStatus(final ProductStatus status) { this.status = status; }
+    public void setStatusBeforeReview(final ProductStatus statusBeforeReview) { this.statusBeforeReview = statusBeforeReview; }
 
     public List<Image> getImages() {
         return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);

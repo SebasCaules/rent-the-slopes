@@ -42,4 +42,28 @@ public interface ReportDao {
     /** Bulk-fetches every report whose product.provider is in the given ids. Reporter and product
      *  are eager-fetched. Newest first. Empty input returns an empty list. */
     List<Report> findByProviderIds(List<Long> providerIds);
+
+    /**
+     * Reports whose product belongs to the given provider that have an admin question pending a
+     * response (admin_question IS NOT NULL AND provider_response IS NULL). Used to render the
+     * provider's "answer to admin" inbox.
+     */
+    Page<Report> findAwaitingProviderResponseByProviderId(Long providerId, int pageNumber, int pageSize);
+
+    /** Count helper for the navbar notification dot on the provider side. */
+    long countAwaitingProviderResponseByProviderId(Long providerId);
+
+    /** Returns the in-memory list of PENDING reports for the given product, newest first.
+     *  Used by the bulk-resolve flow which iterates the list to update each report's status. */
+    List<Report> findPendingByProductId(Long productId);
+
+    /** Counts by status (PENDING / RESOLVED / REJECTED) for the dashboard summary. The returned
+     *  array is always length 3: [pending, resolved, rejected]. */
+    long[] countByStatusForProduct(Long productId);
+
+    /** Counts by report reason for the dashboard summary. Keys with zero count are omitted. */
+    java.util.Map<ar.edu.itba.paw.models.enums.ReportReason, Long> countByReasonForProduct(Long productId);
+
+    /** First (oldest) and last (newest) report.createdAt for the product, or null if no reports. */
+    java.time.LocalDateTime[] firstAndLastReportedAt(Long productId);
 }

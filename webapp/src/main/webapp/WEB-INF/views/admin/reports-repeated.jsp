@@ -90,7 +90,7 @@
                                     </header>
                                     <ol class="admin-leaderboard__list">
                                         <c:forEach var="p" items="${repeatedProducts}" varStatus="loop">
-                                            <c:url var="prodUrl" value="/products/${p.productId}"/>
+                                            <c:url var="prodAdminUrl" value="/admin/reports/by-product/${p.productId}"/>
                                             <c:set var="rowExtra" value=""/>
                                             <c:if test="${loop.index == 0}"><c:set var="rowExtra" value="admin-leaderboard__row--top"/></c:if>
                                             <c:set var="productModalId" value="repeatedReportsProductModal-${p.productId}"/>
@@ -113,7 +113,7 @@
                                                 </c:choose>
                                                 <div class="admin-leaderboard__main">
                                                     <span class="admin-leaderboard__name">
-                                                        <a href="${prodUrl}"><c:out value="${p.productTitle}"/></a>
+                                                        <a href="${prodAdminUrl}"><c:out value="${p.productTitle}"/></a>
                                                     </span>
                                                     <span class="admin-leaderboard__sub">
                                                         ID #<c:out value="${p.productId}"/>
@@ -128,6 +128,7 @@
                                                         </c:choose>
                                                     </span>
                                                 </span>
+                                                <%-- Secondary action: modal preview (icon-only). --%>
                                                 <button type="button"
                                                         class="btn btn-custom btn-outline-custom btn-sm-custom admin-leaderboard__view-btn"
                                                         data-bs-toggle="modal"
@@ -135,8 +136,14 @@
                                                         title="${modalTriggerLabel}"
                                                         aria-label="${modalTriggerLabel}">
                                                     <i class="bi bi-eye-fill btn-custom__icon" aria-hidden="true"></i>
-                                                    <span class="admin-leaderboard__view-btn-label"><c:out value="${modalTriggerLabel}"/></span>
                                                 </button>
+                                                <%-- Primary action: open the by-product dashboard. --%>
+                                                <a href="${prodAdminUrl}" class="btn btn-custom btn-primary-custom btn-sm-custom admin-leaderboard__view-btn">
+                                                    <span class="admin-leaderboard__view-btn-label">
+                                                        <spring:message code="admin.reports.byProduct.openDashboard"/>
+                                                    </span>
+                                                    <i class="bi bi-arrow-right btn-custom__icon" aria-hidden="true"></i>
+                                                </a>
                                             </li>
                                         </c:forEach>
                                     </ol>

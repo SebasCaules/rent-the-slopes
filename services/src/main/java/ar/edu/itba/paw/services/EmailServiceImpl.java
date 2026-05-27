@@ -58,6 +58,11 @@ public class EmailServiceImpl implements EmailService {
     private final String productRemovedByAdminTemplate;
     private final String productPausedByAdminTemplate;
     private final String productResumedByAdminTemplate;
+    private final String productUnderReviewTemplate;
+    private final String productReviewEndedTemplate;
+    private final String adminQuestionToProviderTemplate;
+    private final String providerResponseToAdminTemplate;
+    private final String bulkReportsResolvedTemplate;
     private final String reportReceivedTemplate;
     private final String reportSubmittedAdminAlertTemplate;
     private final String reportResolvedAdminBroadcastTemplate;
@@ -101,6 +106,11 @@ public class EmailServiceImpl implements EmailService {
         this.productRemovedByAdminTemplate = loadTemplate("product-removed-by-admin.html");
         this.productPausedByAdminTemplate  = loadTemplate("product-paused-by-admin.html");
         this.productResumedByAdminTemplate = loadTemplate("product-resumed-by-admin.html");
+        this.productUnderReviewTemplate    = loadTemplate("product-under-review.html");
+        this.productReviewEndedTemplate    = loadTemplate("product-review-ended.html");
+        this.adminQuestionToProviderTemplate = loadTemplate("admin-question-to-provider.html");
+        this.providerResponseToAdminTemplate = loadTemplate("provider-response-to-admin.html");
+        this.bulkReportsResolvedTemplate     = loadTemplate("report-resolved-admin-broadcast-bulk.html");
         this.reportReceivedTemplate                = loadTemplate("report-received.html");
         this.reportSubmittedAdminAlertTemplate     = loadTemplate("report-submitted-admin-alert.html");
         this.reportResolvedAdminBroadcastTemplate  = loadTemplate("report-resolved-admin-broadcast.html");
@@ -853,6 +863,154 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{LISTINGS_URL}", listingsUrl);
 
         send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
+    }
+
+    @Async
+    @Override
+    public void sendProductUnderReviewToProvider(final Long providerId, final String productTitle, final Locale locale) {
+        final User provider = findUserById(providerId, "providerId");
+        final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
+        final String cleanName  = requireText(provider.getName(),  "providerName");
+        final String cleanTitle = requireText(productTitle,        "productTitle");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
+
+        try {
+            final String body = productUnderReviewTemplate
+                    .replace("{LANG}",         resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",      escapeHtml(t("email.product-under-review.title",      resolvedLocale)))
+                    .replace("{T_GREETING}",   t("email.product-under-review.greeting",              resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_BODY}",       t("email.product-under-review.body",                  resolvedLocale, escapeHtml(cleanTitle)))
+                    .replace("{T_NOTE}",       escapeHtml(t("email.product-under-review.note",       resolvedLocale)))
+                    .replace("{T_CTA}",        escapeHtml(t("email.product-under-review.cta",        resolvedLocale)))
+                    .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",                resolvedLocale)))
+                    .replace("{LISTINGS_URL}", listingsUrl);
+
+            send(cleanEmail, t("email.product-under-review.subject", resolvedLocale, cleanTitle), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed (productUnderReview) providerId={} productTitle={}",
+                    providerId, cleanTitle, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendProductReviewEndedToProvider(final Long providerId, final String productTitle, final Locale locale) {
+        final User provider = findUserById(providerId, "providerId");
+        final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
+        final String cleanName  = requireText(provider.getName(),  "providerName");
+        final String cleanTitle = requireText(productTitle,        "productTitle");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
+
+        try {
+            final String body = productReviewEndedTemplate
+                    .replace("{LANG}",         resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",      escapeHtml(t("email.product-review-ended.title",     resolvedLocale)))
+                    .replace("{T_GREETING}",   t("email.product-review-ended.greeting",             resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_BODY}",       t("email.product-review-ended.body",                 resolvedLocale, escapeHtml(cleanTitle)))
+                    .replace("{T_CTA}",        escapeHtml(t("email.product-review-ended.cta",       resolvedLocale)))
+                    .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",               resolvedLocale)))
+                    .replace("{LISTINGS_URL}", listingsUrl);
+
+            send(cleanEmail, t("email.product-review-ended.subject", resolvedLocale, cleanTitle), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed (productReviewEnded) providerId={} productTitle={}",
+                    providerId, cleanTitle, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendAdminQuestionToProvider(final String providerEmail, final String providerName,
+                                            final String productTitle, final String adminQuestion,
+                                            final Long reportId, final Locale locale) {
+        final String cleanEmail    = requireText(providerEmail, "providerEmail");
+        final String cleanName     = requireText(providerName,  "providerName");
+        final String cleanTitle    = requireText(productTitle,  "productTitle");
+        final String cleanQuestion = requireText(adminQuestion, "adminQuestion");
+        if (reportId == null) throw new IllegalArgumentException("reportId is required");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String respondUrl = requireText(baseUrl, "baseUrl") + "/my-listings/reports/" + reportId;
+
+        try {
+            final String body = adminQuestionToProviderTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.admin-question.title",      resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.admin-question.greeting",              resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_BODY}",      t("email.admin-question.body",                  resolvedLocale, escapeHtml(cleanTitle)))
+                    .replace("{T_QUESTION}",  escapeHtml(cleanQuestion))
+                    .replace("{T_CTA}",       escapeHtml(t("email.admin-question.cta",        resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",          resolvedLocale)))
+                    .replace("{RESPOND_URL}", respondUrl);
+
+            send(cleanEmail, t("email.admin-question.subject", resolvedLocale, cleanTitle), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed (adminQuestion) reportId={} productTitle={}",
+                    reportId, cleanTitle, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendProviderResponseToAdmin(final String adminEmail, final String adminName,
+                                            final String productTitle, final String providerEmail,
+                                            final String providerResponse, final Long reportId,
+                                            final Locale locale) {
+        final String cleanAdminEmail    = requireText(adminEmail,       "adminEmail");
+        final String cleanAdminName     = requireText(adminName,        "adminName");
+        final String cleanTitle         = requireText(productTitle,     "productTitle");
+        final String cleanProviderEmail = requireText(providerEmail,    "providerEmail");
+        final String cleanResponse      = requireText(providerResponse, "providerResponse");
+        if (reportId == null) throw new IllegalArgumentException("reportId is required");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+        final String reportUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
+
+        try {
+            final String body = providerResponseToAdminTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.provider-response.title",   resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.provider-response.greeting",           resolvedLocale, escapeHtml(cleanAdminName)))
+                    .replace("{T_BODY}",      t("email.provider-response.body",               resolvedLocale, escapeHtml(cleanProviderEmail), escapeHtml(cleanTitle)))
+                    .replace("{T_RESPONSE}",  escapeHtml(cleanResponse))
+                    .replace("{T_CTA}",       escapeHtml(t("email.provider-response.cta",     resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",          resolvedLocale)))
+                    .replace("{REPORT_URL}",  reportUrl);
+
+            send(cleanAdminEmail, t("email.provider-response.subject", resolvedLocale, cleanTitle), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed (providerResponse) reportId={} adminEmail={}",
+                    reportId, cleanAdminEmail, e);
+        }
+    }
+
+    @Async
+    @Override
+    public void sendBulkReportsResolvedAdminBroadcast(final String adminEmail, final String adminName,
+                                                      final String resolverAdminEmail, final int reportCount,
+                                                      final String productTitle, final String resolutionLabel,
+                                                      final Locale locale) {
+        final String cleanAdminEmail    = requireText(adminEmail,         "adminEmail");
+        final String cleanAdminName     = requireText(adminName,          "adminName");
+        final String cleanResolver      = requireText(resolverAdminEmail, "resolverAdminEmail");
+        final String cleanTitle         = requireText(productTitle,       "productTitle");
+        final String cleanResolutionLbl = requireText(resolutionLabel,    "resolutionLabel");
+        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+
+        try {
+            final String body = bulkReportsResolvedTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.bulk-reports-resolved.title",     resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.bulk-reports-resolved.greeting",             resolvedLocale, escapeHtml(cleanAdminName)))
+                    .replace("{T_BODY}",      t("email.bulk-reports-resolved.body",                 resolvedLocale, escapeHtml(cleanResolver),
+                                                Integer.toString(reportCount), escapeHtml(cleanTitle), escapeHtml(cleanResolutionLbl)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",                resolvedLocale)));
+
+            send(cleanAdminEmail, t("email.bulk-reports-resolved.subject", resolvedLocale, cleanTitle), body);
+        } catch (final RuntimeException e) {
+            LOGGER.error("SMTP send failed (bulkReportsResolved) adminEmail={} productTitle={}",
+                    cleanAdminEmail, cleanTitle, e);
+        }
     }
 
     @Async

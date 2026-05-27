@@ -7,6 +7,8 @@ import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.ReportStatus;
+import ar.edu.itba.paw.services.dto.BulkResolutionResult;
+import ar.edu.itba.paw.services.dto.ProductReportSummary;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -51,4 +53,53 @@ public interface ReportService {
 
     /** Rejects a report (status = REJECTED, resolution = NO_ACTION). Throws ConflictException if not PENDING. */
     Report rejectReport(Long adminId, Long reportId, String adminReason);
+
+    // ============ Mejora 2: back-and-forth admin↔provider (1 round) ============
+
+    /**
+     * Admin asks the provider a single question to clarify a report before deciding. Only allowed
+     * once per report: throws ConflictException if a question is already present or the report is
+     * not PENDING. Sends an email to the provider with a link to /my-listings/reports/{id}.
+     */
+    Report askProviderForInfo(Long adminId, Long reportId, String question);
+
+    /**
+     * Provider answers the admin's question. Only allowed once and only if a question exists and
+     * the report is still PENDING. Validates ownership through product.provider.id == providerId.
+     * Broadcasts the response to all admins.
+     */
+    Report respondToAdmin(Long providerId, Long reportId, String response);
+
+    /** Reports about the provider's products that have a pending admin question. */
+    Page<Report> findReportsAwaitingProviderResponse(Long providerId, int pageNumber);
+
+    /** Count helper for the navbar notification dot on the provider side. */
+    long countReportsAwaitingProviderResponse(Long providerId);
+
+    /**
+     * Returns the report only if the given provider owns the reported product. Returns
+     * Optional.empty() otherwise (no ForbiddenException — avoid enumeration on report ids).
+     */
+    Optional<Report> findByIdForProvider(Long providerId, Long reportId);
+
+    // ============ Mejora 3: dashboard agregado + bulk uniforme ============
+
+    /**
+     * Applies a single resolution to ALL PENDING reports of the product, atomically:
+     *  - the terminal action (pause / delete / deactivate user) runs exactly once;
+     *  - every pending report is marked RESOLVED (or REJECTED if NO_ACTION) with that resolution;
+     *  - each reporter receives a "your report was reviewed" email (one per reporter);
+     *  - admins peers receive ONE broadcast email summarising the bulk action;
+     *  - audit log: a single BULK_REPORTS_RESOLVED entry (per-report entries are not created — the
+     *    terminal admin_action — pause/delete/deactivate — covers its own log).
+     * Throws ConflictException if there are no pending reports for the product.
+     */
+    BulkResolutionResult bulkResolveProductReports(Long adminId, Long productId,
+                                                   ReportResolution resolution, String adminReason);
+
+    /** All PENDING reports for the given product, newest first. Used by the by-product dashboard. */
+    List<Report> findPendingByProductId(Long productId);
+
+    /** Aggregated summary (counts by status / reason, first/last reported_at) for the dashboard. */
+    ProductReportSummary getProductReportSummary(Long productId);
 }

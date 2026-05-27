@@ -209,7 +209,10 @@
     this.currencySymbol = pricing.currencySymbol;
     this.specialPrices  = pricing.specialPrices;
 
-    if (this.hasPricing) { root.classList.add("calendar-picker--with-prices"); }
+    if (this.hasPricing) {
+      root.classList.add("calendar-picker--with-prices");
+      this.popover.classList.add("calendar-picker--with-prices");
+    }
 
     this.startDate = CS.parseIso(this.startField.value);
     this.endDate   = CS.parseIso(this.endField.value);

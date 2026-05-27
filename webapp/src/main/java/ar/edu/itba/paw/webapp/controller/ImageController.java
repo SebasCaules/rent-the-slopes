@@ -32,12 +32,16 @@ public class ImageController {
 
         final byte[] bytes = image.getBytes();
 
+        final MediaType contentType = detectContentType(bytes);
         final HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(detectContentType(bytes));
+        headers.setContentType(contentType);
         headers.setContentLength(bytes.length);
         headers.setCacheControl(image.isProtected()
                 ? "private, no-store, max-age=0"
                 : "public, max-age=86400");
+        if (MediaType.parseMediaType("application/pdf").isCompatibleWith(contentType)) {
+            headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"comprobante.pdf\"");
+        }
 
         return ResponseEntity.status(HttpStatus.OK).headers(headers).body(bytes);
     }
@@ -69,6 +73,10 @@ public class ImageController {
                 && bytes[0]  == 0x52 && bytes[1]  == 0x49 && bytes[2]  == 0x46 && bytes[3]  == 0x46
                 && bytes[8]  == 0x57 && bytes[9]  == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50) {
             return MediaType.parseMediaType("image/webp");
+        }
+        // PDF: 25 50 44 46 ("%PDF")
+        if (bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46) {
+            return MediaType.parseMediaType("application/pdf");
         }
         return MediaType.APPLICATION_OCTET_STREAM;
     }

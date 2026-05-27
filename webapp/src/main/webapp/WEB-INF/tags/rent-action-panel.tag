@@ -125,12 +125,24 @@
                     <spring:message code="manage.provider.status.payment_pending.body"/>
                 </p>
                 <c:if test="${not empty paymentImageId}">
-                    <div class="d-flex justify-content-center mb-3">
+                    <div class="d-flex flex-column align-items-center mb-3">
                         <spring:message code="manage.provider.proof.label" var="proofLabel"/>
-                        <img src="<c:url value='/images/${paymentImageId}'/>"
+                        <c:url value="/images/${paymentImageId}" var="proofUrl"/>
+                        <img src="${proofUrl}"
                              alt="${fn:escapeXml(proofLabel)}"
                              class="img-fluid rounded-3 border payment-image-preview"
-                             onclick="openPaymentLightbox(this.src)"/>
+                             onclick="openPaymentLightbox(this.src)"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"/>
+                        <div class="payment-proof-pdf-placeholder rounded-3 border" style="display:none;">
+                            <a href="${proofUrl}" target="_blank" rel="noopener"
+                               class="d-flex flex-column align-items-center justify-content-center w-100 h-100 text-decoration-none"
+                               style="color: inherit;">
+                                <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
+                                <span class="payment-proof-pdf-name mt-2">
+                                    <spring:message code="manage.provider.proof.pdf.click"/>
+                                </span>
+                            </a>
+                        </div>
                     </div>
                 </c:if>
                 <div class="d-flex justify-content-center gap-3">
@@ -325,6 +337,7 @@
                                 title="${proofLabel}"
                                 ctaText="${proofCta}"
                                 hintText="${proofHint}"
+                                accept="image/png,image/jpeg,application/pdf"
                                 ctaNewLine="true"
                                 multiple="false"/>
                             <spring:message code="validation.paymentProof.size" var="proofSizeErrorMsg"/>
@@ -336,6 +349,12 @@
                                      class="payment-proof-preview-img"
                                      src=""
                                      alt="${fn:escapeXml(previewAlt)}"/>
+                                <div id="payment-proof-preview-pdf"
+                                     class="payment-proof-pdf-placeholder"
+                                     style="display:none;">
+                                    <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
+                                    <span id="payment-proof-pdf-name" class="payment-proof-pdf-name"></span>
+                                </div>
                                 <button type="button"
                                         id="payment-proof-preview-del"
                                         class="payment-proof-preview-del"
@@ -779,13 +798,15 @@
         var noImagesMsg = '<spring:message code="imageUpload.none" javaScriptEscape="true"/>';
         var previewWrap = document.getElementById("payment-proof-preview-wrap");
         var previewImg  = document.getElementById("payment-proof-preview-img");
+        var previewPdf  = document.getElementById("payment-proof-preview-pdf");
         var delBtn      = document.getElementById("payment-proof-preview-del");
         var currentUrl  = null;
 
         function clearPreview() {
             if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
             proofInput.value = "";
-            if (previewImg)  { previewImg.src = ""; }
+            if (previewImg)  { previewImg.src = ""; previewImg.style.display = ""; }
+            if (previewPdf)  { previewPdf.style.display = "none"; }
             if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             var root    = proofInput.closest("[data-upload-root=\"true\"]");
             var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
@@ -806,15 +827,26 @@
                     clearPreview();
                     return;
                 }
-                if (sizeError)   { sizeError.classList.add("is-hidden"); }
-                if (summary)     { summary.textContent = file.name; }
-                currentUrl = URL.createObjectURL(file);
-                if (previewImg)  { previewImg.src = currentUrl; }
+                if (sizeError) { sizeError.classList.add("is-hidden"); }
+                if (summary)   { summary.textContent = file.name; }
+                if (file.type === "application/pdf") {
+                    if (previewImg) { previewImg.src = ""; previewImg.style.display = "none"; }
+                    if (previewPdf) {
+                        var nameEl = document.getElementById("payment-proof-pdf-name");
+                        if (nameEl) { nameEl.textContent = file.name; }
+                        previewPdf.style.display = "flex";
+                    }
+                } else {
+                    currentUrl = URL.createObjectURL(file);
+                    if (previewPdf) { previewPdf.style.display = "none"; }
+                    if (previewImg) { previewImg.src = currentUrl; previewImg.style.display = ""; }
+                }
                 if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
             } else {
                 if (sizeError)   { sizeError.classList.add("is-hidden"); }
                 if (summary)     { summary.textContent = noImagesMsg; }
-                if (previewImg)  { previewImg.src = ""; }
+                if (previewImg)  { previewImg.src = ""; previewImg.style.display = ""; }
+                if (previewPdf)  { previewPdf.style.display = "none"; }
                 if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             }
         });

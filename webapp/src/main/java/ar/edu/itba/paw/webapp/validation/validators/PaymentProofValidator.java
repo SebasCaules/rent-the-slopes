@@ -34,7 +34,8 @@ public class PaymentProofValidator implements ConstraintValidator<ValidPaymentPr
         final String contentType = file.getContentType();
         if (!"image/png".equalsIgnoreCase(contentType)
                 && !"image/jpeg".equalsIgnoreCase(contentType)
-                && !"image/jpg".equalsIgnoreCase(contentType)) {
+                && !"image/jpg".equalsIgnoreCase(contentType)
+                && !"application/pdf".equalsIgnoreCase(contentType)) {
             context.buildConstraintViolationWithTemplate(
                     "{validation.paymentProof.type}"
             ).addConstraintViolation();

@@ -186,4 +186,4 @@ public void testAcceptRentWhenUserIsNotProviderThrowsForbidden() {
 - [ ] Tests de service pasan (incluyendo 9 nuevos tests `testXWhenUserIsNotOwnerThrowsForbidden`).
 - [ ] `mvn clean compile` y `mvn test` pasan.
 - [ ] Smoke test manual: pruebas 1-4 de §5.2 pasan.
-- [ ] Documentar en CHANGELOG `0_Plans/audits/1eraEntrega/V4/CHANGELOG.md`.
+- [ ] Documentar en CHANGELOG `0_Plans/audits/2daEntrega/V3/CHANGELOG.md`.

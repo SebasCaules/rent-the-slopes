@@ -1,4 +1,4 @@
-# DICTAMEN FORENSE — AUDITORÍA GENERAL PAW Rent The Slopes (1eraEntrega V4)
+# DICTAMEN FORENSE — AUDITORÍA GENERAL PAW Rent The Slopes (2daEntrega V3)
 
 > **Auditor:** General Audit (pasada vertical + horizontal, deduplicada)
 > **Caso:** `paw-2026a-10` · branch `main` · commit `48c0b02`
@@ -29,7 +29,7 @@ Outputs crudos por agente: ver [`meta/raw-agent-outputs/`](meta/raw-agent-output
 
 ### Auditorías previas usadas como referencia de **formato**, no de contenido
 
-`0_Plans/audits/1eraEntrega/V2/` y `V3/` se consultaron solo para internalizar el TREE/tabla/secciones. No se reciclaron hallazgos: el código de `main` post-TP2 es distinto y los hallazgos se derivan exclusivamente de los agentes A-N de esta corrida.
+`0_Plans/audits/1eraEntrega/V2/`, `1eraEntrega/V3/`, `2daEntrega/V1/`, `2daEntrega/V2/` se consultaron solo para internalizar el TREE/tabla/secciones. No se reciclaron hallazgos: el código de `main` post-TP2 es distinto y los hallazgos se derivan exclusivamente de los agentes A-N de esta corrida.
 
 ---
 

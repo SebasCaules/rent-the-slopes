@@ -369,9 +369,8 @@ public class ProductServiceImpl implements ProductService {
         final User provider = product.getProvider();
         LOGGER.info("Admin action actor={} action=REVIEW_STARTED productId={} prevStatus={} sourceReportId={}",
                 actorUserId, productId, current, sourceReportId);
-        final String reasonMeta = sourceReportId != null ? ("report=" + sourceReportId) : null;
         adminActionService.log(actorUserId, AdminActionType.PRODUCT_REVIEW_STARTED,
-                AdminActionTargetType.PRODUCT, productId, reasonMeta);
+                AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductUnderReviewToProvider(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return productDao.findById(productId)
@@ -400,7 +399,7 @@ public class ProductServiceImpl implements ProductService {
         LOGGER.info("Admin action actor={} action=REVIEW_ENDED productId={} restoredStatus={}",
                 actorUserId, productId, restore);
         adminActionService.log(actorUserId, AdminActionType.PRODUCT_REVIEW_ENDED,
-                AdminActionTargetType.PRODUCT, productId, "restored=" + restore.name());
+                AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductReviewEndedToProvider(provider.getId(), product.getTitle(),
                 parseLocale(provider.getPreferredLanguage()));
         return productDao.findById(productId)

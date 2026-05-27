@@ -110,8 +110,22 @@
                                 </td>
                                 <td>
                                     <c:choose>
-                                        <c:when test="${empty a.reason}"><span class="text-muted">—</span></c:when>
-                                        <c:otherwise><c:out value="${a.reason}"/></c:otherwise>
+                                        <c:when test="${not empty a.reason}">
+                                            <c:out value="${a.reason}"/>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <%-- Auto-generated actions (review started/ended, etc.) carry no admin
+                                                 free-text. Fall back to a localized canned reason keyed by action
+                                                 type; if no key is defined for that type, render the em-dash. --%>
+                                            <spring:message code="admin.action.reason.auto.${a.actionType}"
+                                                            var="autoReason" text=""/>
+                                            <c:choose>
+                                                <c:when test="${not empty autoReason}">
+                                                    <span class="text-muted"><c:out value="${autoReason}"/></span>
+                                                </c:when>
+                                                <c:otherwise><span class="text-muted">—</span></c:otherwise>
+                                            </c:choose>
+                                        </c:otherwise>
                                     </c:choose>
                                 </td>
                             </tr>

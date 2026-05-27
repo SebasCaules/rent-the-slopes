@@ -66,13 +66,18 @@
                     </c:if>
 
                     <spring:message code="filter.label.dateRange" var="filterLabelDateRange"/>
-                    <paw:filter-section title="${filterLabelDateRange}" sectionId="dateRange" expanded="${hasDateFilter}">
+                    <paw:filter-section title="${filterLabelDateRange}" sectionId="dateRange" expanded="${hasDateFilter or not empty dateRangeErrors}">
                         <paw:calendar
                                 id="catalog-date-range"
                                 startName="dateFrom"
                                 endName="dateTo"
                                 startValue="${criteria.dateFrom}"
                                 endValue="${criteria.dateTo}" />
+                        <c:if test="${not empty dateRangeErrors}">
+                            <c:forEach var="dateRangeError" items="${dateRangeErrors}">
+                                <p class="formError"><c:out value="${dateRangeError}"/></p>
+                            </c:forEach>
+                        </c:if>
                     </paw:filter-section>
 
                     <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="${not empty selectedLocationSlugs}">

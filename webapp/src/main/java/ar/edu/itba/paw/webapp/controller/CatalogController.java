@@ -15,18 +15,22 @@ import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.dto.CatalogItem;
+import ar.edu.itba.paw.webapp.form.CatalogDateRangeForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import javax.validation.Valid;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -104,11 +108,9 @@ public class CatalogController {
             @RequestParam(value = "orderBy",    required = false) final String orderBySlug,
             @RequestParam(value = "direction",  required = false) final String directionSlug,
             @RequestParam(value = "page",       defaultValue = "1")  final int pageNumber,
-            @RequestParam(value = "dateFrom",  required = false)
-                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)       final LocalDate dateFromParam,
-            @RequestParam(value = "dateTo",    required = false)
-                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)       final LocalDate dateToParam,
             @RequestParam                                             final MultiValueMap<String, String> allParams,
+            @Valid @ModelAttribute("catalogDateRangeForm")            final CatalogDateRangeForm dateRangeForm,
+            final BindingResult                                       dateRangeBindingResult,
             @ModelAttribute(value = "loggedUser", binding = false)    final User loggedUser) {
 
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::tryFromSlug);
@@ -121,9 +123,28 @@ public class CatalogController {
 
         final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
 
-        final LocalDate[] dateRange = normalizeDateFilter(dateFromParam, dateToParam);
-        final LocalDate dateFrom = dateRange[0];
-        final LocalDate dateTo   = dateRange[1];
+        final LocalDate dateFrom;
+        final LocalDate dateTo;
+        final List<String> dateRangeErrors = new ArrayList<>();
+        if (dateRangeBindingResult.hasErrors()) {
+            for (final ObjectError error : dateRangeBindingResult.getAllErrors()) {
+                if (error instanceof FieldError && ((FieldError) error).isBindingFailure()) {
+                    continue;
+                }
+                dateRangeErrors.add(error.getDefaultMessage());
+            }
+            if (!dateRangeErrors.isEmpty()) {
+                LOGGER.warn("Catalog date filter rejected: {}", dateRangeErrors);
+            }
+            dateFrom = null;
+            dateTo   = null;
+        } else {
+            // Both null (no filter) or both non-null (valid range) are the expected states.
+            // If only one is set (manual URL crafting), drop the filter silently.
+            final boolean bothSet = dateRangeForm.getDateFrom() != null && dateRangeForm.getDateTo() != null;
+            dateFrom = bothSet ? dateRangeForm.getDateFrom() : null;
+            dateTo   = bothSet ? dateRangeForm.getDateTo()   : null;
+        }
         
         final List<Location> resolvedLocations = resolveLocationSlugs(locationSlugs);
         final List<Long>     resolvedLocationIds = resolvedLocations.stream()
@@ -157,30 +178,10 @@ public class CatalogController {
         if (dateFrom != null && dateTo != null) {
             mav.addObject("daysCount", ChronoUnit.DAYS.between(dateFrom, dateTo) + 1);
         }
+        if (!dateRangeErrors.isEmpty()) {
+            mav.addObject("dateRangeErrors", dateRangeErrors);
+        }
         return mav;
-    }
-
-    /**
-     * Normalizes the dateFrom/dateTo pair received from query params. Returns {null, null}
-     * (filter disabled) if either is null, either is in the past, or from is after to.
-     * A non-trivial invalid combination is logged at WARN; a malformed-but-empty filter is silent.
-     */
-    private static LocalDate[] normalizeDateFilter(final LocalDate from, final LocalDate to) {
-        if (from == null && to == null) return new LocalDate[]{null, null};
-        if (from == null || to == null) {
-            LOGGER.warn("Catalog date filter ignored: only one bound provided dateFrom={} dateTo={}", from, to);
-            return new LocalDate[]{null, null};
-        }
-        final LocalDate today = LocalDate.now();
-        if (from.isBefore(today) || to.isBefore(today)) {
-            LOGGER.warn("Catalog date filter ignored: bound in the past dateFrom={} dateTo={}", from, to);
-            return new LocalDate[]{null, null};
-        }
-        if (from.isAfter(to)) {
-            LOGGER.warn("Catalog date filter ignored: from after to dateFrom={} dateTo={}", from, to);
-            return new LocalDate[]{null, null};
-        }
-        return new LocalDate[]{from, to};
     }
 
     private List<Location> resolveLocationSlugs(final List<String> slugs) {

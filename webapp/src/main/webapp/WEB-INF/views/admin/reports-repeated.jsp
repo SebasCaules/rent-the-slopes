@@ -180,20 +180,11 @@
                                             <c:set var="rowAvatarId" value="${profilePictureByUserId[u.providerId]}"/>
                                             <li class="admin-leaderboard__row ${rowExtra}">
                                                 <span class="admin-leaderboard__rank">#<c:out value="${loop.index + 1}"/></span>
-                                                <c:choose>
-                                                    <c:when test="${not empty rowAvatarId}">
-                                                        <c:url var="rowAvatarUrl" value="/images/${rowAvatarId}"/>
-                                                        <img class="admin-leaderboard__avatar"
-                                                             src="${rowAvatarUrl}"
-                                                             alt="<c:out value='${u.providerEmail}'/>"/>
-                                                    </c:when>
-                                                    <c:otherwise>
-                                                        <span class="admin-leaderboard__avatar admin-leaderboard__avatar--placeholder"
-                                                              aria-hidden="true">
-                                                            <i class="bi bi-person-fill"></i>
-                                                        </span>
-                                                    </c:otherwise>
-                                                </c:choose>
+                                                <paw:user-avatar shellClass="admin-leaderboard__avatar"
+                                                                 pictureId="${rowAvatarId}"
+                                                                 alt="${u.providerEmail}"
+                                                                 imgClass="admin-leaderboard__avatar"
+                                                                 placeholderModifier="--placeholder" />
                                                 <div class="admin-leaderboard__main">
                                                     <span class="admin-leaderboard__name">
                                                         <c:out value="${u.providerEmail}"/>

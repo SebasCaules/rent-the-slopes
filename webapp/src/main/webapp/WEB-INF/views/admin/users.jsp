@@ -253,18 +253,11 @@
                             <tr>
                                 <td class="admin-table__cell-id">#<c:out value="${u.id}"/></td>
                                 <td class="admin-table__cell-avatar-col">
-                                    <span class="admin-user-avatar">
-                                        <c:choose>
-                                            <c:when test="${not empty profilePictureByUserId[u.id]}">
-                                                <c:url var="userAvatarUrl" value="/images/${profilePictureByUserId[u.id]}"/>
-                                                <spring:message code="admin.users.avatar.alt" arguments="${u.email}" var="userAvatarAlt"/>
-                                                <img src="${userAvatarUrl}" alt="${userAvatarAlt}" class="admin-user-avatar__img"/>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <i class="bi bi-person-fill" aria-hidden="true"></i>
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </span>
+                                    <spring:message code="admin.users.avatar.alt" arguments="${u.email}" var="userAvatarAlt"/>
+                                    <paw:user-avatar shellClass="admin-user-avatar"
+                                                     pictureId="${profilePictureByUserId[u.id]}"
+                                                     alt="${userAvatarAlt}"
+                                                     imgClass="admin-user-avatar__img" />
                                 </td>
                                 <td class="admin-table__cell-email"><c:out value="${u.email}"/></td>
                                 <td class="admin-table__cell-name">

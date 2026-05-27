@@ -100,14 +100,12 @@
         <c:choose>
             <c:when test="${empty publications}">
                 <c:url var="publishUrl" value="/publish" />
-                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
-                    <div class="empty-state-icon">
-                        <i class="bi bi-bag-x"></i>
-                    </div>
-                    <paw:h2 text="${mlEmptyTitle}" cssClass="mb-3 fw-bold" />
-                    <paw:p text="${mlEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
-                    <paw:button text="${mlEmptyPublish}" variant="primary" size="lg" href="${publishUrl}" />
-                </div>
+                <paw:empty-state variant="compact"
+                                 icon="bi-bag-x"
+                                 title="${mlEmptyTitle}"
+                                 description="${mlEmptyDesc}"
+                                 ctaText="${mlEmptyPublish}"
+                                 ctaHref="${publishUrl}" />
             </c:when>
             <c:otherwise>
                 <div class="row g-4">

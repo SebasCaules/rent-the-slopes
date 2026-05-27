@@ -40,10 +40,8 @@
 
         <c:url var="backUrl" value="/my-listings"/>
         <div class="mb-3">
-            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <c:out value="${prBack}"/>
-            </a>
+            <paw:button text="${prBack}" variant="outline" size="sm"
+                        href="${backUrl}" iconClass="bi-arrow-left" />
         </div>
         <div class="mb-4">
             <paw:h1 text="${prTitle}" cssClass="mb-2"/>
@@ -67,22 +65,15 @@
             <div class="col-12 col-lg-8">
                 <c:choose>
                     <c:when test="${empty reports}">
-                        <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
-                            <div class="empty-state-icon">
-                                <i class="bi bi-shield-check"></i>
-                            </div>
-                            <paw:h2 text="${prEmptyTitle}" cssClass="mb-3 fw-bold"/>
-                            <paw:p text="${prEmptyDesc}" cssClass="mb-0 text-muted fs-5"/>
-                        </div>
+                        <paw:empty-state variant="compact"
+                                         icon="bi-shield-check"
+                                         title="${prEmptyTitle}"
+                                         description="${prEmptyDesc}" />
                     </c:when>
                     <c:otherwise>
                         <div class="d-flex flex-column gap-3">
                             <c:forEach var="r" items="${reports}">
                                 <c:set var="actions" value="${actionsByReportId[r.id]}"/>
-                                <spring:message code="report.status.${r.status}" var="rStatusLbl"/>
-                                <c:set var="rStatusClass" value="admin-report-badge--rejected"/>
-                                <c:if test="${r.status == 'PENDING'}"><c:set var="rStatusClass" value="admin-report-badge--pending"/></c:if>
-                                <c:if test="${r.status == 'RESOLVED'}"><c:set var="rStatusClass" value="admin-report-badge--resolved"/></c:if>
 
                                 <c:set var="createdDisplay" value="${fn:replace(fn:substring(r.createdAt, 0, 16), 'T', ' ')}"/>
 
@@ -91,9 +82,7 @@
                                         <span class="text-muted small text-uppercase fw-bold">
                                             <c:out value="${prReportEyebrow}"/> #<c:out value="${r.id}"/>
                                         </span>
-                                        <span class="admin-report-badge admin-report-badge--lg ${rStatusClass}">
-                                            <c:out value="${rStatusLbl}"/>
-                                        </span>
+                                        <paw:admin-report-badge status="${r.status}" size="lg" />
                                     </header>
 
                                     <%-- =========== CONVERSATION (if admin asked) =========== --%>

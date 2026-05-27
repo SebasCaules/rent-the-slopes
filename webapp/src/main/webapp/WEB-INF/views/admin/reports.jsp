@@ -246,11 +246,7 @@
                         <c:forEach var="r" items="${reportsPage.content}">
                             <c:url var="detailUrl" value="/admin/reports/${r.id}"/>
                             <c:url var="productDetailUrl" value="/products/${r.product.id}"/>
-                            <spring:message code="report.status.${r.status}" var="statusLabel"/>
                             <spring:message code="report.reason.${r.reason}" var="reasonLabel"/>
-                            <c:set var="statusClass" value="admin-report-badge--rejected"/>
-                            <c:if test="${r.status == 'PENDING'}"><c:set var="statusClass" value="admin-report-badge--pending"/></c:if>
-                            <c:if test="${r.status == 'RESOLVED'}"><c:set var="statusClass" value="admin-report-badge--resolved"/></c:if>
                             <%-- Format createdAt: "2026-05-18T14:23" — drop seconds + nanoseconds, replace T with a space --%>
                             <c:set var="createdRaw" value="${r.createdAt}"/>
                             <c:set var="createdStr" value="${fn:substring(createdRaw, 0, 16)}"/>
@@ -282,28 +278,16 @@
                                 </td>
                                 <td class="admin-table__cell-reporter">
                                     <div class="admin-table__cell-reporter-row">
-                                        <c:choose>
-                                            <c:when test="${not empty rowReporterAvatarId}">
-                                                <c:url var="rowReporterAvatarUrl" value="/images/${rowReporterAvatarId}"/>
-                                                <img class="admin-table__cell-avatar"
-                                                     src="${rowReporterAvatarUrl}"
-                                                     alt=""/>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <span class="admin-table__cell-avatar admin-table__cell-avatar--placeholder"
-                                                      aria-hidden="true">
-                                                    <i class="bi bi-person-fill"></i>
-                                                </span>
-                                            </c:otherwise>
-                                        </c:choose>
+                                        <paw:user-avatar shellClass="admin-table__cell-avatar"
+                                                         pictureId="${rowReporterAvatarId}"
+                                                         imgClass="admin-table__cell-avatar"
+                                                         placeholderModifier="--placeholder" />
                                         <span><c:out value="${r.reporter.email}"/></span>
                                     </div>
                                 </td>
                                 <td class="admin-table__cell-reason"><c:out value="${reasonLabel}"/></td>
                                 <td>
-                                    <span class="admin-report-badge ${statusClass}">
-                                        <c:out value="${statusLabel}"/>
-                                    </span>
+                                    <paw:admin-report-badge status="${r.status}" />
                                 </td>
                                 <td class="admin-table__cell-when"><c:out value="${createdDisplay}"/></td>
                                 <td class="admin-table__cell-actions">

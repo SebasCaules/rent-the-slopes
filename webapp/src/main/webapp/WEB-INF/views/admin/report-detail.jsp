@@ -95,11 +95,7 @@
         </div>
 
         <%-- Pre-compute display labels --%>
-        <spring:message code="report.status.${report.status}" var="statusLbl"/>
         <spring:message code="report.reason.${report.reason}" var="reasonLbl"/>
-        <c:set var="statusBadgeClass" value="admin-report-badge--rejected"/>
-        <c:if test="${report.status == 'PENDING'}"><c:set var="statusBadgeClass" value="admin-report-badge--pending"/></c:if>
-        <c:if test="${report.status == 'RESOLVED'}"><c:set var="statusBadgeClass" value="admin-report-badge--resolved"/></c:if>
 
         <c:set var="createdRaw" value="${report.createdAt}"/>
         <c:set var="createdDisplay" value="${fn:replace(fn:substring(createdRaw, 0, 16), 'T', ' ')}"/>
@@ -130,9 +126,7 @@
                         </p>
                     </div>
                     <div class="admin-report-summary__status">
-                        <span class="admin-report-badge admin-report-badge--lg ${statusBadgeClass}">
-                            <c:out value="${statusLbl}"/>
-                        </span>
+                        <paw:admin-report-badge status="${report.status}" size="lg" />
                     </div>
 
                     <dl class="admin-report-summary__meta">

@@ -12,16 +12,6 @@
 <%@ attribute name="onclick" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="href" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="iconClass" required="false" type="java.lang.String" rtexprvalue="true" %>
-<%-- Bootstrap modal data-attributes (rendered only when set) --%>
-<%@ attribute name="bsToggle" required="false" type="java.lang.String" rtexprvalue="true" %>
-<%@ attribute name="bsTarget" required="false" type="java.lang.String" rtexprvalue="true" %>
-<%@ attribute name="bsDismiss" required="false" type="java.lang.String" rtexprvalue="true" %>
-<%-- Auto-spinner contract (head.jsp submit handler reads these) --%>
-<%@ attribute name="noSpinner" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
-<%@ attribute name="loadingText" required="false" type="java.lang.String" rtexprvalue="true" %>
-<%-- Accessibility --%>
-<%@ attribute name="ariaLabel" required="false" type="java.lang.String" rtexprvalue="true" %>
-<%@ attribute name="title" required="false" type="java.lang.String" rtexprvalue="true" %>
 
 <c:set var="buttonVariantClass" value="btn-primary-custom" />
 <c:choose>
@@ -77,14 +67,7 @@
     <c:when test="${not empty href}">
         <a href="${href}"
            class="${buttonClasses}"
-           <c:if test="${not empty id}"> id="${fn:escapeXml(id)}"</c:if>
-           <c:if test="${disabled eq true}"> aria-disabled="true" tabindex="-1"</c:if>
-           <c:if test="${not empty onclick}"> onclick="${fn:escapeXml(onclick)}"</c:if>
-           <c:if test="${not empty bsToggle}"> data-bs-toggle="${fn:escapeXml(bsToggle)}"</c:if>
-           <c:if test="${not empty bsTarget}"> data-bs-target="${fn:escapeXml(bsTarget)}"</c:if>
-           <c:if test="${not empty bsDismiss}"> data-bs-dismiss="${fn:escapeXml(bsDismiss)}"</c:if>
-           <c:if test="${not empty ariaLabel}"> aria-label="${fn:escapeXml(ariaLabel)}"</c:if>
-           <c:if test="${not empty title}"> title="${fn:escapeXml(title)}"</c:if>>
+           <c:if test="${disabled eq true}">aria-disabled="true"</c:if>>
             <c:if test="${not empty iconClass}">
                 <i class="bi ${fn:escapeXml(iconClass)} btn-custom__icon" aria-hidden="true"></i>
             </c:if>
@@ -96,14 +79,7 @@
         <button type="${buttonType}" class="${buttonClasses}"
                 <c:if test="${not empty id}"> id="${fn:escapeXml(id)}"</c:if>
                 <c:if test="${disabled eq true}"> disabled="disabled"</c:if>
-                <c:if test="${not empty onclick}"> onclick="${fn:escapeXml(onclick)}"</c:if>
-                <c:if test="${not empty bsToggle}"> data-bs-toggle="${fn:escapeXml(bsToggle)}"</c:if>
-                <c:if test="${not empty bsTarget}"> data-bs-target="${fn:escapeXml(bsTarget)}"</c:if>
-                <c:if test="${not empty bsDismiss}"> data-bs-dismiss="${fn:escapeXml(bsDismiss)}"</c:if>
-                <c:if test="${noSpinner eq true}"> data-no-spinner</c:if>
-                <c:if test="${not empty loadingText}"> data-loading-text="${fn:escapeXml(loadingText)}"</c:if>
-                <c:if test="${not empty ariaLabel}"> aria-label="${fn:escapeXml(ariaLabel)}"</c:if>
-                <c:if test="${not empty title}"> title="${fn:escapeXml(title)}"</c:if>>
+                <c:if test="${not empty onclick}"> onclick="${fn:escapeXml(onclick)}"</c:if>>
             <c:if test="${not empty iconClass}">
                 <i class="bi ${fn:escapeXml(iconClass)} btn-custom__icon" aria-hidden="true"></i>
             </c:if>

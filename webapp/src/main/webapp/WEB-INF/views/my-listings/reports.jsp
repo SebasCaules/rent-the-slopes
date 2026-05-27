@@ -41,10 +41,13 @@
 
         <c:choose>
             <c:when test="${empty reports}">
-                <paw:empty-state variant="compact"
-                                 icon="bi-chat-left-dots"
-                                 title="${mlrEmptyTitle}"
-                                 description="${mlrEmptyDesc}" />
+                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
+                    <div class="empty-state-icon">
+                        <i class="bi bi-chat-left-dots"></i>
+                    </div>
+                    <paw:h2 text="${mlrEmptyTitle}" cssClass="mb-3 fw-bold" />
+                    <paw:p text="${mlrEmptyDesc}" cssClass="mb-0 text-muted fs-5" />
+                </div>
             </c:when>
             <c:otherwise>
                 <div class="inbox d-flex flex-column gap-3">

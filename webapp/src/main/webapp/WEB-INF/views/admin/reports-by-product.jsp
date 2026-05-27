@@ -227,12 +227,18 @@
                         <c:otherwise>
                             <div class="d-flex flex-column gap-2">
                                 <c:forEach var="r" items="${reportsPage.content}">
+                                    <spring:message code="report.status.${r.status}" var="rStatusLbl"/>
                                     <spring:message code="report.reason.${r.reason}" var="rReasonLbl"/>
+                                    <c:set var="rStatusClass" value="admin-report-badge--rejected"/>
+                                    <c:if test="${r.status == 'PENDING'}"><c:set var="rStatusClass" value="admin-report-badge--pending"/></c:if>
+                                    <c:if test="${r.status == 'RESOLVED'}"><c:set var="rStatusClass" value="admin-report-badge--resolved"/></c:if>
                                     <c:url var="rDetailUrl" value="/admin/reports/${r.id}"/>
                                     <article class="report-row">
                                         <div class="report-row__main">
                                             <div class="report-row__badges">
-                                                <paw:admin-report-badge status="${r.status}" />
+                                                <span class="admin-report-badge ${rStatusClass}">
+                                                    <c:out value="${rStatusLbl}"/>
+                                                </span>
                                                 <span class="admin-report-badge"><c:out value="${rReasonLbl}"/></span>
                                             </div>
                                             <p class="report-row__meta">

@@ -106,55 +106,14 @@
   color: var(--color-danger);
 }
 
-/* === EMPTY STATE (canonical — used by <paw:empty-state>) ===
-   Hero variant: big icon disc, centered title + description + optional CTA.
-   Used for full-page empties (favorites, history, catalog, my-listings).
-   The "compact" variant skips the disc background — pure icon + copy.
-   Distinct from .admin-empty / .dashboard-empty (dashed-border callout look). */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+/* === EMPTY STATE (my-listings) === */
+.empty-state-icon {
+  font-size: 6rem;
+  margin-bottom: 15px;
+  color: var(--slate-500);
+}
+.empty-state-shell {
   text-align: center;
-  padding: 3rem 1rem;
-}
-.empty-state__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1.1rem;
-  line-height: 1;
-}
-.empty-state__title {
-  margin-bottom: 0.75rem;
-}
-.empty-state__description {
-  margin-bottom: 1.5rem;
-  color: var(--color-text-muted);
-  max-width: 38rem;
-}
-.empty-state__cta {
-  margin-top: 0.5rem;
-}
-/* Hero — large rounded disc with soft accent fill (matches the old favorites-empty) */
-.empty-state--hero .empty-state__icon {
-  width: 6.5rem;
-  height: 6.5rem;
-  border-radius: 999px;
-  background-color: color-mix(in srgb, var(--color-accent-soft) 70%, var(--color-surface));
-  color: var(--color-accent-hover);
-  font-size: 3rem;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, transparent);
-}
-/* Compact — bare icon, used inside section cards (my-listings) */
-.empty-state--compact .empty-state__icon {
-  font-size: 5rem;
-  color: var(--color-text-subtle);
-  margin-bottom: 0.75rem;
-}
-.empty-state--compact {
-  padding: 2.5rem 1rem;
 }
 
 /* === LANDING STEPS === */

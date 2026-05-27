@@ -216,11 +216,14 @@
     <c:choose>
         <c:when test="${empty items}">
             <c:url var="publishUrl" value="/publish" />
-            <paw:empty-state icon="bi-cloud-snow"
-                             title="${catalogEmptyTitle}"
-                             description="${catalogEmptyDesc}"
-                             ctaText="${catalogEmptyPublish}"
-                             ctaHref="${publishUrl}" />
+            <div class="d-flex flex-column align-items-center justify-content-center py-5 text-center">
+                <div class="catalog-empty__icon">
+                    <i class="bi bi-cloud-snow"></i>
+                </div>
+                <paw:h2 text="${catalogEmptyTitle}" cssClass="mb-3 fw-bold" />
+                <paw:p text="${catalogEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
+                <paw:button text="${catalogEmptyPublish}" variant="primary" size="lg" href="${publishUrl}" />
+            </div>
         </c:when>
         <c:otherwise>
             <div class="row g-4">

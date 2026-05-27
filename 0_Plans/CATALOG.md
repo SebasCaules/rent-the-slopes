@@ -149,7 +149,6 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_ui-ux-overhaul.md](ui-ux/plan_ui-ux-overhaul.md) | Feature | Revisión integral de UI/UX para Sprint 2 |
 | [plan_dark-mode.md](ui-ux/plan_dark-mode.md) | Feature | Modo claro/oscuro con toggle en navbar |
 | [plan_implement-currency.md](ui-ux/plan_implement-currency.md) | Prompt | Display de moneda con símbolo ISO fusionado (AR$, US$, €) |
-| [plan_frontend-component-consolidation.md](ui-ux/plan_frontend-component-consolidation.md) | Refactor | Consolidación de componentes frontend duplicados: completar `button.tag`, cablear `user-avatar`/`admin-report-badge`/`empty-state` en todos sus call-sites, limpiar CSS muerto (`.catalog-empty`, `.favorites-empty`) |
 
 ---
 

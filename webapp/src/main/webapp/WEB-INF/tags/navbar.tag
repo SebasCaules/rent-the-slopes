@@ -103,10 +103,17 @@
                                data-bs-toggle="dropdown"
                                aria-expanded="false">
                                 <span class="navbar-profile__avatar-wrap">
-                                    <t:user-avatar shellClass="navbar-profile__avatar"
-                                                   pictureId="${loggedUser.profilePicture != null ? loggedUser.profilePicture.id : null}"
-                                                   alt="${navAvatarAlt}"
-                                                   imgClass="navbar-profile__avatar-img" />
+                                    <span class="navbar-profile__avatar">
+                                        <c:choose>
+                                            <c:when test="${not empty loggedUser.profilePicture}">
+                                                <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePicture.id}" />
+                                                <img src="${navbarAvatarUrl}" alt="${navAvatarAlt}" class="navbar-profile__avatar-img" />
+                                            </c:when>
+                                            <c:otherwise>
+                                                <i class="bi bi-person-fill"></i>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </span>
                                     <t:notification-dot show="${navbarCounters.anyPending}"
                                                         ariaLabel="${navDotAriaAny}" />
                                 </span>

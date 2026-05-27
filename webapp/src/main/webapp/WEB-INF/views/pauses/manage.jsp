@@ -38,8 +38,10 @@
         </c:choose>
 
         <div class="d-flex align-items-center gap-3 mb-4">
-            <paw:button text="${backLabel}" variant="outline" size="sm"
-                        href="${backUrl}" iconClass="bi-arrow-left" />
+            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <c:out value="${backLabel}"/>
+            </a>
             <paw:h1 text="${pageTitle}"/>
         </div>
 

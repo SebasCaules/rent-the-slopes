@@ -14,6 +14,7 @@
 <%@ attribute name="endValue"     required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="cssClass"     required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="blockedRanges" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="rentedRangesJson" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="defaultPrice"      required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="specialPricesJson" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="currencySymbol"    required="false" type="java.lang.String" rtexprvalue="true" %>
@@ -34,6 +35,8 @@
 <spring:message code="calendar.msg.startUpdated"   var="calMsgStartUpdated"/>
 <spring:message code="calendar.msg.rangeUnavailable" var="calMsgRangeUnavailable"/>
 <spring:message code="calendar.msg.rangeSelected"  var="calMsgRangeSelected"/>
+<spring:message code="calendar.legend.pause"       var="calLegendPause"/>
+<spring:message code="calendar.legend.rented"      var="calLegendRented"/>
 
 <c:set var="calDaysArr" value="${fn:split(calDays, ',')}" />
 
@@ -43,6 +46,7 @@
 <c:set var="resolvedStartName"    value="${not empty startName    ? startName    : 'startDate'}" />
 <c:set var="resolvedEndName"      value="${not empty endName      ? endName      : 'endDate'}" />
 <c:set var="resolvedBlockedRanges" value="${not empty blockedRanges ? blockedRanges : '[]'}" />
+<c:set var="resolvedRentedRanges"  value="${not empty rentedRangesJson ? rentedRangesJson : '[]'}" />
 <c:set var="resolvedSpecialPrices" value="${not empty specialPricesJson ? specialPricesJson : '[]'}" />
 <c:set var="resolvedDefaultPrice"  value="${not empty defaultPrice ? defaultPrice : ''}" />
 <c:set var="resolvedCurrency"      value="${not empty currencySymbol ? currencySymbol : ''}" />
@@ -58,6 +62,7 @@
     data-max="${fn:escapeXml(max)}"
     data-allow-past="${allowPast eq true ? 'true' : 'false'}"
     data-blocked-ranges="${fn:escapeXml(resolvedBlockedRanges)}"
+    data-rented-ranges="${fn:escapeXml(resolvedRentedRanges)}"
     data-special-prices="${fn:escapeXml(resolvedSpecialPrices)}"
     data-default-price="${fn:escapeXml(resolvedDefaultPrice)}"
     data-currency-symbol="${fn:escapeXml(resolvedCurrency)}"
@@ -146,6 +151,17 @@
             </div>
         </div>
 
+        <div class="calendar-picker__legend" data-calendar-legend hidden>
+            <span class="calendar-picker__legend-item">
+                <span class="calendar-picker__legend-swatch calendar-picker__legend-swatch--rented" aria-hidden="true"></span>
+                <c:out value="${calLegendRented}"/>
+            </span>
+            <span class="calendar-picker__legend-item">
+                <span class="calendar-picker__legend-swatch calendar-picker__legend-swatch--pause" aria-hidden="true"></span>
+                <c:out value="${calLegendPause}"/>
+            </span>
+        </div>
+
         <div class="calendar-picker__footer">
             <button type="button" class="calendar-picker__clear" data-calendar-clear><c:out value="${calClear}"/></button>
         </div>
@@ -200,6 +216,12 @@
     this.msgRangeSelected    = root.getAttribute("data-msg-range-selected")    || "";
 
     this.blockedRanges = CS.parseRanges(root.getAttribute("data-blocked-ranges"));
+    this.rentedRanges  = CS.parseRanges(root.getAttribute("data-rented-ranges"));
+
+    this.legend = root.querySelector("[data-calendar-legend]");
+    if (this.legend && this.rentedRanges.length > 0) {
+      this.legend.hidden = false;
+    }
 
     var pricing         = CS.parsePricing(root.getAttribute("data-default-price"),
                                           root.getAttribute("data-special-prices"),
@@ -547,6 +569,11 @@
                                    : "calendar-picker__day--range-single");
       }
       if ((isEnd || isPvwEnd) && hasRange) { btn.classList.add("calendar-picker__day--range-end"); }
+
+      // Rented overlay — only when NOT in a pause (blocked) range. Pause precedence.
+      if (self.rentedRanges.length > 0 && CS.isInRange(date, self.rentedRanges) && !self.isBlocked(date)) {
+        btn.classList.add("calendar-picker__day--rented-overlay");
+      }
 
       if (disabled) { btn.disabled = true; }
 

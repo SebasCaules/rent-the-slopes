@@ -30,7 +30,6 @@ import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,9 +39,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
@@ -86,6 +90,17 @@ public class ProductServiceImpl implements ProductService {
                 Collections.singletonList(productId), LocalDate.now());
         final List<Image> images = productImageService.findByProductId(productId);
         return rebuild(shell, images, pricesMap.get(productId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<Product> findById(final Long productId) {
+        return productDao.findById(productId).map(shell -> {
+            final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(
+                    Collections.singletonList(productId), LocalDate.now());
+            final List<Image> images = productImageService.findByProductId(productId);
+            return rebuild(shell, images, pricesMap.get(productId));
+        });
     }
 
     @Override
@@ -174,8 +189,21 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public Page<Product> getProductsByProvider(final Long userId, final int pageNumber) {
+        return getProductsByProvider(userId, Collections.emptyList(), Collections.emptyList(),
+                null, pageNumber);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Product> getProductsByProvider(final Long userId, final List<ProductStatus> statuses,
+                                               final List<Category> categories, final String query,
+                                               final int pageNumber) {
         final int page = pageNumber >= 1 ? pageNumber : 1;
-        final Page<Product> partialPage = productDao.findByProvider(userId, page, MY_LISTINGS_PAGE_SIZE);
+        final String normalizedQuery = normalizeQuery(query);
+        final List<ProductStatus> normalizedStatuses = statuses != null ? statuses : Collections.emptyList();
+        final List<Category> normalizedCategories = categories != null ? categories : Collections.emptyList();
+        final Page<Product> partialPage = productDao.findByProvider(userId, normalizedStatuses,
+                normalizedCategories, normalizedQuery, page, MY_LISTINGS_PAGE_SIZE);
         if (partialPage.getContent().isEmpty()) {
             return partialPage;
         }
@@ -280,6 +308,16 @@ public class ProductServiceImpl implements ProductService {
                 productId, userId, status, priceChanged,
                 newImageBytes != null ? newImageBytes.size() : 0);
         return getProductById(productId);
+    }
+
+    @Override
+    @Transactional
+    public int activatePendingForLocation(final Long locationId) {
+        final int updated = productDao.updateStatusForLocation(
+                locationId, ProductStatus.PENDING_LOCATION, ProductStatus.ACTIVE);
+        LOGGER.info("Products activated after location approval locationId={} count={}",
+                locationId, updated);
+        return updated;
     }
 
     @Override
@@ -570,6 +608,63 @@ public class ProductServiceImpl implements ProductService {
                 partialPage.getTotalCount() - excluded);
     }
 
+    @Override
+    public Map<Category, Set<Size>> buildCategorySizeFilters(
+            final List<Category> selectedCategories,
+            final Map<String, List<String>> sizeSlugsByCategorySlug) {
+        final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
+        if (selectedCategories == null) {
+            return filters;
+        }
+        for (final Category category : selectedCategories) {
+            filters.put(category, new LinkedHashSet<>());
+        }
+        if (sizeSlugsByCategorySlug == null) {
+            return filters;
+        }
+        for (final Map.Entry<String, List<String>> entry : sizeSlugsByCategorySlug.entrySet()) {
+            final Optional<Category> catOpt = Category.tryFromSlug(entry.getKey());
+            if (!catOpt.isPresent()) continue;
+            final Category category = catOpt.get();
+            if (!filters.containsKey(category) || !category.usesSize()) continue;
+            final Set<Size> sizes = filters.get(category);
+            final List<String> values = entry.getValue();
+            if (values == null) continue;
+            for (final String sizeSlug : values) {
+                if (sizeSlug == null || sizeSlug.isEmpty()) continue;
+                final Optional<Size> sizeOpt = Size.tryFromSlug(sizeSlug);
+                if (!sizeOpt.isPresent()) continue;
+                final Size size = sizeOpt.get();
+                if (!size.isValidForCategory(category)) continue;
+                sizes.add(size);
+            }
+        }
+        return filters;
+    }
+
+    @Override
+    public Map<Category, List<Size>> getApplicableSizesByCategory() {
+        return APPLICABLE_SIZES_BY_CATEGORY;
+    }
+
+    private static final Map<Category, List<Size>> APPLICABLE_SIZES_BY_CATEGORY =
+            buildApplicableSizesByCategory();
+
+    private static Map<Category, List<Size>> buildApplicableSizesByCategory() {
+        final Map<Category, List<Size>> result = new EnumMap<>(Category.class);
+        for (final Category category : Category.values()) {
+            if (!category.usesSize()) continue;
+            final List<Size> sizes = new ArrayList<>();
+            for (final Size size : Size.values()) {
+                if (size.isValidForCategory(category)) {
+                    sizes.add(size);
+                }
+            }
+            result.put(category, Collections.unmodifiableList(sizes));
+        }
+        return Collections.unmodifiableMap(result);
+    }
+
     private static Product rebuild(final Product shell, final List<Image> images, final Price effectivePrice) {
         return rebuild(shell, images, effectivePrice, null, Collections.emptyList());
     }
@@ -594,7 +689,6 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    @PreAuthorize("@productAccessHandler.isOwner(authentication, #sourceProductId.toString())")
     public Product replicateProduct(final Long sourceProductId,
                                     final String title, final String description,
                                     final Long locationId, final Condition condition, final Size size,
@@ -602,12 +696,9 @@ public class ProductServiceImpl implements ProductService {
                                     final List<Long> sourceImageIds, final List<byte[]> newImageBytes,
                                     final BigDecimal price, final Currency currency,
                                     final List<SpecialPriceDto> specialPrices) {
-        // TODO: reemplazar getProductDetail por productDao.findById para evitar cargar los blobs
-        //       de las imágenes del producto fuente — solo necesitamos el providerId.
-        //       final Long providerId = productDao.findById(sourceProductId)
-        //               .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
-        //               .getProviderId();
-        final Product source = getProductDetail(sourceProductId);
+        final Long providerId = productDao.findById(sourceProductId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
+                .getProviderId();
         final List<byte[]> keptBytes = new ArrayList<>();
         if (sourceImageIds != null) {
             for (final Long imageId : sourceImageIds) {
@@ -619,10 +710,10 @@ public class ProductServiceImpl implements ProductService {
             allImageBytes.addAll(newImageBytes);
         }
         final Product newProduct = createProduct(
-                source.getProviderId(), title, description, locationId, condition,
+                providerId, title, description, locationId, condition,
                 size, brand, gender, category, allImageBytes, price, currency, specialPrices);
         LOGGER.info("Product replicated sourceId={} newId={} providerId={}",
-                sourceProductId, newProduct.getId(), source.getProviderId());
+                sourceProductId, newProduct.getId(), providerId);
         return newProduct;
     }
 }

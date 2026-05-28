@@ -154,6 +154,16 @@ public class ReportJpaDao implements ReportDao {
     }
 
     @Override
+    public long countByStatus(final ReportStatus status) {
+        if (status == null) return 0L;
+        final Long total = em.createQuery(
+                "SELECT COUNT(r) FROM Report r WHERE r.status = :status", Long.class)
+                .setParameter("status", status)
+                .getSingleResult();
+        return total != null ? total : 0L;
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public List<ProductReportCount> findProductReportCounts(final int minCount) {
         final int safeMin = Math.max(1, minCount);

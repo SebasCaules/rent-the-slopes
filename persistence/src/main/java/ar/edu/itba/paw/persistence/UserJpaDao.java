@@ -41,16 +41,45 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
-    public User createInvitedAdmin(final String email) {
+    public User createInvitedAdmin(final String email, final String inviteToken,
+                                   final LocalDateTime expiresAt) {
         final User user = User.builder()
                 .name("")
                 .surname("")
                 .email(email)
                 .password(null)
                 .verified(false)
-                .role(UserRole.ADMIN)
+                .role(UserRole.USER)
+                .invitedAsAdmin(true)
+                .adminInviteToken(inviteToken)
+                .adminInviteExpiresAt(expiresAt)
                 .build();
         em.persist(user);
+        return user;
+    }
+
+    @Override
+    public Optional<User> findByAdminInviteToken(final String token) {
+        if (token == null || token.isEmpty()) {
+            return Optional.empty();
+        }
+        return em.createQuery(
+                "FROM User u WHERE u.adminInviteToken = :t AND u.adminInviteExpiresAt > :now",
+                User.class)
+                .setParameter("t", token)
+                .setParameter("now", LocalDateTime.now())
+                .getResultList().stream().findFirst();
+    }
+
+    @Override
+    public User consumeAdminInvite(final Long userId) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.setAdminInviteToken(null);
+            user.setAdminInviteExpiresAt(null);
+            user.setInvitedAsAdmin(false);
+            // No explicit flush: dirty checking + tx commit persist the changes.
+        }
         return user;
     }
 

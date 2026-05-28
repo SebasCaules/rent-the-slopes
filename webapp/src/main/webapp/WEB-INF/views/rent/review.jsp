@@ -7,7 +7,7 @@
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <spring:message code="rent.review.title" var="pageTitle"/>

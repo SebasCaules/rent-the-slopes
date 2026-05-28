@@ -169,7 +169,9 @@
                                     </label>
                                     <form:select path="resolution" id="bulkResolutionField" cssClass="publish-field__control form-select">
                                         <c:forEach var="opt" items="${resolutionOptions}">
-                                            <spring:message code="report.resolution.${opt}" var="optLbl"/>
+                                            <%-- CTA dropdown: use the imperative form of the action so the
+                                                 option reads as "pause product" instead of "product paused". --%>
+                                            <spring:message code="report.resolution.action.${opt}" var="optLbl"/>
                                             <form:option value="${opt}" label="${optLbl}"/>
                                         </c:forEach>
                                     </form:select>

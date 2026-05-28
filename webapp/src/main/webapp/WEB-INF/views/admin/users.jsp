@@ -234,8 +234,8 @@
                 </c:choose>
             </c:when>
             <c:otherwise>
-                <div class="admin-table-wrap">
-                    <table class="admin-table">
+                <div class="admin-table-wrap admin-table-wrap--users">
+                    <table class="admin-table admin-table--users">
                         <thead>
                         <tr>
                             <th class="admin-table__cell-id"><spring:message code="admin.users.column.id"/></th>
@@ -270,7 +270,7 @@
                                 <td class="admin-table__cell-name">
                                     <c:out value="${u.name}"/>&nbsp;<c:out value="${u.surname}"/>
                                 </td>
-                                <td>
+                                <td class="admin-table__cell-role">
                                     <c:choose>
                                         <c:when test="${isAdmin}">
                                             <span class="admin-role-badge admin-role-badge--admin">
@@ -286,7 +286,7 @@
                                         </c:otherwise>
                                     </c:choose>
                                 </td>
-                                <td>
+                                <td class="admin-table__cell-status">
                                     <c:choose>
                                         <c:when test="${u.enabled}">
                                             <span class="admin-role-badge admin-role-badge--active">
@@ -303,36 +303,44 @@
                                     </c:choose>
                                 </td>
                                 <td class="admin-table__cell-actions">
-                                    <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
-                                    <form action="${resetUrl}" method="post" class="admin-table__action-form">
-                                        <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
-                                    </form>
-                                    <c:if test="${isAdmin and u.id != loggedUser.id}">
-                                        <c:url var="demoteUrl" value="/admin/users/${u.id}/demote"/>
-                                        <form action="${demoteUrl}" method="post" class="admin-table__action-form">
-                                            <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
-                                        </form>
-                                    </c:if>
-                                    <c:if test="${u.id != loggedUser.id and not isAdmin}">
-                                        <c:choose>
-                                            <c:when test="${u.enabled}">
-                                                <button type="button"
-                                                        class="btn btn-custom btn-danger-soft-custom btn-sm-custom admin-table__action-btn"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#deactivateUserModal"
-                                                        data-user-id="<c:out value='${u.id}'/>"
-                                                        data-user-email="<c:out value='${u.email}'/>">
-                                                    <c:out value="${deactivateLabel}"/>
-                                                </button>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <c:url var="reactivateUrl" value="/admin/users/${u.id}/reactivate"/>
-                                                <form action="${reactivateUrl}" method="post" class="admin-table__action-form">
-                                                    <paw:button text="${reactivateLabel}" variant="success-soft" size="sm" type="submit"/>
-                                                </form>
-                                            </c:otherwise>
-                                        </c:choose>
-                                    </c:if>
+                                    <div class="admin-table__actions">
+                                        <div class="admin-table__actions-slot admin-table__actions-slot--reset">
+                                            <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
+                                            <form action="${resetUrl}" method="post" class="admin-table__action-form">
+                                                <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
+                                            </form>
+                                        </div>
+                                        <div class="admin-table__actions-slot admin-table__actions-slot--trailing">
+                                            <c:choose>
+                                                <c:when test="${isAdmin and u.id != loggedUser.id}">
+                                                    <c:url var="demoteUrl" value="/admin/users/${u.id}/demote"/>
+                                                    <form action="${demoteUrl}" method="post" class="admin-table__action-form">
+                                                        <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
+                                                    </form>
+                                                </c:when>
+                                                <c:when test="${u.id != loggedUser.id and not isAdmin}">
+                                                    <c:choose>
+                                                        <c:when test="${u.enabled}">
+                                                            <button type="button"
+                                                                    class="btn btn-custom btn-danger-soft-custom btn-sm-custom"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#deactivateUserModal"
+                                                                    data-user-id="<c:out value='${u.id}'/>"
+                                                                    data-user-email="<c:out value='${u.email}'/>">
+                                                                <c:out value="${deactivateLabel}"/>
+                                                            </button>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <c:url var="reactivateUrl" value="/admin/users/${u.id}/reactivate"/>
+                                                            <form action="${reactivateUrl}" method="post" class="admin-table__action-form">
+                                                                <paw:button text="${reactivateLabel}" variant="success-soft" size="sm" type="submit"/>
+                                                            </form>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                </c:when>
+                                            </c:choose>
+                                        </div>
+                                    </div>
                                 </td>
                             </tr>
                         </c:forEach>

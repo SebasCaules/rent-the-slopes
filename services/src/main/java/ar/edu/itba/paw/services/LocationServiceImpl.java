@@ -70,7 +70,9 @@ public class LocationServiceImpl implements LocationService {
         locationDao.updateSlug(locationId, slug);
         location.setStatus(LocationStatus.ACTIVE);
         location.setSlug(slug);
-        LOGGER.info("Location approved locationId={} adminId={} slug='{}'", locationId, adminId, slug);
+        final int activated = productService.activatePendingForLocation(locationId);
+        LOGGER.info("Location approved locationId={} name='{}' adminId={} slug='{}' productsActivated={}",
+                locationId, location.getName(), adminId, slug, activated);
 
         final User requester = location.getRequester();
         if (requester != null) {
@@ -91,7 +93,8 @@ public class LocationServiceImpl implements LocationService {
         }
         locationDao.updateStatus(locationId, LocationStatus.REJECTED);
         location.setStatus(LocationStatus.REJECTED);
-        LOGGER.info("Location rejected locationId={} adminId={}", locationId, adminId);
+        LOGGER.info("Location rejected locationId={} name='{}' adminId={}",
+                locationId, location.getName(), adminId);
 
         final User requester = location.getRequester();
         if (requester != null) {

@@ -11,10 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -27,7 +27,7 @@ public class ReplicateProductController extends BaseProductFormController {
         super(productService, formOptionsHelper);
     }
 
-    @RequestMapping(value = "/products/{id}/replicate", method = RequestMethod.GET)
+    @GetMapping("/products/{id}/replicate")
     public ModelAndView replicateForm(@PathVariable("id") final Long id,
                                       @ModelAttribute("loggedUser") final User loggedUser) {
         final Product source = productService.getOwnedProduct(id, loggedUser.getId());
@@ -35,7 +35,7 @@ public class ReplicateProductController extends BaseProductFormController {
         return replicateView(source, id, form);
     }
 
-    @RequestMapping(value = "/products/{id}/replicate", method = RequestMethod.POST)
+    @PostMapping("/products/{id}/replicate")
     public ModelAndView submitReplicate(@PathVariable("id") final Long id,
                                         @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
                                         final BindingResult errors,

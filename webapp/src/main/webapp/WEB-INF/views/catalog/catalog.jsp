@@ -249,9 +249,47 @@
     </c:choose>
 
             <c:if test="${page.totalPages gt 1}">
-                <c:url var="catalogPaginationBase" value="/catalog"/>
-                <c:set var="paginationBaseUrl"
-                       value="${catalogPaginationBase}?${filterQueryString}" />
+                <%-- Pagination URL built with <c:url>+<c:param> so every value is properly
+                     URL-encoded. The sentinel _=1 param guarantees a leading '?' so the
+                     pagination tag can safely append "&page=N". --%>
+                <c:url var="paginationBaseUrl" value="/catalog">
+                    <c:param name="_" value="1" />
+                    <c:forEach var="slug" items="${selectedLocationSlugs}">
+                        <c:param name="location" value="${slug}" />
+                    </c:forEach>
+                    <c:forEach var="cat" items="${criteria.categories}">
+                        <c:param name="category" value="${cat.slug}" />
+                    </c:forEach>
+                    <c:forEach var="g" items="${criteria.genders}">
+                        <c:param name="gender" value="${g.slug}" />
+                    </c:forEach>
+                    <c:forEach var="cond" items="${criteria.conditions}">
+                        <c:param name="condition" value="${cond.slug}" />
+                    </c:forEach>
+                    <c:forEach var="cur" items="${criteria.currencies}">
+                        <c:param name="currency" value="${cur.slug}" />
+                    </c:forEach>
+                    <c:forEach var="entry" items="${criteria.categoryFilters}">
+                        <c:forEach var="sz" items="${entry.value}">
+                            <c:param name="size.${entry.key.slug}" value="${sz.slug}" />
+                        </c:forEach>
+                    </c:forEach>
+                    <c:if test="${not empty criteria.query}">
+                        <c:param name="search" value="${criteria.query}" />
+                    </c:if>
+                    <c:if test="${not empty criteria.orderBy}">
+                        <c:param name="orderBy" value="${criteria.orderBy.slug}" />
+                    </c:if>
+                    <c:if test="${not empty criteria.direction}">
+                        <c:param name="direction" value="${criteria.direction.slug}" />
+                    </c:if>
+                    <c:if test="${not empty criteria.dateFrom}">
+                        <c:param name="dateFrom" value="${criteria.dateFrom}" />
+                    </c:if>
+                    <c:if test="${not empty criteria.dateTo}">
+                        <c:param name="dateTo" value="${criteria.dateTo}" />
+                    </c:if>
+                </c:url>
                 <paw:pagination
                         currentPage="${page.pageNumber}"
                         totalPages="${page.totalPages}"

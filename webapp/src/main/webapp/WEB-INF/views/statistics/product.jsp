@@ -56,7 +56,7 @@
                 <c:set var="conversionDisplay">
                     <c:choose>
                         <c:when test="${not empty stats.conversionRate}">
-                            <fmt:formatNumber value="${stats.conversionRate}" type="percent" maxFractionDigits="1" minFractionDigits="0"/>
+                            <fmt:formatNumber value="${stats.conversionRate}" type="percent" maxFractionDigits="2" minFractionDigits="2"/>
                         </c:when>
                         <c:otherwise><c:out value="${emptyVal}"/></c:otherwise>
                     </c:choose>
@@ -72,7 +72,8 @@
 
                 <div class="col-6 col-md-3">
                     <spring:message code="productStats.card.revenue" var="lblRevenue"/>
-                    <c:set var="revenueDisplay" value="${stats.currency.symbol} ${stats.totalRevenue}"/>
+                    <fmt:formatNumber value="${stats.totalRevenue}" maxFractionDigits="2" minFractionDigits="2" var="totalRevenueFormatted"/>
+                    <c:set var="revenueDisplay" value="${stats.currency.symbol} ${totalRevenueFormatted}"/>
                     <paw:stat-card label="${lblRevenue}"
                                    value="${revenueDisplay}"
                                    icon="bi-currency-dollar"
@@ -108,7 +109,7 @@
                     <c:set var="avgDurationDisplay">
                         <c:choose>
                             <c:when test="${not empty stats.averageRentDurationDays}">
-                                <c:out value="${stats.averageRentDurationDays}"/>
+                                <fmt:formatNumber value="${stats.averageRentDurationDays}" maxFractionDigits="2" minFractionDigits="2"/>
                             </c:when>
                             <c:otherwise><c:out value="${emptyVal}"/></c:otherwise>
                         </c:choose>
@@ -201,7 +202,7 @@
                                     <span class="${swatchClass}" aria-hidden="true"></span>
                                     <span class="doughnut-legend__label"><c:out value="${sliceLabel}"/></span>
                                     <span class="doughnut-legend__count">
-                                        <c:out value="${slice.count}"/> (<fmt:formatNumber value="${slice.percent}" maxFractionDigits="1" minFractionDigits="0"/>%)
+                                        <c:out value="${slice.count}"/> (<fmt:formatNumber value="${slice.percent}" maxFractionDigits="2" minFractionDigits="2"/>%)
                                     </span>
                                 </li>
                             </c:forEach>
@@ -289,7 +290,8 @@
                                     <c:set var="barH"        value="${mv.barHeightPercent * chartHeight / 100}"/>
                                     <c:set var="y"           value="${chartHeight - barH}"/>
                                     <c:set var="monthLabel"  value="${fn:substring(mv.month.month, 0, 3)} ${mv.month.year}"/>
-                                    <c:set var="tooltipValue" value="${stats.currency.symbol} ${mv.value}"/>
+                                    <fmt:formatNumber value="${mv.value}" maxFractionDigits="2" minFractionDigits="2" var="monthRevenueFormatted"/>
+                                    <c:set var="tooltipValue" value="${stats.currency.symbol} ${monthRevenueFormatted}"/>
                                     <spring:message code="productStats.tooltip.month"
                                                     arguments="${monthLabel},${tooltipValue}" var="barTooltip"/>
                                     <rect class="stats-bar"
@@ -344,7 +346,7 @@
                     <c:set var="avgRatingDisplay">
                         <c:choose>
                             <c:when test="${not empty stats.averageRating}">
-                                <c:out value="${stats.averageRating}"/>
+                                <fmt:formatNumber value="${stats.averageRating}" maxFractionDigits="2" minFractionDigits="2"/>
                             </c:when>
                             <c:otherwise><c:out value="${emptyVal}"/></c:otherwise>
                         </c:choose>

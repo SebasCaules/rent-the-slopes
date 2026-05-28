@@ -16,9 +16,16 @@ public interface UserDao { // Sebas
 
     User createUser(String name, String surname, String email, String hashedPassword);
 
-    /** Creates a stub user invited as ADMIN by email only. No password, no name/surname, not verified.
-     *  The invitee completes registration later via the public register form. */
-    User createInvitedAdmin(String email);
+    /** Creates a stub user invited to become ADMIN. Persisted with {@code role=USER} and the
+     *  invite token + expiration; promotion to ADMIN happens only when the invitee accepts the
+     *  invitation via the token, NOT when they hit the public register form (#20 security fix). */
+    User createInvitedAdmin(String email, String inviteToken, LocalDateTime expiresAt);
+
+    /** Look up the pending admin-invite stub by its token; only returns if the token is still within its expiration window. */
+    Optional<User> findByAdminInviteToken(String token);
+
+    /** Clear the admin invite token + expiration after the invite has been consumed (single-use). */
+    User consumeAdminInvite(Long userId);
 
     Optional<User> findByEmail(final String email);
 

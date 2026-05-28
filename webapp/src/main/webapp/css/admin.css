@@ -79,13 +79,16 @@
   color: var(--color-accent);
 }
 
-/* Notification dot variant for admin tabs — anchored to the upper-right of
-   the tab. Position-only; base color/shape/ring come from .notification-dot. */
+/* Notification dot variant for admin tabs — same badge pattern as --corner
+   and --inline: center anchored to the icon's upper-right corner with 55%
+   translated outside, so the glyph remains uncovered. Position-only; base
+   color, shape and ring come from .notification-dot. */
 .notification-dot--tab {
-  top: 0.3rem;
-  right: 0.4rem;
+  top: 0;
+  right: 0;
   width: 0.5rem;
   height: 0.5rem;
+  transform: translate(55%, -55%);
 }
 
 /* Active tab background flips to var(--color-surface) — the dot ring already
@@ -182,7 +185,9 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;
-  overflow: hidden;
+  /* Allow horizontal scroll at tablet widths instead of clipping wide tables. */
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
 }
 
@@ -245,6 +250,36 @@
 
 .admin-table__action-form:first-child {
   margin-left: 0;
+}
+
+/* ---------------- Users table action slots ---------------- */
+/*
+ * Two-slot layout for the actions cell. Reset-password lives in slot 1 and
+ * the conditional follow-up (demote / deactivate / reactivate) lives in
+ * slot 2. The trailing slot keeps a reserved min-width even when empty so
+ * the Reset-password button stays at a stable x position across rows,
+ * independent of which (if any) trailing button is rendered.
+ */
+.admin-table__actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.admin-table__actions-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-table__actions-slot .admin-table__action-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.admin-table__actions-slot--trailing {
+  min-width: 9.5rem;
+  justify-content: flex-end;
 }
 
 /* ---------------- Users table specifics ---------------- */
@@ -2087,6 +2122,22 @@
   }
 }
 
+/*
+ * Intermediate breakpoint: drop the trailing-slot placeholder so the cell
+ * stops reserving 9.5rem of empty space once the table is already cramped.
+ * Reset-password alignment is sacrificed for breathing room, but the table
+ * stays scannable instead of forcing horizontal scroll for empty space.
+ */
+@media (max-width: 767.98px) {
+  .admin-table__actions {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .admin-table__actions-slot--trailing {
+    min-width: 0;
+  }
+}
+
 @media (max-width: 575.98px) {
   .admin-toolbar {
     flex-direction: column;
@@ -2119,6 +2170,246 @@
   .admin-table__action-form {
     margin-left: 0;
     margin-right: 0.35rem;
+  }
+  .admin-table__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 0.4rem;
+  }
+  .admin-table__actions-slot,
+  .admin-table__actions-slot--trailing {
+    width: 100%;
+    min-width: 0;
+    justify-content: stretch;
+  }
+  .admin-table__actions-slot:empty {
+    display: none;
+  }
+  .admin-table__actions-slot .admin-table__action-form,
+  .admin-table__actions-slot > button {
+    width: 100%;
+  }
+  .admin-table__actions-slot .btn-custom {
+    width: 100%;
+  }
+}
+
+/* ============================================================
+ * Users table — responsive card layout
+ *
+ * At ≤1199.98px the users table stops behaving as a table and turns
+ * each row into a self-contained card with an internal grid:
+ *
+ *   [avatar] [email]            #id
+ *            [name]
+ *            [Role]   [Status]
+ *   ─────────────────────────────
+ *   [Reset password] [Demote/etc.]
+ *
+ * Activated below xl (1200px) so the desktop table only renders when
+ * there's genuine room for its seven columns + action slots. No
+ * horizontal scroll at any width — content always wraps inside the
+ * card and never exceeds the container.
+ * ============================================================ */
+
+@media (max-width: 1199.98px) {
+  .admin-table-wrap--users {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .admin-table--users {
+    display: block;
+    border-collapse: separate;
+  }
+
+  .admin-table--users thead {
+    display: none;
+  }
+
+  .admin-table--users tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .admin-table--users tbody tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    grid-template-areas:
+      "avatar email   id"
+      "avatar name    name"
+      "avatar role    status"
+      "actions actions actions";
+    column-gap: 0.95rem;
+    row-gap: 0.45rem;
+    align-items: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.95rem;
+    padding: 0.95rem 1.05rem;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
+    transition: box-shadow 190ms ease, border-color 190ms ease;
+  }
+
+  .admin-table--users tbody tr:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--prussian-blue) 9%, transparent);
+  }
+
+  .admin-table--users tbody tr:hover td {
+    background: transparent;
+  }
+
+  .admin-table--users tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    white-space: normal;
+    font-size: inherit;
+  }
+
+  .admin-table--users tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .admin-table--users .admin-table__cell-id {
+    grid-area: id;
+    justify-self: end;
+    align-self: start;
+    width: auto;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--color-text-subtle);
+  }
+
+  .admin-table--users .admin-table__cell-avatar-col {
+    grid-area: avatar;
+    width: auto;
+    padding-right: 0;
+    align-self: start;
+  }
+
+  .admin-table--users .admin-user-avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 1.25rem;
+  }
+
+  .admin-table--users .admin-table__cell-email {
+    grid-area: email;
+    align-self: end;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    padding-right: 0.5rem;
+  }
+
+  .admin-table--users .admin-table__cell-name {
+    grid-area: name;
+    color: var(--color-text-muted);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-table--users .admin-table__cell-role {
+    grid-area: role;
+    justify-self: start;
+  }
+
+  .admin-table--users .admin-table__cell-status {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .admin-table--users .admin-table__cell-actions {
+    grid-area: actions;
+    margin-top: 0.65rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--color-border);
+    text-align: left;
+    white-space: normal;
+  }
+
+  .admin-table--users .admin-table__actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .admin-table--users .admin-table__actions-slot {
+    flex: 1 1 auto;
+  }
+
+  .admin-table--users .admin-table__actions-slot--reset {
+    justify-content: flex-start;
+  }
+
+  .admin-table--users .admin-table__actions-slot--trailing {
+    min-width: 0;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .admin-table--users tbody tr {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "id      id"
+      "avatar  email"
+      "name    name"
+      "role    status"
+      "actions actions";
+    column-gap: 0.75rem;
+    row-gap: 0.45rem;
+    padding: 0.85rem 0.95rem;
+  }
+
+  .admin-table--users .admin-table__cell-id {
+    align-self: start;
+  }
+
+  .admin-table--users .admin-table__cell-email {
+    padding-right: 0;
+  }
+
+  .admin-table--users .admin-table__cell-name {
+    grid-column: 1 / -1;
+  }
+
+  .admin-table--users .admin-table__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .admin-table--users .admin-table__actions-slot,
+  .admin-table--users .admin-table__actions-slot--trailing,
+  .admin-table--users .admin-table__actions-slot--reset {
+    width: 100%;
+    min-width: 0;
+    justify-content: stretch;
+  }
+
+  .admin-table--users .admin-table__actions-slot:empty {
+    display: none;
+  }
+
+  .admin-table--users .admin-table__actions-slot .admin-table__action-form,
+  .admin-table--users .admin-table__actions-slot > button,
+  .admin-table--users .admin-table__actions-slot .btn-custom {
+    width: 100%;
   }
 }
 
@@ -3081,5 +3372,110 @@
     grid-template-columns: 1fr;
     gap: 0.65rem;
     padding: 1rem;
+  }
+}
+
+/* ============================================================
+   G4 fix #3 — Responsive polish for the admin panels.
+   Targets tablet (≤991.98px) and mobile (≤575.98px) breakpoints
+   so tables, filters, headers and the report-detail layout stay
+   usable on narrow viewports without losing the desktop chrome.
+   ============================================================ */
+
+/* Tablet — keep panel chrome but let inner content breathe. */
+@media (max-width: 991.98px) {
+  .admin-header {
+    padding: 0 0.25rem;
+  }
+  .admin-panel__header {
+    padding: 0.85rem 1rem;
+    flex-wrap: wrap;
+  }
+  .admin-panel__body--padded {
+    padding: 1rem 1rem 1.25rem;
+  }
+  /* Inner sub-tabs (reports dashboard/repeated) scroll horizontally on tablet. */
+  .admin-tabs--inner {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-tabs--inner .admin-tabs__link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  /* Filters: let actions stretch full width when wrapping. */
+  .admin-filters .admin-filters__actions {
+    justify-content: flex-start;
+  }
+  /* Report detail summary: stack title row vertically when there is no breathing
+     room for the status badge next to the title. */
+  .admin-report-summary {
+    padding: 1rem 1.1rem;
+  }
+}
+
+/* Mobile — compact spacings, stack two-column grids, keep tables readable. */
+@media (max-width: 767.98px) {
+  /* Filter row: let the action column hug content so buttons sit naturally
+     after the inputs wrap, instead of forcing a narrow col-md-2. */
+  .admin-filters .row > [class*="col-md-"] {
+    margin-bottom: 0.25rem;
+  }
+  .admin-filters__actions {
+    justify-content: flex-start;
+  }
+  .admin-filters__actions .btn,
+  .admin-filters__actions .btn-custom {
+    flex: 1 1 auto;
+  }
+  /* Stacked title + status in report detail summary. */
+  .admin-report-summary {
+    grid-template-columns: 1fr;
+  }
+  .admin-report-summary__status {
+    justify-self: start;
+  }
+  /* Product-report header (by-product page): drop the 130px cover column and
+     stack vertically so title + meta breathe. */
+  .product-report-header {
+    grid-template-columns: 1fr;
+    padding: 1.25rem;
+    gap: 1rem;
+  }
+  .product-report-header__cover {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/* Mobile (≤575.98px) — fine-tune wrap-prone components. */
+@media (max-width: 575.98px) {
+  /* Locations pending review card stops insisting on a 20rem min-width. */
+  .admin-pending-review {
+    min-width: 0;
+    max-width: 100%;
+    margin-left: 0;
+  }
+  /* Stat pills in the by-product header stay wrappable + compact. */
+  .stat-cluster {
+    gap: 0.5rem;
+  }
+  /* Filters action buttons share row width. */
+  .admin-filters__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-filters__actions .btn,
+  .admin-filters__actions .btn-custom {
+    width: 100%;
+  }
+  /* Pending-reports panel CTA fills the body width for thumb reachability. */
+  .admin-panel__body--padded .btn-custom {
+    width: 100%;
+  }
+  /* Calendar picker date range fills the column instead of half-collapsing. */
+  .admin-filters .admin-filters__date-range {
+    width: 100%;
   }
 }

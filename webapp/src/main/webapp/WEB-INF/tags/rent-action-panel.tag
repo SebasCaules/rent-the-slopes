@@ -9,6 +9,7 @@
 <%@ attribute name="isProvider"     required="true"  type="java.lang.Boolean" %>
 <%@ attribute name="rentStatus"     required="true"  type="java.lang.String" %>
 <%@ attribute name="paymentImageId" required="false" type="java.lang.Long" %>
+<%@ attribute name="paymentMethod"  required="false" type="java.lang.String" %>
 <%@ attribute name="renterEmail"    required="true"  type="java.lang.String" %>
 <%@ attribute name="responded"      required="false" type="java.lang.String" %>
 <%@ attribute name="providerCbu"    required="false" type="java.lang.String" %>
@@ -16,6 +17,7 @@
 <%@ attribute name="providerAvailability" required="false" type="java.lang.String" %>
 <%@ attribute name="canReview"           required="false" type="java.lang.Boolean" %>
 <%@ attribute name="returnDueDate"       required="false" type="java.lang.String" %>
+<%@ attribute name="canInitiateReturn"   required="false" type="java.lang.Boolean" %>
 
 <%-- ======================================================================
      ACTION AREA: depends on isProvider + rentStatus
@@ -26,11 +28,30 @@
     <c:when test="${isProvider}">
         <c:choose>
 
-            <%-- PENDING: approve or reject --%>
+            <%-- PENDING: approve or reject (approve disabled when provider has no CBU — #10) --%>
             <c:when test="${rentStatus == 'PENDING'}">
                 <p class="text-center mb-3 manage-action__info">
                     <spring:message code="manage.action.info"/>
                 </p>
+                <c:if test="${empty providerCbu}">
+                    <c:url value="/profile" var="profileUrl"/>
+                    <div class="status-card status-card--rejected mb-3" role="alert">
+                        <div class="status-card__icon">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <p class="status-card__title">
+                                <spring:message code="manage.provider.pending.cbu.warning.title"/>
+                            </p>
+                            <p class="status-card__body mb-2">
+                                <spring:message code="manage.provider.pending.cbu.warning.body"/>
+                            </p>
+                            <a href="${profileUrl}" class="link-primary fw-semibold">
+                                <spring:message code="manage.provider.pending.cbu.warning.link"/>
+                            </a>
+                        </div>
+                    </div>
+                </c:if>
                 <div class="d-flex justify-content-center gap-3 mb-2">
                     <spring:message code="manage.action.reject"          var="rejectText"/>
                     <spring:message code="manage.action.accept"          var="acceptText"/>
@@ -51,10 +72,21 @@
                                 text="${rejectText}"
                                 variant="danger-soft"
                                 cssClass="px-4"/>
-                    <paw:button id="btn-aceptar"
-                                text="${acceptText}"
-                                variant="primary"
-                                cssClass="px-4"/>
+                    <c:choose>
+                        <c:when test="${empty providerCbu}">
+                            <paw:button id="btn-aceptar"
+                                        text="${acceptText}"
+                                        variant="primary"
+                                        cssClass="px-4"
+                                        disabled="true"/>
+                        </c:when>
+                        <c:otherwise>
+                            <paw:button id="btn-aceptar"
+                                        text="${acceptText}"
+                                        variant="primary"
+                                        cssClass="px-4"/>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
                 <p class="text-center mb-0 manage-action__hint">
                     <spring:message code="manage.action.irreversible"/>
@@ -116,32 +148,82 @@
                 </div>
             </c:when>
 
-            <%-- PAYMENT_PENDING: show proof image + accept or cancel payment --%>
+            <%-- PAYMENT_PENDING: show proof image (UPLOAD) or CASH notice + accept/cancel payment --%>
             <c:when test="${rentStatus == 'PAYMENT_PENDING'}">
                 <p class="text-center fw-semibold mb-2">
                     <spring:message code="manage.provider.status.payment_pending.title"/>
                 </p>
                 <p class="text-center mb-3 manage-action__info">
-                    <spring:message code="manage.provider.status.payment_pending.body"/>
+                    <c:choose>
+                        <c:when test="${paymentMethod == 'CASH'}">
+                            <spring:message code="manage.provider.status.payment_pending.body.cash"/>
+                        </c:when>
+                        <c:otherwise>
+                            <spring:message code="manage.provider.status.payment_pending.body"/>
+                        </c:otherwise>
+                    </c:choose>
                 </p>
+                <c:if test="${paymentMethod == 'CASH'}">
+                    <div class="status-card status-card--approved mb-3">
+                        <div class="status-card__icon">
+                            <i class="bi bi-cash-coin"></i>
+                        </div>
+                        <div>
+                            <p class="status-card__title">
+                                <spring:message code="manage.provider.status.payment_pending.cash.title"/>
+                            </p>
+                            <p class="status-card__body mb-0">
+                                <spring:message code="manage.provider.status.payment_pending.cash.body"/>
+                            </p>
+                        </div>
+                    </div>
+                </c:if>
                 <c:if test="${not empty paymentImageId}">
-                    <div class="d-flex flex-column align-items-center mb-3">
-                        <spring:message code="manage.provider.proof.label" var="proofLabel"/>
+                    <div class="d-flex flex-column align-items-center mb-3 w-100 payment-proof-frame"
+                         data-payment-proof-frame="true">
+                        <spring:message code="manage.provider.proof.label"        var="proofLabel"/>
+                        <spring:message code="manage.provider.proof.openInNewTab" var="proofOpenNewTab"/>
                         <c:url value="/images/${paymentImageId}" var="proofUrl"/>
+                        <%-- Visor inline. Render imagen primero (caso típico); si falla la carga
+                             (el archivo es PDF), rent-manage.js inyecta un <embed> recién creado en
+                             el contenedor data-payment-proof-pdf. La inyección dinámica evita el bug
+                             de Chrome donde un <object>/<embed> renderizado dentro de un display:none
+                             nunca inicializa el visor de PDF nativo y termina mostrando el fallback. --%>
                         <img src="${proofUrl}"
                              alt="${fn:escapeXml(proofLabel)}"
                              class="img-fluid rounded-3 border payment-image-preview"
-                             onclick="openPaymentLightbox(this.src)"
-                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"/>
-                        <div class="payment-proof-pdf-placeholder rounded-3 border" style="display:none;">
-                            <a href="${proofUrl}" target="_blank" rel="noopener"
-                               class="d-flex flex-column align-items-center justify-content-center w-100 h-100 text-decoration-none"
-                               style="color: inherit;">
-                                <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
-                                <span class="payment-proof-pdf-name mt-2">
-                                    <spring:message code="manage.provider.proof.pdf.click"/>
-                                </span>
-                            </a>
+                             data-payment-proof-img="true"
+                             onclick="openPaymentLightbox(this.src)"/>
+                        <spring:message code="manage.provider.proof.pdf.zoomIn"  var="proofZoomIn"/>
+                        <spring:message code="manage.provider.proof.pdf.zoomOut" var="proofZoomOut"/>
+                        <div class="payment-proof-pdf-embed rounded-3 border is-hidden"
+                             data-payment-proof-pdf="true"
+                             data-proof-url="${proofUrl}"
+                             data-proof-label="${fn:escapeXml(proofLabel)}">
+                            <div class="payment-proof-pdf-embed__bar">
+                                <div class="payment-proof-pdf-embed__zoom">
+                                    <button type="button"
+                                            class="payment-proof-pdf-embed__zoom-btn"
+                                            data-zoom-dir="out"
+                                            aria-label="${fn:escapeXml(proofZoomOut)}"
+                                            title="${fn:escapeXml(proofZoomOut)}">
+                                        <i class="bi bi-dash-lg" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="payment-proof-pdf-embed__zoom-btn"
+                                            data-zoom-dir="in"
+                                            aria-label="${fn:escapeXml(proofZoomIn)}"
+                                            title="${fn:escapeXml(proofZoomIn)}">
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <a href="${proofUrl}" target="_blank" rel="noopener noreferrer"
+                                   class="payment-proof-pdf-embed__open-tab"
+                                   title="${fn:escapeXml(proofOpenNewTab)}">
+                                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                    <span><c:out value="${proofOpenNewTab}"/></span>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </c:if>
@@ -350,8 +432,7 @@
                                      src=""
                                      alt="${fn:escapeXml(previewAlt)}"/>
                                 <div id="payment-proof-preview-pdf"
-                                     class="payment-proof-pdf-placeholder"
-                                     style="display:none;">
+                                     class="payment-proof-pdf-placeholder is-hidden">
                                     <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
                                     <span id="payment-proof-pdf-name" class="payment-proof-pdf-name"></span>
                                 </div>
@@ -376,10 +457,25 @@
                         </form:form>
                     </c:when>
                     <c:otherwise>
-                        <div class="d-flex justify-content-center mt-3">
+                        <%-- No CBU configured: escape hatch — renter declares the payment as done (CASH) --%>
+                        <c:url var="initiatePaymentCashUrl" value="/rents/${rentId}/initiate-payment"/>
+                        <spring:message code="manage.action.markPaidExternal"          var="markPaidText"/>
+                        <spring:message code="manage.confirm.markPaidExternal.message" var="markPaidConfirmMsg"/>
+                        <spring:message code="manage.confirm.markPaidExternal.cta"     var="markPaidConfirmCta"/>
+                        <span id="manage-mark-paid-i18n" class="visually-hidden"
+                              data-msg="${markPaidConfirmMsg}"
+                              data-cta="${markPaidConfirmCta}"></span>
+                        <form id="mark-paid-external-form" method="post" action="${initiatePaymentCashUrl}">
+                            <input type="hidden" name="paymentMethod" value="CASH"/>
+                        </form>
+                        <div class="d-flex justify-content-center gap-3 mt-3">
                             <paw:button id="btn-cancel"
                                         text="${cancelText}"
                                         variant="danger-soft"
+                                        cssClass="px-4"/>
+                            <paw:button id="btn-mark-paid-external"
+                                        text="${markPaidText}"
+                                        variant="primary"
                                         cssClass="px-4"/>
                         </div>
                     </c:otherwise>
@@ -425,19 +521,39 @@
                 <p class="text-center fw-semibold mb-1">
                     <spring:message code="manage.renter.status.payment_accepted.title"/>
                 </p>
-                <p class="text-center mb-3 manage-action__info">
-                    <spring:message code="manage.renter.status.payment_accepted.body" arguments="${returnDueDate}"/>
-                </p>
+                <c:choose>
+                    <c:when test="${canInitiateReturn eq true}">
+                        <p class="text-center mb-3 manage-action__info">
+                            <spring:message code="manage.renter.status.payment_accepted.body.ready"/>
+                        </p>
+                    </c:when>
+                    <c:otherwise>
+                        <p class="text-center mb-3 manage-action__info">
+                            <spring:message code="manage.renter.status.payment_accepted.body.waiting" arguments="${returnDueDate}"/>
+                        </p>
+                    </c:otherwise>
+                </c:choose>
                 <spring:message code="manage.action.initiateReturn"          var="initiateReturnText"/>
                 <spring:message code="manage.confirm.initiateReturn.message" var="confirmInitiateReturnMsg"/>
                 <spring:message code="manage.confirm.initiateReturn.cta"     var="ctaInitiateReturn"/>
                 <span id="manage-initiate-return-i18n" class="visually-hidden"
                       data-msg="${confirmInitiateReturnMsg}" data-cta="${ctaInitiateReturn}"></span>
                 <div class="d-flex justify-content-center gap-3 mt-3">
-                    <paw:button id="btn-initiate-return"
-                                text="${initiateReturnText}"
-                                variant="primary"
-                                cssClass="px-4"/>
+                    <c:choose>
+                        <c:when test="${canInitiateReturn eq true}">
+                            <paw:button id="btn-initiate-return"
+                                        text="${initiateReturnText}"
+                                        variant="primary"
+                                        cssClass="px-4"/>
+                        </c:when>
+                        <c:otherwise>
+                            <paw:button id="btn-initiate-return"
+                                        text="${initiateReturnText}"
+                                        variant="primary"
+                                        cssClass="px-4"
+                                        disabled="true"/>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
             </c:when>
 
@@ -579,6 +695,9 @@
                    cancelText="${confirmCancel}"/>
 
 <paw:confirm-modal modalId="rent-cancel-payment-confirm-modal"
+                   cancelText="${confirmCancel}"/>
+
+<paw:confirm-modal modalId="rent-mark-paid-external-confirm-modal"
                    cancelText="${confirmCancel}"/>
 
 <%-- Result modal after approve/reject --%>
@@ -791,6 +910,17 @@
             "bi bi-box-seam-fill", "success");
     }());
 
+    // --- Mark as paid externally (renter, APPROVED, no-CBU escape hatch — #10) ---
+    (function () {
+        var i18n = document.getElementById("manage-mark-paid-i18n");
+        if (!i18n) return;
+        wireConfirmModal("rent-mark-paid-external-confirm-modal", "btn-mark-paid-external",
+            "mark-paid-external-form",
+            function() { return i18n.getAttribute("data-msg"); },
+            function() { return i18n.getAttribute("data-cta"); },
+            "bi bi-check-circle-fill", "success");
+    }());
+
     // --- Payment proof upload: file name + image preview ---
     (function () {
         var proofInput  = document.getElementById("payment-proof-upload");
@@ -805,8 +935,8 @@
         function clearPreview() {
             if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
             proofInput.value = "";
-            if (previewImg)  { previewImg.src = ""; previewImg.style.display = ""; }
-            if (previewPdf)  { previewPdf.style.display = "none"; }
+            if (previewImg)  { previewImg.src = ""; previewImg.classList.remove("is-hidden"); }
+            if (previewPdf)  { previewPdf.classList.add("is-hidden"); }
             if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             var root    = proofInput.closest("[data-upload-root=\"true\"]");
             var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
@@ -830,23 +960,23 @@
                 if (sizeError) { sizeError.classList.add("is-hidden"); }
                 if (summary)   { summary.textContent = file.name; }
                 if (file.type === "application/pdf") {
-                    if (previewImg) { previewImg.src = ""; previewImg.style.display = "none"; }
+                    if (previewImg) { previewImg.src = ""; previewImg.classList.add("is-hidden"); }
                     if (previewPdf) {
                         var nameEl = document.getElementById("payment-proof-pdf-name");
                         if (nameEl) { nameEl.textContent = file.name; }
-                        previewPdf.style.display = "flex";
+                        previewPdf.classList.remove("is-hidden");
                     }
                 } else {
                     currentUrl = URL.createObjectURL(file);
-                    if (previewPdf) { previewPdf.style.display = "none"; }
-                    if (previewImg) { previewImg.src = currentUrl; previewImg.style.display = ""; }
+                    if (previewPdf) { previewPdf.classList.add("is-hidden"); }
+                    if (previewImg) { previewImg.src = currentUrl; previewImg.classList.remove("is-hidden"); }
                 }
                 if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
             } else {
                 if (sizeError)   { sizeError.classList.add("is-hidden"); }
                 if (summary)     { summary.textContent = noImagesMsg; }
-                if (previewImg)  { previewImg.src = ""; previewImg.style.display = ""; }
-                if (previewPdf)  { previewPdf.style.display = "none"; }
+                if (previewImg)  { previewImg.src = ""; previewImg.classList.remove("is-hidden"); }
+                if (previewPdf)  { previewPdf.classList.add("is-hidden"); }
                 if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             }
         });
@@ -889,6 +1019,9 @@
     });
 
     // --- Result modal ---
+    // Note: the img-error → swap-to-PDF-viewer logic lives in rent-manage.js
+    // (page-level) so it also fires for the step 3 snapshot in terminal states
+    // where this action panel tag isn't rendered.
     var resultModalEl = document.getElementById("rent-result-modal");
     if (resultModalEl) { new bootstrap.Modal(resultModalEl).show(); }
 

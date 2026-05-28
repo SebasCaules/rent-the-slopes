@@ -131,11 +131,13 @@
                                 <li><hr class="dropdown-divider" /></li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${profileUrl}">
-                                        <i class="bi bi-person-circle"></i>
+                                        <span class="icon-with-dot">
+                                            <i class="bi bi-person-circle"></i>
+                                            <t:notification-dot show="${navbarCounters.profilePending}"
+                                                                ariaLabel="${navDotAriaProfile}"
+                                                                variant="inline" />
+                                        </span>
                                         <span><spring:message code="navbar.profile"/></span>
-                                        <t:notification-dot show="${navbarCounters.profilePending}"
-                                                            ariaLabel="${navDotAriaProfile}"
-                                                            variant="inline" />
                                     </a>
                                 </li>
                                 <li>
@@ -146,20 +148,24 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myRentsUrl}">
-                                        <i class="bi bi-box-arrow-down"></i>
+                                        <span class="icon-with-dot">
+                                            <i class="bi bi-box-arrow-down"></i>
+                                            <t:notification-dot show="${navbarCounters.renterPending}"
+                                                                ariaLabel="${navDotAriaMyRentals}"
+                                                                variant="inline" />
+                                        </span>
                                         <span><spring:message code="navbar.myRentals"/></span>
-                                        <t:notification-dot show="${navbarCounters.renterPending}"
-                                                            ariaLabel="${navDotAriaMyRentals}"
-                                                            variant="inline" />
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myProductsRentsUrl}">
-                                        <i class="bi bi-inbox"></i>
+                                        <span class="icon-with-dot">
+                                            <i class="bi bi-inbox"></i>
+                                            <t:notification-dot show="${navbarCounters.providerPending}"
+                                                                ariaLabel="${navDotAriaRequests}"
+                                                                variant="inline" />
+                                        </span>
                                         <span><spring:message code="navbar.requests"/></span>
-                                        <t:notification-dot show="${navbarCounters.providerPending}"
-                                                            ariaLabel="${navDotAriaRequests}"
-                                                            variant="inline" />
                                     </a>
                                 </li>
                                 <li>
@@ -179,11 +185,13 @@
                                     <li>
                                         <c:url var="adminUrl" value="/admin/users"/>
                                         <a class="dropdown-item navbar-profile-menu__item" href="${adminUrl}">
-                                            <i class="bi bi-shield-lock"></i>
+                                            <span class="icon-with-dot">
+                                                <i class="bi bi-shield-lock"></i>
+                                                <t:notification-dot show="${navbarCounters.adminPending}"
+                                                                    ariaLabel="${navDotAriaAdmin}"
+                                                                    variant="inline" />
+                                            </span>
                                             <span><spring:message code="navbar.admin"/></span>
-                                            <t:notification-dot show="${navbarCounters.adminPending}"
-                                                                ariaLabel="${navDotAriaAdmin}"
-                                                                variant="inline" />
                                         </a>
                                     </li>
                                 </sec:authorize>

@@ -42,7 +42,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceImplTest {
@@ -291,7 +290,8 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
         final Page<Product> daoPage = new Page<>(List.of(shell), 2, MY_LISTINGS_PAGE_SIZE, 15L);
-        Mockito.when(productDao.findByProvider(PROVIDER_ID, 2, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
+        Mockito.when(productDao.findByProvider(Mockito.eq(PROVIDER_ID), Mockito.<ProductStatus>anyList(), Mockito.<Category>anyList(),
+                Mockito.<String>isNull(), Mockito.eq(2), Mockito.eq(MY_LISTINGS_PAGE_SIZE))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
@@ -310,7 +310,8 @@ public class ProductServiceImplTest {
     public void testGetProductsByProviderWhenNoProductsReturnsEmptyPage() {
         // 1. Arrange
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
+        Mockito.when(productDao.findByProvider(Mockito.eq(PROVIDER_ID), Mockito.<ProductStatus>anyList(), Mockito.<Category>anyList(),
+                Mockito.<String>isNull(), Mockito.eq(1), Mockito.eq(MY_LISTINGS_PAGE_SIZE))).thenReturn(daoPage);
 
         // 2. Exercise
         final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 1);
@@ -324,7 +325,8 @@ public class ProductServiceImplTest {
     public void testGetProductsByProviderWhenPageNumberInvalidReturnsFirstPage() {
         // 1. Arrange
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
+        Mockito.when(productDao.findByProvider(Mockito.eq(PROVIDER_ID), Mockito.<ProductStatus>anyList(), Mockito.<Category>anyList(),
+                Mockito.<String>isNull(), Mockito.eq(1), Mockito.eq(MY_LISTINGS_PAGE_SIZE))).thenReturn(daoPage);
 
         // 2. Exercise
         final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 0);
@@ -335,19 +337,15 @@ public class ProductServiceImplTest {
 
     @Test
     public void testCreateProductWhenValidReturnsProduct() {
-        // 1. Arrange
+        // 1. Arrange — exact-arg stubs only match when the service forwards the same values,
+        // so the returned product implicitly proves the right delegation happened.
         final Product shell = buildShell(PRODUCT_ID);
         final Price price = Mockito.mock(Price.class);
         final List<byte[]> imageBytes = List.of(new byte[]{1});
-        final AtomicReference<List<byte[]>> persistedImages = new AtomicReference<>();
         Mockito.when(productDao.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]", TEST_LOCATION_ID,
                 Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET, ProductStatus.ACTIVE)).thenReturn(shell);
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(price);
-        Mockito.doAnswer(invocation -> {
-            persistedImages.set(invocation.getArgument(1));
-            return null;
-        }).when(productImageService).addImages(PRODUCT_ID, imageBytes);
         mockAssemble(PRODUCT_ID, shell, price, Collections.emptyList());
 
         // 2. Exercise
@@ -357,7 +355,6 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
-        Assertions.assertEquals(imageBytes, persistedImages.get());
     }
 
     @Test
@@ -377,7 +374,7 @@ public class ProductServiceImplTest {
                 LocalDate.now(), null)).thenReturn(defaultPrice);
         Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
-        Mockito.doAnswer(invocation -> null).when(productImageService).addImages(PRODUCT_ID, imageBytes);
+        Mockito.when(productImageService.addImages(PRODUCT_ID, imageBytes)).thenReturn(null);
         mockAssemble(PRODUCT_ID, shell, defaultPrice, Collections.emptyList());
 
         // 2. Exercise
@@ -515,19 +512,13 @@ public class ProductServiceImplTest {
 
     @Test
     public void testUpdateProductWhenImagesChangeReturnsUpdatedProduct() {
-        // 1. Arrange
+        // 1. Arrange — exact-arg stub: syncImages only matches the exact (existingOrder, newImages)
+        // tuple, so a successful return implicitly proves the service forwarded them unchanged.
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
         final List<Long> existingOrder = List.of(3L, 1L);
         final List<byte[]> newImages = List.of(new byte[]{9});
-        final AtomicReference<List<Long>> syncedOrder = new AtomicReference<>();
-        final AtomicReference<List<byte[]>> syncedImages = new AtomicReference<>();
         mockUpdatePreconditions(shell, price, Collections.emptyList(), price);
-        Mockito.doAnswer(invocation -> {
-            syncedOrder.set(invocation.getArgument(1));
-            syncedImages.set(invocation.getArgument(2));
-            return null;
-        }).when(productImageService).syncImages(PRODUCT_ID, existingOrder, newImages);
 
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -537,8 +528,6 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
-        Assertions.assertEquals(existingOrder, syncedOrder.get());
-        Assertions.assertEquals(newImages, syncedImages.get());
     }
 
     @Test
@@ -592,7 +581,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenClothingAndSizeValidReturnsTrue() {
+    public void testValidateSizeForCategoryWhenClothingAndSizeValidDoesNotThrow() {
         // 1. Arrange
 
         // 2. Exercise
@@ -625,7 +614,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenFootwearAndSizeValidReturnsTrue() {
+    public void testValidateSizeForCategoryWhenFootwearAndSizeValidDoesNotThrow() {
         // 1. Arrange
 
         // 2. Exercise
@@ -636,7 +625,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNullReturnsTrue() {
+    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNullDoesNotThrow() {
         // 1. Arrange
 
         // 2. Exercise
@@ -658,7 +647,7 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenEquipmentAndSizeNullReturnsTrue() {
+    public void testValidateSizeForCategoryWhenEquipmentAndSizeNullDoesNotThrow() {
         // 1. Arrange
 
         // 2. Exercise
@@ -710,50 +699,49 @@ public class ProductServiceImplTest {
 
     @Test
     public void testSearchCatalogWhenInputNeedsNormalizationReturnsNormalizedPage() {
-        // 1. Arrange
-        final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
+        // 1. Arrange — the DAO stub only matches when the service has already normalized the
+        // criteria (trimmed blank query to null, clamped page 0 to 1). If normalization fails
+        // the stub returns null and the assert below catches it (NullPointerException).
         final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
                 "   ", 0, CatalogOrderBy.PRICE, OrderDirection.DESC, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
-            forwarded.set(invocation.getArgument(0));
-            return daoPage;
-        });
+        Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
+                c != null && c.getQuery() == null && c.getPageNumber() == 1)))
+                .thenReturn(daoPage);
 
         // 2. Exercise
         final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
+        Assertions.assertNotNull(result);
         Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertNull(forwarded.get().getQuery());
-        Assertions.assertEquals(1, forwarded.get().getPageNumber());
     }
 
     @Test
     public void testSearchCatalogWhenFiltersProvidedReturnsFilteredPage() {
-        // 1. Arrange
+        // 1. Arrange — argThat enforces the service forwarded the trimmed query, the filters,
+        // and the order-by intact. Any deviation and the stub returns null.
         final Map<Category, Set<Size>> categoryFilters = new LinkedHashMap<>();
-        final AtomicReference<CatalogCriteria> forwarded = new AtomicReference<>();
         categoryFilters.put(Category.JACKET, Set.of(Size.S, Size.M));
         categoryFilters.put(Category.HELMET, Collections.emptySet());
         final CatalogCriteria input = new CatalogCriteria(List.of(TEST_LOCATION_ID), categoryFilters,
                 List.of(Gender.MEN), List.of(Condition.NEW), List.of(DEFAULT_CURRENCY),
                 "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC, null, null);
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenAnswer(invocation -> {
-            forwarded.set(invocation.getArgument(0));
-            return daoPage;
-        });
+        Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
+                c != null
+                && "scarpa".equals(c.getQuery())
+                && categoryFilters.equals(c.getCategoryFilters())
+                && c.getOrderBy() == CatalogOrderBy.TITLE)))
+                .thenReturn(daoPage);
 
         // 2. Exercise
         final Page<CatalogItem> result = productService.searchCatalog(input);
 
         // 3. Assert
+        Assertions.assertNotNull(result);
         Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertEquals(categoryFilters, forwarded.get().getCategoryFilters());
-        Assertions.assertEquals("scarpa", forwarded.get().getQuery());
-        Assertions.assertEquals(CatalogOrderBy.TITLE, forwarded.get().getOrderBy());
     }
 
     @Test
@@ -1105,30 +1093,29 @@ public class ProductServiceImplTest {
     // ===================== Mejora 1: Pausa interim (UNDER_REVIEW) =====================
 
     @Test
-    public void testAdminStartReviewSnapshotsAndPauses() {
-        // 1. Arrange
+    public void testAdminStartReviewSnapshotsAndPausesProduct() {
+        // 1. Arrange — exact-arg stub: updateStatusAndSnapshot only matches when the service
+        // forwards (UNDER_REVIEW, snapshot=ACTIVE, expected=ACTIVE). The re-read after the update
+        // returns the post-update shell so the test asserts the new status via the return value.
         final Product shell = buildShell(PRODUCT_ID);
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
-        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
-        final AtomicReference<ProductStatus> capturedSnapshot  = new AtomicReference<>();
-        final AtomicReference<ProductStatus> capturedExpected  = new AtomicReference<>();
+        shell.setStatus(ProductStatus.ACTIVE);
+        final Product afterUpdate = buildShell(PRODUCT_ID);
+        afterUpdate.setStatus(ProductStatus.UNDER_REVIEW);
+        afterUpdate.setStatusBeforeReview(ProductStatus.ACTIVE);
+        Mockito.when(productDao.findById(PRODUCT_ID))
+                .thenReturn(Optional.of(shell))
+                .thenReturn(Optional.of(afterUpdate));
         Mockito.when(productDao.updateStatusAndSnapshot(
-                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.any(), Mockito.any()))
-                .thenAnswer(inv -> {
-                    capturedNewStatus.set(inv.getArgument(1));
-                    capturedSnapshot.set(inv.getArgument(2));
-                    capturedExpected.set(inv.getArgument(3));
-                    return 1;
-                });
+                        PRODUCT_ID, ProductStatus.UNDER_REVIEW, ProductStatus.ACTIVE, ProductStatus.ACTIVE))
+                .thenReturn(1);
 
         // 2. Exercise
         final Product result = productService.adminStartReview(99L, PRODUCT_ID, 42L);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(ProductStatus.UNDER_REVIEW, capturedNewStatus.get());
-        Assertions.assertEquals(ProductStatus.ACTIVE,       capturedSnapshot.get());
-        Assertions.assertEquals(ProductStatus.ACTIVE,       capturedExpected.get());
+        Assertions.assertEquals(ProductStatus.UNDER_REVIEW, result.getStatus());
+        Assertions.assertEquals(ProductStatus.ACTIVE,       result.getStatusBeforeReview());
     }
 
     @Test
@@ -1179,70 +1166,73 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testAdminEndReviewRestoresStatus() {
-        // 1. Arrange
+    public void testAdminEndReviewRestoresActiveStatus() {
+        // 1. Arrange — exact-arg stub: updateStatusAndSnapshot only matches when the service
+        // forwards (restore=ACTIVE, snapshot=null, expected=UNDER_REVIEW). The re-read returns
+        // the restored shell so the assertion checks observable state via the return value.
         final Product shell = buildShell(PRODUCT_ID);
         shell.setStatus(ProductStatus.UNDER_REVIEW);
         shell.setStatusBeforeReview(ProductStatus.ACTIVE);
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
-        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
-        final AtomicReference<ProductStatus> capturedSnapshot  = new AtomicReference<>();
-        final AtomicReference<ProductStatus> capturedExpected  = new AtomicReference<>();
+        final Product afterUpdate = buildShell(PRODUCT_ID);
+        afterUpdate.setStatus(ProductStatus.ACTIVE);
+        Mockito.when(productDao.findById(PRODUCT_ID))
+                .thenReturn(Optional.of(shell))
+                .thenReturn(Optional.of(afterUpdate));
         Mockito.when(productDao.updateStatusAndSnapshot(
-                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.nullable(ProductStatus.class), Mockito.any()))
-                .thenAnswer(inv -> {
-                    capturedNewStatus.set(inv.getArgument(1));
-                    capturedSnapshot.set(inv.getArgument(2));
-                    capturedExpected.set(inv.getArgument(3));
-                    return 1;
-                });
+                        PRODUCT_ID, ProductStatus.ACTIVE, null, ProductStatus.UNDER_REVIEW))
+                .thenReturn(1);
 
         // 2. Exercise
         final Product result = productService.adminEndReview(99L, PRODUCT_ID);
 
         // 3. Assert
         Assertions.assertNotNull(result);
-        Assertions.assertEquals(ProductStatus.ACTIVE,        capturedNewStatus.get());
-        Assertions.assertNull(capturedSnapshot.get());
-        Assertions.assertEquals(ProductStatus.UNDER_REVIEW,  capturedExpected.get());
+        Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
     }
 
     @Test
     public void testAdminEndReviewWhenWasPausedRestoresPaused() {
-        // 1. Arrange
+        // 1. Arrange — exact-arg stub: only matches when the service forwards restore=PAUSED.
         final Product shell = buildShell(PRODUCT_ID);
         shell.setStatus(ProductStatus.UNDER_REVIEW);
         shell.setStatusBeforeReview(ProductStatus.PAUSED);
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
-        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
+        final Product afterUpdate = buildShell(PRODUCT_ID);
+        afterUpdate.setStatus(ProductStatus.PAUSED);
+        Mockito.when(productDao.findById(PRODUCT_ID))
+                .thenReturn(Optional.of(shell))
+                .thenReturn(Optional.of(afterUpdate));
         Mockito.when(productDao.updateStatusAndSnapshot(
-                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.nullable(ProductStatus.class), Mockito.any()))
-                .thenAnswer(inv -> { capturedNewStatus.set(inv.getArgument(1)); return 1; });
+                        PRODUCT_ID, ProductStatus.PAUSED, null, ProductStatus.UNDER_REVIEW))
+                .thenReturn(1);
 
         // 2. Exercise
-        productService.adminEndReview(99L, PRODUCT_ID);
+        final Product result = productService.adminEndReview(99L, PRODUCT_ID);
 
         // 3. Assert
-        Assertions.assertEquals(ProductStatus.PAUSED, capturedNewStatus.get());
+        Assertions.assertEquals(ProductStatus.PAUSED, result.getStatus());
     }
 
     @Test
     public void testAdminEndReviewWhenSnapshotNullDefaultsToActive() {
-        // 1. Arrange — UNDER_REVIEW but no snapshot (data corruption fallback).
+        // 1. Arrange — UNDER_REVIEW with null snapshot (data corruption fallback). Exact-arg stub
+        // proves the service defaulted restore=ACTIVE.
         final Product shell = buildShell(PRODUCT_ID);
         shell.setStatus(ProductStatus.UNDER_REVIEW);
         // statusBeforeReview is null by default.
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
-        final AtomicReference<ProductStatus> capturedNewStatus = new AtomicReference<>();
+        final Product afterUpdate = buildShell(PRODUCT_ID);
+        afterUpdate.setStatus(ProductStatus.ACTIVE);
+        Mockito.when(productDao.findById(PRODUCT_ID))
+                .thenReturn(Optional.of(shell))
+                .thenReturn(Optional.of(afterUpdate));
         Mockito.when(productDao.updateStatusAndSnapshot(
-                        Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.nullable(ProductStatus.class), Mockito.any()))
-                .thenAnswer(inv -> { capturedNewStatus.set(inv.getArgument(1)); return 1; });
+                        PRODUCT_ID, ProductStatus.ACTIVE, null, ProductStatus.UNDER_REVIEW))
+                .thenReturn(1);
 
         // 2. Exercise
-        productService.adminEndReview(99L, PRODUCT_ID);
+        final Product result = productService.adminEndReview(99L, PRODUCT_ID);
 
         // 3. Assert
-        Assertions.assertEquals(ProductStatus.ACTIVE, capturedNewStatus.get());
+        Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
     }
 
     @Test

@@ -40,6 +40,9 @@ public class User {
     @Column(name = "email", length = 255, nullable = false, unique = true)
     private String email;
 
+    // Intentionally nullable: admin-invite stubs and host-created guest accounts are persisted
+    // before their owner picks a password. The first real registration sets it. UserDetailsService
+    // rejects login attempts on rows where password is null/empty.
     @Column(name = "password", length = 255)
     private String password;
 
@@ -96,6 +99,19 @@ public class User {
     @Column(name = "deactivation_reason", length = 500)
     private String deactivationReason;
 
+    @Column(name = "invited_as_admin", nullable = false)
+    private boolean invitedAsAdmin;
+
+    @Column(name = "admin_invite_token", length = 128)
+    private String adminInviteToken;
+
+    @Column(name = "admin_invite_expires_at")
+    private LocalDateTime adminInviteExpiresAt;
+
+    // Lazy by default — accessing this collection from an @Async method (or any thread without
+    // the Hibernate session that loaded the User) will throw LazyInitializationException.
+    // If you need favorites in an async flow, fetch them in the calling thread (or eagerly
+    // via JOIN FETCH in the DAO) and pass the resolved list as a method parameter.
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "user_favorites",
@@ -127,6 +143,9 @@ public class User {
         this.preferredLanguage = b.preferredLanguage;
         this.cbu = b.cbu;
         this.role = b.role;
+        this.invitedAsAdmin = b.invitedAsAdmin;
+        this.adminInviteToken = b.adminInviteToken;
+        this.adminInviteExpiresAt = b.adminInviteExpiresAt;
     }
 
     private User(final Long id, final String name, final String surname, final String email,
@@ -171,6 +190,9 @@ public class User {
     public LocalDateTime getDeactivatedAt() { return deactivatedAt; }
     public Long getDeactivatedByUserId() { return deactivatedByUserId; }
     public String getDeactivationReason() { return deactivationReason; }
+    public boolean isInvitedAsAdmin() { return invitedAsAdmin; }
+    public String getAdminInviteToken() { return adminInviteToken; }
+    public LocalDateTime getAdminInviteExpiresAt() { return adminInviteExpiresAt; }
     public List<Product> getFavorites() {
         return favorites == null ? Collections.emptyList() : Collections.unmodifiableList(favorites);
     }
@@ -195,6 +217,9 @@ public class User {
     public void setDeactivatedAt(final LocalDateTime deactivatedAt) { this.deactivatedAt = deactivatedAt; }
     public void setDeactivatedByUserId(final Long deactivatedByUserId) { this.deactivatedByUserId = deactivatedByUserId; }
     public void setDeactivationReason(final String deactivationReason) { this.deactivationReason = deactivationReason; }
+    public void setInvitedAsAdmin(final boolean invitedAsAdmin) { this.invitedAsAdmin = invitedAsAdmin; }
+    public void setAdminInviteToken(final String adminInviteToken) { this.adminInviteToken = adminInviteToken; }
+    public void setAdminInviteExpiresAt(final LocalDateTime adminInviteExpiresAt) { this.adminInviteExpiresAt = adminInviteExpiresAt; }
 
     @Override
     public boolean equals(final Object o) {
@@ -233,6 +258,9 @@ public class User {
         private String preferredLanguage;
         private String cbu;
         private UserRole role = UserRole.USER;
+        private boolean invitedAsAdmin;
+        private String adminInviteToken;
+        private LocalDateTime adminInviteExpiresAt;
 
         public Builder id(final Long v) { this.id = v; return this; }
         public Builder name(final String v) { this.name = v; return this; }
@@ -252,6 +280,9 @@ public class User {
         public Builder preferredLanguage(final String v) { this.preferredLanguage = v; return this; }
         public Builder cbu(final String v) { this.cbu = v; return this; }
         public Builder role(final UserRole v) { this.role = v != null ? v : UserRole.USER; return this; }
+        public Builder invitedAsAdmin(final boolean v) { this.invitedAsAdmin = v; return this; }
+        public Builder adminInviteToken(final String v) { this.adminInviteToken = v; return this; }
+        public Builder adminInviteExpiresAt(final LocalDateTime v) { this.adminInviteExpiresAt = v; return this; }
 
         public User build() {
             return new User(this);

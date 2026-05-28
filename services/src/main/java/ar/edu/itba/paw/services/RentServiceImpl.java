@@ -7,22 +7,27 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
+import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
+import ar.edu.itba.paw.services.dto.RentDashboardView;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
+import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
+import ar.edu.itba.paw.services.dto.RentReminderSummary;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
+import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +37,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -63,25 +69,24 @@ public class RentServiceImpl implements RentService{
     private final UserService userService;
     private final ImageService imageService;
     private final EmailService emailService;
-
-    @Value("${app.base-url}")
-    private String baseUrl;
+    private final String baseUrl;
 
     @Autowired
     public RentServiceImpl(final RentDao rentDao, final BlockService blockService,
                            final ProductService productService, final UserService userService,
-                           final ImageService imageService, final EmailService emailService) {
+                           final ImageService imageService, final EmailService emailService,
+                           @Value("${app.base-url}") final String baseUrl) {
         this.rentDao = rentDao;
         this.blockService = blockService;
         this.productService = productService;
         this.userService = userService;
         this.imageService = imageService;
         this.emailService = emailService;
+        this.baseUrl = baseUrl;
     }
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #productId.toString(), #renterId.toString())")
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
         final RentPriceResult priceResult = productService.computeRentPrice(productId, startDate, endDate);
 
@@ -125,10 +130,31 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public Optional<Rent> findOwnedByParticipant(final Long rentId, final Long userId) {
         return rentDao.findById(rentId)
-                .filter(r -> isParticipant(r, userId));
+                .filter(r -> matchesParticipant(r, userId));
     }
 
-    private static boolean isParticipant(final Rent r, final Long userId) {
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isProvider(final Long rentId, final Long userId) {
+        if (rentId == null || userId == null) return false;
+        return findOwnedByProvider(rentId, userId).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isRenter(final Long rentId, final Long userId) {
+        if (rentId == null || userId == null) return false;
+        return findOwnedByRenter(rentId, userId).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isParticipant(final Long rentId, final Long userId) {
+        if (rentId == null || userId == null) return false;
+        return findOwnedByParticipant(rentId, userId).isPresent();
+    }
+
+    private static boolean matchesParticipant(final Rent r, final Long userId) {
         return userId.equals(r.getRenter().getId())
                 || (r.getProduct() != null && userId.equals(r.getProduct().getProviderId()));
     }
@@ -137,21 +163,32 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent approveRent(final Long rentId) {
+        // Issue #10 — gate approval on the provider having a CBU configured. Without a CBU
+        // the renter cannot transfer the payment, so approval would leave the rent stuck.
+        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        final Long providerId = rent.getProduct() != null ? rent.getProduct().getProviderId() : null;
+        if (providerId == null) {
+            throw new ResourceNotFoundException("product missing for rent " + rentId);
+        }
+        final User provider = userService.findById(providerId)
+                .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));
+        final String providerCbu = provider.getCbu();
+        if (providerCbu == null || providerCbu.trim().isEmpty()) {
+            LOGGER.warn("Rejected approveRent rentId={}: provider {} has no CBU configured", rentId, providerId);
+            throw new ProviderCbuRequiredException(providerId);
+        }
         return transition(rentId, RentStatus.PENDING, RentStatus.APPROVED);
     }
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent rejectRent(final Long rentId) {
         return transition(rentId, RentStatus.PENDING, RentStatus.REJECTED);
     }
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent respondToRent(final Long rentId, final boolean accepted) {
         final Rent updated = accepted ? approveRent(rentId) : rejectRent(rentId);
         emailService.sendRentDecisionToRenter(accepted, buildEmailPayload(rentId));
@@ -160,7 +197,6 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent acceptPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED);
         emailService.sendPaymentAccepted(buildEmailPayload(rentId));
@@ -171,22 +207,32 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId.toString())")
-    public Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes) {
+    public Rent initiatePayment(final Long rentId, final PaymentMethod paymentMethod,
+                                final byte[] paymentProofBytes) {
+        final PaymentMethod method = paymentMethod != null ? paymentMethod : PaymentMethod.UPLOAD;
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.APPROVED) {
             LOGGER.warn("Rejected initiatePayment rentId={}: status={} (expected APPROVED)", rentId, rent.getStatus());
             throw new InvalidRentStateException(rent.getStatus());
         }
-        final Image image = imageService.createRestrictedImage(
-                paymentProofBytes,
-                rent.getRenter().getId(),
-                rent.getProduct().getProviderId());
-        rentDao.updatePaymentImage(rentId, image);
-        rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
-        LOGGER.info("Rent transitioned rentId={} {} -> {} (paymentImageId={} renterId={} providerId={})",
-                rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId(),
-                rent.getRenter().getId(), rent.getProduct().getProviderId());
+        final Long renterId = rent.getRenter().getId();
+        final Long providerId = rent.getProduct().getProviderId();
+
+        if (method == PaymentMethod.UPLOAD) {
+            final Image image = imageService.createRestrictedImage(paymentProofBytes, renterId, providerId);
+            rentDao.updatePaymentImage(rentId, image);
+            rentDao.updatePaymentMethod(rentId, PaymentMethod.UPLOAD);
+            rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
+            LOGGER.info("Rent transitioned rentId={} {} -> {} (method=UPLOAD paymentImageId={} renterId={} providerId={})",
+                    rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId(),
+                    renterId, providerId);
+        } else {
+            // CASH — escape hatch when provider has no CBU. No image, no validation of bytes.
+            rentDao.updatePaymentMethod(rentId, PaymentMethod.CASH);
+            rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
+            LOGGER.info("Rent transitioned rentId={} {} -> {} (method=CASH renterId={} providerId={})",
+                    rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, renterId, providerId);
+        }
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         emailService.sendPaymentInitiated(buildEmailPayload(rentId));
         return updated;
@@ -196,8 +242,13 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId.toString())")
     public Rent initiateReturn(final Long rentId) {
+        final Rent rent = rentDao.findById(rentId)
+                .orElseThrow(() -> new RentNotFoundException(rentId));
+        final Block block = rent.getBlock();
+        if (block == null || LocalDate.now().isBefore(block.getBlockTo())) {
+            throw new RentPeriodNotEndedException();
+        }
         final Rent updated = transition(rentId, RentStatus.PAYMENT_ACCEPTED, RentStatus.RETURN_PENDING);
         emailService.sendReturnInitiated(buildEmailPayload(rentId));
         return updated;
@@ -205,7 +256,6 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId.toString())")
     public Rent confirmReturn(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.RETURN_PENDING, RentStatus.RETURNED);
         emailService.sendReturnConfirmed(buildEmailPayload(rentId));
@@ -218,7 +268,7 @@ public class RentServiceImpl implements RentService{
     @Transactional
     public Rent cancelRent(final Long rentId, final Long userId) {
         final Rent rent = rentDao.findById(rentId)
-                .filter(r -> isParticipant(r, userId))
+                .filter(r -> matchesParticipant(r, userId))
                 .orElseThrow(() -> new ForbiddenException("rent not accessible"));
         if (rent.getStatus() != RentStatus.APPROVED) {
             throw new InvalidRentStateException(rent.getStatus());
@@ -234,7 +284,6 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    @PreAuthorize("@rentAccessHandler.canAccessAsParticipant(authentication, #rentId.toString())")
     public Rent cancelPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_CANCELLED);
         emailService.sendPaymentCancelled(buildEmailPayload(rentId));
@@ -267,13 +316,14 @@ public class RentServiceImpl implements RentService{
     }
 
     @Override
+    @Transactional
     @Scheduled(cron = "0 0 8 * * *")
-    public void sendUpcomingRentReminders() {
+    public RentReminderSummary sendUpcomingRentReminders() {
         final LocalDate target = LocalDate.now().plusDays(1);
         LOGGER.info("Daily rent reminders job started target={}", target);
 
         // Paso 1 — auto-expirar reservas no firmes (no llegaron a PAYMENT_ACCEPTED).
-        final List<RentStatus> nonFinal = java.util.Arrays.asList(
+        final List<RentStatus> nonFinal = Arrays.asList(
                 RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
         int expired = 0;
         for (final Rent rent : rentDao.findRentsByStatusesAndBlockFrom(nonFinal, target)) {
@@ -282,7 +332,7 @@ public class RentServiceImpl implements RentService{
                 emailService.sendRentExpired(buildEmailPayload(rent.getId()));
                 expired++;
             } catch (final RuntimeException e) {
-                LOGGER.warn("Failed to auto-expire rent {}", rent.getId(), e);
+                LOGGER.error("Failed to auto-expire rent {}", rent.getId(), e);
             }
         }
 
@@ -294,11 +344,12 @@ public class RentServiceImpl implements RentService{
                 rentDao.markReminderSent(rent.getId());
                 reminders++;
             } catch (final RuntimeException e) {
-                LOGGER.warn("Failed to send 24h reminder for rent {}", rent.getId(), e);
+                LOGGER.error("Failed to send 24h reminder for rent {}", rent.getId(), e);
             }
         }
         LOGGER.info("Daily rent reminders job finished target={} autoExpired={} remindersSent={}",
                 target, expired, reminders);
+        return new RentReminderSummary(expired, reminders);
     }
 
     private static RentStatus expiredStateFor(final RentStatus current) {
@@ -414,6 +465,170 @@ public class RentServiceImpl implements RentService{
         return ordered;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public RentDashboardView buildRenterDashboardView(final Long renterId,
+                                                      final RentDashboardCategory category,
+                                                      final int pageNumber) {
+        final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsRenter(renterId);
+        final Page<Rent> page = getRenterDashboardRents(renterId, category, pageNumber);
+        final List<RentData> rents = assembleAsRenter(page.getContent());
+        return buildDashboardView(category, page, rents, counts);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RentDashboardView buildProviderDashboardView(final Long providerId,
+                                                        final RentDashboardCategory category,
+                                                        final int pageNumber) {
+        final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsProvider(providerId);
+        final Page<Rent> page = getProviderDashboardRents(providerId, category, pageNumber);
+        final List<RentData> rents = assembleAsProvider(page.getContent());
+        return buildDashboardView(category, page, rents, counts);
+    }
+
+    private static final DateTimeFormatter MANAGE_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter MANAGE_TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a");
+
+    @Override
+    @Transactional(readOnly = true)
+    public RentManageView buildRentManageView(final Long rentId, final Long viewerUserId) {
+        final Rent rent = rentDao.findById(rentId)
+                .orElseThrow(() -> new RentNotFoundException(rentId));
+        final Product product = rent.getProduct();
+        final boolean isProvider = viewerUserId != null
+                && product != null && viewerUserId.equals(product.getProviderId());
+        final User renter = rent.getRenter();
+        final User provider = product == null
+                ? null
+                : userService.findById(product.getProviderId()).orElse(null);
+        final ar.edu.itba.paw.models.Price currentPrice = product == null
+                ? null
+                : productService.getProductById(product.getId()).getEffectivePrice();
+        final String pricePerDay = computePricePerDay(rent);
+
+        final Block block = rent.getBlock();
+        final long totalDays = block != null
+                ? ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()) + 1
+                : 0;
+        final String dateFrom = block != null ? block.getBlockFrom().format(MANAGE_DATE_FMT) : null;
+        final String dateTo   = block != null ? block.getBlockTo().format(MANAGE_DATE_FMT)   : null;
+        final boolean canInitiateReturn = block != null
+                && !LocalDate.now().isBefore(block.getBlockTo());
+
+        final BigDecimal rentTotal = rent.getTotalPrice();
+        final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
+
+        final String providerAvailability;
+        if (provider != null
+                && provider.getAvailabilityFrom() != null
+                && provider.getAvailabilityTo() != null) {
+            providerAvailability = provider.getAvailabilityFrom().format(MANAGE_TIME_FMT)
+                    + " – " + provider.getAvailabilityTo().format(MANAGE_TIME_FMT);
+        } else {
+            providerAvailability = null;
+        }
+
+        final String renterFullName = renter != null
+                ? trimToNull(nullToEmpty(renter.getName()) + " " + nullToEmpty(renter.getSurname()))
+                : null;
+        final String providerFullName = provider != null
+                ? trimToNull(nullToEmpty(provider.getName()) + " " + nullToEmpty(provider.getSurname()))
+                : null;
+
+        final ProgressBar progress = computeProgressBar(rent.getStatus());
+        return new RentManageView(
+                rent.getId(),
+                rent.getStatus(),
+                rent.getPaymentImage() != null ? rent.getPaymentImage().getId() : null,
+                rent.getPaymentMethod(),
+                isProvider,
+                renterFullName,
+                renter != null ? renter.getEmail() : null,
+                providerFullName,
+                provider != null ? provider.getEmail() : null,
+                provider != null ? provider.getAddress() : null,
+                provider != null ? provider.getCbu() : null,
+                product,
+                currentPrice,
+                dateFrom, dateTo, totalDays, canInitiateReturn,
+                pricePerDay, totalPrice,
+                providerAvailability,
+                progress.nodes,
+                progress.connectors);
+    }
+
+    private static String nullToEmpty(final String s) { return s == null ? "" : s; }
+
+    private static String trimToNull(final String s) {
+        if (s == null) return null;
+        final String t = s.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private static ProgressBar computeProgressBar(final RentStatus status) {
+        String n1 = "future", n2 = "future", n3 = "future", n4 = "future", n5 = "future";
+        String c1 = "",       c2 = "",       c3 = "",       c4 = "";
+        switch (status) {
+            case PENDING:
+                n1 = "active"; break;
+            case APPROVED:
+                n1 = "done"; c1 = "done"; n2 = "active"; break;
+            case PAYMENT_PENDING:
+                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done"; n3 = "active"; break;
+            case PAYMENT_ACCEPTED:
+                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
+                n3 = "done"; c3 = "done"; n4 = "active"; break;
+            case RETURN_PENDING:
+                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
+                n3 = "done"; c3 = "done"; n4 = "done"; c4 = "done"; n5 = "active"; break;
+            case RETURNED:
+                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
+                n3 = "done"; c3 = "done"; n4 = "done"; c4 = "done"; n5 = "done"; break;
+            case REJECTED:
+                n1 = "done"; c1 = "done"; n2 = "error"; break;
+            case CANCELLED:
+                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done"; n3 = "error"; break;
+            case PAYMENT_CANCELLED:
+            case PAYMENT_EXPIRED:
+            case PAYMENT_ACCEPTANCE_EXPIRED:
+            case EXPIRED:
+                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
+                n3 = "done"; c3 = "done"; n4 = "error"; break;
+            case RETURN_LATE:
+                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
+                n3 = "done"; c3 = "done"; n4 = "done"; c4 = "done"; n5 = "error"; break;
+            default:
+                break;
+        }
+        return new ProgressBar(Arrays.asList(n1, n2, n3, n4, n5), Arrays.asList(c1, c2, c3, c4));
+    }
+
+    private static final class ProgressBar {
+        final List<String> nodes;
+        final List<String> connectors;
+        ProgressBar(final List<String> nodes, final List<String> connectors) {
+            this.nodes = nodes;
+            this.connectors = connectors;
+        }
+    }
+
+    private RentDashboardView buildDashboardView(final RentDashboardCategory category,
+                                                 final Page<Rent> page,
+                                                 final List<RentData> rents,
+                                                 final Map<RentDashboardCategory, Long> counts) {
+        final long totalCount = counts.values().stream().mapToLong(Long::longValue).sum();
+        final Map<String, List<RentData>> groupedRows;
+        if (category == RentDashboardCategory.ACTIVE) {
+            groupedRows = groupForActiveTab(rents);
+        } else if (category == RentDashboardCategory.FINISHED) {
+            groupedRows = groupForFinishedTab(rents);
+        } else {
+            groupedRows = null;
+        }
+        return new RentDashboardView(category, page, rents, counts, totalCount, groupedRows);
+    }
+
     private List<RentData> assembleRentData(final List<Rent> rents,
                                             final Function<Rent, Long> counterpartyIdFn) {
         if (rents == null || rents.isEmpty()) return Collections.emptyList();
@@ -478,6 +693,15 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public List<Rent> findActiveByProduct(final Long productId) {
         return rentDao.findByProduct(productId, CALENDAR_STATUSES);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ar.edu.itba.paw.models.BlockedDateRange> findActiveRentedRangesByProduct(final Long productId) {
+        return findActiveByProduct(productId).stream()
+                .map(r -> new ar.edu.itba.paw.models.BlockedDateRange(
+                        r.getBlock().getBlockFrom(), r.getBlock().getBlockTo()))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     @Override

@@ -24,9 +24,8 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -35,7 +34,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -51,9 +49,6 @@ public class CatalogController {
     private static final Logger LOGGER = LoggerFactory.getLogger(CatalogController.class);
 
     private static final String SIZE_PREFIX = "size.";
-
-    private static final Map<Category, List<Size>> APPLICABLE_SIZES_BY_CATEGORY =
-            buildApplicableSizesByCategory();
 
     private static final Map<String, String> SORT_OPTIONS = buildSortOptions();
     private static final String DEFAULT_ORDER_BY_SLUG  = CatalogOrderBy.TITLE.getSlug();
@@ -97,7 +92,7 @@ public class CatalogController {
         return Currency.values();
     }
 
-    @RequestMapping(value = "/catalog", method = RequestMethod.GET)
+    @GetMapping("/catalog")
     public ModelAndView catalog(
             @RequestParam(value = "location",   required = false) final List<String> locationSlugs,
             @RequestParam(value = "category",   required = false) final List<String> categorySlugs,
@@ -121,7 +116,8 @@ public class CatalogController {
         final CatalogOrderBy  orderBy   = parseEnum(orderBySlug,   CatalogOrderBy::tryFromSlug);
         final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::tryFromSlug);
 
-        final Map<Category, Set<Size>> categoryFilters = parseCategoryFilters(categories, allParams);
+        final Map<Category, Set<Size>> categoryFilters =
+                productService.buildCategorySizeFilters(categories, extractSizeFilters(allParams));
 
         final LocalDate dateFrom;
         final LocalDate dateTo;
@@ -168,10 +164,8 @@ public class CatalogController {
         mav.addObject("items",                      resultPage.getContent());
         mav.addObject("criteria",                   criteria);
         mav.addObject("selectedLocationSlugs",      selectedLocationSlugs);
-        mav.addObject("applicableSizesByCategory",  APPLICABLE_SIZES_BY_CATEGORY);
+        mav.addObject("applicableSizesByCategory",  productService.getApplicableSizesByCategory());
         mav.addObject("favoriteProductIds",         favoriteProductIds);
-        mav.addObject("filterQueryString",          buildFilterQueryString(selectedLocationSlugs, categorySlugs,
-                genderSlugs, conditionSlugs, currencySlugs, categoryFilters, query, orderBy, direction, dateFrom, dateTo));
         mav.addObject("sortOptions",      SORT_OPTIONS);
         mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
@@ -194,90 +188,14 @@ public class CatalogController {
         return result;
     }
 
-    private static Map<Category, Set<Size>> parseCategoryFilters(final List<Category> selectedCategories,
-                                                                 final MultiValueMap<String, String> allParams) {
-        final Map<Category, Set<Size>> filters = new LinkedHashMap<>();
-        for (final Category category : selectedCategories) {
-            filters.put(category, new LinkedHashSet<>());
-        }
-
+    private static Map<String, List<String>> extractSizeFilters(final MultiValueMap<String, String> allParams) {
+        final Map<String, List<String>> result = new LinkedHashMap<>();
         for (final Map.Entry<String, List<String>> entry : allParams.entrySet()) {
             final String key = entry.getKey();
             if (key == null || !key.startsWith(SIZE_PREFIX)) continue;
-
-            final String catSlug = key.substring(SIZE_PREFIX.length());
-            final Optional<Category> catOpt = Category.tryFromSlug(catSlug);
-            if (!catOpt.isPresent()) continue;
-            final Category category = catOpt.get();
-
-            if (!filters.containsKey(category)) continue;
-            if (!category.usesSize()) continue;
-
-            final Set<Size> sizes = filters.get(category);
-            for (final String sizeSlug : entry.getValue()) {
-                if (sizeSlug == null || sizeSlug.isEmpty()) continue;
-                final Optional<Size> sizeOpt = Size.tryFromSlug(sizeSlug);
-                if (!sizeOpt.isPresent()) continue;
-                final Size size = sizeOpt.get();
-                if (!size.isValidForCategory(category)) continue;
-                sizes.add(size);
-            }
+            result.put(key.substring(SIZE_PREFIX.length()), entry.getValue());
         }
-        return filters;
-    }
-
-    private String buildFilterQueryString(final Set<String> locationSlugs, final List<String> categories,
-                                          final List<String> genders,    final List<String> conditions,
-                                          final List<String> currencies,
-                                          final Map<Category, Set<Size>> categoryFilters,
-                                          final String query,
-                                          final CatalogOrderBy orderBy, final OrderDirection direction,
-                                          final LocalDate dateFrom, final LocalDate dateTo) {
-        final StringBuilder sb = new StringBuilder();
-        if (locationSlugs != null) {
-            for (final String slug : locationSlugs) appendParam(sb, "location", slug);
-        }
-        appendMulti(sb, "category",  categories);
-        appendMulti(sb, "gender",    genders);
-        appendMulti(sb, "condition", conditions);
-        appendMulti(sb, "currency",  currencies);
-        for (final Map.Entry<Category, Set<Size>> entry : categoryFilters.entrySet()) {
-            final String paramName = SIZE_PREFIX + entry.getKey().getSlug();
-            for (final Size size : entry.getValue()) {
-                appendParam(sb, paramName, size.getSlug());
-            }
-        }
-        if (query != null && !query.isBlank()) appendParam(sb, "search", query);
-        if (orderBy   != null) appendParam(sb, "orderBy",   orderBy.getSlug());
-        if (direction != null) appendParam(sb, "direction", direction.getSlug());
-        if (dateFrom != null) appendParam(sb, "dateFrom", dateFrom.toString());
-        if (dateTo   != null) appendParam(sb, "dateTo",   dateTo.toString());
-        return sb.toString();
-    }
-
-    private void appendMulti(final StringBuilder sb, final String name, final List<String> values) {
-        if (values == null) return;
-        for (final String v : values) appendParam(sb, name, v);
-    }
-
-    private void appendParam(final StringBuilder sb, final String name, final String value) {
-        if (sb.length() > 0) sb.append('&');
-        sb.append(name).append('=').append(value);
-    }
-
-    private static Map<Category, List<Size>> buildApplicableSizesByCategory() {
-        final Map<Category, List<Size>> result = new EnumMap<>(Category.class);
-        for (final Category category : Category.values()) {
-            if (!category.usesSize()) continue;
-            final List<Size> sizes = new ArrayList<>();
-            for (final Size size : Size.values()) {
-                if (size.isValidForCategory(category)) {
-                    sizes.add(size);
-                }
-            }
-            result.put(category, Collections.unmodifiableList(sizes));
-        }
-        return Collections.unmodifiableMap(result);
+        return result;
     }
 
     private <E> List<E> parseSlugs(final List<String> slugs,

@@ -8,6 +8,7 @@
 		<li><a href="#funcionalidades-implementadas">Funcionalidades implementadas</a></li>
 		<li><a href="#tecnologías">Tecnologías</a></li>
 		<li><a href="#usuarios-de-testing">Usuarios de Testing</a></li>
+		<li><a href="#logs-de-producción">Logs de Producción</a></li>
 		<li><a href="#integrantes">Integrantes</a></li>
 	</ol>
 </details>
@@ -70,6 +71,28 @@
 > Nota: Las credenciales son válidas tanto para la página de Rent The Slopes como para Gmail, lo que permite verificar el correcto funcionamiento de la aplicación y el envío/recepción de correos electrónicos.
 >
 > Para probar la funcionalidad de reseñas y calificaciones, busca en el catálogo: **"Botas Snowboard Burton Starstruck Boa Talle EU 36_5"** — este producto ya cuenta con reseñas de usuarios que se pueden visualizar.
+
+<p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
+
+## Logs de Producción
+
+La aplicación genera dos archivos rotativos diarios (`maxHistory = 7` días) en el servidor de la cátedra, accesibles públicamente vía HTTP:
+
+### Logs de la aplicación (`ar.edu.itba.*`, nivel `INFO`):
+- **URL:** `http://pawserver.it.itba.edu.ar/logs/paw-2026a-10.YYYY-MM-DD.log`
+- **Contenido:** mutaciones de estado, transiciones de reservas, envíos de mail, emisión de tokens, reglas de negocio rechazadas (`WARN`) y fallos inesperados (`ERROR`).
+
+### Logs de warnings (librerías externas, nivel `WARN`):
+- **URL:** `http://pawserver.it.itba.edu.ar/logs/paw-2026a-10-warnings.YYYY-MM-DD.log`
+- **Contenido:** advertencias y errores provenientes de Spring, Hibernate, Jetty y demás dependencias.
+
+### Ejemplo de acceso:
+```
+http://pawserver.it.itba.edu.ar/logs/paw-2026a-10.2026-04-30.log
+http://pawserver.it.itba.edu.ar/logs/paw-2026a-10-warnings.2026-04-30.log
+```
+
+> Nota: Reemplazar `YYYY-MM-DD` por la fecha deseada. Solo se conservan los últimos 7 días — los archivos más antiguos se eliminan automáticamente por la política de rolling.
 
 <p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 

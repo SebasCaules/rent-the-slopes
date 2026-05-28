@@ -52,6 +52,7 @@
 
                     <form:hidden path="identityChoice" />
                     <form:hidden path="returnUrl" />
+                    <form:hidden path="adminInviteToken" />
 
                     <div class="publish-grid publish-grid--two mb-1">
                         <paw:text-input path="name" id="reg-name" label="${nameLabel}" />

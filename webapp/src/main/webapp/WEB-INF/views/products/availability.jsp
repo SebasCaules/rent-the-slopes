@@ -70,31 +70,35 @@
                         <c:otherwise>
                             <ul class="list-unstyled avail-rent-list mt-2" id="avail-rent-list">
                                 <c:forEach var="rent" items="${rents}">
-                                    <li class="avail-rent-card"
-                                        data-rent-from="${rent.block.blockFrom}"
-                                        data-rent-to="${rent.block.blockTo}">
-                                        <div class="avail-rent-card__header">
-                                            <div class="avail-rent-card__info">
-                                                <div class="avail-rent-card__name">
-                                                    <c:out value="${rent.renter.name}"/>
-                                                    <c:out value=" "/>
-                                                    <c:out value="${rent.renter.surname}"/>
-                                                </div>
-                                                <div class="avail-rent-card__dates">
-                                                    <c:out value="${rent.block.blockFrom}"/>
-                                                    &nbsp;&rarr;&nbsp;
-                                                    <c:out value="${rent.block.blockTo}"/>
-                                                </div>
-                                            </div>
-                                            <div class="avail-rent-card__meta">
-                                                <c:if test="${not empty rent.totalPrice}">
-                                                    <div class="avail-rent-card__price">
-                                                        <c:out value="${rent.currency.symbol}"/>&#8239;<fmt:formatNumber value="${rent.totalPrice}" maxFractionDigits="2" minFractionDigits="0"/>
+                                    <c:url var="rentDetailUrl" value="/rents/${rent.id}"/>
+                                    <li>
+                                        <a href="${rentDetailUrl}"
+                                           class="avail-rent-card text-decoration-none text-reset d-block"
+                                           data-rent-from="${rent.block.blockFrom}"
+                                           data-rent-to="${rent.block.blockTo}">
+                                            <div class="avail-rent-card__header">
+                                                <div class="avail-rent-card__info">
+                                                    <div class="avail-rent-card__name">
+                                                        <c:out value="${rent.renter.name}"/>
+                                                        <c:out value=" "/>
+                                                        <c:out value="${rent.renter.surname}"/>
                                                     </div>
-                                                </c:if>
-                                                <paw:rent-status-badge status="${rent.status}"/>
+                                                    <div class="avail-rent-card__dates">
+                                                        <c:out value="${rent.block.blockFrom}"/>
+                                                        &nbsp;&rarr;&nbsp;
+                                                        <c:out value="${rent.block.blockTo}"/>
+                                                    </div>
+                                                </div>
+                                                <div class="avail-rent-card__meta">
+                                                    <c:if test="${not empty rent.totalPrice}">
+                                                        <div class="avail-rent-card__price">
+                                                            <c:out value="${rent.currency.symbol}"/>&#8239;<fmt:formatNumber value="${rent.totalPrice}" maxFractionDigits="2" minFractionDigits="0"/>
+                                                        </div>
+                                                    </c:if>
+                                                    <paw:rent-status-badge status="${rent.status}"/>
+                                                </div>
                                             </div>
-                                        </div>
+                                        </a>
                                     </li>
                                 </c:forEach>
                             </ul>

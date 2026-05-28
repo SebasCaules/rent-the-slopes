@@ -2,9 +2,13 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
+import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
+import ar.edu.itba.paw.services.dto.RentDashboardView;
 import ar.edu.itba.paw.services.dto.RentData;
+import ar.edu.itba.paw.services.dto.RentManageView;
+import ar.edu.itba.paw.services.dto.RentReminderSummary;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -33,6 +37,15 @@ public interface RentService {
     /** Same but accepts both participants (renter OR provider). */
     Optional<Rent> findOwnedByParticipant(final Long rentId, final Long userId);
 
+    /** Authorization predicate: true iff {@code userId} is the provider of the rent's product. */
+    boolean isProvider(Long rentId, Long userId);
+
+    /** Authorization predicate: true iff {@code userId} is the renter of the rent. */
+    boolean isRenter(Long rentId, Long userId);
+
+    /** Authorization predicate: true iff {@code userId} is the renter or the provider of the rent. */
+    boolean isParticipant(Long rentId, Long userId);
+
     // Provider actions
     Rent confirmReturn(final Long rentId);
     Rent approveRent(final Long rentId);
@@ -42,7 +55,20 @@ public interface RentService {
 
     // Renter actions
     Rent initiateReturn(final Long rentId);
-    Rent initiatePayment(final Long rentId, final byte[] paymentProofBytes);
+
+    /**
+     * Renter declares the payment. Two flows:
+     * <ul>
+     *   <li>{@link PaymentMethod#UPLOAD}: {@code paymentProofBytes} must be non-null. A
+     *       restricted image is created and attached to the rent before transitioning
+     *       to {@code PAYMENT_PENDING}.</li>
+     *   <li>{@link PaymentMethod#CASH}: {@code paymentProofBytes} is ignored. No image
+     *       is stored — the rent transitions directly to {@code PAYMENT_PENDING} with
+     *       {@code payment_method='CASH'}. This is the escape hatch used when the
+     *       provider has not configured a CBU.</li>
+     * </ul>
+     */
+    Rent initiatePayment(final Long rentId, final PaymentMethod paymentMethod, final byte[] paymentProofBytes);
 
     // Either participant
     Rent cancelRent(final Long rentId, final Long userId);
@@ -52,9 +78,10 @@ public interface RentService {
     Rent expirePayment(final Long rentId);
     Rent expireRent(final Long rentId);
 
-    /** Sends a 24-hour reminder email to renter and provider for every PAYMENT_ACCEPTED rent
-     *  whose block_from is tomorrow and that hasn't been reminded yet. Idempotent. */
-    void sendUpcomingRentReminders();
+    /** Auto-expires non-firm rents whose block_from is tomorrow and sends 24h reminders for
+     *  firm (PAYMENT_ACCEPTED) ones. Idempotent. Returns a summary so callers/tests can assert
+     *  how many rents were affected. */
+    RentReminderSummary sendUpcomingRentReminders();
 
     // Dashboard sidebar — counts per dashboard category (date-aware buckets).
     Map<RentDashboardCategory, Long> getDashboardCountsAsRenter(final Long renterId);
@@ -72,6 +99,24 @@ public interface RentService {
     Page<Rent> getRenterDashboardRents(final Long renterId, final RentDashboardCategory category, final int pageNumber);
     /** Page of rents for the provider dashboard, filtered by category (date-aware). */
     Page<Rent> getProviderDashboardRents(final Long providerId, final RentDashboardCategory category, final int pageNumber);
+
+    /**
+     * One-stop call for the renter dashboard view: page + assembled counterparty data + per-category
+     * counts + grouped rows (when the category is ACTIVE/FINISHED) + reviewable rent IDs. The
+     * controller just feeds the URL slug and stuffs the result into the model.
+     */
+    RentDashboardView buildRenterDashboardView(Long renterId, RentDashboardCategory category, int pageNumber);
+
+    /** Same as {@link #buildRenterDashboardView} but from the provider side (no reviewable IDs). */
+    RentDashboardView buildProviderDashboardView(Long providerId, RentDashboardCategory category, int pageNumber);
+
+    /**
+     * One-stop assembly for the rent manage screen: hydrates rent + counterparty + product +
+     * current effective price + per-day price + progress bar labels + ownership flag. The
+     * controller just renders it. Throws {@link ar.edu.itba.paw.services.exceptions.RentNotFoundException}
+     * when the rent does not exist.
+     */
+    RentManageView buildRentManageView(Long rentId, Long viewerUserId);
 
     /** Assembles RentData by joining each rent with the counterparty user (provider for renter view). */
     List<RentData> assembleAsRenter(final List<Rent> rents);
@@ -96,6 +141,10 @@ public interface RentService {
     /** Non-terminal rents for a product (PENDING, APPROVED, PAYMENT_PENDING,
      *  PAYMENT_ACCEPTED, RETURN_PENDING, RETURNED, RETURN_LATE), ordered by start date. */
     List<Rent> findActiveByProduct(Long productId);
+
+    /** Non-terminal rents for a product projected as [from, to] date ranges. Used by the
+     *  pauses-management calendar to overlay already-booked spans. */
+    List<ar.edu.itba.paw.models.BlockedDateRange> findActiveRentedRangesByProduct(Long productId);
 
     // Statistics — per-product aggregations used by ProductStatisticsService
     Map<RentStatus, Long> countByStatusForProduct(Long productId);

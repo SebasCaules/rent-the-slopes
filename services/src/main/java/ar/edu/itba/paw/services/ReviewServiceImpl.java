@@ -1,25 +1,28 @@
 package ar.edu.itba.paw.services;
 
-import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.ReviewDao;
+import ar.edu.itba.paw.services.dto.RentData;
 
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
-import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Optional;
-import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +36,9 @@ public class ReviewServiceImpl implements ReviewService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ReviewServiceImpl.class);
 
     private static final int PAGE_SIZE = 5;
+
+    private static final Set<RentStatus> REVIEWABLE_STATUSES =
+            EnumSet.of(RentStatus.RETURN_PENDING, RentStatus.RETURNED);
 
     private final ReviewDao reviewDao;
     private final RentService rentService;
@@ -85,12 +91,8 @@ public class ReviewServiceImpl implements ReviewService {
         if (!rent.getRenter().getId().equals(userId)) {
             throw new ForbiddenException("User is not the renter of this rent");
         }
-        if (!rent.getStatus().isCompleted()) {
+        if (!REVIEWABLE_STATUSES.contains(rent.getStatus())) {
             throw new InvalidRentStateException(rent.getStatus());
-        }
-        final Block block = rent.getBlock();
-        if (block == null || !LocalDate.now().isAfter(block.getBlockTo())) {
-            throw new RentPeriodNotEndedException();
         }
         try {
             final Review review = reviewDao.save(rentId, rating, comment);
@@ -117,6 +119,23 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     public Set<Long> findReviewedRentIds(final Long userId, final Collection<Long> rentIds) {
         return reviewDao.findReviewedRentIds(userId, rentIds);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Set<Long> findReviewableRentIds(final Long userId, final List<RentData> rents) {
+        if (rents == null || rents.isEmpty()) return Collections.emptySet();
+        final List<Long> candidateIds = new ArrayList<>();
+        for (final RentData r : rents) {
+            if (REVIEWABLE_STATUSES.contains(r.getRentStatus())) {
+                candidateIds.add(r.getRentId());
+            }
+        }
+        if (candidateIds.isEmpty()) return Collections.emptySet();
+        final Set<Long> reviewed = reviewDao.findReviewedRentIds(userId, candidateIds);
+        final Set<Long> reviewable = new HashSet<>(candidateIds);
+        reviewable.removeAll(reviewed);
+        return reviewable;
     }
 
     @Override

@@ -31,9 +31,11 @@
         <c:choose>
             <c:when test="${fromAvailability}">
                 <c:set var="backLabel" value="${availabilityTitle}"/>
+                <c:url var="backUrl" value="/products/${product.id}/availability"/>
             </c:when>
             <c:otherwise>
                 <c:set var="backLabel" value="${product.title}"/>
+                <c:url var="backUrl" value="/products/${product.id}"/>
             </c:otherwise>
         </c:choose>
 
@@ -101,6 +103,7 @@
                     startValue="${pauseForm.pauseFrom}"
                     endValue="${pauseForm.pauseTo}"
                     blockedRanges="${pausesJson}"
+                    rentedRangesJson="${rentedRangesJson}"
                     cssClass="mb-3"/>
                 <form:errors path="pauseTo" cssClass="invalid-feedback d-block" element="div"/>
                 <paw:button text="${createLabel}" type="submit" variant="primary"/>

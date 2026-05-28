@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
+import ar.edu.itba.paw.webapp.auth.AuthSupport;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -16,4 +16,7 @@ public interface BlockService {
     void deleteManualBlock(final Long blockId, final Long requesterId);
     List<Block> findManualByProduct(final Long productId);
     List<Block> findPauseBlocksByProduct(Long productId);
+
+    /** Manual pauses projected as [from, to] date ranges, ready for the calendar widget. */
+    List<BlockedDateRange> findManualBlockedRangesByProduct(Long productId);
 }

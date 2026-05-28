@@ -18,10 +18,20 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 public interface ProductService {
 
     Product getProductById(Long productId);
+
+    /**
+     * Non-throwing variant of {@link #getProductById(Long)}: returns an empty optional when the
+     * product does not exist. Used by admin views that defensively render details for products
+     * which may have been deleted between the report being filed and the page being rendered.
+     */
+    Optional<Product> findById(Long productId);
 
     /** Full detail: hydrates effectivePrice, defaultPrice, effectiveSpecialPrices and images. */
     Product getProductDetail(Long productId);
@@ -43,6 +53,14 @@ public interface ProductService {
 
     Page<Product> getProductsByProvider(Long userId, int pageNumber);
 
+    /**
+     * Filtered variant of {@link #getProductsByProvider(Long, int)} for the provider's
+     * "my products" management panel. Filters are independent and combinable; null/empty
+     * lists and blank queries mean "no filter for that dimension". DELETED is always hidden.
+     */
+    Page<Product> getProductsByProvider(Long userId, List<ProductStatus> statuses,
+                                        List<Category> categories, String query, int pageNumber);
+
     /** Admin moderation listing — paginated across ALL products and statuses, newest first. */
     Page<Product> getAllProductsPaginated(int pageNumber);
 
@@ -59,6 +77,16 @@ public interface ProductService {
                           BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
     Product updateStatus(Long productId, Long userId, ProductStatus status);
+
+    /**
+     * Activates every product currently in {@code PENDING_LOCATION} whose location matches the
+     * given {@code locationId} by transitioning them to {@code ACTIVE}. Invoked by
+     * {@link LocationService#approve(Long, Long, String)} once the admin approves the location so
+     * the products that were waiting on that location become catalog-visible immediately.
+     *
+     * @return number of products activated.
+     */
+    int activatePendingForLocation(Long locationId);
 
     /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
@@ -107,6 +135,21 @@ public interface ProductService {
     boolean existsById(Long productId);
 
     Page<CatalogItem> searchCatalog(CatalogCriteria criteria);
+
+    /**
+     * Applies the domain rules for catalog size filters: only categories present in
+     * {@code selectedCategories} produce entries, only categories where {@code usesSize()} is true
+     * accept sizes, and only sizes valid for the category are kept. The input map keys are category
+     * slugs (matching {@link Category#getSlug()}); values are lists of size slugs.
+     */
+    Map<Category, Set<Size>> buildCategorySizeFilters(List<Category> selectedCategories,
+                                                      Map<String, List<String>> sizeSlugsByCategorySlug);
+
+    /**
+     * Materializes the size options shown in the catalog UI per category (in enum-declared order),
+     * skipping categories where {@code usesSize()} is false.
+     */
+    Map<Category, List<Size>> getApplicableSizesByCategory();
 
     Product replicateProduct(Long sourceProductId,
                              String title, String description,

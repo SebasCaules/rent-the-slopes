@@ -22,4 +22,16 @@ This contract/implementation split enforces loose coupling and makes each layer 
 @docs/security.md
 @docs/pagination-and-search.md
 @docs/anti-patterns.md
+@docs/correcciones-cohorte.md
 @0_Plans/CATALOG.md
+
+## Devoluciones de la cátedra
+
+`docs/correcciones-cohorte.md` (importado arriba) consolida **todos** los findings ya señalados:
+
+- **§2 — Nuestras correcciones (Grupo 10):** TP1 oficial (nota 6) con cada finding nominado por la cátedra y dónde va el fix.
+- **§3 — Otros grupos TP1:** patrones transversales castigados en 27+ grupos.
+- **§4 — Otros grupos TP2:** trampas nuevas (Hibernate + JPA — `@Async` lazy, modelo 1+1, EAGER cascada) + reincidencias TP1→TP2.
+- **§5 — Checklist negativo pre-entrega.**
+
+**Reincidencia = penalización doble.** Cualquier finding del §2 que no esté arreglado antes del próximo TP cuesta más nota que en TP1. La skill `/good-practice` (alias `/gp`) consume este doc + los demás `docs/*.md` y devuelve un reporte categorizado.

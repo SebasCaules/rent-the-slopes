@@ -7,6 +7,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -128,7 +129,8 @@ public class RentJpaDaoTest {
                         + " AND renter_id = " + renterId
                         + " AND status = " + sqlString(RentStatus.PENDING.name())
                         + " AND total_price = " + DEFAULT_TOTAL
-                        + " AND currency = " + sqlString(DEFAULT_CURRENCY.name())));
+                        + " AND currency = " + sqlString(DEFAULT_CURRENCY.name())
+                        + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())));
     }
 
     @Test
@@ -332,6 +334,38 @@ public class RentJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + rentId + " AND payment_image_id = " + imageId));
+    }
+
+    @Test
+    public void testCreateRentDefaultsPaymentMethodToUpload() {
+        // 1. Arrange — #10: every new rent starts with payment_method = UPLOAD (the canonical flow)
+        final Long productId = POPULATOR_PRODUCT_ID;
+        final Long blockId = POPULATOR_BLOCK_ID;
+        final Long renterId = POPULATOR_RENTER_A_ID;
+
+        // 2. Exercise
+        final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(PaymentMethod.UPLOAD, result.getPaymentMethod());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + result.getId()
+                        + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())));
+    }
+
+    @Test
+    public void testUpdatePaymentMethodPersistsPaymentMethod() {
+        // 1. Arrange — #10 escape hatch: renter declares "I paid" without uploading proof
+        final Long rentId = POPULATOR_RENT_ID;
+        final PaymentMethod method = PaymentMethod.CASH;
+
+        // 2. Exercise
+        rentDao.updatePaymentMethod(rentId, method);
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId + " AND payment_method = " + sqlString(method.name())));
     }
 
     @Test
@@ -660,7 +694,7 @@ public class RentJpaDaoTest {
 
     @Test
     public void testCountByStatusForProductWhenHasRentsReturnsFullMap() {
-        // 1. Arrange — product 16: PENDING×2, APPROVED×1, PAYMENT_ACCEPTED×3, all others 0
+        // 1. Arrange — product 16: PENDING×2, APPROVED×1, PAYMENT_ACCEPTED×3, RETURNED×2, all others 0
         final Long productId = STATS_PRODUCT_ID;
         final Map<RentStatus, Long> expected = new EnumMap<>(RentStatus.class);
         for (final RentStatus s : RentStatus.values()) {
@@ -669,6 +703,7 @@ public class RentJpaDaoTest {
         expected.put(RentStatus.PENDING, 2L);
         expected.put(RentStatus.APPROVED, 1L);
         expected.put(RentStatus.PAYMENT_ACCEPTED, 3L);
+        expected.put(RentStatus.RETURNED, 2L);
 
         // 2. Exercise
         final Map<RentStatus, Long> result = rentDao.countByStatusForProduct(productId);

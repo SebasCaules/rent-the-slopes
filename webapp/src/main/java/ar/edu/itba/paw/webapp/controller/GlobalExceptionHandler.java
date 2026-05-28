@@ -2,15 +2,15 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
+import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
-import org.springframework.security.access.AccessDeniedException;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -50,6 +50,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RentPeriodNotEndedException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleRentPeriodNotEnded(final RentPeriodNotEndedException ex) {
+        return new ModelAndView("error/400");
+    }
+
+    @ExceptionHandler(ProviderCbuRequiredException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleProviderCbuRequired(final ProviderCbuRequiredException ex) {
+        LOGGER.warn("Approve rejected because provider has no CBU: {}", ex.getMessage());
         return new ModelAndView("error/400");
     }
 
@@ -94,9 +101,17 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(InvalidVerificationTokenException.class)
+    @ResponseStatus(HttpStatus.GONE)
     public ModelAndView handleInvalidVerificationToken(final InvalidVerificationTokenException ex) {
         LOGGER.warn("Email verification attempted with invalid or expired token");
         return new ModelAndView("auth/verify-email-invalid");
+    }
+
+    @ExceptionHandler(InvalidAdminInviteTokenException.class)
+    @ResponseStatus(HttpStatus.GONE)
+    public ModelAndView handleInvalidAdminInviteToken(final InvalidAdminInviteTokenException ex) {
+        LOGGER.warn("Admin invite registration attempted with invalid, missing or expired token");
+        return new ModelAndView("auth/admin-invite-invalid");
     }
 
     @ExceptionHandler(AsyncRequestNotUsableException.class)
@@ -104,10 +119,9 @@ public class GlobalExceptionHandler {
         LOGGER.debug("Client closed the connection before the response finished: {}", ex.getMessage());
     }
 
-    @ExceptionHandler(Exception.class)
+    @ExceptionHandler(RuntimeException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ModelAndView handle500(final Exception ex) throws Exception {
-        if (ex instanceof AccessDeniedException) throw ex;
+    public ModelAndView handle500(final RuntimeException ex) {
         LOGGER.error("Unhandled exception", ex);
         return new ModelAndView("error/500");
     }

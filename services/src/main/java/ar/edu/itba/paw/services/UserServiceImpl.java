@@ -21,6 +21,7 @@ import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
+import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,7 @@ public class UserServiceImpl implements UserService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private static final int USERS_SEARCH_PAGE_SIZE = 20;
+    private static final int ADMIN_INVITE_TTL_DAYS = 7;
 
     private final UserDao userDao;
     private final ImageService imageService;
@@ -62,7 +64,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public User createUser(final String name, final String surname, final String email, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
-        // Default role ROLE_USER is set by UserJdbcDao.createUser (and the SQL DEFAULT).
+        // Default role ROLE_USER is set by UserJpaDao.createUser (and the SQL DEFAULT).
         final User created = userDao.createUser(name, surname, email, hashedPassword);
         LOGGER.info("User created id={} email={}", created.getId(), created.getEmail());
         return created;
@@ -211,7 +213,8 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User registerOrLinkGuest(final String name, final String surname, final String email,
-                                    final String rawPassword, final String identityChoice) {
+                                    final String rawPassword, final String identityChoice,
+                                    final String adminInviteToken) {
         final String trimmedName = name == null ? "" : name.trim();
         final String trimmedSurname = surname == null ? "" : surname.trim();
         final Optional<User> existing = findByEmail(email);
@@ -221,6 +224,46 @@ public class UserServiceImpl implements UserService {
         }
 
         final User user = existing.get();
+        if (user.isInvitedAsAdmin()) {
+            return acceptAdminInvite(user, trimmedName, trimmedSurname, rawPassword, adminInviteToken);
+        }
+        return linkExistingGuest(user, trimmedName, trimmedSurname, rawPassword, identityChoice);
+    }
+
+    /**
+     * Completes registration for an admin-invite stub: validates the single-use token, copies the
+     * user's name/password, marks the account verified, promotes to ADMIN, and consumes the invite.
+     * Without a valid token, anyone who knew the invited email could hijack the admin role via the
+     * public /register endpoint, so this is a hard reject.
+     */
+    private User acceptAdminInvite(final User user, final String trimmedName, final String trimmedSurname,
+                                   final String rawPassword, final String adminInviteToken) {
+        if (adminInviteToken == null || adminInviteToken.isEmpty()
+                || !adminInviteToken.equals(user.getAdminInviteToken())
+                || user.getAdminInviteExpiresAt() == null
+                || !user.getAdminInviteExpiresAt().isAfter(LocalDateTime.now())) {
+            LOGGER.warn("Rejected admin-invite registration on userId={} (token missing, mismatched or expired)",
+                    user.getId());
+            throw new InvalidAdminInviteTokenException();
+        }
+        completeGuestRegistration(user.getId(), trimmedName, trimmedSurname, rawPassword);
+        userDao.markVerified(user.getId());
+        userDao.updateRole(user.getId(), UserRole.ADMIN);
+        userDao.consumeAdminInvite(user.getId());
+        final User promoted = userDao.findById(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("user " + user.getId() + " not found"));
+        promoted.setInvitedAsAdmin(false);
+        LOGGER.info("Admin invite accepted via register userId={}", promoted.getId());
+        return promoted;
+    }
+
+    /**
+     * Links an existing guest account (previously created by a host to invite a renter) to a real
+     * registration. If the submitted name differs from the stored one, the form must include an
+     * explicit identity choice; otherwise the registration is rejected.
+     */
+    private User linkExistingGuest(final User user, final String trimmedName, final String trimmedSurname,
+                                   final String rawPassword, final String identityChoice) {
         final boolean nameDiffers = !trimmedName.equals(user.getName()) || !trimmedSurname.equals(user.getSurname());
 
         if (nameDiffers && (identityChoice == null || identityChoice.isEmpty())) {
@@ -423,18 +466,23 @@ public class UserServiceImpl implements UserService {
             LOGGER.info("Admin invite promoted existing user actor={} target={}", actorUserId, user.getId());
             return AdminInviteResult.PROMOTED;
         }
-        final User invited = userDao.createInvitedAdmin(normalizedEmail);
-        final String registerUrl = buildRegisterUrl(normalizedEmail);
+        final String token = java.util.UUID.randomUUID().toString();
+        final LocalDateTime expiresAt = LocalDateTime.now().plusDays(ADMIN_INVITE_TTL_DAYS);
+        final User invited = userDao.createInvitedAdmin(normalizedEmail, token, expiresAt);
+        final String acceptUrl = buildAdminInviteUrl(token, normalizedEmail);
         final Locale resolvedLocale = inviteLocale != null ? inviteLocale : Locale.forLanguageTag("es");
-        emailService.sendAdminInvite(normalizedEmail, registerUrl, resolvedLocale);
-        LOGGER.info("Admin invite created stub user actor={} invitedId={}", actorUserId, invited.getId());
+        emailService.sendAdminInvite(normalizedEmail, acceptUrl, resolvedLocale);
+        LOGGER.info("Admin invite created stub user actor={} invitedId={} expiresAt={}",
+                actorUserId, invited.getId(), expiresAt);
         return AdminInviteResult.INVITED;
     }
 
-    private String buildRegisterUrl(final String email) {
+    private String buildAdminInviteUrl(final String token, final String email) {
         final String base = (baseUrl == null || baseUrl.isEmpty()) ? "" :
                 (baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl);
-        return base + "/register?email=" + java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8);
+        return base + "/register?email="
+                + java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8)
+                + "&token=" + java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private static Locale parseLocale(final String tag) {

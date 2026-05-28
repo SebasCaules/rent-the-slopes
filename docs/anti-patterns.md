@@ -1,6 +1,37 @@
 ## Anti-patterns — Errores recurrentes castigados por el corrector
 
-Lista compilada de las devoluciones de TP1 (27+ grupos en total). Los items marcados como **error grave** o **error conceptual grave** descontaron nota de forma directa. Tratar esta lista como checklist negativo: nada de esto debe quedar en el código antes de entregar.
+Lista compilada de las devoluciones de **TP1 (27+ grupos)** y **TP2 (32 grupos, dos correctores)** disponibles en `~/Desktop/ITBA/26-1C/PAW/PAW_Obsidian/wiki/sources/` (`devolucion-tp1.md`, `devolucion-tp1-nuestra.md`, `devolucion-tp1-referencia-15-grupos.md`, `correcciones-segunda-entrega.md`). Los items marcados como **error grave** o **error conceptual grave** descontaron nota de forma directa. Tratar esta lista como checklist negativo: nada de esto debe quedar en el código antes de entregar.
+
+> **Reincidencia = penalización doble.** Cualquier finding marcado en TP1 que reaparezca en TP2 recibe el comentario `"Esto ya se marcó en la primer entrega"` y baja nota más fuerte. Cruzar siempre contra `devolucion-tp1-nuestra.md` antes de cerrar una entrega.
+
+### Severidad: trampas TP2 (Hibernate / JPA) — nuevas, alta prioridad
+
+#### `@Async` accediendo a relaciones lazy sin materializar — **error conceptual grave**
+Un método `@Async` corre en otro thread, la sesión Hibernate del request original ya no está. Acceder a una relación lazy (`booking.getUser().getName()`) tira `LazyInitializationException` o trae datos parciales en silencio. **Fix:** materializar antes (`entity.getRelacion().getId()` fuerza la carga) o resolver con `JOIN FETCH` en el DAO. Detectado en corrector B grupos 2, 3, 5. **Trampa nueva del TP2.**
+
+#### Paginación con relaciones sin modelo 1+1 — **error conceptual grave**
+Para listas paginadas con `@ManyToOne`/`@OneToMany`: primera query devuelve los IDs paginados, segunda query con `JOIN FETCH ... WHERE id IN (...)` rehidrata. Sin esto, Hibernate puede traer la tabla entera y paginar in-memory. Detectado en muchos grupos en TP2. Ver `wiki/concepts/hibernate-jpa.md` y `docs/pagination-and-search.md`.
+
+#### `FetchType.EAGER` en cascada — **error conceptual grave**
+Una `@ManyToOne(fetch = EAGER)` en `Product` apuntando a `User` que también tiene `@OneToMany(fetch = EAGER)` a `Image` significa que una página de 20 productos dispara ~120 queries. Default obligatorio: **`Lazy`** en cualquier relación. `EAGER` solo justificado y con comentario que explique por qué. Casos grupos 1, 3, 4, 10, 11, 14, 16 (corrector A) + 4, 11, 14 (corrector B).
+
+#### Foreign keys mapeadas con `Long xId` en lugar de la entidad
+Mapear con `@ManyToOne Product product` no con `Long productId` pelado. Sin FK explícita Hibernate no genera JOINs y la BD pierde integridad referencial. Marcado como "Error conceptual grave" en grupo 3 corrector A y grupo 6 corrector B.
+
+#### `.size()` sobre colección lazy materializa la colección completa
+Si solo necesitás el conteo, query `COUNT(*)` separada. Si es derivado de la entidad, `@Formula("(SELECT COUNT(*) FROM ...)")`. Especialmente grave si la colección puede crecer sin límite (comentarios, likes, imágenes).
+
+#### Contador modificado por varios DAOs en lugar de `@Formula`
+Si la entidad tiene un campo "cantidad de X" que dos DAOs incrementan/decrementan, eliminar el campo y reemplazar por `@Formula`. Evita consistencia manual entre DAOs. Marcado en grupo 7 corrector B y grupo 13 corrector B.
+
+#### Errores de precedencia en SQL/HQL con `OR`/`AND` sin paréntesis
+`WHERE a AND b AND c OR d` evalúa como `(a AND b AND c) OR d` — filtra mal y fuga datos. Caso real en grupo 5 corrector B: `WHERE v.publicationStatus = 'ACTIVE' AND v.stock > 0 AND v.genre = :g OR v.sellerId = :sellerId` trae cualquier vinilo del seller, ignorando active y stock. **Paréntesis explícitos siempre.**
+
+#### Tests de Hibernate sin `em.flush()` antes del assert
+Sin `flush()`, los writes quedan en el first-level cache y `JdbcTestUtils.countRowsInTableWhere(...)` lee la BD subyacente y el assert pasa con BD vacía. Marcado en grupo 5 corrector B.
+
+#### Cron job sin flag idempotente que reenvía la misma notificación
+Caso real grupo 2 corrector B: `remindUpcomingBookingsCronJob` con loop infinito mandó infinitos mails al mismo usuario. Marcar el flag (`reminderSent`) en la misma transacción que el envío, filtrar por él en la próxima ejecución.
 
 ### Severidad: error conceptual grave
 
@@ -49,6 +80,10 @@ Un test que hace `dao.create(...)` sin assertar `JdbcTestUtils.countRowsInTable(
 #### Loguear a archivos genéricos del contenedor
 Sin un `FileAppender` propio en `logback.xml`, los logs caen en `catalina.out` / `localhost.log` mezclados con todas las apps del Tomcat. El equipo debe escribir a archivos **únicos del proyecto** (`paw-2026a-10.YYYY-MM-DD.log`) en una ruta accesible. Ver `docs/logging.md` (Cátedra directives — logging checklist).
 
+### Findings específicos de nuestro TP1 (Grupo 10) — NO reincidir
+
+Cada caso nominal está documentado en **`docs/correcciones-cohorte.md` §2.1** con el fix concreto: controllers con lógica de dominio (`DashboardController.computeReviewableRentIds`, `CatalogController.parseCategoryFilters`, `ImageController.detectContentType`, `CatalogController.buildFilterQueryString`), `RowMapper` duplicado en `ReviewJdbcDao`, tests con `AtomicReference + doAnswer`, `@RequestMapping` sin `method=`, `commons-fileupload` con versión hardcodeada, `aria-label` sin i18n, etc. La cátedra los va a buscar activamente en TP2 — reincidencia = penalización doble.
+
 ### Severidad: error grave
 
 #### Hardcodear credenciales en el repo
@@ -74,6 +109,21 @@ Las versiones viven **solo** en el pom padre (`<dependencyManagement>`). Hijos d
 
 #### Schema SQL en el módulo equivocado
 `schema.sql` y migraciones Flyway viven en `persistence/src/main/resources/`. **No** en `webapp/`. Es un detalle del DAO.
+
+#### `rememberMeKey` hardcodeada / débil
+La key del remember-me filter va externa (`@Value("${app.security.rememberme.key}")` o equivalente) y robusta (≥32 bytes aleatorios). Hardcodearla compromete el "recordarme" de toda la app para siempre. Marcado en muchos grupos (G4, G6, G8, G10, G11 del TP1 referencia).
+
+#### Stereotype incorrecto para beans de seguridad
+Un bean de configuración de seguridad (`WebSecurity`, helpers de filtros) va con `@Component`, no con `@Service`. `@Service` indica lógica de negocio.
+
+#### `hsqldb` con scope `compile` en `webapp/pom.xml`
+Siempre `test`. Si llega al WAR final, la app levanta dependencias de testing en producción.
+
+#### Validator acoplado a un form específico
+Un `PasswordMatcher` que hace `if (form instanceof RegisterForm) { ... }` es imposible de reutilizar para `ResetPasswordForm`, `ChangePasswordForm`, etc. **Fix:** definir una interfaz (ej. `PasswordsMatching { getPassword(); getConfirmPassword(); }`); todos los forms que aplican la implementan, el validator opera contra la interfaz.
+
+#### `lang="es"` hardcodeado en `<html>`
+Debe respetar el locale activo: `lang="${pageContext.response.locale}"` o equivalente. Hardcodearlo rompe accesibilidad y screen readers cuando el usuario cambia de idioma.
 
 #### `java.sql.*` fuera de `persistence`
 `java.sql.Date`, `java.sql.Timestamp` en `models` o `services` viola la división de capas — el modelo no debe conocer detalles de SQL. Usar `java.time.*` (`LocalDate`, `LocalDateTime`, `Instant`) en todo el proyecto, y hacer la conversión a `java.sql.*` solo en el DAO si la API de Spring JDBC lo requiere.
@@ -247,3 +297,5 @@ Sin `RollingFileAppender` + `TimeBasedRollingPolicy` y `maxHistory`, los logs cr
 - [ ] No hay archivos basura commiteados (`bin/`, `out/`, `.iml`, `.vscode`).
 - [ ] No hay tests comentados.
 - [ ] El locale de los mails es el del **destinatario**, no del actor.
+
+> Checklist extendido (trampas TP2 + findings nominales del Grupo 10): ver `docs/correcciones-cohorte.md` §5.

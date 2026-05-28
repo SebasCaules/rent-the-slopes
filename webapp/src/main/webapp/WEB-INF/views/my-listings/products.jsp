@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
@@ -48,6 +49,7 @@
         <spring:message code="myListings.pause.cancel"  var="mlPauseCancel"/>
 
         <c:url var="moderationInboxUrl" value="/my-listings/reports"/>
+        <c:url var="myListingsUrl" value="/my-listings"/>
 
         <div class="mb-4 d-flex flex-wrap align-items-end justify-content-between gap-3">
             <div>
@@ -97,40 +99,150 @@
             </div>
         </c:if>
 
-        <c:choose>
-            <c:when test="${empty publications}">
-                <c:url var="publishUrl" value="/publish" />
-                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
-                    <div class="empty-state-icon">
-                        <i class="bi bi-bag-x"></i>
-                    </div>
-                    <paw:h2 text="${mlEmptyTitle}" cssClass="mb-3 fw-bold" />
-                    <paw:p text="${mlEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
-                    <paw:button text="${mlEmptyPublish}" variant="primary" size="lg" href="${publishUrl}" />
-                </div>
-            </c:when>
-            <c:otherwise>
-                <div class="row g-4">
-                    <c:forEach var="publication" items="${publications}">
-                        <c:url var="editUrl" value="/products/${publication.id}/edit" />
+        <div class="row g-4 align-items-start">
+            <%-- ── Left column: filters (status + category + search) ── --%>
+            <div class="col-12 col-lg-3">
+                <spring:message code="myListings.filter.status.title"   var="mlFilterStatusTitle"/>
+                <spring:message code="myListings.filter.category.title" var="mlFilterCategoryTitle"/>
+                <spring:message code="myListings.filter.search.label"   var="mlFilterSearchLabel"/>
+                <spring:message code="myListings.filter.search.placeholder" var="mlFilterSearchPlaceholder"/>
+                <spring:message code="myListings.filter.search.submit"  var="mlFilterSearchSubmit"/>
+                <spring:message code="myListings.filter.clear"          var="mlFilterClearLabel"/>
 
-                        <div class="col-12 col-md-6 col-xl-3">
-                            <paw:product-card
-                                    publication="${publication}"
-                                    price="${publication.effectivePrice}"
-                                    editUrl="${editUrl}"
-                                    />
+                <c:set var="hasFilters"
+                       value="${not empty selectedStatusSlugs or not empty selectedCategorySlugs or not empty searchQuery}"/>
+
+                <%-- Single unified GET form: changing any filter resets page to 1
+                     via the hidden page=1 input. Search and filter selections coexist. --%>
+                <form method="get" action="${myListingsUrl}" id="my-listings-filter-form">
+                    <input type="hidden" name="page" value="1" />
+
+                    <paw:filter-panel sticky="true">
+
+                        <c:if test="${hasFilters}">
+                            <a href="${myListingsUrl}" class="filter-clear-chip">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                <c:out value="${mlFilterClearLabel}"/>
+                            </a>
+                        </c:if>
+
+                        <%-- Search: in-filter-panel text input so it submits with the same form. --%>
+                        <paw:filter-section title="${mlFilterSearchLabel}" sectionId="search" expanded="${not empty searchQuery}">
+                            <div class="d-flex flex-column gap-2">
+                                <label for="my-listings-search" class="visually-hidden">
+                                    <c:out value="${mlFilterSearchLabel}"/>
+                                </label>
+                                <input
+                                        id="my-listings-search"
+                                        class="form-control"
+                                        type="search"
+                                        name="search"
+                                        value="${fn:escapeXml(searchQuery)}"
+                                        placeholder="${mlFilterSearchPlaceholder}"
+                                        aria-label="${mlFilterSearchLabel}" />
+                                <paw:button text="${mlFilterSearchSubmit}" variant="primary" size="sm" type="submit" />
+                            </div>
+                        </paw:filter-section>
+
+                        <paw:filter-section title="${mlFilterStatusTitle}" sectionId="status" expanded="${not empty selectedStatusSlugs}">
+                            <c:forEach var="statusOpt" items="${filterableStatuses}">
+                                <spring:message code="enum.status.${statusOpt.slug}" var="statusText" text="${statusOpt.displayName}"/>
+                                <paw:filter-checkbox
+                                        text="${statusText}"
+                                        name="status"
+                                        value="${statusOpt.slug}"
+                                        checked="${selectedStatusSlugs.contains(statusOpt.slug)}" />
+                            </c:forEach>
+                        </paw:filter-section>
+
+                        <paw:filter-section title="${mlFilterCategoryTitle}" sectionId="category" expanded="${not empty selectedCategorySlugs}">
+                            <c:forEach var="categoryOpt" items="${categories}">
+                                <spring:message code="enum.category.${categoryOpt.slug}" var="catText" text="${categoryOpt.displayName}"/>
+                                <paw:filter-checkbox
+                                        text="${catText}"
+                                        name="category"
+                                        value="${categoryOpt.slug}"
+                                        checked="${selectedCategorySlugs.contains(categoryOpt.slug)}" />
+                            </c:forEach>
+                        </paw:filter-section>
+
+                    </paw:filter-panel>
+                </form>
+            </div>
+
+            <%-- ── Right column: results + pagination ── --%>
+            <div class="col-12 col-lg-9">
+                <c:choose>
+                    <c:when test="${empty publications}">
+                        <c:choose>
+                            <c:when test="${hasFilters}">
+                                <%-- "Empty due to filters" — distinct from "no products at all". --%>
+                                <spring:message code="myListings.filter.empty.title" var="mlFilterEmptyTitle"/>
+                                <spring:message code="myListings.filter.empty.desc"  var="mlFilterEmptyDesc"/>
+                                <spring:message code="myListings.filter.empty.clear" var="mlFilterEmptyClear"/>
+                                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
+                                    <div class="empty-state-icon">
+                                        <i class="bi bi-funnel"></i>
+                                    </div>
+                                    <paw:h2 text="${mlFilterEmptyTitle}" cssClass="mb-3 fw-bold" />
+                                    <paw:p text="${mlFilterEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
+                                    <paw:button text="${mlFilterEmptyClear}" variant="primary" size="lg" href="${myListingsUrl}" />
+                                </div>
+                            </c:when>
+                            <c:otherwise>
+                                <c:url var="publishUrl" value="/publish" />
+                                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
+                                    <div class="empty-state-icon">
+                                        <i class="bi bi-bag-x"></i>
+                                    </div>
+                                    <paw:h2 text="${mlEmptyTitle}" cssClass="mb-3 fw-bold" />
+                                    <paw:p text="${mlEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
+                                    <paw:button text="${mlEmptyPublish}" variant="primary" size="lg" href="${publishUrl}" />
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="row g-4">
+                            <c:forEach var="publication" items="${publications}">
+                                <c:url var="editUrl" value="/products/${publication.id}/edit" />
+
+                                <div class="col-12 col-md-6 col-xl-4">
+                                    <paw:product-card
+                                            publication="${publication}"
+                                            price="${publication.effectivePrice}"
+                                            editUrl="${editUrl}"
+                                            />
+                                </div>
+                            </c:forEach>
                         </div>
-                    </c:forEach>
-                </div>
 
-                <c:url var="myListingsUrl" value="/my-listings"/>
-                <paw:pagination
-                        currentPage="${page.pageNumber}"
-                        totalPages="${page.totalPages}"
-                        baseUrl="${myListingsUrl}?" />
-            </c:otherwise>
-        </c:choose>
+                        <c:if test="${page.totalPages gt 1}">
+                            <%-- Build the pagination base URL via <c:url> so slug values and the
+                                 search query are properly encoded — no manual StringBuilder/URLEncoder
+                                 needed. The sentinel _=1 param guarantees a leading '?' even when no
+                                 filters are active (the pagination tag appends &page=N). --%>
+                            <c:url var="paginationBaseUrl" value="/my-listings">
+                                <c:param name="_" value="1" />
+                                <c:forEach var="s" items="${selectedStatusSlugs}">
+                                    <c:param name="status"   value="${s}" />
+                                </c:forEach>
+                                <c:forEach var="cat" items="${selectedCategorySlugs}">
+                                    <c:param name="category" value="${cat}" />
+                                </c:forEach>
+                                <c:if test="${not empty searchQuery}">
+                                    <c:param name="search" value="${searchQuery}" />
+                                </c:if>
+                            </c:url>
+                            <paw:pagination
+                                    currentPage="${page.pageNumber}"
+                                    totalPages="${page.totalPages}"
+                                    baseUrl="${paginationBaseUrl}" />
+                        </c:if>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -156,9 +268,8 @@
     var iconEl     = document.getElementById('delete-product-confirm-modal-icon');
     var bsModal    = new bootstrap.Modal(modalEl);
 
-    iconBg.style.background = '#fee2e2';
-    iconEl.className        = 'bi bi-trash';
-    iconEl.style.color      = '#dc2626';
+    iconBg.classList.add('modal-icon-bg--danger');
+    iconEl.className = 'bi bi-trash modal-icon--danger';
     bodyEl.textContent      = document.getElementById('delete-confirm-body-text').textContent;
     confirmBtn.classList.remove('btn-primary-custom');
     confirmBtn.classList.add('btn-danger-custom');
@@ -189,10 +300,8 @@
     var iconEl     = document.getElementById('pause-product-confirm-modal-icon');
     var bsModal    = new bootstrap.Modal(modalEl);
 
-    iconBg.style.background = '#fef3c7';
-    iconEl.className        = 'bi bi-pause-circle';
-    iconEl.style.color      = '#d97706';
-    iconEl.style.fontSize   = '2.5rem';
+    iconBg.classList.add('modal-icon-bg--warning');
+    iconEl.className = 'bi bi-pause-circle modal-icon--warning';
     bodyEl.textContent      = document.getElementById('pause-confirm-body-text').textContent;
 
     var pendingFormId = null;
@@ -217,6 +326,22 @@
             form.submit();
         }
     });
+}());
+</script>
+
+<%-- Auto-submit the filter form when a status/category checkbox is toggled so the panel
+     behaves like the catalog (no "Apply" button needed for filters). The search input
+     still requires explicit submission via the search button or Enter. --%>
+<script>
+(function () {
+    var form = document.getElementById('my-listings-filter-form');
+    if (!form) return;
+    form.querySelectorAll('input[type="checkbox"][name="status"], input[type="checkbox"][name="category"]')
+        .forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                form.submit();
+            });
+        });
 }());
 </script>
 

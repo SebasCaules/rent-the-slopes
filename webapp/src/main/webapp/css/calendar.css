@@ -541,3 +541,55 @@
     font-size: 0.6rem;
   }
 }
+
+/* ============================================================
+   RENTED OVERLAY (issue #16) — read-only overlay on top of an
+   interactive calendar to signal days already taken by a rent.
+   Pause selection always wins visually: .--selected / --in-range
+   / --range-* are applied first; the overlay is suppressed for
+   those modifiers so the user's current pause action stays clear.
+   ============================================================ */
+
+.calendar-picker__day--rented-overlay:not(.calendar-picker__day--selected):not(.calendar-picker__day--in-range):not(.calendar-picker__day--in-range-preview):not(.calendar-picker__day--range-start):not(.calendar-picker__day--range-end):not(.calendar-picker__day--range-single):not(.calendar-picker__day--hover-end) {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger-text);
+  box-shadow: inset 0 -2px 0 0 var(--color-danger);
+}
+
+.calendar-picker__day--rented-overlay:disabled {
+  opacity: 0.6;
+}
+
+.calendar-picker__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent) 16%, transparent);
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+}
+
+.calendar-picker__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.calendar-picker__legend-swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 0.2rem;
+}
+
+.calendar-picker__legend-swatch--rented {
+  background-color: var(--color-danger-soft);
+  box-shadow: inset 0 -2px 0 0 var(--color-danger);
+}
+
+.calendar-picker__legend-swatch--pause {
+  background-color: color-mix(in srgb, var(--color-text-subtle) 18%, transparent);
+  opacity: 0.5;
+}

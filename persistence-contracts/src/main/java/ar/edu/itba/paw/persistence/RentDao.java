@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
@@ -22,6 +23,10 @@ public interface RentDao { // Jose
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
     void updatePaymentImage(final Long rentId, final Image image);
+
+    /** Persists the {@link PaymentMethod} on the rent (UPLOAD by default; CASH for the
+     *  no-CBU escape hatch where no proof image is uploaded). */
+    void updatePaymentMethod(final Long rentId, final PaymentMethod paymentMethod);
 
     // Status-set primitives (general-purpose; used by tests and as a building block).
     Page<Rent> getRentsAsRenter(Long renterId, Set<RentStatus> statusFilter, int pageNumber, int pageSize);

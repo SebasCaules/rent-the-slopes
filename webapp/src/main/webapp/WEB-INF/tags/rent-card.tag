@@ -21,6 +21,7 @@
 <spring:message code="rentCard.cta.uploadPayment" var="rcCtaUpload"/>
 <spring:message code="rentCard.cta.reviewPayment" var="rcCtaReview"/>
 <spring:message code="rentCard.cta.leaveReview"   var="rcCtaLeaveReview"/>
+<spring:message code="rentCard.cta.confirmReturn" var="rcCtaConfirmReturn"/>
 <spring:message code="rentCard.info.awaitingResponse" var="rcInfoLabel"/>
 <spring:message code="rentCard.info.awaitingApproval" var="rcInfoAwaitApproval"/>
 <spring:message code="rentCard.info.awaitingPayment"  var="rcInfoAwaitPayment"/>
@@ -183,6 +184,13 @@
                     <c:when test="${role == 'provider' and status == 'PAYMENT_PENDING'}">
                         <a href="${rentUrl}" class="rent-card__total-link">
                             <paw:button text="${rcCtaReview}" variant="primary" cssClass="w-100"></paw:button>
+                        </a>
+                    </c:when>
+
+                    <%-- Provider: confirmar que recibió el producto de vuelta --%>
+                    <c:when test="${role == 'provider' and status == 'RETURN_PENDING'}">
+                        <a href="${rentUrl}" class="rent-card__total-link">
+                            <paw:button text="${rcCtaConfirmReturn}" variant="primary" cssClass="w-100"></paw:button>
                         </a>
                     </c:when>
 

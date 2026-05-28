@@ -11,11 +11,15 @@ public interface LocationService {
     /** Any authenticated user requests a new location. */
     Location requestLocation(String name, String countryRegion, Long requesterId);
 
-    /** Admin creates a location directly — immediately ACTIVE, no approval step. */
+    /** Admin creates a location directly — immediately ACTIVE, no approval step.
+     *  Defense in depth: enforced as ADMIN via {@code @PreAuthorize} in the impl
+     *  in addition to the {@code /admin/**} matcher in {@code WebAuthConfig}. */
     Location createByAdmin(String name, String countryRegion, String slug);
 
+    /** Defense in depth: ADMIN-only enforced via {@code @PreAuthorize} in the impl. */
     Location approve(Long locationId, Long adminId, String slug);
 
+    /** Defense in depth: ADMIN-only enforced via {@code @PreAuthorize} in the impl. */
     Location reject(Long locationId, Long adminId);
 
     List<Location> findAllActive();

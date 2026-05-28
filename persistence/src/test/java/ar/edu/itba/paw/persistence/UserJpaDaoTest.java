@@ -733,4 +733,84 @@ public class UserJpaDaoTest {
                         + " AND reset_token IS NULL"
                         + " AND reset_token_expiration IS NULL"));
     }
+
+    // ===== #20 admin invite hijack =====
+
+    @Test
+    public void testCreateInvitedAdminPersistsStubWithUserRoleAndToken() {
+        // 1. Arrange — security fix: invite stub MUST persist as ROLE_USER, NOT ROLE_ADMIN.
+        // Promotion to ADMIN only happens when the invitee accepts via the token.
+        final String email = "invited-admin@example.com";
+        final String token = "[INVITE_TOKEN]";
+        final java.time.LocalDateTime expiresAt = java.time.LocalDateTime.now().plusDays(7);
+
+        // 2. Exercise
+        final User result = userDao.createInvitedAdmin(email, token, expiresAt);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(email, result.getEmail());
+        Assertions.assertEquals(UserRole.USER, result.getRole());
+        Assertions.assertTrue(result.isInvitedAsAdmin());
+        Assertions.assertEquals(token, result.getAdminInviteToken());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + result.getId()
+                        + " AND email = " + sqlString(email)
+                        + " AND password IS NULL"
+                        + " AND verified = FALSE"
+                        + " AND role = " + sqlString(UserRole.USER.getAuthority())
+                        + " AND invited_as_admin = TRUE"
+                        + " AND admin_invite_token = " + sqlString(token)
+                        + " AND admin_invite_expires_at IS NOT NULL"));
+    }
+
+    @Test
+    public void testFindByAdminInviteTokenWhenValidReturnsUser() {
+        // 1. Arrange
+        final String email = "find-by-token@example.com";
+        final String token = "[VALID_TOKEN]";
+        final java.time.LocalDateTime expiresAt = java.time.LocalDateTime.now().plusDays(1);
+        jdbcTemplate.update(
+                "INSERT INTO users (name, surname, email, password, verified, role, invited_as_admin, admin_invite_token, admin_invite_expires_at) "
+                        + "VALUES ('', '', ?, NULL, FALSE, 'ROLE_USER', TRUE, ?, ?)",
+                email, token, java.sql.Timestamp.valueOf(expiresAt));
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByAdminInviteToken(token);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(email, result.get().getEmail());
+        Assertions.assertTrue(result.get().isInvitedAsAdmin());
+    }
+
+    @Test
+    public void testFindByAdminInviteTokenWhenExpiredReturnsEmpty() {
+        // 1. Arrange
+        final String email = "expired-token@example.com";
+        final String token = "[EXPIRED_TOKEN]";
+        final java.time.LocalDateTime expiredAt = java.time.LocalDateTime.now().minusDays(1);
+        jdbcTemplate.update(
+                "INSERT INTO users (name, surname, email, password, verified, role, invited_as_admin, admin_invite_token, admin_invite_expires_at) "
+                        + "VALUES ('', '', ?, NULL, FALSE, 'ROLE_USER', TRUE, ?, ?)",
+                email, token, java.sql.Timestamp.valueOf(expiredAt));
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByAdminInviteToken(token);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindByAdminInviteTokenWhenTokenDoesNotExistReturnsEmpty() {
+        // 1. Arrange
+        final String token = "[UNKNOWN_TOKEN]";
+
+        // 2. Exercise
+        final Optional<User> result = userDao.findByAdminInviteToken(token);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
 }

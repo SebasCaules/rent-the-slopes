@@ -26,6 +26,21 @@ public interface ProductDao { // Azu
 
     Page<Product> findByProvider(Long providerId, int pageNumber, int pageSize);
 
+    /**
+     * Filtered variant of {@link #findByProvider(Long, int, int)} for the provider's
+     * "my products" management panel. DELETED products are always excluded.
+     *
+     * @param statuses   if null or empty, no status filter is applied (other than excluding DELETED);
+     *                   otherwise only products with a status in the list are returned.
+     * @param categories if null or empty, no category filter is applied.
+     * @param query      if null/blank, no title filter is applied; otherwise products whose title
+     *                   contains the trimmed query (case-insensitive, with {@code %}/{@code _}
+     *                   escaped) are returned.
+     */
+    Page<Product> findByProvider(Long providerId, List<ProductStatus> statuses,
+                                 List<Category> categories, String query,
+                                 int pageNumber, int pageSize);
+
     /** Admin moderation listing — paginated across ALL products and statuses, newest first. */
     Page<Product> findAllPaginated(int pageNumber, int pageSize);
 
@@ -35,6 +50,16 @@ public interface ProductDao { // Azu
                                     ProductStatus status);
 
     void updateStatus(Long productId, ProductStatus status);
+
+    /**
+     * Atomically transitions every product with the given {@code locationId} whose current status
+     * equals {@code from} to status {@code to}. Used by {@code LocationServiceImpl.approve(...)}
+     * to flip products in {@code PENDING_LOCATION} to {@code ACTIVE} when their location is
+     * approved by an admin.
+     *
+     * @return number of rows updated.
+     */
+    int updateStatusForLocation(Long locationId, ProductStatus from, ProductStatus to);
 
     /**
      * Atomically updates status and snapshots the previous status into status_before_review.

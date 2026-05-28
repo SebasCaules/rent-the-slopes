@@ -35,7 +35,6 @@ public class ReviewJpaDaoTest {
     private static final Long POPULATOR_REVIEW_ID_3 = 3L;
     private static final Long POPULATOR_REVIEWER_ID = 2L;
     private static final Long POPULATOR_RENTER_B_ID = 3L;
-    private static final Long POPULATOR_RENTER_C_ID = 4L;
     private static final Long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
     private static final Long POPULATOR_SAVE_RENT_ID = 4L;
     private static final Long POPULATOR_RENT_ID_WITH_REVIEW = 1L;
@@ -43,10 +42,10 @@ public class ReviewJpaDaoTest {
     private static final int POPULATOR_REVIEW_1_RATING = 3;
     private static final String POPULATOR_REVIEW_1_COMMENT = "[COMMENT_1]";
     private static final Long POPULATOR_DUPLICATE_RENT_ID = 1L;
-    private static final Long POPULATOR_ELIGIBLE_RENT_ID = 8L;
-    private static final Long POPULATOR_ALREADY_REVIEWED_RENT_ID = 11L;
-    private static final Long POPULATOR_NOT_COMPLETED_RENT_ID = 7L;
-    private static final Long POPULATOR_FUTURE_BLOCK_RENT_ID = 13L;
+    private static final Long POPULATOR_ELIGIBLE_RENT_ID = 26L;
+    private static final Long POPULATOR_ALREADY_REVIEWED_RENT_ID = 27L;
+    private static final Long POPULATOR_APPROVED_RENT_ID = 7L;
+    private static final Long POPULATOR_PAYMENT_ACCEPTED_RENT_ID = 8L;
     private static final int PAGE_SIZE = 2;
     private static final String COMMENT = "[COMMENT]";
 
@@ -256,10 +255,10 @@ public class ReviewJpaDaoTest {
     }
 
     @Test
-    public void testIsEligibleForReviewWhenRentNotCompletedReturnsFalse() {
+    public void testIsEligibleForReviewWhenStatusApprovedReturnsFalse() {
         // 1. Arrange
         final Long userId = POPULATOR_RENTER_B_ID;
-        final Long rentId = POPULATOR_NOT_COMPLETED_RENT_ID;
+        final Long rentId = POPULATOR_APPROVED_RENT_ID;
 
         // 2. Exercise
         final boolean result = reviewDao.isEligibleForReview(userId, rentId);
@@ -269,10 +268,10 @@ public class ReviewJpaDaoTest {
     }
 
     @Test
-    public void testIsEligibleForReviewWhenPeriodNotEndedReturnsFalse() {
-        // 1. Arrange
-        final Long userId = POPULATOR_RENTER_C_ID;
-        final Long rentId = POPULATOR_FUTURE_BLOCK_RENT_ID;
+    public void testIsEligibleForReviewWhenStatusPaymentAcceptedReturnsFalse() {
+        // 1. Arrange — review is gated on the return flow: PAYMENT_ACCEPTED is not enough.
+        final Long userId = POPULATOR_RENTER_B_ID;
+        final Long rentId = POPULATOR_PAYMENT_ACCEPTED_RENT_ID;
 
         // 2. Exercise
         final boolean result = reviewDao.isEligibleForReview(userId, rentId);

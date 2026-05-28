@@ -150,12 +150,13 @@
                                                     </c:if>
                                                 </form:form>
                                                 <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
-                                                <form method="post" action="${rejectUrl}" class="admin-pending-review__reject-form">
+                                                <form:form modelAttribute="approveLocationForm" action="${rejectUrl}" method="post"
+                                                           cssClass="admin-pending-review__reject-form">
                                                     <paw:button type="submit" variant="danger-soft" size="sm"
                                                                 text="${rejectLabel}"
                                                                 iconClass="bi-x-lg"
                                                                 cssClass="admin-pending-review__btn admin-pending-review__btn--reject"/>
-                                                </form>
+                                                </form:form>
                                             </div>
                                         </td>
                                     </tr>

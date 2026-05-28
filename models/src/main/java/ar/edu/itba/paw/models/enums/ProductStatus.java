@@ -4,6 +4,7 @@ public enum ProductStatus implements HasDisplayName, HasSlug {
     ACTIVE("active", "Activo"),
     PAUSED("paused", "Pausado"),
     DELETED("deleted", "Eliminado"),
+    PENDING_LOCATION("pending-location", "Esperando aprobación de localidad"),
     UNDER_REVIEW("under-review", "Bajo revisión");
 
     private final String slug;

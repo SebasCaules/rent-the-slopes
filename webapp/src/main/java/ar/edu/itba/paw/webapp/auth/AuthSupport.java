@@ -1,6 +1,5 @@
-package ar.edu.itba.paw.webapp.controller;
+package ar.edu.itba.paw.webapp.auth;
 
-import ar.edu.itba.paw.webapp.auth.AuthUser;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -20,6 +19,14 @@ public final class AuthSupport {
 
     private AuthSupport() {}
 
+    /** Returns the domain user id for the authenticated principal, or null for anonymous/non-AuthUser principals. */
+    public static Long resolveUserId(final Authentication auth) {
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof AuthUser)) {
+            return null;
+        }
+        return ((AuthUser) auth.getPrincipal()).getUser().getId();
+    }
+
     public static void applyPreferredLocale(final UserDetails userDetails,
                                             final LocaleResolver resolver,
                                             final HttpServletRequest request,
@@ -34,10 +41,10 @@ public final class AuthSupport {
         resolver.setLocale(request, response, Locale.forLanguageTag(preferred));
     }
 
-    static void autoLogin(final UserDetailsService userDetailsService,
-                          final String email,
-                          final HttpServletRequest request,
-                          final HttpServletResponse response) {
+    public static void autoLogin(final UserDetailsService userDetailsService,
+                                 final String email,
+                                 final HttpServletRequest request,
+                                 final HttpServletResponse response) {
         final UserDetails userDetails = userDetailsService.loadUserByUsername(email);
         final Authentication auth = new UsernamePasswordAuthenticationToken(
                 userDetails, null, userDetails.getAuthorities());

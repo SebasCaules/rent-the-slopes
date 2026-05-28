@@ -3,8 +3,6 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.AdminAction;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.ProductReportCount;
-import ar.edu.itba.paw.models.ProviderReportCount;
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
@@ -21,6 +19,7 @@ import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.dto.BulkResolutionResult;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
+import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 import ar.edu.itba.paw.webapp.form.AskProviderForm;
 import ar.edu.itba.paw.webapp.form.BulkResolveReportsForm;
 import ar.edu.itba.paw.webapp.form.DeactivateUserForm;
@@ -32,8 +31,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -45,7 +45,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -75,14 +74,14 @@ public class AdminController {
         this.productImageService = productImageService;
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ModelAndView index() {
         return new ModelAndView("redirect:/admin/users");
     }
 
     // ===== Users tab =====
 
-    @RequestMapping(value = "/users", method = RequestMethod.GET)
+    @GetMapping("/users")
     public ModelAndView listUsers(@RequestParam(value = "query", required = false) final String query,
                                   @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
                                   @ModelAttribute("inviteAdminForm") final InviteAdminForm inviteAdminForm,
@@ -90,7 +89,7 @@ public class AdminController {
         return buildUsersView(query, page);
     }
 
-    @RequestMapping(value = "/users/invite-admin", method = RequestMethod.POST)
+    @PostMapping("/users/invite-admin")
     public ModelAndView inviteAdmin(@Valid @ModelAttribute("inviteAdminForm") final InviteAdminForm form,
                                     final BindingResult errors,
                                     @RequestParam(value = "query", required = false) final String query,
@@ -127,21 +126,21 @@ public class AdminController {
         return mav;
     }
 
-    @RequestMapping(value = "/users/{userId}/promote", method = RequestMethod.POST)
+    @PostMapping("/users/{userId}/promote")
     public ModelAndView promote(@PathVariable("userId") final Long userId,
                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         userService.promoteToAdmin(loggedUser.getId(), userId);
         return new ModelAndView("redirect:/admin/users");
     }
 
-    @RequestMapping(value = "/users/{userId}/demote", method = RequestMethod.POST)
+    @PostMapping("/users/{userId}/demote")
     public ModelAndView demote(@PathVariable("userId") final Long userId,
                                @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         userService.demoteFromAdmin(loggedUser.getId(), userId);
         return new ModelAndView("redirect:/admin/users");
     }
 
-    @RequestMapping(value = "/users/{userId}/reset-password", method = RequestMethod.POST)
+    @PostMapping("/users/{userId}/reset-password")
     public ModelAndView resetUserPassword(@PathVariable("userId") final Long userId,
                                           @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                           final RedirectAttributes ra) {
@@ -150,7 +149,7 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/users");
     }
 
-    @RequestMapping(value = "/users/{userId}/deactivate", method = RequestMethod.POST)
+    @PostMapping("/users/{userId}/deactivate")
     public ModelAndView deactivateUser(@PathVariable("userId") final Long targetUserId,
                                        @Valid @ModelAttribute("deactivateUserForm") final DeactivateUserForm form,
                                        final BindingResult br,
@@ -165,7 +164,7 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/users");
     }
 
-    @RequestMapping(value = "/users/{userId}/reactivate", method = RequestMethod.POST)
+    @PostMapping("/users/{userId}/reactivate")
     public ModelAndView reactivateUser(@PathVariable("userId") final Long targetUserId,
                                        @ModelAttribute("loggedUser") final User loggedUser,
                                        final RedirectAttributes ra) {
@@ -176,7 +175,7 @@ public class AdminController {
 
     // ===== Products tab =====
 
-    @RequestMapping(value = "/products", method = RequestMethod.GET)
+    @GetMapping("/products")
     public ModelAndView listProducts(@RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
         final Page<Product> productsPage = productService.getAllProductsPaginated(page);
 
@@ -192,7 +191,7 @@ public class AdminController {
         return mav;
     }
 
-    @RequestMapping(value = "/products/{productId}/pause", method = RequestMethod.POST)
+    @PostMapping("/products/{productId}/pause")
     public ModelAndView pauseProduct(@PathVariable("productId") final Long productId,
                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                      final RedirectAttributes ra) {
@@ -201,7 +200,7 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/products");
     }
 
-    @RequestMapping(value = "/products/{productId}/resume", method = RequestMethod.POST)
+    @PostMapping("/products/{productId}/resume")
     public ModelAndView resumeProduct(@PathVariable("productId") final Long productId,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes ra) {
@@ -210,7 +209,7 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/products");
     }
 
-    @RequestMapping(value = "/products/{productId}/delete", method = RequestMethod.POST)
+    @PostMapping("/products/{productId}/delete")
     public ModelAndView deleteProduct(@PathVariable("productId") final Long productId,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes ra) {
@@ -221,7 +220,7 @@ public class AdminController {
 
     // ===== Reports tab =====
 
-    @RequestMapping(value = "/reports", method = RequestMethod.GET)
+    @GetMapping("/reports")
     public ModelAndView listReports(
             @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
             @RequestParam(value = "status", required = false) final String statusParam,
@@ -254,47 +253,6 @@ public class AdminController {
         return mav;
     }
 
-    @RequestMapping(value = "/reports/repeated", method = RequestMethod.GET)
-    public ModelAndView listRepeatedReports() {
-        final List<ProductReportCount> products = reportService.getRepeatedProductReports(2);
-        final List<ProviderReportCount> providers = reportService.getRepeatedProviderReports(2);
-
-        final List<Long> productIds = products.stream()
-                .map(ProductReportCount::getProductId)
-                .collect(Collectors.toList());
-        final List<Long> providerIds = providers.stream()
-                .map(ProviderReportCount::getProviderId)
-                .collect(Collectors.toList());
-        final Map<Long, List<Report>> reportsByProduct =
-                reportService.findReportsGroupedByProduct(productIds);
-        final Map<Long, List<Report>> reportsByProvider =
-                reportService.findReportsGroupedByProvider(providerIds);
-
-        // Every product whose cover we may render: leaderboard products + every product
-        // referenced by a report inside the provider modal.
-        final Set<Long> productIdsForCovers = new HashSet<>(productIds);
-        productIdsForCovers.addAll(productIdsOf(flatten(reportsByProvider)));
-        final Map<Long, Long> coverImageByProductId =
-                productImageService.findCoverImageIdsByProductIds(productIdsForCovers);
-
-        // Every user whose avatar we may render: leaderboard providers + every reporter
-        // visible inside either modal.
-        final Set<Long> userIdsForAvatars = new HashSet<>(providerIds);
-        userIdsForAvatars.addAll(reporterIdsOf(flatten(reportsByProduct)));
-        userIdsForAvatars.addAll(reporterIdsOf(flatten(reportsByProvider)));
-        final Map<Long, Long> profilePictureByUserId =
-                userService.findProfilePictureIdsByUserIds(userIdsForAvatars);
-
-        final ModelAndView mav = new ModelAndView("admin/reports-repeated");
-        mav.addObject("repeatedProducts", products);
-        mav.addObject("repeatedProviders", providers);
-        mav.addObject("reportsByProduct", reportsByProduct);
-        mav.addObject("reportsByProvider", reportsByProvider);
-        mav.addObject("coverImageByProductId", coverImageByProductId);
-        mav.addObject("profilePictureByUserId", profilePictureByUserId);
-        return mav;
-    }
-
     private static Set<Long> productIdsOf(final Iterable<Report> reports) {
         final Set<Long> ids = new HashSet<>();
         for (final Report r : reports) {
@@ -315,14 +273,20 @@ public class AdminController {
         return ids;
     }
 
-    private static List<Report> flatten(final Map<Long, List<Report>> grouped) {
-        return grouped.values().stream()
-                .filter(Objects::nonNull)
-                .flatMap(List::stream)
-                .collect(Collectors.toList());
+    @GetMapping("/reports/repeated")
+    public ModelAndView listRepeatedReports() {
+        final RepeatedReportsView view = reportService.buildRepeatedReportsView(2);
+        final ModelAndView mav = new ModelAndView("admin/reports-repeated");
+        mav.addObject("repeatedProducts",       view.getRepeatedProducts());
+        mav.addObject("repeatedProviders",      view.getRepeatedProviders());
+        mav.addObject("reportsByProduct",       view.getReportsByProduct());
+        mav.addObject("reportsByProvider",      view.getReportsByProvider());
+        mav.addObject("coverImageByProductId",  view.getCoverImageByProductId());
+        mav.addObject("profilePictureByUserId", view.getProfilePictureByUserId());
+        return mav;
     }
 
-    @RequestMapping(value = "/reports/{reportId}", method = RequestMethod.GET)
+    @GetMapping("/reports/{reportId}")
     public ModelAndView reportDetail(@PathVariable("reportId") final Long reportId,
                                      @ModelAttribute("resolveReportForm") final ResolveReportForm form,
                                      @ModelAttribute("askProviderForm") final AskProviderForm askForm) {
@@ -334,14 +298,11 @@ public class AdminController {
 
         // Hydrate product with images + effective price so the admin can preview the reported product
         // via the catalog's product-card (which needs both attributes computed by the service layer).
-        Product reportedProduct = null;
-        if (productId != null) {
-            try {
-                reportedProduct = productService.getProductById(productId);
-            } catch (final ResourceNotFoundException ex) {
-                reportedProduct = null;
-            }
-        }
+        // The product may have been deleted between the report being filed and this page rendering,
+        // so we use the non-throwing findById and leave the preview empty when missing.
+        final Product reportedProduct = productId != null
+                ? productService.findById(productId).orElse(null)
+                : null;
 
         final List<AdminAction> reportActions = adminActionService.findByTarget(
                 AdminActionTargetType.REPORT, reportId);
@@ -363,7 +324,7 @@ public class AdminController {
         return mav;
     }
 
-    @RequestMapping(value = "/reports/{reportId}/resolve", method = RequestMethod.POST)
+    @PostMapping("/reports/{reportId}/resolve")
     public ModelAndView resolveReport(@PathVariable("reportId") final Long reportId,
                                       @Valid @ModelAttribute("resolveReportForm") final ResolveReportForm form,
                                       final BindingResult br,
@@ -375,17 +336,13 @@ public class AdminController {
         }
         // ConflictException ("already resolved") propagates to GlobalExceptionHandler → 409 / error/400.
         // Two admins resolving the same report at once is rare; surfacing a real HTTP status is fine.
-        if (form.getResolution() == ReportResolution.NO_ACTION) {
-            reportService.rejectReport(loggedUser.getId(), reportId, form.getReason());
-            ra.addFlashAttribute("reportRejectedId", reportId);
-        } else {
-            reportService.resolveReport(loggedUser.getId(), reportId, form.getResolution(), form.getReason());
-            ra.addFlashAttribute("reportResolvedId", reportId);
-        }
+        final boolean rejected = reportService.applyResolution(
+                loggedUser.getId(), reportId, form.getResolution(), form.getReason());
+        ra.addFlashAttribute(rejected ? "reportRejectedId" : "reportResolvedId", reportId);
         return new ModelAndView("redirect:/admin/reports/" + reportId);
     }
 
-    @RequestMapping(value = "/reports/{reportId}/start-review", method = RequestMethod.POST)
+    @PostMapping("/reports/{reportId}/start-review")
     public ModelAndView startReview(@PathVariable("reportId") final Long reportId,
                                     @RequestParam("productId") final Long productId,
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
@@ -395,7 +352,7 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/reports/" + reportId);
     }
 
-    @RequestMapping(value = "/reports/{reportId}/end-review", method = RequestMethod.POST)
+    @PostMapping("/reports/{reportId}/end-review")
     public ModelAndView endReview(@PathVariable("reportId") final Long reportId,
                                   @RequestParam("productId") final Long productId,
                                   @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
@@ -405,7 +362,7 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/reports/" + reportId);
     }
 
-    @RequestMapping(value = "/reports/{reportId}/ask", method = RequestMethod.POST)
+    @PostMapping("/reports/{reportId}/ask")
     public ModelAndView askProvider(@PathVariable("reportId") final Long reportId,
                                     @Valid @ModelAttribute("askProviderForm") final AskProviderForm form,
                                     final BindingResult br,
@@ -422,7 +379,7 @@ public class AdminController {
 
     // ===== Aggregated dashboard per product (Mejora 3) =====
 
-    @RequestMapping(value = "/reports/by-product/{productId}", method = RequestMethod.GET)
+    @GetMapping("/reports/by-product/{productId}")
     public ModelAndView reportsByProduct(@PathVariable("productId") final Long productId,
                                          @ModelAttribute("bulkResolveReportsForm") final BulkResolveReportsForm form,
                                          @RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
@@ -443,7 +400,7 @@ public class AdminController {
         return mav;
     }
 
-    @RequestMapping(value = "/reports/by-product/{productId}/bulk-resolve", method = RequestMethod.POST)
+    @PostMapping("/reports/by-product/{productId}/bulk-resolve")
     public ModelAndView bulkResolve(@PathVariable("productId") final Long productId,
                                     @Valid @ModelAttribute("bulkResolveReportsForm") final BulkResolveReportsForm form,
                                     final BindingResult br,
@@ -462,7 +419,7 @@ public class AdminController {
 
     // ===== Admin actions log =====
 
-    @RequestMapping(value = "/actions", method = RequestMethod.GET)
+    @GetMapping("/actions")
     public ModelAndView listActions(@RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
         final Page<AdminAction> actionsPage = adminActionService.findAllPaginated(page);
         final ModelAndView mav = new ModelAndView("admin/actions");

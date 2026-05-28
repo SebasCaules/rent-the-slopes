@@ -126,11 +126,16 @@
 
                         <%-- Activas no se pagina (suele caber); Finalizadas sí. --%>
                         <c:if test="${isFinalizadasTab and page.totalPages > 1}">
-                            <c:set var="paginationBase" value="${baseHref}?${filterQueryString}"/>
+                            <c:url var="paginationBaseUrl" value="${baseHref}">
+                                <c:param name="_" value="1" />
+                                <c:if test="${not empty selectedTab}">
+                                    <c:param name="filter" value="${selectedTab}" />
+                                </c:if>
+                            </c:url>
                             <paw:pagination
                                     currentPage="${page.pageNumber}"
                                     totalPages="${page.totalPages}"
-                                    baseUrl="${empty filterQueryString ? baseHref.concat('?') : paginationBase.concat('&')}" />
+                                    baseUrl="${paginationBaseUrl}" />
                         </c:if>
                     </c:when>
 
@@ -155,11 +160,16 @@
                                     </c:forEach>
                                 </div>
 
-                                <c:set var="paginationBase" value="${baseHref}?${filterQueryString}"/>
+                                <c:url var="paginationBaseUrl" value="${baseHref}">
+                                    <c:param name="_" value="1" />
+                                    <c:if test="${not empty selectedTab}">
+                                        <c:param name="filter" value="${selectedTab}" />
+                                    </c:if>
+                                </c:url>
                                 <paw:pagination
                                         currentPage="${page.pageNumber}"
                                         totalPages="${page.totalPages}"
-                                        baseUrl="${empty filterQueryString ? baseHref.concat('?') : paginationBase.concat('&')}" />
+                                        baseUrl="${paginationBaseUrl}" />
                             </c:otherwise>
                         </c:choose>
                     </c:otherwise>

@@ -41,11 +41,13 @@
     </a>
     <a class="admin-tabs__link<c:if test="${active eq 'reports'}"> admin-tabs__link--active</c:if>"
        href="${adminTabsReportsUrl}">
-        <i class="bi bi-flag" aria-hidden="true"></i>
+        <span class="icon-with-dot">
+            <i class="bi bi-flag" aria-hidden="true"></i>
+            <t:notification-dot show="${navbarCounters.adminReportsPending}"
+                                ariaLabel="${adminTabsDotAriaReports}"
+                                variant="tab" />
+        </span>
         <span><c:out value="${adminTabsReportsLabel}"/></span>
-        <t:notification-dot show="${navbarCounters.adminReportsPending}"
-                            ariaLabel="${adminTabsDotAriaReports}"
-                            variant="tab" />
     </a>
     <a class="admin-tabs__link<c:if test="${active eq 'actions'}"> admin-tabs__link--active</c:if>"
        href="${adminTabsActionsUrl}">
@@ -54,10 +56,12 @@
     </a>
     <a class="admin-tabs__link<c:if test="${active eq 'locations'}"> admin-tabs__link--active</c:if>"
        href="${adminTabsLocationsUrl}">
-        <i class="bi bi-geo-alt" aria-hidden="true"></i>
+        <span class="icon-with-dot">
+            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+            <t:notification-dot show="${navbarCounters.adminLocationsPending}"
+                                ariaLabel="${adminTabsDotAriaLocations}"
+                                variant="tab" />
+        </span>
         <span><c:out value="${adminTabsLocationsLabel}"/></span>
-        <t:notification-dot show="${navbarCounters.adminLocationsPending}"
-                            ariaLabel="${adminTabsDotAriaLocations}"
-                            variant="tab" />
     </a>
 </nav>

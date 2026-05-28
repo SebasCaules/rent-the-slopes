@@ -25,7 +25,11 @@ public interface UserService {
     User updatePassword(final Long userId, final String rawPassword);
     void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 
-    User registerOrLinkGuest(String name, String surname, String email, String rawPassword, String identityChoice);
+    /** {@code adminInviteToken} is non-null only when the registration is the acceptance of an
+     *  admin invite (#20). The service validates the token, completes registration, promotes the
+     *  stub to ADMIN, and consumes the token in a single transaction. */
+    User registerOrLinkGuest(String name, String surname, String email, String rawPassword,
+                             String identityChoice, String adminInviteToken);
 
     boolean verifyPassword(final String email, final String rawPassword);
 
@@ -98,4 +102,9 @@ public interface UserService {
      *  {@code inviteLocale} is the locale chosen for the invitation email when a brand-new stub user is
      *  created (since the invitee has no {@code preferredLanguage} yet). Pass the current request locale. */
     AdminInviteResult inviteAdmin(Long actorUserId, String email, java.util.Locale inviteLocale);
+
+    /** Completes the registration of an admin-invite stub user (created via {@link #inviteAdmin}).
+     *  Validates the token, fills name/surname/password, marks verified, promotes to ADMIN,
+     *  and consumes the token (single-use). Throws InvalidAdminInviteTokenException if the token
+     *  is unknown or expired. Returns the fully-promoted User so callers can autologin (#20). */
 }

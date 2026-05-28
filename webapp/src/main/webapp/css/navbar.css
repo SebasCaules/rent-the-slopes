@@ -113,10 +113,10 @@
   gap: 0.55rem;
   padding: 0.32rem 0.85rem 0.32rem 0.36rem;
   border-radius: 9999px;
-  border: 1px solid var(--slate-200);
-  background-color: #ffffff;
+  border: 1px solid var(--btn-cyan-200);
+  background-color: var(--color-surface);
   color: var(--slate-900);
-  box-shadow: 0 1px 2px rgba(11, 19, 43, 0.04);
+  box-shadow: 0 2px 6px rgba(8, 145, 178, 0.08);
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
@@ -126,7 +126,8 @@
 }
 
 .navbar .navbar-profile:hover,
-.navbar .navbar-profile:focus {
+.navbar .navbar-profile:focus-visible,
+.navbar .navbar-profile[aria-expanded="true"] {
   background-color: var(--btn-cyan-50);
   border-color: var(--btn-cyan-200, var(--slate-200));
   color: var(--cyan-600);
@@ -178,7 +179,7 @@
 }
 
 .navbar .navbar-profile:hover .navbar-profile__avatar,
-.navbar .navbar-profile:focus .navbar-profile__avatar,
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar,
 .navbar .navbar-profile[aria-expanded="true"] .navbar-profile__avatar {
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.55),
@@ -213,7 +214,7 @@
 }
 
 .navbar .navbar-profile:hover .navbar-profile__avatar-img,
-.navbar .navbar-profile:focus .navbar-profile__avatar-img {
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar-img {
   transform: scale(1.08);
 }
 
@@ -222,7 +223,7 @@
 }
 
 .navbar .navbar-profile:hover .navbar-profile__avatar i,
-.navbar .navbar-profile:focus .navbar-profile__avatar i {
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar i {
   transform: scale(1.12) rotate(-6deg);
 }
 
@@ -237,7 +238,7 @@
 }
 
 .navbar .navbar-profile:hover .navbar-profile__name,
-.navbar .navbar-profile:focus .navbar-profile__name {
+.navbar .navbar-profile:focus-visible .navbar-profile__name {
   letter-spacing: 0.012em;
 }
 
@@ -247,8 +248,8 @@
   padding: 0.45rem;
   margin-top: 0.55rem;
   border-radius: 14px;
-  border: 1px solid var(--slate-200);
-  background-color: #ffffff;
+  border: 1px solid var(--slate-300);
+  background-color: var(--color-surface);
   box-shadow:
     0 16px 36px rgba(11, 19, 43, 0.12),
     0 2px 6px rgba(11, 19, 43, 0.06),
@@ -274,31 +275,14 @@
   min-width: 14rem;
 }
 
-/* Decorative gradient banner sliding behind the header — gives the menu a
-   sense of identity without adding a hard-edged colored block. */
+/* Non-interactive label area with name + email. Kept visually flat — no
+   background, no accent bar — so users don't mistake it for a clickable item. */
 .navbar-profile-menu__header {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.18rem;
   padding: 0.7rem 0.9rem 0.6rem 1rem;
-  border-radius: 10px;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(8, 145, 178, 0.12) 0%, transparent 55%),
-    linear-gradient(135deg, rgba(207, 250, 254, 0.45) 0%, rgba(255, 255, 255, 0) 60%);
-  overflow: hidden;
-}
-
-.navbar-profile-menu__header::before {
-  content: '';
-  position: absolute;
-  top: 0.65rem;
-  left: 0.5rem;
-  width: 3px;
-  height: calc(100% - 1.3rem);
-  border-radius: 3px;
-  background: linear-gradient(180deg, var(--cyan-400), var(--cyan-600));
-  opacity: 0.85;
+  background: transparent;
 }
 
 .navbar-profile-menu__fullname {
@@ -532,14 +516,19 @@
 }
 
 .navbar .navbar-profile {
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  /* Idle state shows the cyan contour permanently — same family of accent as
+     the hover treatment, just calmer (no lift, lighter glow, text in default
+     color). Hover/expanded escalates with the lift + stronger glow below. */
+  border: 1px solid var(--btn-cyan-200);
+  background-color: transparent;
   color: var(--color-text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 6px rgba(106, 169, 214, 0.16);
 }
 
 .navbar .navbar-profile:hover,
-.navbar .navbar-profile:focus {
+.navbar .navbar-profile:focus-visible,
+.navbar .navbar-profile[aria-expanded="true"] {
+  background-color: var(--btn-cyan-50);
   border-color: var(--btn-cyan-200);
   color: var(--color-accent-hover);
   box-shadow:
@@ -560,7 +549,7 @@
 }
 
 .navbar .navbar-profile:hover .navbar-profile__avatar,
-.navbar .navbar-profile:focus .navbar-profile__avatar,
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar,
 .navbar .navbar-profile[aria-expanded="true"] .navbar-profile__avatar {
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.22),
@@ -584,22 +573,11 @@
 .navbar .navbar-profile-menu,
 .navbar .navbar-menu {
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--slate-300);
   box-shadow:
     0 16px 36px rgba(0, 0, 0, 0.5),
     0 2px 6px rgba(0, 0, 0, 0.3),
     inset 0 0 0 1px rgba(106, 169, 214, 0.06);
-}
-
-:root[data-theme="dark"] .navbar-profile-menu__header {
-  background:
-    radial-gradient(circle at 0% 0%, rgba(106, 169, 214, 0.22) 0%, transparent 55%),
-    linear-gradient(135deg, rgba(30, 42, 61, 0.6) 0%, rgba(26, 33, 48, 0) 60%);
-}
-
-:root[data-theme="dark"] .navbar-profile-menu__header::before {
-  background: linear-gradient(180deg, var(--btn-cyan-400), var(--btn-cyan-600));
-  opacity: 0.95;
 }
 
 .navbar-profile-menu__fullname {
@@ -1533,6 +1511,13 @@
     font-size: 0.85rem;
   }
 
+  /* Keep the avatar wrap in lockstep with the avatar so the notification dot
+     stays anchored to the actual avatar corner on phones. */
+  .navbar-profile__avatar-wrap {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
   /* On very narrow phones the user's name eats too much width; clip it harder. */
   .navbar .navbar-profile__name {
     max-width: 6rem;
@@ -1555,11 +1540,17 @@
      is open and we want the dot next to the specific row that's pending.
 */
 
+/* Avatar wrap: explicit positioning context for the corner notification dot.
+   The wrap must hug the avatar exactly (no extra width/height) so the dot's
+   `top/right` translate into the avatar's true top-right corner instead of
+   floating against the flex container's stretched cross-axis. */
 .navbar-profile__avatar-wrap {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex-shrink: 0;
+  line-height: 0;
 }
 
 .notification-dot {
@@ -1570,20 +1561,39 @@
   box-shadow: 0 0 0 2px var(--color-surface);
 }
 
-/* Avatar corner — small overflow outside the upper-right of the avatar wrap. */
+/* Standard badge pattern: anchor the dot's center to the icon's upper-right
+   corner so half of it floats outside the bounding box. This keeps the glyph
+   visible regardless of icon shape. Size and translate are shared with
+   --inline and --tab for a consistent halo distance across all icons. */
 .notification-dot--corner {
-  top: -1px;
-  right: -1px;
-  width: 0.55rem;
-  height: 0.55rem;
-}
-
-/* Dropdown menu item — anchored to the upper-right corner of the row. */
-.notification-dot--inline {
-  top: 0.35rem;
-  right: 0.5rem;
+  top: 0;
+  right: 0;
   width: 0.5rem;
   height: 0.5rem;
+  transform: translate(55%, -55%);
+}
+
+/* Inline icon wrapper — establishes a positioning context so the notification
+   dot can sit on top of the icon itself (not floating on the row's right edge).
+   Used in dropdown menu items and tab nav. */
+.icon-with-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+/* Dropdown menu item — same badge pattern as --corner: center anchored to the
+   icon's upper-right corner with 55% translated outside the bounding box.
+   Stays clear of the glyph while reading as attached to the icon. */
+.notification-dot--inline {
+  top: 0;
+  right: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(55%, -55%);
 }
 
 /* Keep the dot's ring visible while the dropdown item is hovered (the row

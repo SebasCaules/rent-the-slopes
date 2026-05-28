@@ -99,4 +99,12 @@ public class BlockServiceImpl implements BlockService {
     public List<Block> findManualByProduct(final Long productId) {
         return blockDao.findManualByProduct(productId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ar.edu.itba.paw.models.BlockedDateRange> findManualBlockedRangesByProduct(final Long productId) {
+        return blockDao.findManualByProduct(productId).stream()
+                .map(b -> new ar.edu.itba.paw.models.BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
+                .collect(java.util.stream.Collectors.toList());
+    }
 }

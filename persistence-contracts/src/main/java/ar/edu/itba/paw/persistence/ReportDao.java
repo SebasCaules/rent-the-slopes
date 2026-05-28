@@ -31,6 +31,10 @@ public interface ReportDao {
      *  the admin navbar notification dot. */
     boolean existsByStatus(ReportStatus status);
 
+    /** Total number of reports in the given status. Used for the pending-reports summary
+     *  card on the admin reports dashboard. */
+    long countByStatus(ReportStatus status);
+
     /** Aggregations for the "repeated reports" view. minCount must be >= 1. */
     List<ProductReportCount> findProductReportCounts(int minCount);
     List<ProviderReportCount> findProviderReportCounts(int minCount);

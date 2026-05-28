@@ -65,11 +65,11 @@
 }
 
 .review-star--filled {
-    color: var(--color-warning);
+    color: var(--color-accent-hover);
 }
 
 .review-star--empty {
-    color: var(--color-text-subtle);
+    color: var(--color-border);
 }
 
 /* ---------- Aggregate summary (average + count) ---------- */
@@ -87,7 +87,7 @@
 
 .review-summary__star {
     font-size: 1.1rem;
-    color: var(--color-warning);
+    color: var(--color-accent-hover);
 }
 
 .review-summary__score {

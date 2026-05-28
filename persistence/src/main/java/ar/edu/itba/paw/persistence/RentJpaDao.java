@@ -7,6 +7,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.stereotype.Repository;
@@ -77,6 +78,14 @@ public class RentJpaDao implements RentDao {
     public void updatePaymentImage(final Long rentId, final Image image) {
         em.createQuery("UPDATE Rent r SET r.paymentImage = :image WHERE r.id = :id")
                 .setParameter("image", image)
+                .setParameter("id", rentId)
+                .executeUpdate();
+    }
+
+    @Override
+    public void updatePaymentMethod(final Long rentId, final PaymentMethod paymentMethod) {
+        em.createQuery("UPDATE Rent r SET r.paymentMethod = :method WHERE r.id = :id")
+                .setParameter("method", paymentMethod)
                 .setParameter("id", rentId)
                 .executeUpdate();
     }
@@ -430,7 +439,16 @@ public class RentJpaDao implements RentDao {
     }
 
     private List<Rent> fetchByIds(final List<Long> ids) {
-        return em.createQuery("FROM Rent r WHERE r.id IN :ids ORDER BY r.id DESC", Rent.class)
+        // 1+1 pagination: hydrate product, block, renter and provider in a single JOIN FETCH so
+        // downstream JSP rendering (rent-card etc.) doesn't trigger N+1 lazy loads per rent.
+        return em.createQuery(
+                "FROM Rent r " +
+                "JOIN FETCH r.product p " +
+                "JOIN FETCH p.provider " +
+                "JOIN FETCH r.block " +
+                "JOIN FETCH r.renter " +
+                "WHERE r.id IN :ids " +
+                "ORDER BY r.id DESC", Rent.class)
                 .setParameter("ids", ids)
                 .getResultList();
     }

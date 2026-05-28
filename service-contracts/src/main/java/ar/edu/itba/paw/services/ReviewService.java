@@ -3,10 +3,12 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
+import ar.edu.itba.paw.services.dto.RentData;
 
 import java.time.format.DateTimeFormatter;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -28,6 +30,10 @@ public interface ReviewService {
      *  Empty input → empty output. Used by the dashboard to hide the review CTA on already-reviewed rents. */
     Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);
     boolean isEligibleForReview(Long userId, Long rentId);
+
+    /** Given a list of {@link RentData} (a dashboard page), returns the rent IDs that are eligible
+     *  for review by {@code userId} (status RETURN_PENDING or RETURNED, no existing review). */
+    Set<Long> findReviewableRentIds(Long userId, List<RentData> rents);
 
     // Statistics — per-product aggregation used by ProductStatisticsService
     long countByProductId(Long productId);

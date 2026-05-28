@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.ReportStatus;
 import ar.edu.itba.paw.services.dto.BulkResolutionResult;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
+import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -35,6 +36,9 @@ public interface ReportService {
     /** True iff there is at least one report in PENDING status — drives the admin navbar dot. */
     boolean hasPendingReports();
 
+    /** Total number of reports in the given status — drives the pending-reports summary card. */
+    long countByStatus(ReportStatus status);
+
     List<ProductReportCount> getRepeatedProductReports(int minCount);
     List<ProviderReportCount> getRepeatedProviderReports(int minCount);
 
@@ -46,6 +50,13 @@ public interface ReportService {
      *  per-provider report list in the "repeated reports" view without N+1 queries. */
     Map<Long, List<Report>> findReportsGroupedByProvider(List<Long> providerIds);
 
+    /**
+     * Pre-assembled view for /admin/reports/repeated: leaderboards + per-product + per-provider
+     * grouped reports + cover-image map + reporter-avatar map. The {@code minCount} threshold is
+     * applied to both leaderboards (typically 2).
+     */
+    RepeatedReportsView buildRepeatedReportsView(int minCount);
+
     /** Resolves a report (status = RESOLVED). Cascades to the relevant action depending on resolution.
      *  Throws ConflictException if the report is not PENDING.
      *  Resolution NO_ACTION is not allowed here — use {@link #rejectReport(Long, Long, String)}. */
@@ -53,6 +64,13 @@ public interface ReportService {
 
     /** Rejects a report (status = REJECTED, resolution = NO_ACTION). Throws ConflictException if not PENDING. */
     Report rejectReport(Long adminId, Long reportId, String adminReason);
+
+    /**
+     * Single entry-point for the admin's "apply resolution" form. Routes internally:
+     * {@link ReportResolution#NO_ACTION} → {@link #rejectReport}; anything else → {@link #resolveReport}.
+     * Returns true iff the resolution was a rejection (so the controller can flash the right message).
+     */
+    boolean applyResolution(Long adminId, Long reportId, ReportResolution resolution, String adminReason);
 
     // ============ Mejora 2: back-and-forth admin↔provider (1 round) ============
 

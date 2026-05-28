@@ -430,16 +430,63 @@
 <c:url value="/products/${publication.id}/quote" var="productQuoteUrl"/>
 <div id="product-price-data"
      data-quote-url="${productQuoteUrl}"
+     data-product-id="${publication.id}"
      hidden></div>
 <script>
 (function () {
     var priceData = document.getElementById('product-price-data').dataset;
     var quoteUrl  = priceData.quoteUrl;
+    var productId = priceData.productId;
+    var storageKey = 'paw.rent.dates.' + productId;
 
     var summaryEl  = document.getElementById('price-summary');
     var perDayEl   = document.getElementById('summary-per-day');
     var daysEl     = document.getElementById('summary-days');
     var totalEl    = document.getElementById('summary-total');
+
+    function safeStorage() {
+        try { return window.localStorage; } catch (e) { return null; }
+    }
+
+    function isIsoDate(value) {
+        return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    }
+
+    function readPersistedDates() {
+        var store = safeStorage();
+        if (!store) return null;
+        var raw;
+        try { raw = store.getItem(storageKey); } catch (e) { return null; }
+        if (!raw) return null;
+        var parsed;
+        try { parsed = JSON.parse(raw); } catch (e) {
+            try { store.removeItem(storageKey); } catch (e2) { /* ignore */ }
+            return null;
+        }
+        if (!parsed || !isIsoDate(parsed.from) || !isIsoDate(parsed.to)) {
+            try { store.removeItem(storageKey); } catch (e) { /* ignore */ }
+            return null;
+        }
+        return parsed;
+    }
+
+    function persistDates(fromIso, toIso) {
+        var store = safeStorage();
+        if (!store) return;
+        try {
+            if (isIsoDate(fromIso) && isIsoDate(toIso)) {
+                store.setItem(storageKey, JSON.stringify({ from: fromIso, to: toIso }));
+            } else {
+                store.removeItem(storageKey);
+            }
+        } catch (e) { /* quota or disabled \u2014 ignore */ }
+    }
+
+    function clearPersistedDates() {
+        var store = safeStorage();
+        if (!store) return;
+        try { store.removeItem(storageKey); } catch (e) { /* ignore */ }
+    }
 
     function updatePriceSummary(startDate, endDate) {
         if (!startDate || !endDate) {
@@ -472,16 +519,56 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        var pickerRoot = document.querySelector('[data-calendar-picker]');
+        // Only the page-level calendar (the one outside the reservation modal)
+        // drives the price summary and the persisted-date state.
+        var pickerRoot = document.querySelector('[data-calendar-picker]:not(#reservationModal [data-calendar-picker])');
         if (!pickerRoot) return;
         var instance = pickerRoot._calendarInstance;
         if (!instance) return;
 
+        // Override updateFieldValues to (1) refresh the price summary and
+        // (2) persist or clear the selected range in localStorage.
         var origUpdate = instance.updateFieldValues.bind(instance);
         instance.updateFieldValues = function () {
             origUpdate();
             updatePriceSummary(instance.startDate, instance.endDate);
+            var startField = pickerRoot.querySelector('.calendar-picker__start-value');
+            var endField   = pickerRoot.querySelector('.calendar-picker__end-value');
+            persistDates(startField ? startField.value : '', endField ? endField.value : '');
         };
+
+        // Restore persisted dates only if the calendar arrived empty (e.g.,
+        // no bound form values from a previous validation error re-render).
+        var startField = pickerRoot.querySelector('.calendar-picker__start-value');
+        var endField   = pickerRoot.querySelector('.calendar-picker__end-value');
+        var startEmpty = !startField || !startField.value;
+        var endEmpty   = !endField   || !endField.value;
+        if (startEmpty && endEmpty) {
+            var saved = readPersistedDates();
+            if (saved) {
+                instance.setDates(saved.from, saved.to);
+            }
+        } else {
+            // The calendar already has a range (bound from the form). Re-sync
+            // the price summary so it matches the visible selection.
+            updatePriceSummary(instance.startDate, instance.endDate);
+        }
+
+        // Clear the persisted range right before the rent request actually
+        // leaves the browser \u2014 by that point the user has confirmed and the
+        // page will navigate to the dashboard on success. If the server
+        // rejects the submission and re-renders this page, the bound form
+        // values will repopulate the calendar via Spring, so no state is
+        // lost from the user's perspective.
+        var modalForm = document.querySelector('#reservationModal form');
+        if (modalForm) {
+            modalForm.addEventListener('submit', function () {
+                if (typeof validateModalForm === 'function' && !validateModalForm()) {
+                    return;
+                }
+                clearPersistedDates();
+            });
+        }
     });
 }());
 </script>

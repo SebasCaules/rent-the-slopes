@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.SimpleJdbcInsert;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -320,6 +321,241 @@ public class ProductJpaDaoTest {
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
     }
 
+    // ----------------------------------------------------------------------
+    // findByProvider(providerId, statuses, categories, query, page, pageSize)
+    // -- G7 fix #24: filters in the provider's "my products" panel.
+    // Populator state for provider id=1:
+    //   ACTIVE  (13): products 1..13
+    //   PAUSED  ( 1): product  14
+    //   DELETED ( 6): products 17..22 (always excluded by the DAO)
+    //   total non-deleted = 14
+    //   JACKETs (non-deleted): 1, 2, 3, 10, 14   → 5
+    //     of which ACTIVE: 1, 2, 3, 10           → 4
+    //     of which PAUSED: 14                    → 1
+    //   PANTS:   4, 5, 13                        → 3
+    //   "Campera" matches titles of: 1, 2, 3, 10, 14
+    // ----------------------------------------------------------------------
+
+    @Test
+    public void testFindByProviderFilteredWhenFirstPageNoFiltersNoMatchesReturnsEmptyPage() {
+        // 1. Arrange — provider with zero products gets an empty page even without filters.
+        final Long userId = POPULATOR_RENTER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), Collections.emptyList(), null, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenFirstPageNoFiltersWithMatchesReturnsMatchingContent() {
+        // 1. Arrange
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of(1L, 2L);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), Collections.emptyList(), null, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenSecondPageNoFiltersWithMoreThanPageSizeMatchesReturnsRemainingContent() {
+        // 1. Arrange
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of(3L, 4L);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), Collections.emptyList(), null, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenSecondPageNoFiltersWithAtMostPageSizeMatchesReturnsEmptyPage() {
+        // 1. Arrange — provider 4 owns exactly one non-deleted product (id 16); page 2 is empty.
+        final Long userId = POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), Collections.emptyList(), null, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(PROVIDER_WITH_SINGLE_PRODUCT_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenFirstPageWithFiltersNoMatchesReturnsEmptyPage() {
+        // 1. Arrange — provider 1 has no GOGGLES with title containing the unmatched query.
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), List.of(Category.GOGGLES), TEST_UNMATCHED_QUERY,
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenFirstPageWithFiltersWithMatchesReturnsMatchingContent() {
+        // 1. Arrange — ACTIVE JACKETs for provider 1 with title containing "campera" (case-insensitive).
+        //              Matches: 1, 2, 3, 10 → 4 total; first page returns 1, 2.
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of(1L, 2L);
+        final long expectedTotal = 4L;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                List.of(ProductStatus.ACTIVE), List.of(Category.JACKET), "campera",
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(expectedTotal, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenSecondPageWithFiltersWithMoreThanPageSizeMatchesReturnsRemainingFilteredContent() {
+        // 1. Arrange — same query as above; second page returns the remaining 3, 10.
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of(3L, 10L);
+        final long expectedTotal = 4L;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                List.of(ProductStatus.ACTIVE), List.of(Category.JACKET), "campera",
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(expectedTotal, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenSecondPageWithFiltersWithAtMostPageSizeMatchesReturnsEmptyPage() {
+        // 1. Arrange — PAUSED JACKETs for provider 1: only product 14 → 1 match → page 2 is empty.
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedProductIds = List.of();
+        final long expectedTotal = 1L;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                List.of(ProductStatus.PAUSED), List.of(Category.JACKET), null,
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(expectedTotal, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByProviderFilteredAlwaysExcludesDeletedProductsEvenWhenRequested() {
+        // 1. Arrange — even if a client crafts ?status=DELETED, the DAO must never expose
+        //              deleted products in the provider's panel.
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                List.of(ProductStatus.DELETED), Collections.emptyList(), null,
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenQueryIsPercentReturnsEmptyContent() {
+        // 1. Arrange — '%' must be escaped as a literal in the LIKE clause. No product
+        //              title for provider 1 contains a literal '%'.
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), Collections.emptyList(), "%",
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenQueryIsUnderscoreReturnsEmptyContent() {
+        // 1. Arrange — '_' must be escaped as a literal in the LIKE clause. No product
+        //              title for provider 1 contains a literal '_'.
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), Collections.emptyList(), "_",
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByProviderFilteredWhenQueryIsBlankIsTreatedAsNoFilter() {
+        // 1. Arrange — blank/whitespace query must NOT filter (same behaviour as catalog).
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final int pageNumber = 1;
+        final List<Long> expectedProductIds = List.of(1L, 2L);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByProvider(userId,
+                Collections.emptyList(), Collections.emptyList(), "   ",
+                pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
     @Test
     public void testFindAllPaginatedReturnsNewestFirstAcrossAllStatuses() {
         // 1. Arrange — populator has 34 products total (ids 1..34) including PAUSED + DELETED.
@@ -419,6 +655,108 @@ public class ProductJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
                 "id = " + productId + " AND status = " + sqlString(status.name())));
+    }
+
+    @Test
+    public void testUpdateStatusForLocationWhenMatchingProductsExistTransitionsThem() {
+        // 1. Arrange — seed two PENDING_LOCATION products for a brand new location via
+        // raw JdbcTemplate (preconditions are not in populator.sql, and we must not use the
+        // DAO under test to prepare them — see docs/testing.md).
+        final Long locationId = insertPendingLocation();
+        final Long pendingProductIdA = insertPendingLocationProduct(locationId, "[PENDING_PRODUCT_A]");
+        final Long pendingProductIdB = insertPendingLocationProduct(locationId, "[PENDING_PRODUCT_B]");
+        final ProductStatus from = ProductStatus.PENDING_LOCATION;
+        final ProductStatus to = ProductStatus.ACTIVE;
+        final int expectedUpdated = 2;
+
+        // 2. Exercise
+        final int result = productDao.updateStatusForLocation(locationId, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedUpdated, result);
+        Assertions.assertEquals(expectedUpdated, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "location_id = " + locationId + " AND status = " + sqlString(to.name())
+                        + " AND id IN (" + pendingProductIdA + ", " + pendingProductIdB + ")"));
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "location_id = " + locationId + " AND status = " + sqlString(from.name())));
+    }
+
+    @Test
+    public void testUpdateStatusForLocationWhenNoMatchingProductsReturnsZero() {
+        // 1. Arrange — fresh location with no PENDING_LOCATION products.
+        final Long locationId = insertPendingLocation();
+        final ProductStatus from = ProductStatus.PENDING_LOCATION;
+        final ProductStatus to = ProductStatus.ACTIVE;
+        final int expectedUpdated = 0;
+
+        // 2. Exercise
+        final int result = productDao.updateStatusForLocation(locationId, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedUpdated, result);
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "location_id = " + locationId));
+    }
+
+    @Test
+    public void testUpdateStatusForLocationOnlyTransitionsProductsWithMatchingFromStatus() {
+        // 1. Arrange — one PENDING_LOCATION product and one already ACTIVE product, same location.
+        final Long locationId = insertPendingLocation();
+        final Long pendingProductId = insertPendingLocationProduct(locationId, "[PENDING_PRODUCT]");
+        final Long activeProductId = insertProductWithStatus(locationId, "[ALREADY_ACTIVE]",
+                ProductStatus.ACTIVE);
+        final ProductStatus from = ProductStatus.PENDING_LOCATION;
+        final ProductStatus to = ProductStatus.ACTIVE;
+        final int expectedUpdated = 1;
+
+        // 2. Exercise
+        final int result = productDao.updateStatusForLocation(locationId, from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedUpdated, result);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + pendingProductId + " AND status = " + sqlString(to.name())));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + activeProductId + " AND status = " + sqlString(ProductStatus.ACTIVE.name())));
+    }
+
+    private Long insertPendingLocation() {
+        final Map<String, Object> args = new LinkedHashMap<>();
+        args.put("name", "[NEW_LOCATION]");
+        args.put("country_region", "[REGION]");
+        args.put("status", "PENDING");
+        return new SimpleJdbcInsert(jdbcTemplate)
+                .withTableName("locations")
+                .usingColumns("name", "country_region", "status")
+                .usingGeneratedKeyColumns("id")
+                .executeAndReturnKey(args)
+                .longValue();
+    }
+
+    private Long insertPendingLocationProduct(final Long locationId, final String title) {
+        return insertProductWithStatus(locationId, title, ProductStatus.PENDING_LOCATION);
+    }
+
+    private Long insertProductWithStatus(final Long locationId, final String title,
+                                         final ProductStatus status) {
+        final Map<String, Object> args = new LinkedHashMap<>();
+        args.put("provider_id", POPULATOR_PROVIDER_ID);
+        args.put("title", title);
+        args.put("description", "[DESCRIPTION]");
+        args.put("location_id", locationId);
+        args.put("condition", Condition.NEW.name());
+        args.put("size", Size.M.name());
+        args.put("brand", "[BRAND]");
+        args.put("gender", Gender.MEN.name());
+        args.put("category", Category.JACKET.name());
+        args.put("status", status.name());
+        return new SimpleJdbcInsert(jdbcTemplate)
+                .withTableName("products")
+                .usingColumns("provider_id", "title", "description", "location_id",
+                        "condition", "size", "brand", "gender", "category", "status")
+                .usingGeneratedKeyColumns("id")
+                .executeAndReturnKey(args)
+                .longValue();
     }
 
     @Test

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.models;
 
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import javax.persistence.Column;
@@ -59,6 +60,10 @@ public class Rent {
     @Column(nullable = false, length = 3)
     private Currency currency;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method", nullable = false, length = 16)
+    private PaymentMethod paymentMethod;
+
     protected Rent() {}
 
     public Rent(final Product product, final Block block, final User renter,
@@ -70,6 +75,7 @@ public class Rent {
         this.reminderSent = false;
         this.totalPrice = totalPrice;
         this.currency = currency;
+        this.paymentMethod = PaymentMethod.UPLOAD;
     }
 
     public Long getId() { return id; }
@@ -82,6 +88,7 @@ public class Rent {
     public boolean isReminderSent() { return reminderSent; }
     public BigDecimal getTotalPrice() { return totalPrice; }
     public Currency getCurrency() { return currency; }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
 
     @Override
     public boolean equals(final Object o) {

@@ -29,9 +29,13 @@ CREATE TABLE IF NOT EXISTS users (
     deactivated_at TIMESTAMP NULL,
     deactivated_by_user_id BIGINT NULL,
     deactivation_reason VARCHAR(500) NULL,
+    invited_as_admin BOOLEAN NOT NULL DEFAULT FALSE,
+    admin_invite_token VARCHAR(128) NULL,
+    admin_invite_expires_at TIMESTAMP NULL,
     FOREIGN KEY (profile_picture_id) REFERENCES images(id) ON DELETE SET NULL,
     FOREIGN KEY (deactivated_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
-    CONSTRAINT chk_users_role CHECK (role IN ('ROLE_USER', 'ROLE_ADMIN'))
+    CONSTRAINT chk_users_role CHECK (role IN ('ROLE_USER', 'ROLE_ADMIN')),
+    CONSTRAINT uk_users_admin_invite_token UNIQUE (admin_invite_token)
 );
 
 CREATE TABLE IF NOT EXISTS image_access (
@@ -86,7 +90,7 @@ CREATE TABLE IF NOT EXISTS products (
         'SKIS', 'SKI_POLES', 'SNOWBOARD', 'SKI_BOOTS', 'SNOWBOARD_BOOTS',
         'GLOVES', 'HELMET', 'GOGGLES'
     )),
-    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED'))
+    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED', 'PENDING_LOCATION', 'UNDER_REVIEW'))
 );
 
 CREATE TABLE IF NOT EXISTS blocks (
@@ -133,6 +137,7 @@ CREATE TABLE IF NOT EXISTS rents (
     reminder_sent BOOLEAN NOT NULL DEFAULT FALSE,
     total_price NUMERIC(12,2) NOT NULL,
     currency VARCHAR(3) NOT NULL,
+    payment_method VARCHAR(16) NOT NULL DEFAULT 'UPLOAD',
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
     FOREIGN KEY (block_id) REFERENCES blocks(id) ON DELETE CASCADE,
     FOREIGN KEY (renter_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -143,7 +148,8 @@ CREATE TABLE IF NOT EXISTS rents (
         'PAYMENT_PENDING', 'PAYMENT_ACCEPTED', 'PAYMENT_CANCELLED',
         'PAYMENT_EXPIRED', 'EXPIRED', 'PAYMENT_ACCEPTANCE_EXPIRED',
         'RETURN_PENDING', 'RETURNED', 'RETURN_LATE'
-    ))
+    )),
+    CONSTRAINT chk_rent_payment_method CHECK (payment_method IN ('UPLOAD', 'CASH'))
 );
 
 CREATE TABLE IF NOT EXISTS user_favorites (

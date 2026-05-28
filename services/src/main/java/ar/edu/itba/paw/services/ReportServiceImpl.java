@@ -14,6 +14,7 @@ import ar.edu.itba.paw.models.enums.ReportStatus;
 import ar.edu.itba.paw.persistence.ReportDao;
 import ar.edu.itba.paw.services.dto.BulkResolutionResult;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
+import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -28,11 +29,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class ReportServiceImpl implements ReportService {
@@ -47,17 +50,20 @@ public class ReportServiceImpl implements ReportService {
     private final AdminActionService adminActionService;
     private final EmailService emailService;
     private final MessageSource messageSource;
+    private final ProductImageService productImageService;
 
     @Autowired
     public ReportServiceImpl(final ReportDao reportDao, final ProductService productService,
                              final UserService userService, final AdminActionService adminActionService,
-                             final EmailService emailService, final MessageSource messageSource) {
+                             final EmailService emailService, final MessageSource messageSource,
+                             final ProductImageService productImageService) {
         this.reportDao = reportDao;
         this.productService = productService;
         this.userService = userService;
         this.adminActionService = adminActionService;
         this.emailService = emailService;
         this.messageSource = messageSource;
+        this.productImageService = productImageService;
     }
 
     @Override
@@ -67,12 +73,7 @@ public class ReportServiceImpl implements ReportService {
         if (reporterUserId == null || productId == null || reason == null) {
             throw new IllegalArgumentException("reporterUserId, productId and reason are required");
         }
-        final Product product;
-        try {
-            product = productService.getProductById(productId);
-        } catch (final ResourceNotFoundException ex) {
-            throw new ResourceNotFoundException("Product not found: " + productId);
-        }
+        final Product product = productService.getProductById(productId);
         if (product.getProviderId() != null && product.getProviderId().equals(reporterUserId)) {
             LOGGER.warn("Report rejected reporter={} productId={} reason=self-report",
                     reporterUserId, productId);
@@ -152,6 +153,12 @@ public class ReportServiceImpl implements ReportService {
     @Transactional(readOnly = true)
     public boolean hasPendingReports() {
         return reportDao.existsByStatus(ReportStatus.PENDING);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByStatus(final ReportStatus status) {
+        return reportDao.countByStatus(status);
     }
 
     @Override
@@ -316,6 +323,75 @@ public class ReportServiceImpl implements ReportService {
         notifyReporterReviewed(report);
         notifyAdminsResolved(report, adminId, ReportResolution.NO_ACTION);
         return report;
+    }
+
+    @Override
+    @Transactional
+    public boolean applyResolution(final Long adminId, final Long reportId,
+                                   final ReportResolution resolution, final String adminReason) {
+        if (resolution == ReportResolution.NO_ACTION) {
+            rejectReport(adminId, reportId, adminReason);
+            return true;
+        }
+        resolveReport(adminId, reportId, resolution, adminReason);
+        return false;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RepeatedReportsView buildRepeatedReportsView(final int minCount) {
+        final List<ProductReportCount> products = getRepeatedProductReports(minCount);
+        final List<ProviderReportCount> providers = getRepeatedProviderReports(minCount);
+
+        final List<Long> productIds = products.stream()
+                .map(ProductReportCount::getProductId)
+                .collect(java.util.stream.Collectors.toList());
+        final List<Long> providerIds = providers.stream()
+                .map(ProviderReportCount::getProviderId)
+                .collect(java.util.stream.Collectors.toList());
+
+        final Map<Long, List<Report>> reportsByProduct = findReportsGroupedByProduct(productIds);
+        final Map<Long, List<Report>> reportsByProvider = findReportsGroupedByProvider(providerIds);
+
+        final Set<Long> productIdsForCovers = new HashSet<>(productIds);
+        productIdsForCovers.addAll(collectProductIds(reportsByProvider));
+        final Map<Long, Long> coverImageByProductId =
+                productImageService.findCoverImageIdsByProductIds(productIdsForCovers);
+
+        final Set<Long> userIdsForAvatars = new HashSet<>(providerIds);
+        userIdsForAvatars.addAll(collectReporterIds(reportsByProduct));
+        userIdsForAvatars.addAll(collectReporterIds(reportsByProvider));
+        final Map<Long, Long> profilePictureByUserId =
+                userService.findProfilePictureIdsByUserIds(userIdsForAvatars);
+
+        return new RepeatedReportsView(products, providers, reportsByProduct, reportsByProvider,
+                coverImageByProductId, profilePictureByUserId);
+    }
+
+    private static Set<Long> collectProductIds(final Map<Long, List<Report>> grouped) {
+        final Set<Long> ids = new HashSet<>();
+        for (final List<Report> reports : grouped.values()) {
+            if (reports == null) continue;
+            for (final Report r : reports) {
+                if (r.getProduct() != null && r.getProduct().getId() != null) {
+                    ids.add(r.getProduct().getId());
+                }
+            }
+        }
+        return ids;
+    }
+
+    private static Set<Long> collectReporterIds(final Map<Long, List<Report>> grouped) {
+        final Set<Long> ids = new HashSet<>();
+        for (final List<Report> reports : grouped.values()) {
+            if (reports == null) continue;
+            for (final Report r : reports) {
+                if (r.getReporter() != null && r.getReporter().getId() != null) {
+                    ids.add(r.getReporter().getId());
+                }
+            }
+        }
+        return ids;
     }
 
     // ============ Mejora 2: back-and-forth admin↔provider (1 round) ============

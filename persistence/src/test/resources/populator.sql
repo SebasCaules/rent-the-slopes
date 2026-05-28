@@ -155,7 +155,9 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (22, 33, 14, 4, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
     (23, 34, 15, 4, 'APPROVED', 100.00, 'ARS'),
     (24, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
-    (25, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS');
+    (25, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (26, 16, 3, 3, 'RETURNED', 100.00, 'ARS'),
+    (27, 16, 3, 3, 'RETURNED', 100.00, 'ARS');
 
 UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
 
@@ -171,7 +173,8 @@ INSERT INTO reviews (id, rent_id, rating, comment, created_at) VALUES
     (1, 1, 3, '[COMMENT_1]', '2024-01-01 10:00:00'),
     (2, 2, 5, '[COMMENT_2]', '2024-06-01 10:00:00'),
     (3, 3, 4, '[COMMENT_3]', '2024-05-01 10:00:00'),
-    (4, 11, 4, '[COMMENT_4]', '2024-07-01 10:00:00');
+    (4, 11, 4, '[COMMENT_4]', '2024-07-01 10:00:00'),
+    (5, 27, 4, '[COMMENT_5]', '2025-01-01 10:00:00');
 
 INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3),

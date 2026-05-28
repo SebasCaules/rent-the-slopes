@@ -5,7 +5,7 @@
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
-<html lang="es">
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <c:url var="reviewsCssUrl" value="/css/reviews.css" />
@@ -175,8 +175,8 @@
     <c:if test="${canReview and not view.viewerProvider}">
         <c:url var="finalizedReviewUrl" value="/rents/${view.rentId}/review"/>
         <spring:message code="manage.finalized.eyebrow" var="finalizedEyebrow"/>
-        <spring:message code="manage.finalized.title" var="finalizedTitle" arguments="${view.providerFullName}"/>
-        <spring:message code="manage.finalized.body" var="finalizedBody" arguments="${view.providerFullName}"/>
+        <spring:message code="manage.finalized.title" var="finalizedTitle" arguments="${view.providerFullNameForMessageArg}"/>
+        <spring:message code="manage.finalized.body" var="finalizedBody" arguments="${view.providerFullNameForMessageArg}"/>
         <spring:message code="manage.finalized.cta" var="finalizedCta"/>
         <section class="rent-finalized" role="region" aria-label="${fn:escapeXml(finalizedEyebrow)}">
             <div class="rent-finalized__seal" aria-hidden="true">
@@ -214,8 +214,8 @@
 
     <div class="row g-4 align-items-stretch">
 
-        <!-- LEFT: Product card -->
-        <div class="col-12 col-lg-4">
+        <!-- LEFT: Product card (sticky on desktop, igual que el stepper del medio) -->
+        <div class="col-12 col-lg-4 rent-manage__sticky-product">
             <c:if test="${not empty view.product and not empty view.currentPrice}">
                 <paw:product-card
                         publication="${view.product}"
@@ -223,8 +223,8 @@
             </c:if>
         </div>
 
-        <!-- MIDDLE: Vertical stepper (clickable navigation, stretched full height) -->
-        <div class="col-12 col-lg-2 d-flex">
+        <!-- MIDDLE: Vertical stepper (clickable navigation; sticky on desktop) -->
+        <div class="col-12 col-lg-3 d-flex rent-manage__sticky-stepper">
             <div class="rent-progress" role="tablist" aria-label="${fn:escapeXml(stepSelectAria)}">
 
                 <!-- Step 1: Pedido -->
@@ -380,7 +380,7 @@
         </div>
 
         <!-- RIGHT: Detail card. One panel per step. Active step shows action panel; past steps show snapshot. -->
-        <div class="col-12 col-lg-6">
+        <div class="col-12 col-lg-5">
             <div class="surface-card rounded-4 p-3 p-md-4 shadow-sm h-100 rent-detail">
 
                 <c:set var="currencySym" value="${not empty view.currentPrice ? view.currentPrice.currency.symbol : '$'}"/>
@@ -399,6 +399,7 @@
                                         isProvider="${view.viewerProvider}"
                                         rentStatus="${view.rentStatus}"
                                         paymentImageId="${view.paymentImageId}"
+                                        paymentMethod="${view.paymentMethod}"
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
@@ -435,6 +436,7 @@
                                         isProvider="${view.viewerProvider}"
                                         rentStatus="${view.rentStatus}"
                                         paymentImageId="${view.paymentImageId}"
+                                        paymentMethod="${view.paymentMethod}"
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
@@ -486,6 +488,7 @@
                                         isProvider="${view.viewerProvider}"
                                         rentStatus="${view.rentStatus}"
                                         paymentImageId="${view.paymentImageId}"
+                                        paymentMethod="${view.paymentMethod}"
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
@@ -513,19 +516,58 @@
                                         </c:when>
 
                                         <%-- Receipt was uploaded: show it (works for PAYMENT_PENDING-derived
-                                             terminals like PAYMENT_CANCELLED, PAYMENT_EXPIRED, etc.) --%>
+                                             terminals like PAYMENT_CANCELLED, PAYMENT_EXPIRED, etc.).
+                                             Img path is the common case; if the file is a PDF the <img>
+                                             fails to load and rent-manage.js swaps in the inline PDF
+                                             viewer with an "open in new tab" affordance. --%>
                                         <c:when test="${not empty view.paymentImageId}">
+                                            <c:url value="/images/${view.paymentImageId}" var="snapshotProofUrl"/>
+                                            <spring:message code="manage.provider.proof.openInNewTab" var="snapshotProofOpenNewTab"/>
                                             <span class="rent-detail__snapshot-eyebrow">
                                                 <spring:message code="manage.snapshot.eyebrow.step"/> 03
                                             </span>
                                             <p class="rent-detail__snapshot-text"><c:out value="${step3ProofLabel}"/></p>
-                                            <div class="rent-detail__snapshot-image-frame" onclick="openPaymentLightbox(this.querySelector('img').src)">
-                                                <img src="<c:url value='/images/${view.paymentImageId}'/>"
+                                            <div class="rent-detail__snapshot-image-frame"
+                                                 data-payment-proof-frame="true">
+                                                <img src="${snapshotProofUrl}"
                                                      alt="${fn:escapeXml(step3ProofLabel)}"
-                                                     class="rent-detail__snapshot-image"/>
+                                                     class="rent-detail__snapshot-image"
+                                                     data-payment-proof-img="true"
+                                                     onclick="openPaymentLightbox(this.src)"/>
                                                 <span class="rent-detail__snapshot-zoom" aria-hidden="true">
                                                     <i class="bi bi-arrows-fullscreen"></i>
                                                 </span>
+                                                <spring:message code="manage.provider.proof.pdf.zoomIn"  var="snapshotProofZoomIn"/>
+                                                <spring:message code="manage.provider.proof.pdf.zoomOut" var="snapshotProofZoomOut"/>
+                                                <div class="payment-proof-pdf-embed is-hidden"
+                                                     data-payment-proof-pdf="true"
+                                                     data-proof-url="${snapshotProofUrl}"
+                                                     data-proof-label="${fn:escapeXml(step3ProofLabel)}">
+                                                    <div class="payment-proof-pdf-embed__bar">
+                                                        <div class="payment-proof-pdf-embed__zoom">
+                                                            <button type="button"
+                                                                    class="payment-proof-pdf-embed__zoom-btn"
+                                                                    data-zoom-dir="out"
+                                                                    aria-label="${fn:escapeXml(snapshotProofZoomOut)}"
+                                                                    title="${fn:escapeXml(snapshotProofZoomOut)}">
+                                                                <i class="bi bi-dash-lg" aria-hidden="true"></i>
+                                                            </button>
+                                                            <button type="button"
+                                                                    class="payment-proof-pdf-embed__zoom-btn"
+                                                                    data-zoom-dir="in"
+                                                                    aria-label="${fn:escapeXml(snapshotProofZoomIn)}"
+                                                                    title="${fn:escapeXml(snapshotProofZoomIn)}">
+                                                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                                            </button>
+                                                        </div>
+                                                        <a href="${snapshotProofUrl}" target="_blank" rel="noopener noreferrer"
+                                                           class="payment-proof-pdf-embed__open-tab"
+                                                           title="${fn:escapeXml(snapshotProofOpenNewTab)}">
+                                                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                                            <span><c:out value="${snapshotProofOpenNewTab}"/></span>
+                                                        </a>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <c:if test="${not empty view.providerCbu}">
                                                 <div class="rent-detail__snapshot-cbu">
@@ -575,11 +617,13 @@
                                         isProvider="${view.viewerProvider}"
                                         rentStatus="${view.rentStatus}"
                                         paymentImageId="${view.paymentImageId}"
+                                        paymentMethod="${view.paymentMethod}"
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
                                         providerAvailability="${view.providerAvailability}"
                                         returnDueDate="${view.dateTo}"
+                                        canInitiateReturn="${view.canInitiateReturn}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
@@ -679,6 +723,7 @@
                                         isProvider="${view.viewerProvider}"
                                         rentStatus="${view.rentStatus}"
                                         paymentImageId="${view.paymentImageId}"
+                                        paymentMethod="${view.paymentMethod}"
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"

@@ -1,13 +1,13 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.webapp.validation.annotations.NewUser;
-import ar.edu.itba.paw.webapp.validation.annotations.PasswordMatch;
+import ar.edu.itba.paw.webapp.validation.annotations.PasswordsMatch;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
-@PasswordMatch
+@PasswordsMatch
 public class RegisterForm {
 
     @NotBlank
@@ -36,6 +36,12 @@ public class RegisterForm {
 
     private String returnUrl;
 
+    /** Optional. When present, indicates the registration is the acceptance of an admin invite (#20).
+     *  The service validates the token against the stub user identified by the email; if valid,
+     *  the user is promoted to ADMIN and the token is consumed. */
+    @Size(max = 128)
+    private String adminInviteToken;
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getSurname() { return surname; }
@@ -50,4 +56,6 @@ public class RegisterForm {
     public void setIdentityChoice(String identityChoice) { this.identityChoice = identityChoice; }
     public String getReturnUrl() { return returnUrl; }
     public void setReturnUrl(String returnUrl) { this.returnUrl = returnUrl; }
+    public String getAdminInviteToken() { return adminInviteToken; }
+    public void setAdminInviteToken(String adminInviteToken) { this.adminInviteToken = adminInviteToken; }
 }

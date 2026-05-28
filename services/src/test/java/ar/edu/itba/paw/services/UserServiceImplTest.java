@@ -7,6 +7,7 @@ import ar.edu.itba.paw.services.AdminActionService;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
+import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.persistence.UserDao;
@@ -498,7 +499,7 @@ public class UserServiceImplTest {
         Mockito.when(userDao.createUser("Ana", "Pérez", email, hashed)).thenReturn(created);
 
         // 2. Exercise
-        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
+        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null, null);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -517,7 +518,7 @@ public class UserServiceImplTest {
         Mockito.when(userDao.markVerified(7L)).thenReturn(verified);
 
         // 2. Exercise
-        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null);
+        final User result = userService.registerOrLinkGuest("Ana", "Pérez", email, "[RAW]", null, null);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -534,7 +535,7 @@ public class UserServiceImplTest {
 
         // 2. Exercise + 3. Assert
         final IdentityConflictException ex = Assertions.assertThrows(IdentityConflictException.class,
-                () -> userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", null));
+                () -> userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", null, null));
         Assertions.assertEquals("Ana", ex.getExistingName());
         Assertions.assertEquals("Pérez", ex.getExistingSurname());
         Assertions.assertEquals("Beatriz", ex.getNewName());
@@ -552,7 +553,7 @@ public class UserServiceImplTest {
         Mockito.when(userDao.markVerified(7L)).thenReturn(completed);
 
         // 2. Exercise
-        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "EXISTING");
+        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "EXISTING", null);
 
         // 3. Assert
         Assertions.assertEquals("Ana", result.getName());
@@ -570,7 +571,7 @@ public class UserServiceImplTest {
         Mockito.when(userDao.markVerified(7L)).thenReturn(completed);
 
         // 2. Exercise
-        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "NEW");
+        final User result = userService.registerOrLinkGuest("Beatriz", "García", email, "[RAW]", "NEW", null);
 
         // 3. Assert
         Assertions.assertEquals(7L, result.getId());
@@ -865,7 +866,8 @@ public class UserServiceImplTest {
         final User stub = User.builder().id(30L).name("").surname("")
                 .email(email).password(null).role(UserRole.ADMIN).build();
         Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
-        Mockito.when(userDao.createInvitedAdmin(email)).thenReturn(stub);
+        Mockito.when(userDao.createInvitedAdmin(Mockito.eq(email), Mockito.anyString(),
+                Mockito.any(java.time.LocalDateTime.class))).thenReturn(stub);
 
         // 2. Exercise
         final AdminInviteResult result = userService.inviteAdmin(actorId, email, java.util.Locale.forLanguageTag("en"));
@@ -883,7 +885,8 @@ public class UserServiceImplTest {
         final User stub = User.builder().id(30L).name("").surname("")
                 .email(emailNormalized).password(null).role(UserRole.ADMIN).build();
         Mockito.when(userDao.findByEmail(emailNormalized)).thenReturn(Optional.empty());
-        Mockito.when(userDao.createInvitedAdmin(emailNormalized)).thenReturn(stub);
+        Mockito.when(userDao.createInvitedAdmin(Mockito.eq(emailNormalized), Mockito.anyString(),
+                Mockito.any(java.time.LocalDateTime.class))).thenReturn(stub);
 
         // 2. Exercise
         final AdminInviteResult result = userService.inviteAdmin(actorId, emailRaw, java.util.Locale.forLanguageTag("es"));
@@ -900,6 +903,89 @@ public class UserServiceImplTest {
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidUserException.class,
                 () -> userService.inviteAdmin(actorId, "   ", java.util.Locale.forLanguageTag("es")));
+    }
+
+    // ------ #20 admin invite hijack: registerOrLinkGuest with admin invite token ------
+
+    @Test
+    public void testRegisterOrLinkGuestWhenEmailIsAdminInviteStubAndNoTokenThrowsInvalidAdminInviteToken() {
+        // 1. Arrange — attacker tries to /register with an email reserved by an admin invite
+        // but without supplying the single-use token.
+        final String email = "victim@example.com";
+        final User stub = User.builder().id(99L).name("").surname("")
+                .email(email).password(null)
+                .role(UserRole.USER).invitedAsAdmin(true)
+                .adminInviteToken("[REAL_TOKEN]")
+                .adminInviteExpiresAt(LocalDateTime.now().plusDays(1))
+                .build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidAdminInviteTokenException.class,
+                () -> userService.registerOrLinkGuest("Attacker", "User", email, "[PASSWORD]", null, null));
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenAdminInviteTokenMismatchedThrowsInvalidAdminInviteToken() {
+        // 1. Arrange — attacker knows the email and guesses a wrong token.
+        final String email = "victim@example.com";
+        final User stub = User.builder().id(99L).name("").surname("")
+                .email(email).password(null)
+                .role(UserRole.USER).invitedAsAdmin(true)
+                .adminInviteToken("[REAL_TOKEN]")
+                .adminInviteExpiresAt(LocalDateTime.now().plusDays(1))
+                .build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidAdminInviteTokenException.class,
+                () -> userService.registerOrLinkGuest("Attacker", "User", email, "[PASSWORD]", null, "[WRONG_TOKEN]"));
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenAdminInviteTokenExpiredThrowsInvalidAdminInviteToken() {
+        // 1. Arrange — invitee comes back after the token expired.
+        final String email = "invited@example.com";
+        final String token = "[REAL_TOKEN]";
+        final User stub = User.builder().id(99L).name("").surname("")
+                .email(email).password(null)
+                .role(UserRole.USER).invitedAsAdmin(true)
+                .adminInviteToken(token)
+                .adminInviteExpiresAt(LocalDateTime.now().minusDays(1))
+                .build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidAdminInviteTokenException.class,
+                () -> userService.registerOrLinkGuest("Real", "Invitee", email, "[PASSWORD]", null, token));
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenAdminInviteTokenIsValidPromotesToAdmin() {
+        // 1. Arrange — invitee uses the email link with the original token.
+        final String email = "invited@example.com";
+        final String token = "[REAL_TOKEN]";
+        final Long userId = 42L;
+        final User stub = User.builder().id(userId).name("").surname("")
+                .email(email).password(null)
+                .role(UserRole.USER).invitedAsAdmin(true)
+                .adminInviteToken(token)
+                .adminInviteExpiresAt(LocalDateTime.now().plusDays(1))
+                .build();
+        final User promoted = User.builder().id(userId).name("[NAME]").surname("[SURNAME]")
+                .email(email).password("[HASHED]")
+                .role(UserRole.ADMIN).verified(true).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+        Mockito.when(passwordEncoder.encode("[PASSWORD]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(promoted));
+
+        // 2. Exercise
+        final User result = userService.registerOrLinkGuest("[NAME]", "[SURNAME]", email, "[PASSWORD]", null, token);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+        Assertions.assertEquals(UserRole.ADMIN, result.getRole());
     }
 
     // ------ deactivateUser / reactivateUser ------

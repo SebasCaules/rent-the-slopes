@@ -2,14 +2,15 @@ package ar.edu.itba.paw.webapp.config;
 
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.auth.RentAccessHandler;
-import ar.edu.itba.paw.webapp.controller.AuthSupport;
+import ar.edu.itba.paw.webapp.auth.AuthSupport;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -18,7 +19,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
@@ -43,6 +43,12 @@ public class WebAuthConfig {
     private final LocaleResolver localeResolver;
     private final String rememberMeKey;
 
+    // Remember-me key must be long enough that brute-forcing the cookie HMAC is infeasible.
+    // 32 chars ≈ 256 bits when ASCII; generate with `openssl rand -base64 48`.
+    private static final int REMEMBERME_KEY_MIN_LENGTH = 32;
+
+    private static final AuthenticationTrustResolver TRUST_RESOLVER = new AuthenticationTrustResolverImpl();
+
     @Autowired
     public WebAuthConfig(final UserDetailsService userDetailsService,
                          final RentAccessHandler rentAccessHandler,
@@ -51,6 +57,11 @@ public class WebAuthConfig {
         this.userDetailsService = userDetailsService;
         this.rentAccessHandler = rentAccessHandler;
         this.localeResolver = localeResolver;
+        if (rememberMeKey == null || rememberMeKey.length() < REMEMBERME_KEY_MIN_LENGTH) {
+            throw new IllegalStateException(
+                    "rememberme.key must be at least " + REMEMBERME_KEY_MIN_LENGTH
+                            + " chars. Generate with: openssl rand -base64 48");
+        }
         this.rememberMeKey = rememberMeKey;
     }
 
@@ -80,7 +91,25 @@ public class WebAuthConfig {
                 .requestMatchers("/verify-email", "/verify-email/sent", "/verify-email/resend").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/{id}").permitAll()
-                // Rent detail and actions — any participant (renter or provider); role enforcement is in the service layer
+                // Rent creation — authenticated user who is NOT the product owner
+                .requestMatchers(HttpMethod.POST, "/products/{id}/rent")
+                    .access((supplier, ctx) -> new AuthorizationDecision(
+                        rentAccessHandler.canCreateRent(supplier.get(), ctx.getVariables().get("id"))))
+                // Rent actions — provider only (approve/reject/respond, accept payment, confirm return)
+                .requestMatchers(HttpMethod.POST,
+                        "/rents/{rentId}/respond",
+                        "/rents/{rentId}/accept-payment",
+                        "/rents/{rentId}/confirm-return")
+                    .access((supplier, ctx) -> new AuthorizationDecision(
+                        rentAccessHandler.canAccessAsProvider(supplier.get(), ctx.getVariables().get("rentId"))))
+                // Rent actions — renter only (initiate payment, initiate return)
+                .requestMatchers(HttpMethod.POST,
+                        "/rents/{rentId}/initiate-payment",
+                        "/rents/{rentId}/initiate-return",
+                        "/rents/{rentId}/review")
+                    .access((supplier, ctx) -> new AuthorizationDecision(
+                        rentAccessHandler.canAccessAsRenter(supplier.get(), ctx.getVariables().get("rentId"))))
+                // Rent detail and the remaining actions — any participant (renter or provider)
                 .requestMatchers("/rents/{rentId}", "/rents/{rentId}/**")
                     .access((supplier, ctx) -> new AuthorizationDecision(
                         rentAccessHandler.canAccessAsParticipant(supplier.get(), ctx.getVariables().get("rentId"))))
@@ -112,13 +141,25 @@ public class WebAuthConfig {
             .exceptionHandling(ex -> ex
                 .accessDeniedPage("/error/403")
                 .authenticationEntryPoint((request, response, authException) -> {
-                    final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-                    if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
+                    // Spring routes denials for authenticated users through accessDeniedHandler,
+                    // so the entry point is reached only when the user is anonymous (or session
+                    // expired). Use the trust resolver as the source of truth instead of inspecting
+                    // SecurityContextHolder directly from inside a security bean.
+                    final Authentication current = request.getUserPrincipal() instanceof Authentication
+                            ? (Authentication) request.getUserPrincipal()
+                            : null;
+                    if (current != null && !TRUST_RESOLVER.isAnonymous(current)) {
                         response.sendRedirect(request.getContextPath() + "/error/403");
                     } else {
                         response.sendRedirect(request.getContextPath() + "/login");
                     }
                 }))
+            // Spring Security default es X-Frame-Options: DENY, lo cual rompe el
+            // visor inline de PDF: Chrome renderiza PDFs adentro de un iframe
+            // interno y se topa con "refused to connect". SAMEORIGIN sigue
+            // bloqueando clickjacking desde dominios externos sin impedir que
+            // /images/{id} se embeba desde la propia app.
+            .headers(headers -> headers.frameOptions(fo -> fo.sameOrigin()))
             .csrf(AbstractHttpConfigurer::disable)
             .build();
     }

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.TypedQuery;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
@@ -77,12 +76,13 @@ public class ReviewJpaDao implements ReviewDao {
         final List<Long> results = em.createQuery(
                 "SELECT r.id FROM Rent r " +
                         "WHERE r.renter.id = :userId AND r.product.id = :productId " +
-                        "  AND r.status = :status " +
+                        "  AND r.status IN (:returnPending, :returned) " +
                         "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id) " +
                         "ORDER BY r.id DESC", Long.class)
                 .setParameter("userId", userId)
                 .setParameter("productId", productId)
-                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("returnPending", RentStatus.RETURN_PENDING)
+                .setParameter("returned", RentStatus.RETURNED)
                 .setMaxResults(1)
                 .getResultList();
         return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
@@ -93,18 +93,12 @@ public class ReviewJpaDao implements ReviewDao {
         final List<Long> results = em.createQuery(
                 "SELECT r.id FROM Rent r " +
                         "WHERE r.id = :rentId AND r.renter.id = :userId " +
-                        "  AND (" +
-                        "    (r.status = :paymentAccepted AND r.block.blockTo < :today)" +
-                        "    OR r.status = :returnPending" +
-                        "    OR r.status = :returned" +
-                        "  ) " +
+                        "  AND r.status IN (:returnPending, :returned) " +
                         "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id)", Long.class)
                 .setParameter("rentId", rentId)
                 .setParameter("userId", userId)
-                .setParameter("paymentAccepted", RentStatus.PAYMENT_ACCEPTED)
                 .setParameter("returnPending", RentStatus.RETURN_PENDING)
                 .setParameter("returned", RentStatus.RETURNED)
-                .setParameter("today", LocalDate.now())
                 .setMaxResults(1)
                 .getResultList();
         return !results.isEmpty();

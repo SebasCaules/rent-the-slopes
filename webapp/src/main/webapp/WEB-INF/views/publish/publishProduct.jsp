@@ -24,13 +24,14 @@
     <body class="page-bg publish-page${publishGateBlocked ? ' publish-page--gated' : ''}">
         <paw:navbar></paw:navbar>
 
-        <div class="container">
+        <section class="section-secondary">
+            <div class="container">
 
             <%-- Encabezado de la pagina: explica el objetivo del formulario. --%>
-            <section class="section-secondary text-center">
+            <div class="text-center">
                 <paw:h1 text="${publishTitle}" cssClass="publish-hero__title" />
                 <paw:p text="${publishSubtitle}" color="slate-600" cssClass="mb-4" />
-            </section>
+            </div>
 
             <main class="publish-layout">
                 <%--
@@ -63,7 +64,8 @@
                     </div>
                 </form:form>
             </main>
-        </div>
+            </div>
+        </section>
 
         <c:url var="homeUrl" value="/" />
         <c:url var="myListingsUrl" value="/my-listings" />

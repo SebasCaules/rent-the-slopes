@@ -98,6 +98,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [statistics/plan_07-design-system-alignment.md](products/statistics/plan_07-design-system-alignment.md) | Refactor | Estadísticas fase 7: alineación con docs/design-system.md — quitar HEX/rgba, usar `.surface-card` y typography scale, mover doughnut/charts a cards, empty states con icono, validación dark mode |
 | [statistics/plan_08-recordview-layering-and-boolean.md](products/statistics/plan_08-recordview-layering-and-boolean.md) | Refactor | `recordView` → `Boolean (productId, providerId, viewerUserId)` boxed por el proxy JDK de `@Async` (testabilidad por `docs/testing.md`) + nuevo `ProductService.getProductDetailAndRecordView` para mover la composición fuera de `ProductController`; elimina el ciclo `ProductService ↔ ProductViewService` pasando `providerId` como parámetro (sin `@Lazy`) |
 | [plan_replicate-product.md](products/plan_replicate-product.md) | Feature | Replicar publicación: formulario pre-poblado desde producto existente que crea un producto nuevo; `@PreAuthorize` con `ProductAccessHandler`; `BaseProductFormController` como clase base compartida |
+| [plan_product-pickup-overrides.md](products/plan_product-pickup-overrides.md) | Feature | Override opcional por publicación de la dirección de retiro (`pickup_address`) y disponibilidad (`availability_from/to`) que pisa el default del profile (`null` = heredar); migración V36; resolución de fallback en `ProductService.resolveEffectivePickupDetails`; rework del time-picker (12h AM/PM, sin drum) en un tag compartido reusado en profile + form de producto; validación opcional/requerida vía `AvailabilityRangeForm` + `@AvailabilityRange(required)` + contrato `HasAvailabilityRange` |
 
 ---
 
@@ -150,6 +151,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_ui-ux-overhaul.md](ui-ux/plan_ui-ux-overhaul.md) | Feature | Revisión integral de UI/UX para Sprint 2 |
 | [plan_dark-mode.md](ui-ux/plan_dark-mode.md) | Feature | Modo claro/oscuro con toggle en navbar |
 | [plan_implement-currency.md](ui-ux/plan_implement-currency.md) | Prompt | Display de moneda con símbolo ISO fusionado (AR$, US$, €) |
+| [plan_view-headers-standardization.md](ui-ux/plan_view-headers-standardization.md) | Refactor | Estandarización de títulos (h1), botones de back y spacing vertical en todas las views JSP — nuevo `<paw:back-link>` tag, nuevo `.page-header` CSS utility, fix de inversión `container`/`section-secondary` en 5 views |
 
 ---
 
@@ -219,6 +221,15 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | **V2** | Re-auditoría overseer | [`audits/1eraEntrega/V2/TODO_1eraEntrega.md`](audits/1eraEntrega/V2/TODO_1eraEntrega.md) + [`CHANGELOG.md`](audits/1eraEntrega/V2/CHANGELOG.md) |
 | **V3** | Re-auditoría + dynamic | [`audits/1eraEntrega/V3/TODO_1eraEntrega.md`](audits/1eraEntrega/V3/TODO_1eraEntrega.md) |
 | **corrector-runs/2026-05-03** | `/corrector-eyes` (5 capas en paralelo) | [`audits/1eraEntrega/corrector-runs/2026-05-03/consolidated.md`](audits/1eraEntrega/corrector-runs/2026-05-03/consolidated.md) — 21 graves · 40 código · 53 advertencias |
+
+### `audits/2daEntrega/` — Auditorías de la 2da Entrega
+
+| Versión | Tipo | Reporte |
+|---|---|---|
+| **V1** | Dictamen forense (general-audit) | [`audits/2daEntrega/V1/TODO_2daEntrega.md`](audits/2daEntrega/V1/TODO_2daEntrega.md) |
+| **V2** | Dictamen forense (general-audit, doble pasada + V2.1 cobertura webapp) | [`audits/2daEntrega/V2/TODO_2daEntrega.md`](audits/2daEntrega/V2/TODO_2daEntrega.md) (7 críticos · 72 altos · 92 medios · 52 bajos) + [`meta/reverificacion-vs-codigo-actual.md`](audits/2daEntrega/V2/meta/reverificacion-vs-codigo-actual.md) (re-verificación vs commit `0eb88155`: 12 cerrados, 113 persisten) |
+| **V3** | Dictamen forense (general-audit) | [`audits/2daEntrega/V3/TODO_2daEntrega.md`](audits/2daEntrega/V3/TODO_2daEntrega.md) |
+| **V4** | Dictamen forense (general-audit, vertical + horizontal + re-verificación V2) | [`audits/2daEntrega/V4/TODO_2daEntrega.md`](audits/2daEntrega/V4/TODO_2daEntrega.md) — branch `main` commit `0eb88155` · **1 crítico · 14 altos · 18 medios · 8 bajos** · 5 planes individuales en `critica/`+`alta/` · build verde |
 
 ### `audits/ad-hoc/` — Auditorías one-off
 

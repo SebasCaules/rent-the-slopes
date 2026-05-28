@@ -37,9 +37,10 @@
         <c:if test="${rentStateError}">
             <span class="d-none rts-flash" data-type="error"><spring:message code="rent.flash.stateError"/></span>
         </c:if>
-        <header class="dashboard-header">
-            <paw:h1 cssClass="publish-hero__title mb-4"><c:out value="${pageTitle}"/></paw:h1>
-            <p class="dashboard-header__counter">
+        <paw:page-header title="${pageTitle}" subtitle="${subtitle}"
+                         cssClass="dashboard-header"
+                         subtitleCssClass="dashboard-header__subtitle">
+            <p class="dashboard-header__counter mb-0">
                 <i class="bi bi-collection" aria-hidden="true"></i>
                 <c:choose>
                     <c:when test="${isActivasTab}">
@@ -50,10 +51,7 @@
                     </c:otherwise>
                 </c:choose>
             </p>
-            <p class="dashboard-header__subtitle">
-                <c:out value="${subtitle}"/>
-            </p>
-        </header>
+        </paw:page-header>
 
         <div class="row g-4 align-items-start">
             <div class="col-12 col-lg-3">

@@ -23,12 +23,13 @@
 
 <paw:navbar/>
 
-<div class="container">
+<section class="section-secondary">
+    <div class="container">
 
-    <section class="section-secondary text-center">
+    <div class="text-center">
         <paw:h1 text="${pageTitle}" cssClass="publish-hero__title"/>
         <paw:p text="${pageSubtitle}" color="slate-600" cssClass="mb-4"/>
-    </section>
+    </div>
 
     <main class="publish-layout">
 
@@ -82,7 +83,8 @@
 
         </form:form>
     </main>
-</div>
+    </div>
+</section>
 
 <paw:footer/>
 </body>

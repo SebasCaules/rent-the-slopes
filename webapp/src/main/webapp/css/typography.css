@@ -169,3 +169,32 @@
 .text-color-deep-crimson {
   color: var(--color-danger);
 }
+
+/* ---- Page header (canonical header block used by views via <paw:page-header>) ---- */
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-header__title-row {
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-header__subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+  max-width: 60ch;
+}
+
+@media (max-width: 991.98px) {
+  .page-header {
+    margin-bottom: 1.5rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .page-header {
+    margin-bottom: 1rem;
+  }
+}

@@ -30,13 +30,10 @@
         <spring:message code="myListings.report.respond.back"         var="mlrBack"/>
 
         <c:url var="backUrl" value="/my-listings/reports"/>
-        <div class="mb-3">
-            <paw:button text="${mlrBack}" variant="secondary" size="sm" href="${backUrl}"/>
-        </div>
-
-        <div class="mb-4">
-            <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${mlrTitle}"/></paw:h1>
-        </div>
+        <paw:page-header
+            title="${mlrTitle}"
+            backHref="${backUrl}"
+            backText="${mlrBack}"/>
 
         <div class="row g-4">
             <div class="col-12 col-lg-8">

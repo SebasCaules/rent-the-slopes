@@ -34,10 +34,7 @@
         <spring:message code="myListings.reports.card.questionFrom" var="mlrQuestionFrom"/>
         <spring:message code="myListings.reports.card.respond" var="mlrRespond"/>
 
-        <div class="mb-4">
-            <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${mlrTitle}"/></paw:h1>
-            <paw:p text="${mlrSubtitle}" cssClass="text-muted"/>
-        </div>
+        <paw:page-header title="${mlrTitle}" subtitle="${mlrSubtitle}"/>
 
         <c:choose>
             <c:when test="${empty reports}">

@@ -39,16 +39,13 @@
         <%-- ============================ HEADER ============================ --%>
         <c:url var="backUrl" value="/products/${stats.productId}"/>
         <spring:message code="productStats.back.toProduct" var="statsBackLabel"/>
-        <div class="mb-3">
-            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <c:out value="${statsBackLabel}"/>
-            </a>
-        </div>
-        <div class="mb-4 stats-hero stats-hero--animate">
-            <paw:h1 cssClass="stats-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
-            <paw:p text="${subtitle}" cssClass="text text-subtitle"/>
-        </div>
+        <paw:page-header title="${pageTitle}"
+                         subtitle="${subtitle}"
+                         backHref="${backUrl}"
+                         backText="${statsBackLabel}"
+                         cssClass="stats-hero stats-hero--animate"
+                         titleCssClass="stats-hero__title mb-2"
+                         subtitleCssClass="text text-subtitle"/>
 
         <%-- ============================ BIG-NUMBER CARDS ============================ --%>
         <section class="stats-section stats-reveal">

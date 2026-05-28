@@ -33,12 +33,13 @@
     <body class="page-bg publish-page">
         <paw:navbar></paw:navbar>
 
-        <div class="container">
+        <section class="section-secondary">
+            <div class="container">
 
-            <section class="section-secondary text-center">
+            <div class="text-center">
                 <paw:h1 text="${editTitle}" cssClass="publish-hero__title" />
                 <paw:p text="${editSubtitle}" color="slate-600" cssClass="mb-4" />
-            </section>
+            </div>
 
             <main class="publish-layout">
                 <c:url var="editActionUrl" value="/products/${productId}/edit"/>
@@ -77,7 +78,8 @@
                     </div>
                 </form:form>
             </main>
-        </div>
+            </div>
+        </section>
 
         <div id="publish-form-config"
              data-config="<c:out value='${publishFormConfigJson}'/>"

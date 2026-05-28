@@ -26,18 +26,9 @@
         <spring:message code="myHistory.lastViewed"   var="histLastViewedLabel"/>
         <spring:message code="catalog.count.single"   var="histCountSingle"/>
         <spring:message code="catalog.count.many"     var="histCountMany" arguments="${page.totalCount}"/>
+        <c:set var="histCountText" value="${page.totalCount == 1 ? histCountSingle : histCountMany}"/>
 
-        <div class="mb-4">
-            <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${histTitle}"/></paw:h1>
-            <c:choose>
-                <c:when test="${page.totalCount == 1}">
-                    <paw:p text="${histCountSingle}" />
-                </c:when>
-                <c:otherwise>
-                    <paw:p text="${histCountMany}" />
-                </c:otherwise>
-            </c:choose>
-        </div>
+        <paw:page-header title="${histTitle}" subtitle="${histCountText}"/>
 
         <c:choose>
             <c:when test="${page.totalCount == 0}">

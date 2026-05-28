@@ -51,10 +51,10 @@
 <section class="section-secondary">
     <div class="container">
 
-        <header class="admin-header">
-            <paw:h1 cssClass="publish-hero__title mb-2" text="${pageTitle}"/>
-            <p class="admin-header__subtitle"><c:out value="${pageSubtitle}"/></p>
-        </header>
+        <paw:page-header
+                title="${pageTitle}"
+                subtitle="${pageSubtitle}"
+                cssClass="admin-header"/>
 
         <paw:admin-tabs active="reports"/>
 

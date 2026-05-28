@@ -51,20 +51,8 @@
         <c:url var="moderationInboxUrl" value="/my-listings/reports"/>
         <c:url var="myListingsUrl" value="/my-listings"/>
 
-        <div class="mb-4 d-flex flex-wrap align-items-end justify-content-between gap-3">
-            <div>
-                <paw:h1 cssClass="publish-hero__title mb-2"><c:out value="${myListingsTitle}"/></paw:h1>
-
-                <c:choose>
-                    <c:when test="${page.totalCount == 1}">
-                        <paw:p text="${mlCountSingle}" />
-                    </c:when>
-                    <c:otherwise>
-                        <paw:p text="${mlCountMany}" />
-                    </c:otherwise>
-                </c:choose>
-            </div>
-
+        <c:set var="mlCountText" value="${page.totalCount == 1 ? mlCountSingle : mlCountMany}"/>
+        <paw:page-header title="${myListingsTitle}" subtitle="${mlCountText}">
             <%-- Persistent secondary link to the moderation inbox. --%>
             <a href="${moderationInboxUrl}" class="my-listings-inbox-link">
                 <i class="bi bi-chat-left-dots" aria-hidden="true"></i>
@@ -75,7 +63,7 @@
                     </span>
                 </c:if>
             </a>
-        </div>
+        </paw:page-header>
 
         <%-- Highlighted callout: only when the provider has pending admin questions. --%>
         <c:if test="${reportsAwaitingCount > 0}">

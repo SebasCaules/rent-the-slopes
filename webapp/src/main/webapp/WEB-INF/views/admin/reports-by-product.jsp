@@ -51,16 +51,13 @@
 <section class="section-secondary">
     <div class="container">
 
-        <header class="admin-header">
-            <paw:h1 cssClass="publish-hero__title mb-2" text="${pageTitle}"/>
-        </header>
+        <c:url var="reportsTabUrl" value="/admin/reports"/>
+        <paw:page-header title="${pageTitle}"
+                         backHref="${reportsTabUrl}"
+                         backText="${lblBack}"
+                         cssClass="admin-header"/>
 
         <paw:admin-tabs active="reports"/>
-
-        <c:url var="reportsTabUrl" value="/admin/reports"/>
-        <div class="mb-3">
-            <paw:button text="${lblBack}" variant="secondary" size="sm" href="${reportsTabUrl}"/>
-        </div>
 
         <c:url var="productUrl" value="/products/${product.id}"/>
 

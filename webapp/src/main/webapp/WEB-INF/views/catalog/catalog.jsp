@@ -26,7 +26,7 @@
     <spring:message code="catalog.empty.desc"    var="catalogEmptyDesc"/>
     <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
-    <paw:h1 cssClass="publish-hero__title mb-4" text="${catalogHeading}"></paw:h1>
+    <paw:page-header title="${catalogHeading}"/>
 
     <div class="row g-4 align-items-start">
         <div class="col-12 col-lg-3">

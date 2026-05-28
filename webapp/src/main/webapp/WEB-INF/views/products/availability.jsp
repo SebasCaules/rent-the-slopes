@@ -29,19 +29,15 @@
         <c:url var="backUrl"   value="/my-listings"/>
         <c:url var="pausesUrl" value="/products/${product.id}/pauses?from=availability"/>
 
-        <div class="mb-3">
-            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <c:out value="${backLabel}"/>
-            </a>
-        </div>
-        <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
-            <paw:h1 text="${pageTitle}" cssClass="mb-0"/>
-            <a href="${pausesUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom ms-auto">
+        <paw:page-header title="${pageTitle}"
+                         backHref="${backUrl}"
+                         backText="${backLabel}"
+                         titleCssClass="publish-hero__title mb-0">
+            <a href="${pausesUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
                 <i class="bi bi-pause-circle" aria-hidden="true"></i>
                 <c:out value="${managePausesLabel}"/>
             </a>
-        </div>
+        </paw:page-header>
 
         <c:if test="${product.paused}">
             <spring:message code="availability.paused.banner" var="pausedBanner"/>

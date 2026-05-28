@@ -814,3 +814,11 @@
   35%  { opacity: 0.9; transform: scale(1.4); }
   100% { opacity: 0;   transform: scale(2); }
 }
+
+/* ---- Back link (scoping hook used by <paw:back-link>) ---- */
+/* Styling comes from .btn-custom + .btn-outline-custom + .btn-sm-custom.
+   This class is intentionally empty: it exists as a grep-able marker for
+   future dark-mode overrides or audit passes. */
+.back-link {
+  /* intentionally empty */
+}

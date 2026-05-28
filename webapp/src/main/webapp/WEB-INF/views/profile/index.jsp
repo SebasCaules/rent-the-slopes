@@ -47,9 +47,9 @@
 
 <paw:navbar />
 
-<div class="container">
+<section class="section-secondary">
 
-    <section class="section-secondary">
+    <div class="container">
 
         <main class="publish-layout">
 
@@ -426,8 +426,8 @@
         </div>
 
         </main>
-    </section>
-</div>
+    </div>
+</section>
 
 <%-- ===== MODAL: FOTO DE PERFIL ===== --%>
 <c:set var="pictureBindingResult" value="${requestScope['org.springframework.validation.BindingResult.updatePictureForm']}" />

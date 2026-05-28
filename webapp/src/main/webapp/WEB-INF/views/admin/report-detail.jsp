@@ -84,16 +84,12 @@
     <div class="container">
 
         <c:url var="reportsTabUrl" value="/admin/reports"/>
-        <div class="mb-3">
-            <a href="${reportsTabUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <c:out value="${backLabel}"/>
-            </a>
-        </div>
 
-        <header class="admin-header">
-            <paw:h1 cssClass="publish-hero__title mb-2" text="${pageTitle}"/>
-        </header>
+        <paw:page-header
+                title="${pageTitle}"
+                backHref="${reportsTabUrl}"
+                backText="${backLabel}"
+                cssClass="admin-header"/>
 
         <paw:admin-tabs active="reports"/>
 

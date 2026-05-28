@@ -39,15 +39,10 @@
             </c:otherwise>
         </c:choose>
 
-        <div class="mb-3">
-            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <c:out value="${backLabel}"/>
-            </a>
-        </div>
-        <div class="mb-4">
-            <paw:h1 text="${pageTitle}"/>
-        </div>
+        <paw:page-header
+            title="${pageTitle}"
+            backHref="${backUrl}"
+            backText="${backLabel}"/>
 
         <%-- List of existing pauses --%>
         <div class="surface-card rounded-3 shadow-sm p-4 mb-4">

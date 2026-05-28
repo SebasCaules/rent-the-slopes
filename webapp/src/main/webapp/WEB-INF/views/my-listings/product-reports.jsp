@@ -39,16 +39,11 @@
     <div class="container">
 
         <c:url var="backUrl" value="/my-listings"/>
-        <div class="mb-3">
-            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                <c:out value="${prBack}"/>
-            </a>
-        </div>
-        <div class="mb-4">
-            <paw:h1 text="${prTitle}" cssClass="mb-2"/>
-            <paw:p text="${prSubtitle}" cssClass="text-muted mb-0"/>
-        </div>
+        <paw:page-header
+            title="${prTitle}"
+            subtitle="${prSubtitle}"
+            backHref="${backUrl}"
+            backText="${prBack}"/>
 
         <%-- Privacy disclaimer: full-container-width, icon left, text spreading across the rest,
              both vertically centered against each other (via base .admin-callout align-items: center). --%>

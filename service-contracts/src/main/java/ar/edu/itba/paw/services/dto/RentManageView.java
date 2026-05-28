@@ -1,0 +1,128 @@
+package ar.edu.itba.paw.services.dto;
+
+import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.RentStatus;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Pre-assembled data for the rent manage / review screens. The service computes every piece
+ * (ownership flag, formatted dates, rent total, per-day price, progress bar labels) so the
+ * controller is a one-liner and the JSP does no domain reasoning.
+ */
+public final class RentManageView {
+
+    private final Long rentId;
+    private final RentStatus rentStatus;
+    private final Long paymentImageId;
+    private final PaymentMethod paymentMethod;
+    private final boolean isViewerProvider;
+
+    private final String renterFullName;
+    private final String renterEmail;
+
+    private final String providerFullName;
+    private final String providerEmail;
+    private final String providerAddress;
+    private final String providerCbu;
+
+    private final Product product;
+    private final Price currentPrice;
+
+    private final String dateFrom;
+    private final String dateTo;
+    private final long totalDays;
+    private final boolean canInitiateReturn;
+    private final String pricePerDay;
+    private final String totalPrice;
+    private final String providerAvailability;
+
+    private final List<String> progressNodes;
+    private final List<String> progressConnectors;
+
+    public RentManageView(final Long rentId,
+                          final RentStatus rentStatus,
+                          final Long paymentImageId,
+                          final PaymentMethod paymentMethod,
+                          final boolean isViewerProvider,
+                          final String renterFullName,
+                          final String renterEmail,
+                          final String providerFullName,
+                          final String providerEmail,
+                          final String providerAddress,
+                          final String providerCbu,
+                          final Product product,
+                          final Price currentPrice,
+                          final String dateFrom,
+                          final String dateTo,
+                          final long totalDays,
+                          final boolean canInitiateReturn,
+                          final String pricePerDay,
+                          final String totalPrice,
+                          final String providerAvailability,
+                          final List<String> progressNodes,
+                          final List<String> progressConnectors) {
+        this.rentId = rentId;
+        this.rentStatus = rentStatus;
+        this.paymentImageId = paymentImageId;
+        this.paymentMethod = paymentMethod;
+        this.isViewerProvider = isViewerProvider;
+        this.renterFullName = renterFullName;
+        this.renterEmail = renterEmail;
+        this.providerFullName = providerFullName;
+        this.providerEmail = providerEmail;
+        this.providerAddress = providerAddress;
+        this.providerCbu = providerCbu;
+        this.product = product;
+        this.currentPrice = currentPrice;
+        this.dateFrom = dateFrom;
+        this.dateTo = dateTo;
+        this.totalDays = totalDays;
+        this.canInitiateReturn = canInitiateReturn;
+        this.pricePerDay = pricePerDay;
+        this.totalPrice = totalPrice;
+        this.providerAvailability = providerAvailability;
+        this.progressNodes = progressNodes == null
+                ? Collections.emptyList() : Collections.unmodifiableList(progressNodes);
+        this.progressConnectors = progressConnectors == null
+                ? Collections.emptyList() : Collections.unmodifiableList(progressConnectors);
+    }
+
+    public Long getRentId() { return rentId; }
+    public RentStatus getRentStatus() { return rentStatus; }
+    public Long getPaymentImageId() { return paymentImageId; }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public boolean isViewerProvider() { return isViewerProvider; }
+    public String getRenterFullName() { return renterFullName; }
+    public String getRenterEmail() { return renterEmail; }
+    public String getProviderFullName() { return providerFullName; }
+
+    /**
+     * Returns the provider full name with MessageFormat metacharacters ('{' and "'") quoted, so
+     * the value is safe to pass as a {@code <spring:message arguments="...">} placeholder without
+     * breaking the format or letting user-supplied content alter the surrounding template.
+     */
+    public String getProviderFullNameForMessageArg() {
+        if (providerFullName == null) return null;
+        return providerFullName.replace("'", "''").replace("{", "'{'");
+    }
+
+    public String getProviderEmail() { return providerEmail; }
+    public String getProviderAddress() { return providerAddress; }
+    public String getProviderCbu() { return providerCbu; }
+    public Product getProduct() { return product; }
+    public Price getCurrentPrice() { return currentPrice; }
+    public String getDateFrom() { return dateFrom; }
+    public String getDateTo() { return dateTo; }
+    public long getTotalDays() { return totalDays; }
+    public boolean isCanInitiateReturn() { return canInitiateReturn; }
+    public String getPricePerDay() { return pricePerDay; }
+    public String getTotalPrice() { return totalPrice; }
+    public String getProviderAvailability() { return providerAvailability; }
+    public List<String> getProgressNodes() { return progressNodes; }
+    public List<String> getProgressConnectors() { return progressConnectors; }
+    public boolean isHistorical() { return rentStatus.isFinal(); }
+}

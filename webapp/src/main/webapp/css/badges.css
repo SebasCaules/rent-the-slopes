@@ -667,72 +667,124 @@
    AVAILABILITY CALENDAR
    ============================================================ */
 
+.avail-calendar__header {
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.avail-calendar__month-label {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  text-transform: capitalize;
+}
+
+/* Themed nav buttons override Bootstrap outline-secondary */
+.avail-calendar__prev,
+.avail-calendar__next {
+  width: 2.25rem;
+  height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  transition: background-color 190ms ease,
+              color 190ms ease,
+              border-color 190ms ease,
+              transform 190ms ease;
+}
+
+.avail-calendar__prev:hover,
+.avail-calendar__next:hover,
+.avail-calendar__prev:focus-visible,
+.avail-calendar__next:focus-visible {
+  background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  color: var(--color-accent);
+}
+
+.avail-calendar__prev:active,
+.avail-calendar__next:active {
+  transform: scale(0.95);
+}
+
 .avail-calendar__weekdays {
   grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
   font-size: 0.7rem;
-  color: var(--color-text-muted);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+  margin-bottom: 0.5rem;
 }
 
 .avail-calendar__grid {
   grid-template-columns: repeat(7, 1fr);
 }
 
-.avail-calendar__legend {
-  font-size: 0.8rem;
-}
-
 /* Read-only day cell (provider view) */
 .avail-calendar__day-cell {
   text-align: center;
-  padding: 8px 2px;
-  border-radius: 4px;
-  font-size: 0.85rem;
+  padding: 0.55rem 0.25rem;
+  border-radius: 0.55rem;
+  font-size: 0.88rem;
   font-weight: 550;
+  color: var(--color-text);
   cursor: default;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
 /* When prices are shown, match the height/layout of interactive cells */
 .calendar-picker--with-prices .avail-calendar__day-cell {
-  height: 3.4rem;
+  height: 3.6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
-  padding: 0.2rem 0.1rem;
+  padding: 0.3rem 0.15rem;
 }
 
+/* Rented — soft danger tint */
 .avail-calendar__day--rented {
-  background: #f87171;
+  background: color-mix(in srgb, var(--color-danger) 22%, transparent);
   border-radius: 0;
 }
-.avail-calendar__day--rented.avail-calendar__day--range-start { border-radius: 4px 0 0 4px; }
-.avail-calendar__day--rented.avail-calendar__day--range-end   { border-radius: 0 4px 4px 0; }
-.avail-calendar__day--rented.avail-calendar__day--range-start.avail-calendar__day--range-end { border-radius: 4px; }
+.avail-calendar__day--rented.avail-calendar__day--range-start { border-radius: 0.55rem 0 0 0.55rem; }
+.avail-calendar__day--rented.avail-calendar__day--range-end   { border-radius: 0 0.55rem 0.55rem 0; }
+.avail-calendar__day--rented.avail-calendar__day--range-start.avail-calendar__day--range-end { border-radius: 0.55rem; }
 
 .avail-calendar__day--rented .calendar-picker__day-number {
-  color: #1c0000;
+  color: var(--color-danger-text);
+  font-weight: 700;
 }
 
 .avail-calendar__day--rented .calendar-picker__day-price {
-  color: rgba(28, 0, 0, 0.72);
+  color: color-mix(in srgb, var(--color-danger-text) 78%, transparent);
 }
 
-/* Future provider pause → yellow */
+/* Paused — soft warning tint */
 .avail-calendar__day--paused {
-  background: #fcd34d;
+  background: color-mix(in srgb, var(--color-warning-border) 45%, transparent);
   border-radius: 0;
 }
-.avail-calendar__day--paused.avail-calendar__day--range-start { border-radius: 4px 0 0 4px; }
-.avail-calendar__day--paused.avail-calendar__day--range-end   { border-radius: 0 4px 4px 0; }
-.avail-calendar__day--paused.avail-calendar__day--range-start.avail-calendar__day--range-end { border-radius: 4px; }
+.avail-calendar__day--paused.avail-calendar__day--range-start { border-radius: 0.55rem 0 0 0.55rem; }
+.avail-calendar__day--paused.avail-calendar__day--range-end   { border-radius: 0 0.55rem 0.55rem 0; }
+.avail-calendar__day--paused.avail-calendar__day--range-start.avail-calendar__day--range-end { border-radius: 0.55rem; }
 
 .avail-calendar__day--paused .calendar-picker__day-number {
-  color: #1c1400;
+  color: var(--color-warning);
+  font-weight: 700;
 }
 
 .avail-calendar__day--paused .calendar-picker__day-price {
-  color: rgba(28, 20, 0, 0.72);
+  color: color-mix(in srgb, var(--color-warning) 78%, transparent);
 }
 
 /* Rent card highlighted when the user hovers the matching calendar day (or vice-versa) */
@@ -742,27 +794,63 @@
 }
 
 /* Calendar cells highlighted when the user hovers the matching rent card (or vice-versa). */
-.avail-calendar__day-cell--highlighted {
-  filter: brightness(0.82);
+.avail-calendar__day--rented.avail-calendar__day-cell--highlighted {
+  background: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--color-danger);
+}
+
+.avail-calendar__day--rented.avail-calendar__day-cell--highlighted .calendar-picker__day-number {
+  color: var(--color-text-on-accent, #ffffff);
+}
+
+.avail-calendar__day--rented.avail-calendar__day-cell--highlighted .calendar-picker__day-price {
+  color: color-mix(in srgb, var(--color-text-on-accent, #ffffff) 88%, transparent);
 }
 
 /* Past days (before today) — dimmed regardless of rented/paused state */
 .avail-calendar__day--past {
-  opacity: 0.38;
+  opacity: 0.42;
+}
+
+/* Legend — chip style */
+.avail-calendar__legend {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  padding-top: 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.avail-calendar__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem 0.2rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
 .avail-calendar__swatch {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
   vertical-align: middle;
 }
 
+.avail-calendar__swatch--available {
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
 .avail-calendar__swatch--rented {
-  background: var(--bs-danger, #dc3545);
+  background: color-mix(in srgb, var(--color-danger) 75%, transparent);
 }
 
 .avail-calendar__swatch--paused {
-  background: var(--bs-warning, #ffc107);
+  background: color-mix(in srgb, var(--color-warning-border) 95%, transparent);
 }
+

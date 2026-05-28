@@ -81,6 +81,26 @@
                 <paw:h1 text="${pageTitle}" cssClass="publish-hero__title mb-2" />
             </div>
 
+            <c:set var="addressMissing"      value="${missingPublishAddress}" />
+            <c:set var="availabilityMissing" value="${missingPublishAvailability}" />
+            <c:set var="cbuMissing"          value="${missingPublishCbu}" />
+
+            <c:if test="${publishIntent}">
+                <div class="profile-publish-banner surface-card" role="status" data-publish-banner>
+                    <div class="profile-publish-banner__icon" aria-hidden="true">
+                        <i class="bi bi-info-circle-fill"></i>
+                    </div>
+                    <div class="profile-publish-banner__body">
+                        <div class="profile-publish-banner__title">
+                            <spring:message code="profile.publishGate.banner.title" />
+                        </div>
+                        <p class="profile-publish-banner__text mb-0">
+                            <spring:message code="profile.publishGate.banner.subtitle" />
+                        </p>
+                    </div>
+                </div>
+            </c:if>
+
             <%-- ===== HEADER CARD ===== --%>
             <section class="publish-section surface-card profile-identity-card">
                 <div class="profile-header">
@@ -178,7 +198,14 @@
             </paw:form-section>
 
             <%-- ===== DIRECCIÓN ===== --%>
-            <paw:form-section title="${addressTitle}" description="${addressDescription}">
+            <c:set var="addressSectionClass" value="${addressMissing ? 'profile-section--needs-attention' : ''}" />
+            <paw:form-section title="${addressTitle}" description="${addressDescription}" cssClass="${addressSectionClass}">
+                <c:if test="${addressMissing}">
+                    <div class="profile-publish-flag" data-publish-prereq="ADDRESS">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span><spring:message code="profile.publishGate.flag.required" /></span>
+                    </div>
+                </c:if>
                 <div class="profile-field">
                     <div class="profile-field__body">
                         <div class="profile-field__label"><spring:message code="profile.address.label" /></div>
@@ -202,7 +229,14 @@
             </paw:form-section>
 
             <%-- ===== DISPONIBILIDAD ===== --%>
-            <paw:form-section title="${availabilityTitle}" description="${availabilityDescription}">
+            <c:set var="availabilitySectionClass" value="${availabilityMissing ? 'profile-section--needs-attention' : ''}" />
+            <paw:form-section title="${availabilityTitle}" description="${availabilityDescription}" cssClass="${availabilitySectionClass}">
+                <c:if test="${availabilityMissing}">
+                    <div class="profile-publish-flag" data-publish-prereq="AVAILABILITY">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span><spring:message code="profile.publishGate.flag.required" /></span>
+                    </div>
+                </c:if>
                 <div class="profile-field">
                     <div class="profile-field__body">
                         <div class="profile-field__label"><spring:message code="profile.availability.label" /></div>
@@ -357,7 +391,14 @@
             </paw:form-section>
 
             <%-- ===== CBU ===== --%>
-            <paw:form-section title="${cbuTitle}" description="${cbuDescription}">
+            <c:set var="cbuSectionClass" value="${cbuMissing ? 'profile-section--needs-attention' : ''}" />
+            <paw:form-section title="${cbuTitle}" description="${cbuDescription}" cssClass="${cbuSectionClass}">
+                <c:if test="${cbuMissing}">
+                    <div class="profile-publish-flag" data-publish-prereq="CBU">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span><spring:message code="profile.publishGate.flag.required" /></span>
+                    </div>
+                </c:if>
                 <div class="profile-field">
                     <div class="profile-field__body">
                         <div class="profile-field__label"><spring:message code="profile.cbu.label" /></div>
@@ -557,6 +598,28 @@
         </c:if>
         <c:if test="${passwordHasErrors}">
             new bootstrap.Modal(document.getElementById('profilePasswordModal')).show();
+        </c:if>
+
+        // When the user is redirected from the publish flow, scroll to the first missing
+        // prerequisite and open its inline editor automatically.
+        <c:if test="${publishIntent}">
+            (function () {
+                var first = document.querySelector('[data-publish-prereq]');
+                if (!first) return;
+                var section = first.closest('.publish-section');
+                if (!section) return;
+
+                section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                var inlineForm = section.querySelector('[data-inline-form]');
+                if (inlineForm) {
+                    var editBtn = inlineForm.querySelector('[data-inline-action="edit"]');
+                    if (editBtn) {
+                        // Wait one tick so the scroll settles before focusing the field.
+                        setTimeout(function () { editBtn.click(); }, 350);
+                    }
+                }
+            }());
         </c:if>
     }());
 

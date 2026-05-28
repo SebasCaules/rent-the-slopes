@@ -83,16 +83,19 @@
 <section class="section-secondary">
     <div class="container">
 
+        <c:url var="reportsTabUrl" value="/admin/reports"/>
+        <div class="mb-3">
+            <a href="${reportsTabUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <c:out value="${backLabel}"/>
+            </a>
+        </div>
+
         <header class="admin-header">
             <paw:h1 cssClass="publish-hero__title mb-2" text="${pageTitle}"/>
         </header>
 
         <paw:admin-tabs active="reports"/>
-
-        <c:url var="reportsTabUrl" value="/admin/reports"/>
-        <div class="mb-3">
-            <paw:button text="${backLabel}" variant="secondary" size="sm" href="${reportsTabUrl}"/>
-        </div>
 
         <%-- Pre-compute display labels --%>
         <spring:message code="report.status.${report.status}" var="statusLbl"/>

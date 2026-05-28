@@ -37,16 +37,17 @@
         <spring:message code="productStats.card.avgRating.explain"         var="explAvgRating"/>
 
         <%-- ============================ HEADER ============================ --%>
+        <c:url var="backUrl" value="/products/${stats.productId}"/>
+        <spring:message code="productStats.back.toProduct" var="statsBackLabel"/>
+        <div class="mb-3">
+            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <c:out value="${statsBackLabel}"/>
+            </a>
+        </div>
         <div class="mb-4 stats-hero stats-hero--animate">
             <paw:h1 cssClass="stats-hero__title mb-2"><c:out value="${pageTitle}"/></paw:h1>
             <paw:p text="${subtitle}" cssClass="text text-subtitle"/>
-            <div class="stats-hero__crumbs text text-meta">
-                <c:url var="backUrl" value="/products/${stats.productId}"/>
-                <a href="${backUrl}" class="stats-hero__back">
-                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
-                    <spring:message code="productStats.back.toProduct"/>
-                </a>
-            </div>
         </div>
 
         <%-- ============================ BIG-NUMBER CARDS ============================ --%>

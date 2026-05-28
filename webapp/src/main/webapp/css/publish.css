@@ -1174,3 +1174,66 @@ textarea.publish-field__control {
   font-size: 0.75rem;
   color: var(--color-text-subtle);
 }
+
+/* ===== PUBLISH GATE MODAL ===== */
+.publish-page--gated .publish-form,
+.publish-page--gated .publish-actions {
+    pointer-events: none;
+    filter: blur(2px) saturate(0.85);
+    user-select: none;
+}
+
+.publish-gate-modal .modal-content {
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: var(--shadow-modal);
+}
+
+.publish-gate-modal__icon {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-warning-soft, #fef3c7);
+    color: var(--color-warning, #7a5a12);
+    font-size: 2rem;
+}
+
+.publish-gate-modal__title {
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+.publish-gate-modal__subtitle {
+    color: var(--color-text-muted);
+}
+
+.publish-gate-modal__list {
+    list-style: none;
+    padding: 0;
+    margin: 0 auto;
+    max-width: 320px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.publish-gate-modal__list li {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.6rem;
+    background: var(--color-warning-soft, #fef3c7);
+    color: var(--color-warning, #7a5a12);
+    font-weight: 500;
+}
+
+.publish-gate-modal__list .bi {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.ChangePasswordForm;
 import ar.edu.itba.paw.webapp.form.UpdateAddressForm;
@@ -16,11 +17,13 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.validation.Valid;
 import java.io.IOException;
+import java.util.Set;
 
 @Controller
 public class ProfileController {
@@ -72,8 +75,10 @@ public class ProfileController {
     }
 
     @RequestMapping(value = "/profile", method = RequestMethod.GET)
-    public ModelAndView profile(@ModelAttribute(value = "loggedUser", binding = false) final User loggedUser, final Model model) {
-        return renderProfileView(loggedUser, model);
+    public ModelAndView profile(@ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                @RequestParam(value = "intent", required = false) final String intent,
+                                final Model model) {
+        return renderProfileView(loggedUser, model, "publish".equals(intent));
     }
 
     @RequestMapping(value = "/profile/photo", method = RequestMethod.POST)
@@ -175,6 +180,10 @@ public class ProfileController {
     }
 
     private ModelAndView renderProfileView(final User loggedUser, final Model model) {
+        return renderProfileView(loggedUser, model, false);
+    }
+
+    private ModelAndView renderProfileView(final User loggedUser, final Model model, final boolean publishIntent) {
         // The forms come from the @ModelAttribute factories above (or from the current request,
         // which Spring carries forward in the model). We just pre-populate them with the user's
         // current values when the user hasn't typed anything.
@@ -200,6 +209,12 @@ public class ProfileController {
         if (cbuForm != null && cbuForm.getCbu() == null) {
             cbuForm.setCbu(loggedUser.getCbu());
         }
+
+        final Set<PublishPrerequisite> missingPublish = userService.getMissingPublishPrerequisites(loggedUser);
+        mav.addObject("missingPublishAddress", missingPublish.contains(PublishPrerequisite.ADDRESS));
+        mav.addObject("missingPublishAvailability", missingPublish.contains(PublishPrerequisite.AVAILABILITY));
+        mav.addObject("missingPublishCbu", missingPublish.contains(PublishPrerequisite.CBU));
+        mav.addObject("publishIntent", publishIntent && !missingPublish.isEmpty());
         return mav;
     }
 }

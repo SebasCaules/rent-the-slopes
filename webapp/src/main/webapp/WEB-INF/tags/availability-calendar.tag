@@ -26,8 +26,9 @@
 <spring:message code="calendar.days"                      var="calDays" />
 <spring:message code="calendar.prevMonth"                 var="calPrevMonth" />
 <spring:message code="calendar.nextMonth"                 var="calNextMonth" />
-<spring:message code="availability.calendar.legend.rented" var="legendRented" />
-<spring:message code="availability.calendar.legend.paused" var="legendPaused" />
+<spring:message code="availability.calendar.legend.rented"    var="legendRented" />
+<spring:message code="availability.calendar.legend.paused"    var="legendPaused" />
+<spring:message code="availability.calendar.legend.available" var="legendAvailable" />
 
 <c:set var="safeId"           value="${fn:escapeXml(id)}" />
 <c:set var="calDaysArr"       value="${fn:split(calDays, ',')}" />
@@ -105,6 +106,10 @@
     <%-- Legend — read-only mode only; interactive mode has no rented/paused overlay --%>
     <c:if test="${empty startName}">
         <div class="avail-calendar__legend d-flex flex-wrap gap-3 mt-3">
+            <span>
+                <span class="avail-calendar__swatch avail-calendar__swatch--available me-1"></span>
+                <c:out value="${legendAvailable}"/>
+            </span>
             <span>
                 <span class="avail-calendar__swatch avail-calendar__swatch--rented me-1"></span>
                 <c:out value="${legendRented}"/>

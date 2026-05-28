@@ -19,17 +19,26 @@
 <section class="section-secondary section-secondary--compact">
     <div class="container">
 
-        <spring:message code="availability.title"            var="pageTitle"/>
-        <spring:message code="availability.rents.title"    var="rentsTitle"/>
-        <spring:message code="availability.rents.empty"    var="rentsEmpty"/>
+        <spring:message code="availability.title"             var="pageTitle"/>
+        <spring:message code="availability.rents.title"       var="rentsTitle"/>
+        <spring:message code="availability.rents.empty"       var="rentsEmpty"/>
         <spring:message code="availability.rents.empty.month" var="rentsEmptyMonth"/>
-        <spring:message code="product.pauses.manage"       var="managePausesLabel"/>
+        <spring:message code="availability.backToListings"    var="backLabel"/>
+        <spring:message code="product.pauses.manage"          var="managePausesLabel"/>
 
-        <div class="d-flex align-items-center gap-3 mb-4">
+        <c:url var="backUrl"   value="/my-listings"/>
+        <c:url var="pausesUrl" value="/products/${product.id}/pauses?from=availability"/>
+
+        <div class="mb-3">
+            <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <c:out value="${backLabel}"/>
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
             <paw:h1 text="${pageTitle}" cssClass="mb-0"/>
-            <c:url var="pausesUrl" value="/products/${product.id}/pauses?from=availability"/>
             <a href="${pausesUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom ms-auto">
-                <i class="bi bi-pause-circle me-1" aria-hidden="true"></i>
+                <i class="bi bi-pause-circle" aria-hidden="true"></i>
                 <c:out value="${managePausesLabel}"/>
             </a>
         </div>
@@ -62,13 +71,13 @@
             <%-- Right: rent list --%>
             <div class="col-12 col-lg-4">
                 <div class="surface-card p-4 h-100">
-                    <paw:h2 text="${rentsTitle}"/>
+                    <paw:h4 text="${rentsTitle}" cssClass="mb-3"/>
                     <c:choose>
                         <c:when test="${empty rents}">
-                            <p class="text-muted mt-2"><c:out value="${rentsEmpty}"/></p>
+                            <p class="text-muted mb-0"><c:out value="${rentsEmpty}"/></p>
                         </c:when>
                         <c:otherwise>
-                            <ul class="list-unstyled avail-rent-list mt-2" id="avail-rent-list">
+                            <ul class="list-unstyled avail-rent-list mb-0" id="avail-rent-list">
                                 <c:forEach var="rent" items="${rents}">
                                     <c:url var="rentDetailUrl" value="/rents/${rent.id}"/>
                                     <li>
@@ -102,7 +111,7 @@
                                     </li>
                                 </c:forEach>
                             </ul>
-                            <p class="text-muted mt-2 d-none" id="avail-month-empty">
+                            <p class="text-muted mt-3 mb-0 d-none" id="avail-month-empty">
                                 <c:out value="${rentsEmptyMonth}"/>
                             </p>
                         </c:otherwise>
@@ -165,11 +174,14 @@
       var overlaps = from && to &&
                      from.getTime() <= lastOfMonth.getTime() &&
                      to.getTime()   >= firstOfMonth.getTime();
+      // Toggle the <li> wrapper, not the <a>, so hidden cards don't keep a
+      // ghost flex gap of 0.75rem each in the avail-rent-list flex column.
+      var li = card.parentNode;
       if (overlaps) {
-        card.classList.remove("d-none");
+        li.classList.remove("d-none");
         visible++;
       } else {
-        card.classList.add("d-none");
+        li.classList.add("d-none");
         card.classList.remove("avail-rent-card--highlighted");
       }
     });
@@ -189,7 +201,7 @@
 
       var from = null, to = null, matchedCard = null;
       list.querySelectorAll(".avail-rent-card").forEach(function (card) {
-        if (card.classList.contains("d-none")) { return; }
+        if (card.parentNode.classList.contains("d-none")) { return; }
         var f = CS.parseIso(card.getAttribute("data-rent-from"));
         var t = CS.parseIso(card.getAttribute("data-rent-to"));
         if (f && t && hovered.getTime() >= f.getTime() && hovered.getTime() <= t.getTime()) {

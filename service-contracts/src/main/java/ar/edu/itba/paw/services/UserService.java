@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -9,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface UserService {
     User createUser(final String name, final String surname, final String email, final String rawPassword);
@@ -48,6 +50,10 @@ public interface UserService {
     User updatePreferredLanguage(Long userId, String bcp47Tag);
 
     User updateCbu(Long userId, String cbu);
+
+    /** Returns the publishing prerequisites the user has not yet completed (address, availability window,
+     *  CBU). Empty set means the user is ready to publish. Drives the publish-gate UX in the webapp. */
+    Set<PublishPrerequisite> getMissingPublishPrerequisites(User user);
 
     // Verification token operations (delegated to UserDao to keep single ownership of users table)
     User setVerificationToken(Long userId, String token, LocalDateTime expiresAt, LocalDateTime issuedAt);

@@ -219,7 +219,7 @@
     this.rentedRanges  = CS.parseRanges(root.getAttribute("data-rented-ranges"));
 
     this.legend = root.querySelector("[data-calendar-legend]");
-    if (this.legend && this.rentedRanges.length > 0) {
+    if (this.legend && (this.rentedRanges.length > 0 || this.blockedRanges.length > 0)) {
       this.legend.hidden = false;
     }
 
@@ -570,8 +570,11 @@
       }
       if ((isEnd || isPvwEnd) && hasRange) { btn.classList.add("calendar-picker__day--range-end"); }
 
-      // Rented overlay — only when NOT in a pause (blocked) range. Pause precedence.
-      if (self.rentedRanges.length > 0 && CS.isInRange(date, self.rentedRanges) && !self.isBlocked(date)) {
+      // Pause overlay — existing scheduled pauses on this product. Wins over rented (pause precedence).
+      var isBlockedRange = self.blockedRanges.length > 0 && CS.isInRange(date, self.blockedRanges);
+      if (isBlockedRange) {
+        btn.classList.add("calendar-picker__day--pause-overlay");
+      } else if (self.rentedRanges.length > 0 && CS.isInRange(date, self.rentedRanges)) {
         btn.classList.add("calendar-picker__day--rented-overlay");
       }
 

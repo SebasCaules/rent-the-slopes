@@ -3,6 +3,7 @@
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<c:set var="publishGateBlocked" value="${not empty missingPublishPrerequisites and not empty loggedUser}" />
 <!DOCTYPE html>
 <html>
     <head>
@@ -20,7 +21,7 @@
         <link rel="stylesheet" href="${stylesCssUrl}" />
     </head>
 
-    <body class="page-bg publish-page">
+    <body class="page-bg publish-page${publishGateBlocked ? ' publish-page--gated' : ''}">
         <paw:navbar></paw:navbar>
 
         <div class="container">
@@ -71,6 +72,68 @@
              data-home="<c:out value='${homeUrl}'/>"
              data-my-listings="<c:out value='${myListingsUrl}'/>"
              hidden></div>
+
+        <c:if test="${publishGateBlocked}">
+            <c:url var="completeProfileUrl" value="/profile">
+                <c:param name="intent" value="publish" />
+            </c:url>
+            <spring:message code="publish.gate.title"      var="gateTitle" />
+            <spring:message code="publish.gate.subtitle"   var="gateSubtitle" />
+            <spring:message code="publish.gate.cta"        var="gateCta" />
+            <spring:message code="publish.gate.field.address"      var="gateFieldAddress" />
+            <spring:message code="publish.gate.field.availability" var="gateFieldAvailability" />
+            <spring:message code="publish.gate.field.cbu"          var="gateFieldCbu" />
+
+            <div class="modal fade publish-gate-modal"
+                 id="publishGateModal"
+                 tabindex="-1"
+                 aria-labelledby="publishGateModalLabel"
+                 aria-hidden="true"
+                 data-bs-backdrop="static"
+                 data-bs-keyboard="false">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow-lg rounded-4">
+                        <div class="modal-body px-4 py-4 text-center">
+                            <div class="publish-gate-modal__icon mb-3" aria-hidden="true">
+                                <i class="bi bi-shield-lock-fill"></i>
+                            </div>
+                            <h5 class="publish-gate-modal__title mb-2" id="publishGateModalLabel">
+                                <c:out value="${gateTitle}" />
+                            </h5>
+                            <p class="publish-gate-modal__subtitle mb-3">
+                                <c:out value="${gateSubtitle}" />
+                            </p>
+                            <ul class="publish-gate-modal__list mb-4">
+                                <c:forEach var="field" items="${missingPublishPrerequisites}">
+                                    <c:choose>
+                                        <c:when test="${field eq 'ADDRESS'}">
+                                            <li><i class="bi bi-geo-alt-fill"></i><span><c:out value="${gateFieldAddress}" /></span></li>
+                                        </c:when>
+                                        <c:when test="${field eq 'AVAILABILITY'}">
+                                            <li><i class="bi bi-clock-fill"></i><span><c:out value="${gateFieldAvailability}" /></span></li>
+                                        </c:when>
+                                        <c:when test="${field eq 'CBU'}">
+                                            <li><i class="bi bi-credit-card-2-front-fill"></i><span><c:out value="${gateFieldCbu}" /></span></li>
+                                        </c:when>
+                                    </c:choose>
+                                </c:forEach>
+                            </ul>
+                            <a href="${completeProfileUrl}" class="btn btn-custom btn-primary-custom btn-md-custom px-4">
+                                <c:out value="${gateCta}" />
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    var modalEl = document.getElementById('publishGateModal');
+                    if (!modalEl) return;
+                    new bootstrap.Modal(modalEl, { backdrop: 'static', keyboard: false }).show();
+                });
+            </script>
+        </c:if>
         <script>
             (function () {
                 if (sessionStorage.getItem('fromPublishForm')) {

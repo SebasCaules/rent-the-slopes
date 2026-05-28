@@ -3,10 +3,12 @@ package ar.edu.itba.paw.services;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -16,6 +18,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.models.enums.IdentityChoice;
+import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
@@ -208,6 +211,24 @@ public class UserServiceImpl implements UserService {
         final User user = requireFound(userDao.updateCbu(userId, normalized), userId);
         LOGGER.info("CBU updated for user id={} cleared={}", userId, normalized == null);
         return user;
+    }
+
+    @Override
+    public Set<PublishPrerequisite> getMissingPublishPrerequisites(final User user) {
+        if (user == null) {
+            return EnumSet.allOf(PublishPrerequisite.class);
+        }
+        final Set<PublishPrerequisite> missing = EnumSet.noneOf(PublishPrerequisite.class);
+        if (user.getAddress() == null || user.getAddress().trim().isEmpty()) {
+            missing.add(PublishPrerequisite.ADDRESS);
+        }
+        if (user.getAvailabilityFrom() == null || user.getAvailabilityTo() == null) {
+            missing.add(PublishPrerequisite.AVAILABILITY);
+        }
+        if (user.getCbu() == null || user.getCbu().trim().isEmpty()) {
+            missing.add(PublishPrerequisite.CBU);
+        }
+        return missing;
     }
 
     @Override

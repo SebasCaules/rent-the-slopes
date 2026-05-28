@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.services.AdminActionService;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
@@ -22,8 +23,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
 public class UserServiceImplTest {
@@ -1079,6 +1082,85 @@ public class UserServiceImplTest {
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
                 () -> userService.reactivateUser(adminId, targetId));
+    }
+
+    // ----- getMissingPublishPrerequisites -----
+
+    @Test
+    public void testGetMissingPublishPrerequisitesWhenAllFieldsPresentReturnsEmpty() {
+        // 1. Arrange — user has address, availability window, and CBU
+        final User user = User.builder()
+                .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
+                .address("[ADDRESS]")
+                .availabilityFrom(LocalTime.of(9, 0))
+                .availabilityTo(LocalTime.of(18, 0))
+                .cbu("1234567890123456789012")
+                .role(UserRole.USER).build();
+
+        // 2. Exercise
+        final Set<PublishPrerequisite> result = userService.getMissingPublishPrerequisites(user);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testGetMissingPublishPrerequisitesWhenAllFieldsMissingReturnsAll() {
+        // 1. Arrange — null address, null availability times, null CBU
+        final User user = User.builder()
+                .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
+                .role(UserRole.USER).build();
+
+        // 2. Exercise
+        final Set<PublishPrerequisite> result = userService.getMissingPublishPrerequisites(user);
+
+        // 3. Assert
+        Assertions.assertEquals(EnumSet.allOf(PublishPrerequisite.class), result);
+    }
+
+    @Test
+    public void testGetMissingPublishPrerequisitesWhenBlankStringsCountAsMissing() {
+        // 1. Arrange — blank/whitespace address and CBU are treated as missing
+        final User user = User.builder()
+                .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
+                .address("   ")
+                .availabilityFrom(LocalTime.of(9, 0))
+                .availabilityTo(LocalTime.of(18, 0))
+                .cbu("")
+                .role(UserRole.USER).build();
+
+        // 2. Exercise
+        final Set<PublishPrerequisite> result = userService.getMissingPublishPrerequisites(user);
+
+        // 3. Assert
+        Assertions.assertEquals(EnumSet.of(PublishPrerequisite.ADDRESS, PublishPrerequisite.CBU), result);
+    }
+
+    @Test
+    public void testGetMissingPublishPrerequisitesWhenOnlyAvailabilityFromSetCountsAsMissing() {
+        // 1. Arrange — half-set availability window is still considered missing
+        final User user = User.builder()
+                .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
+                .address("[ADDRESS]")
+                .availabilityFrom(LocalTime.of(9, 0))
+                .cbu("1234567890123456789012")
+                .role(UserRole.USER).build();
+
+        // 2. Exercise
+        final Set<PublishPrerequisite> result = userService.getMissingPublishPrerequisites(user);
+
+        // 3. Assert
+        Assertions.assertEquals(EnumSet.of(PublishPrerequisite.AVAILABILITY), result);
+    }
+
+    @Test
+    public void testGetMissingPublishPrerequisitesWhenUserIsNullReturnsAll() {
+        // 1. Arrange — anonymous / unauthenticated callers should see every prerequisite as missing
+        // 2. Exercise
+        final Set<PublishPrerequisite> result = userService.getMissingPublishPrerequisites(null);
+
+        // 3. Assert
+        Assertions.assertEquals(EnumSet.allOf(PublishPrerequisite.class), result);
     }
 
     @Test

@@ -39,11 +39,13 @@
             </c:otherwise>
         </c:choose>
 
-        <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="mb-3">
             <a href="${backUrl}" class="btn btn-custom btn-outline-custom btn-sm-custom">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 <c:out value="${backLabel}"/>
             </a>
+        </div>
+        <div class="mb-4">
             <paw:h1 text="${pageTitle}"/>
         </div>
 

@@ -2,7 +2,9 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Set;
+
 import org.springframework.validation.annotation.Validated;
 import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
 
@@ -21,19 +25,24 @@ import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
 public class PublishProductController {
 
     private final ProductService productService;
+    private final UserService userService;
     private final PublicationFormOptionsHelper formOptionsHelper;
 
     @Autowired
     public PublishProductController(final ProductService productService,
+                                    final UserService userService,
                                     final PublicationFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
+        this.userService = userService;
         this.formOptionsHelper = formOptionsHelper;
     }
 
     @RequestMapping(value = "/publish", method = RequestMethod.GET)
-    public ModelAndView publishProduct(@ModelAttribute("publishForm") final PublishProductForm form) {
+    public ModelAndView publishProduct(@ModelAttribute("publishForm") final PublishProductForm form,
+                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         final ModelAndView mav = publishView();
         mav.addObject("publishForm", form);
+        mav.addObject("missingPublishPrerequisites", userService.getMissingPublishPrerequisites(loggedUser));
         return mav;
     }
 
@@ -42,9 +51,15 @@ public class PublishProductController {
                                       final BindingResult errors,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes redirectAttrs) {
+        final Set<PublishPrerequisite> missing = userService.getMissingPublishPrerequisites(loggedUser);
+        if (!missing.isEmpty()) {
+            return new ModelAndView("redirect:/profile?intent=publish");
+        }
+
         if (errors.hasErrors()) {
             final ModelAndView mav = publishView();
             mav.addObject("publishForm", form);
+            mav.addObject("missingPublishPrerequisites", missing);
             return mav;
         }
 

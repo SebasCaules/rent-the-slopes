@@ -2,7 +2,7 @@
 
 **Tipo:** Refactor  
 **Carpeta:** `ui-ux/`  
-**Estado:** En progreso — Steps 1–2, 5–9 completados
+**Estado:** En progreso — Steps 1–2, 5–10 completados
 
 ## Problema
 
@@ -206,7 +206,7 @@ Migración del subtitle a `countText`. El body slot (moderation inbox link) **no
 
 4. Mantener `counterAll` y `counterFiltered`; ya no son variables muertas porque alimentan `dashCountText`.
 
-### Step 10 — Eliminar `.page-header__counter` de `typography.css`
+### ✅ Step 10 — Eliminar `.page-header__counter` de `typography.css`
 
 CSS dead code tras el Step 9. Eliminar el bloque completo.
 

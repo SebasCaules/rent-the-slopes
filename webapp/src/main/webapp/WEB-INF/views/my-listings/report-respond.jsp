@@ -91,7 +91,7 @@
                     </div>
 
                     <c:url var="respondUrl" value="/my-listings/reports/${report.id}/respond"/>
-                    <form:form modelAttribute="providerResponseForm" action="${respondUrl}" method="post" id="respond-form">
+                    <form:form modelAttribute="providerResponseForm" action="${respondUrl}" method="post" id="respond-form" novalidate="novalidate">
                         <div class="publish-field mb-3">
                             <spring:message code="myListings.report.respond.placeholder" var="respondPlaceholder"/>
                             <form:textarea path="response" cssClass="publish-field__control"

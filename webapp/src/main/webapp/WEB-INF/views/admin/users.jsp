@@ -115,7 +115,7 @@
                 </spring:hasBindErrors>
                 <form:form modelAttribute="inviteAdminForm" action="${inviteAdminUrl}" method="post"
                            cssClass="admin-toolbar${inviteToolbarErrorClass}"
-                           autocomplete="off">
+                           autocomplete="off" novalidate="novalidate">
                     <span class="admin-toolbar__icon" aria-hidden="true">
                         <i class="bi bi-envelope-plus"></i>
                     </span>
@@ -373,7 +373,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <form:form modelAttribute="deactivateUserForm" method="post"
-                       action="" id="deactivateUserForm" cssClass="m-0">
+                       action="" id="deactivateUserForm" cssClass="m-0" novalidate="novalidate">
                 <button type="button" class="btn-close position-absolute modal-close-corner"
                         data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
                 <div class="px-4 pt-4 pb-2">

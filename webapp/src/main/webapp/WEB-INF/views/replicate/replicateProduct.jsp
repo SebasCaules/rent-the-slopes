@@ -45,7 +45,7 @@
 
             <main class="publish-layout">
                 <c:url var="replicateActionUrl" value="/products/${productId}/replicate"/>
-                <form:form modelAttribute="publishForm" action="${replicateActionUrl}" method="post" enctype="multipart/form-data" cssClass="publish-form">
+                <form:form modelAttribute="publishForm" action="${replicateActionUrl}" method="post" enctype="multipart/form-data" cssClass="publish-form" novalidate="novalidate">
                     <c:if test="${not empty formError}">
                         <div class="publish-feedback">
                             <c:out value="${formError}" />

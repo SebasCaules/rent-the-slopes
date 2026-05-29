@@ -65,7 +65,8 @@
         <form:form modelAttribute="reviewForm"
                    action="${reviewSubmitUrl}"
                    method="post"
-                   cssClass="review-card-form">
+                   cssClass="review-card-form"
+                   novalidate="novalidate">
 
             <%-- Recipient strip — feels like an addressed letter --%>
             <div class="review-card-form__recipient" aria-hidden="true">

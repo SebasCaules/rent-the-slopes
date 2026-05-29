@@ -286,7 +286,7 @@
                         </div>
 
                         <c:url var="askUrl" value="/admin/reports/${report.id}/ask"/>
-                        <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form">
+                        <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form" novalidate="novalidate">
                             <div class="publish-field mb-3">
                                 <label for="askQuestion" class="publish-field__label">
                                     <spring:message code="admin.report.detail.askProvider.questionLabel"/>
@@ -331,7 +331,7 @@
                                     </div>
                                 </div>
                                 <c:url var="endReviewUrl" value="/admin/reports/${report.id}/end-review"/>
-                                <form:form action="${endReviewUrl}" method="post">
+                                <form:form action="${endReviewUrl}" method="post" novalidate="novalidate">
                                     <input type="hidden" name="productId" value="${report.product.id}"/>
                                     <div class="cta-cluster">
                                         <spring:message code="admin.report.detail.action.endReview" var="endReviewLabel"/>
@@ -345,7 +345,7 @@
                             </c:when>
                             <c:otherwise>
                                 <c:url var="startReviewUrl" value="/admin/reports/${report.id}/start-review"/>
-                                <form:form action="${startReviewUrl}" method="post">
+                                <form:form action="${startReviewUrl}" method="post" novalidate="novalidate">
                                     <input type="hidden" name="productId" value="${report.product.id}"/>
                                     <div class="cta-cluster">
                                         <spring:message code="admin.report.detail.action.startReview" var="startReviewLabel"/>
@@ -387,7 +387,7 @@
                         </c:if>
 
                         <c:url var="resolveUrl" value="/admin/reports/${report.id}/resolve"/>
-                        <form:form modelAttribute="resolveReportForm" action="${resolveUrl}" method="post">
+                        <form:form modelAttribute="resolveReportForm" action="${resolveUrl}" method="post" novalidate="novalidate">
                             <div class="publish-field mb-3">
                                 <label for="resolutionField" class="publish-field__label">
                                     <c:out value="${actionResolutionLabel}"/>

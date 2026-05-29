@@ -91,7 +91,7 @@
             <c:if test="${fromAvailability}">
                 <c:set var="formAction" value="${formAction}?from=availability"/>
             </c:if>
-            <form:form modelAttribute="pauseForm" action="${formAction}" method="post">
+            <form:form modelAttribute="pauseForm" action="${formAction}" method="post" novalidate="novalidate">
                 <paw:calendar
                     id="pauseDateRange"
                     label="${pauseRangeLabel}"

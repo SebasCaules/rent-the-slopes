@@ -42,7 +42,7 @@
                     - enctype multipart: necesario para subir imagenes.
                 --%>
                 <c:url var="publishActionUrl" value="/publish"/>
-                <form:form modelAttribute="publishForm" action="${publishActionUrl}" method="post" enctype="multipart/form-data" cssClass="publish-form">
+                <form:form modelAttribute="publishForm" action="${publishActionUrl}" method="post" enctype="multipart/form-data" cssClass="publish-form" novalidate="novalidate">
                     <%-- Mensaje general de error, si el controller lo envia en el modelo. --%>
                     <c:if test="${not empty formError}">
                         <div class="publish-feedback">

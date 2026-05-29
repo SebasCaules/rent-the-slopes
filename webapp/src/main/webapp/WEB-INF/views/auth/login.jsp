@@ -73,7 +73,7 @@
                     <span class="d-none rts-flash" data-type="success"><c:out value="${registeredMsg}" /></span>
                 </c:if>
 
-                <form:form modelAttribute="loginForm" action="${loginUrl}" method="post">
+                <form:form modelAttribute="loginForm" action="${loginUrl}" method="post" novalidate="novalidate">
 
                     <div class="mb-3">
                         <paw:text-input path="email" id="login-email" label="${emailLabel}" type="email" autocomplete="email" />
@@ -119,7 +119,7 @@
                 <button type="button" class="btn-close position-absolute modal-close-corner"
                         data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
 
-                <form:form modelAttribute="forgotPasswordForm" action="${forgotUrl}" method="post" cssClass="forgot-password-form">
+                <form:form modelAttribute="forgotPasswordForm" action="${forgotUrl}" method="post" cssClass="forgot-password-form" novalidate="novalidate">
                     <div class="px-4 pt-4 pb-0 text-center">
                         <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
                             <i class="bi bi-shield-lock-fill feedback-modal__icon-glyph"></i>

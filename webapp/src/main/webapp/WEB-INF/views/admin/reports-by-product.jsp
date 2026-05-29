@@ -159,7 +159,7 @@
                         <c:when test="${summary.pendingCount > 0}">
                             <p class="text-muted small mb-3"><c:out value="${lblBulkSubtitle}"/></p>
                             <c:url var="bulkUrl" value="/admin/reports/by-product/${product.id}/bulk-resolve"/>
-                            <form:form modelAttribute="bulkResolveReportsForm" action="${bulkUrl}" method="post">
+                            <form:form modelAttribute="bulkResolveReportsForm" action="${bulkUrl}" method="post" novalidate="novalidate">
                                 <div class="publish-field mb-3">
                                     <label for="bulkResolutionField" class="publish-field__label">
                                         <c:out value="${lblBulkResolutionLabel}"/>

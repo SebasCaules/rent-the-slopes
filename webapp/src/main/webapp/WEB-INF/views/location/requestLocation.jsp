@@ -43,7 +43,7 @@
 
         <c:url var="requestActionUrl" value="/locations/request"/>
         <form:form modelAttribute="requestLocationForm" action="${requestActionUrl}" method="post"
-                   cssClass="publish-form" autocomplete="off">
+                   cssClass="publish-form" autocomplete="off" novalidate="novalidate">
 
             <paw:form-section title="${pageTitle}">
                 <div class="publish-grid publish-grid--single">

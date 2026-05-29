@@ -35,7 +35,7 @@
                     <paw:h2 text="${pageTitle}" cssClass="mb-0" />
                 </div>
 
-                <form:form modelAttribute="resetPasswordForm" action="${resetUrl}" method="post">
+                <form:form modelAttribute="resetPasswordForm" action="${resetUrl}" method="post" novalidate="novalidate">
                     <form:hidden path="token" />
 
                     <div class="mb-3">

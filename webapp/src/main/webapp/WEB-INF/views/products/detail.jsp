@@ -687,7 +687,7 @@
          aria-labelledby="reportProductModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered report-modal__dialog">
             <div class="modal-content">
-                <form:form modelAttribute="reportProductForm" action="${reportSubmitUrl}" method="post" cssClass="m-0">
+                <form:form modelAttribute="reportProductForm" action="${reportSubmitUrl}" method="post" cssClass="m-0" novalidate="novalidate">
                     <button type="button" class="btn-close position-absolute modal-close-corner"
                             data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
                     <div class="px-4 pt-4 pb-2">

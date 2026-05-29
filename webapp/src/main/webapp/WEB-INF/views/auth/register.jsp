@@ -50,7 +50,7 @@
                     <paw:h2 text="${pageTitle}" cssClass="mb-0" />
                 </div>
 
-                <form:form modelAttribute="registerForm" action="${registerUrl}" method="post" cssClass="register-form">
+                <form:form modelAttribute="registerForm" action="${registerUrl}" method="post" cssClass="register-form" novalidate="novalidate">
 
                     <form:hidden path="identityChoice" />
                     <form:hidden path="returnUrl" />

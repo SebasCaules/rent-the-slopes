@@ -165,7 +165,7 @@
                         <div class="profile-field__label"><spring:message code="profile.personal.name" /></div>
                         <form:form modelAttribute="updateNameForm" action="${nameActionUrl}" method="post"
                                    cssClass="profile-inline-form${nameHasErrors ? ' is-editing' : ''}"
-                                   data-inline-form="name">
+                                   data-inline-form="name" novalidate="novalidate">
                             <div class="profile-inline-field">
                                 <form:input path="name" cssClass="form-control publish-field__control" readonly="${not nameHasErrors}" data-original-value="${fn:escapeXml(loggedUser.name)}" />
                                 <div class="profile-inline-form__actions">
@@ -184,7 +184,7 @@
                         <div class="profile-field__label"><spring:message code="profile.personal.surname" /></div>
                         <form:form modelAttribute="updateSurnameForm" action="${surnameActionUrl}" method="post"
                                    cssClass="profile-inline-form${surnameHasErrors ? ' is-editing' : ''}"
-                                   data-inline-form="surname">
+                                   data-inline-form="surname" novalidate="novalidate">
                             <div class="profile-inline-field">
                                 <form:input path="surname" cssClass="form-control publish-field__control" readonly="${not surnameHasErrors}" data-original-value="${fn:escapeXml(loggedUser.surname)}" />
                                 <div class="profile-inline-form__actions">
@@ -213,7 +213,7 @@
                         <div class="profile-field__label"><spring:message code="profile.address.label" /></div>
                         <form:form modelAttribute="updateAddressForm" action="${addressActionUrl}" method="post"
                                    cssClass="profile-inline-form${addressHasErrors ? ' is-editing' : ''}"
-                                   data-inline-form="address">
+                                   data-inline-form="address" novalidate="novalidate">
                             <div class="profile-inline-field">
                                 <form:input path="address" cssClass="form-control publish-field__control" readonly="${not addressHasErrors}"
                                             data-original-value="${fn:escapeXml(loggedUser.address)}"
@@ -247,7 +247,7 @@
                         <spring:message code="profile.availability.to.label" var="availabilityToLabel" />
                         <form:form modelAttribute="updateAvailabilityForm" action="${availabilityActionUrl}" method="post"
                                    cssClass="profile-inline-form${availabilityHasErrors ? ' is-editing' : ''}"
-                                   data-inline-form="availability">
+                                   data-inline-form="availability" novalidate="novalidate">
                         <div class="profile-time-range">
 
                             <div class="profile-time-range__group">
@@ -406,7 +406,7 @@
                         <div class="profile-field__label"><spring:message code="profile.cbu.label" /></div>
                         <form:form modelAttribute="updateCbuForm" action="${cbuActionUrl}" method="post"
                                    cssClass="profile-inline-form${cbuHasErrors ? ' is-editing' : ''}"
-                                   data-inline-form="cbu">
+                                   data-inline-form="cbu" novalidate="novalidate">
                             <div class="profile-inline-field">
                                 <form:input path="cbu" cssClass="form-control publish-field__control" readonly="${not cbuHasErrors}"
                                             data-original-value="${fn:escapeXml(loggedUser.cbu)}"
@@ -438,7 +438,7 @@
 <div class="modal fade profile-modal" id="profilePhotoModal" tabindex="-1" aria-labelledby="profilePhotoModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <form:form modelAttribute="updatePictureForm" action="${photoActionUrl}" method="post" enctype="multipart/form-data" id="profilePhotoForm">
+            <form:form modelAttribute="updatePictureForm" action="${photoActionUrl}" method="post" enctype="multipart/form-data" id="profilePhotoForm" novalidate="novalidate">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title" id="profilePhotoModalLabel"><spring:message code="profile.photo.modal.title" /></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
@@ -490,7 +490,7 @@
 <div class="modal fade profile-modal" id="profilePasswordModal" tabindex="-1" aria-labelledby="profilePasswordModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4">
-            <form:form modelAttribute="changePasswordForm" action="${passwordActionUrl}" method="post">
+            <form:form modelAttribute="changePasswordForm" action="${passwordActionUrl}" method="post" novalidate="novalidate">
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title" id="profilePasswordModalLabel"><spring:message code="profile.password.modal.title" /></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>

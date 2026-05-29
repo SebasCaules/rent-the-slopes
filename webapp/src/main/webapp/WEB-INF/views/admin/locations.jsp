@@ -125,7 +125,7 @@
                                             <div class="admin-pending-review">
                                                 <c:url var="approveUrl" value="/admin/locations/${loc.id}/approve"/>
                                                 <form:form modelAttribute="approveLocationForm" action="${approveUrl}" method="post"
-                                                           cssClass="admin-pending-review__form">
+                                                           cssClass="admin-pending-review__form" novalidate="novalidate">
                                                     <c:set var="slugValue" value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
                                                     <div class="admin-pending-review__slug-row">
                                                         <label class="admin-pending-review__slug-wrap" for="approveSlug-${loc.id}">
@@ -151,7 +151,7 @@
                                                 </form:form>
                                                 <c:url var="rejectUrl" value="/admin/locations/${loc.id}/reject"/>
                                                 <form:form modelAttribute="approveLocationForm" action="${rejectUrl}" method="post"
-                                                           cssClass="admin-pending-review__reject-form">
+                                                           cssClass="admin-pending-review__reject-form" novalidate="novalidate">
                                                     <paw:button type="submit" variant="danger-soft" size="sm"
                                                                 text="${rejectLabel}"
                                                                 iconClass="bi-x-lg"
@@ -242,7 +242,7 @@
             <div class="admin-panel__body admin-panel__body--padded">
                 <c:url var="createUrl" value="/admin/locations/create"/>
                 <form:form modelAttribute="createLocationForm" action="${createUrl}" method="post"
-                           cssClass="admin-create-panel__grid">
+                           cssClass="admin-create-panel__grid" novalidate="novalidate">
                     <div class="admin-create-panel__field">
                         <label for="createName" class="admin-create-panel__label">
                             <c:out value="${createNameLabel}"/>

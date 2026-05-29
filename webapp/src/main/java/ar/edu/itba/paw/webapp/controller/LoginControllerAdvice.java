@@ -20,8 +20,9 @@ public class LoginControllerAdvice {
     @ExceptionHandler(IdentityConflictException.class)
     public ModelAndView handleIdentityConflict(final IdentityConflictException ex,
                                                final HttpServletRequest request) {
-        LOGGER.debug("Registration identity conflict: existing names=[{} {}] new names=[{} {}]",
-                ex.getExistingName(), ex.getExistingSurname(), ex.getNewName(), ex.getNewSurname());
+        // PII (name/surname) MUST NOT be logged — docs/logging.md. Log only the event;
+        // the email param identifies the request when needed.
+        LOGGER.debug("Registration identity conflict for email={}", request.getParameter("email"));
         final RegisterForm form = new RegisterForm();
         final String safe = AuthSupport.sanitizeInternalUrl(request.getHeader("Referer"), request);
         form.setReturnUrl(safe != null ? safe : request.getContextPath() + "/");

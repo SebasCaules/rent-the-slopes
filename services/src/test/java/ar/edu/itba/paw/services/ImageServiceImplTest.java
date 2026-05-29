@@ -2,6 +2,8 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.persistence.ImageDao;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -205,5 +207,79 @@ public class ImageServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(IllegalStateException.class, () -> imageService.deleteByIds(ids));
+    }
+
+    @Test
+    public void testFindViewableByIdWhenImageDoesNotExistThrowsResourceNotFoundException() {
+        // 1. Arrange
+        final Long imageId = 404L;
+        final Long viewerUserId = 1L;
+        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> imageService.findViewableById(imageId, viewerUserId));
+    }
+
+    @Test
+    public void testFindViewableByIdWhenImageIsPublicReturnsImage() {
+        // 1. Arrange
+        final Long imageId = 7L;
+        final Long viewerUserId = 1L;
+        final Image expected = new Image(imageId, new byte[]{1, 2, 3}, false);
+        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(expected));
+
+        // 2. Exercise
+        final Image result = imageService.findViewableById(imageId, viewerUserId);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+        Assertions.assertFalse(result.isProtected());
+    }
+
+    @Test
+    public void testFindViewableByIdWhenImageIsProtectedAndViewerLacksAccessThrowsForbiddenException() {
+        // 1. Arrange — both the anonymous case (viewerUserId == null) and the authenticated-without-grant
+        // case must return 403; this test covers the authenticated-without-grant branch.
+        final Long imageId = 9L;
+        final Long viewerUserId = 42L;
+        final Image protectedImage = new Image(imageId, new byte[]{4, 5}, true);
+        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(protectedImage));
+        Mockito.when(imageDao.hasAccess(imageId, viewerUserId)).thenReturn(false);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> imageService.findViewableById(imageId, viewerUserId));
+    }
+
+    @Test
+    public void testFindViewableByIdWhenImageIsProtectedAndViewerIsAnonymousThrowsForbiddenException() {
+        // 1. Arrange — anonymous viewer (null id) must never see a protected image.
+        final Long imageId = 11L;
+        final Image protectedImage = new Image(imageId, new byte[]{6, 7}, true);
+        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(protectedImage));
+        // imageDao.hasAccess must NOT be invoked for anonymous viewers — the service short-circuits
+        // on null viewerUserId. Mockito strict stubs will catch any unintended invocation.
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> imageService.findViewableById(imageId, null));
+    }
+
+    @Test
+    public void testFindViewableByIdWhenImageIsProtectedAndViewerHasAccessReturnsImage() {
+        // 1. Arrange
+        final Long imageId = 13L;
+        final Long viewerUserId = 88L;
+        final Image protectedImage = new Image(imageId, new byte[]{8, 9}, true);
+        Mockito.when(imageDao.findById(imageId)).thenReturn(Optional.of(protectedImage));
+        Mockito.when(imageDao.hasAccess(imageId, viewerUserId)).thenReturn(true);
+
+        // 2. Exercise
+        final Image result = imageService.findViewableById(imageId, viewerUserId);
+
+        // 3. Assert
+        Assertions.assertEquals(protectedImage, result);
+        Assertions.assertTrue(result.isProtected());
     }
 }

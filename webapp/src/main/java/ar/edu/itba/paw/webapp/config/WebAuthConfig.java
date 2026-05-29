@@ -13,7 +13,6 @@ import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authorization.AuthorizationDecision;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
@@ -34,7 +33,6 @@ import java.util.concurrent.TimeUnit;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
 @ComponentScan("ar.edu.itba.paw.webapp.auth")
 public class WebAuthConfig {
 
@@ -78,7 +76,11 @@ public class WebAuthConfig {
                 .invalidSessionUrl("/login")
                 .enableSessionUrlRewriting(false))
             .authorizeHttpRequests(auth -> auth
-                // Static resources and browser noise
+                // /images/** is permitAll at the URL layer because viewing a public image must
+                // not require authentication. The per-resource ACL (image's `protected` flag +
+                // image_access grants) is enforced inside ImageService.findViewableById, which
+                // throws ResourceNotFoundException (404) or ForbiddenException (403) so the
+                // controller stays pure orchestration and the decision lives in one place.
                 .requestMatchers("/images/**").permitAll()
                 .requestMatchers("/.well-known/**").permitAll()
                 // Error pages

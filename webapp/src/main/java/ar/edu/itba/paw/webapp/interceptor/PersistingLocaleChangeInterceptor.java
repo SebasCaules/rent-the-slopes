@@ -3,10 +3,9 @@ package ar.edu.itba.paw.webapp.interceptor;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
+import ar.edu.itba.paw.webapp.auth.AuthenticationFacade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 
@@ -16,19 +15,23 @@ import javax.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 @Component
 public class PersistingLocaleChangeInterceptor extends LocaleChangeInterceptor {
 
     private final UserService userService;
+    private final AuthenticationFacade authenticationFacade;
     private final Set<String> supportedLangs;
 
     @Autowired
     public PersistingLocaleChangeInterceptor(
             final UserService userService,
+            final AuthenticationFacade authenticationFacade,
             @Value("${app.supported-langs}") final String supportedLangsCsv) {
         this.userService = userService;
+        this.authenticationFacade = authenticationFacade;
         this.supportedLangs = parseSupportedLangs(supportedLangsCsv);
         setParamName("lang");
     }
@@ -57,16 +60,12 @@ public class PersistingLocaleChangeInterceptor extends LocaleChangeInterceptor {
             return proceed;
         }
 
-        final Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            return proceed;
-        }
-        final Object principal = auth.getPrincipal();
-        if (!(principal instanceof AuthUser)) {
+        final Optional<AuthUser> authUserOpt = authenticationFacade.getCurrentAuthUser();
+        if (authUserOpt.isEmpty()) {
             return proceed;
         }
 
-        final User user = ((AuthUser) principal).getUser();
+        final User user = authUserOpt.get().getUser();
         if (!langParam.equals(user.getPreferredLanguage())) {
             userService.updatePreferredLanguage(user.getId(), langParam);
         }

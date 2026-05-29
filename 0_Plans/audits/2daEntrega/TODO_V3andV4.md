@@ -13,13 +13,13 @@
 
 | Bloque | Pendientes | Estado |
 |---|---|---|
-| [§1 CRÍTICOS](#1-críticos) | 1 | ☐ |
-| [§2 ALTOS](#2-altos) | 16 | ☐ |
+| [§1 CRÍTICOS](#1-críticos) | 0 | ☑ |
+| [§2 ALTOS](#2-altos) | 3 | ☐ |
 | [§3 MEDIOS](#3-medios) | 34 | ☐ |
 | [§3b BAJOS](#3b-bajos) | 13 | ☐ |
 | [§4 Cerrados V3→V4](#4-cerrados-verificados-v3--v4) | 7 (registro) | ☑ |
 
-**Total pendiente: 64 fixes** (1 crítico · 16 altos · 34 medios · 13 bajos). Prioridad de ataque: §1 → reincidentes TP1 de §2 → resto de §2 → §3.
+**Total pendiente: 50 fixes** (0 crítico · 3 altos · 34 medios · 13 bajos). Altos pendientes: A-14 / A-15 / A-17 (diferidos). Prioridad de ataque: reincidentes TP1 ya cerrados → resto de §2 → §3.
 
 ---
 
@@ -39,13 +39,13 @@
 | ☑ | A-02 | `ErrorController` con `@RequestMapping` sin `method=` (acepta todos los verbos) | `ErrorController.java:12,18,24` | [V4 #C7](V4/TODO_2daEntrega.md#C7) | V3+V4 | **Sí** |
 | ☑ | A-03 | `aria-label`/`alt` hardcodeados (inglés/español) sin `<spring:message>` | `product-card.tag:77`, `admin-tabs.tag:31`, `admin/reports.jsp:63`, `reports-repeated.jsp:49`, `products.jsp:97` | [V4 #I1](V4/TODO_2daEntrega.md#I1) | V3+V4 | **Sí** |
 | ☑ | A-04 | `AtomicReference`/`AtomicInteger` + `doAnswer/thenAnswer` = `Mockito.verify` encubierto | `ReportServiceImplTest.java:188-533`, `ProductServiceImplTest.java` (varios) | [V4 plan_5](V4/alta/plan_5_T1-T4_testing.md) · [V3 plan_4](V3/critica/plan_4_T1-AtomicReference-tests.md) | V3+V4 | **Sí** |
-| ☐ | A-05 | `EmailServiceImpl`: ~16/30 métodos `@Async` sin `try/catch(RuntimeException)` + `LOGGER.error` → fallos SMTP silenciosos | `EmailServiceImpl.java` | [plan_3_A1](V4/alta/plan_3_A1_emailservice-async.md) | V3+V4 | — |
+| ☑ | A-05 | `EmailServiceImpl`: ~16/30 métodos `@Async` sin `try/catch(RuntimeException)` + `LOGGER.error` → fallos SMTP silenciosos | `EmailServiceImpl.java` | [plan_3_A1](V4/alta/plan_3_A1_emailservice-async.md) | V3+V4 | — |
 | ☑ | A-06 | `@ResponseStatus` en `ResourceNotFoundException`/`ForbiddenException` (service-contracts) + dep `spring-web` → short-circuit `GlobalExceptionHandler` | `ResourceNotFoundException.java:6`, `ForbiddenException.java:6`, `service-contracts/pom.xml:24-27` | [V4 #L1](V4/TODO_2daEntrega.md#L1) | V4 | — |
-| ☐ | A-07 | `hibernate.show_sql=true` en `WebConfig` (prod) → SQL a stdout/catalina.out | `WebConfig.java:196-197` | [V4 #S5](V4/TODO_2daEntrega.md#S5) | V3+V4 | — |
-| ☐ | A-08 | `services/pom.xml` depende de `persistence` (impl) en scope `compile` (debe ser `runtime`/quitarse) | `services/pom.xml:45-48` | [V4 #L2](V4/TODO_2daEntrega.md#L2) | V4 | — |
-| ☐ | A-09 | `SecurityContextHolder` fuera de `webapp.auth` (interceptor + 2 validators) | `PersistingLocaleChangeInterceptor.java:60`, `NotSelfProviderValidator.java:50`, `CurrentPasswordMatchesValidator.java:24` | [V4 #S2](V4/TODO_2daEntrega.md#S2) | V3+V4 | — |
-| ☐ | A-10 | PII (nombre+apellido) logueada en `LoginControllerAdvice` | `LoginControllerAdvice.java:23-24` | [V4 #S3](V4/TODO_2daEntrega.md#S3) | V4 | — |
-| ☐ | A-11 | `@PreAuthorize` mezclado con matchers de `WebAuthConfig` (ACL no single-source) | `ImageController.java:27` + `WebAuthConfig` | [V4 #S4](V4/TODO_2daEntrega.md#S4) | V3+V4 | — |
+| ☑ | A-07 | `hibernate.show_sql=true` en `WebConfig` (prod) → SQL a stdout/catalina.out | `WebConfig.java:196-197` | [V4 #S5](V4/TODO_2daEntrega.md#S5) | V3+V4 | — |
+| ☑ | A-08 | `services/pom.xml` depende de `persistence` (impl) en scope `compile` (debe ser `runtime`/quitarse) — **falso positivo del audit:** ya estaba en `runtime` vía `<dependencyManagement>` del padre (pom.xml:287-292). Verificado con `mvn dependency:tree` → `persistence:jar:1.0-SNAPSHOT:runtime`. Hijo sigue declarando solo groupId+artifactId (regla docs/setup.md). Cero imports de impls (`*JpaDao`/`*JdbcDao`) en `services/src/main` — solo interfaces (`*Dao`) de `persistence-contracts`. | `services/pom.xml:45-48` | [V4 #L2](V4/TODO_2daEntrega.md#L2) | V4 | — |
+| ☑ | A-09 | `SecurityContextHolder` fuera de `webapp.auth` (interceptor + 2 validators) — **fix:** nuevo `AuthenticationFacade` (`@Component` en `webapp.auth`) como único choke-point del holder; interceptor + 2 validators lo inyectan. Validators sin DAOs. | `PersistingLocaleChangeInterceptor.java:60`, `NotSelfProviderValidator.java:50`, `CurrentPasswordMatchesValidator.java:24` | [V4 #S2](V4/TODO_2daEntrega.md#S2) | V3+V4 | — |
+| ☑ | A-10 | PII (nombre+apellido) logueada en `LoginControllerAdvice` — **fix:** removidos name/surname del log; solo `email` para trazabilidad. | `LoginControllerAdvice.java:23-24` | [V4 #S3](V4/TODO_2daEntrega.md#S3) | V4 | — |
+| ☑ | A-11 | `@PreAuthorize` mezclado con matchers de `WebAuthConfig` (ACL no single-source) — **migrado a `ImageService.findViewableById(imageId, viewerUserId)`:** el service mapea imagen-no-existe → `ResourceNotFoundException` (404) y protegida-sin-acceso → `ForbiddenException` (403), preservando exactamente la semántica HTTP previa. Removidos `@PreAuthorize`, `ImageAccessHandler` y `@EnableMethodSecurity`; el controller queda como orquestación pura recibiendo `loggedUser` vía `@ModelAttribute`. Cero `@PreAuthorize` en el repo. | `ImageController.java`, `ImageService.java`, `ImageServiceImpl.java`, `WebAuthConfig.java` | [V4 #S4](V4/TODO_2daEntrega.md#S4) | V3+V4 | — |
 | ☑ | A-12 | `IllegalArgumentException`/`IllegalStateException` × 15 como business exception en services → 500 | `ReportServiceImpl`, `BlockServiceImpl:78`, `AdminActionServiceImpl:36`, `ProductServiceImpl:197`, `RentServiceImpl`, `EmailServiceImpl` | [V3 plan_3](V3/critica/plan_3_L1-IllegalArgumentException.md) | V3 *(persiste)* | — |
 | ☑ | A-13 | Review: `catch (DuplicateKeyException)` nunca se dispara con JPA + `AlreadyReviewedException` sin handler global → 500 | `ReviewServiceImpl.java:97-103`, `GlobalExceptionHandler.java` | [plan_2_A2](V4/alta/plan_2_A2_review-exception.md) | V3+V4 | — |
 | ☐ | A-14 | `product_images` con doble propietario: `@ManyToMany @OrderColumn` + writes raw-JDBC | `Product.java:79-86`, `ProductImagesJdbcDao.java` | [plan_4_A3](V4/alta/plan_4_A3_product-images-ownership.md) | V4 | — |

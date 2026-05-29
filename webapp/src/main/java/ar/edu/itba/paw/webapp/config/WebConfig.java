@@ -193,8 +193,9 @@ public class WebConfig implements WebMvcConfigurer{
         final Properties props = new Properties();
         props.setProperty("hibernate.hbm2ddl.auto", "validate");
         props.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQL92Dialect");
-        props.setProperty("hibernate.show_sql", "true");
-        props.setProperty("format_sql", "true");
+        // SQL visibility is controlled via logback (logger `org.hibernate.SQL`). Enabled in
+        // `logback-test.xml` (dev) and disabled in `logback.xml` (prod) — avoids writing
+        // SQL to stdout/catalina.out and prevents `show_sql=true` from leaking into prod.
         fb.setJpaProperties(props);
         return fb;
     }

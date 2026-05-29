@@ -2,6 +2,8 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.persistence.ImageDao;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,6 +91,24 @@ public class ImageServiceImpl implements ImageService {
         final boolean hasAccess = imageDao.hasAccess(imageId, userId);
         LOGGER.debug("Access check imageId={} userId={} result={}", imageId, userId, hasAccess);
         return hasAccess;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Image findViewableById(final Long imageId, final Long viewerUserId) {
+        // Per-resource ACL: replaces the old @PreAuthorize/ImageAccessHandler indirection so the
+        // access decision lives in one place (the service) instead of being split across the web
+        // layer. HTTP semantics are preserved: 404 vs 403 match what the controller used to return.
+        final Image image = imageDao.findById(imageId)
+                .orElseThrow(() -> new ResourceNotFoundException("image not found: imageId=" + imageId));
+        if (!image.isProtected()) {
+            return image;
+        }
+        if (viewerUserId == null || !imageDao.hasAccess(imageId, viewerUserId)) {
+            LOGGER.warn("Image access denied imageId={} viewerUserId={}", imageId, viewerUserId);
+            throw new ForbiddenException("user not allowed to view image: imageId=" + imageId);
+        }
+        return image;
     }
 
     @Override

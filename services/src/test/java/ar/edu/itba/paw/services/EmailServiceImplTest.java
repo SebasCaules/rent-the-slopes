@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.exception.InvalidEmailException;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,38 +46,40 @@ public class EmailServiceImplTest {
     }
 
     @Test
-    public void testSendRentRequestWhenRenterNameBlankReturnsException() {
-        // 1. Arrange — empty renter name
+    public void testSendRentRequestWhenRenterNameBlankDoesNotPropagate() {
+        // 1. Arrange — empty renter name. @Async methods must catch RuntimeException and log
+        // instead of propagating: in the async thread the exception would otherwise vanish
+        // silently. See docs/logging.md §Async methods.
         final RentEmailPayload payload = payloadOf("", "Pérez", "01/01/2026", "05/01/2026");
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(payload));
+        Assertions.assertDoesNotThrow(() -> emailService.sendRentRequest(payload));
     }
 
     @Test
-    public void testSendRentRequestWhenDateFormatInvalidReturnsException() {
+    public void testSendRentRequestWhenDateFormatInvalidDoesNotPropagate() {
         // 1. Arrange — malformed dateFrom
         final RentEmailPayload payload = payloadOf("Ana", "Pérez", "2026-01-01", "05/01/2026");
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(payload));
+        Assertions.assertDoesNotThrow(() -> emailService.sendRentRequest(payload));
     }
 
     @Test
-    public void testSendRentRequestWhenDateNotCalendarValidReturnsException() {
+    public void testSendRentRequestWhenDateNotCalendarValidDoesNotPropagate() {
         // 1. Arrange — 30 de febrero
         final RentEmailPayload payload = payloadOf("Ana", "Pérez", "30/02/2026", "05/03/2026");
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(InvalidEmailException.class, () -> emailService.sendRentRequest(payload));
+        Assertions.assertDoesNotThrow(() -> emailService.sendRentRequest(payload));
     }
 
     @Test
-    public void testSendEmailVerificationWhenUrlBlankReturnsException() {
+    public void testSendEmailVerificationWhenUrlBlankDoesNotPropagate() {
         // 1. Arrange — empty verify URL
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(InvalidEmailException.class, () ->
+        Assertions.assertDoesNotThrow(() ->
                 emailService.sendEmailVerification("user@test.com", "Ana", "   ", Locale.forLanguageTag("es"), 24));
     }
 

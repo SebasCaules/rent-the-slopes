@@ -61,6 +61,16 @@
         </encoder>
     </appender>
 
+    <!--
+        Hibernate SQL visibility (dev only — this file is excluded from the WAR
+        by `maven-war-plugin` packagingExcludes). Replaces `hibernate.show_sql=true`
+        in WebConfig so prod (logback.xml) keeps SQL out of stdout.
+        - org.hibernate.SQL = DEBUG prints the SQL string.
+        - org.hibernate.orm.jdbc.bind = TRACE prints bound parameter values.
+    -->
+    <logger name="org.hibernate.SQL" level="DEBUG"/>
+    <logger name="org.hibernate.orm.jdbc.bind" level="TRACE"/>
+
     <root level="DEBUG">
         <appender-ref ref="L_ERROR" />
         <appender-ref ref="L_WARN" />

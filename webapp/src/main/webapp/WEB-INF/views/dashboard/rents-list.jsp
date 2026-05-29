@@ -39,10 +39,8 @@
         <c:if test="${rentStateError}">
             <span class="d-none rts-flash" data-type="error"><spring:message code="rent.flash.stateError"/></span>
         </c:if>
-        <paw:page-header title="${pageTitle}" subtitle="${subtitle}"
-                         cssClass="dashboard-header"
-                         subtitleCssClass="dashboard-header__subtitle">
-            <p class="dashboard-header__counter mb-0">
+        <paw:page-header title="${pageTitle}" subtitle="${subtitle}">
+            <p class="page-header__counter mb-0">
                 <i class="bi bi-collection" aria-hidden="true"></i>
                 <c:choose>
                     <c:when test="${isActivasTab}">
@@ -76,14 +74,11 @@
                                 <c:set var="actionText" value="${actionCatalog}" />
                             </c:otherwise>
                         </c:choose>
-                        <div class="dashboard-empty">
-                            <div class="dashboard-empty__icon" aria-hidden="true">
-                                <i class="bi bi-inbox"></i>
-                            </div>
-                            <paw:h2 text="${emptyTitle}" cssClass="dashboard-empty__title" />
-                            <paw:p text="${emptyMessage}" cssClass="dashboard-empty__message" />
-                            <paw:button text="${actionText}" variant="primary" size="lg" href="${actionUrl}" />
-                        </div>
+                        <paw:empty-state icon="bi-inbox"
+                                         title="${emptyTitle}"
+                                         description="${emptyMessage}"
+                                         ctaText="${actionText}"
+                                         ctaHref="${actionUrl}" />
                     </c:when>
 
                     <%-- ===== Tabs con filas (Activas / Finalizadas) — cada fila colapsable ===== --%>
@@ -143,13 +138,9 @@
                     <c:otherwise>
                         <c:choose>
                             <c:when test="${empty rents}">
-                                <div class="dashboard-empty">
-                                    <div class="dashboard-empty__icon" aria-hidden="true">
-                                        <i class="bi bi-inbox"></i>
-                                    </div>
-                                    <paw:h2 text="${emptyTitle}" cssClass="dashboard-empty__title" />
-                                    <paw:p text="${emptyMessage}" cssClass="dashboard-empty__message" />
-                                </div>
+                                <paw:empty-state icon="bi-inbox"
+                                                 title="${emptyTitle}"
+                                                 description="${emptyMessage}" />
                             </c:when>
                             <c:otherwise>
                                 <div class="row">

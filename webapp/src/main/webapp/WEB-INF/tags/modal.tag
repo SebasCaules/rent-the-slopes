@@ -27,7 +27,7 @@
 <c:set var="resolvedDefaultPrice" value="${not empty defaultPrice ? defaultPrice : resolvedPriceAmount}" />
 <c:set var="resolvedSpecialPricesJson" value="${not empty specialPricesJson ? specialPricesJson : '[]'}" />
 
-<div class="modal-overlay" id="reservationModal"
+<div class="modal-overlay" id="reservationModal" tabindex="-1"
      data-price-per-day="<c:out value='${resolvedPriceAmount}'/>"
      data-currency-symbol="<c:out value='${resolvedCurrencySymbol}'/>"
      data-default-price="<c:out value='${resolvedDefaultPrice}'/>"
@@ -108,6 +108,7 @@
     var modalCurrencySymbol = '';
     var modalDefaultAmount = 0;
     var modalSpecialPrices = [];
+    var modalTriggerButton = null;
     (function () {
         var modalEl = document.getElementById('reservationModal');
         if (!modalEl) return;
@@ -188,11 +189,18 @@
         }
         var errEl = document.getElementById('modal-dates-error');
         if (errEl) errEl.classList.add('is-hidden');
-        document.getElementById('reservationModal').classList.add('modal-overlay--visible');
+        modalTriggerButton = document.activeElement;
+        var modal = document.getElementById('reservationModal');
+        modal.classList.add('modal-overlay--visible');
+        modal.focus();
     }
 
     function closeModal() {
         document.getElementById('reservationModal').classList.remove('modal-overlay--visible');
+        if (modalTriggerButton) {
+            modalTriggerButton.focus();
+            modalTriggerButton = null;
+        }
     }
 
     function showModalFieldError(inputEl, message) {

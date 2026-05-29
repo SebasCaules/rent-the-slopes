@@ -621,10 +621,8 @@
             const iconBg     = document.getElementById('detail-admin-pause-confirm-modal-icon-bg');
             const iconEl     = document.getElementById('detail-admin-pause-confirm-modal-icon');
             const bsModal    = new bootstrap.Modal(modalEl);
-            iconBg.style.background = '#fef3c7';
-            iconEl.className        = 'bi bi-pause-circle';
-            iconEl.style.color      = '#d97706';
-            iconEl.style.fontSize   = '2.5rem';
+            iconBg.classList.add('feedback-modal__icon--warning');
+            iconEl.classList.add('bi', 'bi-pause-circle', 'feedback-modal__icon-glyph--warning', 'feedback-modal__icon-glyph--lg');
             bodyEl.textContent      = document.getElementById('detail-admin-pause-body-text').textContent;
             window.detailAdminConfirmPause = function () { bsModal.show(); };
             confirmBtn.addEventListener('click', function () {
@@ -644,10 +642,8 @@
             const iconBg     = document.getElementById('detail-admin-delete-confirm-modal-icon-bg');
             const iconEl     = document.getElementById('detail-admin-delete-confirm-modal-icon');
             const bsModal    = new bootstrap.Modal(modalEl);
-            iconBg.style.background = '#fee2e2';
-            iconEl.className        = 'bi bi-trash';
-            iconEl.style.color      = '#dc2626';
-            iconEl.style.fontSize   = '2.5rem';
+            iconBg.classList.add('feedback-modal__icon--danger');
+            iconEl.classList.add('bi', 'bi-trash', 'feedback-modal__icon-glyph--danger', 'feedback-modal__icon-glyph--lg');
             bodyEl.textContent      = document.getElementById('detail-admin-delete-body-text').textContent;
             confirmBtn.classList.remove('btn-primary-custom');
             confirmBtn.classList.add('btn-danger-custom');

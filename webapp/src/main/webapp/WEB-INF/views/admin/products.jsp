@@ -212,10 +212,8 @@
     const iconEl     = document.getElementById('admin-pause-product-confirm-modal-icon');
     const bsModal    = new bootstrap.Modal(modalEl);
 
-    iconBg.style.background = '#fef3c7';
-    iconEl.className        = 'bi bi-pause-circle';
-    iconEl.style.color      = '#d97706';
-    iconEl.style.fontSize   = '2.5rem';
+    iconBg.classList.add('feedback-modal__icon--warning');
+    iconEl.classList.add('bi', 'bi-pause-circle', 'feedback-modal__icon-glyph--warning', 'feedback-modal__icon-glyph--lg');
     bodyEl.textContent      = document.getElementById('admin-pause-confirm-body-text').textContent;
 
     let pendingFormId = null;
@@ -241,10 +239,8 @@
     const iconEl     = document.getElementById('admin-delete-product-confirm-modal-icon');
     const bsModal    = new bootstrap.Modal(modalEl);
 
-    iconBg.style.background = '#fee2e2';
-    iconEl.className        = 'bi bi-trash';
-    iconEl.style.color      = '#dc2626';
-    iconEl.style.fontSize   = '2.5rem';
+    iconBg.classList.add('feedback-modal__icon--danger');
+    iconEl.classList.add('bi', 'bi-trash', 'feedback-modal__icon-glyph--danger', 'feedback-modal__icon-glyph--lg');
     bodyEl.textContent      = document.getElementById('admin-delete-confirm-body-text').textContent;
     confirmBtn.classList.remove('btn-primary-custom');
     confirmBtn.classList.add('btn-danger-custom');

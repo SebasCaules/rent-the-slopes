@@ -245,6 +245,10 @@
   background-color: var(--color-danger-soft);
 }
 
+.feedback-modal__icon--warning {
+  background-color: var(--color-warning-soft);
+}
+
 /* Expanding halo of light fired the instant a success modal becomes visible. */
 .feedback-modal__icon--success::before {
   content: '';
@@ -312,6 +316,14 @@
 
 .feedback-modal__icon-glyph--danger {
   color: var(--color-danger);
+}
+
+.feedback-modal__icon-glyph--warning {
+  color: var(--color-warning);
+}
+
+.feedback-modal__icon-glyph--lg {
+  font-size: 2.5rem;
 }
 
 @keyframes feedback-glyph-in {

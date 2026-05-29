@@ -66,6 +66,7 @@
                     <spring:message code="productStats.card.totalRents" var="lblTotalRents"/>
                     <paw:stat-card label="${lblTotalRents}"
                                    value="${stats.approvedRents}"
+                                   numeric="true"
                                    icon="bi-bag-check"
                                    explanation="${explTotalRents}"/>
                 </div>
@@ -84,6 +85,7 @@
                     <spring:message code="productStats.card.totalViews" var="lblTotalViews"/>
                     <paw:stat-card label="${lblTotalViews}"
                                    value="${stats.totalViews}"
+                                   numeric="true"
                                    icon="bi-eye"
                                    explanation="${explTotalViews}"/>
                 </div>
@@ -92,6 +94,7 @@
                     <spring:message code="productStats.card.identifiedViewers" var="lblIdentified"/>
                     <paw:stat-card label="${lblIdentified}"
                                    value="${stats.identifiedViewers}"
+                                   numeric="true"
                                    icon="bi-person-check"
                                    explanation="${explIdentified}"/>
                 </div>
@@ -124,6 +127,7 @@
                     <spring:message code="productStats.card.repeatRenters" var="lblRepeat"/>
                     <paw:stat-card label="${lblRepeat}"
                                    value="${stats.repeatRenters}"
+                                   numeric="true"
                                    icon="bi-arrow-repeat"
                                    explanation="${explRepeat}"/>
                 </div>
@@ -132,6 +136,7 @@
                     <spring:message code="productStats.card.reviewCount" var="lblReviewCount"/>
                     <paw:stat-card label="${lblReviewCount}"
                                    value="${stats.reviewCount}"
+                                   numeric="true"
                                    icon="bi-chat-square-text"
                                    explanation="${explReviewCount}"/>
                 </div>
@@ -360,6 +365,7 @@
                 <div class="col-6 col-md-4">
                     <paw:stat-card label="${lblReviewCount}"
                                    value="${stats.reviewCount}"
+                                   numeric="true"
                                    icon="bi-chat-square-text"
                                    explanation="${explReviewCount}"/>
                 </div>
@@ -367,6 +373,7 @@
                 <div class="col-6 col-md-4">
                     <paw:stat-card label="${lblRepeat}"
                                    value="${stats.repeatRenters}"
+                                   numeric="true"
                                    icon="bi-arrow-repeat"
                                    explanation="${explRepeat}"/>
                 </div>

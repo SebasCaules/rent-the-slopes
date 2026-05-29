@@ -187,6 +187,13 @@
   max-width: 60ch;
 }
 
+.page-header__count {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .page-header__counter {
   display: inline-flex;
   align-items: center;

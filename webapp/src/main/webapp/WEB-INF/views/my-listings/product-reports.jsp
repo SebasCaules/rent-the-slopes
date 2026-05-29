@@ -62,13 +62,10 @@
             <div class="col-12 col-lg-8">
                 <c:choose>
                     <c:when test="${empty reports}">
-                        <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
-                            <div class="empty-state-icon">
-                                <i class="bi bi-shield-check"></i>
-                            </div>
-                            <paw:h2 text="${prEmptyTitle}" cssClass="mb-3 fw-bold"/>
-                            <paw:p text="${prEmptyDesc}" cssClass="mb-0 text-muted fs-5"/>
-                        </div>
+                        <paw:empty-state
+                                icon="bi-shield-check"
+                                title="${prEmptyTitle}"
+                                description="${prEmptyDesc}"/>
                     </c:when>
                     <c:otherwise>
                         <div class="d-flex flex-column gap-3">

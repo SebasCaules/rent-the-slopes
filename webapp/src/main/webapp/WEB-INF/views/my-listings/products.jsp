@@ -168,25 +168,21 @@
                                 <spring:message code="myListings.filter.empty.title" var="mlFilterEmptyTitle"/>
                                 <spring:message code="myListings.filter.empty.desc"  var="mlFilterEmptyDesc"/>
                                 <spring:message code="myListings.filter.empty.clear" var="mlFilterEmptyClear"/>
-                                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
-                                    <div class="empty-state-icon">
-                                        <i class="bi bi-funnel"></i>
-                                    </div>
-                                    <paw:h2 text="${mlFilterEmptyTitle}" cssClass="mb-3 fw-bold" />
-                                    <paw:p text="${mlFilterEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
-                                    <paw:button text="${mlFilterEmptyClear}" variant="primary" size="lg" href="${myListingsUrl}" />
-                                </div>
+                                <paw:empty-state
+                                        icon="bi-funnel"
+                                        title="${mlFilterEmptyTitle}"
+                                        description="${mlFilterEmptyDesc}"
+                                        ctaText="${mlFilterEmptyClear}"
+                                        ctaHref="${myListingsUrl}"/>
                             </c:when>
                             <c:otherwise>
                                 <c:url var="publishUrl" value="/publish" />
-                                <div class="d-flex flex-column align-items-center justify-content-center py-5 empty-state-shell">
-                                    <div class="empty-state-icon">
-                                        <i class="bi bi-bag-x"></i>
-                                    </div>
-                                    <paw:h2 text="${mlEmptyTitle}" cssClass="mb-3 fw-bold" />
-                                    <paw:p text="${mlEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
-                                    <paw:button text="${mlEmptyPublish}" variant="primary" size="lg" href="${publishUrl}" />
-                                </div>
+                                <paw:empty-state
+                                        icon="bi-bag-x"
+                                        title="${mlEmptyTitle}"
+                                        description="${mlEmptyDesc}"
+                                        ctaText="${mlEmptyPublish}"
+                                        ctaHref="${publishUrl}"/>
                             </c:otherwise>
                         </c:choose>
                     </c:when>

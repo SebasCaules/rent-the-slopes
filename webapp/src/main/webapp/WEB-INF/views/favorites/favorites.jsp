@@ -38,14 +38,12 @@
         <c:choose>
             <c:when test="${page.totalCount == 0}">
                 <c:url var="catalogUrl" value="/catalog" />
-                <div class="d-flex flex-column align-items-center justify-content-center py-5 favorites-empty">
-                    <div class="favorites-empty__icon" aria-hidden="true">
-                        <i class="bi bi-heart"></i>
-                    </div>
-                    <paw:h2 text="${favEmptyTitle}" cssClass="mb-3 fw-bold" />
-                    <paw:p text="${favEmptyDesc}" cssClass="mb-4 text-muted fs-5" />
-                    <paw:button text="${favEmptyCta}" variant="primary" size="lg" href="${catalogUrl}" />
-                </div>
+                <paw:empty-state
+                        icon="bi-heart"
+                        title="${favEmptyTitle}"
+                        description="${favEmptyDesc}"
+                        ctaText="${favEmptyCta}"
+                        ctaHref="${catalogUrl}"/>
             </c:when>
             <c:otherwise>
                 <div class="row g-4">

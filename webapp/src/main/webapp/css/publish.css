@@ -362,47 +362,6 @@
   box-shadow: 0 0 0 0.18rem color-mix(in srgb, #dc3545 14%, transparent);
 }
 
-.publish-field__password {
-  position: relative;
-  display: block;
-}
-
-.publish-field__control--password {
-  padding-right: 3rem;
-}
-
-.publish-field__password-toggle {
-  position: absolute;
-  top: 50%;
-  right: 0.55rem;
-  transform: translateY(-50%);
-  width: 2.25rem;
-  height: 2.25rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 0.55rem;
-  background: transparent;
-  color: var(--slate-500, #64748b);
-  font-size: 1.05rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-  padding: 0;
-}
-
-.publish-field__password-toggle:hover,
-.publish-field__password-toggle:focus-visible {
-  color: var(--btn-cyan-600, #0891b2);
-  background: color-mix(in srgb, var(--btn-cyan-200, #a5f3fc) 45%, transparent);
-  outline: none;
-}
-
-.publish-field__password-toggle:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 
 .publish-select {
   position: relative;
@@ -1017,15 +976,6 @@ textarea.publish-field__control {
   box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--color-danger) 14%, transparent);
 }
 
-.publish-field__password-toggle {
-  color: var(--color-text-subtle);
-}
-
-.publish-field__password-toggle:hover,
-.publish-field__password-toggle:focus-visible {
-  color: var(--btn-cyan-600);
-  background: color-mix(in srgb, var(--btn-cyan-200) 45%, transparent);
-}
 
 .publish-select__icon {
   color: var(--color-text-muted);

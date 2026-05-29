@@ -224,12 +224,13 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 
 ### `audits/2daEntrega/` — Auditorías de la 2da Entrega
 
-| Versión | Tipo | Reporte |
+**Estado vivo:** [`audits/2daEntrega/ESTADO.md`](audits/2daEntrega/ESTADO.md) — audit general consolidado: **50 pendientes** (0 crítico · 3 altos · 34 medios · 13 bajos) + registro de 15 cerrados (C-01 + 14 altos). Las 4 pasadas (V1–V4) fueron colapsadas en este doc; los dictámenes originales quedan en [`audits/2daEntrega/archive/`](audits/2daEntrega/archive/).
+
+| Doc | Tipo | Contenido |
 |---|---|---|
-| **V1** | Dictamen forense (general-audit) | [`audits/2daEntrega/V1/TODO_2daEntrega.md`](audits/2daEntrega/V1/TODO_2daEntrega.md) |
-| **V2** | Dictamen forense (general-audit, doble pasada + V2.1 cobertura webapp) | [`audits/2daEntrega/V2/TODO_2daEntrega.md`](audits/2daEntrega/V2/TODO_2daEntrega.md) (7 críticos · 72 altos · 92 medios · 52 bajos) + [`meta/reverificacion-vs-codigo-actual.md`](audits/2daEntrega/V2/meta/reverificacion-vs-codigo-actual.md) (re-verificación vs commit `0eb88155`: 12 cerrados, 113 persisten) |
-| **V3** | Dictamen forense (general-audit) | [`audits/2daEntrega/V3/TODO_2daEntrega.md`](audits/2daEntrega/V3/TODO_2daEntrega.md) |
-| **V4** | Dictamen forense (general-audit, vertical + horizontal + re-verificación V2) | [`audits/2daEntrega/V4/TODO_2daEntrega.md`](audits/2daEntrega/V4/TODO_2daEntrega.md) — branch `main` commit `0eb88155` · **1 crítico · 14 altos · 18 medios · 8 bajos** · 5 planes individuales en `critica/`+`alta/` · build verde |
+| [`2daEntrega/ESTADO.md`](audits/2daEntrega/ESTADO.md) | Audit general (vivo) | Pendientes por severidad + cerrados; fuente única del estado |
+| [`2daEntrega/plans/`](audits/2daEntrega/plans/) | Planes vigentes | Planes paso-a-paso de fixes pendientes (hoy: A-14 `product_images`) |
+| [`2daEntrega/archive/`](audits/2daEntrega/archive/) | Histórico | Dictámenes `V1_`–`V4_TODO_2daEntrega.md` (V4: 1 crít·14 altos·18 medios·8 bajos), `V2_reverificacion`, `V3_inventario`, `plans-closed/` |
 
 ### `audits/ad-hoc/` — Auditorías one-off
 

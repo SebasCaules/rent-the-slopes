@@ -428,6 +428,11 @@
   font-size: 1.125rem;
 }
 
+.btn.btn-custom.btn-primary-custom.btn-lg-custom {
+  min-width: 200px;
+  max-width: 100%;
+}
+
 /* ============================================================
    BUTTONS — DARK MODE / THEMING LAYER
    ============================================================ */

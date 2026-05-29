@@ -26,7 +26,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -94,11 +94,21 @@ public class ReviewServiceImpl implements ReviewService {
         if (!REVIEWABLE_STATUSES.contains(rent.getStatus())) {
             throw new InvalidRentStateException(rent.getStatus());
         }
+        // Pre-check inside the same transaction: avoids the race-window of
+        // relying on a DataIntegrityViolationException to translate a real
+        // duplicate (JPA does not surface Spring's DuplicateKeyException).
+        if (reviewDao.findByRentId(rentId).isPresent()) {
+            LOGGER.warn("Review rejected rentId={} reason=already-reviewed", rentId);
+            throw new AlreadyReviewedException();
+        }
         try {
             final Review review = reviewDao.save(rentId, rating, comment);
             LOGGER.info("Review created rentId={} productId={} rating={}", rentId, rent.getProduct().getId(), rating);
             return review;
-        } catch (DuplicateKeyException e) {
+        } catch (final DataIntegrityViolationException e) {
+            // Second line of defense: covers the narrow race between the
+            // pre-check above and the INSERT (two concurrent submits).
+            LOGGER.warn("Review rejected rentId={} reason=concurrent-duplicate", rentId);
             throw new AlreadyReviewedException();
         }
     }

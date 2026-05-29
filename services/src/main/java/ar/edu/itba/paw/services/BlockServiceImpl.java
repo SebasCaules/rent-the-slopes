@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,7 +76,7 @@ public class BlockServiceImpl implements BlockService {
                                    final Long productId, final Long requesterId) {
         productService.getOwnedProduct(productId, requesterId);
         if (blockFrom.isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("blockFrom must be today or in the future");
+            throw new InvalidBlockDateException(blockFrom);
         }
         final Block block = blockDao.createBlock(blockFrom, blockTo, productId);
         LOGGER.info("Manual block created id={} productId={} from={} to={}",

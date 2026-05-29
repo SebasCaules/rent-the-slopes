@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,7 +21,7 @@ public class ProductControllerAdvice {
         return new ModelAndView("redirect:/products/" + extractProductId(request.getRequestURI()));
     }
 
-    @ExceptionHandler({ForbiddenException.class, AlreadyReviewedException.class, InvalidRentStateException.class})
+    @ExceptionHandler({ForbiddenException.class, InvalidRentStateException.class})
     public ModelAndView handleReviewError(final Exception ex,
                                           final HttpServletRequest request,
                                           final RedirectAttributes ra) {

@@ -3,6 +3,8 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.exception.InvalidEmailException;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
+import ar.edu.itba.paw.services.exceptions.EmailTemplateLoadException;
+import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -128,7 +130,7 @@ public class EmailServiceImpl implements EmailService {
         try {
             return StreamUtils.copyToString(resource.getInputStream(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Cannot load email template: " + name, e);
+            throw new EmailTemplateLoadException(name, e);
         }
     }
 
@@ -929,7 +931,7 @@ public class EmailServiceImpl implements EmailService {
         final String cleanName     = requireText(providerName,  "providerName");
         final String cleanTitle    = requireText(productTitle,  "productTitle");
         final String cleanQuestion = requireText(adminQuestion, "adminQuestion");
-        if (reportId == null) throw new IllegalArgumentException("reportId is required");
+        if (reportId == null) throw new MissingRequiredFieldException("reportId");
         final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
         final String respondUrl = requireText(baseUrl, "baseUrl") + "/my-listings/reports/" + reportId;
 
@@ -962,7 +964,7 @@ public class EmailServiceImpl implements EmailService {
         final String cleanTitle         = requireText(productTitle,     "productTitle");
         final String cleanProviderEmail = requireText(providerEmail,    "providerEmail");
         final String cleanResponse      = requireText(providerResponse, "providerResponse");
-        if (reportId == null) throw new IllegalArgumentException("reportId is required");
+        if (reportId == null) throw new MissingRequiredFieldException("reportId");
         final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
         final String reportUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
 

@@ -17,6 +17,7 @@ import ar.edu.itba.paw.services.dto.ProductReportSummary;
 import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,8 +71,14 @@ public class ReportServiceImpl implements ReportService {
     @Transactional
     public Report submitReport(final Long reporterUserId, final Long productId,
                                final ReportReason reason, final String comments) {
-        if (reporterUserId == null || productId == null || reason == null) {
-            throw new IllegalArgumentException("reporterUserId, productId and reason are required");
+        if (reporterUserId == null) {
+            throw new MissingRequiredFieldException("reporterUserId");
+        }
+        if (productId == null) {
+            throw new MissingRequiredFieldException("productId");
+        }
+        if (reason == null) {
+            throw new MissingRequiredFieldException("reason");
         }
         final Product product = productService.getProductById(productId);
         if (product.getProviderId() != null && product.getProviderId().equals(reporterUserId)) {
@@ -218,8 +225,14 @@ public class ReportServiceImpl implements ReportService {
     @Transactional
     public Report resolveReport(final Long adminId, final Long reportId,
                                 final ReportResolution resolution, final String adminReason) {
-        if (adminId == null || reportId == null || resolution == null) {
-            throw new IllegalArgumentException("adminId, reportId and resolution are required");
+        if (adminId == null) {
+            throw new MissingRequiredFieldException("adminId");
+        }
+        if (reportId == null) {
+            throw new MissingRequiredFieldException("reportId");
+        }
+        if (resolution == null) {
+            throw new MissingRequiredFieldException("resolution");
         }
         if (resolution == ReportResolution.NO_ACTION) {
             // Semantic guard: NO_ACTION is rejection, not resolution.
@@ -290,8 +303,11 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional
     public Report rejectReport(final Long adminId, final Long reportId, final String adminReason) {
-        if (adminId == null || reportId == null) {
-            throw new IllegalArgumentException("adminId and reportId are required");
+        if (adminId == null) {
+            throw new MissingRequiredFieldException("adminId");
+        }
+        if (reportId == null) {
+            throw new MissingRequiredFieldException("reportId");
         }
         final Report report = reportDao.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
@@ -399,12 +415,15 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional
     public Report askProviderForInfo(final Long adminId, final Long reportId, final String question) {
-        if (adminId == null || reportId == null) {
-            throw new IllegalArgumentException("adminId and reportId are required");
+        if (adminId == null) {
+            throw new MissingRequiredFieldException("adminId");
+        }
+        if (reportId == null) {
+            throw new MissingRequiredFieldException("reportId");
         }
         final String cleanQuestion = normalizeConversationText(question, 2000);
         if (cleanQuestion == null) {
-            throw new IllegalArgumentException("question is required");
+            throw new MissingRequiredFieldException("question");
         }
         final Report report = reportDao.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
@@ -440,12 +459,15 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional
     public Report respondToAdmin(final Long providerId, final Long reportId, final String response) {
-        if (providerId == null || reportId == null) {
-            throw new IllegalArgumentException("providerId and reportId are required");
+        if (providerId == null) {
+            throw new MissingRequiredFieldException("providerId");
+        }
+        if (reportId == null) {
+            throw new MissingRequiredFieldException("reportId");
         }
         final String cleanResponse = normalizeConversationText(response, 2000);
         if (cleanResponse == null) {
-            throw new IllegalArgumentException("response is required");
+            throw new MissingRequiredFieldException("response");
         }
         final Report report = reportDao.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
@@ -520,8 +542,14 @@ public class ReportServiceImpl implements ReportService {
     public BulkResolutionResult bulkResolveProductReports(final Long adminId, final Long productId,
                                                           final ReportResolution resolution,
                                                           final String adminReason) {
-        if (adminId == null || productId == null || resolution == null) {
-            throw new IllegalArgumentException("adminId, productId and resolution are required");
+        if (adminId == null) {
+            throw new MissingRequiredFieldException("adminId");
+        }
+        if (productId == null) {
+            throw new MissingRequiredFieldException("productId");
+        }
+        if (resolution == null) {
+            throw new MissingRequiredFieldException("resolution");
         }
         final List<Report> pending = reportDao.findPendingByProductId(productId);
         if (pending.isEmpty()) {

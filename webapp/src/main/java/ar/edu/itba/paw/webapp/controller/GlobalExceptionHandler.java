@@ -1,16 +1,21 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.EmailTemplateLoadException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
+import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
+import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.exceptions.UnexpectedRentStateException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -93,6 +98,13 @@ public class GlobalExceptionHandler {
         return new ModelAndView("error/400");
     }
 
+    @ExceptionHandler(AlreadyReviewedException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleAlreadyReviewed(final AlreadyReviewedException ex) {
+        LOGGER.warn("Review rejected: {}", ex.getMessage());
+        return new ModelAndView("error/400");
+    }
+
     @ExceptionHandler(InvalidPasswordResetTokenException.class)
     @ResponseStatus(HttpStatus.GONE)
     public ModelAndView handleInvalidPasswordResetToken(final InvalidPasswordResetTokenException ex) {
@@ -112,6 +124,27 @@ public class GlobalExceptionHandler {
     public ModelAndView handleInvalidAdminInviteToken(final InvalidAdminInviteTokenException ex) {
         LOGGER.warn("Admin invite registration attempted with invalid, missing or expired token");
         return new ModelAndView("auth/admin-invite-invalid");
+    }
+
+    @ExceptionHandler(MissingRequiredFieldException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ModelAndView handleMissingRequiredField(final MissingRequiredFieldException ex) {
+        LOGGER.warn("Missing required field: {}", ex.getMessage());
+        return new ModelAndView("error/400");
+    }
+
+    @ExceptionHandler(InvalidBlockDateException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ModelAndView handleInvalidBlockDate(final InvalidBlockDateException ex) {
+        LOGGER.warn("Invalid block date: {}", ex.getMessage());
+        return new ModelAndView("error/400");
+    }
+
+    @ExceptionHandler({EmailTemplateLoadException.class, UnexpectedRentStateException.class})
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ModelAndView handleInternalDomainError(final RuntimeException ex) {
+        LOGGER.error("Internal domain invariant violated", ex);
+        return new ModelAndView("error/500");
     }
 
     @ExceptionHandler(AsyncRequestNotUsableException.class)

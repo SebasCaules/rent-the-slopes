@@ -25,6 +25,7 @@ import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
@@ -234,7 +235,7 @@ public class ProductServiceImpl implements ProductService {
                                  final List<SpecialPriceDto> specialPrices) {
         if (imageBytes == null || imageBytes.isEmpty()) {
             LOGGER.warn("Product creation rejected providerId={}: no images", userId);
-            throw new IllegalArgumentException("A product requires at least one image");
+            throw new MissingRequiredFieldException("images");
         }
 
         final Product shell = productDao.createProduct(userId, title, description, locationId, condition,

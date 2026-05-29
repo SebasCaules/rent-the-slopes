@@ -17,7 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -200,15 +200,32 @@ public class ReviewServiceImplTest {
 
     @Test
     public void testCreateReviewWhenAlreadyReviewedReturnsException() {
-        // 1. Arrange — valid rent, but reviewDao.save fails with duplicate key
+        // 1. Arrange — valid rent, but a Review already exists for it
         final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
-        Mockito.when(reviewDao.save(Mockito.anyLong(),
-                        Mockito.anyInt(), Mockito.any()))
-                .thenThrow(new DuplicateKeyException("duplicate rent_id"));
+        Mockito.when(reviewDao.findByRentId(1L)).thenReturn(Optional.of(buildReview(5)));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(AlreadyReviewedException.class,
+                () -> reviewService.createReview(42L, 1L, 5, null));
+    }
+
+    @Test
+    public void testCreateReviewWhenConcurrentDuplicateThrowsException() {
+        // 1. Arrange — pre-check passes, but the INSERT races with another
+        // concurrent submit and the DB UNIQUE fires. The service must still
+        // translate that into AlreadyReviewedException (not let it bubble as 500).
+        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(renter);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
+        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
+        Mockito.when(reviewDao.findByRentId(1L)).thenReturn(Optional.empty());
+        Mockito.when(reviewDao.save(Mockito.anyLong(), Mockito.anyInt(), Mockito.any()))
+                .thenThrow(new DataIntegrityViolationException("duplicate rent_id"));
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(AlreadyReviewedException.class,

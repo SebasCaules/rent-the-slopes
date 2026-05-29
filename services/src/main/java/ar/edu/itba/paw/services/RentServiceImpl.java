@@ -25,6 +25,7 @@ import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.exceptions.UnexpectedRentStateException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -375,7 +376,7 @@ public class RentServiceImpl implements RentService{
             case PENDING:
             case APPROVED:        return RentStatus.EXPIRED;
             case PAYMENT_PENDING: return RentStatus.PAYMENT_ACCEPTANCE_EXPIRED;
-            default: throw new IllegalStateException("Unexpected non-final status: " + current);
+            default: throw new UnexpectedRentStateException(current);
         }
     }
 

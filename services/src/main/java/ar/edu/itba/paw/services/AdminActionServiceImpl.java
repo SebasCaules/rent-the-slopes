@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.persistence.AdminActionDao;
+import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,8 +33,17 @@ public class AdminActionServiceImpl implements AdminActionService {
     public AdminAction log(final Long adminUserId, final AdminActionType actionType,
                            final AdminActionTargetType targetType, final Long targetId,
                            final String reason) {
-        if (adminUserId == null || actionType == null || targetType == null || targetId == null) {
-            throw new IllegalArgumentException("adminUserId, actionType, targetType and targetId are required");
+        if (adminUserId == null) {
+            throw new MissingRequiredFieldException("adminUserId");
+        }
+        if (actionType == null) {
+            throw new MissingRequiredFieldException("actionType");
+        }
+        if (targetType == null) {
+            throw new MissingRequiredFieldException("targetType");
+        }
+        if (targetId == null) {
+            throw new MissingRequiredFieldException("targetId");
         }
         final AdminAction created = adminActionDao.create(adminUserId, actionType, targetType, targetId, reason);
         LOGGER.info("Admin action logged id={} actor={} type={} targetType={} targetId={}",

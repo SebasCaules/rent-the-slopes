@@ -62,15 +62,15 @@
                     </div>
 
                     <div class="mb-1">
-                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" />
+                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" autocomplete="email" />
                     </div>
 
                     <div class="mb-1">
-                        <paw:text-input path="password" id="reg-password" label="${passwordLabel}" type="password" passwordRules="${true}" />
+                        <paw:text-input path="password" id="reg-password" label="${passwordLabel}" type="password" passwordRules="${true}" autocomplete="new-password" />
                     </div>
 
                     <div class="mb-3">
-                        <paw:text-input path="confirmPassword" id="reg-confirm-password" label="${confirmPasswordLabel}" type="password" matchInput="reg-password" />
+                        <paw:text-input path="confirmPassword" id="reg-confirm-password" label="${confirmPasswordLabel}" type="password" matchInput="reg-password" autocomplete="new-password" />
                     </div>
 
                     <button type="submit"

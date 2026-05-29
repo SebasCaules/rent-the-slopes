@@ -65,7 +65,8 @@
                                 cssClass="${controlClass} publish-field__control--password"
                                 cssErrorClass="${errorControlClass} publish-field__control--password"
                                 placeholder="${safePlaceholder}"
-                                disabled="${disabled eq true}" />
+                                disabled="${disabled eq true}"
+                                autocomplete="${autocomplete}" />
                             <button type="button"
                                     class="publish-field__password-toggle"
                                     aria-label="${pwShowLabel}"
@@ -142,7 +143,8 @@
                             cssClass="${controlClass} publish-field__control--password"
                             cssErrorClass="${errorControlClass} publish-field__control--password"
                             placeholder="${safePlaceholder}"
-                            disabled="${disabled eq true}" />
+                            disabled="${disabled eq true}"
+                            autocomplete="${autocomplete}" />
                         <button type="button"
                                 class="publish-field__password-toggle"
                                 aria-label="${pwShowLabel}"

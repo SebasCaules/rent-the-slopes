@@ -76,11 +76,11 @@
                 <form:form modelAttribute="loginForm" action="${loginUrl}" method="post">
 
                     <div class="mb-3">
-                        <paw:text-input path="email" id="login-email" label="${emailLabel}" type="email" />
+                        <paw:text-input path="email" id="login-email" label="${emailLabel}" type="email" autocomplete="email" />
                     </div>
 
                     <div class="mb-2">
-                        <paw:text-input path="password" id="login-password" label="${passwordLabel}" type="password" />
+                        <paw:text-input path="password" id="login-password" label="${passwordLabel}" type="password" autocomplete="current-password" />
                     </div>
 
                     <div class="text-end mb-3">
@@ -133,7 +133,7 @@
                             <c:out value="${forgotDescription}" />
                         </p>
                         <div class="text-start">
-                            <paw:text-input path="email" id="forgot-email" label="${forgotEmailLabel}" type="email" />
+                            <paw:text-input path="email" id="forgot-email" label="${forgotEmailLabel}" type="email" autocomplete="email" />
                         </div>
                     </div>
                     <div class="d-flex justify-content-center gap-2 px-4 pb-4 pt-2">

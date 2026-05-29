@@ -153,6 +153,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_implement-currency.md](ui-ux/plan_implement-currency.md) | Prompt | Display de moneda con símbolo ISO fusionado (AR$, US$, €) |
 | [plan_view-headers-standardization.md](ui-ux/plan_view-headers-standardization.md) | Refactor | Estandarización de títulos (h1), botones de back y spacing vertical en todas las views JSP — nuevo `<paw:back-link>` tag, nuevo `.page-header` CSS utility, fix de inversión `container`/`section-secondary` en 5 views |
 | [fix-ui-improvements.md](ui-ux/fix-ui-improvements.md) | Bug Fix | 8 fixes UI auditados: `lang=` faltante en 20+ JSPs, hex hardcodeados en JS que rompen dark mode, `loading="lazy"` ausente en product-card, dead code en components.css, h1.tag EL `+=` no estándar |
+| [plan_listing-pages-standardization.md](ui-ux/plan_listing-pages-standardization.md) | Refactor | Unificar empty states en un nuevo `<paw:empty-state>` (look de badge redondo), alinear count subtitle + counter top-right, y `min-width` de CTAs primarios `lg`; en catalog + 5 vistas de listados + 2 inboxes de moderación. Plan en 8 fases incrementales |
 
 ---
 

@@ -2,7 +2,7 @@
 
 > Índice plano de **todos** los planes del proyecto, organizado por **tópico** → **tipo**.
 > Para auditorías ver [`audits/README.md`](audits/README.md).
-> Última actualización: **2026-05-09**.
+> Última actualización: **2026-05-29**.
 
 ---
 
@@ -15,10 +15,29 @@
    - `fix-<slug>.md` — bug fix post-implementación.
    - `prompt_<slug>.md` — prompt reutilizable.
    - `<NOMBRE_MAYUS>.md` — documentación canónica de un tópico (ej. `FOREIGN_KEY_HANDLING.md`).
-4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `audits/`.
+4. **Carpetas actuales** (ver índice abajo): `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/` (migraciones JPA/Hibernate), `cross-cutting/` (refactors que cruzan múltiples módulos sin pertenecer a un tópico de dominio), `sprint-5/` (planes agrupados por sprint cuando la entrega cruza varios tópicos de dominio), `audits/`.
 5. **Después de crear el plan, agregar su entrada en este `CATALOG.md`** en la sección correspondiente, con tipo (Feature / Refactor / Bug Fix / Tests / Doc / Prompt) y una descripción de una línea.
 
 > Esta regla está citada en `CLAUDE.md` (sección "Implementation Plans" en `docs/guidelines.md`) — al crear cualquier plan, releer esta sección antes de elegir el path.
+
+---
+
+## `sprint-5/` — Planes del Sprint 5 (agrupados por feature)
+
+Planes de las 7 features (A–G) del Sprint 5. Excepción al agrupamiento por-tópico: como la entrega cruza varios
+dominios (catálogo, filtros, reservas, reviews, usuarios) y se planificó como un bloque, los planes viven juntos
+bajo `sprint-5/`. Empezar por el índice maestro.
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [00-index.md](sprint-6/00-index.md) | Doc | Índice maestro: features→stories→pts, mapa de dependencias cross-feature, coordinación de migraciones V36+, ciclo `ProductService↔ReviewService`, orden de ejecución por olas, bloqueantes ⚠️ y preguntas ❓ consolidadas |
+| [A-catalogue.md](sprint-6/A-catalogue.md) | Feature | PAW20-244 (iconos size/gender en cards/detalle) + PAW20-243 (compartir link del producto). Solo capa de vista, cero schema |
+| [B-filters.md](sprint-6/B-filters.md) | Feature | PAW20-221 (prefill fechas), 212 (sort rating), 211 (filtro min rating), 206 (sort precio total con fechas), 21 (rango de precio). Todo query param, validación GET a mano, filtro/orden en SQL. Depende de F para rating |
+| [C-pickup-return-experience.md](sprint-6/C-pickup-return-experience.md) | Feature | PAW20-235 (contactar provider), 234 (return reminder), 233 (pickup reminder — ya implementado), 210/209/208 (pickup location + schedules + meeting point). Solapa con `products/plan_product-pickup-overrides.md`. Schema ⚠️ |
+| [D-provider-discovery.md](sprint-6/D-provider-discovery.md) | Feature | PAW20-242 (rating + total reviews del provider), 241 (otros productos del provider), 240 (perfil público de provider — controller/ruta/vista nuevos). Cero schema (recomendación conservadora) |
+| [E-provider-product-management.md](sprint-6/E-provider-product-management.md) | Feature | PAW20-222 (contadores de caracteres — dedup `maxlength`↔`@Size`), 218 (alerta de productos sin reservas en 30 días — PULL recomendado vs PUSH+cron). Schema ⚠️ solo si PUSH |
+| [F-reviews-and-reputation.md](sprint-6/F-reviews-and-reputation.md) | Feature | PAW20-213 (avg rating en cards — **base de B y D**), 214 (breakdown de ratings), 216 (provider responde reviews), 215 (foto en review). Define el contrato de reputación. Schema ⚠️ (reply + image_id) |
+| [G-user-account-management.md](sprint-6/G-user-account-management.md) | Feature | PAW20-219 (soft delete recuperable de la propia cuenta). Reusa infra de deactivation (V24); necesita V36 (`deactivation_source`). Impacto transversal en catálogo/reservas/reviews/login |
 
 ---
 

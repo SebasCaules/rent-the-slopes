@@ -74,7 +74,7 @@
                 <c:url var="placeholderUrl" value="/assets/images/product-placeholder.jpg"/>
                 <img class="product-card__image product-card__image--active"
                      src="${placeholderUrl}"
-                     alt="Imagen del producto: ${fn:escapeXml(resolvedTitle)}" />
+                     alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>" />
             </c:otherwise>
         </c:choose>
 

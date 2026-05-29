@@ -21,4 +21,15 @@ public interface ImageService {
     void deleteById(Long id);
 
     void deleteByIds(Collection<Long> ids);
+
+    /**
+     * Detects the canonical MIME type of an image byte payload by inspecting its leading
+     * magic bytes (PNG, JPEG, GIF, WebP, PDF). Falls back to {@code application/octet-stream}
+     * for unknown or too-short payloads. Returns a plain {@code String} so the service
+     * contract does not leak Spring's {@code MediaType} type.
+     *
+     * @param bytes raw image bytes (may be {@code null} or shorter than 4 bytes)
+     * @return canonical MIME type string, never {@code null}
+     */
+    String detectContentType(byte[] bytes);
 }

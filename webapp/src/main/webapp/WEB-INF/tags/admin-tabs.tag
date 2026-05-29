@@ -21,6 +21,7 @@
 <spring:message code="admin.tab.locations" var="adminTabsLocationsLabel"/>
 <spring:message code="admin.tabs.notification.reports"   var="adminTabsDotAriaReports"/>
 <spring:message code="admin.tabs.notification.locations" var="adminTabsDotAriaLocations"/>
+<spring:message code="admin.tabs.aria"                   var="adminTabsAriaLabel"/>
 
 <c:url var="adminTabsUsersUrl"     value="/admin/users"/>
 <c:url var="adminTabsProductsUrl"  value="/admin/products"/>
@@ -28,7 +29,7 @@
 <c:url var="adminTabsActionsUrl"   value="/admin/actions"/>
 <c:url var="adminTabsLocationsUrl" value="/admin/locations"/>
 
-<nav class="admin-tabs" aria-label="Admin sections">
+<nav class="admin-tabs" aria-label="${adminTabsAriaLabel}">
     <a class="admin-tabs__link<c:if test="${active eq 'users'}"> admin-tabs__link--active</c:if>"
        href="${adminTabsUsersUrl}">
         <i class="bi bi-people" aria-hidden="true"></i>

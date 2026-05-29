@@ -347,6 +347,10 @@ public class ProductJpaDao implements ProductDao {
         final StringBuilder where = new StringBuilder(" WHERE p.status = ?");
         params.add(ProductStatus.ACTIVE.name());
 
+        // C-01: hide products whose provider was disabled by an admin (soft-deactivation).
+        // Mirrors the catalog "does not exist" semantics for moderated users.
+        where.append(" AND EXISTS (SELECT 1 FROM users u WHERE u.id = p.provider_id AND u.enabled = TRUE)");
+
         if (!criteria.getLocationIds().isEmpty()) {
             where.append(" AND p.location_id IN (").append(placeholders(criteria.getLocationIds().size())).append(")");
             criteria.getLocationIds().forEach(params::add);

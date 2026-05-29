@@ -189,6 +189,27 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
+    @Test
+    public void testGetProductDetailAndRecordViewWhenProviderDisabledThrowsNotFound() {
+        // 1. Arrange — C-01: public product detail must hide products whose provider was disabled
+        // by an admin. The semantics mirror the catalog "does not exist" behaviour ⇒ 404.
+        final User disabledProvider = User.withCredentials(PROVIDER_ID, "[N]", "[S]",
+                "provider@test.com", "[P]", null);
+        disabledProvider.setEnabled(false);
+        final Product shell = new Product(PRODUCT_ID, disabledProvider, "[TITLE]", "[DESC]",
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M,
+                "[BRAND]", Gender.MEN, Category.JACKET,
+                ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
+        final Price price = Mockito.mock(Price.class);
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.getProductDetailAndRecordView(PRODUCT_ID, OTHER_USER_ID);
+
+        // 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class, exercise);
+    }
+
     private static final BigDecimal DISCOUNT_AMOUNT = BigDecimal.valueOf(80);
 
     private Product buildShellWithPrices(final Price defaultPrice, final List<Price> specials) {

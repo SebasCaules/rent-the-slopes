@@ -127,6 +127,8 @@ public class RentServiceImplTest {
         Mockito.when(created.getId()).thenReturn(100L);
         Mockito.when(created.getProduct()).thenReturn(product);
         Mockito.when(created.getRenter()).thenReturn(renter);
+        // C-01: createRent now resolves the product up front to validate ACTIVE status + provider enabled.
+        Mockito.when(productService.getProductById(1L)).thenReturn(product);
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenReturn(new RentPriceResult(BigDecimal.valueOf(500), Currency.ARS));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
@@ -149,12 +151,52 @@ public class RentServiceImplTest {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Product product = productWithProvider(1L, 2L);
         final Long renterId = 3L;
+        // C-01: createRent now resolves the product before computing price.
+        Mockito.when(productService.getProductById(1L)).thenReturn(product);
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenThrow(new NoPriceForRentRangeException(1L, startDate, endDate));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(NoPriceForRentRangeException.class,
+                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+    }
+
+    @Test
+    public void testCreateRentWhenProviderDisabledThrowsConflict() {
+        // 1. Arrange — C-01: provider disabled by admin ⇒ createRent must reject with ConflictException.
+        final LocalDate startDate = LocalDate.of(2026, 5, 1);
+        final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Long renterId = 3L;
+        final User disabledProvider = User.withCredentials(2L, "[N]", "[S]", "provider@test.com", "[P]", null);
+        disabledProvider.setEnabled(false);
+        final Product product = new Product(1L, disabledProvider, "[TITLE]", "[DESC]",
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
+                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
+                Collections.emptyList(), null, null, Collections.emptyList());
+        Mockito.when(productService.getProductById(1L)).thenReturn(product);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.ConflictException.class,
+                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+    }
+
+    @Test
+    public void testCreateRentWhenProductNotActiveThrowsConflict() {
+        // 1. Arrange — C-01: a PAUSED product (or any non-ACTIVE status) cannot be rented.
+        final LocalDate startDate = LocalDate.of(2026, 5, 1);
+        final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Long renterId = 3L;
+        final User provider = userWithId(2L);
+        final Product pausedProduct = new Product(1L, provider, "[TITLE]", "[DESC]",
+                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
+                Gender.UNISEX, Category.SKIS, ProductStatus.PAUSED,
+                Collections.emptyList(), null, null, Collections.emptyList());
+        Mockito.when(productService.getProductById(1L)).thenReturn(pausedProduct);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.ConflictException.class,
                 () -> rentService.createRent(startDate, endDate, 1L, renterId));
     }
 

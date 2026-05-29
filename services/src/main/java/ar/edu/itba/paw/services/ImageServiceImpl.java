@@ -19,6 +19,14 @@ public class ImageServiceImpl implements ImageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ImageServiceImpl.class);
 
+    // Canonical MIME types returned by detectContentType
+    private static final String MIME_PNG = "image/png";
+    private static final String MIME_JPEG = "image/jpeg";
+    private static final String MIME_GIF = "image/gif";
+    private static final String MIME_WEBP = "image/webp";
+    private static final String MIME_PDF = "application/pdf";
+    private static final String MIME_OCTET_STREAM = "application/octet-stream";
+
     private final ImageDao imageDao;
 
     @Autowired
@@ -101,5 +109,39 @@ public class ImageServiceImpl implements ImageService {
         LOGGER.debug("Deleting {} images", ids.size());
         imageDao.deleteByIds(ids);
         LOGGER.info("Deleted {} images", ids.size());
+    }
+
+    @Override
+    public String detectContentType(final byte[] bytes) {
+        // Pure CPU inspection of magic bytes — required because Spring Security sets
+        // X-Content-Type-Options: nosniff, so the response Content-Type must match the
+        // actual format. The DB stores raw bytes without an explicit format column, so
+        // detection happens per-request.
+        if (bytes == null || bytes.length < 4) {
+            return MIME_OCTET_STREAM;
+        }
+        // PNG: 89 50 4E 47
+        if ((bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) {
+            return MIME_PNG;
+        }
+        // JPEG: FF D8 FF
+        if ((bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF) {
+            return MIME_JPEG;
+        }
+        // GIF: 47 49 46 38 ("GIF8")
+        if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38) {
+            return MIME_GIF;
+        }
+        // WebP: RIFF....WEBP
+        if (bytes.length >= 12
+                && bytes[0]  == 0x52 && bytes[1]  == 0x49 && bytes[2]  == 0x46 && bytes[3]  == 0x46
+                && bytes[8]  == 0x57 && bytes[9]  == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50) {
+            return MIME_WEBP;
+        }
+        // PDF: 25 50 44 46 ("%PDF")
+        if (bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46) {
+            return MIME_PDF;
+        }
+        return MIME_OCTET_STREAM;
     }
 }

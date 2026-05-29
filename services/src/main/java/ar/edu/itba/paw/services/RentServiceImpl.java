@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
@@ -17,6 +18,7 @@ import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
@@ -88,6 +90,22 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
+        // C-01: reject rents for unrentable products (paused / under review / deleted)
+        // or whose provider was disabled by an admin (soft-deactivation).
+        // ResourceNotFoundException (404) is thrown by getProductById if the product is missing.
+        final Product product = productService.getProductById(productId);
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            LOGGER.warn("Rent creation rejected productId={} renterId={} reason=product-not-active status={}",
+                    productId, renterId, product.getStatus());
+            throw new ConflictException("Product " + productId + " is not available for rent");
+        }
+        final User provider = product.getProvider();
+        if (provider != null && !provider.isEnabled()) {
+            LOGGER.warn("Rent creation rejected productId={} renterId={} reason=provider-disabled providerId={}",
+                    productId, renterId, provider.getId());
+            throw new ConflictException("Product " + productId + " is not available for rent");
+        }
+
         final RentPriceResult priceResult = productService.computeRentPrice(productId, startDate, endDate);
 
         final Block block = blockService.createBlock(startDate, endDate, productId);

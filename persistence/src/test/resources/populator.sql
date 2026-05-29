@@ -7,21 +7,22 @@ INSERT INTO images (id, bytes, protected) VALUES
 INSERT INTO users (
     id, name, surname, email, password, verified,
     verification_token, verification_token_expiration, verification_token_issued_at,
-    reset_token, reset_token_expiration, role
+    reset_token, reset_token_expiration, role, enabled
 ) VALUES
-    (1, '[PROVIDER_1]', '[SURNAME]', 'provider1@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_ADMIN'),
-    (2, '[RENTER_A]', '[SURNAME]', 'renter-a@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
-    (3, '[RENTER_B]', '[SURNAME]', 'renter-b@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
-    (4, '[PROVIDER_2]', '[SURNAME]', 'provider2@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
-    (5, '[PROVIDER_3]', '[SURNAME]', 'provider3@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
-    (6, '[PROVIDER_4]', '[SURNAME]', 'provider4@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
-    (7, '[UNVERIFIED]', '[SURNAME]', 'unverified@populator.test', '[PASSWORD]', FALSE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
+    (1, '[PROVIDER_1]', '[SURNAME]', 'provider1@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_ADMIN', TRUE),
+    (2, '[RENTER_A]', '[SURNAME]', 'renter-a@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (3, '[RENTER_B]', '[SURNAME]', 'renter-b@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (4, '[PROVIDER_2]', '[SURNAME]', 'provider2@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (5, '[PROVIDER_3]', '[SURNAME]', 'provider3@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (6, '[PROVIDER_4]', '[SURNAME]', 'provider4@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (7, '[UNVERIFIED]', '[SURNAME]', 'unverified@populator.test', '[PASSWORD]', FALSE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
     (8, '[UNVERIFIED_WITH_VERIFICATION_TOKEN]', '[SURNAME]', 'verification-token@populator.test', '[PASSWORD]', FALSE,
-     'verification-token-populator', '2026-04-21 10:30:00', '2026-04-20 10:30:00', NULL, NULL, 'ROLE_USER'),
+     'verification-token-populator', '2026-04-21 10:30:00', '2026-04-20 10:30:00', NULL, NULL, 'ROLE_USER', TRUE),
     (9, '[UNVERIFIED_WITH_RESET_TOKEN]', '[SURNAME]', 'reset-token@populator.test', '[PASSWORD]', FALSE,
-     NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00', 'ROLE_USER'),
-    (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER'),
-    (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER');
+     NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00', 'ROLE_USER', TRUE),
+    (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (12, '[PROVIDER_DISABLED]', '[SURNAME]', 'provider-disabled@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', FALSE);
 
 INSERT INTO locations (id, name, country_region, status, slug) VALUES
     (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE', 'bariloche'),
@@ -63,7 +64,9 @@ INSERT INTO products (id, provider_id, title, description, location_id, conditio
     (31, 5,  'Fixture Block Payment Expired',             '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
     (32, 5,  'Fixture Block Expired',                     '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
     (33, 5,  'Fixture Block Payment Acceptance Expired',  '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (34, 5,  'Fixture Block Approved',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED');
+    (34, 5,  'Fixture Block Approved',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+    -- C-01: ACTIVE product whose provider (user 12) is disabled — must be hidden from catalog and detail.
+    (35, 12, 'Fixture Provider Disabled Active',          '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'ACTIVE');
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
@@ -108,7 +111,8 @@ INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inse
     (40, '2020-01-01', NULL, 31, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (41, '2020-01-01', NULL, 32, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (42, '2020-01-01', NULL, 33, 100.00, 'ARS', '2025-01-01 00:00:00'),
-    (43, '2020-01-01', NULL, 34, 100.00, 'ARS', '2025-01-01 00:00:00');
+    (43, '2020-01-01', NULL, 34, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (44, '2020-01-01', NULL, 35, 100.00, 'ARS', '2025-01-01 00:00:00');
 
 INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (1, '2025-01-01', '2025-01-31', 1),

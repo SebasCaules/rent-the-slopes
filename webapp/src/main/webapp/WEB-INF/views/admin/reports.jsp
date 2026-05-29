@@ -35,6 +35,7 @@
 <spring:message code="admin.reports.filter.clear"         var="filterClearLabel"/>
 <spring:message code="admin.reports.tab.dashboard"        var="reportsTabDashboard"/>
 <spring:message code="admin.reports.tab.repeated"         var="reportsTabRepeated"/>
+<spring:message code="admin.reports.subTabs.aria"         var="reportsSubTabsAria"/>
 
 <!DOCTYPE html>
 <html>
@@ -60,7 +61,7 @@
 
         <c:url var="reportsTabUrl" value="/admin/reports"/>
         <c:url var="repeatedUrl"   value="/admin/reports/repeated"/>
-        <nav class="admin-tabs admin-tabs--inner mb-3" aria-label="Reports sub-sections">
+        <nav class="admin-tabs admin-tabs--inner mb-3" aria-label="${reportsSubTabsAria}">
             <a class="admin-tabs__link admin-tabs__link--active" href="${reportsTabUrl}">
                 <i class="bi bi-list-ul" aria-hidden="true"></i><span><c:out value="${reportsTabDashboard}"/></span>
             </a>

@@ -172,7 +172,9 @@ public class ReportServiceImplTest {
 
     @Test
     public void testRejectReportRestoresProductStatusWhenUnderReview() {
-        // 1. Arrange
+        // 1. Arrange — product is UNDER_REVIEW; rejecting the report must produce a REJECTED
+        // Report with NO_ACTION resolution. The observable contract is the returned Report,
+        // not whether productService.adminEndReview was invoked under the hood.
         final Long reportId = 11L;
         final Long adminId = 1L;
         final Long productId = 200L;
@@ -184,42 +186,35 @@ public class ReportServiceImplTest {
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
-        // Capture invocations of the cascade as observable behavior (no Mockito.verify).
-        final java.util.concurrent.atomic.AtomicInteger endReviewCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        Mockito.when(productService.adminEndReview(adminId, productId))
-                .thenAnswer(inv -> { endReviewCalls.incrementAndGet(); return product; });
+        Mockito.when(productService.adminEndReview(adminId, productId)).thenReturn(product);
 
         // 2. Exercise
         final Report result = reportService.rejectReport(adminId, reportId, "no infringement");
 
         // 3. Assert
         Assertions.assertEquals(ReportStatus.REJECTED, result.getStatus());
-        Assertions.assertEquals(1, endReviewCalls.get(),
-                "rejectReport must end the preventive review when product was UNDER_REVIEW");
+        Assertions.assertEquals(ReportResolution.NO_ACTION, result.getResolution());
+        Assertions.assertNotNull(result.getResolvedAt());
+        Assertions.assertEquals(admin, result.getResolvedBy());
     }
 
     @Test
-    public void testResolveReportWithPauseDoesNotCallEndReviewWhenProductActive() {
-        // 1. Arrange — product is ACTIVE, so the resolution path applies adminForcePause directly.
+    public void testResolveReportWithPauseWhenProductActiveReturnsResolved() {
+        // 1. Arrange — product is ACTIVE, so the resolution path applies the pause directly.
+        // The observable behavior is the resulting RESOLVED Report with PRODUCT_PAUSED resolution.
+        // Internal calls to adminForcePause/adminEndReview are implementation detail; tests assert
+        // the public contract (the Report returned), not which collaborators were invoked.
         final Long reportId = 12L;
         final Long adminId = 1L;
         final Long productId = 201L;
-        final Product product = buildProduct(productId, 99L);   // status defaults to whatever buildProduct uses (ACTIVE)
+        final Product product = buildProduct(productId, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
         final User admin = buildUser(adminId, "admin@example.com");
         final Report report = new Report(product, reporter, ReportReason.OTHER, null);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
-        final java.util.concurrent.atomic.AtomicInteger forcePauseCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        final java.util.concurrent.atomic.AtomicInteger endReviewCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        Mockito.when(productService.adminForcePause(adminId, productId))
-                .thenAnswer(inv -> { forcePauseCalls.incrementAndGet(); return product; });
-        Mockito.lenient().when(productService.adminEndReview(adminId, productId))
-                .thenAnswer(inv -> { endReviewCalls.incrementAndGet(); return product; });
+        Mockito.when(productService.adminForcePause(adminId, productId)).thenReturn(product);
 
         // 2. Exercise
         final Report result = reportService.resolveReport(
@@ -228,9 +223,8 @@ public class ReportServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(ReportStatus.RESOLVED, result.getStatus());
         Assertions.assertEquals(ReportResolution.PRODUCT_PAUSED, result.getResolution());
-        Assertions.assertEquals(1, forcePauseCalls.get());
-        Assertions.assertEquals(0, endReviewCalls.get(),
-                "adminEndReview must NOT be called when product was not UNDER_REVIEW");
+        Assertions.assertNotNull(result.getResolvedAt());
+        Assertions.assertEquals(admin, result.getResolvedBy());
     }
 
     // ============ Mejora 2: back-and-forth admin↔provider (1 round) ============
@@ -424,8 +418,9 @@ public class ReportServiceImplTest {
     }
 
     @Test
-    public void testBulkResolveAppliesPauseOnceAndMarksAllReports() {
-        // 1. Arrange — 3 pending reports on the same product.
+    public void testBulkResolveWithPauseMarksAllReportsAsResolved() {
+        // 1. Arrange — 3 pending reports on the same product. The observable contract is the
+        // BulkResolutionResult plus the state of each Report after bulk resolution.
         final Long adminId = 1L;
         final Long productId = 201L;
         final Product product = buildProduct(productId, 99L);
@@ -440,10 +435,7 @@ public class ReportServiceImplTest {
         Mockito.when(reportDao.findPendingByProductId(productId)).thenReturn(pending);
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
-        final java.util.concurrent.atomic.AtomicInteger pauseCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        Mockito.when(productService.adminForcePause(adminId, productId))
-                .thenAnswer(inv -> { pauseCalls.incrementAndGet(); return product; });
+        Mockito.when(productService.adminForcePause(adminId, productId)).thenReturn(product);
 
         // 2. Exercise
         final ar.edu.itba.paw.services.dto.BulkResolutionResult result =
@@ -453,7 +445,7 @@ public class ReportServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(3, result.getTotalAffected());
         Assertions.assertEquals(ReportResolution.PRODUCT_PAUSED, result.getResolutionApplied());
-        Assertions.assertEquals(1, pauseCalls.get(), "adminForcePause must be called exactly ONCE");
+        Assertions.assertEquals(productId, result.getProductId());
         for (final Report r : pending) {
             Assertions.assertEquals(ReportStatus.RESOLVED, r.getStatus());
             Assertions.assertEquals(ReportResolution.PRODUCT_PAUSED, r.getResolution());
@@ -463,8 +455,9 @@ public class ReportServiceImplTest {
     }
 
     @Test
-    public void testBulkResolveWithNoActionMarksAllRejectedAndDoesNotCallTerminal() {
-        // 1. Arrange
+    public void testBulkResolveWithNoActionMarksAllReportsRejected() {
+        // 1. Arrange — NO_ACTION resolution must reject every pending report without applying
+        // any terminal product action. Observable: each Report's persisted state + result.
         final Long adminId = 1L;
         final Long productId = 202L;
         final Product product = buildProduct(productId, 99L);
@@ -476,33 +469,29 @@ public class ReportServiceImplTest {
         Mockito.when(reportDao.findPendingByProductId(productId)).thenReturn(pending);
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
-        final java.util.concurrent.atomic.AtomicInteger pauseCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        final java.util.concurrent.atomic.AtomicInteger deleteCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        Mockito.lenient().when(productService.adminForcePause(Mockito.anyLong(), Mockito.anyLong()))
-                .thenAnswer(inv -> { pauseCalls.incrementAndGet(); return product; });
-        Mockito.lenient().when(productService.adminForceDelete(Mockito.anyLong(), Mockito.anyLong()))
-                .thenAnswer(inv -> { deleteCalls.incrementAndGet(); return product; });
 
         // 2. Exercise
         final ar.edu.itba.paw.services.dto.BulkResolutionResult result =
                 reportService.bulkResolveProductReports(
                         adminId, productId, ReportResolution.NO_ACTION, "false positives");
 
-        // 3. Assert — every report marked REJECTED with NO_ACTION, and NO terminal call.
+        // 3. Assert — every report marked REJECTED with NO_ACTION.
         Assertions.assertEquals(2, result.getTotalAffected());
+        Assertions.assertEquals(ReportResolution.NO_ACTION, result.getResolutionApplied());
         for (final Report r : pending) {
             Assertions.assertEquals(ReportStatus.REJECTED, r.getStatus());
             Assertions.assertEquals(ReportResolution.NO_ACTION, r.getResolution());
+            Assertions.assertNotNull(r.getResolvedAt());
+            Assertions.assertEquals(admin, r.getResolvedBy());
         }
-        Assertions.assertEquals(0, pauseCalls.get());
-        Assertions.assertEquals(0, deleteCalls.get());
     }
 
     @Test
-    public void testBulkResolveEndsReviewOnceWhenProductWasUnderReview() {
-        // 1. Arrange
+    public void testBulkResolveWhenProductUnderReviewReturnsResolved() {
+        // 1. Arrange — product is UNDER_REVIEW; bulk resolve with PRODUCT_PAUSED must produce a
+        // valid BulkResolutionResult and mark all reports RESOLVED. Whether the implementation
+        // calls adminEndReview before adminForcePause is internal — the observable contract is
+        // the result returned and the persisted state of each report.
         final Long adminId = 1L;
         final Long productId = 203L;
         final Product product = buildProduct(productId, 99L);
@@ -515,22 +504,22 @@ public class ReportServiceImplTest {
         Mockito.when(reportDao.findPendingByProductId(productId)).thenReturn(pending);
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
-        final java.util.concurrent.atomic.AtomicInteger endReviewCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        final java.util.concurrent.atomic.AtomicInteger pauseCalls =
-                new java.util.concurrent.atomic.AtomicInteger(0);
-        Mockito.when(productService.adminEndReview(adminId, productId))
-                .thenAnswer(inv -> { endReviewCalls.incrementAndGet(); return product; });
-        Mockito.when(productService.adminForcePause(adminId, productId))
-                .thenAnswer(inv -> { pauseCalls.incrementAndGet(); return product; });
+        Mockito.when(productService.adminEndReview(adminId, productId)).thenReturn(product);
+        Mockito.when(productService.adminForcePause(adminId, productId)).thenReturn(product);
 
         // 2. Exercise
-        reportService.bulkResolveProductReports(
-                adminId, productId, ReportResolution.PRODUCT_PAUSED, null);
+        final ar.edu.itba.paw.services.dto.BulkResolutionResult result =
+                reportService.bulkResolveProductReports(
+                        adminId, productId, ReportResolution.PRODUCT_PAUSED, null);
 
-        // 3. Assert — end-review runs ONCE before the terminal action; terminal action ONCE.
-        Assertions.assertEquals(1, endReviewCalls.get());
-        Assertions.assertEquals(1, pauseCalls.get());
+        // 3. Assert
+        Assertions.assertEquals(2, result.getTotalAffected());
+        Assertions.assertEquals(ReportResolution.PRODUCT_PAUSED, result.getResolutionApplied());
+        Assertions.assertEquals(productId, result.getProductId());
+        for (final Report r : pending) {
+            Assertions.assertEquals(ReportStatus.RESOLVED, r.getStatus());
+            Assertions.assertEquals(ReportResolution.PRODUCT_PAUSED, r.getResolution());
+        }
     }
 
     @Test

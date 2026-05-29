@@ -59,8 +59,11 @@ public class ProductJpaDaoTest {
     private static final Long POPULATOR_DELETED_PRODUCT_ID = 17L;
     private static final String POPULATOR_ACTIVE_PRODUCT_TITLE = "Campera Rossignol Hero";
 
-    private static final Long TOTAL_PRODUCTS_ALL_STATUSES = 34L;
+    private static final Long TOTAL_PRODUCTS_ALL_STATUSES = 35L;
     private static final Long TOTAL_ACTIVE_PRODUCTS = 13L;
+    // C-01: populator product 35 is ACTIVE but its provider (user 12) is disabled —
+    // catalog queries must hide it, so TOTAL_ACTIVE_PRODUCTS stays at 13L.
+    private static final Long DISABLED_PROVIDER_PRODUCT_ID = 35L;
     private static final Long PRODUCTS_AT_BARILOCHE = 6L;
     private static final Long PRODUCTS_AT_BARILOCHE_OR_USHUAIA = 9L;
     private static final Long PRODUCTS_WOMEN_OR_UNISEX = 8L;
@@ -558,10 +561,11 @@ public class ProductJpaDaoTest {
 
     @Test
     public void testFindAllPaginatedReturnsNewestFirstAcrossAllStatuses() {
-        // 1. Arrange — populator has 34 products total (ids 1..34) including PAUSED + DELETED.
-        //              Newest-first means ids 34, 33 on page 1 with pageSize=2.
+        // 1. Arrange — populator has 35 products total (ids 1..35) including PAUSED + DELETED
+        //              plus product 35 (ACTIVE owned by disabled provider).
+        //              Newest-first means ids 35, 34 on page 1 with pageSize=2.
         final int pageNumber = 1;
-        final List<Long> expectedProductIds = List.of(34L, 33L);
+        final List<Long> expectedProductIds = List.of(35L, 34L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
@@ -577,7 +581,7 @@ public class ProductJpaDaoTest {
     public void testFindAllPaginatedSecondPageReturnsRemaining() {
         // 1. Arrange
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of(32L, 31L);
+        final List<Long> expectedProductIds = List.of(33L, 32L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
@@ -848,6 +852,26 @@ public class ProductJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
         Assertions.assertTrue(result.getContent().stream().allMatch(product -> product.getStatus() == ProductStatus.ACTIVE));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProviderDisabledExcludesProducts() {
+        // 1. Arrange — C-01: product 35 is ACTIVE but its provider (user 12) is disabled,
+        // so the catalog must exclude it. TOTAL_ACTIVE_PRODUCTS = 13 already excludes it.
+        final int largePageSize = 100;
+        final CatalogCriteria criteria = new CatalogCriteria(
+                Collections.emptyList(), Collections.emptyMap(),
+                Collections.emptyList(), Collections.emptyList(),
+                Collections.emptyList(), null, 1, largePageSize,
+                CatalogOrderBy.TITLE, OrderDirection.ASC, null, null);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — disabled-provider product must not appear, and the visible count is unchanged.
+        Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
+        Assertions.assertFalse(result.getContent().stream()
+                .anyMatch(product -> DISABLED_PROVIDER_PRODUCT_ID.equals(product.getId())));
     }
 
     @Test

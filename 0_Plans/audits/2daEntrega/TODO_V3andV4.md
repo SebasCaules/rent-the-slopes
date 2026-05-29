@@ -27,7 +27,7 @@
 
 | ☐ | ID | Descripción | Archivo:línea | Plan / Sección | Fuente | Reinc. |
 |---|----|-------------|---------------|----------------|--------|--------|
-| ☐ | C-01 | Catálogo no filtra `provider.enabled` → productos de usuarios desactivados por moderación siguen visibles y reservables | `ProductJpaDao.java:346-385` | [plan_1_S1](V4/critica/plan_1_S1.md) | V4 | — |
+| ☑ | C-01 | Catálogo no filtra `provider.enabled` → productos de usuarios desactivados por moderación siguen visibles y reservables | `ProductJpaDao.java:346-385` | [plan_1_S1](V4/critica/plan_1_S1.md) | V4 | — |
 
 ---
 
@@ -35,10 +35,10 @@
 
 | ☐ | ID | Descripción | Archivo:línea | Plan / Sección | Fuente | Reinc. |
 |---|----|-------------|---------------|----------------|--------|--------|
-| ☐ | A-01 | `detectContentType` (magic bytes) en `ImageController` — debe ir a `ImageService`/util | `ImageController.java:55-82` | [V4 #L3](V4/TODO_2daEntrega.md#L3) | V3+V4 | **Sí** |
-| ☐ | A-02 | `ErrorController` con `@RequestMapping` sin `method=` (acepta todos los verbos) | `ErrorController.java:12,18,24` | [V4 #C7](V4/TODO_2daEntrega.md#C7) | V3+V4 | **Sí** |
-| ☐ | A-03 | `aria-label`/`alt` hardcodeados (inglés/español) sin `<spring:message>` | `product-card.tag:77`, `admin-tabs.tag:31`, `admin/reports.jsp:63`, `reports-repeated.jsp:49`, `products.jsp:97` | [V4 #I1](V4/TODO_2daEntrega.md#I1) | V3+V4 | **Sí** |
-| ☐ | A-04 | `AtomicReference`/`AtomicInteger` + `doAnswer/thenAnswer` = `Mockito.verify` encubierto | `ReportServiceImplTest.java:188-533`, `ProductServiceImplTest.java` (varios) | [V4 plan_5](V4/alta/plan_5_T1-T4_testing.md) · [V3 plan_4](V3/critica/plan_4_T1-AtomicReference-tests.md) | V3+V4 | **Sí** |
+| ☑ | A-01 | `detectContentType` (magic bytes) en `ImageController` — debe ir a `ImageService`/util | `ImageController.java:55-82` | [V4 #L3](V4/TODO_2daEntrega.md#L3) | V3+V4 | **Sí** |
+| ☑ | A-02 | `ErrorController` con `@RequestMapping` sin `method=` (acepta todos los verbos) | `ErrorController.java:12,18,24` | [V4 #C7](V4/TODO_2daEntrega.md#C7) | V3+V4 | **Sí** |
+| ☑ | A-03 | `aria-label`/`alt` hardcodeados (inglés/español) sin `<spring:message>` | `product-card.tag:77`, `admin-tabs.tag:31`, `admin/reports.jsp:63`, `reports-repeated.jsp:49`, `products.jsp:97` | [V4 #I1](V4/TODO_2daEntrega.md#I1) | V3+V4 | **Sí** |
+| ☑ | A-04 | `AtomicReference`/`AtomicInteger` + `doAnswer/thenAnswer` = `Mockito.verify` encubierto | `ReportServiceImplTest.java:188-533`, `ProductServiceImplTest.java` (varios) | [V4 plan_5](V4/alta/plan_5_T1-T4_testing.md) · [V3 plan_4](V3/critica/plan_4_T1-AtomicReference-tests.md) | V3+V4 | **Sí** |
 | ☐ | A-05 | `EmailServiceImpl`: ~16/30 métodos `@Async` sin `try/catch(RuntimeException)` + `LOGGER.error` → fallos SMTP silenciosos | `EmailServiceImpl.java` | [plan_3_A1](V4/alta/plan_3_A1_emailservice-async.md) | V3+V4 | — |
 | ☐ | A-06 | `@ResponseStatus` en `ResourceNotFoundException`/`ForbiddenException` (service-contracts) + dep `spring-web` → short-circuit `GlobalExceptionHandler` | `ResourceNotFoundException.java:6`, `ForbiddenException.java:6`, `service-contracts/pom.xml:24-27` | [V4 #L1](V4/TODO_2daEntrega.md#L1) | V4 | — |
 | ☐ | A-07 | `hibernate.show_sql=true` en `WebConfig` (prod) → SQL a stdout/catalina.out | `WebConfig.java:196-197` | [V4 #S5](V4/TODO_2daEntrega.md#S5) | V3+V4 | — |

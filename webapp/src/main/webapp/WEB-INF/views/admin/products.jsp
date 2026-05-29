@@ -22,6 +22,7 @@
 <spring:message code="admin.products.delete.confirm.body"    var="adminDeleteConfirmBody"/>
 <spring:message code="admin.products.delete.confirm.confirm" var="adminDeleteConfirmText"/>
 <spring:message code="admin.products.delete.confirm.cancel"  var="adminDeleteCancelText"/>
+<spring:message code="admin.products.column.thumb.aria"      var="adminProductsColThumbAria"/>
 
 <!DOCTYPE html>
 <html>
@@ -94,7 +95,7 @@
                     <table class="admin-table">
                         <thead>
                         <tr>
-                            <th class="admin-table__cell-thumb-col" aria-label="thumb">&nbsp;</th>
+                            <th class="admin-table__cell-thumb-col" aria-label="${adminProductsColThumbAria}">&nbsp;</th>
                             <th class="admin-table__cell-id"><spring:message code="admin.products.column.id"/></th>
                             <th><spring:message code="admin.products.column.title"/></th>
                             <th><spring:message code="admin.products.column.provider"/></th>

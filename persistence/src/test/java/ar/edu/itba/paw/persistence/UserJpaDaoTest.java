@@ -40,7 +40,7 @@ public class UserJpaDaoTest {
     private static final String PASSWORD = "[PASSWORD]";
     private static final String USERS_TABLE = "users";
     private static final int PAGE_SIZE = 2;
-    private static final Long POPULATOR_TOTAL_USERS = 11L;
+    private static final Long POPULATOR_TOTAL_USERS = 12L;
 
     private static final Long POPULATOR_VERIFIED_USER_ID = 1L; // also ROLE_ADMIN in populator
     private static final Long POPULATOR_UNVERIFIED_USER_ID = 7L;
@@ -563,7 +563,7 @@ public class UserJpaDaoTest {
 
     @Test
     public void testSearchPaginatedWhenNoQueryReturnsFirstPage() {
-        // 1. Arrange — populator has 11 users with ids 1..11; first page (size 2) → ids 1, 2
+        // 1. Arrange — populator has 12 users with ids 1..12; first page (size 2) → ids 1, 2
         final String query = null;
         final int pageNumber = 1;
 
@@ -709,8 +709,9 @@ public class UserJpaDaoTest {
 
     @Test
     public void testFindIdsByRoleUser() {
-        // 1. Arrange — users 2..11 are ROLE_USER in populator (user 1 is admin)
-        final List<Long> expected = List.of(2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L);
+        // 1. Arrange — users 2..12 are ROLE_USER in populator (user 1 is admin).
+        // findIdsByRole does not filter by enabled, so user 12 (disabled) is still included.
+        final List<Long> expected = List.of(2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L);
 
         // 2. Exercise
         final List<Long> result = userDao.findIdsByRole(UserRole.USER);

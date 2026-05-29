@@ -117,6 +117,14 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public Product getProductDetailAndRecordView(final Long productId, final Long viewerUserId) {
         final Product product = getProductDetail(productId);
+        // C-01: hide detail of products whose provider was disabled by an admin.
+        // Mirrors the catalog filter — public detail must not leak moderated providers.
+        final User provider = product.getProvider();
+        if (provider != null && !provider.isEnabled()) {
+            LOGGER.warn("Public product detail rejected productId={} reason=provider-disabled providerId={}",
+                    productId, provider.getId());
+            throw new ResourceNotFoundException("Product not found: " + productId);
+        }
         productViewService.recordView(productId, product.getProviderId(), viewerUserId);
         return product;
     }

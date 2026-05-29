@@ -21,6 +21,7 @@
 <spring:message code="admin.reports.repeated.count.label"     var="reportsCountLabel"/>
 <spring:message code="admin.reports.repeated.count.singular"  var="reportsCountSingular"/>
 <spring:message code="admin.reports.repeated.modal.trigger"   var="modalTriggerLabel"/>
+<spring:message code="admin.reports.subTabs.aria"             var="reportsSubTabsAria"/>
 
 <!DOCTYPE html>
 <html>
@@ -46,7 +47,7 @@
 
         <c:url var="reportsTabUrl" value="/admin/reports"/>
         <c:url var="repeatedUrl"   value="/admin/reports/repeated"/>
-        <nav class="admin-tabs admin-tabs--inner mb-3" aria-label="Reports sub-sections">
+        <nav class="admin-tabs admin-tabs--inner mb-3" aria-label="${reportsSubTabsAria}">
             <a class="admin-tabs__link" href="${reportsTabUrl}">
                 <i class="bi bi-list-ul" aria-hidden="true"></i><span><c:out value="${reportsTabDashboard}"/></span>
             </a>

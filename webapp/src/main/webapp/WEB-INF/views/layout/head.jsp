@@ -20,6 +20,10 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<c:if test="${empty metaDescription}">
+    <spring:message code="meta.description.default" var="metaDescription"/>
+</c:if>
+<meta name="description" content="<c:out value='${metaDescription}'/>">
 <script>
     (function () {
         try {

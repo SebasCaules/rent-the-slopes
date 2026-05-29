@@ -9,6 +9,7 @@
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
 <head>
+    <c:set var="metaDescription" value="${product.title} — ${product.description}"/>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <c:url var="carouselCssUrl" value="/css/carousel.css" />
     <c:url var="publishCssUrl"  value="/css/publish.css" />

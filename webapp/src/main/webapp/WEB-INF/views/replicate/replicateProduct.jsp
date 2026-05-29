@@ -8,6 +8,8 @@
 <html lang="${pageContext.response.locale}">
     <head>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+        <c:url var="publishCssUrl" value="/css/publish.css" />
+        <link rel="stylesheet" href="${publishCssUrl}" />
         <spring:message code="replicate.title"             var="replicateTitle"/>
         <spring:message code="replicate.subtitle"          var="replicateSubtitle"/>
         <spring:message code="replicate.section.addPhotos" var="replicateAddPhotos"/>

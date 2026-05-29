@@ -9,6 +9,8 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="publishCssUrl" value="/css/publish.css" />
+    <link rel="stylesheet" href="${publishCssUrl}" />
     <title><spring:message code="availability.title"/> — Rent The Slopes</title>
 </head>
 

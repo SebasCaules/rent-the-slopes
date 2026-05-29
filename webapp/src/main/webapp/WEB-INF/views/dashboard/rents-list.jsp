@@ -9,8 +9,10 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <c:url var="tabsCssUrl" value="/css/tabs.css" />
+    <c:url var="tabsCssUrl"       value="/css/tabs.css" />
+    <c:url var="dashboardCssUrl"  value="/css/dashboard.css" />
     <link rel="stylesheet" href="${tabsCssUrl}" />
+    <link rel="stylesheet" href="${dashboardCssUrl}" />
     <spring:message code="${pageTitleCode}" var="pageTitle"/>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
 </head>

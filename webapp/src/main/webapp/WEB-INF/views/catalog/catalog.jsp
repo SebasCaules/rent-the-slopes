@@ -9,6 +9,10 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="catalogCssUrl"   value="/css/catalog.css" />
+    <c:url var="searchBarCssUrl" value="/css/search-bar.css" />
+    <link rel="stylesheet" href="${catalogCssUrl}" />
+    <link rel="stylesheet" href="${searchBarCssUrl}" />
     <spring:message code="catalog.heading" var="catalogHeading"/>
     <title><c:out value="${catalogHeading}"/> — Rent The Slopes</title>
 </head>

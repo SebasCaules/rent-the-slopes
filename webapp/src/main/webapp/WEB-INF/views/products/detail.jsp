@@ -10,6 +10,10 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="carouselCssUrl" value="/css/carousel.css" />
+    <c:url var="publishCssUrl"  value="/css/publish.css" />
+    <link rel="stylesheet" href="${carouselCssUrl}" />
+    <link rel="stylesheet" href="${publishCssUrl}" />
     <spring:message code="product.rentDates"          var="prodRentDates"/>
     <spring:message code="product.rentDates.placeholder" var="prodRentDatesPlaceholder"/>
     <spring:message code="product.total"              var="prodTotal"/>

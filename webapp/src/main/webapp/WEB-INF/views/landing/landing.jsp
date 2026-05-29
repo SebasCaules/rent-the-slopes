@@ -14,6 +14,12 @@
     <head>
         <title>Rent The Slopes</title>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+        <c:url var="landingCssUrl"    value="/css/landing.css" />
+        <c:url var="searchBarCssUrl"  value="/css/search-bar.css" />
+        <c:url var="publishCssUrl"    value="/css/publish.css" />
+        <link rel="stylesheet" href="${landingCssUrl}" />
+        <link rel="stylesheet" href="${searchBarCssUrl}" />
+        <link rel="stylesheet" href="${publishCssUrl}" />
     </head>
 
     <body class="page-bg">

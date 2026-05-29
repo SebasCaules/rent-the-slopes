@@ -9,6 +9,8 @@
     <head>
         <%-- Head comun de la app (meta tags, favicons, fuentes, etc.). --%>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+        <c:url var="publishCssUrl" value="/css/publish.css" />
+        <link rel="stylesheet" href="${publishCssUrl}" />
         <spring:message code="publish.title"          var="publishTitle"/>
         <spring:message code="publish.subtitle"       var="publishSubtitle"/>
         <spring:message code="publish.btn.cancel"     var="publishBtnCancel"/>

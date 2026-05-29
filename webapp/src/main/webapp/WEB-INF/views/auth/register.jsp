@@ -31,6 +31,8 @@
 <head>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="publishCssUrl" value="/css/publish.css" />
+    <link rel="stylesheet" href="${publishCssUrl}" />
 </head>
 
 <body class="page-bg">

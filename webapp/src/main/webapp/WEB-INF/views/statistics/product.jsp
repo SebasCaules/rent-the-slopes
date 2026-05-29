@@ -10,6 +10,8 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <c:url var="statsCssUrl" value="/css/stats.css" />
+    <link rel="stylesheet" href="${statsCssUrl}" />
     <title><spring:message code="productStats.title"/> — Rent The Slopes</title>
 </head>
 

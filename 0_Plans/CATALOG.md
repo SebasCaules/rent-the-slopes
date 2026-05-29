@@ -152,6 +152,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_dark-mode.md](ui-ux/plan_dark-mode.md) | Feature | Modo claro/oscuro con toggle en navbar |
 | [plan_implement-currency.md](ui-ux/plan_implement-currency.md) | Prompt | Display de moneda con símbolo ISO fusionado (AR$, US$, €) |
 | [plan_view-headers-standardization.md](ui-ux/plan_view-headers-standardization.md) | Refactor | Estandarización de títulos (h1), botones de back y spacing vertical en todas las views JSP — nuevo `<paw:back-link>` tag, nuevo `.page-header` CSS utility, fix de inversión `container`/`section-secondary` en 5 views |
+| [fix-ui-improvements.md](ui-ux/fix-ui-improvements.md) | Bug Fix | 8 fixes UI auditados: `lang=` faltante en 20+ JSPs, hex hardcodeados en JS que rompen dark mode, `loading="lazy"` ausente en product-card, dead code en components.css, h1.tag EL `+=` no estándar |
 
 ---
 

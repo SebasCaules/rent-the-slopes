@@ -35,7 +35,7 @@
             <img src="${heroImgUrl}" alt="<c:out value='${heroImageAlt}'/>" class="hero_image" fetchpriority="high">
             <div class="hero_overlay"></div>
             <div class="hero_content text-center  text-white">
-                <paw:h1 text="${heroTitle}" color="#ffffff" cssClass="publish-hero__title mb-2" />
+                <paw:h1 text="${heroTitle}" cssClass="publish-hero__title mb-2" />
                 <paw:p text="${heroSubtitle}" variant="subtitle" color="cyan-100" cssClass="fw-bold mt-2 mb-4" />
                 <paw:search-bar></paw:search-bar>
             </div>

@@ -2,7 +2,7 @@
 
 **Tipo:** Refactor  
 **Carpeta:** `ui-ux/`  
-**Estado:** En progreso — Steps 1–2 completados
+**Estado:** En progreso — Steps 1–2, 5–9 completados
 
 ## Problema
 
@@ -98,7 +98,7 @@ dashboard.counter.filtered
 
 Nota: `messages_fr.properties` tiene actualmente `catalog.count.single=1 produit trouvés`; corregir a singular: `1 produit trouvé`.
 
-### Step 5 — Migrar `favorites.jsp`
+### ✅ Step 5 — Migrar `favorites.jsp`
 
 **Antes:**
 ```jsp
@@ -116,11 +116,11 @@ Nota: `messages_fr.properties` tiene actualmente `catalog.count.single=1 produit
 <paw:page-header title="${favTitle}" countText="${favCountText}"/>
 ```
 
-### Step 6 — Migrar `history/list.jsp`
+### ✅ Step 6 — Migrar `history/list.jsp`
 
 Misma migración que Step 5 con variables `histCountText`.
 
-### Step 7 — Migrar `my-listings/products.jsp`
+### ✅ Step 7 — Migrar `my-listings/products.jsp`
 
 Migración del subtitle a `countText`. El body slot (moderation inbox link) **no cambia**.
 
@@ -133,7 +133,7 @@ Migración del subtitle a `countText`. El body slot (moderation inbox link) **no
 </paw:page-header>
 ```
 
-### Step 8 — Migrar `catalog.jsp`
+### ✅ Step 8 — Migrar `catalog.jsp`
 
 1. Mantener las variables de mensajes existentes y agregar `catalogCountText`:
 ```jsp
@@ -165,7 +165,7 @@ Migración del subtitle a `countText`. El body slot (moderation inbox link) **no
 
 4. Si el `<div class="mb-3 catalog-header">` queda vacío o sin el contenido count pierde su `mb-3`, ajustar el CSS/estructura del bloque.
 
-### Step 9 — Migrar `rents-list.jsp`
+### ✅ Step 9 — Migrar `rents-list.jsp`
 
 1. Agregar variable `dashCountText` antes del page-header, conservando la semántica actual:
 

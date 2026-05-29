@@ -52,7 +52,7 @@
         <c:url var="myListingsUrl" value="/my-listings"/>
 
         <c:set var="mlCountText" value="${page.totalCount == 1 ? mlCountSingle : mlCountMany}"/>
-        <paw:page-header title="${myListingsTitle}" subtitle="${mlCountText}">
+        <paw:page-header title="${myListingsTitle}" countText="${mlCountText}">
             <%-- Persistent secondary link to the moderation inbox. --%>
             <a href="${moderationInboxUrl}" class="my-listings-inbox-link">
                 <i class="bi bi-chat-left-dots" aria-hidden="true"></i>

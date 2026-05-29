@@ -39,19 +39,16 @@
         <c:if test="${rentStateError}">
             <span class="d-none rts-flash" data-type="error"><spring:message code="rent.flash.stateError"/></span>
         </c:if>
-        <paw:page-header title="${pageTitle}" subtitle="${subtitle}">
-            <p class="page-header__counter mb-0">
-                <i class="bi bi-collection" aria-hidden="true"></i>
-                <c:choose>
-                    <c:when test="${isActivasTab}">
-                        <span><c:out value="${counterAll}" /></span>
-                    </c:when>
-                    <c:otherwise>
-                        <span><c:out value="${counterFiltered}" /></span>
-                    </c:otherwise>
-                </c:choose>
-            </p>
-        </paw:page-header>
+        <c:choose>
+            <c:when test="${isActivasTab}">
+                <c:set var="dashCountText" value="${counterAll}"/>
+            </c:when>
+            <c:otherwise>
+                <c:set var="dashCountText" value="${counterFiltered}"/>
+            </c:otherwise>
+        </c:choose>
+        <paw:page-header title="${pageTitle}" subtitle="${subtitle}"
+                         countText="${dashCountText}"/>
 
         <div class="row g-4 align-items-start">
             <div class="col-12 col-lg-3">

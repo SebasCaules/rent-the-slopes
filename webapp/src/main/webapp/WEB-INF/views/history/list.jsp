@@ -28,7 +28,7 @@
         <spring:message code="catalog.count.many"     var="histCountMany" arguments="${page.totalCount}"/>
         <c:set var="histCountText" value="${page.totalCount == 1 ? histCountSingle : histCountMany}"/>
 
-        <paw:page-header title="${histTitle}" subtitle="${histCountText}"/>
+        <paw:page-header title="${histTitle}" countText="${histCountText}"/>
 
         <c:choose>
             <c:when test="${page.totalCount == 0}">

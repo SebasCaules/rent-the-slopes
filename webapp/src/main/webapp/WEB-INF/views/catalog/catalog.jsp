@@ -30,7 +30,8 @@
     <spring:message code="catalog.empty.desc"    var="catalogEmptyDesc"/>
     <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
-    <paw:page-header title="${catalogHeading}"/>
+    <c:set var="catalogCountText" value="${page.totalCount == 1 ? catalogCountSingle : catalogCountMany}"/>
+    <paw:page-header title="${catalogHeading}" countText="${catalogCountText}"/>
 
     <div class="row g-4 align-items-start">
         <div class="col-12 col-lg-3">
@@ -193,17 +194,6 @@
                             optionsMap="${sortOptions}"
                             selected="${currentOrderBy}-${currentDirection}"
                             cssClass="catalog-sort" />
-                </div>
-
-                <div>
-                    <c:choose>
-                        <c:when test="${page.totalCount == 1}">
-                            <paw:p text="${catalogCountSingle}" cssClass="mb-0" />
-                        </c:when>
-                        <c:otherwise>
-                            <paw:p text="${catalogCountMany}" cssClass="mb-0" />
-                        </c:otherwise>
-                    </c:choose>
                 </div>
 
             </div>

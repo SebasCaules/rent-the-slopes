@@ -26,7 +26,7 @@
 
         <paw:navbar></paw:navbar>
         <section class="hero position-relative">
-            <img src="${heroImgUrl}" alt="<c:out value='${heroImageAlt}'/>" class="hero_image">
+            <img src="${heroImgUrl}" alt="<c:out value='${heroImageAlt}'/>" class="hero_image" fetchpriority="high">
             <div class="hero_overlay"></div>
             <div class="hero_content text-center  text-white">
                 <paw:h1 text="${heroTitle}" color="#ffffff" cssClass="publish-hero__title mb-2" />

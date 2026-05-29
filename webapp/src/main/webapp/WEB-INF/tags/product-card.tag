@@ -67,14 +67,16 @@
                     <c:url var="imgUrl" value="/images/${img.id}"/>
                     <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
                          src="${imgUrl}"
-                         alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>" />
+                         alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>"
+                         loading="lazy" />
                 </c:forEach>
             </c:when>
             <c:otherwise>
                 <c:url var="placeholderUrl" value="/assets/images/product-placeholder.jpg"/>
                 <img class="product-card__image product-card__image--active"
                      src="${placeholderUrl}"
-                     alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>" />
+                     alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>"
+                     loading="lazy" />
             </c:otherwise>
         </c:choose>
 

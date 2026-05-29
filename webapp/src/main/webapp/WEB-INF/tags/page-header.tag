@@ -13,8 +13,8 @@
        - titleCssClass   (optional) defaults to "publish-hero__title mb-2".
        - subtitle        (optional) i18n-resolved description text below the title.
        - subtitleCssClass (optional) defaults to "page-header__subtitle".
-       - count           (optional) integer quantity; rendered with countLabel below subtitle.
-       - countLabel      (optional) i18n-resolved noun to accompany count (e.g. "productos encontrados").
+       - countText        (optional) fully-formatted count string (e.g. "5 productos encontrados");
+                          rendered below subtitle as small grey text, no icon.
        - backHref        (optional) URL; when present, renders <paw:back-link>.
        - backText        (required iff backHref present) i18n-resolved label.
        - cssClass        (optional) composed onto outer <header>
@@ -26,8 +26,7 @@
 <%@ attribute name="titleCssClass"    required="false" type="java.lang.String"  rtexprvalue="true" %>
 <%@ attribute name="subtitle"         required="false" type="java.lang.String"  rtexprvalue="true" %>
 <%@ attribute name="subtitleCssClass" required="false" type="java.lang.String"  rtexprvalue="true" %>
-<%@ attribute name="count"            required="false" type="java.lang.Integer" rtexprvalue="true" %>
-<%@ attribute name="countLabel"       required="false" type="java.lang.String"  rtexprvalue="true" %>
+<%@ attribute name="countText"         required="false" type="java.lang.String"  rtexprvalue="true" %>
 <%@ attribute name="backHref"         required="false" type="java.lang.String"  rtexprvalue="true" %>
 <%@ attribute name="backText"         required="false" type="java.lang.String"  rtexprvalue="true" %>
 <%@ attribute name="cssClass"         required="false" type="java.lang.String"  rtexprvalue="true" %>
@@ -51,10 +50,7 @@
     <c:if test="${not empty subtitle}">
         <p class="${subtitleClasses}"><c:out value="${subtitle}"/></p>
     </c:if>
-    <c:if test="${count != null}">
-        <p class="page-header__count">
-            <c:out value="${count}"/>
-            <c:if test="${not empty countLabel}">&nbsp;<c:out value="${countLabel}"/></c:if>
-        </p>
+    <c:if test="${not empty countText}">
+        <p class="page-header__count"><c:out value="${countText}"/></p>
     </c:if>
 </header>

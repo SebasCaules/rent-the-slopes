@@ -12,7 +12,7 @@
 <spring:message code="location.request.btn.cancel"  var="btnCancel"/>
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <c:url var="stylesCssUrl" value="/css/styles.css"/>

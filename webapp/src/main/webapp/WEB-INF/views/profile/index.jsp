@@ -35,7 +35,7 @@
 <spring:message code="confirm.close" var="confirmClose" />
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>

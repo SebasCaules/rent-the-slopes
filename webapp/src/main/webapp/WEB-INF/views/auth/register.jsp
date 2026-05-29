@@ -27,7 +27,7 @@
 <spring:message code="auth.register.conflict.keep" var="conflictKeepLabel" />
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>

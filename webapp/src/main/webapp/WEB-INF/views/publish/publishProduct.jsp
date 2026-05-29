@@ -5,7 +5,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <c:set var="publishGateBlocked" value="${not empty missingPublishPrerequisites and not empty loggedUser}" />
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
     <head>
         <%-- Head comun de la app (meta tags, favicons, fuentes, etc.). --%>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>

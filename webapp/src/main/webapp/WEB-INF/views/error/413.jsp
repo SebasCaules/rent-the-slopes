@@ -11,7 +11,7 @@
 <spring:message code="error.back"      var="errBack"/>
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <title><c:out value="${err413Title}"/> — Rent The Slopes</title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>

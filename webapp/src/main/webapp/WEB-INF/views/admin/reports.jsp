@@ -38,7 +38,7 @@
 <spring:message code="admin.reports.subTabs.aria"         var="reportsSubTabsAria"/>
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <c:url var="adminCssUrl" value="/css/admin.css"/>

@@ -25,7 +25,7 @@
 <spring:message code="admin.products.column.thumb.aria"      var="adminProductsColThumbAria"/>
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <c:url var="adminCssUrl" value="/css/admin.css" />

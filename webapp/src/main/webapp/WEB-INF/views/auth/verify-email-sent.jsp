@@ -12,7 +12,7 @@
 <spring:message code="auth.verifySent.desc" arguments="${email}" var="descMsg" />
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>

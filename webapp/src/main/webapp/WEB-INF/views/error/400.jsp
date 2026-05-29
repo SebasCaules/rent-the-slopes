@@ -11,7 +11,7 @@
 <spring:message code="error.400.goHome" var="goHome" />
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <title><c:out value="${pageTitle}"/></title>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>

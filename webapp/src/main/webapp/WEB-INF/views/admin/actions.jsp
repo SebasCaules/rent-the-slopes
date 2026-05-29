@@ -18,7 +18,7 @@
 <spring:message code="admin.actions.column.reason" var="colReason"/>
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <c:url var="adminCssUrl" value="/css/admin.css"/>

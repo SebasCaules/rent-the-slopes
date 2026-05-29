@@ -7,7 +7,7 @@
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <title><spring:message code="productStats.title"/> — Rent The Slopes</title>

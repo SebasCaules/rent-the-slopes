@@ -14,12 +14,12 @@
 | Bloque | Pendientes | Estado |
 |---|---|---|
 | [§1 CRÍTICOS](#1-críticos) | 1 | ☐ |
-| [§2 ALTOS](#2-altos) | 17 | ☐ |
+| [§2 ALTOS](#2-altos) | 16 | ☐ |
 | [§3 MEDIOS](#3-medios) | 34 | ☐ |
 | [§3b BAJOS](#3b-bajos) | 13 | ☐ |
 | [§4 Cerrados V3→V4](#4-cerrados-verificados-v3--v4) | 7 (registro) | ☑ |
 
-**Total pendiente: 65 fixes** (1 crítico · 17 altos · 34 medios · 13 bajos). Prioridad de ataque: §1 → reincidentes TP1 de §2 → resto de §2 → §3.
+**Total pendiente: 64 fixes** (1 crítico · 16 altos · 34 medios · 13 bajos). Prioridad de ataque: §1 → reincidentes TP1 de §2 → resto de §2 → §3.
 
 ---
 
@@ -50,7 +50,7 @@
 | ☑ | A-13 | Review: `catch (DuplicateKeyException)` nunca se dispara con JPA + `AlreadyReviewedException` sin handler global → 500 | `ReviewServiceImpl.java:97-103`, `GlobalExceptionHandler.java` | [plan_2_A2](V4/alta/plan_2_A2_review-exception.md) | V3+V4 | — |
 | ☐ | A-14 | `product_images` con doble propietario: `@ManyToMany @OrderColumn` + writes raw-JDBC | `Product.java:79-86`, `ProductImagesJdbcDao.java` | [plan_4_A3](V4/alta/plan_4_A3_product-images-ownership.md) | V4 | — |
 | ☐ | A-15 | 5 `*JdbcDao` zombi (archivos enteros comentados, ~786 líneas dead code) | `Product/Rent/Review/Price/FavoriteJdbcDao.java` | [V4 #C1](V4/TODO_2daEntrega.md#C1) | V3+V4 | — |
-| ☐ | A-16 | Tests faltantes: `ReportJpaDao`, `AdminActionJpaDao`, `LocationJpaDao` + paths de `LocationServiceImpl` | persistencia + servicios | [plan_5_T1-T4](V4/alta/plan_5_T1-T4_testing.md) | V4 | — |
+| ☑ | A-16 | Tests faltantes: `ReportJpaDao`, `AdminActionJpaDao`, `LocationJpaDao` + paths de `LocationServiceImpl` | persistencia + servicios | [plan_5_T1-T4](V4/alta/plan_5_T1-T4_testing.md) | V4 | — |
 | ☐ | A-17 | N+1 en `ImageJpaDao.grantAccess(Collection)` — INSERT individual en loop | `ImageJpaDao.java:68-72` | [V3 #A6](V3/TODO_2daEntrega.md) | V3 *(persiste)* | — |
 
 ---

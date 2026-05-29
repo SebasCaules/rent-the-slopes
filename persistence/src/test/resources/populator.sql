@@ -24,11 +24,13 @@ INSERT INTO users (
     (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
     (12, '[PROVIDER_DISABLED]', '[SURNAME]', 'provider-disabled@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', FALSE);
 
-INSERT INTO locations (id, name, country_region, status, slug) VALUES
-    (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE', 'bariloche'),
-    (2, 'San Martín de los Andes', 'Neuquén, Argentina',          'ACTIVE', 'san-martin'),
-    (3, 'Mendoza',                 'Mendoza, Argentina',          'ACTIVE', 'mendoza'),
-    (4, 'Ushuaia',                 'Tierra del Fuego, Argentina', 'ACTIVE', 'ushuaia');
+INSERT INTO locations (id, name, country_region, status, requester_id, requested_at, slug) VALUES
+    (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE',   NULL, '2025-01-01 10:00:00', 'bariloche'),
+    (2, 'San Martín de los Andes', 'Neuquén, Argentina',          'ACTIVE',   NULL, '2025-01-01 10:00:00', 'san-martin'),
+    (3, 'Mendoza',                 'Mendoza, Argentina',          'ACTIVE',   NULL, '2025-01-01 10:00:00', 'mendoza'),
+    (4, 'Ushuaia',                 'Tierra del Fuego, Argentina', 'ACTIVE',   NULL, '2025-01-01 10:00:00', 'ushuaia'),
+    (5, 'Cerro Catedral',          'Río Negro, Argentina',        'PENDING',  2,    '2025-02-01 10:00:00', NULL),
+    (6, 'Las Leñas',               'Mendoza, Argentina',          'REJECTED', 3,    '2025-03-01 10:00:00', NULL);
 
 INSERT INTO products (id, provider_id, title, description, location_id, condition, size, brand, gender, category, status) VALUES
     (1,  1,  'Campera Rossignol Hero',                    '[DESCRIPTION]', 1, 'NEW',      'M',     'Rossignol',   'MEN',   'JACKET',    'ACTIVE'),
@@ -192,6 +194,36 @@ INSERT INTO product_views (id, product_id, user_id, last_viewed_at, view_count) 
     (5, 5, 3, '2024-07-01 10:00:00', 1),
     (6, 6, 3, '2024-08-01 10:00:00', 1);
 
+INSERT INTO reports (id, product_id, reporter_user_id, reason, comments, status, resolution,
+                     created_at, resolved_at, resolved_by_user_id,
+                     admin_question, admin_question_at, admin_question_by_user_id,
+                     provider_response, provider_response_at) VALUES
+    (1, 1, 2, 'INAPPROPRIATE_CONTENT', '[REPORT_COMMENT_1]', 'PENDING',  NULL,
+        '2025-01-01 10:00:00', NULL, NULL,
+        NULL, NULL, NULL,
+        NULL, NULL),
+    (2, 1, 3, 'FRAUDULENT_LISTING',    '[REPORT_COMMENT_2]', 'PENDING',  NULL,
+        '2025-02-01 10:00:00', NULL, NULL,
+        NULL, NULL, NULL,
+        NULL, NULL),
+    (3, 2, 2, 'MISLEADING_INFO',       '[REPORT_COMMENT_3]', 'RESOLVED', 'NO_ACTION',
+        '2025-03-01 10:00:00', '2025-03-02 10:00:00', 1,
+        NULL, NULL, NULL,
+        NULL, NULL),
+    (4, 2, 3, 'PROHIBITED_ITEM',       '[REPORT_COMMENT_4]', 'REJECTED', 'NO_ACTION',
+        '2025-04-01 10:00:00', '2025-04-02 10:00:00', 1,
+        NULL, NULL, NULL,
+        NULL, NULL),
+    (5, 5, 2, 'SPAM_DUPLICATE',        '[REPORT_COMMENT_5]', 'PENDING',  NULL,
+        '2025-05-01 10:00:00', NULL, NULL,
+        '[ADMIN_QUESTION]', '2025-05-02 10:00:00', 1,
+        NULL, NULL);
+
+INSERT INTO admin_actions (id, admin_user_id, action_type, target_type, target_id, reason, created_at) VALUES
+    (1, 1, 'PRODUCT_PAUSED',  'PRODUCT', 14, NULL,                '2025-01-15 10:00:00'),
+    (2, 1, 'REPORT_RESOLVED', 'REPORT',  3,  '[ADMIN_REASON_1]',  '2025-03-02 10:00:00'),
+    (3, 1, 'USER_DEMOTED',    'USER',    4,  NULL,                '2025-06-01 10:00:00');
+
 -- para que los tests que insertan datos no choquen con los datos iniciales
 ALTER TABLE images         ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE users          ALTER COLUMN id RESTART WITH 100;
@@ -201,4 +233,6 @@ ALTER TABLE prices         ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE rents          ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE reviews        ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE product_views  ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE locations         ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE locations      ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE reports        ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE admin_actions  ALTER COLUMN id RESTART WITH 100;

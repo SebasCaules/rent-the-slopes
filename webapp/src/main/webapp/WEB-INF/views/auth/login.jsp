@@ -73,7 +73,7 @@
                     <span class="d-none rts-flash" data-type="success"><c:out value="${registeredMsg}" /></span>
                 </c:if>
 
-                <form:form modelAttribute="loginForm" action="${loginUrl}" method="post" novalidate="novalidate">
+                <form:form modelAttribute="loginForm" action="${loginUrl}" method="post">
 
                     <div class="mb-3">
                         <paw:text-input path="email" id="login-email" label="${emailLabel}" type="email" autocomplete="email" />

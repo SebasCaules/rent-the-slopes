@@ -43,7 +43,7 @@
                         <li class="page-item${i eq currentPage ? ' active' : ''}">
                             <c:choose>
                                 <c:when test="${i eq currentPage}">
-                                    <span class="page-link"><c:out value="${i}" /></span>
+                                    <span class="page-link" aria-current="page"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
                                     <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${i}"><c:out value="${i}" /></a>
@@ -60,7 +60,7 @@
                     <li class="page-item${currentPage eq 1 ? ' active' : ''}">
                         <c:choose>
                             <c:when test="${currentPage eq 1}">
-                                <span class="page-link">1</span>
+                                <span class="page-link" aria-current="page">1</span>
                             </c:when>
                             <c:otherwise>
                                 <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=1">1</a>
@@ -80,7 +80,7 @@
                         <li class="page-item${i eq currentPage ? ' active' : ''}">
                             <c:choose>
                                 <c:when test="${i eq currentPage}">
-                                    <span class="page-link"><c:out value="${i}" /></span>
+                                    <span class="page-link" aria-current="page"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
                                     <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${i}"><c:out value="${i}" /></a>
@@ -100,7 +100,7 @@
                     <li class="page-item${currentPage eq totalPages ? ' active' : ''}">
                         <c:choose>
                             <c:when test="${currentPage eq totalPages}">
-                                <span class="page-link"><c:out value="${totalPages}" /></span>
+                                <span class="page-link" aria-current="page"><c:out value="${totalPages}" /></span>
                             </c:when>
                             <c:otherwise>
                                 <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${totalPages}"><c:out value="${totalPages}" /></a>

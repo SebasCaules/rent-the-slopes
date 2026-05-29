@@ -132,15 +132,6 @@
 .empty-state__title { margin-bottom: .75rem; font-weight: 700; }
 .empty-state__desc  { margin-bottom: 1.5rem; max-width: 38ch; color: var(--color-text-muted); }
 
-/* Legacy selectors — kept until Phase 7 migrates all consumers */
-.empty-state-icon {
-  font-size: 6rem;
-  margin-bottom: 15px;
-  color: var(--slate-500);
-}
-.empty-state-shell {
-  text-align: center;
-}
 
 /* === LANDING STEPS === */
 .landing-step-icon {

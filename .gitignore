@@ -62,3 +62,4 @@ runTomcat9.sh
 /backup_remoto.sql
 /backup.sh
 /backup_remoto
+backup.sql

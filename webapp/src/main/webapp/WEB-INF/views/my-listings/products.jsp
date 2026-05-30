@@ -135,7 +135,7 @@
 
                         <paw:filter-section title="${mlFilterStatusTitle}" sectionId="status" expanded="${not empty selectedStatusSlugs}">
                             <c:forEach var="statusOpt" items="${filterableStatuses}">
-                                <spring:message code="enum.status.${statusOpt.slug}" var="statusText" text="${statusOpt.displayName}"/>
+                                <spring:message code="enum.status.${statusOpt.slug}" var="statusText"/>
                                 <paw:filter-checkbox
                                         text="${statusText}"
                                         name="status"
@@ -146,7 +146,7 @@
 
                         <paw:filter-section title="${mlFilterCategoryTitle}" sectionId="category" expanded="${not empty selectedCategorySlugs}">
                             <c:forEach var="categoryOpt" items="${categories}">
-                                <spring:message code="enum.category.${categoryOpt.slug}" var="catText" text="${categoryOpt.displayName}"/>
+                                <spring:message code="enum.category.${categoryOpt.slug}" var="catText"/>
                                 <paw:filter-checkbox
                                         text="${catText}"
                                         name="category"

@@ -80,7 +80,7 @@
                         <c:choose>
                             <c:when test="${not empty msgKeyPrefix}">
                                 <c:forEach var="opt" items="${options}">
-                                    <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}" text="${opt.displayName}"/></form:option>
+                                    <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}"/></form:option>
                                 </c:forEach>
                             </c:when>
                             <c:otherwise>
@@ -117,7 +117,7 @@
                     <c:choose>
                         <c:when test="${not empty msgKeyPrefix}">
                             <c:forEach var="opt" items="${options}">
-                                <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}" text="${opt.displayName}"/></form:option>
+                                <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}"/></form:option>
                             </c:forEach>
                         </c:when>
                         <c:otherwise>

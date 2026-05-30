@@ -1,22 +1,24 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Condition implements HasDisplayName, HasSlug {
-    NEW("new", "Nuevo"),
-    LIKE_NEW("like-new", "Como nuevo"),
-    GOOD("good", "Bueno"),
-    FAIR("fair", "Regular");
+public enum Condition implements HasSlug {
+    NEW("new"),
+    LIKE_NEW("like-new"),
+    GOOD("good"),
+    FAIR("fair");
 
     private final String slug;
-    private final String displayName;
 
-    Condition(final String slug, final String displayName) {
+    Condition(final String slug) {
         this.slug = slug;
-        this.displayName = displayName;
     }
 
     @Override
     public String getSlug() {
         return slug;
+    }
+
+    public String getMessageCode() {
+        return "enum.condition." + slug;
     }
 
     public static Condition fromSlug(final String slug) {
@@ -25,10 +27,5 @@ public enum Condition implements HasDisplayName, HasSlug {
 
     public static java.util.Optional<Condition> tryFromSlug(final String slug) {
         return HasSlug.tryFromSlug(slug, values());
-    }
-
-    @Override
-    public String getDisplayName() {
-        return displayName;
     }
 }

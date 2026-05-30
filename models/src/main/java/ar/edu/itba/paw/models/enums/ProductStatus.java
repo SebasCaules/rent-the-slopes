@@ -1,18 +1,16 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum ProductStatus implements HasDisplayName, HasSlug {
-    ACTIVE("active", "Activo"),
-    PAUSED("paused", "Pausado"),
-    DELETED("deleted", "Eliminado"),
-    PENDING_LOCATION("pending-location", "Esperando aprobación de localidad"),
-    UNDER_REVIEW("under-review", "Bajo revisión");
+public enum ProductStatus implements HasSlug {
+    ACTIVE("active"),
+    PAUSED("paused"),
+    DELETED("deleted"),
+    PENDING_LOCATION("pending-location"),
+    UNDER_REVIEW("under-review");
 
     private final String slug;
-    private final String displayName;
 
-    ProductStatus(final String slug, final String displayName) {
+    ProductStatus(final String slug) {
         this.slug = slug;
-        this.displayName = displayName;
     }
 
     @Override
@@ -20,12 +18,11 @@ public enum ProductStatus implements HasDisplayName, HasSlug {
         return slug;
     }
 
-    public static ProductStatus fromSlug(final String slug) {
-        return HasSlug.fromSlug(slug, values(), "product status");
+    public String getMessageCode() {
+        return "enum.status." + slug;
     }
 
-    @Override
-    public String getDisplayName() {
-        return displayName;
+    public static ProductStatus fromSlug(final String slug) {
+        return HasSlug.fromSlug(slug, values(), "product status");
     }
 }

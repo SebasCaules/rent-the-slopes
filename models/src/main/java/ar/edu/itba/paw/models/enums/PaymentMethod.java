@@ -10,21 +10,11 @@ package ar.edu.itba.paw.models.enums;
  *       the payment as already made; no proof image is stored.</li>
  * </ul>
  */
-public enum PaymentMethod implements HasDisplayName {
-    // The displayName is a fallback in Spanish only — JSPs must always prefer the i18n key
-    // {@code enum.paymentMethod.upload} / {@code enum.paymentMethod.cash} via
-    // {@code <spring:message>}, falling back to this value only when no key is configured.
-    UPLOAD("Comprobante adjunto"),
-    CASH("Pagado por afuera");
+public enum PaymentMethod {
+    UPLOAD,
+    CASH;
 
-    private final String displayName;
-
-    PaymentMethod(final String displayName) {
-        this.displayName = displayName;
-    }
-
-    @Override
-    public String getDisplayName() {
-        return displayName;
+    public String getMessageCode() {
+        return "enum.payment-method." + name().toLowerCase();
     }
 }

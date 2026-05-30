@@ -129,7 +129,8 @@
                                     <a href="${detailUrl}" class="admin-table__title-link">
                                         <c:out value="${p.title}"/>
                                     </a>
-                                    <small><c:out value="${p.category.displayName}"/> &middot; <c:out value="${p.location.displayName}"/></small>
+                                    <spring:message code="enum.category.${p.category.slug}" var="adminCatText"/>
+                                    <small><c:out value="${adminCatText}"/> &middot; <c:out value="${p.location.displayName}"/></small>
                                 </td>
                                 <td class="admin-table__cell-provider">
                                     <c:choose>

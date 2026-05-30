@@ -97,7 +97,7 @@
 
                     <paw:filter-section title="${filterLabelCategory}" sectionId="category" expanded="${not empty criteria.categories}">
                         <c:forEach var="categoryOpt" items="${categories}">
-                            <spring:message code="enum.category.${categoryOpt.slug}" var="catText" text="${categoryOpt.displayName}"/>
+                            <spring:message code="enum.category.${categoryOpt.slug}" var="catText"/>
                             <paw:filter-checkbox
                                     text="${catText}"
                                     name="category"
@@ -111,8 +111,9 @@
                                         <c:out value="${filterSizesNestedTitle}" />
                                     </div>
                                     <c:forEach var="sizeOpt" items="${catSizes}">
+                                        <spring:message code="enum.size.${sizeOpt.slug}" var="sizeText"/>
                                         <paw:filter-checkbox
-                                                text="${sizeOpt.displayName}"
+                                                text="${sizeText}"
                                                 name="size.${categoryOpt.slug}"
                                                 value="${sizeOpt.slug}"
                                                 checked="${criteria.categoryFilters[categoryOpt].contains(sizeOpt)}" />
@@ -124,7 +125,7 @@
 
                     <paw:filter-section title="${filterLabelGender}" sectionId="gender" expanded="${not empty criteria.genders}">
                         <c:forEach var="genderOpt" items="${genders}">
-                            <spring:message code="enum.gender.${genderOpt.slug}" var="genText" text="${genderOpt.displayName}"/>
+                            <spring:message code="enum.gender.${genderOpt.slug}" var="genText"/>
                             <paw:filter-checkbox
                                     text="${genText}"
                                     name="gender"
@@ -135,7 +136,7 @@
 
                     <paw:filter-section title="${filterLabelCondition}" sectionId="condition" expanded="${not empty criteria.conditions}">
                         <c:forEach var="conditionOpt" items="${conditions}">
-                            <spring:message code="enum.condition.${conditionOpt.slug}" var="condText" text="${conditionOpt.displayName}"/>
+                            <spring:message code="enum.condition.${conditionOpt.slug}" var="condText"/>
                             <paw:filter-checkbox
                                     text="${condText}"
                                     name="condition"
@@ -146,7 +147,7 @@
 
                     <paw:filter-section title="${filterLabelCurrency}" sectionId="currency" expanded="${not empty criteria.currencies}">
                         <c:forEach var="currencyOpt" items="${currencies}">
-                            <spring:message code="enum.currency.${currencyOpt.slug}" var="currText" text="${currencyOpt.displayName}"/>
+                            <spring:message code="enum.currency.${currencyOpt.slug}" var="currText"/>
                             <paw:filter-checkbox
                                     text="${currText}"
                                     name="currency"

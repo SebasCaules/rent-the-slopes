@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum ReportReason implements HasDisplayName {
+public enum ReportReason {
     INAPPROPRIATE_CONTENT,
     FRAUDULENT_LISTING,
     MISLEADING_INFO,
@@ -8,9 +8,7 @@ public enum ReportReason implements HasDisplayName {
     SPAM_DUPLICATE,
     OTHER;
 
-    @Override
-    public String getDisplayName() {
-        // Resolved via messages.properties using key "report.reason." + name().
-        return name();
+    public String getMessageCode() {
+        return "report.reason." + name();
     }
 }

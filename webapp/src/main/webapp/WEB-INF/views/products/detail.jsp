@@ -94,9 +94,13 @@
 
     <div class="row g-4">
 
-        <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition" text="${publication.condition.displayName}"/>
-        <spring:message code="enum.category.${publication.category.slug}"   var="i18nCategory"  text="${publication.category.displayName}"/>
-        <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"    text="${publication.gender.displayName}"/>
+        <spring:message code="enum.condition.${publication.condition.slug}" var="i18nCondition"/>
+        <spring:message code="enum.category.${publication.category.slug}"   var="i18nCategory"/>
+        <spring:message code="enum.gender.${publication.gender.slug}"       var="i18nGender"/>
+        <c:set var="i18nSize" value=""/>
+        <c:if test="${not empty publication.size}">
+            <spring:message code="enum.size.${publication.size.slug}" var="i18nSize"/>
+        </c:if>
 
         <div class="col-12 col-md-6">
             <div class="product-detail__image-wrap">
@@ -302,7 +306,7 @@
 
             <paw:product-attributes-grid
                 brand="${publication.brand}"
-                size="${publication.size.displayName}"
+                size="${i18nSize}"
                 category="${i18nCategory}"
                 gender="${i18nGender}"
                 cssClass="mb-0" />

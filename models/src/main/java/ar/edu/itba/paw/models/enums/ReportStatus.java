@@ -1,13 +1,11 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum ReportStatus implements HasDisplayName {
+public enum ReportStatus {
     PENDING,
     RESOLVED,
     REJECTED;
 
-    @Override
-    public String getDisplayName() {
-        // Resolved via messages.properties using key "report.status." + name().
-        return name();
+    public String getMessageCode() {
+        return "report.status." + name();
     }
 }

@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum AdminActionType implements HasDisplayName {
+public enum AdminActionType {
     USER_DEACTIVATED,
     USER_REACTIVATED,
     USER_PROMOTED,
@@ -14,9 +14,7 @@ public enum AdminActionType implements HasDisplayName {
     REPORT_REJECTED,
     BULK_REPORTS_RESOLVED;
 
-    @Override
-    public String getDisplayName() {
-        // Resolved via messages.properties using key "admin.action.type." + name().
-        return name();
+    public String getMessageCode() {
+        return "admin.action.type." + name();
     }
 }

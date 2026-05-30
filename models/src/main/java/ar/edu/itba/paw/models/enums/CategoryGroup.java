@@ -1,17 +1,15 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum CategoryGroup implements HasDisplayName, HasSlug {
-    CLOTHING("clothing", "Ropa"),
-    EQUIPMENT("equipment", "Equipo"),
-    FOOTWEAR("footwear", "Calzado"),
-    ACCESSORIES("accessories", "Accesorios");
+public enum CategoryGroup implements HasSlug {
+    CLOTHING("clothing"),
+    EQUIPMENT("equipment"),
+    FOOTWEAR("footwear"),
+    ACCESSORIES("accessories");
 
     private final String slug;
-    private final String displayName;
 
-    CategoryGroup(final String slug, final String displayName) {
+    CategoryGroup(final String slug) {
         this.slug = slug;
-        this.displayName = displayName;
     }
 
     @Override
@@ -19,12 +17,11 @@ public enum CategoryGroup implements HasDisplayName, HasSlug {
         return slug;
     }
 
-    public static CategoryGroup fromSlug(final String slug) {
-        return HasSlug.fromSlug(slug, values(), "category group");
+    public String getMessageCode() {
+        return "enum.category-group." + slug;
     }
 
-    @Override
-    public String getDisplayName() {
-        return displayName;
+    public static CategoryGroup fromSlug(final String slug) {
+        return HasSlug.fromSlug(slug, values(), "category group");
     }
 }

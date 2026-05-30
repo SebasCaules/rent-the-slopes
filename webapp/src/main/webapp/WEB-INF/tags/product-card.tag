@@ -32,13 +32,16 @@
 <c:set var="resolvedId" value="${publication.id}" />
 <c:set var="resolvedTitle" value="${publication.title}" />
 <c:set var="resolvedLocation" value="${publication.location.displayName}" />
-<spring:message code="enum.condition.${publication.condition.slug}" var="resolvedCondition" text="${publication.condition.displayName}"/>
+<spring:message code="enum.condition.${publication.condition.slug}" var="resolvedCondition"/>
 <c:set var="resolvedConditionCode" value="${publication.condition.name()}" />
-<spring:message code="enum.category.${publication.category.slug}" var="resolvedCategory" text="${publication.category.displayName}"/>
+<spring:message code="enum.category.${publication.category.slug}" var="resolvedCategory"/>
 <c:set var="resolvedBrand" value="${publication.brand}" />
-<c:set var="resolvedSize" value="${publication.size.displayName}" />
-<spring:message code="enum.gender.${publication.gender.slug}" var="resolvedGender" text="${publication.gender.displayName}"/>
-<spring:message code="enum.status.${publication.status.slug}" var="resolvedStatus" text="${publication.status.displayName}"/>
+<c:set var="resolvedSize" value=""/>
+<c:if test="${not empty publication.size}">
+    <spring:message code="enum.size.${publication.size.slug}" var="resolvedSize"/>
+</c:if>
+<spring:message code="enum.gender.${publication.gender.slug}" var="resolvedGender"/>
+<spring:message code="enum.status.${publication.status.slug}" var="resolvedStatus"/>
 <c:set var="resolvedImages" value="${publication.images}" />
 <c:url var="viewUrl" value="/products/${resolvedId}" />
 <c:choose>

@@ -1,31 +1,29 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Category implements HasDisplayName, HasSlug {
-    JACKET("jacket", "Campera", CategoryGroup.CLOTHING),
-    PANTS("pants", "Pantalón", CategoryGroup.CLOTHING),
-    BASE_LAYER("base-layer", "Primera Capa", CategoryGroup.CLOTHING),
-    MID_LAYER("mid-layer", "Capa Intermedia", CategoryGroup.CLOTHING),
-    SNOWSUIT("snowsuit", "Traje de Nieve", CategoryGroup.CLOTHING),
-    VEST("vest", "Chaleco", CategoryGroup.CLOTHING),
+public enum Category implements HasSlug {
+    JACKET("jacket", CategoryGroup.CLOTHING),
+    PANTS("pants", CategoryGroup.CLOTHING),
+    BASE_LAYER("base-layer", CategoryGroup.CLOTHING),
+    MID_LAYER("mid-layer", CategoryGroup.CLOTHING),
+    SNOWSUIT("snowsuit", CategoryGroup.CLOTHING),
+    VEST("vest", CategoryGroup.CLOTHING),
 
-    SKIS("skis", "Esquís", CategoryGroup.EQUIPMENT),
-    SKI_POLES("ski-poles", "Bastones de Esquí", CategoryGroup.EQUIPMENT),
-    SNOWBOARD("snowboard", "Snowboard", CategoryGroup.EQUIPMENT),
+    SKIS("skis", CategoryGroup.EQUIPMENT),
+    SKI_POLES("ski-poles", CategoryGroup.EQUIPMENT),
+    SNOWBOARD("snowboard", CategoryGroup.EQUIPMENT),
 
-    SKI_BOOTS("ski-boots", "Botas de Esquí", CategoryGroup.FOOTWEAR),
-    SNOWBOARD_BOOTS("snowboard-boots", "Botas de Snowboard", CategoryGroup.FOOTWEAR),
+    SKI_BOOTS("ski-boots", CategoryGroup.FOOTWEAR),
+    SNOWBOARD_BOOTS("snowboard-boots", CategoryGroup.FOOTWEAR),
 
-    GLOVES("gloves", "Guantes", CategoryGroup.ACCESSORIES),
-    HELMET("helmet", "Casco", CategoryGroup.ACCESSORIES),
-    GOGGLES("goggles", "Antiparras", CategoryGroup.ACCESSORIES);
+    GLOVES("gloves", CategoryGroup.ACCESSORIES),
+    HELMET("helmet", CategoryGroup.ACCESSORIES),
+    GOGGLES("goggles", CategoryGroup.ACCESSORIES);
 
     private final String slug;
-    private final String displayName;
     private final CategoryGroup group;
 
-    Category(final String slug, final String displayName, final CategoryGroup group) {
+    Category(final String slug, final CategoryGroup group) {
         this.slug = slug;
-        this.displayName = displayName;
         this.group = group;
     }
 
@@ -34,17 +32,16 @@ public enum Category implements HasDisplayName, HasSlug {
         return slug;
     }
 
+    public String getMessageCode() {
+        return "enum.category." + slug;
+    }
+
     public static Category fromSlug(final String slug) {
         return HasSlug.fromSlug(slug, values(), "category");
     }
 
     public static java.util.Optional<Category> tryFromSlug(final String slug) {
         return HasSlug.tryFromSlug(slug, values());
-    }
-
-    @Override
-    public String getDisplayName() {
-         return displayName;
     }
 
     public CategoryGroup getCategoryGroup() {

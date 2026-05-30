@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum UserRole {
+public enum UserRole implements HasMessageCode {
     USER,
     ADMIN;
 

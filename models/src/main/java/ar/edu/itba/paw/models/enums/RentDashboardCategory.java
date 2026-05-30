@@ -6,7 +6,7 @@ package ar.edu.itba.paw.models.enums;
  * dashboard view further splits it into two rows ("confirmed-upcoming" vs "completed") using
  * the rent's block_to date.
  */
-public enum RentDashboardCategory {
+public enum RentDashboardCategory implements HasMessageCode {
     /** PENDING + APPROVED + PAYMENT_PENDING. */
     ACTIVE,
     /** All PAYMENT_ACCEPTED rents (the view splits by block_to vs today into 2 rows). */
@@ -14,5 +14,10 @@ public enum RentDashboardCategory {
     /** EXPIRED + PAYMENT_EXPIRED + PAYMENT_ACCEPTANCE_EXPIRED. */
     EXPIRED,
     /** REJECTED + CANCELLED + PAYMENT_CANCELLED. */
-    REJECTED
+    REJECTED;
+
+    @Override
+    public String getMessageCode() {
+        return "enum.rent-dashboard-category." + name().toLowerCase();
+    }
 }

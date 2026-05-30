@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Currency implements HasSlug {
+public enum Currency implements HasSlug, HasMessageCode {
     USD("usd", "US$"),
     ARS("ars", "AR$"),
     EUR("eur", "EUR€");

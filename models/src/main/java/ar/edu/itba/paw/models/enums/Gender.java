@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Gender implements HasSlug {
+public enum Gender implements HasSlug, HasMessageCode {
     MEN("men"),
     WOMEN("women"),
     UNISEX("unisex");

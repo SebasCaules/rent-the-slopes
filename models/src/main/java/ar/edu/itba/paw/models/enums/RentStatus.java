@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public enum RentStatus implements HasSlug {
+public enum RentStatus implements HasSlug, HasMessageCode {
     PENDING("pending", RentDashboardCategory.ACTIVE),
     APPROVED("approved", RentDashboardCategory.ACTIVE),
     REJECTED("rejected", RentDashboardCategory.REJECTED),

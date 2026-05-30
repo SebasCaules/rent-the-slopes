@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum IdentityChoice {
+public enum IdentityChoice implements HasMessageCode {
     EXISTING("EXISTING"),
     NEW("NEW");
 
@@ -12,6 +12,11 @@ public enum IdentityChoice {
 
     public String getValue() {
         return value;
+    }
+
+    @Override
+    public String getMessageCode() {
+        return "enum.identity-choice." + name().toLowerCase();
     }
 
     public static IdentityChoice fromValue(final String value) {

@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum CatalogOrderBy implements HasSlug {
+public enum CatalogOrderBy implements HasSlug, HasMessageCode {
     TITLE("title"),
     CONDITION("condition"),
     PRICE("price"),
@@ -23,5 +23,10 @@ public enum CatalogOrderBy implements HasSlug {
 
     public static java.util.Optional<CatalogOrderBy> tryFromSlug(final String slug) {
         return HasSlug.tryFromSlug(slug, values());
+    }
+
+    @Override
+    public String getMessageCode() {
+        return "enum.order-by." + slug;
     }
 }

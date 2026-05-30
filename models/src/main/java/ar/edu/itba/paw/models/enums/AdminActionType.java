@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum AdminActionType {
+public enum AdminActionType implements HasMessageCode {
     USER_DEACTIVATED,
     USER_REACTIVATED,
     USER_PROMOTED,

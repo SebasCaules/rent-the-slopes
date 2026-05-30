@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Category implements HasSlug {
+public enum Category implements HasSlug, HasMessageCode {
     JACKET("jacket", CategoryGroup.CLOTHING),
     PANTS("pants", CategoryGroup.CLOTHING),
     BASE_LAYER("base-layer", CategoryGroup.CLOTHING),

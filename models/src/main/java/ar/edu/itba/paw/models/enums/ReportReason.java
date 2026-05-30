@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum ReportReason {
+public enum ReportReason implements HasMessageCode {
     INAPPROPRIATE_CONTENT,
     FRAUDULENT_LISTING,
     MISLEADING_INFO,

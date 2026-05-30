@@ -5,7 +5,7 @@ package ar.edu.itba.paw.models.enums;
  * CONFIRMED: PAYMENT_ACCEPTED rents whose block_to >= today (upcoming or in progress).
  * COMPLETED: PAYMENT_ACCEPTED rents whose block_to < today (rental period over).
  */
-public enum FinishedDashboardRow implements HasSlug {
+public enum FinishedDashboardRow implements HasSlug, HasMessageCode {
     CONFIRMED("confirmed"),
     COMPLETED("completed");
 
@@ -18,5 +18,10 @@ public enum FinishedDashboardRow implements HasSlug {
     @Override
     public String getSlug() {
         return slug;
+    }
+
+    @Override
+    public String getMessageCode() {
+        return "enum.finished-dashboard-row." + slug;
     }
 }

@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.models.enums;
 
-public enum Size implements HasSlug {
+public enum Size implements HasSlug, HasMessageCode {
 
     // CLOTHING
     XXS("xxs", CategoryGroup.CLOTHING),

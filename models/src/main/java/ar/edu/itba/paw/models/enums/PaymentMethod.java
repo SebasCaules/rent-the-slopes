@@ -10,7 +10,7 @@ package ar.edu.itba.paw.models.enums;
  *       the payment as already made; no proof image is stored.</li>
  * </ul>
  */
-public enum PaymentMethod {
+public enum PaymentMethod implements HasMessageCode {
     UPLOAD,
     CASH;
 

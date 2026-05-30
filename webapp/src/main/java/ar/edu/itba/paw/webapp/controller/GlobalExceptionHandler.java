@@ -17,6 +17,7 @@ import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.UnexpectedRentStateException;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -68,6 +69,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ModelAndView handleTypeMismatch(final MethodArgumentTypeMismatchException ex) {
+        return new ModelAndView("error/404");
+    }
+
+    // A GET on a POST-only mutation endpoint (e.g. /products/{id}/status) has no page to serve,
+    // so render the standard 404 view instead of the container's raw 405 page.
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ModelAndView handleMethodNotSupported(final HttpRequestMethodNotSupportedException ex) {
         return new ModelAndView("error/404");
     }
 

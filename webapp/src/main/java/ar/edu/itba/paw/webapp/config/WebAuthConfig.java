@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.config;
 
 import ar.edu.itba.paw.webapp.auth.AuthUser;
-import ar.edu.itba.paw.webapp.auth.RentAccessHandler;
 import ar.edu.itba.paw.webapp.auth.AuthSupport;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,7 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
 import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
@@ -33,11 +32,11 @@ import java.util.concurrent.TimeUnit;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity(prePostEnabled = true)
 @ComponentScan("ar.edu.itba.paw.webapp.auth")
 public class WebAuthConfig {
 
     private final UserDetailsService userDetailsService;
-    private final RentAccessHandler rentAccessHandler;
     private final LocaleResolver localeResolver;
     private final String rememberMeKey;
 
@@ -49,11 +48,9 @@ public class WebAuthConfig {
 
     @Autowired
     public WebAuthConfig(final UserDetailsService userDetailsService,
-                         final RentAccessHandler rentAccessHandler,
                          final LocaleResolver localeResolver,
                          @Value("${rememberme.key}") final String rememberMeKey) {
         this.userDetailsService = userDetailsService;
-        this.rentAccessHandler = rentAccessHandler;
         this.localeResolver = localeResolver;
         if (rememberMeKey == null || rememberMeKey.length() < REMEMBERME_KEY_MIN_LENGTH) {
             throw new IllegalStateException(
@@ -93,28 +90,6 @@ public class WebAuthConfig {
                 .requestMatchers("/verify-email", "/verify-email/sent", "/verify-email/resend").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/{id}").permitAll()
-                // Rent creation — authenticated user who is NOT the product owner
-                .requestMatchers(HttpMethod.POST, "/products/{id}/rent")
-                    .access((supplier, ctx) -> new AuthorizationDecision(
-                        rentAccessHandler.canCreateRent(supplier.get(), ctx.getVariables().get("id"))))
-                // Rent actions — provider only (approve/reject/respond, accept payment, confirm return)
-                .requestMatchers(HttpMethod.POST,
-                        "/rents/{rentId}/respond",
-                        "/rents/{rentId}/accept-payment",
-                        "/rents/{rentId}/confirm-return")
-                    .access((supplier, ctx) -> new AuthorizationDecision(
-                        rentAccessHandler.canAccessAsProvider(supplier.get(), ctx.getVariables().get("rentId"))))
-                // Rent actions — renter only (initiate payment, initiate return)
-                .requestMatchers(HttpMethod.POST,
-                        "/rents/{rentId}/initiate-payment",
-                        "/rents/{rentId}/initiate-return",
-                        "/rents/{rentId}/review")
-                    .access((supplier, ctx) -> new AuthorizationDecision(
-                        rentAccessHandler.canAccessAsRenter(supplier.get(), ctx.getVariables().get("rentId"))))
-                // Rent detail and the remaining actions — any participant (renter or provider)
-                .requestMatchers("/rents/{rentId}", "/rents/{rentId}/**")
-                    .access((supplier, ctx) -> new AuthorizationDecision(
-                        rentAccessHandler.canAccessAsParticipant(supplier.get(), ctx.getVariables().get("rentId"))))
                 // Admin-only area: must be matched BEFORE the catch-all to take effect.
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 // Everything else requires an authenticated user role.

@@ -17,6 +17,7 @@ import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.UnexpectedRentStateException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -97,6 +98,13 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public ModelAndView handle403(final ForbiddenException ex) {
         LOGGER.warn("Forbidden access: {}", ex.getMessage());
+        return new ModelAndView("error/403");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ModelAndView handleAccessDenied(final AccessDeniedException ex) {
+        LOGGER.warn("Access denied by @PreAuthorize: {}", ex.getMessage());
         return new ModelAndView("error/403");
     }
 

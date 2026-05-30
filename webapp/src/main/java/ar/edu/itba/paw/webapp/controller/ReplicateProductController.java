@@ -1,13 +1,13 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
@@ -27,21 +27,21 @@ public class ReplicateProductController extends BaseProductFormController {
         super(productService, formOptionsHelper);
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
     @GetMapping("/products/{id}/replicate")
-    public ModelAndView replicateForm(@PathVariable("id") final Long id,
-                                      @ModelAttribute("loggedUser") final User loggedUser) {
-        final Product source = productService.getOwnedProduct(id, loggedUser.getId());
+    public ModelAndView replicateForm(@PathVariable("id") final Long id) {
+        final Product source = productService.getProductDetail(id);
         final EditProductForm form = buildFormFromProduct(source);
         return replicateView(source, id, form);
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
     @PostMapping("/products/{id}/replicate")
     public ModelAndView submitReplicate(@PathVariable("id") final Long id,
                                         @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
                                         final BindingResult errors,
-                                        @ModelAttribute("loggedUser") final User loggedUser,
                                         final RedirectAttributes redirectAttrs) {
-        final Product source = productService.getOwnedProduct(id, loggedUser.getId());
+        final Product source = productService.getProductDetail(id);
 
         if (errors.hasErrors()) {
             return replicateView(source, id, form);

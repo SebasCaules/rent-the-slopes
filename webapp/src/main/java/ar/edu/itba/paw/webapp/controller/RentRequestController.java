@@ -10,6 +10,7 @@ import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import ar.edu.itba.paw.webapp.form.RentResponseForm;
 import ar.edu.itba.paw.webapp.form.ReviewForm;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,6 +50,7 @@ public class RentRequestController {
         return new ReviewForm();
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsParticipant(authentication, #rentId)")
     @GetMapping("/rents/{rentId}")
     public ModelAndView manage(@PathVariable("rentId") final Long rentId,
                                @RequestParam(value = "reviewSent", required = false) final String reviewSent,
@@ -72,6 +74,7 @@ public class RentRequestController {
                 r.getCreatedAt() != null ? r.getCreatedAt().format(REVIEW_DATE_FMT) : "");
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")
     @GetMapping("/rents/{rentId}/review")
     public ModelAndView reviewForm(@PathVariable("rentId") final Long rentId,
                                    @ModelAttribute("loggedUser") final User loggedUser) {
@@ -85,6 +88,7 @@ public class RentRequestController {
         return mav;
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/review")
     public ModelAndView submitReview(@PathVariable("rentId") final Long rentId,
                                      @Valid @ModelAttribute("reviewForm") final ReviewForm form,
@@ -96,10 +100,11 @@ public class RentRequestController {
             mav.addObject("view", rentService.buildRentManageView(rentId, loggedUser.getId()));
             return mav;
         }
-        reviewService.createReview(loggedUser.getId(), rentId, form.getRating(), form.getComment());
+        reviewService.createReview(rentId, form.getRating(), form.getComment());
         return new ModelAndView("redirect:/rents/" + rentId + "?reviewSent=true");
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/respond")
     public ModelAndView respond(@PathVariable("rentId") final Long rentId,
                                 @Valid @ModelAttribute("rentResponseForm") final RentResponseForm form,
@@ -116,6 +121,7 @@ public class RentRequestController {
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/initiate-payment")
     public ModelAndView initiatePayment(@PathVariable("rentId") final Long rentId,
                                         @Valid @ModelAttribute("initiatePaymentForm") final InitiatePaymentForm form,
@@ -142,12 +148,14 @@ public class RentRequestController {
         }
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/accept-payment")
     public ModelAndView acceptPayment(@PathVariable("rentId") final Long rentId) {
         rentService.acceptPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsParticipant(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/cancel")
     public ModelAndView cancel(@PathVariable("rentId") final Long rentId,
                                @ModelAttribute("loggedUser") final User loggedUser) {
@@ -155,18 +163,21 @@ public class RentRequestController {
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsParticipant(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/cancel-payment")
     public ModelAndView cancelPayment(@PathVariable("rentId") final Long rentId) {
         rentService.cancelPayment(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/initiate-return")
     public ModelAndView initiateReturn(@PathVariable("rentId") final Long rentId) {
         rentService.initiateReturn(rentId);
         return new ModelAndView("redirect:/rents/" + rentId);
     }
 
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId)")
     @PostMapping("/rents/{rentId}/confirm-return")
     public ModelAndView confirmReturn(@PathVariable("rentId") final Long rentId) {
         rentService.confirmReturn(rentId);

@@ -1,11 +1,10 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.ProductStatisticsService;
 import ar.edu.itba.paw.services.dto.ProductStatistics;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -23,12 +22,11 @@ public class ProductStatisticsController {
         this.productStatisticsService = productStatisticsService;
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
     @RequestMapping(value = "/products/{id}/stats", method = RequestMethod.GET)
-    public ModelAndView productStats(
-            @PathVariable("id") final Long id,
-            @ModelAttribute("loggedUser") final User loggedUser) {
+    public ModelAndView productStats(@PathVariable("id") final Long id) {
 
-        final ProductStatistics stats = productStatisticsService.getStatistics(id, loggedUser.getId());
+        final ProductStatistics stats = productStatisticsService.getStatistics(id);
         final ModelAndView mav = new ModelAndView("statistics/product");
         mav.addObject("stats", stats);
         mav.addObject("months", Month.values());

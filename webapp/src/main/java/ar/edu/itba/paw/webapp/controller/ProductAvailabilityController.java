@@ -3,15 +3,14 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -42,12 +41,11 @@ public class ProductAvailabilityController {
         this.objectMapper = objectMapper;
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
     @RequestMapping(value = "/products/{id}/availability", method = RequestMethod.GET)
-    public ModelAndView availability(
-            @PathVariable("id") final Long id,
-            @ModelAttribute("loggedUser") final User loggedUser) {
+    public ModelAndView availability(@PathVariable("id") final Long id) {
 
-        final Product product = productService.getOwnedProduct(id, loggedUser.getId());
+        final Product product = productService.getProductDetail(id);
 
         final List<Rent> rents = rentService.findActiveByProduct(id);
         final List<Block> pauseBlocks = blockService.findPauseBlocksByProduct(id);

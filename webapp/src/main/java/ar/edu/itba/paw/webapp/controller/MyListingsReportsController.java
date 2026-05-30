@@ -7,6 +7,7 @@ import ar.edu.itba.paw.services.ReportService;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.form.ProviderResponseForm;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -51,36 +52,36 @@ public class MyListingsReportsController {
         return mav;
     }
 
+    @PreAuthorize("@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
     @RequestMapping(value = "/{reportId}", method = RequestMethod.GET)
     public ModelAndView respondView(
             @PathVariable("reportId") final Long reportId,
-            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
             @ModelAttribute("providerResponseForm") final ProviderResponseForm form) {
-        final Report report = reportService.findByIdForProvider(loggedUser.getId(), reportId)
+        final Report report = reportService.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
         final ModelAndView mav = new ModelAndView("my-listings/report-respond");
         mav.addObject("report", report);
         return mav;
     }
 
+    @PreAuthorize("@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
     @RequestMapping(value = "/{reportId}/respond", method = RequestMethod.POST)
     public ModelAndView respond(
             @PathVariable("reportId") final Long reportId,
             @Valid @ModelAttribute("providerResponseForm") final ProviderResponseForm form,
             final BindingResult br,
-            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
             final RedirectAttributes ra) {
         if (br.hasErrors()) {
             // Re-render the focused view with the form + BindingResult (already in the model via @Valid).
             // We build the ModelAndView inline rather than delegating to respondView() so the error
             // flow stays explicit and resilient to future refactors of the GET handler.
-            final Report report = reportService.findByIdForProvider(loggedUser.getId(), reportId)
+            final Report report = reportService.findById(reportId)
                     .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
             final ModelAndView mav = new ModelAndView("my-listings/report-respond");
             mav.addObject("report", report);
             return mav;
         }
-        reportService.respondToAdmin(loggedUser.getId(), reportId, form.getResponse());
+        reportService.respondToAdmin(reportId, form.getResponse());
         ra.addFlashAttribute("providerResponseSentReportId", reportId);
         return new ModelAndView("redirect:/my-listings/reports");
     }

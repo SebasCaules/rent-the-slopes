@@ -4,14 +4,13 @@ import ar.edu.itba.paw.models.AdminAction;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Report;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.services.AdminActionService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.ReportService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -45,15 +44,14 @@ public class MyListingsProductReportsController {
         this.adminActionService = adminActionService;
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #productId)")
     @RequestMapping(value = "/my-listings/products/{productId}/reports", method = RequestMethod.GET)
     public ModelAndView productReports(
             @PathVariable("productId") final Long productId,
-            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
-        // Ownership enforced inside the service (throws ForbiddenException on mismatch,
-        // ResourceNotFoundException if the product does not exist). Per docs/security.md:
-        // ownership lives in services, not controllers.
-        final Product product = productService.getOwnedProduct(productId, loggedUser.getId());
+        // Ownership enforced declaratively by @PreAuthorize (403 on mismatch). The service
+        // load throws ResourceNotFoundException (404) if the product does not exist.
+        final Product product = productService.getProductById(productId);
 
         final Page<Report> page = reportService.findByProductIdPaginated(productId, pageNumber);
 

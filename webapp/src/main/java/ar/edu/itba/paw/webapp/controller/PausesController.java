@@ -3,7 +3,6 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
@@ -11,6 +10,7 @@ import ar.edu.itba.paw.webapp.form.PauseForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,37 +42,36 @@ public class PausesController {
         this.objectMapper = objectMapper;
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #productId)")
     @GetMapping("/products/{productId}/pauses")
     public ModelAndView managePauses(
             @PathVariable("productId") final Long productId,
             @RequestParam(value = "from", required = false) final String from,
-            @ModelAttribute("pauseForm") final PauseForm pauseForm,
-            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
-        return buildManageView(productId, loggedUser.getId(), from);
+            @ModelAttribute("pauseForm") final PauseForm pauseForm) {
+        return buildManageView(productId, from);
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #productId)")
     @PostMapping("/products/{productId}/pauses")
     public ModelAndView createPause(
             @PathVariable("productId") final Long productId,
             @RequestParam(value = "from", required = false) final String from,
             @Valid @ModelAttribute("pauseForm") final PauseForm pauseForm,
-            final BindingResult errors,
-            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+            final BindingResult errors) {
         if (errors.hasErrors()) {
-            return buildManageView(productId, loggedUser.getId(), from);
+            return buildManageView(productId, from);
         }
-        blockService.createManualBlock(pauseForm.getPauseFrom(), pauseForm.getPauseTo(),
-                productId, loggedUser.getId());
+        blockService.createManualBlock(pauseForm.getPauseFrom(), pauseForm.getPauseTo(), productId);
         return new ModelAndView(buildPausesRedirect(productId, from));
     }
 
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #productId)")
     @PostMapping("/products/{productId}/pauses/{blockId}/delete")
     public ModelAndView deletePause(
             @PathVariable("productId") final Long productId,
             @PathVariable("blockId") final Long blockId,
-            @RequestParam(value = "from", required = false) final String from,
-            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
-        blockService.deleteManualBlock(blockId, loggedUser.getId());
+            @RequestParam(value = "from", required = false) final String from) {
+        blockService.deleteManualBlock(productId, blockId);
         return new ModelAndView(buildPausesRedirect(productId, from));
     }
 
@@ -81,8 +80,8 @@ public class PausesController {
                 + (FROM_AVAILABILITY.equals(from) ? "?from=" + FROM_AVAILABILITY : "");
     }
 
-    private ModelAndView buildManageView(final Long productId, final Long userId, final String from) {
-        final Product product = productService.getOwnedProduct(productId, userId);
+    private ModelAndView buildManageView(final Long productId, final String from) {
+        final Product product = productService.getProductById(productId);
         final List<Block> pauses = blockService.findManualByProduct(productId);
         final List<BlockedDateRange> pauseRanges = blockService.findManualBlockedRangesByProduct(productId);
         final List<BlockedDateRange> rentedRanges = rentService.findActiveRentedRangesByProduct(productId);

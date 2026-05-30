@@ -18,6 +18,7 @@ import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -26,8 +27,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
@@ -64,7 +63,7 @@ public class ProductController {
         this.objectMapper = objectMapper;
     }
 
-    @RequestMapping(value = "/products/{id}", method = RequestMethod.GET)
+    @GetMapping("/products/{id}")
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
@@ -85,7 +84,8 @@ public class ProductController {
         return mav;
     }
 
-    @RequestMapping(value = "/products/{id}/rent", method = RequestMethod.POST)
+    @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #id)")
+    @PostMapping("/products/{id}/rent")
     public ModelAndView rentProduct(@PathVariable("id") final Long id,
                                     @Valid @ModelAttribute("rentForm") final RentForm rentForm,
                                     final BindingResult errors,

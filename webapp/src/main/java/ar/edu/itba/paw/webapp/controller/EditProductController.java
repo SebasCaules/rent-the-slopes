@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
@@ -11,12 +10,13 @@ import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 
 import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -32,21 +32,21 @@ public class EditProductController extends BaseProductFormController {
         super(productService, formOptionsHelper);
     }
 
-    @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
-    public ModelAndView editForm(@PathVariable("id") final Long id,
-                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
-        final Product product = productService.getOwnedProduct(id, loggedUser.getId());
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
+    @GetMapping("/products/{id}/edit")
+    public ModelAndView editForm(@PathVariable("id") final Long id) {
+        final Product product = productService.getProductDetail(id);
         final EditProductForm form = buildFormFromProduct(product);
         return editView(product, id, form);
     }
 
-    @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.POST)
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
+    @PostMapping("/products/{id}/edit")
     public ModelAndView saveEdit(@PathVariable("id") final Long id,
                                  @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
                                  final BindingResult errors,
-                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                  final RedirectAttributes redirectAttrs) {
-        final Product product = productService.getOwnedProduct(id, loggedUser.getId());
+        final Product product = productService.getProductById(id);
 
         if (errors.hasErrors()) {
             return editView(product, id, form);
@@ -54,7 +54,6 @@ public class EditProductController extends BaseProductFormController {
 
         productService.updateProduct(
                 id,
-                loggedUser.getId(),
                 form.getTitle().trim(),
                 form.getDescription().trim(),
                 form.getLocationId(),
@@ -74,17 +73,17 @@ public class EditProductController extends BaseProductFormController {
         return new ModelAndView("redirect:/my-listings");
     }
 
-    @RequestMapping(value = "/products/{id}/status", method = RequestMethod.POST)
+    @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
+    @PostMapping("/products/{id}/status")
     public ModelAndView updateStatus(@PathVariable("id") final Long id,
                                      @Valid @ModelAttribute("updateProductStatusForm") final UpdateProductStatusForm form,
                                      final BindingResult errors,
-                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                      final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
             return new ModelAndView("redirect:/my-listings");
         }
         final ProductStatus status = form.getStatus();
-        productService.updateStatus(id, loggedUser.getId(), status);
+        productService.updateStatus(id, status);
         switch (status) {
             case ACTIVE:  redirectAttrs.addFlashAttribute("statusActivated", true); break;
             case PAUSED:  redirectAttrs.addFlashAttribute("statusPaused",    true); break;

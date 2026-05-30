@@ -3,11 +3,9 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.ReviewDao;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import org.junit.jupiter.api.Assertions;
@@ -118,9 +116,7 @@ public class ReviewServiceImplTest {
         // 1. Arrange — return confirmed, renter matches userId
         final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
         Mockito.when(rent.getProduct()).thenReturn(product);
         final Review review = buildReview(5);
@@ -128,7 +124,7 @@ public class ReviewServiceImplTest {
         Mockito.when(reviewDao.save(1L, 5, "[COMMENT]")).thenReturn(review);
 
         // 2. Exercise
-        final Review result = reviewService.createReview(42L, 1L, 5, "[COMMENT]");
+        final Review result = reviewService.createReview(1L, 5, "[COMMENT]");
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -140,9 +136,7 @@ public class ReviewServiceImplTest {
         // 1. Arrange — renter initiated the return, provider hasn't confirmed yet; review is allowed.
         final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
         Mockito.when(rent.getProduct()).thenReturn(product);
         final Review review = buildReview(4);
@@ -150,7 +144,7 @@ public class ReviewServiceImplTest {
         Mockito.when(reviewDao.save(1L, 4, "[COMMENT]")).thenReturn(review);
 
         // 2. Exercise
-        final Review result = reviewService.createReview(42L, 1L, 4, "[COMMENT]");
+        final Review result = reviewService.createReview(1L, 4, "[COMMENT]");
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -160,57 +154,38 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenStatusPaymentAcceptedReturnsException() {
         // 1. Arrange — the renter still has the product (PAYMENT_ACCEPTED); review must wait until return is initiated.
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class,
-                () -> reviewService.createReview(42L, 1L, 5, null));
-    }
-
-    @Test
-    public void testCreateReviewWhenNotRenterReturnsException() {
-        // 1. Arrange — renter id != caller id
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
-        final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getRenter()).thenReturn(renter);
-        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
-
-        // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
-                () -> reviewService.createReview(99L, 1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null));
     }
 
     @Test
     public void testCreateReviewWhenRentNotCompletedReturnsException() {
         // 1. Arrange — APPROVED is not a completed state
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class,
-                () -> reviewService.createReview(42L, 1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null));
     }
 
     @Test
     public void testCreateReviewWhenAlreadyReviewedReturnsException() {
         // 1. Arrange — valid rent, but a Review already exists for it
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
         Mockito.when(reviewDao.findByRentId(1L)).thenReturn(Optional.of(buildReview(5)));
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(AlreadyReviewedException.class,
-                () -> reviewService.createReview(42L, 1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null));
     }
 
     @Test
@@ -218,9 +193,7 @@ public class ReviewServiceImplTest {
         // 1. Arrange — pre-check passes, but the INSERT races with another
         // concurrent submit and the DB UNIQUE fires. The service must still
         // translate that into AlreadyReviewedException (not let it bubble as 500).
-        final User renter = User.withCredentials(42L, "[N]", "[S]", "renter@test.com", "[P]", null);
         final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getRenter()).thenReturn(renter);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
         Mockito.when(reviewDao.findByRentId(1L)).thenReturn(Optional.empty());
@@ -229,7 +202,7 @@ public class ReviewServiceImplTest {
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(AlreadyReviewedException.class,
-                () -> reviewService.createReview(42L, 1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null));
     }
 
     @Test
@@ -239,7 +212,7 @@ public class ReviewServiceImplTest {
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(RentNotFoundException.class,
-                () -> reviewService.createReview(42L, 1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null));
     }
 
     @Test

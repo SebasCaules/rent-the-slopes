@@ -285,22 +285,6 @@ public class ReportServiceImplTest {
     }
 
     @Test
-    public void testRespondToAdminWhenNotOwnerThrowsForbidden() {
-        // 1. Arrange — product.provider.id == 99 but caller is providerId=42 (not owner).
-        final Long reportId = 60L;
-        final Long callerId = 42L;
-        final Product product = buildProduct(100L, 99L);
-        final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        report.setAdminQuestion("[QUESTION]");
-        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
-                () -> reportService.respondToAdmin(callerId, reportId, "my response is long enough"));
-    }
-
-    @Test
     public void testRespondToAdminWhenNoQuestionThrowsConflict() {
         // 1. Arrange — report has no admin question yet.
         final Long reportId = 61L;
@@ -312,7 +296,7 @@ public class ReportServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ConflictException.class,
-                () -> reportService.respondToAdmin(providerId, reportId, "my response is long enough"));
+                () -> reportService.respondToAdmin(reportId, "my response is long enough"));
     }
 
     @Test
@@ -329,7 +313,7 @@ public class ReportServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ConflictException.class,
-                () -> reportService.respondToAdmin(providerId, reportId, "another response, long enough text"));
+                () -> reportService.respondToAdmin(reportId, "another response, long enough text"));
     }
 
     @Test
@@ -346,47 +330,16 @@ public class ReportServiceImplTest {
         Mockito.when(userService.findAdmins()).thenReturn(Collections.emptyList());
 
         // 2. Exercise
-        final Report result = reportService.respondToAdmin(providerId, reportId, responseText);
+        final Report result = reportService.respondToAdmin(reportId, responseText);
 
         // 3. Assert
         Assertions.assertEquals(responseText, result.getProviderResponse());
         Assertions.assertNotNull(result.getProviderResponseAt());
     }
 
-    @Test
-    public void testFindByIdForProviderWhenOwnerReturnsReport() {
-        // 1. Arrange
-        final Long reportId = 70L;
-        final Long providerId = 99L;
-        final Product product = buildProduct(100L, providerId);
-        final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
-
-        // 2. Exercise
-        final Optional<Report> result = reportService.findByIdForProvider(providerId, reportId);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(report, result.get());
-    }
-
-    @Test
-    public void testFindByIdForProviderWhenNotOwnerReturnsEmpty() {
-        // 1. Arrange
-        final Long reportId = 71L;
-        final Long callerId = 42L;
-        final Product product = buildProduct(100L, 99L);
-        final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
-
-        // 2. Exercise
-        final Optional<Report> result = reportService.findByIdForProvider(callerId, reportId);
-
-        // 3. Assert — empty, NOT ForbiddenException (avoid enumeration on report ids).
-        Assertions.assertTrue(result.isEmpty());
-    }
+    // Note: per-provider report ownership is now enforced declaratively by @PreAuthorize
+    // (@reportAccessHandler.isProviderOfReport) on MyListingsReportsController. The old
+    // findByIdForProvider gate was removed; findById is a plain passthrough (no service test).
 
     // ============ Mejora 3: dashboard agregado + bulk uniforme ============
 

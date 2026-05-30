@@ -7,7 +7,6 @@ import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.services.dto.MonthlyValue;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.ProductStatistics;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,7 +30,6 @@ import java.util.Optional;
 public class ProductStatisticsServiceImplTest {
 
     private static final Long PRODUCT_ID  = 1L;
-    private static final Long VIEWER_ID   = 10L;
     private static final String PRODUCT_TITLE = "[PRODUCT_TITLE]";
 
     @Mock private ProductService productService;
@@ -47,11 +45,11 @@ public class ProductStatisticsServiceImplTest {
     @Test
     public void testGetStatisticsWhenViewerIsOwnerReturnsFullDto() {
         // 1. Arrange
-        // Mock the Product returned by the ownership check: getOwnedProduct
-        // succeeds (no ForbiddenException) and exposes the title used in the DTO.
+        // Ownership is enforced by @PreAuthorize on the controller; the service just loads the
+        // product (getProductById) for its title. No ForbiddenException path here.
         final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getTitle()).thenReturn(PRODUCT_TITLE);
-        Mockito.when(productService.getOwnedProduct(PRODUCT_ID, VIEWER_ID)).thenReturn(product);
+        Mockito.when(productService.getProductById(PRODUCT_ID)).thenReturn(product);
 
         // Rent breakdown by status — the service buckets these into
         // pending/approved/expired/rejected and sums them into totalRents.
@@ -89,7 +87,7 @@ public class ProductStatisticsServiceImplTest {
         // 2. Exercise
         // Single call to the method under test — its return value is the only
         // observable behaviour we assert (no Mockito.verify, per docs/testing.md).
-        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID, VIEWER_ID);
+        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID);
 
         // 3. Assert
         // Identity and title come straight from the inputs / mocked Product.
@@ -123,18 +121,6 @@ public class ProductStatisticsServiceImplTest {
         Assertions.assertEquals(12, result.getRevenueLast12Months().size());
     }
 
-//TENGO QE PREGUNTAR SOBRE ESTE TEST
-//    @Test
-//    public void testGetStatisticsWhenViewerIsNotOwnerThrowsForbidden() {
-//        // 1. Arrange
-//        Mockito.when(productService.getOwnedProduct(PRODUCT_ID, VIEWER_ID))
-//                .thenThrow(new ForbiddenException("not owner"));
-//
-//        // 2. Exercise & 3. Assert
-//        Assertions.assertThrows(ForbiddenException.class,
-//                () -> productStatisticsService.getStatistics(PRODUCT_ID, VIEWER_ID));
-//    }
-
     // Edge case: when there's no data to compute a derived metric, the service
     // must return null (not 0, not throw a divide-by-zero). This verifies the
     // null-safe branches for conversionRate, averageRating, and avg duration.
@@ -144,7 +130,7 @@ public class ProductStatisticsServiceImplTest {
         // Ownership check passes — same setup as the happy path.
         final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getTitle()).thenReturn(PRODUCT_TITLE);
-        Mockito.when(productService.getOwnedProduct(PRODUCT_ID, VIEWER_ID)).thenReturn(product);
+        Mockito.when(productService.getProductById(PRODUCT_ID)).thenReturn(product);
 
         // No rent data at all: empty status map, zero revenue, no duration
         // (Optional.empty), no repeat renters. This makes avgRentDurationDays
@@ -174,7 +160,7 @@ public class ProductStatisticsServiceImplTest {
         Mockito.when(priceService.getPriceBundle(PRODUCT_ID)).thenReturn(bundle);
 
         // 2. Exercise
-        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID, VIEWER_ID);
+        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID);
 
         // 3. Assert
         // All three derived metrics must be null when their inputs are absent —
@@ -193,7 +179,7 @@ public class ProductStatisticsServiceImplTest {
         // Ownership check passes.
         final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getTitle()).thenReturn(PRODUCT_TITLE);
-        Mockito.when(productService.getOwnedProduct(PRODUCT_ID, VIEWER_ID)).thenReturn(product);
+        Mockito.when(productService.getProductById(PRODUCT_ID)).thenReturn(product);
 
         // No rents at all — every rent aggregate is empty/zero.
         Mockito.when(rentService.countByStatusForProduct(PRODUCT_ID)).thenReturn(Collections.emptyMap());
@@ -221,7 +207,7 @@ public class ProductStatisticsServiceImplTest {
         Mockito.when(priceService.getPriceBundle(PRODUCT_ID)).thenReturn(bundle);
 
         // 2. Exercise
-        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID, VIEWER_ID);
+        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID);
 
         // 3. Assert
         // Stream every MonthlyValue<Long> in the views series and check that
@@ -242,7 +228,7 @@ public class ProductStatisticsServiceImplTest {
         // Ownership check passes.
         final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getTitle()).thenReturn(PRODUCT_TITLE);
-        Mockito.when(productService.getOwnedProduct(PRODUCT_ID, VIEWER_ID)).thenReturn(product);
+        Mockito.when(productService.getProductById(PRODUCT_ID)).thenReturn(product);
 
         // Sparse data: only ONE month has views (last month, with 5 views).
         // The other 11 months are missing from the map — the service must
@@ -272,7 +258,7 @@ public class ProductStatisticsServiceImplTest {
         Mockito.when(priceService.getPriceBundle(PRODUCT_ID)).thenReturn(bundle);
 
         // 2. Exercise
-        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID, VIEWER_ID);
+        final ProductStatistics result = productStatisticsService.getStatistics(PRODUCT_ID);
 
         // 3. Assert
         // Size: exactly 12 entries, even though only 1 month had data.

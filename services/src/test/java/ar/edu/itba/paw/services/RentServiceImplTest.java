@@ -18,7 +18,6 @@ import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
@@ -35,10 +34,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
 public class RentServiceImplTest {
@@ -487,7 +484,6 @@ public class RentServiceImplTest {
         final Rent approved  = Mockito.mock(Rent.class);
         Mockito.when(approved.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(approved.getProduct()).thenReturn(product);
-        Mockito.when(approved.getRenter()).thenReturn(renter);
         final Rent cancelled = Mockito.mock(Rent.class);
         Mockito.when(cancelled.getStatus()).thenReturn(RentStatus.CANCELLED);
         Mockito.when(cancelled.getProduct()).thenReturn(product);
@@ -508,10 +504,9 @@ public class RentServiceImplTest {
 
     @Test
     public void testCancelRentWhenInvalidStateReturnsException() {
-        // 1. Arrange — renter needed so isParticipant can resolve userId=30L before the status check
+        // 1. Arrange
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.PENDING);
-        Mockito.when(rent.getRenter()).thenReturn(userWithId(30L));
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
@@ -899,28 +894,17 @@ public class RentServiceImplTest {
         Assertions.assertEquals(RentStatus.REJECTED, result.getStatus());
     }
 
-    // ===== cancelRent (participant checks) =====
+    // ===== cancelRent (not found) =====
+    // Participant access is enforced declaratively at the web layer (WebAuthConfig
+    // canAccessAsParticipant); the service only handles the missing-rent case.
 
     @Test
-    public void testCancelRentWhenUserIsNotParticipantReturnsForbiddenException() {
-        // 1. Arrange — neither renter (30L) nor provider (100L), so 999L cannot cancel
-        final Product product = productWithProvider(10L, 100L);
-        final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getProduct()).thenReturn(product);
-        Mockito.when(rent.getRenter()).thenReturn(userWithId(30L));
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ForbiddenException.class, () -> rentService.cancelRent(1L, 999L));
-    }
-
-    @Test
-    public void testCancelRentWhenRentDoesNotExistReturnsForbiddenException() {
-        // 1. Arrange — same Forbidden as non-participant: no info leak about existence
+    public void testCancelRentWhenRentDoesNotExistThrowsRentNotFoundException() {
+        // 1. Arrange
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
 
         // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ForbiddenException.class, () -> rentService.cancelRent(1L, 30L));
+        Assertions.assertThrows(RentNotFoundException.class, () -> rentService.cancelRent(1L, 30L));
     }
 
     @Test
@@ -932,7 +916,6 @@ public class RentServiceImplTest {
         final Rent approved  = Mockito.mock(Rent.class);
         Mockito.when(approved.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(approved.getProduct()).thenReturn(product);
-        Mockito.when(approved.getRenter()).thenReturn(renter);
         final Rent cancelled = Mockito.mock(Rent.class);
         Mockito.when(cancelled.getStatus()).thenReturn(RentStatus.CANCELLED);
         Mockito.when(cancelled.getProduct()).thenReturn(product);

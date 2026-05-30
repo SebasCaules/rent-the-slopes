@@ -13,7 +13,6 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
-import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
@@ -21,7 +20,6 @@ import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -119,7 +117,7 @@ public class ProductServiceImplTest {
     private void mockUpdatePreconditions(final Product shell, final Price currentDefault,
                                          final List<Price> currentSpecials, final Price returnedPrice) {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
-        // getOwnedProduct → getProductDetail → getPriceBundle
+        // updateProduct loads via getProductDetail → getPriceBundle
         Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID)))
                 .thenReturn(new ProductPriceBundle(currentDefault, currentDefault, currentSpecials));
         Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
@@ -157,20 +155,6 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class, exercise);
-    }
-
-    @Test
-    public void testGetOwnedProductWhenOwnerReturnsProduct() {
-        // 1. Arrange
-        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
-        final Price price = Mockito.mock(Price.class);
-        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
-
-        // 2. Exercise
-        final Product result = productService.getOwnedProduct(PRODUCT_ID, PROVIDER_ID);
-
-        // 3. Assert
-        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
     }
 
     @Test
@@ -291,20 +275,6 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetOwnedProductWhenNotOwnerThrowsForbiddenException() {
-        // 1. Arrange
-        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
-        final Price price = Mockito.mock(Price.class);
-        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
-
-        // 2. Exercise
-        final Executable exercise = () -> productService.getOwnedProduct(PRODUCT_ID, OTHER_USER_ID);
-
-        // 3. Assert
-        Assertions.assertThrows(ForbiddenException.class, exercise);
-    }
-
-    @Test
     public void testGetProductsByProviderWhenHasProductsReturnsPage() {
         // 1. Arrange
         final Price price = Mockito.mock(Price.class);
@@ -416,7 +386,7 @@ public class ProductServiceImplTest {
         mockUpdatePreconditions(shell, price, Collections.emptyList(), price);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+        final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
@@ -438,7 +408,7 @@ public class ProductServiceImplTest {
                 LocalDate.now(), null)).thenReturn(newPrice);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+        final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
@@ -463,7 +433,7 @@ public class ProductServiceImplTest {
                 specialFrom, specialTo)).thenReturn(specialPrice);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+        final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, List.of(specialPriceDto));
@@ -491,7 +461,7 @@ public class ProductServiceImplTest {
                 specialFrom, specialTo)).thenReturn(tombstone);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+        final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
@@ -522,7 +492,7 @@ public class ProductServiceImplTest {
                 specialFrom, specialTo)).thenReturn(newTombstone);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+        final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
@@ -542,7 +512,7 @@ public class ProductServiceImplTest {
         mockUpdatePreconditions(shell, price, Collections.emptyList(), price);
 
         // 2. Exercise
-        final Product result = productService.updateProduct(PRODUCT_ID, PROVIDER_ID, "[TITLE]", "[DESC]",
+        final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 existingOrder, newImages, DEFAULT_AMOUNT,
                 ProductStatus.ACTIVE, Collections.emptyList());
@@ -552,53 +522,18 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateProductWhenNotOwnerReturnsEmptyOptional() {
-        // 1. Arrange
-        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
-        final Price price = Mockito.mock(Price.class);
-        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
-
-        // 2. Exercise
-        final Executable exercise = () -> productService.updateProduct(PRODUCT_ID, OTHER_USER_ID, "[TITLE]", "[DESC]",
-                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList());
-
-        // 3. Assert
-        Assertions.assertThrows(ForbiddenException.class, exercise);
-    }
-
-    @Test
     public void testUpdateStatusWhenOwnerReturnsProduct() {
-        // 1. Arrange
+        // 1. Arrange — updateStatus loads + returns via getProductById (findById + effective prices map)
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         final Price price = Mockito.mock(Price.class);
-        // getOwnedProduct → getProductDetail → getPriceBundle
-        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
-        // final getProductById after status update → getEffectivePricesMap
-        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
-                .thenReturn(Map.of(PRODUCT_ID, price));
+        mockAssemble(PRODUCT_ID, shell, price, Collections.emptyList());
 
         // 2. Exercise
-        final Product result = productService.updateStatus(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
+        final Product result = productService.updateStatus(PRODUCT_ID, ProductStatus.PAUSED);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(PRODUCT_ID, result.getId());
-    }
-
-    @Test
-    public void testUpdateStatusWhenNotOwnerThrowsForbiddenException() {
-        // 1. Arrange
-        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
-        final Price price = Mockito.mock(Price.class);
-        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
-
-        // 2. Exercise
-        final Executable exercise = () -> productService.updateStatus(PRODUCT_ID, OTHER_USER_ID, ProductStatus.PAUSED);
-
-        // 3. Assert
-        Assertions.assertThrows(ForbiddenException.class, exercise);
     }
 
     @Test
@@ -1275,14 +1210,11 @@ public class ProductServiceImplTest {
         // 1. Arrange — provider tries to flip status while admin has it under review.
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         shell.setStatus(ProductStatus.UNDER_REVIEW);
-        // getOwnedProduct → getProductDetail → productDao.findById + getPriceBundle + findByProductId
-        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
-        Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID)))
-                .thenReturn(new ProductPriceBundle(null, null, Collections.emptyList()));
-        Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
+        // updateStatus loads via getProductById → productDao.findById + getEffectivePricesMap + findByProductId
+        mockAssemble(PRODUCT_ID, shell, null, Collections.emptyList());
 
         // 2. Exercise
-        final Executable exercise = () -> productService.updateStatus(PRODUCT_ID, PROVIDER_ID, ProductStatus.ACTIVE);
+        final Executable exercise = () -> productService.updateStatus(PRODUCT_ID, ProductStatus.ACTIVE);
 
         // 3. Assert
         Assertions.assertThrows(

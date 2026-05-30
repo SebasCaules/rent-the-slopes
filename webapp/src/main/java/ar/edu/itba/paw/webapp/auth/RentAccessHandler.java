@@ -23,40 +23,46 @@ public class RentAccessHandler {
     }
 
     /** Returns true if the authenticated user is not the owner of the product. */
-    public boolean canCreateRent(final Authentication auth, final String productIdStr) {
+    public boolean canCreateRent(final Authentication auth, final Long productId) {
         final Long userId = AuthSupport.resolveUserId(auth);
         if (userId == null) return false;
-        return !productAccessHandler.isOwner(auth, productIdStr);
+        if (productAccessHandler.isOwner(auth, productId)) {
+            LOGGER.warn("canCreateRent rejected: provider attempted to rent own product productId={} userId={}", productId, userId);
+            return false;
+        }
+        return true;
     }
 
     /** Returns true if the authenticated user is the provider of the rent's product. */
-    public boolean canAccessAsProvider(final Authentication auth, final String rentIdStr) {
+    public boolean canAccessAsProvider(final Authentication auth, final Long rentId) {
         final Long userId = AuthSupport.resolveUserId(auth);
         if (userId == null) return false;
-        return rentService.isProvider(parseRentId(rentIdStr), userId);
+        if (!rentService.isProvider(rentId, userId)) {
+            LOGGER.warn("canAccessAsProvider rejected rentId={} userId={}", rentId, userId);
+            return false;
+        }
+        return true;
     }
 
     /** Returns true if the authenticated user is the renter of the rent. */
-    public boolean canAccessAsRenter(final Authentication auth, final String rentIdStr) {
+    public boolean canAccessAsRenter(final Authentication auth, final Long rentId) {
         final Long userId = AuthSupport.resolveUserId(auth);
         if (userId == null) return false;
-        return rentService.isRenter(parseRentId(rentIdStr), userId);
+        if (!rentService.isRenter(rentId, userId)) {
+            LOGGER.warn("canAccessAsRenter rejected rentId={} userId={}", rentId, userId);
+            return false;
+        }
+        return true;
     }
 
     /** Returns true if the authenticated user is a participant (renter OR provider) of the rent. */
-    public boolean canAccessAsParticipant(final Authentication auth, final String rentIdStr) {
+    public boolean canAccessAsParticipant(final Authentication auth, final Long rentId) {
         final Long userId = AuthSupport.resolveUserId(auth);
         if (userId == null) return false;
-        return rentService.isParticipant(parseRentId(rentIdStr), userId);
-    }
-
-    private Long parseRentId(final String rentIdStr) {
-        if (rentIdStr == null) return null;
-        try {
-            return Long.parseLong(rentIdStr);
-        } catch (final NumberFormatException e) {
-            LOGGER.warn("Invalid rent id format: {}", rentIdStr);
-            return null;
+        if (!rentService.isParticipant(rentId, userId)) {
+            LOGGER.warn("canAccessAsParticipant rejected rentId={} userId={}", rentId, userId);
+            return false;
         }
+        return true;
     }
 }

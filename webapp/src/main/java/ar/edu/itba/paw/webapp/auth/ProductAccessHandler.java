@@ -22,22 +22,19 @@ public class ProductAccessHandler {
     }
 
     /** Returns true if the authenticated user is the provider of the product. */
-    public boolean isOwner(final Authentication auth, final String productIdStr) {
-        final Long userId = resolveUserId(auth);
-        if (userId == null) return false;
+    public boolean isOwner(final Authentication auth, final Long productId) {
+        final Long userId = AuthSupport.resolveUserId(auth);
+        if (userId == null || productId == null) return false;
         try {
-            final Product product = productService.getProductById(Long.parseLong(productIdStr));
-            return product.getProviderId().equals(userId);
-        } catch (NumberFormatException | ResourceNotFoundException e) {
-            LOGGER.warn("isOwner rejected: productId={} reason={}", productIdStr, e.getMessage());
+            final Product product = productService.getProductById(productId);
+            if (!product.getProviderId().equals(userId)) {
+                LOGGER.warn("isOwner rejected productId={} userId={}", productId, userId);
+                return false;
+            }
+            return true;
+        } catch (final ResourceNotFoundException e) {
+            LOGGER.warn("isOwner rejected productId={} userId={} reason=not_found", productId, userId);
             return false;
         }
-    }
-
-    private Long resolveUserId(final Authentication auth) {
-        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof AuthUser)) {
-            return null;
-        }
-        return ((AuthUser) auth.getPrincipal()).getUser().getId();
     }
 }

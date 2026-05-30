@@ -92,38 +92,46 @@ This makes `loggedUser` available:
 
 The cátedra penalizes `SecurityContextHolder` usage in services or sprinkled across controllers as inconsistency / layer violation.
 
-### Ownership — service-level pattern
+### Ownership — declarative at the web boundary
 
-Verifying the role is **not enough**. If a user can access a resource that belongs to another user, that's a security bug even if the role is correct. Ownership checks live in **services**, not controllers.
+Verifying the role is **not enough**. If a user can access a resource that belongs to another user, that's a security bug even if the role is correct. The cátedra requires the ownership **decision** to be **declarative at the web layer** (`@PreAuthorize` on the controller, or a rule in `WebAuthConfig`) and **never** inside a service. Services may answer ownership *queries* (e.g. `isProvider`) but must not throw `ForbiddenException` as the primary gate.
 
-**Pattern: a `findOwnedByX(resourceId, userId)` method in the service that throws `ResourceNotFoundException` or `ForbiddenException`.**
+All per-resource access control uses **`@PreAuthorize` on the controller method**, backed by access-handler beans in `webapp.auth` (`ProductAccessHandler`, `ReportAccessHandler`, `RentAccessHandler`). Method security is enabled by `@EnableMethodSecurity(prePostEnabled = true)` on `WebAuthConfig`.
 
 ```java
-// In RentServiceImpl
-@Override
-@Transactional(readOnly = true)
-public Rent findOwnedByProvider(final Long rentId, final Long providerId) {
-    final Rent rent = rentDao.findById(rentId)
-            .orElseThrow(() -> new ResourceNotFoundException("Rent not found: " + rentId));
-    final Product product = productService.findById(rent.getProductId())
-            .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-    if (!product.getProviderId().equals(providerId)) {
-        throw new ForbiddenException("User " + providerId + " is not owner of rent " + rentId);
-    }
-    return rent;
+// Controller — declarative; the path variable is annotated with @P so the SpEL #id
+// resolves regardless of the compiler's -parameters flag (Spring Security 5.8).
+@PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
+@RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
+public ModelAndView editForm(@P("id") @PathVariable("id") final Long id) {
+    final Product product = productService.getProductDetail(id);   // load only — no userId, no ownership check
+    ...
 }
-
-// In the controller — one line, no logic
-final Rent rent = rentService.findOwnedByProvider(rentId, loggedUser.getId());
 ```
 
-The controller never branches on ownership. The service throws; the `GlobalExceptionHandler` maps it to 403 / 404.
+```java
+// webapp.auth — the handler answers an ownership question; the DECISION is the @PreAuthorize
+@Component
+public class ProductAccessHandler {
+    public boolean isOwner(final Authentication auth, final Long productId) {
+        final Long userId = AuthSupport.resolveUserId(auth);
+        if (userId == null || productId == null) return false;
+        try {
+            return productService.getProductById(productId).getProviderId().equals(userId);
+        } catch (final ResourceNotFoundException e) { return false; }
+    }
+}
+```
 
-#### Why services own this check
+Rent endpoints follow the same pattern via `RentAccessHandler` (`canCreateRent`, `canAccessAsProvider/Renter/Participant`). `RentAccessHandler` delegates to ownership *queries* on `RentService` (`isProvider`, `isRenter`, `isParticipant`) — these stay in the service because they return a boolean fact, not an authorization decision.
 
-- The same rule may apply from multiple controllers (or from API endpoints later).
-- It uses transactional state — better resolved inside one read-only transaction than across multiple controller calls.
-- Keeps controllers thin and the policy in one place.
+The controller never branches on ownership and the service never throws `ForbiddenException` for it; `@PreAuthorize` returns 403, mapped by `GlobalExceptionHandler`. The service still loads the resource with `getProductById` / `getProductDetail` / `findById`, which throws `ResourceNotFoundException` (404) when it does not exist.
+
+#### Why the web layer owns this check
+
+- The cátedra grades service-level ownership decisions as a layer violation (TP1 + TP2 reincidente). Authorization belongs at the web boundary.
+- Keeps the service focused on business rules (state machine, dates, duplicates) — anything that reaches it is assumed already authorized.
+- One declarative place per resource: the `@PreAuthorize` SpEL (or the `WebAuthConfig` matcher), backed by a single access-handler bean.
 
 ### Exception convention for ownership
 
@@ -155,13 +163,17 @@ Both are plain `RuntimeException`s (no `@ResponseStatus` on the exception class 
 </sec:authorize>
 ```
 
-### ACL — single source of truth
+### ACL — where each rule lives
 
-All access rules live in **one** place: `WebAuthConfig.filterChain(...)`.
+Every access rule is declarative at the web layer. There are exactly two homes (never duplicated for the same endpoint):
 
-- Do **NOT** mix `requestMatchers` in `WebAuthConfig` with `@PreAuthorize` annotations on controllers/services. Pick one.
-- The team standardizes on the matchers in `WebAuthConfig` — only enable `@EnableGlobalMethodSecurity(prePostEnabled = true)` if there is a justified reason to use `@PreAuthorize`, and document why.
-- **Do not** put `@PreAuthorize` in services. Authorization belongs at the web boundary.
+- **Coarse rules** (public matchers, `/admin/**` → `hasRole("ADMIN")`, `anyRequest().hasAnyRole("USER","ADMIN")`) → `WebAuthConfig.filterChain(...)`.
+- **Per-resource access** (ownership for products, reports, rents) → `@PreAuthorize` on the controller method, backed by `ProductAccessHandler` / `ReportAccessHandler` / `RentAccessHandler`. Enabled by `@EnableMethodSecurity(prePostEnabled = true)` on `WebAuthConfig`.
+
+Rules:
+- **Never** put `@PreAuthorize` in a **service** — zero tolerance (cátedra-graded, reincidente TP1→TP2). Method security applies only to controllers.
+- **Never** gate the *same* endpoint in both `WebAuthConfig` and `@PreAuthorize` — pick one per endpoint.
+- A service may expose ownership *queries* (`isProvider`, `isOwner`) consumed by an access-handler bean — that is a data fact, not an authorization decision, so it is allowed.
 
 ### `POST /logout` — handled by Spring Security
 
@@ -175,7 +187,9 @@ If the project ever needs to disable / lock users, use the `UserDetails` flags (
 
 - Manual ownership checks in controllers (`if (loggedUser.getId() != resource.getOwnerId())`).
 - `if (loggedUser != null)` everywhere instead of letting the matchers in `WebAuthConfig` enforce authentication.
-- Mixed `@PreAuthorize` + `requestMatchers` — pick one.
+- Gating the **same** endpoint twice (a `WebAuthConfig` matcher **and** a `@PreAuthorize`) — one home per endpoint.
+- `@PreAuthorize` on a **service** method — authorization belongs on the controller only.
+- Ownership **decisions** (throwing `ForbiddenException`) inside a service instead of declaratively at the web layer.
 - Custom `POST /logout` endpoint.
 - `SecurityContextHolder` in service or sprinkled across controllers.
 - Returning 404 for forbidden resources (and 403 for not-found ones).

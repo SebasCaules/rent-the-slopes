@@ -51,6 +51,7 @@ Refactors que tocan múltiples módulos/capas y no pertenecen a un tópico de do
 | [plan_fix-mvn-build-warnings.md](cross-cutting/plan_fix-mvn-build-warnings.md) | Refactor | Eliminar 5 familias de warnings de `mvn clean package` (pom raíz + persistence + webapp + services) |
 | [plan_long-id-wrapper-migration.md](cross-cutting/plan_long-id-wrapper-migration.md) | Refactor | Migrar IDs primitivos `long` a wrapper `Long` en todos los módulos |
 | [plan_domain-object-params-refactor.md](cross-cutting/plan_domain-object-params-refactor.md) | Refactor | Reemplazar `Long xyzId` FK params por objetos de dominio en DAOs, servicios y constructores |
+| [plan_preauthorize-ownership-migration.md](cross-cutting/plan_preauthorize-ownership-migration.md) | Refactor | Mover ownership a `@PreAuthorize` en controllers (products/reports via `ProductAccessHandler`/`ReportAccessHandler`; rents via `RentAccessHandler`); quitar gates de ownership de los services; `@EnableMethodSecurity` en `WebAuthConfig` |
 
 ---
 

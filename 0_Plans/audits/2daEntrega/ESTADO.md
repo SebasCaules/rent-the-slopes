@@ -1,8 +1,8 @@
 # AUDIT GENERAL — Estado de la 2da Entrega
 
 > **Proyecto:** Rent The Slopes · `paw-2026a-10` · branch `main`
-> **Última actualización:** 2026-05-29
-> **Veredicto:** sistema funcional. De los **65 hallazgos** consolidados de las pasadas V1→V4, quedan **49 pendientes** (0 críticos · 2 altos · 34 medios · 13 bajos). El único crítico (C-01) y los 4 reincidentes nominales del TP1 ya están cerrados.
+> **Última actualización:** 2026-05-30
+> **Veredicto:** sistema funcional. De los **65 hallazgos** consolidados de las pasadas V1→V4, quedan **48 pendientes** (0 críticos · 2 altos · 33 medios · 13 bajos). El único crítico (C-01) y los 4 reincidentes nominales del TP1 ya están cerrados.
 
 Este documento es la **fuente única** del estado de la 2da entrega: qué falta arreglar y qué ya se cerró. Consolida las 4 pasadas de auditoría (V1–V4), ahora archivadas en [`archive/`](archive/). Para el detalle forense de cada hallazgo, los links de la columna **Detalle** apuntan al dictamen de versión correspondiente en `archive/`.
 
@@ -15,11 +15,11 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | Bloque | Pendientes | Estado |
 |---|---|---|
 | [§1 ALTOS](#1-altos-pendientes) | 2 | ☐ |
-| [§2 MEDIOS](#2-medios-pendientes) | 34 | ☐ |
+| [§2 MEDIOS](#2-medios-pendientes) | 33 | ☐ |
 | [§3 BAJOS](#3-bajos-pendientes) | 13 | ☐ |
-| [§4 Cerrados](#4-cerrados-registro) | 16 (registro) | ☑ |
+| [§4 Cerrados](#4-cerrados-registro) | 17 (registro) | ☑ |
 
-**Total pendiente: 49 fixes** (0 crítico · 2 altos · 34 medios · 13 bajos). Prioridad: §1 → §2 (priorizar reincidentes TP1) → §3.
+**Total pendiente: 48 fixes** (0 crítico · 2 altos · 33 medios · 13 bajos). Prioridad: §1 → §2 (priorizar reincidentes TP1) → §3.
 
 ---
 
@@ -57,7 +57,6 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☐ | M-14 | `LocalDateTime.now()` en constructores (Report/AdminAction/Location) → testabilidad | `Report.java:91`, `AdminAction.java:62`, `Location.java:54,62` | [archive V4 #M4](archive/V4_TODO_2daEntrega.md#M4) | V4 | — |
 | ☐ | M-15 | `ImageJdbcDao` bean `@Repository` muerto (duplica `ImageDao`) | `ImageJdbcDao.java:23` | [archive V4 #C2](archive/V4_TODO_2daEntrega.md#C2) | V4 | — |
 | ☐ | M-16 | Strings UI español en `DoughnutSlice.label` (dead code — la vista no lo lee) | `ProductStatisticsServiceImpl.java:167-170` | [archive V4 #C3](archive/V4_TODO_2daEntrega.md#C3) | V4 | — |
-| ☐ | M-17 | Javadoc de `LocationService` promete `@PreAuthorize` inexistente (más notorio tras migrar A-11) | `LocationService.java:15-22` | [archive V4 #C4](archive/V4_TODO_2daEntrega.md#C4) | V4 | — |
 | ☐ | M-18 | `FEATURED_IDS={1L..4L}` magic + filtrado en memoria | `LocationServiceImpl.java:107-122` | [archive V4 #C5](archive/V4_TODO_2daEntrega.md#C5) | V4 | — |
 | ☐ | M-19 | `parseLocale` con fallback `"es"`/`"en"` duplicado/hardcodeado en 7 servicios | `Location/Report/EmailVerification/Rent/User/PasswordReset/ProductServiceImpl` | [archive V4 #C6](archive/V4_TODO_2daEntrega.md#C6) | V3+V4 | — |
 | ☐ | M-20 | `CommaDecimalEditor` dead code (nunca registrado vía `@InitBinder`) → validación coma no corre | `CommaDecimalEditor.java` | [archive V4 #C8](archive/V4_TODO_2daEntrega.md#C8) | V4 | — |
@@ -100,7 +99,7 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 ## 4. Cerrados (registro)
 
-16 hallazgos cerrados en esta ronda de fixes (1 crítico + 15 altos). Quedan acá como registro; el detalle de cada fix está en los mensajes de commit.
+17 hallazgos cerrados en esta ronda de fixes (1 crítico + 14 altos + 2 medios). Quedan acá como registro; el detalle de cada fix está en los mensajes de commit.
 
 | ☑ | ID | Descripción | Fix aplicado |
 |---|----|-------------|--------------|
@@ -115,8 +114,9 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☑ | A-08 | `services` depende de `persistence` en scope compile | **falso positivo**: ya estaba en `runtime` vía `<dependencyManagement>` del padre |
 | ☑ | A-09 | `SecurityContextHolder` fuera de `webapp.auth` | nuevo `AuthenticationFacade` (`@Component`); interceptor + 2 validators lo inyectan |
 | ☑ | A-10 | PII (nombre+apellido) logueada en `LoginControllerAdvice` | removidos del log; solo `email` |
-| ☑ | A-11 | `@PreAuthorize` mezclado con matchers de `WebAuthConfig` | migrado a `ImageService.findViewableById` (404/403 preservados); `@PreAuthorize`/`ImageAccessHandler`/`@EnableMethodSecurity` eliminados → cero `@PreAuthorize` en el repo |
+| ☑ | A-11 | `@PreAuthorize` en services + mezclado con matchers de `WebAuthConfig` | ownership migrado a `@PreAuthorize` en controllers vía `ProductAccessHandler`/`ReportAccessHandler`/`RentAccessHandler`; rents movidos de matchers a `@PreAuthorize` también; services exponen solo queries de ownership (boolean); `ImageService.findViewableById` maneja ACL de imágenes (404/403) |
 | ☑ | A-14 | `product_images` con doble propietario: `@ManyToMany @OrderColumn` + writes por DAO | cubierto por [`plan_migracion-product-images-hibernate.md`](../../persistence/plan_migracion-product-images-hibernate.md): Fase 1 elimina el mapping JPA de `Product.images` y lo deja `@Transient`; `ProductImagesJpaDao` queda como único owner de `product_images` |
+| ☑ | M-17 | Javadoc de `LocationService` promete `@PreAuthorize` inexistente | corregido en `ba36544f`: Javadoc actualizado a "enforced by `/admin/**` `hasRole("ADMIN")` matcher in `WebAuthConfig`" |
 | ☑ | A-12 | `IllegalArgumentException`/`IllegalStateException` × 15 como business exception → 500 | reemplazadas por 4 excepciones de dominio mapeadas (400/500 según corresponda) |
 | ☑ | A-13 | Review: `catch (DuplicateKeyException)` muerto + `AlreadyReviewedException` sin handler → 500 | pre-check transaccional + `catch(DataIntegrityViolationException)` + `@ExceptionHandler` → 409 |
 | ☑ | A-16 | Tests faltantes: `ReportJpaDao`, `AdminActionJpaDao`, `LocationJpaDao`, `LocationServiceImpl` | 79 tests nuevos (50+14+15 persistencia, +11 servicio) |

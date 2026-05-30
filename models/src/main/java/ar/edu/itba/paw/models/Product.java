@@ -15,13 +15,9 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
-import javax.persistence.JoinTable;
-import javax.persistence.ManyToMany;
 import javax.persistence.ManyToOne;
-import javax.persistence.OrderColumn;
 import javax.persistence.Table;
 import javax.persistence.Transient;
-import org.hibernate.annotations.ListIndexBase;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -76,13 +72,7 @@ public class Product {
     @Column(name = "status_before_review", length = 20)
     private ProductStatus statusBeforeReview;
 
-    @ManyToMany
-    @JoinTable(name = "product_images",
-        joinColumns = @JoinColumn(name = "product_id"),
-        inverseJoinColumns = @JoinColumn(name = "image_id")
-    )
-    @OrderColumn(name = "position")
-    @ListIndexBase(1)
+    @Transient
     private List<Image> images;
 
     @Transient

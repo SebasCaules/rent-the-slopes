@@ -2,7 +2,7 @@
 
 > **Proyecto:** Rent The Slopes · `paw-2026a-10` · branch `main`
 > **Última actualización:** 2026-05-29
-> **Veredicto:** sistema funcional. De los **65 hallazgos** consolidados de las pasadas V1→V4, quedan **50 pendientes** (0 críticos · 3 altos · 34 medios · 13 bajos). El único crítico (C-01) y los 4 reincidentes nominales del TP1 ya están cerrados.
+> **Veredicto:** sistema funcional. De los **65 hallazgos** consolidados de las pasadas V1→V4, quedan **49 pendientes** (0 críticos · 2 altos · 34 medios · 13 bajos). El único crítico (C-01) y los 4 reincidentes nominales del TP1 ya están cerrados.
 
 Este documento es la **fuente única** del estado de la 2da entrega: qué falta arreglar y qué ya se cerró. Consolida las 4 pasadas de auditoría (V1–V4), ahora archivadas en [`archive/`](archive/). Para el detalle forense de cada hallazgo, los links de la columna **Detalle** apuntan al dictamen de versión correspondiente en `archive/`.
 
@@ -14,12 +14,12 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 | Bloque | Pendientes | Estado |
 |---|---|---|
-| [§1 ALTOS](#1-altos-pendientes) | 3 | ☐ |
+| [§1 ALTOS](#1-altos-pendientes) | 2 | ☐ |
 | [§2 MEDIOS](#2-medios-pendientes) | 34 | ☐ |
 | [§3 BAJOS](#3-bajos-pendientes) | 13 | ☐ |
-| [§4 Cerrados](#4-cerrados-registro) | 15 (registro) | ☑ |
+| [§4 Cerrados](#4-cerrados-registro) | 16 (registro) | ☑ |
 
-**Total pendiente: 50 fixes** (0 crítico · 3 altos · 34 medios · 13 bajos). Prioridad: §1 → §2 (priorizar reincidentes TP1) → §3.
+**Total pendiente: 49 fixes** (0 crítico · 2 altos · 34 medios · 13 bajos). Prioridad: §1 → §2 (priorizar reincidentes TP1) → §3.
 
 ---
 
@@ -27,13 +27,11 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 | ☐ | ID | Descripción | Archivo:línea | Plan / Detalle | Fuente | Reinc. |
 |---|----|-------------|---------------|----------------|--------|--------|
-| ☐ | A-14 | `product_images` con doble propietario: `@ManyToMany @OrderColumn` (lazy, lectura) + writes raw-JDBC en `ProductImagesJdbcDao` (1 tabla = 2 dueños) | `Product.java:79-86`, `ProductImagesJdbcDao.java` | [plan A-14](plans/plan_A14_product-images-ownership.md) | V4 | — |
 | ☐ | A-15 | 5 `*JdbcDao` zombi (archivos enteros comentados, ~786 líneas dead code) | `Product/Rent/Review/Price/FavoriteJdbcDao.java` | [archive V4 #C1](archive/V4_TODO_2daEntrega.md#C1) | V3+V4 | — |
 | ☐ | A-17 | N+1 en `ImageJpaDao.grantAccess(Collection)` — INSERT individual en loop | `ImageJpaDao.java:68-72` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
 
 ### Notas de los altos pendientes (verificado contra código + cátedra)
 
-- **A-14 — decisión de diseño (no aplicar a ciegas).** El finding es válido ("1 tabla, 1 DAO" es error grave TP1/TP2). El mapeo real es `@ManyToMany` lazy (solo lectura vía `getImages()`) + `ProductImagesJdbcDao` que hace todos los writes (`addImages`/`removeFromProduct`/`setOrder`). `docs/architecture.md` dice que `Product.images` *debería* ser `@Transient` hidratado por el service. **Opción preferida:** quitar el `@ManyToMany`, dejar `images` como `@Transient` hidratado por el service, y `ProductImagesJdbcDao` como único dueño. Antes de mover, revisar cómo se consume `getImages()` en queries. Plan: [`plans/plan_A14_product-images-ownership.md`](plans/plan_A14_product-images-ownership.md).
 - **A-15 — VERIFICADO seguro.** Los 5 archivos están totalmente comentados (`// public class ...`) y tienen reemplazo JPA activo. **OJO:** `ImageJdbcDao` NO está en esta lista — está activo (`@Repository` real); ese es otro finding ([M-15](#2-medios-pendientes)). Borrar los 5 es trivial y seguro.
 - **A-17 — recomendación: diferir.** El N real es ~1-2 users (se llama una vez desde `ImageServiceImpl`) y el propio código tiene `// TODO: once User is a Hibernate entity, replace grantAccess... native queries`. Batchear ahora agrega SQL nativo que se descarta al migrar `User`. Bajo impacto real.
 
@@ -102,7 +100,7 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 ## 4. Cerrados (registro)
 
-15 hallazgos cerrados en esta ronda de fixes (1 crítico + 14 altos). Quedan acá como registro; el detalle de cada fix está en los mensajes de commit.
+16 hallazgos cerrados en esta ronda de fixes (1 crítico + 15 altos). Quedan acá como registro; el detalle de cada fix está en los mensajes de commit.
 
 | ☑ | ID | Descripción | Fix aplicado |
 |---|----|-------------|--------------|
@@ -118,6 +116,7 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☑ | A-09 | `SecurityContextHolder` fuera de `webapp.auth` | nuevo `AuthenticationFacade` (`@Component`); interceptor + 2 validators lo inyectan |
 | ☑ | A-10 | PII (nombre+apellido) logueada en `LoginControllerAdvice` | removidos del log; solo `email` |
 | ☑ | A-11 | `@PreAuthorize` mezclado con matchers de `WebAuthConfig` | migrado a `ImageService.findViewableById` (404/403 preservados); `@PreAuthorize`/`ImageAccessHandler`/`@EnableMethodSecurity` eliminados → cero `@PreAuthorize` en el repo |
+| ☑ | A-14 | `product_images` con doble propietario: `@ManyToMany @OrderColumn` + writes por DAO | cubierto por [`plan_migracion-product-images-hibernate.md`](../../persistence/plan_migracion-product-images-hibernate.md): Fase 1 elimina el mapping JPA de `Product.images` y lo deja `@Transient`; `ProductImagesJpaDao` queda como único owner de `product_images` |
 | ☑ | A-12 | `IllegalArgumentException`/`IllegalStateException` × 15 como business exception → 500 | reemplazadas por 4 excepciones de dominio mapeadas (400/500 según corresponda) |
 | ☑ | A-13 | Review: `catch (DuplicateKeyException)` muerto + `AlreadyReviewedException` sin handler → 500 | pre-check transaccional + `catch(DataIntegrityViolationException)` + `@ExceptionHandler` → 409 |
 | ☑ | A-16 | Tests faltantes: `ReportJpaDao`, `AdminActionJpaDao`, `LocationJpaDao`, `LocationServiceImpl` | 79 tests nuevos (50+14+15 persistencia, +11 servicio) |
@@ -131,7 +130,7 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | Querés... | Mirá... |
 |---|---|
 | El estado vivo de pendientes (este doc) | `ESTADO.md` |
-| El plan paso-a-paso de un fix pendiente con plan propio | [`plans/`](plans/) (hoy: solo A-14) |
+| El plan paso-a-paso de un fix pendiente con plan propio | [`plans/`](plans/) |
 | El dictamen forense completo de una pasada (detalle por hallazgo) | [`archive/`](archive/) — `V1_`/`V2_`/`V3_`/`V4_TODO_2daEntrega.md` |
 | Cómo se planificó un fix ya cerrado | [`archive/plans-closed/`](archive/plans-closed/) (prefijo de versión) |
 | Análisis meta (inventario, re-verificación) | [`archive/V3_inventario.md`](archive/V3_inventario.md), [`archive/V2_reverificacion-vs-codigo-actual.md`](archive/V2_reverificacion-vs-codigo-actual.md) |

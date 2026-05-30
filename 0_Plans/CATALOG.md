@@ -64,6 +64,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_migracion-favorite-hibernate.md](persistence/plan_migracion-favorite-hibernate.md) | Refactor | Migración `FavoriteJdbcDao` → `FavoriteJpaDao` modelando `user_favorites` como `@ManyToMany` lazy del lado de `User → Product`; writes via native SQL para no cargar la colección |
 | [plan_migracion-rent-hibernate.md](persistence/plan_migracion-rent-hibernate.md) | Refactor | Migración `RentJdbcDao` → `RentJpaDao`; `Rent` como `@Entity` con `@ManyToOne` a `Product` y `Block`; patrón 1+1 queries para todos los métodos paginados |
 | [plan_migracion-block-product-ref.md](persistence/plan_migracion-block-product-ref.md) | Refactor | Reemplazar `Long productId` por `Product product` en `Block` (y todas las capas) siguiendo la regla JPA "el mundo es de objetos" |
+| [plan_migracion-product-images-hibernate.md](persistence/plan_migracion-product-images-hibernate.md) | Refactor | Migración `ProductImagesJdbcDao` → `ProductImagesJpaDao`; join table `product_images` con columna `position` → native SQL en todos los métodos; tests ya existentes, agregar `em.flush()` en writes |
 
 ---
 

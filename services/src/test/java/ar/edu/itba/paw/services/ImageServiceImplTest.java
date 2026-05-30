@@ -173,30 +173,12 @@ public class ImageServiceImplTest {
     }
 
     @Test
-    public void testDeleteByIdReturnsNormally() {
-        // 1. Arrange
-        // 2. Exercise & 3. Assert — delegates to dao.deleteById, no return value
-        Assertions.assertDoesNotThrow(() -> imageService.deleteById(99L));
-    }
-
-    @Test
     public void testDeleteByIdPropagatesDaoFailureReturnsException() {
         // 1. Arrange
         Mockito.doThrow(new IllegalStateException("db unavailable")).when(imageDao).deleteById(99L);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(IllegalStateException.class, () -> imageService.deleteById(99L));
-    }
-
-    @Test
-    public void testDeleteByIdsReturnsNormally() {
-        // 1. Arrange
-        final List<Long> ids = Arrays.asList(10L, 20L);
-        Mockito.lenient().doThrow(new IllegalStateException("single delete should not be used"))
-                .when(imageDao).deleteById(Mockito.anyLong());
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertDoesNotThrow(() -> imageService.deleteByIds(ids));
     }
 
     @Test

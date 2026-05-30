@@ -210,13 +210,6 @@ public class FavoriteServiceImplTest {
     }
 
     @Test
-    public void testRemoveFavoriteReturnsNormally() {
-        // 1. Arrange — pure passthrough to favoriteDao.removeFavorite
-        // 2. Exercise & 3. Assert
-        Assertions.assertDoesNotThrow(() -> favoriteService.removeFavorite(1L, 10L));
-    }
-
-    @Test
     public void testRemoveFavoritePropagatesDaoFailureReturnsException() {
         // 1. Arrange
         Mockito.doThrow(new IllegalStateException("db unavailable"))

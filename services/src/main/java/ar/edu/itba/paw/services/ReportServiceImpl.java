@@ -458,10 +458,7 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional
-    public Report respondToAdmin(final Long providerId, final Long reportId, final String response) {
-        if (providerId == null) {
-            throw new MissingRequiredFieldException("providerId");
-        }
+    public Report respondToAdmin(final Long reportId, final String response) {
         if (reportId == null) {
             throw new MissingRequiredFieldException("reportId");
         }
@@ -471,14 +468,10 @@ public class ReportServiceImpl implements ReportService {
         }
         final Report report = reportDao.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
-        // Ownership: only the provider of the reported product can respond.
-        final Long productProviderId = report.getProduct() != null && report.getProduct().getProvider() != null
+        // Ownership (caller is the provider of the reported product) is enforced by @PreAuthorize
+        // on the controller. providerId below is derived only for the log line.
+        final Long providerId = report.getProduct() != null && report.getProduct().getProvider() != null
                 ? report.getProduct().getProvider().getId() : null;
-        if (productProviderId == null || !productProviderId.equals(providerId)) {
-            LOGGER.warn("respondToAdmin rejected reportId={} actor={} reason=not-owner ownerId={}",
-                    reportId, providerId, productProviderId);
-            throw new ForbiddenException("User " + providerId + " is not the provider of report " + reportId);
-        }
         if (report.getStatus() != ReportStatus.PENDING) {
             throw new ConflictException("Report " + reportId + " is not pending");
         }
@@ -518,21 +511,6 @@ public class ReportServiceImpl implements ReportService {
     public long countReportsAwaitingProviderResponse(final Long providerId) {
         if (providerId == null) return 0L;
         return reportDao.countAwaitingProviderResponseByProviderId(providerId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<Report> findByIdForProvider(final Long providerId, final Long reportId) {
-        if (providerId == null || reportId == null) return Optional.empty();
-        final Optional<Report> reportOpt = reportDao.findById(reportId);
-        if (reportOpt.isEmpty()) return Optional.empty();
-        final Report report = reportOpt.get();
-        final Long ownerId = report.getProduct() != null && report.getProduct().getProvider() != null
-                ? report.getProduct().getProvider().getId() : null;
-        if (ownerId == null || !ownerId.equals(providerId)) {
-            return Optional.empty();
-        }
-        return Optional.of(report);
     }
 
     // ============ Mejora 3: dashboard agregado + bulk uniforme ============

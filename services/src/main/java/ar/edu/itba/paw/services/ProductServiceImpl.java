@@ -24,7 +24,6 @@ import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -127,18 +126,6 @@ public class ProductServiceImpl implements ProductService {
             throw new ResourceNotFoundException("Product not found: " + productId);
         }
         productViewService.recordView(productId, product.getProviderId(), viewerUserId);
-        return product;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Product getOwnedProduct(final Long productId, final Long userId) {
-        final Product product = getProductDetail(productId);
-        if (!product.getProviderId().equals(userId)) {
-            LOGGER.warn("Ownership violation on product id={} actorUserId={} ownerId={}",
-                    productId, userId, product.getProviderId());
-            throw new ForbiddenException("You are not the owner of this product");
-        }
         return product;
     }
 
@@ -254,15 +241,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product updateProduct(final Long productId, final Long userId, final String title,
+    public Product updateProduct(final Long productId, final String title,
                                  final String description, final Long locationId, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
                                  final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
-        final Product product = getOwnedProduct(productId, userId);
+        final Product product = getProductDetail(productId);
+        final Long providerId = product.getProviderId();
         if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
-            LOGGER.warn("Provider product update rejected productId={} userId={} reason=under-review",
-                    productId, userId);
+            LOGGER.warn("Provider product update rejected productId={} providerId={} reason=under-review",
+                    productId, providerId);
             throw new ConflictException("Product is under administrative review");
         }
 
@@ -314,7 +302,7 @@ public class ProductServiceImpl implements ProductService {
         productImageService.syncImages(productId, existingImageOrder, newImageBytes);
 
         LOGGER.info("Product updated id={} providerId={} status={} priceChanged={} imagesAdded={}",
-                productId, userId, status, priceChanged,
+                productId, providerId, status, priceChanged,
                 newImageBytes != null ? newImageBytes.size() : 0);
         return getProductById(productId);
     }
@@ -331,15 +319,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product updateStatus(final Long productId, final Long userId, final ProductStatus status) {
-        final Product owned = getOwnedProduct(productId, userId);
-        if (owned.getStatus() == ProductStatus.UNDER_REVIEW) {
-            LOGGER.warn("Provider status update rejected productId={} userId={} reason=under-review",
-                    productId, userId);
+    public Product updateStatus(final Long productId, final ProductStatus status) {
+        final Product product = getProductById(productId);
+        final Long providerId = product.getProviderId();
+        if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
+            LOGGER.warn("Provider status update rejected productId={} providerId={} reason=under-review",
+                    productId, providerId);
             throw new ConflictException("Product is under administrative review");
         }
         productDao.updateStatus(productId, status);
-        LOGGER.info("Product status updated id={} providerId={} status={}", productId, userId, status);
+        LOGGER.info("Product status updated id={} providerId={} status={}", productId, providerId, status);
         return getProductById(productId);
     }
 

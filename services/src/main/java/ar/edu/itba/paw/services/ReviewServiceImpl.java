@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 
@@ -85,12 +84,9 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional
     @Override
-    public Review createReview(final Long userId, final Long rentId, final int rating, final String comment) {
+    public Review createReview(final Long rentId, final int rating, final String comment) {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
-        if (!rent.getRenter().getId().equals(userId)) {
-            throw new ForbiddenException("User is not the renter of this rent");
-        }
         if (!REVIEWABLE_STATUSES.contains(rent.getStatus())) {
             throw new InvalidRentStateException(rent.getStatus());
         }

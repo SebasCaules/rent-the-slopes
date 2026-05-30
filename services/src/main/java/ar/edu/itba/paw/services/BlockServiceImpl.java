@@ -3,7 +3,6 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.persistence.BlockDao;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
@@ -23,12 +22,10 @@ public class BlockServiceImpl implements BlockService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BlockServiceImpl.class);
 
     private final BlockDao blockDao;
-    private final ProductService productService;
 
     @Autowired
-    public BlockServiceImpl(final BlockDao blockDao, final ProductService productService) {
+    public BlockServiceImpl(final BlockDao blockDao) {
         this.blockDao = blockDao;
-        this.productService = productService;
     }
 
     @Override
@@ -73,8 +70,7 @@ public class BlockServiceImpl implements BlockService {
     @Override
     @Transactional
     public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockTo,
-                                   final Long productId, final Long requesterId) {
-        productService.getOwnedProduct(productId, requesterId);
+                                   final Long productId) {
         if (blockFrom.isBefore(LocalDate.now())) {
             throw new InvalidBlockDateException(blockFrom);
         }
@@ -86,13 +82,15 @@ public class BlockServiceImpl implements BlockService {
 
     @Override
     @Transactional
-    public void deleteManualBlock(final Long blockId, final Long requesterId) {
+    public void deleteManualBlock(final Long productId, final Long blockId) {
         final Block block = blockDao.findById(blockId)
                 .orElseThrow(() -> new ResourceNotFoundException("Block not found: " + blockId));
-        productService.getOwnedProduct(block.getProduct().getId(), requesterId);
+        // Path integrity: the block must belong to the product whose ownership @PreAuthorize verified.
+        if (block.getProduct() == null || !block.getProduct().getId().equals(productId)) {
+            throw new ResourceNotFoundException("Block " + blockId + " does not belong to product " + productId);
+        }
         blockDao.deleteBlock(blockId);
-        LOGGER.info("Manual block deleted id={} productId={} requesterId={}",
-                blockId, block.getProduct().getId(), requesterId);
+        LOGGER.info("Manual block deleted id={} productId={}", blockId, productId);
     }
 
     @Override

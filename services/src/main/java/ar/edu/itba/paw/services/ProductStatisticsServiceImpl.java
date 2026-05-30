@@ -49,8 +49,8 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
 
     @Override
     @Transactional(readOnly = true)
-    public ProductStatistics getStatistics(final Long productId, final Long viewerUserId) {
-        final Product product = productService.getOwnedProduct(productId, viewerUserId);
+    public ProductStatistics getStatistics(final Long productId) {
+        final Product product = productService.getProductById(productId);
 
         final LocalDate twelveMonthsAgo = LocalDate.now().minusMonths(12);
         final LocalDateTime twelveMonthsAgoTs = twelveMonthsAgo.atStartOfDay();

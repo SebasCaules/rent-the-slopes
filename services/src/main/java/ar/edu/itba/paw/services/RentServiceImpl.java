@@ -19,7 +19,6 @@ import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
@@ -286,9 +285,10 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     public Rent cancelRent(final Long rentId, final Long userId) {
+        // Participant access is enforced declaratively by WebAuthConfig (canAccessAsParticipant on
+        // /rents/{rentId}/**). userId is kept only to determine who cancelled (for the email).
         final Rent rent = rentDao.findById(rentId)
-                .filter(r -> matchesParticipant(r, userId))
-                .orElseThrow(() -> new ForbiddenException("rent not accessible"));
+                .orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != RentStatus.APPROVED) {
             throw new InvalidRentStateException(rent.getStatus());
         }

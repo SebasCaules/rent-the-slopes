@@ -6,8 +6,8 @@ public interface ProductStatisticsService {
 
     /**
      * Returns the full per-product statistics DTO.
-     * Throws ForbiddenException if viewerUserId is not the product's provider.
+     * Ownership is enforced by {@code @PreAuthorize} on the controller, not here.
      * Throws ResourceNotFoundException if the product does not exist.
      */
-    ProductStatistics getStatistics(Long productId, Long viewerUserId);
+    ProductStatistics getStatistics(Long productId);
 }

@@ -22,7 +22,11 @@ public interface ReviewService {
 
     Optional<Double> getAverageRating(Long productId);
 
-    Review createReview(Long userId, Long rentId, int rating, String comment);
+    /**
+     * Creates the review for the given rent. The caller being the renter of the rent is enforced by
+     * {@code @PreAuthorize} on the controller, not here.
+     */
+    Review createReview(Long rentId, int rating, String comment);
 
     Optional<Long> findEligibleRentForReview(Long userId, Long productId);
 

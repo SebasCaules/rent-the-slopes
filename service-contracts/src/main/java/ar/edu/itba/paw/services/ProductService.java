@@ -46,8 +46,6 @@ public interface ProductService {
      */
     Product getProductDetailAndRecordView(Long productId, Long viewerUserId);
 
-    Product getOwnedProduct(Long productId, Long userId);
-
     List<SpecialPriceDto> getActiveSpecialDtos(Product product);
 
     List<Product> findByIds(Collection<Long> ids);
@@ -71,13 +69,13 @@ public interface ProductService {
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
                           List<SpecialPriceDto> specialPrices);
 
-    Product updateProduct(Long productId, Long userId, String title, String description,
+    Product updateProduct(Long productId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
 
-    Product updateStatus(Long productId, Long userId, ProductStatus status);
+    Product updateStatus(Long productId, ProductStatus status);
 
     /**
      * Activates every product currently in {@code PENDING_LOCATION} whose location matches the

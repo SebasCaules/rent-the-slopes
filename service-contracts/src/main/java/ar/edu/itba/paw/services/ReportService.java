@@ -83,22 +83,17 @@ public interface ReportService {
 
     /**
      * Provider answers the admin's question. Only allowed once and only if a question exists and
-     * the report is still PENDING. Validates ownership through product.provider.id == providerId.
-     * Broadcasts the response to all admins.
+     * the report is still PENDING. Ownership (the caller is the provider of the reported product)
+     * is enforced by {@code @PreAuthorize} on the controller, not here. Broadcasts the response to
+     * all admins.
      */
-    Report respondToAdmin(Long providerId, Long reportId, String response);
+    Report respondToAdmin(Long reportId, String response);
 
     /** Reports about the provider's products that have a pending admin question. */
     Page<Report> findReportsAwaitingProviderResponse(Long providerId, int pageNumber);
 
     /** Count helper for the navbar notification dot on the provider side. */
     long countReportsAwaitingProviderResponse(Long providerId);
-
-    /**
-     * Returns the report only if the given provider owns the reported product. Returns
-     * Optional.empty() otherwise (no ForbiddenException — avoid enumeration on report ids).
-     */
-    Optional<Report> findByIdForProvider(Long providerId, Long reportId);
 
     // ============ Mejora 3: dashboard agregado + bulk uniforme ============
 

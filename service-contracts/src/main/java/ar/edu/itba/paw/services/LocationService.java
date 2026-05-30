@@ -12,14 +12,14 @@ public interface LocationService {
     Location requestLocation(String name, String countryRegion, Long requesterId);
 
     /** Admin creates a location directly — immediately ACTIVE, no approval step.
-     *  Defense in depth: enforced as ADMIN via {@code @PreAuthorize} in the impl
-     *  in addition to the {@code /admin/**} matcher in {@code WebAuthConfig}. */
+     *  ADMIN-only access is enforced by the {@code /admin/**} {@code hasRole("ADMIN")}
+     *  matcher in {@code WebAuthConfig} (the endpoints live under {@code /admin/...}). */
     Location createByAdmin(String name, String countryRegion, String slug);
 
-    /** Defense in depth: ADMIN-only enforced via {@code @PreAuthorize} in the impl. */
+    /** ADMIN-only: enforced by the {@code /admin/**} matcher in {@code WebAuthConfig}. */
     Location approve(Long locationId, Long adminId, String slug);
 
-    /** Defense in depth: ADMIN-only enforced via {@code @PreAuthorize} in the impl. */
+    /** ADMIN-only: enforced by the {@code /admin/**} matcher in {@code WebAuthConfig}. */
     Location reject(Long locationId, Long adminId);
 
     List<Location> findAllActive();

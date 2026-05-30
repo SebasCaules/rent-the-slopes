@@ -33,7 +33,8 @@
             <span class="d-none rts-flash" data-type="warning"><spring:message code="myListings.flash.statusDeleted"/></span>
         </c:if>
 
-        <spring:message code="myListings.title"        var="myListingsTitle"/>
+        <spring:message code="myListings.title"          var="myListingsTitle"/>
+        <spring:message code="myListings.subtitle"        var="myListingsSubtitle"/>
         <spring:message code="catalog.count.single"   var="mlCountSingle"/>
         <spring:message code="catalog.count.many"     var="mlCountMany" arguments="${page.totalCount}"/>
         <spring:message code="myListings.empty.title"  var="mlEmptyTitle"/>
@@ -52,7 +53,7 @@
         <c:url var="myListingsUrl" value="/my-listings"/>
 
         <c:set var="mlCountText" value="${page.totalCount == 1 ? mlCountSingle : mlCountMany}"/>
-        <paw:page-header title="${myListingsTitle}" countText="${mlCountText}">
+        <paw:page-header title="${myListingsTitle}" subtitle="${myListingsSubtitle}" countText="${mlCountText}">
             <%-- Persistent secondary link to the moderation inbox. --%>
             <a href="${moderationInboxUrl}" class="my-listings-inbox-link">
                 <i class="bi bi-chat-left-dots" aria-hidden="true"></i>

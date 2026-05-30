@@ -20,6 +20,7 @@
     <div class="container">
 
         <spring:message code="myHistory.title"        var="histTitle"/>
+        <spring:message code="myHistory.subtitle"     var="histSubtitle"/>
         <spring:message code="myHistory.empty.title"  var="histEmptyTitle"/>
         <spring:message code="myHistory.empty.desc"   var="histEmptyDesc"/>
         <spring:message code="myHistory.empty.cta"    var="histEmptyCta"/>
@@ -28,7 +29,7 @@
         <spring:message code="catalog.count.many"     var="histCountMany" arguments="${page.totalCount}"/>
         <c:set var="histCountText" value="${page.totalCount == 1 ? histCountSingle : histCountMany}"/>
 
-        <paw:page-header title="${histTitle}" countText="${histCountText}"/>
+        <paw:page-header title="${histTitle}" subtitle="${histSubtitle}" countText="${histCountText}"/>
 
         <c:choose>
             <c:when test="${page.totalCount == 0}">

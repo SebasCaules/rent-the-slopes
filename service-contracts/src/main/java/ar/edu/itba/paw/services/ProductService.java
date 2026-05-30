@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
@@ -130,7 +131,15 @@ public interface ProductService {
      */
     RentPriceResult computeRentPrice(Long productId, LocalDate from, LocalDate to);
 
-    void validateSizeForCategory(Size size, Category category);
+    /**
+     * Validates the size/category compatibility rule.
+     *
+     * @return {@code Optional.empty()} when the size is valid for the category; otherwise an
+     *         {@code Optional} holding the {@link SizeForCategoryViolation} that occurred. Returning the
+     *         outcome (instead of throwing) keeps the rule observable for the form validator and unit
+     *         tests, while leaving the localized message to the webapp layer.
+     */
+    Optional<SizeForCategoryViolation> validateSizeForCategory(Size size, Category category);
 
     boolean existsById(Long productId);
 

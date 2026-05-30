@@ -16,7 +16,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
+import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.PriceSegment;
@@ -526,27 +526,28 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public void validateSizeForCategory(final Size size, final Category category) {
+    public Optional<SizeForCategoryViolation> validateSizeForCategory(final Size size, final Category category) {
         final CategoryGroup group = category.getCategoryGroup();
 
         if (group == CategoryGroup.ACCESSORIES || group == CategoryGroup.EQUIPMENT) {
             if (size != null) {
                 LOGGER.warn("Size validation failed: size={} not allowed for category={}", size, category);
-                throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.notAllowedForCategory}");
+                return Optional.of(SizeForCategoryViolation.SIZE_NOT_ALLOWED);
             }
-            return;
+            return Optional.empty();
         }
 
         if (group == CategoryGroup.CLOTHING || group == CategoryGroup.FOOTWEAR) {
             if (size == null) {
                 LOGGER.warn("Size validation failed: size required for category={}", category);
-                throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.required}");
+                return Optional.of(SizeForCategoryViolation.SIZE_REQUIRED);
             }
             if (!size.isValidForCategory(category)) {
                 LOGGER.warn("Size validation failed: size={} invalid for category={}", size, category);
-                throw new InvalidSizeForCategoryException("{validation.publishProductForm.size.invalidForCategory}");
+                return Optional.of(SizeForCategoryViolation.SIZE_INVALID_FOR_CATEGORY);
             }
         }
+        return Optional.empty();
     }
 
     @Override

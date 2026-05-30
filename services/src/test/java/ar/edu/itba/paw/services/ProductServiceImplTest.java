@@ -16,7 +16,7 @@ import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
-import ar.edu.itba.paw.models.exception.InvalidSizeForCategoryException;
+import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
@@ -602,80 +602,80 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenClothingAndSizeValidDoesNotThrow() {
+    public void testValidateSizeForCategoryWhenClothingAndSizeValidReturnsEmpty() {
         // 1. Arrange
 
         // 2. Exercise
-        final Executable exercise = () -> productService.validateSizeForCategory(Size.M, Category.JACKET);
+        final Optional<SizeForCategoryViolation> result = productService.validateSizeForCategory(Size.M, Category.JACKET);
 
         // 3. Assert
-        Assertions.assertDoesNotThrow(exercise);
+        Assertions.assertEquals(Optional.empty(), result);
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenClothingAndSizeNullReturnsFalse() {
+    public void testValidateSizeForCategoryWhenClothingAndSizeNullReturnsRequiredViolation() {
         // 1. Arrange
 
         // 2. Exercise
-        final Executable exercise = () -> productService.validateSizeForCategory(null, Category.JACKET);
+        final Optional<SizeForCategoryViolation> result = productService.validateSizeForCategory(null, Category.JACKET);
 
         // 3. Assert
-        Assertions.assertThrows(InvalidSizeForCategoryException.class, exercise);
+        Assertions.assertEquals(Optional.of(SizeForCategoryViolation.SIZE_REQUIRED), result);
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenClothingAndFootwearSizeReturnsFalse() {
+    public void testValidateSizeForCategoryWhenClothingAndFootwearSizeReturnsInvalidViolation() {
         // 1. Arrange
 
         // 2. Exercise
-        final Executable exercise = () -> productService.validateSizeForCategory(Size.EU_42, Category.JACKET);
+        final Optional<SizeForCategoryViolation> result = productService.validateSizeForCategory(Size.EU_42, Category.JACKET);
 
         // 3. Assert
-        Assertions.assertThrows(InvalidSizeForCategoryException.class, exercise);
+        Assertions.assertEquals(Optional.of(SizeForCategoryViolation.SIZE_INVALID_FOR_CATEGORY), result);
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenFootwearAndSizeValidDoesNotThrow() {
+    public void testValidateSizeForCategoryWhenFootwearAndSizeValidReturnsEmpty() {
         // 1. Arrange
 
         // 2. Exercise
-        final Executable exercise = () -> productService.validateSizeForCategory(Size.EU_42, Category.SKI_BOOTS);
+        final Optional<SizeForCategoryViolation> result = productService.validateSizeForCategory(Size.EU_42, Category.SKI_BOOTS);
 
         // 3. Assert
-        Assertions.assertDoesNotThrow(exercise);
+        Assertions.assertEquals(Optional.empty(), result);
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNullDoesNotThrow() {
+    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNullReturnsEmpty() {
         // 1. Arrange
 
         // 2. Exercise
-        final Executable exercise = () -> productService.validateSizeForCategory(null, Category.GOGGLES);
+        final Optional<SizeForCategoryViolation> result = productService.validateSizeForCategory(null, Category.GOGGLES);
 
         // 3. Assert
-        Assertions.assertDoesNotThrow(exercise);
+        Assertions.assertEquals(Optional.empty(), result);
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNotNullReturnsFalse() {
+    public void testValidateSizeForCategoryWhenAccessoriesAndSizeNotNullReturnsNotAllowedViolation() {
         // 1. Arrange
 
         // 2. Exercise
-        final Executable exercise = () -> productService.validateSizeForCategory(Size.M, Category.GOGGLES);
+        final Optional<SizeForCategoryViolation> result = productService.validateSizeForCategory(Size.M, Category.GOGGLES);
 
         // 3. Assert
-        Assertions.assertThrows(InvalidSizeForCategoryException.class, exercise);
+        Assertions.assertEquals(Optional.of(SizeForCategoryViolation.SIZE_NOT_ALLOWED), result);
     }
 
     @Test
-    public void testValidateSizeForCategoryWhenEquipmentAndSizeNullDoesNotThrow() {
+    public void testValidateSizeForCategoryWhenEquipmentAndSizeNullReturnsEmpty() {
         // 1. Arrange
 
         // 2. Exercise
-        final Executable exercise = () -> productService.validateSizeForCategory(null, Category.SKIS);
+        final Optional<SizeForCategoryViolation> result = productService.validateSizeForCategory(null, Category.SKIS);
 
         // 3. Assert
-        Assertions.assertDoesNotThrow(exercise);
+        Assertions.assertEquals(Optional.empty(), result);
     }
 
     @Test

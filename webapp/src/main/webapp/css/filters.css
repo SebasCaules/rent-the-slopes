@@ -78,6 +78,10 @@
   overflow: visible;
 }
 
+.filter-panel.filter-panel--sticky {
+  overflow: hidden;
+}
+
 .filter-panel .card-body,
 .filter-panel__inner {
   padding: 1.2rem 1.1rem;
@@ -87,6 +91,24 @@
   position: sticky;
   top: 6rem;
   z-index: 2000;
+  max-height: calc(100vh - 8rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-panel--sticky .filter-panel__inner {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+.filter-panel--sticky .filter-panel__body {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
 }
 
 .filter-panel__header {

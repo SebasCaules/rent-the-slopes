@@ -21,6 +21,7 @@
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 <spring:message code="productCard.status.underReview" var="pcStatusUnderReview"/>
 <spring:message code="reviews.count.single"          var="pcReviewsCountSingle"/>
+<spring:message code="productCard.reviews.none"        var="pcReviewsNone"/>
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
@@ -147,26 +148,34 @@
 
         <%-- Reputación: el rating viaja con el Product (@Formula). --%>
         <div class="product-card__rating">
-            <c:if test="${publication.ratingCount > 0}">
-                <spring:message code="productCard.rating.aria" arguments="${publication.rating}" var="pcRatingAria"/>
-                <span class="product-card__rating-stars" aria-label="${pcRatingAria}">
-                    <c:forEach var="star" begin="1" end="5">
-                        <i class="bi ${star le publication.rating ? 'bi-star-fill' : 'bi-star'} product-card__rating-star" aria-hidden="true"></i>
-                    </c:forEach>
-                </span>
-                <span class="product-card__rating-score">
-                    <fmt:formatNumber value="${publication.rating}" minFractionDigits="1" maxFractionDigits="1"/>
-                </span>
-                <span class="product-card__rating-count">
-                    (<c:choose>
-                        <c:when test="${publication.ratingCount == 1}"><c:out value="${pcReviewsCountSingle}"/></c:when>
-                        <c:otherwise>
-                            <spring:message code="reviews.count.many" arguments="${publication.ratingCount}" var="pcReviewsCountMany"/>
-                            <c:out value="${pcReviewsCountMany}"/>
-                        </c:otherwise>
-                    </c:choose>)
-                </span>
-            </c:if>
+            <c:choose>
+                <c:when test="${publication.ratingCount > 0}">
+                    <spring:message code="productCard.rating.aria" arguments="${publication.rating}" var="pcRatingAria"/>
+                    <span class="product-card__rating-stars" aria-label="${pcRatingAria}">
+                        <c:forEach var="star" begin="1" end="5">
+                            <i class="bi ${star le publication.rating ? 'bi-star-fill' : 'bi-star'} product-card__rating-star" aria-hidden="true"></i>
+                        </c:forEach>
+                    </span>
+                    <span class="product-card__rating-score">
+                        <fmt:formatNumber value="${publication.rating}" minFractionDigits="1" maxFractionDigits="1"/>
+                    </span>
+                    <span class="product-card__rating-count">
+                        (<c:choose>
+                            <c:when test="${publication.ratingCount == 1}"><c:out value="${pcReviewsCountSingle}"/></c:when>
+                            <c:otherwise>
+                                <spring:message code="reviews.count.many" arguments="${publication.ratingCount}" var="pcReviewsCountMany"/>
+                                <c:out value="${pcReviewsCountMany}"/>
+                            </c:otherwise>
+                        </c:choose>)
+                    </span>
+                </c:when>
+                <c:otherwise>
+                    <span class="product-card__rating-stars product-card__rating-stars--empty" aria-hidden="true">
+                        <c:forEach var="star" begin="1" end="5"><i class="bi bi-star product-card__rating-star"></i></c:forEach>
+                    </span>
+                    <span class="product-card__rating-none"><c:out value="${pcReviewsNone}"/></span>
+                </c:otherwise>
+            </c:choose>
         </div>
 
         <c:set var="resolvedSubtitle" value="${empty resolvedBrand ? resolvedCategory : resolvedCategory.concat(' • ').concat(resolvedBrand)}" />

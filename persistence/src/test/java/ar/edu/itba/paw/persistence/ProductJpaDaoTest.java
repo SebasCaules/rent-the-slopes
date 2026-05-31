@@ -109,6 +109,16 @@ public class ProductJpaDaoTest {
     private static final Long PRICE_DESC_USD_SECOND_ID = 5L;
     private static final int PAGE_SIZE = 2;
 
+    // Review-summary (@Formula) fixtures. populator: reviews 1,2,3 -> rents 1,2,3 -> product 1,
+    // ratings 3/5/4 -> avg 4.0, count 3. Product 2 has no reviews -> avg 0.0 (COALESCE), count 0.
+    private static final Long PRODUCT_WITH_REVIEWS_ID = 1L;
+    private static final double PRODUCT_WITH_REVIEWS_AVG_RATING = 4.0;
+    private static final long PRODUCT_WITH_REVIEWS_COUNT = 3L;
+    private static final Long PRODUCT_WITHOUT_REVIEWS_ID = 2L;
+    private static final double NO_REVIEWS_AVG_RATING = 0.0;
+    private static final long NO_REVIEWS_COUNT = 0L;
+    private static final double RATING_DELTA = 0.0001;
+
     @Autowired
     private ProductDao productDao;
 
@@ -226,6 +236,34 @@ public class ProductJpaDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindByIdWhenProductHasReviewsLoadsRatingAndCount() {
+        // 1. Arrange
+        final Long productId = PRODUCT_WITH_REVIEWS_ID;
+
+        // 2. Exercise
+        final Optional<Product> result = productDao.findById(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(PRODUCT_WITH_REVIEWS_AVG_RATING, result.get().getRating(), RATING_DELTA);
+        Assertions.assertEquals(PRODUCT_WITH_REVIEWS_COUNT, result.get().getRatingCount());
+    }
+
+    @Test
+    public void testFindByIdWhenProductHasNoReviewsLoadsZeroRating() {
+        // 1. Arrange
+        final Long productId = PRODUCT_WITHOUT_REVIEWS_ID;
+
+        // 2. Exercise
+        final Optional<Product> result = productDao.findById(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(NO_REVIEWS_AVG_RATING, result.get().getRating(), RATING_DELTA);
+        Assertions.assertEquals(NO_REVIEWS_COUNT, result.get().getRatingCount());
     }
 
     @Test

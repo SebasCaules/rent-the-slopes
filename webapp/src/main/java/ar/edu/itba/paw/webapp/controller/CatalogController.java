@@ -221,6 +221,8 @@ public class CatalogController {
         opts.put("condition-desc", "catalog.sort.condition.desc");
         opts.put("price-asc",      "catalog.sort.price.asc");
         opts.put("price-desc",     "catalog.sort.price.desc");
+        opts.put("rating-desc",    "catalog.sort.rating.desc");
+        opts.put("rating-asc",     "catalog.sort.rating.asc");
         return Collections.unmodifiableMap(opts);
     }
 }

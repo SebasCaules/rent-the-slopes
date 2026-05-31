@@ -153,7 +153,11 @@
                     <spring:message code="productCard.rating.aria" arguments="${publication.rating}" var="pcRatingAria"/>
                     <span class="product-card__rating-stars" aria-label="${pcRatingAria}">
                         <c:forEach var="star" begin="1" end="5">
-                            <i class="bi ${star le publication.rating ? 'bi-star-fill' : 'bi-star'} product-card__rating-star" aria-hidden="true"></i>
+                            <c:choose>
+                                <c:when test="${publication.rating >= star}"><i class="bi bi-star-fill product-card__rating-star" aria-hidden="true"></i></c:when>
+                                <c:when test="${publication.rating >= star - 0.5}"><i class="bi bi-star-half product-card__rating-star" aria-hidden="true"></i></c:when>
+                                <c:otherwise><i class="bi bi-star product-card__rating-star" aria-hidden="true"></i></c:otherwise>
+                            </c:choose>
                         </c:forEach>
                     </span>
                     <span class="product-card__rating-score">

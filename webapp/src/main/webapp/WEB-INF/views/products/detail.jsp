@@ -330,7 +330,11 @@
                 <div class="review-summary">
                     <span class="review-summary__stars" aria-hidden="true">
                         <c:forEach var="i" begin="1" end="5">
-                            <i class="bi ${i le publication.rating ? 'bi-star-fill' : 'bi-star'} review-summary__star"></i>
+                            <c:choose>
+                                <c:when test="${publication.rating >= i}"><i class="bi bi-star-fill review-summary__star"></i></c:when>
+                                <c:when test="${publication.rating >= i - 0.5}"><i class="bi bi-star-half review-summary__star"></i></c:when>
+                                <c:otherwise><i class="bi bi-star review-summary__star"></i></c:otherwise>
+                            </c:choose>
                         </c:forEach>
                     </span>
                     <span class="review-summary__score"><fmt:formatNumber value="${publication.rating}" maxFractionDigits="1"/></span>

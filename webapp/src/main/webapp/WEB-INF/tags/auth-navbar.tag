@@ -23,10 +23,7 @@
 
         <div class="d-flex align-items-center gap-3">
             <t:lang-toggle />
-            <a class="auth-navbar__back" href="${homeUrl}">
-                <i class="bi bi-arrow-left"></i>
-                <span><spring:message code="navbar.back"/></span>
-            </a>
+            <t:theme-toggle />
         </div>
     </div>
 </nav>

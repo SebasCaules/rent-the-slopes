@@ -143,6 +143,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_product-reviews.md](reviews/plan_product-reviews.md) | Feature | Vista de reseñas de producto (lectura — US1) |
 | [plan_review-submission.md](reviews/plan_review-submission.md) | Feature | Envío de reseña por el renter al completar una reserva (escritura — US2) |
 | [plan_review-rent-association-refactor.md](reviews/plan_review-rent-association-refactor.md) | Refactor | Reemplazar `productId`+`reviewer`+`rentId` por `Rent rent` en `Review`; getters delegantes para no romper llamadores |
+| [plan_product-card-rating.md](reviews/plan_product-card-rating.md) | Feature | Bloque de estrellas en `product-card.tag` (avg+conteo o "Sin reseñas aún") con `rating`/`ratingCount` como campos `@Formula` derivados en `Product` (sin migración, sin N+1, sin ciclo `ProductService↔ReviewService`, sin escribir `products` desde reviews); única sutileza: `ProductServiceImpl.rebuild` copia los derivados del shell. Descartada la columna desnormalizada manual (patrón penalizado por la cátedra) |
 
 ---
 

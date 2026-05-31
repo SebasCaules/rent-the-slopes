@@ -18,6 +18,7 @@ import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.Transient;
+import org.hibernate.annotations.Formula;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -84,6 +85,24 @@ public class Product {
     @Transient
     private List<Price> effectiveSpecialPrices = new ArrayList<>();
 
+    // Derived (read-only) review summary. Computed by the DB on load.
+    // `id` is left unqualified on purpose: Hibernate qualifies the @Formula's
+    // bare columns with the root entity alias (-> product0_.id), which both
+    // correlates to products and removes ambiguity. Do NOT use `products.id`:
+    // the root table is aliased and its original name is hidden -> would break.
+    // AVG(rv.rating * 1.0) forces a floating-point average (HSQLDB truncates
+    // AVG over the integer `rating` column otherwise); COALESCE(...,0) covers
+    // products with no reviews.
+    @Formula("(SELECT COALESCE(AVG(rv.rating * 1.0), 0) " +
+            "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id " +
+            "  WHERE rt.product_id = id)")
+    private double rating;
+
+    @Formula("(SELECT COUNT(*) " +
+            "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id " +
+            "  WHERE rt.product_id = id)")
+    private long ratingCount;
+
     protected Product() {}
 
     public Product(final Long id, final User provider, final String title, final String description,
@@ -139,6 +158,18 @@ public class Product {
     public List<Price> getEffectiveSpecialPrices() {
         return effectiveSpecialPrices == null ? Collections.emptyList()
                 : Collections.unmodifiableList(effectiveSpecialPrices);
+    }
+
+    public double getRating()       { return rating; }
+    public long getRatingCount()    { return ratingCount; }
+    public boolean hasReviews()     { return ratingCount > 0; }
+
+    // Used only by the service layer (ProductServiceImpl.rebuild) to carry the
+    // @Formula-derived values onto a freshly reconstructed Product. The fields
+    // are read-only for Hibernate, so this setter never triggers a write.
+    public void setRatingSummary(final double rating, final long ratingCount) {
+        this.rating = rating;
+        this.ratingCount = ratingCount;
     }
 
     @Override

@@ -31,19 +31,16 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
     private final ProductService productService;
     private final RentService rentService;
     private final ProductViewService productViewService;
-    private final ReviewService reviewService;
     private final PriceService priceService;
 
     @Autowired
     public ProductStatisticsServiceImpl(final ProductService productService,
                                         final RentService rentService,
                                         final ProductViewService productViewService,
-                                        final ReviewService reviewService,
                                         final PriceService priceService) {
         this.productService = productService;
         this.rentService = rentService;
         this.productViewService = productViewService;
-        this.reviewService = reviewService;
         this.priceService = priceService;
     }
 
@@ -69,8 +66,8 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
         final Map<YearMonth, Long> viewsPerMonth =
                 productViewService.sumViewsByProductPerMonth(productId, twelveMonthsAgoTs);
 
-        final Optional<Double> avgRating = reviewService.getAverageRating(productId);
-        final long reviewCount = reviewService.countByProductId(productId);
+        final Double avgRating = product.hasReviews() ? product.getRating() : null;
+        final long reviewCount = product.getRatingCount();
 
         final long pendingRents  = sumByCategory(countsByStatus, RentDashboardCategory.ACTIVE);
         final long approvedRents = sumByCategory(countsByStatus, RentDashboardCategory.FINISHED);
@@ -101,7 +98,7 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
                 totalRents, pendingRents, approvedRents, expiredRents, rejectedRents,
                 totalRevenue, currency,
                 totalViews, identifiedViewers, anonymousViews,
-                conversionRate, avgRating.orElse(null), reviewCount,
+                conversionRate, avgRating, reviewCount,
                 avgDuration.orElse(null), repeatRenters,
                 slices, viewsChart, revenueChart, heatmapMonths
         );

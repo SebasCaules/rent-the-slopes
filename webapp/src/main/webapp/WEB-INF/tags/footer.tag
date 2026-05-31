@@ -42,10 +42,10 @@
 
             <%-- Derecha: tres columnas de links --%>
             <div class="col-12 col-lg-8">
-                <div class="row g-4 justify-content-lg-end">
+                <div class="row g-4 justify-content-center justify-content-lg-end">
 
                     <%-- Explorar --%>
-                    <div class="col-6 col-sm-4">
+                    <div class="col-6 col-md-3">
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400 footer-section-heading">
                             <c:out value="${exploreTitle}" />
                         </div>
@@ -55,7 +55,7 @@
                     </div>
 
                     <%-- Mi cuenta --%>
-                    <div class="col-6 col-sm-4">
+                    <div class="col-6 col-md-3">
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400 footer-section-heading">
                             <c:out value="${accountTitle}" />
                         </div>
@@ -65,7 +65,7 @@
                     </div>
 
                     <%-- Reservas --%>
-                    <div class="col-6 col-sm-4">
+                    <div class="col-6 col-md-3">
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400 footer-section-heading">
                             <c:out value="${rentalsTitle}" />
                         </div>

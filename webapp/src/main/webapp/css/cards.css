@@ -552,6 +552,40 @@
   min-height: calc(1.3em * 2);
 }
 
+/* Review summary (stars + score + count) — sits below the title.
+   Star colors mirror reviews.css; the *-muted/* vars carry dark-mode overrides. */
+.product-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.product-card__rating-stars {
+  display: inline-flex;
+  gap: 0.05rem;
+}
+
+.product-card__rating-star {
+  font-size: 0.95rem;
+  color: var(--color-accent-hover);
+}
+
+.product-card__rating-stars--empty .product-card__rating-star {
+  color: var(--color-text-muted);
+}
+
+.product-card__rating-score {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.product-card__rating-count,
+.product-card__rating-none {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
 .product-card__subtitle {
   margin: 0;
   font-size: 0.85rem;

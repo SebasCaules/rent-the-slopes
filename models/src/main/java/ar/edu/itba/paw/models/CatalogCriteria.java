@@ -30,6 +30,7 @@ public class CatalogCriteria {
     private final int                         pageSize;
     private final CatalogOrderBy              orderBy;
     private final OrderDirection              direction;
+    private final Integer                     minRating;
     private final LocalDate                   dateFrom;
     private final LocalDate                   dateTo;
 
@@ -51,7 +52,7 @@ public class CatalogCriteria {
                            final int pageNumber,
                            final CatalogOrderBy orderBy, final OrderDirection direction,
                            final LocalDate dateFrom, final LocalDate dateTo) {
-        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction, dateFrom, dateTo);
+        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction, null, dateFrom, dateTo);
     }
 
     public CatalogCriteria(final List<Long> locationIds,
@@ -62,6 +63,7 @@ public class CatalogCriteria {
                            final int pageNumber,
                            final int pageSize,
                            final CatalogOrderBy orderBy, final OrderDirection direction,
+                           final Integer minRating,
                            final LocalDate dateFrom, final LocalDate dateTo) {
         this.locationIds   = locationIds   != null ? List.copyOf(locationIds)   : Collections.emptyList();
         this.genders     = genders     != null ? List.copyOf(genders)     : Collections.emptyList();
@@ -73,6 +75,7 @@ public class CatalogCriteria {
         this.pageSize   = pageSize;
         this.orderBy    = orderBy;
         this.direction  = direction;
+        this.minRating  = minRating;
         this.dateFrom   = dateFrom;
         this.dateTo     = dateTo;
     }
@@ -102,6 +105,7 @@ public class CatalogCriteria {
     public int                         getPageSize()        { return pageSize; }
     public CatalogOrderBy              getOrderBy()         { return orderBy; }
     public OrderDirection              getDirection()       { return direction; }
+    public Integer                     getMinRating()       { return minRating; }
     public LocalDate                   getDateFrom()        { return dateFrom; }
     public LocalDate                   getDateTo()          { return dateTo; }
 

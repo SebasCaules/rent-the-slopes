@@ -4,7 +4,8 @@ public enum CatalogOrderBy implements HasSlug, HasMessageCode {
     TITLE("title"),
     CONDITION("condition"),
     PRICE("price"),
-    TOTAL_PRICE("total-price");
+    TOTAL_PRICE("total-price"),
+    RATING("rating");
 
     private final String slug;
 

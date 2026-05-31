@@ -145,6 +145,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_review-rent-association-refactor.md](reviews/plan_review-rent-association-refactor.md) | Refactor | Reemplazar `productId`+`reviewer`+`rentId` por `Rent rent` en `Review`; getters delegantes para no romper llamadores |
 | [plan_product-card-rating.md](reviews/plan_product-card-rating.md) | Feature | Bloque de estrellas en `product-card.tag` (avg+conteo o "Sin reseñas aún") con `rating`/`ratingCount` como campos `@Formula` derivados en `Product` (sin migración, sin N+1, sin ciclo `ProductService↔ReviewService`, sin escribir `products` desde reviews); única sutileza: `ProductServiceImpl.rebuild` copia los derivados del shell. Descartada la columna desnormalizada manual (patrón penalizado por la cátedra) |
 | [plan_detail-rating-single-source.md](reviews/plan_detail-rating-single-source.md) | Refactor | Eliminar la query separada `reviewService.getAverageRating(id)` de `ProductController`; migrar `detail.jsp` a `publication.rating`/`publication.ratingCount` (`@Formula`); ídem `ProductStatisticsServiceImpl`; eliminar `getAverageRating` + `findAverageRatingByProductId` del stack completo (servicio, DAO, tests) |
+| [plan_catalog-rating-sort.md](reviews/plan_catalog-rating-sort.md) | Feature | Sort del catálogo por avg rating (`CatalogOrderBy.RATING`) + refactor `CatalogCriteria` con campo `Integer minRating` + filtro "N★ o más" en panel de filtros; sort y filtro en SQL con subquery correlacionado (mismo patrón que el `@Formula`); 10 fases incrementales |
 
 ---
 

@@ -340,6 +340,9 @@ public class ProductJpaDao implements ProductDao {
             case PRICE:
                 expr = "pr.amount * COALESCE(er.rate, 1.0)";
                 break;
+            case RATING:
+                expr = AVG_RATING_SUBQUERY;
+                break;
             case TITLE:
             default:
                 expr = "p.title";

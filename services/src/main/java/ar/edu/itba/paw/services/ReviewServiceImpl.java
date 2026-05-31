@@ -76,12 +76,6 @@ public class ReviewServiceImpl implements ReviewService {
         return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
     }
 
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<Double> getAverageRating(final Long productId) {
-        return reviewDao.findAverageRatingByProductId(productId);
-    }
-
     @Transactional
     @Override
     public Review createReview(final Long rentId, final int rating, final String comment) {

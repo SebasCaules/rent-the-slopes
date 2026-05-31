@@ -167,31 +167,6 @@ public class ReviewJpaDaoTest {
     }
 
     @Test
-    public void testFindAverageRatingByProductIdWhenProductHasReviewsReturnsAverageRating() {
-        // 1. Arrange
-        final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
-
-        // 2. Exercise
-        final Optional<Double> result = reviewDao.findAverageRatingByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(4.0, result.get(), 0.001);
-    }
-
-    @Test
-    public void testFindAverageRatingByProductIdWhenProductHasNoReviewsReturnsEmptyOptional() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID;
-
-        // 2. Exercise
-        final Optional<Double> result = reviewDao.findAverageRatingByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
     public void testSaveReturnsReview() {
         // 1. Arrange
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;

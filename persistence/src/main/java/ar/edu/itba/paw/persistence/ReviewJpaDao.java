@@ -53,15 +53,6 @@ public class ReviewJpaDao implements ReviewDao {
     }
 
     @Override
-    public Optional<Double> findAverageRatingByProductId(final Long productId) {
-        final Double avg = em.createQuery(
-                "SELECT AVG(r.rating) FROM Review r WHERE r.rent.product.id = :productId", Double.class)
-                .setParameter("productId", productId)
-                .getSingleResult();
-        return Optional.ofNullable(avg);
-    }
-
-    @Override
     public Review save( final Long rentId,
                        final int rating, final String comment) {
         final Rent rent = em.getReference(Rent.class, rentId);

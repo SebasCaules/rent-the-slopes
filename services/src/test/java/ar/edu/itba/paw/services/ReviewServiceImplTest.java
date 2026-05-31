@@ -85,33 +85,6 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testGetAverageRatingWhenNoReviewsReturnsEmptyOptional() {
-        // 1. Arrange
-        Mockito.when(reviewDao.findAverageRatingByProductId(Mockito.anyLong()))
-                .thenReturn(Optional.empty());
-
-        // 2. Exercise
-        final Optional<Double> result = reviewService.getAverageRating(1L);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
-    public void testGetAverageRatingWhenReviewsExistReturnsAverageRating() {
-        // 1. Arrange
-        Mockito.when(reviewDao.findAverageRatingByProductId(Mockito.anyLong()))
-                .thenReturn(Optional.of(4.0));
-
-        // 2. Exercise
-        final Optional<Double> result = reviewService.getAverageRating(1L);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(4.0, result.get(), 0.001);
-    }
-
-    @Test
     public void testCreateReviewWhenStatusReturnedReturnsReview() {
         // 1. Arrange — return confirmed, renter matches userId
         final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);

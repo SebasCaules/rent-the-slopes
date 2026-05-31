@@ -20,8 +20,6 @@ public interface ReviewService {
 
     Page<ReviewView> getReviewViewsByProduct(Long productId, int pageNumber, DateTimeFormatter dateFormatter);
 
-    Optional<Double> getAverageRating(Long productId);
-
     /**
      * Creates the review for the given rent. The caller being the renter of the rent is enforced by
      * {@code @PreAuthorize} on the controller, not here.

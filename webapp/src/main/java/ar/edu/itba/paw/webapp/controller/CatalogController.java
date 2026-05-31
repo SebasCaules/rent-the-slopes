@@ -148,10 +148,19 @@ public class CatalogController {
         final Set<String>    selectedLocationSlugs = resolvedLocations.stream()
                 .map(Location::getSlug).collect(Collectors.toCollection(LinkedHashSet::new));
 
-        final CatalogCriteria criteria = new CatalogCriteria(
-                resolvedLocationIds, categoryFilters, genders, conditions, currencies,
-                query, pageNumber, orderBy, direction, dateFrom, dateTo
-        );
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .locationIds(resolvedLocationIds)
+                .categoryFilters(categoryFilters)
+                .genders(genders)
+                .conditions(conditions)
+                .currencies(currencies)
+                .query(query)
+                .pageNumber(pageNumber)
+                .orderBy(orderBy)
+                .direction(direction)
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
+                .build();
 
         final Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
 

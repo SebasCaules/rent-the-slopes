@@ -637,8 +637,9 @@ public class ProductServiceImplTest {
         final Price price = Mockito.mock(Price.class);
         final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
-        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1, null, null);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .pageNumber(1)
+                .build();
         final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
@@ -658,8 +659,9 @@ public class ProductServiceImplTest {
     @Test
     public void testSearchCatalogWhenNoProductsReturnsEmptyPage() {
         // 1. Arrange
-        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null, 1, null, null);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .pageNumber(1)
+                .build();
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
 
@@ -676,9 +678,12 @@ public class ProductServiceImplTest {
         // 1. Arrange — the DAO stub only matches when the service has already normalized the
         // criteria (trimmed blank query to null, clamped page 0 to 1). If normalization fails
         // the stub returns null and the assert below catches it (NullPointerException).
-        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
-                "   ", 0, CatalogOrderBy.PRICE, OrderDirection.DESC, null, null);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .query("   ")
+                .pageNumber(0)
+                .orderBy(CatalogOrderBy.PRICE)
+                .direction(OrderDirection.DESC)
+                .build();
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
                 c != null && c.getQuery() == null && c.getPageNumber() == 1)))
@@ -699,9 +704,17 @@ public class ProductServiceImplTest {
         final Map<Category, Set<Size>> categoryFilters = new LinkedHashMap<>();
         categoryFilters.put(Category.JACKET, Set.of(Size.S, Size.M));
         categoryFilters.put(Category.HELMET, Collections.emptySet());
-        final CatalogCriteria input = new CatalogCriteria(List.of(TEST_LOCATION_ID), categoryFilters,
-                List.of(Gender.MEN), List.of(Condition.NEW), List.of(DEFAULT_CURRENCY),
-                "  scarpa  ", 2, CatalogOrderBy.TITLE, OrderDirection.ASC, null, null);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .locationIds(List.of(TEST_LOCATION_ID))
+                .categoryFilters(categoryFilters)
+                .genders(List.of(Gender.MEN))
+                .conditions(List.of(Condition.NEW))
+                .currencies(List.of(DEFAULT_CURRENCY))
+                .query("  scarpa  ")
+                .pageNumber(2)
+                .orderBy(CatalogOrderBy.TITLE)
+                .direction(OrderDirection.ASC)
+                .build();
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
                 c != null
@@ -726,9 +739,11 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID);
         final Price defaultPrice = new Price(shell, BigDecimal.valueOf(100), Currency.ARS,
                 LocalDate.of(2020, 1, 1), null);
-        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
-                null, 1, null, null, dateFrom, dateTo);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .pageNumber(1)
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
+                .build();
         final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
@@ -761,9 +776,11 @@ public class ProductServiceImplTest {
         final Product shellWithoutPrice = buildShell(productWithoutPriceId);
         final Price defaultPrice = new Price(shellWithPrice, BigDecimal.valueOf(100), Currency.ARS,
                 LocalDate.of(2020, 1, 1), null);
-        final CatalogCriteria input = new CatalogCriteria(Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
-                null, 1, null, null, dateFrom, dateTo);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .pageNumber(1)
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
+                .build();
         final Page<Product> daoPage = new Page<>(
                 List.of(shellWithPrice, shellWithoutPrice), 1, CatalogCriteria.PAGE_SIZE, 2L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);

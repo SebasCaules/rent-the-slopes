@@ -551,14 +551,20 @@ public class ProductServiceImpl implements ProductService {
         final int pageNumber = normalizePageNumber(raw.getPageNumber());
         final String query = normalizeQuery(raw.getQuery());
 
-        final CatalogCriteria normalized = new CatalogCriteria(
-                raw.getLocationIds(), raw.getCategoryFilters(),
-                raw.getGenders(), raw.getConditions(), raw.getCurrencies(),
-                query, pageNumber,
-                raw.getOrderBy(), raw.getDirection(),
-                raw.getMinRating(),
-                raw.getDateFrom(), raw.getDateTo()
-        );
+        final CatalogCriteria normalized = CatalogCriteria.builder()
+                .locationIds(raw.getLocationIds())
+                .categoryFilters(raw.getCategoryFilters())
+                .genders(raw.getGenders())
+                .conditions(raw.getConditions())
+                .currencies(raw.getCurrencies())
+                .query(query)
+                .pageNumber(pageNumber)
+                .orderBy(raw.getOrderBy())
+                .direction(raw.getDirection())
+                .minRating(raw.getMinRating())
+                .dateFrom(raw.getDateFrom())
+                .dateTo(raw.getDateTo())
+                .build();
 
         final LocalDate dateFrom = normalized.getDateFrom();
         final LocalDate dateTo   = normalized.getDateTo();

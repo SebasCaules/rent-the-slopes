@@ -140,8 +140,14 @@ public class ProductJpaDaoTest {
                                                 final Map<Category, Set<Size>> categoryFilters,
                                                 final List<Gender> genders,
                                                 final List<Condition> conditions) {
-        return new CatalogCriteria(locationIds, categoryFilters, genders, conditions, null, null, 1,
-                PAGE_SIZE, null, null, null, null, null);
+        return CatalogCriteria.builder()
+                .locationIds(locationIds)
+                .categoryFilters(categoryFilters)
+                .genders(genders)
+                .conditions(conditions)
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
     }
 
     private CatalogCriteria defaultCriteria() {
@@ -155,19 +161,24 @@ public class ProductJpaDaoTest {
     }
 
     private CatalogCriteria criteriaWithOrder(final CatalogOrderBy orderBy, final OrderDirection direction) {
-        return new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, 1, PAGE_SIZE, orderBy, direction, null, null, null);
+        return CatalogCriteria.builder()
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .orderBy(orderBy)
+                .direction(direction)
+                .build();
     }
 
     private CatalogCriteria criteriaWithCurrencyAndOrder(final List<Currency> currencies,
                                                          final CatalogOrderBy orderBy,
                                                          final OrderDirection direction) {
-        return new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                currencies, null, 1, PAGE_SIZE, orderBy, direction, null, null, null);
+        return CatalogCriteria.builder()
+                .currencies(currencies)
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .orderBy(orderBy)
+                .direction(direction)
+                .build();
     }
 
     @Test
@@ -897,11 +908,12 @@ public class ProductJpaDaoTest {
         // 1. Arrange — C-01: product 35 is ACTIVE but its provider (user 12) is disabled,
         // so the catalog must exclude it. TOTAL_ACTIVE_PRODUCTS = 13 already excludes it.
         final int largePageSize = 100;
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                Collections.emptyList(), null, 1, largePageSize,
-                CatalogOrderBy.TITLE, OrderDirection.ASC, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .pageNumber(1)
+                .pageSize(largePageSize)
+                .orderBy(CatalogOrderBy.TITLE)
+                .direction(OrderDirection.ASC)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -957,10 +969,11 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenCurrencyFilterMatchesReturnsFilteredProducts() {
         // 1. Arrange
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                List.of(Currency.ARS, Currency.EUR), null, 1, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .currencies(List.of(Currency.ARS, Currency.EUR))
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -972,10 +985,11 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenSearchQueryMatchesTitleCaseInsensitiveReturnsMatchingProducts() {
         // 1. Arrange
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, "ROSSIGNOL", 1, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .query("ROSSIGNOL")
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -988,10 +1002,11 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenSearchQueryHasSurroundingSpacesReturnsMatchingProducts() {
         // 1. Arrange
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, "   rossiGNOL   ", 1, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .query("   rossiGNOL   ")
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1004,10 +1019,11 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenSearchQueryIsBlankReturnsAllProducts() {
         // 1. Arrange
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, "   ", 1, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .query("   ")
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1019,10 +1035,11 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenSearchQueryHasNoMatchesReturnsEmptyContent() {
         // 1. Arrange
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, TEST_UNMATCHED_QUERY, 1, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .query(TEST_UNMATCHED_QUERY)
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1036,10 +1053,11 @@ public class ProductJpaDaoTest {
     public void testFindByCriteriaWhenSearchQueryIsPercentReturnsEmptyContent() {
         // 1. Arrange — '%' must be escaped as literal, not interpreted as the SQL "match anything"
         //              wildcard. No active product title in populator.sql contains a literal '%'.
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, "%", 1, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .query("%")
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1053,10 +1071,11 @@ public class ProductJpaDaoTest {
     public void testFindByCriteriaWhenSearchQueryIsUnderscoreReturnsEmptyContent() {
         // 1. Arrange — '_' must be escaped as literal, not interpreted as the SQL "match one char"
         //              wildcard. No active product title in populator.sql contains a literal '_'.
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, "_", 1, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .query("_")
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1069,12 +1088,13 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenDateRangeFilterExcludesBlockedProducts() {
         // 1. Arrange — date range fully inside product 1's block excludes it from BARILOCHE+JACKET results.
-        final CatalogCriteria criteria = new CatalogCriteria(
-                List.of(LOCATION_BARILOCHE_ID),
-                Map.of(Category.JACKET, Collections.emptySet()),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, 1, CatalogCriteria.PAGE_SIZE, null, null,
-                null, DATE_RANGE_INSIDE_BLOCK_FROM, DATE_RANGE_INSIDE_BLOCK_TO);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .locationIds(List.of(LOCATION_BARILOCHE_ID))
+                .categoryFilters(Map.of(Category.JACKET, Collections.emptySet()))
+                .pageNumber(1)
+                .dateFrom(DATE_RANGE_INSIDE_BLOCK_FROM)
+                .dateTo(DATE_RANGE_INSIDE_BLOCK_TO)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1091,12 +1111,13 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenDateRangeFilterIncludesAvailableProducts() {
         // 1. Arrange — date range with no overlap against any product 1 block includes all BARILOCHE+JACKET products.
-        final CatalogCriteria criteria = new CatalogCriteria(
-                List.of(LOCATION_BARILOCHE_ID),
-                Map.of(Category.JACKET, Collections.emptySet()),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, 1, CatalogCriteria.PAGE_SIZE, null, null,
-                null, DATE_RANGE_NO_OVERLAP_FROM, DATE_RANGE_NO_OVERLAP_TO);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .locationIds(List.of(LOCATION_BARILOCHE_ID))
+                .categoryFilters(Map.of(Category.JACKET, Collections.emptySet()))
+                .pageNumber(1)
+                .dateFrom(DATE_RANGE_NO_OVERLAP_FROM)
+                .dateTo(DATE_RANGE_NO_OVERLAP_TO)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1112,12 +1133,13 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenDateRangeFilterBordersBlockBoundaryExcludesProduct() {
         // 1. Arrange — date range starts on the last day of product 1's block: 1-day overlap excludes it.
-        final CatalogCriteria criteria = new CatalogCriteria(
-                List.of(LOCATION_BARILOCHE_ID),
-                Map.of(Category.JACKET, Collections.emptySet()),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, 1, CatalogCriteria.PAGE_SIZE, null, null,
-                null, DATE_RANGE_BORDER_TOUCH_FROM, DATE_RANGE_BORDER_TOUCH_TO);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .locationIds(List.of(LOCATION_BARILOCHE_ID))
+                .categoryFilters(Map.of(Category.JACKET, Collections.emptySet()))
+                .pageNumber(1)
+                .dateFrom(DATE_RANGE_BORDER_TOUCH_FROM)
+                .dateTo(DATE_RANGE_BORDER_TOUCH_TO)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1207,10 +1229,10 @@ public class ProductJpaDaoTest {
         // 1. Arrange
         final int pageNumber = 2;
         final List<Long> expectedProductIds = List.of(ALPHA_THIRD_ID, 3L);
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, pageNumber, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .pageNumber(pageNumber)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1224,10 +1246,10 @@ public class ProductJpaDaoTest {
     public void testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent() {
         // 1. Arrange
         final int pageNumber = 100;
-        final CatalogCriteria criteria = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, pageNumber, PAGE_SIZE, null, null, null, null, null);
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .pageNumber(pageNumber)
+                .pageSize(PAGE_SIZE)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
@@ -1323,10 +1345,12 @@ public class ProductJpaDaoTest {
     public void testFindByCriteriaOrdersByPriceAscWithMixedCurrenciesReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria firstPage = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.ASC);
-        final CatalogCriteria secondPage = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, 7, PAGE_SIZE, CatalogOrderBy.PRICE, OrderDirection.ASC, null, null, null);
+        final CatalogCriteria secondPage = CatalogCriteria.builder()
+                .pageNumber(7)
+                .pageSize(PAGE_SIZE)
+                .orderBy(CatalogOrderBy.PRICE)
+                .direction(OrderDirection.ASC)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(firstPage);
@@ -1342,10 +1366,12 @@ public class ProductJpaDaoTest {
     public void testFindByCriteriaOrdersByPriceDescWithMixedCurrenciesReturnsOrderedProducts() {
         // 1. Arrange
         final CatalogCriteria firstPage = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.DESC);
-        final CatalogCriteria secondPage = new CatalogCriteria(
-                Collections.emptyList(), Collections.emptyMap(),
-                Collections.emptyList(), Collections.emptyList(),
-                null, null, 7, PAGE_SIZE, CatalogOrderBy.PRICE, OrderDirection.DESC, null, null, null);
+        final CatalogCriteria secondPage = CatalogCriteria.builder()
+                .pageNumber(7)
+                .pageSize(PAGE_SIZE)
+                .orderBy(CatalogOrderBy.PRICE)
+                .direction(OrderDirection.DESC)
+                .build();
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(firstPage);

@@ -34,62 +34,24 @@ public class CatalogCriteria {
     private final LocalDate                   dateFrom;
     private final LocalDate                   dateTo;
 
-    public CatalogCriteria(final List<Long> locationIds,
-                           final Map<Category, Set<Size>> categoryFilters,
-                           final List<Gender> genders, final List<Condition> conditions,
-                           final List<Currency> currencies,
-                           final String query,
-                           final int pageNumber,
-                           final LocalDate dateFrom, final LocalDate dateTo) {
-        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, null, null, dateFrom, dateTo);
+    private CatalogCriteria(final Builder builder) {
+        this.locationIds     = builder.locationIds != null ? List.copyOf(builder.locationIds) : Collections.emptyList();
+        this.genders         = builder.genders     != null ? List.copyOf(builder.genders)     : Collections.emptyList();
+        this.conditions      = builder.conditions  != null ? List.copyOf(builder.conditions)  : Collections.emptyList();
+        this.currencies      = builder.currencies  != null ? List.copyOf(builder.currencies)  : Collections.emptyList();
+        this.categoryFilters = copyCategoryAndSizeFilters(builder.categoryFilters);
+        this.query      = builder.query;
+        this.pageNumber = builder.pageNumber;
+        this.pageSize   = builder.pageSize;
+        this.orderBy    = builder.orderBy;
+        this.direction  = builder.direction;
+        this.minRating  = builder.minRating;
+        this.dateFrom   = builder.dateFrom;
+        this.dateTo     = builder.dateTo;
     }
 
-    public CatalogCriteria(final List<Long> locationIds,
-                           final Map<Category, Set<Size>> categoryFilters,
-                           final List<Gender> genders, final List<Condition> conditions,
-                           final List<Currency> currencies,
-                           final String query,
-                           final int pageNumber,
-                           final CatalogOrderBy orderBy, final OrderDirection direction,
-                           final LocalDate dateFrom, final LocalDate dateTo) {
-        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction, null, dateFrom, dateTo);
-    }
-
-    public CatalogCriteria(final List<Long> locationIds,
-                           final Map<Category, Set<Size>> categoryFilters,
-                           final List<Gender> genders, final List<Condition> conditions,
-                           final List<Currency> currencies,
-                           final String query,
-                           final int pageNumber,
-                           final CatalogOrderBy orderBy, final OrderDirection direction,
-                           final Integer minRating,
-                           final LocalDate dateFrom, final LocalDate dateTo) {
-        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction, minRating, dateFrom, dateTo);
-    }
-
-    public CatalogCriteria(final List<Long> locationIds,
-                           final Map<Category, Set<Size>> categoryFilters,
-                           final List<Gender> genders, final List<Condition> conditions,
-                           final List<Currency> currencies,
-                           final String query,
-                           final int pageNumber,
-                           final int pageSize,
-                           final CatalogOrderBy orderBy, final OrderDirection direction,
-                           final Integer minRating,
-                           final LocalDate dateFrom, final LocalDate dateTo) {
-        this.locationIds   = locationIds   != null ? List.copyOf(locationIds)   : Collections.emptyList();
-        this.genders     = genders     != null ? List.copyOf(genders)     : Collections.emptyList();
-        this.conditions  = conditions  != null ? List.copyOf(conditions)  : Collections.emptyList();
-        this.currencies  = currencies  != null ? List.copyOf(currencies)  : Collections.emptyList();
-        this.categoryFilters = copyCategoryAndSizeFilters(categoryFilters);
-        this.query      = query;
-        this.pageNumber = pageNumber;
-        this.pageSize   = pageSize;
-        this.orderBy    = orderBy;
-        this.direction  = direction;
-        this.minRating  = minRating;
-        this.dateFrom   = dateFrom;
-        this.dateTo     = dateTo;
+    public static Builder builder() {
+        return new Builder();
     }
 
     private static Map<Category, Set<Size>> copyCategoryAndSizeFilters(final Map<Category, Set<Size>> source) {
@@ -123,5 +85,94 @@ public class CatalogCriteria {
 
     public Set<Category> getCategories() {
         return categoryFilters.keySet();
+    }
+
+    public static final class Builder {
+
+        private List<Long>               locationIds;
+        private Map<Category, Set<Size>> categoryFilters;
+        private List<Gender>             genders;
+        private List<Condition>          conditions;
+        private List<Currency>           currencies;
+        private String                   query;
+        private int                      pageNumber = 1;
+        private int                      pageSize   = PAGE_SIZE;
+        private CatalogOrderBy           orderBy;
+        private OrderDirection           direction;
+        private Integer                  minRating;
+        private LocalDate                dateFrom;
+        private LocalDate                dateTo;
+
+        private Builder() {
+        }
+
+        public Builder locationIds(final List<Long> locationIds) {
+            this.locationIds = locationIds;
+            return this;
+        }
+
+        public Builder categoryFilters(final Map<Category, Set<Size>> categoryFilters) {
+            this.categoryFilters = categoryFilters;
+            return this;
+        }
+
+        public Builder genders(final List<Gender> genders) {
+            this.genders = genders;
+            return this;
+        }
+
+        public Builder conditions(final List<Condition> conditions) {
+            this.conditions = conditions;
+            return this;
+        }
+
+        public Builder currencies(final List<Currency> currencies) {
+            this.currencies = currencies;
+            return this;
+        }
+
+        public Builder query(final String query) {
+            this.query = query;
+            return this;
+        }
+
+        public Builder pageNumber(final int pageNumber) {
+            this.pageNumber = pageNumber;
+            return this;
+        }
+
+        public Builder pageSize(final int pageSize) {
+            this.pageSize = pageSize;
+            return this;
+        }
+
+        public Builder orderBy(final CatalogOrderBy orderBy) {
+            this.orderBy = orderBy;
+            return this;
+        }
+
+        public Builder direction(final OrderDirection direction) {
+            this.direction = direction;
+            return this;
+        }
+
+        public Builder minRating(final Integer minRating) {
+            this.minRating = minRating;
+            return this;
+        }
+
+        public Builder dateFrom(final LocalDate dateFrom) {
+            this.dateFrom = dateFrom;
+            return this;
+        }
+
+        public Builder dateTo(final LocalDate dateTo) {
+            this.dateTo = dateTo;
+            return this;
+        }
+
+        public CatalogCriteria build() {
+            return new CatalogCriteria(this);
+        }
     }
 }

@@ -1357,4 +1357,31 @@ public class ProductJpaDaoTest {
         Assertions.assertEquals(CHEAPEST_OVERALL_ID, secondPageResult.getContent().get(0).getId());
     }
 
+    @Test
+    public void testFindByCriteriaWhenSortByRatingDescFirstProductHasReviews() {
+        // 1. Arrange
+        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.RATING, OrderDirection.DESC);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — product 1 (avg 4.0, lowest id among the highest-avg products)
+        //             must be first on the page
+        Assertions.assertFalse(result.getContent().isEmpty());
+        Assertions.assertEquals(PRODUCT_WITH_REVIEWS_ID, result.getContent().get(0).getId());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenSortByRatingAscFirstProductHasNoReviews() {
+        // 1. Arrange
+        final CatalogCriteria criteria = criteriaWithOrder(CatalogOrderBy.RATING, OrderDirection.ASC);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — product 2 (no reviews, avg 0.0, lowest active id) must be first
+        Assertions.assertFalse(result.getContent().isEmpty());
+        Assertions.assertEquals(PRODUCT_WITHOUT_REVIEWS_ID, result.getContent().get(0).getId());
+    }
+
 }

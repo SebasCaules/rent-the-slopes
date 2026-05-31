@@ -30,7 +30,7 @@ public class CatalogCriteria {
     private final int                         pageSize;
     private final CatalogOrderBy              orderBy;
     private final OrderDirection              direction;
-    private final Integer                     minRating;
+    private final Double                      minRating;
     private final LocalDate                   dateFrom;
     private final LocalDate                   dateTo;
 
@@ -79,7 +79,7 @@ public class CatalogCriteria {
     public int                         getPageSize()        { return pageSize; }
     public CatalogOrderBy              getOrderBy()         { return orderBy; }
     public OrderDirection              getDirection()       { return direction; }
-    public Integer                     getMinRating()       { return minRating; }
+    public Double                      getMinRating()       { return minRating; }
     public LocalDate                   getDateFrom()        { return dateFrom; }
     public LocalDate                   getDateTo()          { return dateTo; }
 
@@ -99,7 +99,7 @@ public class CatalogCriteria {
         private int                      pageSize   = PAGE_SIZE;
         private CatalogOrderBy           orderBy;
         private OrderDirection           direction;
-        private Integer                  minRating;
+        private Double                   minRating;
         private LocalDate                dateFrom;
         private LocalDate                dateTo;
 
@@ -156,7 +156,7 @@ public class CatalogCriteria {
             return this;
         }
 
-        public Builder minRating(final Integer minRating) {
+        public Builder minRating(final Double minRating) {
             this.minRating = minRating;
             return this;
         }

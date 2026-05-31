@@ -54,8 +54,9 @@ public class CatalogController {
     private static final String DEFAULT_ORDER_BY_SLUG  = CatalogOrderBy.TITLE.getSlug();
     private static final String DEFAULT_DIRECTION_SLUG = OrderDirection.ASC.getSlug();
 
-    private static final int MIN_RATING_MIN = 1;
-    private static final int MIN_RATING_MAX = 5;
+    private static final double MIN_RATING_MIN  = 0.5;
+    private static final double MIN_RATING_MAX  = 5.0;
+    private static final double MIN_RATING_STEP = 0.5;
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
@@ -106,7 +107,7 @@ public class CatalogController {
             @RequestParam(value = "orderBy",    required = false) final String orderBySlug,
             @RequestParam(value = "direction",  required = false) final String directionSlug,
             @RequestParam(value = "page",       defaultValue = "1")  final int pageNumber,
-            @RequestParam(value = "minRating",  required = false)     final Integer minRatingParam,
+            @RequestParam(value = "minRating",  required = false)     final Double minRatingParam,
             @RequestParam                                             final MultiValueMap<String, String> allParams,
             @Valid @ModelAttribute("catalogDateRangeForm")            final CatalogDateRangeForm dateRangeForm,
             final BindingResult                                       dateRangeBindingResult,
@@ -120,10 +121,12 @@ public class CatalogController {
         final CatalogOrderBy  orderBy   = parseEnum(orderBySlug,   CatalogOrderBy::tryFromSlug);
         final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::tryFromSlug);
 
-        // Out-of-range or non-numeric values fall back to "no filter".
-        final Integer minRating = (minRatingParam != null
+        // Accept only half-star multiples within [0.5, 5.0]; anything else (out of range,
+        // not a 0.5 multiple, non-numeric -> null) falls back to "no filter".
+        final Double minRating = (minRatingParam != null
                 && minRatingParam >= MIN_RATING_MIN
-                && minRatingParam <= MIN_RATING_MAX)
+                && minRatingParam <= MIN_RATING_MAX
+                && (minRatingParam / MIN_RATING_STEP) % 1 == 0)
                 ? minRatingParam : null;
 
         final Map<Category, Set<Size>> categoryFilters =

@@ -54,6 +54,9 @@ public class CatalogController {
     private static final String DEFAULT_ORDER_BY_SLUG  = CatalogOrderBy.TITLE.getSlug();
     private static final String DEFAULT_DIRECTION_SLUG = OrderDirection.ASC.getSlug();
 
+    private static final int MIN_RATING_MIN = 1;
+    private static final int MIN_RATING_MAX = 5;
+
     private final ProductService productService;
     private final FavoriteService favoriteService;
     private final LocationService locationService;
@@ -103,6 +106,7 @@ public class CatalogController {
             @RequestParam(value = "orderBy",    required = false) final String orderBySlug,
             @RequestParam(value = "direction",  required = false) final String directionSlug,
             @RequestParam(value = "page",       defaultValue = "1")  final int pageNumber,
+            @RequestParam(value = "minRating",  required = false)     final Integer minRatingParam,
             @RequestParam                                             final MultiValueMap<String, String> allParams,
             @Valid @ModelAttribute("catalogDateRangeForm")            final CatalogDateRangeForm dateRangeForm,
             final BindingResult                                       dateRangeBindingResult,
@@ -115,6 +119,12 @@ public class CatalogController {
 
         final CatalogOrderBy  orderBy   = parseEnum(orderBySlug,   CatalogOrderBy::tryFromSlug);
         final OrderDirection  direction = parseEnum(directionSlug, OrderDirection::tryFromSlug);
+
+        // Out-of-range or non-numeric values fall back to "no filter".
+        final Integer minRating = (minRatingParam != null
+                && minRatingParam >= MIN_RATING_MIN
+                && minRatingParam <= MIN_RATING_MAX)
+                ? minRatingParam : null;
 
         final Map<Category, Set<Size>> categoryFilters =
                 productService.buildCategorySizeFilters(categories, extractSizeFilters(allParams));
@@ -158,6 +168,7 @@ public class CatalogController {
                 .pageNumber(pageNumber)
                 .orderBy(orderBy)
                 .direction(direction)
+                .minRating(minRating)
                 .dateFrom(dateFrom)
                 .dateTo(dateTo)
                 .build();
@@ -178,6 +189,7 @@ public class CatalogController {
         mav.addObject("sortOptions",      SORT_OPTIONS);
         mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
+        mav.addObject("currentMinRating", minRating);
         if (dateFrom != null && dateTo != null) {
             mav.addObject("daysCount", ChronoUnit.DAYS.between(dateFrom, dateTo) + 1);
         }

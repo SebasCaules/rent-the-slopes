@@ -119,10 +119,13 @@ Hoy todos los promedios del populator dan enteros (4.0) ⇒ un bug de truncamien
 
 **Archivos:** `persistence/src/test/resources/populator.sql` (+ el test de la Fase 2).
 
-**Cambio:** agregar `(6, 26, 5, '[COMMENT_6]', '2025-02-01 10:00:00')` a `INSERT INTO reviews` → el rent 26 es `RETURNED`, producto 16, sin review previa, `rent_id` único ⇒ fixture válido. Producto 16 pasa a `(4+5)/2 = 4.5`, `count=2`.
-- 3er test: `testFindByIdWhenProductHasFractionalAverageLoadsRoundedValue` → producto 16; assert `getRating()==4.5`, `getRatingCount()==2`.
+**⚠️ BLOQUEADO (hallazgo durante la implementación) — recomendado SALTEAR.** El fixture planeado (reseña en rent 26) **colisiona** con `ReviewJpaDaoTest`: el rent 26 es `POPULATOR_ELIGIBLE_RENT_ID` y el producto 16 es `POPULATOR_ELIGIBLE_PRODUCT_ID`, usados por `testIsEligibleForReviewWhenEligibleReturnsTrue` y `findEligibleRentForReview` (esperan que el rent 26 sea elegible = `RETURNED` y **sin** reseña). Agregarle una reseña lo vuelve inelegible → rompe esos tests.
 
-**Verificación (DoD):** el nuevo test verde **y** `mvn -pl persistence test` completo verde — en particular **`ReviewJpaDaoTest`** (que no cuente/pagine reseñas del producto 16 con números viejos). Si rompe algún test de Review, ajustar ese test o descartar el fixture.
+Tampoco hay un slot limpio: los únicos rents `RETURNED` son el 26 (fixture de elegibilidad, intocable) y el 27 (ya reseñado). Las alternativas son invasivas:
+- cambiar un rating existente rompe el test de la Fase 2 y el `testFindAverageRatingByProductId...` de `ReviewJpaDaoTest`;
+- agregar un rent `RETURNED` + block + reseña nuevos ripplea sobre los conteos fijos de `ProductJpaDaoTest` (`TOTAL_PRODUCTS`, etc.) y `RentJpaDaoTest`.
+
+**Decisión:** el `AVG(rv.rating * 1.0)` ya es la defensa contra truncamiento y la Fase 2 confirmó que el `@Formula` devuelve `double` correcto, así que esta fase se **omite** salvo pedido explícito. Si se hiciera, requiere la expansión grande de populator + arreglar los asserts de conteo dependientes.
 
 ---
 

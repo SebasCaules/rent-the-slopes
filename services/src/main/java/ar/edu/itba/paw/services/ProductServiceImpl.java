@@ -671,10 +671,14 @@ public class ProductServiceImpl implements ProductService {
     private static Product rebuild(final Product shell, final List<Image> images,
                                    final Price effectivePrice, final Price defaultPrice,
                                    final List<Price> effectiveSpecialPrices) {
-        return new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
+        final Product rebuilt = new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
                 shell.getDescription(), shell.getLocation(), shell.getCondition(),
                 shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
                 shell.getStatus(), images, effectivePrice, defaultPrice, effectiveSpecialPrices);
+        // Carry the @Formula-derived review summary from the Hibernate-loaded shell;
+        // the constructor does not take these, so without this they'd reset to 0.
+        rebuilt.setRatingSummary(shell.getRating(), shell.getRatingCount());
+        return rebuilt;
     }
 
     private int normalizePageNumber(final int pageNumber) {

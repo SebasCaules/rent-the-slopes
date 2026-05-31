@@ -80,7 +80,6 @@ public class ProductController {
         favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
                 .ifPresent(fav -> mav.addObject("isFavorite", fav));
         mav.addObject("reviews", reviewService.getReviewViewsByProduct(id, reviewPage, REVIEW_DATE_FORMATTER));
-        mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;
     }
 
@@ -127,7 +126,6 @@ public class ProductController {
         mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
         mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1, REVIEW_DATE_FORMATTER));
-        mav.addObject("averageRating", reviewService.getAverageRating(id).orElse(null));
         return mav;
     }
 

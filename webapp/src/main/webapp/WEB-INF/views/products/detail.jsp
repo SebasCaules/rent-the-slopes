@@ -326,14 +326,14 @@
 
         <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
             <paw:h2 text="${reviewsSectionTitle}" cssClass="mb-0" />
-            <c:if test="${averageRating != null}">
+            <c:if test="${publication.ratingCount > 0}">
                 <div class="review-summary">
                     <span class="review-summary__stars" aria-hidden="true">
                         <c:forEach var="i" begin="1" end="5">
-                            <i class="bi ${i le averageRating ? 'bi-star-fill' : 'bi-star'} review-summary__star"></i>
+                            <i class="bi ${i le publication.rating ? 'bi-star-fill' : 'bi-star'} review-summary__star"></i>
                         </c:forEach>
                     </span>
-                    <span class="review-summary__score"><fmt:formatNumber value="${averageRating}" maxFractionDigits="1"/></span>
+                    <span class="review-summary__score"><fmt:formatNumber value="${publication.rating}" maxFractionDigits="1"/></span>
                     <span class="review-summary__count">
                         (<c:choose>
                             <c:when test="${reviews.totalCount == 1}"><c:out value="${reviewsCountSingle}"/></c:when>

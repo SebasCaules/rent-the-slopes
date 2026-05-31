@@ -156,33 +156,30 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <%-- Single-select rating filter. The "Any" option submits an empty value,
-                         which Spring binds to a null Integer (no filter). Radio changes submit
-                         the form via the shared change listener at the bottom of the page. --%>
-                    <spring:message code="filter.label.minRating" var="filterLabelMinRating"/>
-                    <spring:message code="filter.minRating.any"   var="filterMinRatingAny"/>
+                    <%-- Half-star rating filter. The hidden input carries the selected minimum
+                         (e.g. 3.5); the clickable stars below are a presentation widget driven by
+                         the script at the bottom of the page. Clicking the active value clears it. --%>
+                    <spring:message code="filter.label.minRating"  var="filterLabelMinRating"/>
+                    <spring:message code="filter.minRating.any"    var="filterMinRatingAny"/>
+                    <spring:message code="filter.minRating.suffix" var="filterMinRatingSuffix"/>
                     <paw:filter-section title="${filterLabelMinRating}" sectionId="minRating" expanded="${not empty currentMinRating}">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" id="minRating-any"
-                                   name="minRating" value=""
-                                   <c:if test="${empty currentMinRating}">checked="checked"</c:if> />
-                            <label class="form-check-label" for="minRating-any">
-                                <c:out value="${filterMinRatingAny}"/>
-                            </label>
-                        </div>
-                        <%-- c:forEach has no negative step, so count 1..5 and invert to render 5★ down to 1★. --%>
-                        <c:forEach var="i" begin="1" end="5">
-                            <c:set var="stars" value="${6 - i}"/>
-                            <spring:message code="filter.minRating.option" arguments="${stars}" var="minRatingOptLabel"/>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" id="minRating-${stars}"
-                                       name="minRating" value="${stars}"
-                                       <c:if test="${currentMinRating == stars}">checked="checked"</c:if> />
-                                <label class="form-check-label" for="minRating-${stars}">
-                                    <c:out value="${minRatingOptLabel}"/>
-                                </label>
+                        <input type="hidden" name="minRating" id="hidden-minRating" value="${currentMinRating}" />
+                        <div class="rating-filter" id="rating-filter"
+                             data-value="${currentMinRating}"
+                             data-any-label="${fn:escapeXml(filterMinRatingAny)}"
+                             data-suffix-label="${fn:escapeXml(filterMinRatingSuffix)}"
+                             aria-label="${fn:escapeXml(filterLabelMinRating)}">
+                            <div class="rating-filter__stars">
+                                <c:forEach var="i" begin="1" end="5">
+                                    <span class="rating-filter__star" data-index="${i}">
+                                        <i class="bi bi-star rating-filter__icon" aria-hidden="true"></i>
+                                        <span class="rating-filter__hit rating-filter__hit--left"  data-value="${i - 0.5}"></span>
+                                        <span class="rating-filter__hit rating-filter__hit--right" data-value="${i}"></span>
+                                    </span>
+                                </c:forEach>
                             </div>
-                        </c:forEach>
+                            <span class="rating-filter__text" id="rating-filter-text"></span>
+                        </div>
                     </paw:filter-section>
                 </paw:filter-panel>
             </form>
@@ -335,17 +332,65 @@
 
             form.addEventListener('change', function (event) {
                 var target = event.target;
-                if (!target) return;
-                if (target.matches('input[type="checkbox"]')) {
+                if (target && target.matches('input[type="checkbox"]')) {
                     if (target.name === 'category' && !target.checked) {
                         form.querySelectorAll('input[name="size.' + target.value + '"]')
                             .forEach(function(cb) { cb.checked = false; });
                     }
                     form.submit();
-                } else if (target.matches('input[type="radio"]')) {
-                    form.submit();
                 }
             });
+
+            // Half-star rating filter: a presentation widget over a hidden input.
+            // Hover previews a value; clicking sets it (left half = .5, right half = full),
+            // and clicking the active value clears the filter. Any change submits the form.
+            (function () {
+                var widget = document.getElementById('rating-filter');
+                if (!widget) return;
+                var hidden = document.getElementById('hidden-minRating');
+                var label  = document.getElementById('rating-filter-text');
+                var stars  = widget.querySelectorAll('.rating-filter__star');
+                var hits   = widget.querySelectorAll('.rating-filter__hit');
+                var anyLabel = widget.getAttribute('data-any-label') || '';
+                var suffix   = widget.getAttribute('data-suffix-label') || '';
+
+                function toNumber(raw) {
+                    var v = parseFloat(raw);
+                    return isNaN(v) ? 0 : v;
+                }
+                function format(v) {
+                    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+                }
+                function labelFor(v) {
+                    return v > 0 ? (format(v) + ' ' + suffix) : anyLabel;
+                }
+                function render(value) {
+                    stars.forEach(function (star) {
+                        var idx = parseInt(star.getAttribute('data-index'), 10);
+                        var icon = star.querySelector('.rating-filter__icon');
+                        icon.classList.remove('bi-star', 'bi-star-half', 'bi-star-fill');
+                        if (value >= idx)            icon.classList.add('bi-star-fill');
+                        else if (value >= idx - 0.5) icon.classList.add('bi-star-half');
+                        else                         icon.classList.add('bi-star');
+                    });
+                    label.textContent = labelFor(value);
+                }
+
+                var selected = toNumber(widget.getAttribute('data-value'));
+
+                hits.forEach(function (hit) {
+                    var value = toNumber(hit.getAttribute('data-value'));
+                    hit.addEventListener('mouseenter', function () { render(value); });
+                    hit.addEventListener('click', function () {
+                        selected = (selected === value) ? 0 : value;
+                        hidden.value = selected > 0 ? format(selected) : '';
+                        form.submit();
+                    });
+                });
+                widget.addEventListener('mouseleave', function () { render(selected); });
+
+                render(selected);
+            })();
 
             // Calendar picker emits 'calendar:change' on its root with detail={from, to}.
             // The picker ALSO emits one event on bootstrap with the initial DOM values —

@@ -86,3 +86,57 @@
   }
 }
 
+
+/* Half-star minimum-rating filter widget */
+.rating-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.rating-filter__stars {
+  display: inline-flex;
+  gap: 0.1rem;
+}
+
+.rating-filter__star {
+  position: relative;
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.rating-filter__icon {
+  font-size: 1.25rem;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.rating-filter__icon.bi-star-fill,
+.rating-filter__icon.bi-star-half {
+  color: var(--color-accent-hover);
+}
+
+.rating-filter__hit {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 50%;
+  cursor: pointer;
+}
+
+.rating-filter__hit--left {
+  left: 0;
+}
+
+.rating-filter__hit--right {
+  right: 0;
+}
+
+.rating-filter__text {
+  font-size: 0.9rem;
+  color: var(--color-text);
+}

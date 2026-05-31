@@ -4,6 +4,7 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="fmt"    uri="http://java.sun.com/jsp/jstl/fmt" %>
 
 <spring:message code="productCard.edit"          var="pcEditText"/>
 <spring:message code="productCard.view"          var="pcViewText"/>
@@ -19,6 +20,7 @@
 <spring:message code="productCard.status.active" var="pcStatusActive"/>
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 <spring:message code="productCard.status.underReview" var="pcStatusUnderReview"/>
+<spring:message code="reviews.count.single"          var="pcReviewsCountSingle"/>
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
 <%@ attribute name="price" required="true" type="java.lang.Object" %>
@@ -142,6 +144,30 @@
         <h3 class="product-card__title" title="${fn:escapeXml(resolvedTitle)}">
             <c:out value="${resolvedTitle}" />
         </h3>
+
+        <%-- Reputación: el rating viaja con el Product (@Formula). --%>
+        <div class="product-card__rating">
+            <c:if test="${publication.ratingCount > 0}">
+                <spring:message code="productCard.rating.aria" arguments="${publication.rating}" var="pcRatingAria"/>
+                <span class="product-card__rating-stars" aria-label="${pcRatingAria}">
+                    <c:forEach var="star" begin="1" end="5">
+                        <i class="bi ${star le publication.rating ? 'bi-star-fill' : 'bi-star'} product-card__rating-star" aria-hidden="true"></i>
+                    </c:forEach>
+                </span>
+                <span class="product-card__rating-score">
+                    <fmt:formatNumber value="${publication.rating}" minFractionDigits="1" maxFractionDigits="1"/>
+                </span>
+                <span class="product-card__rating-count">
+                    (<c:choose>
+                        <c:when test="${publication.ratingCount == 1}"><c:out value="${pcReviewsCountSingle}"/></c:when>
+                        <c:otherwise>
+                            <spring:message code="reviews.count.many" arguments="${publication.ratingCount}" var="pcReviewsCountMany"/>
+                            <c:out value="${pcReviewsCountMany}"/>
+                        </c:otherwise>
+                    </c:choose>)
+                </span>
+            </c:if>
+        </div>
 
         <c:set var="resolvedSubtitle" value="${empty resolvedBrand ? resolvedCategory : resolvedCategory.concat(' • ').concat(resolvedBrand)}" />
         <p class="product-card__subtitle" title="${fn:escapeXml(resolvedSubtitle)}">

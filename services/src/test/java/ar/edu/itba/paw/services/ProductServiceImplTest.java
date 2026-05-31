@@ -145,6 +145,24 @@ public class ProductServiceImplTest {
     }
 
     @Test
+    public void testGetProductByIdPreservesRatingSummaryFromLoadedShell() {
+        // 1. Arrange — the loaded shell carries the @Formula-derived review summary;
+        // rebuild() must copy it onto the reconstructed Product or it resets to 0.
+        final double expectedRating = 4.5;
+        final long expectedRatingCount = 2L;
+        final Product shell = buildShell(PRODUCT_ID);
+        shell.setRatingSummary(expectedRating, expectedRatingCount);
+        mockAssemble(PRODUCT_ID, shell, Mockito.mock(Price.class), Collections.emptyList());
+
+        // 2. Exercise
+        final Product result = productService.getProductById(PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRating, result.getRating(), 0.0001);
+        Assertions.assertEquals(expectedRatingCount, result.getRatingCount());
+    }
+
+    @Test
     public void testGetProductByIdWhenNotExistsThrowsResourceNotFoundException() {
         // 1. Arrange
         final Long productId = 999L;

@@ -556,6 +556,7 @@ public class ProductServiceImpl implements ProductService {
                 raw.getGenders(), raw.getConditions(), raw.getCurrencies(),
                 query, pageNumber,
                 raw.getOrderBy(), raw.getDirection(),
+                raw.getMinRating(),
                 raw.getDateFrom(), raw.getDateTo()
         );
 

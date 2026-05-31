@@ -61,6 +61,18 @@ public class CatalogCriteria {
                            final List<Currency> currencies,
                            final String query,
                            final int pageNumber,
+                           final CatalogOrderBy orderBy, final OrderDirection direction,
+                           final Integer minRating,
+                           final LocalDate dateFrom, final LocalDate dateTo) {
+        this(locationIds, categoryFilters, genders, conditions, currencies, query, pageNumber, PAGE_SIZE, orderBy, direction, minRating, dateFrom, dateTo);
+    }
+
+    public CatalogCriteria(final List<Long> locationIds,
+                           final Map<Category, Set<Size>> categoryFilters,
+                           final List<Gender> genders, final List<Condition> conditions,
+                           final List<Currency> currencies,
+                           final String query,
+                           final int pageNumber,
                            final int pageSize,
                            final CatalogOrderBy orderBy, final OrderDirection direction,
                            final Integer minRating,

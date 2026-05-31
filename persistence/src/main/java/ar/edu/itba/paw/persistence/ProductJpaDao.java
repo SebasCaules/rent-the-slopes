@@ -393,6 +393,10 @@ public class ProductJpaDao implements ProductDao {
             params.add(criteria.getDateTo());
             params.add(criteria.getDateFrom());
         }
+        if (criteria.getMinRating() != null) {
+            where.append(" AND ").append(AVG_RATING_SUBQUERY).append(" >= ?");
+            params.add(criteria.getMinRating().doubleValue());
+        }
         return where.toString();
     }
 

@@ -35,7 +35,6 @@ public class ProductStatisticsServiceImplTest {
     @Mock private ProductService productService;
     @Mock private RentService rentService;
     @Mock private ProductViewService productViewService;
-    @Mock private ReviewService reviewService;
     @Mock private PriceService priceService;
 
     @InjectMocks private ProductStatisticsServiceImpl productStatisticsService;
@@ -74,9 +73,10 @@ public class ProductStatisticsServiceImplTest {
         Mockito.when(productViewService.countAnonymousViews(PRODUCT_ID)).thenReturn(40L);
         Mockito.when(productViewService.sumViewsByProductPerMonth(Mockito.eq(PRODUCT_ID), Mockito.any(LocalDateTime.class))).thenReturn(Collections.emptyMap());
 
-        // Review aggregates: an average rating and a review count.
-        Mockito.when(reviewService.getAverageRating(PRODUCT_ID)).thenReturn(Optional.of(4.2));
-        Mockito.when(reviewService.countByProductId(PRODUCT_ID)).thenReturn(7L);
+        // Review aggregates come from @Formula fields on the Product entity.
+        Mockito.when(product.hasReviews()).thenReturn(true);
+        Mockito.when(product.getRating()).thenReturn(4.2);
+        Mockito.when(product.getRatingCount()).thenReturn(7L);
 
         // Price bundle drives the currency shown in the DTO (ARS here).
         final Price defaultPrice = Mockito.mock(Price.class);
@@ -149,9 +149,9 @@ public class ProductStatisticsServiceImplTest {
         Mockito.when(productViewService.countAnonymousViews(PRODUCT_ID)).thenReturn(50L);
         Mockito.when(productViewService.sumViewsByProductPerMonth(Mockito.eq(PRODUCT_ID), Mockito.any(LocalDateTime.class))).thenReturn(Collections.emptyMap());
 
-        // No reviews → averageRating Optional is empty → DTO field must be null.
-        Mockito.when(reviewService.getAverageRating(PRODUCT_ID)).thenReturn(Optional.empty());
-        Mockito.when(reviewService.countByProductId(PRODUCT_ID)).thenReturn(0L);
+        // No reviews → hasReviews() false → DTO averageRating must be null.
+        Mockito.when(product.hasReviews()).thenReturn(false);
+        Mockito.when(product.getRatingCount()).thenReturn(0L);
 
         // Price bundle still required because the service always reads currency.
         final Price defaultPrice = Mockito.mock(Price.class);
@@ -197,8 +197,8 @@ public class ProductStatisticsServiceImplTest {
         Mockito.when(productViewService.sumViewsByProductPerMonth(Mockito.eq(PRODUCT_ID), Mockito.any(LocalDateTime.class))).thenReturn(Collections.emptyMap());
 
         // No reviews.
-        Mockito.when(reviewService.getAverageRating(PRODUCT_ID)).thenReturn(Optional.empty());
-        Mockito.when(reviewService.countByProductId(PRODUCT_ID)).thenReturn(0L);
+        Mockito.when(product.hasReviews()).thenReturn(false);
+        Mockito.when(product.getRatingCount()).thenReturn(0L);
 
         // Price bundle still required because the service always reads currency.
         final Price defaultPrice = Mockito.mock(Price.class);
@@ -248,8 +248,8 @@ public class ProductStatisticsServiceImplTest {
         Mockito.when(rentService.avgRentDurationDaysByProduct(PRODUCT_ID)).thenReturn(Optional.empty());
         Mockito.when(rentService.countRepeatRenters(PRODUCT_ID)).thenReturn(0L);
 
-        Mockito.when(reviewService.getAverageRating(PRODUCT_ID)).thenReturn(Optional.empty());
-        Mockito.when(reviewService.countByProductId(PRODUCT_ID)).thenReturn(0L);
+        Mockito.when(product.hasReviews()).thenReturn(false);
+        Mockito.when(product.getRatingCount()).thenReturn(0L);
 
         // Price bundle still required because the service always reads currency.
         final Price defaultPrice = Mockito.mock(Price.class);

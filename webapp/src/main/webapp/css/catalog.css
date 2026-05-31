@@ -2,6 +2,37 @@
    CATALOG — catalog page specific styles
    ============================================================ */
 
+/* Sticky layout heights: navbar and sticky search-bar-row below it.
+   --page-header-h is 0 on tablet/mobile where the layout is single-column
+   and the search bar row is not beside the filter panel. */
+:root {
+  --navbar-h: 65px;
+  --page-header-h: 84px;
+}
+
+@media (max-width: 991.98px) {
+  :root {
+    --navbar-h: 58px;
+    --page-header-h: 0px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  :root {
+    --navbar-h: 54px;
+  }
+}
+
+/* Search bar + sort dropdown: sticky strip below the navbar.
+   z-index order: navbar (Bootstrap 1030) > search-bar-row (20) > filter-panel (10). */
+.search-bar-row {
+  position: sticky;
+  top: var(--navbar-h, 65px);
+  z-index: 20;
+  background: var(--color-bg);
+  padding: 12px 0;
+}
+
 /* ---------------- CATALOG HEADER — sort dropdown styled like the search bar ---------------- */
 
 /* Hide the dropdown's visual label (kept in the a11y tree via clip) so the

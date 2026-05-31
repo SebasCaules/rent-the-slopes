@@ -89,9 +89,10 @@
 
 .filter-panel--sticky {
   position: sticky;
-  top: 6rem;
-  z-index: 2000;
-  max-height: calc(100vh - 8rem);
+  top: calc(var(--navbar-h, 65px) + var(--page-header-h, 0px));
+  z-index: 10;
+  max-height: calc(100vh - var(--navbar-h, 65px) - var(--page-header-h, 0px));
+  align-self: flex-start;
   display: flex;
   flex-direction: column;
 }
@@ -102,6 +103,7 @@
   overflow: hidden;
   flex: 1;
   min-height: 0;
+  padding-right: 0.35rem;
 }
 
 .filter-panel--sticky .filter-panel__body {
@@ -109,6 +111,16 @@
   flex: 1;
   min-height: 0;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+.filter-panel--sticky .filter-panel__body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.filter-section__chevron {
+  padding-right: 8px;
 }
 
 .filter-panel__header {

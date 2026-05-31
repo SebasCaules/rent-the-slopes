@@ -187,8 +187,9 @@
 
         <div class="col-12 col-lg-9">
 
-            <div class="mb-3 catalog-header">
-                <div class="d-flex align-items-center gap-4 mb-2">
+            <div class="search-bar-row">
+            <div class="catalog-header">
+                <div class="d-flex align-items-center gap-4">
                     <div class="flex-grow-1">
                         <paw:search-bar action="${catalogUrl}" searchValue="${criteria.query}">
                             <c:forEach var="locSlug" items="${selectedLocationSlugs}">
@@ -227,6 +228,7 @@
                 </div>
 
             </div>
+            </div>
 
             <%-- Pre-compute the per-card pill text once for the whole page when the date filter
                  is active. Cards receive it via the rentRangePill attribute. --%>
@@ -242,6 +244,7 @@
                                 arguments="${formattedDateFrom},${formattedDateTo},${daysCount},${pillDayWord}"/>
             </c:if>
 
+            <div class="mt-3">
     <c:choose>
         <c:when test="${empty items}">
             <c:url var="publishUrl" value="/publish" />
@@ -320,6 +323,8 @@
                         totalPages="${page.totalPages}"
                         baseUrl="${paginationBaseUrl}" />
             </c:if>
+
+            </div><%-- /mt-3 (products + pagination) --%>
 
         </div>
     </div>

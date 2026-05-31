@@ -55,7 +55,7 @@
                     <%-- Clear-filters chip: shown only when at least one filter is active.
                          Preserves current sort (orderBy/direction) so clearing filters doesn't reset ordering. --%>
                     <c:set var="hasDateFilter" value="${not empty criteria.dateFrom and not empty criteria.dateTo}"/>
-                    <c:set var="hasFilters" value="${not empty selectedLocationSlugs or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions or not empty criteria.currencies or hasDateFilter}"/>
+                    <c:set var="hasFilters" value="${not empty selectedLocationSlugs or not empty criteria.categories or not empty criteria.genders or not empty criteria.conditions or not empty criteria.currencies or hasDateFilter or not empty currentMinRating}"/>
                     <c:if test="${hasFilters}">
                         <c:url var="clearFiltersUrl" value="/catalog">
                             <c:if test="${not empty criteria.query}">
@@ -155,6 +155,35 @@
                                     checked="${criteria.currencies.contains(currencyOpt)}" />
                         </c:forEach>
                     </paw:filter-section>
+
+                    <%-- Single-select rating filter. The "Any" option submits an empty value,
+                         which Spring binds to a null Integer (no filter). Radio changes submit
+                         the form via the shared change listener at the bottom of the page. --%>
+                    <spring:message code="filter.label.minRating" var="filterLabelMinRating"/>
+                    <spring:message code="filter.minRating.any"   var="filterMinRatingAny"/>
+                    <paw:filter-section title="${filterLabelMinRating}" sectionId="minRating" expanded="${not empty currentMinRating}">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" id="minRating-any"
+                                   name="minRating" value=""
+                                   <c:if test="${empty currentMinRating}">checked="checked"</c:if> />
+                            <label class="form-check-label" for="minRating-any">
+                                <c:out value="${filterMinRatingAny}"/>
+                            </label>
+                        </div>
+                        <%-- c:forEach has no negative step, so count 1..5 and invert to render 5★ down to 1★. --%>
+                        <c:forEach var="i" begin="1" end="5">
+                            <c:set var="stars" value="${6 - i}"/>
+                            <spring:message code="filter.minRating.option" arguments="${stars}" var="minRatingOptLabel"/>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" id="minRating-${stars}"
+                                       name="minRating" value="${stars}"
+                                       <c:if test="${currentMinRating == stars}">checked="checked"</c:if> />
+                                <label class="form-check-label" for="minRating-${stars}">
+                                    <c:out value="${minRatingOptLabel}"/>
+                                </label>
+                            </div>
+                        </c:forEach>
+                    </paw:filter-section>
                 </paw:filter-panel>
             </form>
         </div>
@@ -185,6 +214,9 @@
                                     <input type="hidden" name="size.${catEntry.key.slug}" value="${sizeOpt.slug}" />
                                 </c:forEach>
                             </c:forEach>
+                            <c:if test="${not empty currentMinRating}">
+                                <input type="hidden" name="minRating" value="${currentMinRating}" />
+                            </c:if>
                         </paw:search-bar>
                     </div>
 
@@ -282,6 +314,9 @@
                     <c:if test="${not empty criteria.dateTo}">
                         <c:param name="dateTo" value="${criteria.dateTo}" />
                     </c:if>
+                    <c:if test="${not empty currentMinRating}">
+                        <c:param name="minRating" value="${currentMinRating}" />
+                    </c:if>
                 </c:url>
                 <paw:pagination
                         currentPage="${page.pageNumber}"
@@ -300,11 +335,14 @@
 
             form.addEventListener('change', function (event) {
                 var target = event.target;
-                if (target && target.matches('input[type="checkbox"]')) {
+                if (!target) return;
+                if (target.matches('input[type="checkbox"]')) {
                     if (target.name === 'category' && !target.checked) {
                         form.querySelectorAll('input[name="size.' + target.value + '"]')
                             .forEach(function(cb) { cb.checked = false; });
                     }
+                    form.submit();
+                } else if (target.matches('input[type="radio"]')) {
                     form.submit();
                 }
             });

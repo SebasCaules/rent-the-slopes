@@ -38,6 +38,11 @@ public class ProductJpaDao implements ProductDao {
             + " AND price_from <= CURRENT_DATE AND (price_to IS NULL OR price_to >= CURRENT_DATE)"
             + " ORDER BY CASE WHEN price_to IS NOT NULL THEN 1 ELSE 0 END DESC, inserted_at DESC LIMIT 1)";
 
+    private static final String AVG_RATING_SUBQUERY =
+            "(SELECT COALESCE(AVG(rv.rating * 1.0), 0)"
+            + "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id"
+            + "  WHERE rt.product_id = p.id)";
+
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
                                  final Long locationId,

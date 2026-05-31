@@ -2,8 +2,18 @@
 
 **Tipo:** Feature
 **Tópico:** `reviews/`
-**Estado:** Propuesto — requiere `plan_product-card-rating.md` ya implementado
-(`@Formula` `rating`/`ratingCount` en `Product`).
+**Estado:** Implementado (A1–A8, B1–B8). B9 = verificación manual.
+Requiere `plan_product-card-rating.md` ya implementado (`@Formula` `rating`/`ratingCount` en `Product`).
+
+> **Nota de implementación (desviaciones respecto del plan original).** El plan describía
+> la Parte B con `Integer minRating` en `[1,5]` y un panel de **radios**. Durante la
+> implementación cambiaron dos cosas:
+> 1. **`CatalogCriteria` pasó a un patrón Builder** (`CatalogCriteria.builder()...build()`),
+>    eliminando los constructores telescópicos. Las fases B1/B2/B3 abajo reflejan el código real.
+> 2. **El filtro es de medias estrellas:** `minRating` es `Double` en `[0.5, 5.0]` (múltiplos
+>    de 0.5) y el panel es un **widget de estrellas clickeables** (medio/entero por mitad del
+>    ícono, click en el valor activo lo limpia, hover previsualiza, label "3.5 o más"), no radios.
+>    Las fases B5/B6/B7/B8 reflejan esto.
 
 **Dos partes independientes:**
 
@@ -303,92 +313,54 @@ Requiere la constante `AVG_RATING_SUBQUERY` definida en A2.
 
 ---
 
-### B1 — Modelo: campo `minRating` en `CatalogCriteria`
+### B1 — Modelo: campo `minRating` en `CatalogCriteria` (vía Builder)
 
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/CatalogCriteria.java`
 
-Agregar el campo y actualizar los tres constructores en cascada. Solo el constructor
-completo lo recibe como parámetro; los más cortos lo delegan como `null`.
+> **Implementado con Builder.** En vez de sumar `minRating` a constructores telescópicos,
+> `CatalogCriteria` se refactorizó a un **Builder inmutable** (`CatalogCriteria.builder()`),
+> con un único constructor privado que recibe el `Builder`. Esto eliminó los 3–4 overloads
+> y evita que cada filtro opcional nuevo agregue otro constructor.
 
 ```java
-private final Integer minRating;   // nullable; null = sin filtro
+private final Double minRating;   // nullable; null = sin filtro (medias estrellas)
+
+// ... en el Builder:
+private Double minRating;                 // default null
+public Builder minRating(final Double minRating) { this.minRating = minRating; return this; }
+
+// getter en CatalogCriteria:
+public Double getMinRating() { return minRating; }
 ```
 
-**Constructor corto** (9 parámetros visibles):
-```java
-public CatalogCriteria(..., final LocalDate dateFrom, final LocalDate dateTo) {
-    this(..., null, null, dateFrom, dateTo);
-    //         ^^ orderBy  ^^ direction
-}
-```
-→ Sigue delegando exactamente igual que antes.
+Defaults del Builder: `pageNumber = 1`, `pageSize = PAGE_SIZE`; todo filtro opcional
+(`minRating`, `dateFrom`, `dateTo`, `orderBy`, …) default `null`. "Sin filtro de rating" =
+simplemente no llamar `.minRating(...)`.
 
-**Constructor intermedio** (11 parámetros → delega en el completo):
-```java
-public CatalogCriteria(...,
-                       final CatalogOrderBy orderBy, final OrderDirection direction,
-                       final LocalDate dateFrom, final LocalDate dateTo) {
-    this(..., PAGE_SIZE, orderBy, direction, null, dateFrom, dateTo);
-    //                                       ^^^^ minRating = null
-}
-```
-
-**Constructor completo** (ahora 13 parámetros):
-```java
-public CatalogCriteria(...,
-                       final int pageSize,
-                       final CatalogOrderBy orderBy, final OrderDirection direction,
-                       final Integer minRating,       // ← nuevo, posición antes de dateFrom
-                       final LocalDate dateFrom, final LocalDate dateTo) {
-    // ... asignaciones existentes ...
-    this.minRating = minRating;
-}
-```
-
-**Getter:**
-```java
-public Integer getMinRating() { return minRating; }
-```
-
-⚠️ Con este cambio, los tests que llaman al constructor completo (12 args) **no compilan**
-hasta la Fase B2.
-
-**DoD:** `mvn -pl models clean compile` verde (los tests de `persistence` y `services` fallan
-por call sites rotos — se corrigen en B2).
+**DoD:** `mvn -pl models clean compile` verde.
 
 ---
 
-### B2 — Barrido de call sites: tests + controller
+### B2 — Barrido de call sites: migración a Builder
 
 **Archivos:**
-- `persistence/src/test/java/ar/edu/itba/paw/persistence/ProductJpaDaoTest.java` — ~18 constructores
-- `services/src/test/java/ar/edu/itba/paw/services/ProductServiceImplTest.java` — ~6 constructores
+- `webapp/.../controller/CatalogController.java` (1 call site)
+- `services/.../ProductServiceImpl.java` (1 call site)
+- `persistence/src/test/.../ProductJpaDaoTest.java` (~15 call sites + 3 helpers)
+- `services/src/test/.../ProductServiceImplTest.java` (~6 call sites)
 
-Cada `new CatalogCriteria(... 12 args ...)` necesita `null` en la nueva posición (antes de
-`dateFrom`). Es una edición mecánica: el número de argumentos pasa de 12 a 13 y el nuevo
-argumento es siempre `null`.
+Todos los `new CatalogCriteria(...)` se reemplazaron por `CatalogCriteria.builder()...build()`.
+Como los defaults viven en el Builder, cada call site sólo setea lo que necesita; los tests de
+paginación setean `.pageSize(PAGE_SIZE)` (constante = 2 del test) explícitamente.
 
-**Ejemplo antes / después:**
+**Ejemplo:**
 ```java
-// ANTES (constructor completo de 12 args)
-return new CatalogCriteria(
-        locationIds, categoryFilters, genders, conditions,
-        null, null, 1, PAGE_SIZE, null, null, null, null);
-
-// DESPUÉS (constructor completo de 13 args, null en posición 11)
-return new CatalogCriteria(
-        locationIds, categoryFilters, genders, conditions,
-        null, null, 1, PAGE_SIZE, null, null, null, null, null);
-//                                             ^^^^ minRating
+final CatalogCriteria criteria = CatalogCriteria.builder()
+        .query("ROSSIGNOL")
+        .pageNumber(1)
+        .pageSize(PAGE_SIZE)
+        .build();
 ```
-
-Estrategia: hacer `grep -rn "new CatalogCriteria(" --include="*.java"` para localizar todos
-los sitios, editarlos uno a uno. Los helpers de test en `ProductJpaDaoTest` (`criteriaWithFilters`,
-`criteriaWithOrder`, `criteriaWithCurrencyAndOrder`, etc.) se editan una vez y todos los tests
-que los invocan quedan corregidos automáticamente.
-
-El call site del **controller** (`CatalogController`) usa el constructor intermedio de 11
-args (que delega con `null`), así que **no necesita cambio en esta fase**.
 
 **DoD:** `mvn clean compile` verde; `mvn test -pl persistence -Dtest=ProductJpaDaoTest` verde;
 `mvn test -pl services -Dtest=ProductServiceImplTest` verde.
@@ -400,19 +372,24 @@ args (que delega con `null`), así que **no necesita cambio en esta fase**.
 **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java`
 
 `searchCatalog` construye un criterio "normalizado" que normaliza `pageNumber` y `query`.
-Actualmente usa el constructor intermedio (11 args), que por delegación siempre pone
-`minRating = null`. Cambiar al constructor completo (13 args) para propagar el valor:
+Con el Builder, propaga `raw.getMinRating()` (y no pasa `pageSize` — el default `PAGE_SIZE`
+es responsabilidad del modelo, no del service):
 
 ```java
-final CatalogCriteria normalized = new CatalogCriteria(
-        raw.getLocationIds(), raw.getCategoryFilters(),
-        raw.getGenders(), raw.getConditions(), raw.getCurrencies(),
-        query, pageNumber,
-        CatalogCriteria.PAGE_SIZE,
-        raw.getOrderBy(), raw.getDirection(),
-        raw.getMinRating(),     // ← nuevo: propagar del criterio original
-        raw.getDateFrom(), raw.getDateTo()
-);
+final CatalogCriteria normalized = CatalogCriteria.builder()
+        .locationIds(raw.getLocationIds())
+        .categoryFilters(raw.getCategoryFilters())
+        .genders(raw.getGenders())
+        .conditions(raw.getConditions())
+        .currencies(raw.getCurrencies())
+        .query(query)
+        .pageNumber(pageNumber)
+        .orderBy(raw.getOrderBy())
+        .direction(raw.getDirection())
+        .minRating(raw.getMinRating())     // ← propaga del criterio original
+        .dateFrom(raw.getDateFrom())
+        .dateTo(raw.getDateTo())
+        .build();
 ```
 
 Sin este cambio el filtro compila y el DAO nunca lo recibe (siempre `null` → sin filtro).
@@ -449,20 +426,24 @@ este helper con los mismos `params`).
 - `webapp/src/main/resources/i18n/messages_en.properties`
 - `webapp/src/main/resources/i18n/messages_fr.properties`
 
+> **Implementado:** el label dinámico ("3.5 o más") lo arma el JS del widget, así que en vez
+> de `filter.minRating.option={0}★ o más` se usa `filter.minRating.suffix` (sólo el sufijo,
+> sin estrella — la estrella es gráfica). El JS concatena `valor + " " + suffix`.
+
 ```properties
 # messages.properties (es)
 filter.label.minRating=Calificación mínima
-filter.minRating.option={0}★ o más
+filter.minRating.suffix=o más
 filter.minRating.any=Cualquier calificación
 
 # messages_en.properties
 filter.label.minRating=Minimum rating
-filter.minRating.option={0}★ or more
+filter.minRating.suffix=or more
 filter.minRating.any=Any rating
 
 # messages_fr.properties
 filter.label.minRating=Note minimale
-filter.minRating.option={0}★ ou plus
+filter.minRating.suffix=ou plus
 filter.minRating.any=Toute note
 ```
 
@@ -474,38 +455,32 @@ filter.minRating.any=Toute note
 
 **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java`
 
+> **Implementado con medias estrellas (`Double`).** `minRating` es `Double` en `[0.5, 5.0]`,
+> múltiplos de 0.5.
+
 **Cambio B6.1** — constantes de rango:
 ```java
-private static final int MIN_RATING_MIN = 1;
-private static final int MIN_RATING_MAX = 5;
+private static final double MIN_RATING_MIN  = 0.5;
+private static final double MIN_RATING_MAX  = 5.0;
+private static final double MIN_RATING_STEP = 0.5;
 ```
 
 **Cambio B6.2** — nuevo `@RequestParam`:
 ```java
-@RequestParam(value = "minRating", required = false) final Integer minRatingParam,
+@RequestParam(value = "minRating", required = false) final Double minRatingParam,
 ```
-Agregar junto a los demás parámetros del método `catalog(...)`.
 
-**Cambio B6.3** — validación (mismo patrón que `page`: clamp en lugar de 500):
+**Cambio B6.3** — validación (clamp en lugar de 500; sólo múltiplos de 0.5):
 ```java
-final Integer minRating = (minRatingParam != null
+final Double minRating = (minRatingParam != null
         && minRatingParam >= MIN_RATING_MIN
-        && minRatingParam <= MIN_RATING_MAX)
+        && minRatingParam <= MIN_RATING_MAX
+        && (minRatingParam / MIN_RATING_STEP) % 1 == 0)
         ? minRatingParam : null;
 ```
-Valor fuera de [1, 5] o texto no numérico → Spring lo deja `null` (tipo `Integer` con
-`required=false`) → el filtro se ignora silenciosamente.
+Fuera de `[0.5, 5.0]`, no múltiplo de 0.5, o no numérico → `null` → filtro ignorado.
 
-**Cambio B6.4** — construcción del criteria (ahora usa constructor completo):
-```java
-final CatalogCriteria criteria = new CatalogCriteria(
-        resolvedLocationIds, categoryFilters, genders, conditions, currencies,
-        query, pageNumber,
-        orderBy, direction,
-        minRating,          // ← nuevo
-        dateFrom, dateTo
-);
-```
+**Cambio B6.4** — construcción del criteria (Builder, con `.minRating(minRating)`).
 
 **Cambio B6.5** — agregar al modelo:
 ```java
@@ -520,60 +495,56 @@ mav.addObject("currentMinRating", minRating);
 
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp`
 
-**Cambio B7.1** — `minRating` como hidden en el formulario de **search-bar** (para que una
-nueva búsqueda preserve el filtro activo):
+> **Implementado como widget de medias estrellas** (no radios). Estructura real abajo.
+
+**Cambio B7.1** — `minRating` hidden en el form de **search-bar** (nueva búsqueda preserva el filtro):
 ```jsp
-<input type="hidden" name="minRating" id="hidden-minRating"
-       value="<c:out value='${currentMinRating}'/>"/>
+<c:if test="${not empty currentMinRating}">
+    <input type="hidden" name="minRating" value="${currentMinRating}" />
+</c:if>
 ```
 
-**Cambio B7.2** — `minRating` como hidden en el formulario de **otros filtros** (para que
-aplicar, p. ej., un filtro de localización no borre el minRating):
-```jsp
-<input type="hidden" name="minRating" value="<c:out value='${currentMinRating}'/>"/>
-```
+**Cambio B7.2** — *No aplica.* El control de rating vive **dentro del único
+`#catalog-filter-form`** (que ya engloba location/género/condición/etc.), así que cambiar
+cualquier otro filtro envía `minRating` junto. No hace falta un hidden separado.
 
-**Cambio B7.3** — `minRating` en los **links de paginación**:
+**Cambio B7.3** — `minRating` en los **links de paginación** (`paginationBaseUrl`):
 ```jsp
 <c:if test="${not empty currentMinRating}">
     <c:param name="minRating" value="${currentMinRating}"/>
 </c:if>
 ```
 
-**Cambio B7.4** — panel de filtro (junto a los otros paneles, con radios que hacen submit
-automático al cambiar):
+**Cambio B7.4** — widget de estrellas dentro del `<paw:filter-section>` + `<input type="hidden">`
+que carga el valor. Cada estrella tiene dos zonas de click (mitad izquierda = `i-0.5`, derecha = `i`):
 ```jsp
-<spring:message code="filter.label.minRating" var="filterLabelMinRating"/>
-<spring:message code="filter.minRating.any"   var="filterMinRatingAny"/>
-<div class="filter-section">
-    <h6 class="filter-section__title"><c:out value="${filterLabelMinRating}"/></h6>
-    <div class="filter-section__options">
-        <label class="filter-option">
-            <input type="radio" name="minRating" value=""
-                <c:if test="${empty currentMinRating}">checked</c:if>
-                onchange="this.form.submit()"/>
-            <c:out value="${filterMinRatingAny}"/>
-        </label>
-        <c:forEach var="stars" begin="5" end="1" step="-1">
-            <spring:message code="filter.minRating.option" arguments="${stars}" var="optLabel"/>
-            <label class="filter-option">
-                <input type="radio" name="minRating" value="${stars}"
-                    <c:if test="${currentMinRating == stars}">checked</c:if>
-                    onchange="this.form.submit()"/>
-                <c:out value="${optLabel}"/>
-            </label>
-        </c:forEach>
+<paw:filter-section title="${filterLabelMinRating}" sectionId="minRating" expanded="${not empty currentMinRating}">
+    <input type="hidden" name="minRating" id="hidden-minRating" value="${currentMinRating}" />
+    <div class="rating-filter" id="rating-filter"
+         data-value="${currentMinRating}"
+         data-any-label="${fn:escapeXml(filterMinRatingAny)}"
+         data-suffix-label="${fn:escapeXml(filterMinRatingSuffix)}">
+        <div class="rating-filter__stars">
+            <c:forEach var="i" begin="1" end="5">
+                <span class="rating-filter__star" data-index="${i}">
+                    <i class="bi bi-star rating-filter__icon" aria-hidden="true"></i>
+                    <span class="rating-filter__hit rating-filter__hit--left"  data-value="${i - 0.5}"></span>
+                    <span class="rating-filter__hit rating-filter__hit--right" data-value="${i}"></span>
+                </span>
+            </c:forEach>
+        </div>
+        <span class="rating-filter__text" id="rating-filter-text"></span>
     </div>
-</div>
+</paw:filter-section>
 ```
 
-Las radios están dentro del formulario GET de filtros (el que ya existe para location,
-género, condición, etc.). `onchange="this.form.submit()"` es el mismo patrón que el select
-de moneda. Preservar en search-bar (B7.1), demás filtros (B7.2) y paginación (B7.3) ya se
-hizo arriba.
+El JS (al pie de `catalog.jsp`): hover previsualiza (`render(value)` setea `bi-star`/`-half`/
+`-fill`), click setea el `hidden` y hace `form.submit()`; click en el valor activo lo limpia.
+CSS del widget en `css/catalog.css` (`.rating-filter*`), íconos Bootstrap consistentes con
+`product-card` (`--color-accent-hover` lleno, `--color-text-muted` vacío).
 
-**DoD:** levantar la app, verificar que el panel "Calificación mínima" aparece con las
-opciones "5★ o más", "4★ o más", …, "1★ o más", "Cualquier calificación".
+**DoD:** levantar la app; el panel "Calificación mínima" muestra 5 estrellas clickeables con
+precisión de media estrella y el label "X o más"/"Cualquier calificación".
 
 ---
 
@@ -581,83 +552,31 @@ opciones "5★ o más", "4★ o más", …, "1★ o más", "Cualquier calificaci
 
 **Archivo:** `persistence/src/test/java/ar/edu/itba/paw/persistence/ProductJpaDaoTest.java`
 
+> **Implementado con `Double`/Builder** y 4 tests (los 3 del plan + uno de media estrella).
+
 #### Helper de test
 
 ```java
-private CatalogCriteria criteriaWithMinRating(final int minRating) {
-    return new CatalogCriteria(
-            Collections.emptyList(), Collections.emptyMap(),
-            Collections.emptyList(), Collections.emptyList(),
-            null, null, 1, PAGE_SIZE,
-            null, null,
-            minRating, null, null);
+private CatalogCriteria criteriaWithMinRating(final double minRating) {
+    return CatalogCriteria.builder()
+            .pageNumber(1)
+            .pageSize(PAGE_SIZE)
+            .minRating(minRating)
+            .build();
 }
 ```
 
-#### Test B8.1 — `minRating = 4` retiene los productos con avg suficiente
+#### Tests
 
-```java
-@Test
-public void testFindByCriteriaWhenMinRatingFourReturnsProductsWithHighEnoughRating() {
-    // 1. Arrange
-    // Productos 1, 15, 16 tienen avg 4.0 >= 4; resto 0.0 < 4 → excluidos
-    final int minRating = 4;
-    final CatalogCriteria criteria = criteriaWithMinRating(minRating);
+- `testFindByCriteriaWhenMinRatingFourReturnsProductsWithHighEnoughRating` — `4.0`: contiene
+  el producto 1; ningún producto de la página con `getRating() < 4.0 - RATING_DELTA`.
+- `testFindByCriteriaWhenMinRatingFiveReturnsEmpty` — `5.0`: vacío (avg máx = 4.0).
+- `testFindByCriteriaWhenMinRatingFourAndAHalfReturnsEmpty` — `4.5`: media estrella sobre el
+  máximo → vacío (cubre la precisión `Double`).
+- `testFindByCriteriaWhenMinRatingOneExcludesProductsWithNoReviews` — `1.0`: el producto 2
+  (sin reseñas, avg 0.0) no aparece.
 
-    // 2. Exercise
-    final Page<Product> result = productDao.findByCriteria(criteria);
-
-    // 3. Assert
-    Assertions.assertTrue(result.getTotalCount() >= 1);
-    final List<Long> ids = result.getContent().stream()
-            .map(Product::getId).collect(Collectors.toList());
-    Assertions.assertTrue(ids.contains(PRODUCT_WITH_REVIEWS_ID));
-    // Ningún producto de la página debe tener avg < minRating
-    for (final Product p : result.getContent()) {
-        Assertions.assertTrue(p.getRating() >= minRating - RATING_DELTA,
-                "product " + p.getId() + " rating=" + p.getRating() + " < " + minRating);
-    }
-}
-```
-
-#### Test B8.2 — `minRating = 5` devuelve vacío (ninguno llega a 5.0 exacto)
-
-```java
-@Test
-public void testFindByCriteriaWhenMinRatingFiveReturnsEmpty() {
-    // 1. Arrange — avg máximo en el populator es 4.0
-    final int minRating = 5;
-    final CatalogCriteria criteria = criteriaWithMinRating(minRating);
-
-    // 2. Exercise
-    final Page<Product> result = productDao.findByCriteria(criteria);
-
-    // 3. Assert
-    Assertions.assertEquals(0L, result.getTotalCount());
-    Assertions.assertTrue(result.getContent().isEmpty());
-}
-```
-
-#### Test B8.3 — `minRating` excluye los productos sin reseñas
-
-```java
-@Test
-public void testFindByCriteriaWhenMinRatingOneExcludesProductsWithNoReviews() {
-    // 1. Arrange — minRating = 1; avg 0.0 (sin reseñas) < 1 → excluidos
-    final int minRating = 1;
-    final CatalogCriteria criteria = criteriaWithMinRating(minRating);
-
-    // 2. Exercise
-    final Page<Product> result = productDao.findByCriteria(criteria);
-
-    // 3. Assert — producto 2 (sin reseñas) NO debe aparecer
-    final List<Long> ids = result.getContent().stream()
-            .map(Product::getId).collect(Collectors.toList());
-    Assertions.assertFalse(ids.contains(PRODUCT_WITHOUT_REVIEWS_ID));
-}
-```
-
-**DoD:** `mvn -pl persistence test -Dtest=ProductJpaDaoTest` verde con los 3 tests nuevos.
+**DoD:** `mvn -pl persistence test -Dtest=ProductJpaDaoTest` verde con los 4 tests nuevos.
 
 ---
 
@@ -687,10 +606,10 @@ public void testFindByCriteriaWhenMinRatingOneExcludesProductsWithNoReviews() {
 - [ ] Sort en SQL (`buildOrderClause`), no en memoria post-DAO.
 - [ ] Filtro `minRating` en SQL (`buildWhereClause`), no filtrando en memoria.
 - [ ] `AVG_RATING_SUBQUERY` como constante — sin duplicar el literal SQL.
-- [ ] `minRating` validado en el controller (rango [1, 5]); valores inválidos → `null`.
+- [ ] `minRating` validado en el controller (`Double` en `[0.5, 5.0]`, múltiplos de 0.5); inválidos → `null`.
 - [ ] El criterio normalizado en `searchCatalog` propaga `raw.getMinRating()`.
-- [ ] `minRating` en hidden inputs de search-bar, demás filtros y paginación.
-- [ ] i18n en `messages`, `_en`, `_fr`; claves de sort y filtro.
-- [ ] Tests de persistencia cubren: sort DESC, sort ASC, minRating ≥ 4, minRating = 5, minRating = 1 excluye sin reseñas.
+- [ ] `minRating` en hidden de search-bar y paginación; el widget vive dentro del filter-form (sin hidden extra).
+- [ ] i18n en `messages`, `_en`, `_fr`; claves de sort y filtro (`filter.minRating.suffix`/`.any`).
+- [ ] Tests de persistencia cubren: sort DESC, sort ASC, minRating 4.0, 5.0, 4.5 (media estrella), 1.0 excluye sin reseñas.
 - [ ] Sin `Mockito.verify`; sin tests de servicio para passthrough (DAO test cubre).
 - [ ] Sin cambios en `pom.xml` ni en `schema.sql` / migraciones Flyway.

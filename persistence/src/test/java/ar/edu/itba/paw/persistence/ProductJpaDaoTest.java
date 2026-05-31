@@ -1410,4 +1410,47 @@ public class ProductJpaDaoTest {
         Assertions.assertEquals(PRODUCT_WITHOUT_REVIEWS_ID, result.getContent().get(0).getId());
     }
 
+    private CatalogCriteria criteriaWithMinRating(final double minRating) {
+        return CatalogCriteria.builder()
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .minRating(minRating)
+                .build();
+    }
+
+    @Test
+    public void testFindByCriteriaWhenMinRatingFourReturnsProductsWithHighEnoughRating() {
+        // 1. Arrange — products 1, 15, 16 have avg 4.0 >= 4; the rest 0.0 < 4 → excluded.
+        final double minRating = 4.0;
+        final CatalogCriteria criteria = criteriaWithMinRating(minRating);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getTotalCount() >= 1);
+        final List<Long> ids = result.getContent().stream()
+                .map(Product::getId).collect(Collectors.toList());
+        Assertions.assertTrue(ids.contains(PRODUCT_WITH_REVIEWS_ID));
+        for (final Product p : result.getContent()) {
+            Assertions.assertTrue(p.getRating() >= minRating - RATING_DELTA,
+                    "product " + p.getId() + " rating=" + p.getRating() + " < " + minRating);
+        }
+    }
+
+    @Test
+    public void testFindByCriteriaWhenMinRatingOneExcludesProductsWithNoReviews() {
+        // 1. Arrange — avg 0.0 (no reviews) < 1 → excluded.
+        final double minRating = 1.0;
+        final CatalogCriteria criteria = criteriaWithMinRating(minRating);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert — product 2 (no reviews) must not appear.
+        final List<Long> ids = result.getContent().stream()
+                .map(Product::getId).collect(Collectors.toList());
+        Assertions.assertFalse(ids.contains(PRODUCT_WITHOUT_REVIEWS_ID));
+    }
+
 }

@@ -19,7 +19,6 @@ import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
@@ -147,71 +146,29 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional(readOnly = true)
-    public Rent findOwnedByProvider(final Long rentId, final Long providerId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getProduct() == null || !providerId.equals(rent.getProduct().getProviderId())) {
-            throw new ForbiddenException("user " + providerId + " is not the provider of rent " + rentId);
-        }
-        return rent;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Rent findOwnedByRenter(final Long rentId, final Long renterId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getRenter() == null || !renterId.equals(rent.getRenter().getId())) {
-            throw new ForbiddenException("user " + renterId + " is not the renter of rent " + rentId);
-        }
-        return rent;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Rent findOwnedByParticipant(final Long rentId, final Long userId) {
-        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        if (!matchesParticipant(rent, userId)) {
-            throw new ForbiddenException("user " + userId + " is not a participant of rent " + rentId);
-        }
-        return rent;
-    }
-
-    // isProvider/isRenter/isParticipant stay boolean predicates (consumed by RentAccessHandler).
-    // They translate the ownership-pattern exceptions of findOwnedBy* into a plain boolean,
-    // mirroring ProductAccessHandler.isOwner: a missing rent OR a wrong owner ⇒ false (no info leak).
-    @Override
-    @Transactional(readOnly = true)
     public boolean isProvider(final Long rentId, final Long userId) {
         if (rentId == null || userId == null) return false;
-        try {
-            findOwnedByProvider(rentId, userId);
-            return true;
-        } catch (final RentNotFoundException | ForbiddenException e) {
-            return false;
-        }
+        return rentDao.findById(rentId)
+                .map(r -> r.getProduct() != null && userId.equals(r.getProduct().getProviderId()))
+                .orElse(false);
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean isRenter(final Long rentId, final Long userId) {
         if (rentId == null || userId == null) return false;
-        try {
-            findOwnedByRenter(rentId, userId);
-            return true;
-        } catch (final RentNotFoundException | ForbiddenException e) {
-            return false;
-        }
+        return rentDao.findById(rentId)
+                .map(r -> r.getRenter() != null && userId.equals(r.getRenter().getId()))
+                .orElse(false);
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean isParticipant(final Long rentId, final Long userId) {
         if (rentId == null || userId == null) return false;
-        try {
-            findOwnedByParticipant(rentId, userId);
-            return true;
-        } catch (final RentNotFoundException | ForbiddenException e) {
-            return false;
-        }
+        return rentDao.findById(rentId)
+                .map(r -> matchesParticipant(r, userId))
+                .orElse(false);
     }
 
     private static boolean matchesParticipant(final Rent r, final Long userId) {

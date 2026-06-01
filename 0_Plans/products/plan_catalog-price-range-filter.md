@@ -58,9 +58,14 @@ read from the `allParams` `MultiValueMap` that the controller already injects.
 
 ---
 
-## Step 2 — Persistence: apply the bounds in SQL + persistence tests
+## Step 2 — Persistence: apply the bounds in SQL + persistence tests  ✅ DONE
 
 **Goal:** `findByCriteria` honours `priceRanges`. Vertical slice: criteria field → SQL → tested.
+
+**Verified:** new `appendCurrencyAndPriceClause` in `ProductJpaDao`; 6 new `ProductJpaDaoTest`
+cases (77 in class, full suite green). Note: run module tests with
+`mvn test -pl persistence -am -Dsurefire.failIfNoSpecifiedTests=false` (plain `-pl` uses stale
+local-repo jars and falsely fails to compile sibling tests).
 
 - `ProductJpaDao.buildWhereClause()`: rewrite the currency block so that **when `priceRanges`
   is non-empty**, the currency condition becomes an OR-enumeration over the selected currencies
@@ -90,7 +95,12 @@ exact content per `docs/testing.md`:
 
 ---
 
-## Step 3 — Controller: parse, validate, expose
+## Step 3 — Controller: parse, validate, expose  ✅ DONE
+
+**Verified:** full `mvn clean test` BUILD SUCCESS (webapp compiles; 344 + 344 tests green).
+Implemented with **error message codes** exposed in `priceRangeErrors` (rendered by the view in
+Step 4 via `<spring:message>`) rather than injecting `MessageSource` into the controller — keeps the
+controller free of UI-text resolution and avoids a runtime landmine before Step 4 adds the keys.
 
 In `CatalogController.catalog(...)`:
 - Private helper (sibling to `extractSizeFilters`) that scans `allParams` for `minPrice.`/`maxPrice.`

@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PriceRange;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -57,6 +59,12 @@ public class CatalogController {
     private static final double MIN_RATING_MIN  = 0.5;
     private static final double MIN_RATING_MAX  = 5.0;
     private static final double MIN_RATING_STEP = 0.5;
+
+    private static final String MIN_PRICE_PREFIX = "minPrice.";
+    private static final String MAX_PRICE_PREFIX = "maxPrice.";
+    // Message codes resolved by the catalog view (<spring:message>), mirroring how dateRangeErrors render.
+    private static final String PRICE_RANGE_INVALID_NUMBER_CODE = "catalog.priceRange.invalidNumber";
+    private static final String PRICE_RANGE_MIN_GT_MAX_CODE     = "catalog.priceRange.minGreaterThanMax";
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
@@ -132,6 +140,16 @@ public class CatalogController {
         final Map<Category, Set<Size>> categoryFilters =
                 productService.buildCategorySizeFilters(categories, extractSizeFilters(allParams));
 
+        // Per-currency price range (minPrice.<slug>/maxPrice.<slug>). These are GET params, not @Valid:
+        // validate manually here. A range only applies to a checked currency; invalid input adds an
+        // error code (rendered by the view) and that bound/range is dropped — never a 500.
+        final Set<String> priceRangeErrorCodes = new LinkedHashSet<>();
+        final Map<Currency, PriceRange> priceRanges =
+                extractPriceRanges(allParams, currencies, priceRangeErrorCodes);
+        if (!priceRangeErrorCodes.isEmpty()) {
+            LOGGER.warn("Catalog price-range filter rejected: {}", priceRangeErrorCodes);
+        }
+
         final LocalDate dateFrom;
         final LocalDate dateTo;
         final List<String> dateRangeErrors = new ArrayList<>();
@@ -165,12 +183,12 @@ public class CatalogController {
         // page < 1 -> 1; here we additionally clamp page > last -> last so an out-of-range page renders
         // the last page (with results) instead of an empty page — and never 500s.
         CatalogCriteria criteria = buildCriteria(resolvedLocationIds, categoryFilters, genders, conditions,
-                currencies, query, pageNumber, orderBy, direction, minRating, dateFrom, dateTo);
+                currencies, priceRanges, query, pageNumber, orderBy, direction, minRating, dateFrom, dateTo);
 
         Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
         if (pageNumber > resultPage.getTotalPages()) {
             criteria = buildCriteria(resolvedLocationIds, categoryFilters, genders, conditions,
-                    currencies, query, resultPage.getTotalPages(), orderBy, direction, minRating,
+                    currencies, priceRanges, query, resultPage.getTotalPages(), orderBy, direction, minRating,
                     dateFrom, dateTo);
             resultPage = productService.searchCatalog(criteria);
         }
@@ -196,6 +214,9 @@ public class CatalogController {
         if (!dateRangeErrors.isEmpty()) {
             mav.addObject("dateRangeErrors", dateRangeErrors);
         }
+        if (!priceRangeErrorCodes.isEmpty()) {
+            mav.addObject("priceRangeErrors", new ArrayList<>(priceRangeErrorCodes));
+        }
         return mav;
     }
 
@@ -204,6 +225,7 @@ public class CatalogController {
                                                  final List<Gender> genders,
                                                  final List<Condition> conditions,
                                                  final List<Currency> currencies,
+                                                 final Map<Currency, PriceRange> priceRanges,
                                                  final String query,
                                                  final int pageNumber,
                                                  final CatalogOrderBy orderBy,
@@ -217,6 +239,7 @@ public class CatalogController {
                 .genders(genders)
                 .conditions(conditions)
                 .currencies(currencies)
+                .priceRanges(priceRanges)
                 .query(query)
                 .pageNumber(pageNumber)
                 .orderBy(orderBy)
@@ -225,6 +248,61 @@ public class CatalogController {
                 .dateFrom(dateFrom)
                 .dateTo(dateTo)
                 .build();
+    }
+
+    /**
+     * Reads {@code minPrice.<slug>}/{@code maxPrice.<slug>} for each selected currency. Both inputs
+     * empty → no bound for that currency. A lone bound is applied on its own. Invalid input (non-numeric
+     * or non-positive) drops that bound; {@code min > max} drops the whole range — each adds an error
+     * code to {@code errorCodes}. Currencies not in {@code selectedCurrencies} are ignored (the UI hides
+     * their inputs).
+     */
+    private static Map<Currency, PriceRange> extractPriceRanges(final MultiValueMap<String, String> allParams,
+                                                                final List<Currency> selectedCurrencies,
+                                                                final Set<String> errorCodes) {
+        if (selectedCurrencies.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final Map<Currency, PriceRange> ranges = new LinkedHashMap<>();
+        for (final Currency currency : selectedCurrencies) {
+            final String rawMin = allParams.getFirst(MIN_PRICE_PREFIX + currency.getSlug());
+            final String rawMax = allParams.getFirst(MAX_PRICE_PREFIX + currency.getSlug());
+            if (isBlank(rawMin) && isBlank(rawMax)) {
+                continue;
+            }
+            BigDecimal min = parsePositiveAmount(rawMin, errorCodes);
+            BigDecimal max = parsePositiveAmount(rawMax, errorCodes);
+            if (min != null && max != null && min.compareTo(max) > 0) {
+                errorCodes.add(PRICE_RANGE_MIN_GT_MAX_CODE);
+                min = null;
+                max = null;
+            }
+            if (min != null || max != null) {
+                ranges.put(currency, new PriceRange(min, max));
+            }
+        }
+        return ranges;
+    }
+
+    private static BigDecimal parsePositiveAmount(final String raw, final Set<String> errorCodes) {
+        if (isBlank(raw)) {
+            return null;
+        }
+        try {
+            final BigDecimal value = new BigDecimal(raw.trim());
+            if (value.compareTo(BigDecimal.ZERO) <= 0) {
+                errorCodes.add(PRICE_RANGE_INVALID_NUMBER_CODE);
+                return null;
+            }
+            return value;
+        } catch (final NumberFormatException e) {
+            errorCodes.add(PRICE_RANGE_INVALID_NUMBER_CODE);
+            return null;
+        }
+    }
+
+    private static boolean isBlank(final String value) {
+        return value == null || value.isBlank();
     }
 
     private List<Location> resolveLocationSlugs(final List<String> slugs) {

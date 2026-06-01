@@ -598,6 +598,11 @@
   text-overflow: ellipsis;
 }
 
+.product-badge__icon {
+  font-size: 0.9em;
+  line-height: 1;
+}
+
 .product-card__badges {
   display: flex;
   align-items: center;

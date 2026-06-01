@@ -183,11 +183,18 @@
             </c:if>
         </p>
 
+        <%-- Gender → matching Bootstrap gender glyph --%>
+        <c:choose>
+            <c:when test="${publication.gender.slug eq 'men'}"><c:set var="genderIcon" value="bi-gender-male" /></c:when>
+            <c:when test="${publication.gender.slug eq 'women'}"><c:set var="genderIcon" value="bi-gender-female" /></c:when>
+            <c:otherwise><c:set var="genderIcon" value="bi-gender-ambiguous" /></c:otherwise>
+        </c:choose>
+
         <div class="product-card__badges">
             <c:if test="${not empty resolvedSize}">
-                <paw:product-badge text="${resolvedSize}" />
+                <paw:product-badge text="${resolvedSize}" iconClass="bi-rulers" />
             </c:if>
-            <paw:product-badge text="${resolvedGender}" />
+            <paw:product-badge text="${resolvedGender}" iconClass="${genderIcon}" />
         </div>
 
         <div class="product-card__footer">

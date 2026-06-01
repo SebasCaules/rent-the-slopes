@@ -25,6 +25,7 @@ public class CatalogCriteria {
     private final List<Gender>                genders;
     private final List<Condition>             conditions;
     private final List<Currency>              currencies;
+    private final Map<Currency, PriceRange>   priceRanges;
     private final String                      query;
     private final int                         pageNumber;
     private final int                         pageSize;
@@ -40,6 +41,7 @@ public class CatalogCriteria {
         this.conditions      = builder.conditions  != null ? List.copyOf(builder.conditions)  : Collections.emptyList();
         this.currencies      = builder.currencies  != null ? List.copyOf(builder.currencies)  : Collections.emptyList();
         this.categoryFilters = copyCategoryAndSizeFilters(builder.categoryFilters);
+        this.priceRanges     = copyPriceRanges(builder.priceRanges);
         this.query      = builder.query;
         this.pageNumber = builder.pageNumber;
         this.pageSize   = builder.pageSize;
@@ -69,11 +71,27 @@ public class CatalogCriteria {
         return Collections.unmodifiableMap(copy);
     }
 
+    private static Map<Currency, PriceRange> copyPriceRanges(final Map<Currency, PriceRange> source) {
+        if (source == null || source.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final Map<Currency, PriceRange> copy = new LinkedHashMap<>();
+        for (final Map.Entry<Currency, PriceRange> entry : source.entrySet()) {
+            final PriceRange range = entry.getValue();
+            if (range == null || range.isEmpty()) {
+                continue;
+            }
+            copy.put(entry.getKey(), range);
+        }
+        return Collections.unmodifiableMap(copy);
+    }
+
     public List<Long>                  getLocationIds()     { return locationIds; }
     public Map<Category, Set<Size>>    getCategoryFilters() { return categoryFilters; }
     public List<Gender>                getGenders()         { return genders; }
     public List<Condition>             getConditions()      { return conditions; }
     public List<Currency>              getCurrencies()      { return currencies; }
+    public Map<Currency, PriceRange>   getPriceRanges()     { return priceRanges; }
     public String                      getQuery()           { return query; }
     public int                         getPageNumber()      { return pageNumber; }
     public int                         getPageSize()        { return pageSize; }
@@ -94,6 +112,7 @@ public class CatalogCriteria {
         private List<Gender>             genders;
         private List<Condition>          conditions;
         private List<Currency>           currencies;
+        private Map<Currency, PriceRange> priceRanges;
         private String                   query;
         private int                      pageNumber = 1;
         private int                      pageSize   = PAGE_SIZE;
@@ -128,6 +147,11 @@ public class CatalogCriteria {
 
         public Builder currencies(final List<Currency> currencies) {
             this.currencies = currencies;
+            return this;
+        }
+
+        public Builder priceRanges(final Map<Currency, PriceRange> priceRanges) {
+            this.priceRanges = priceRanges;
             return this;
         }
 

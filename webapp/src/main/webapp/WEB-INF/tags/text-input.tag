@@ -21,8 +21,12 @@
 <%@ attribute name="autocomplete" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="passwordRules" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="matchInput" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%@ attribute name="maxlength" required="false" type="java.lang.Integer" rtexprvalue="true" %>
 
 <c:set var="fieldType" value="${not empty type ? type : 'text'}" />
+<c:if test="${textarea eq true and not empty maxlength}">
+    <spring:message code="form.charCount.suffix" var="charCountSuffix" />
+</c:if>
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
 <c:set var="safePlaceholder" value="${fn:escapeXml(placeholder)}" />
 <c:set var="wrapperClass" value="publish-field" />
@@ -46,14 +50,36 @@
 
                 <c:choose>
                     <c:when test="${textarea eq true}">
-                        <form:textarea
-                            path="${path}"
-                            id="${safeId}"
-                            cssClass="${controlClass}"
-                            cssErrorClass="${errorControlClass}"
-                            rows="${rows != null ? rows : 5}"
-                            placeholder="${safePlaceholder}"
-                            disabled="${disabled eq true}" />
+                        <c:choose>
+                            <c:when test="${not empty maxlength}">
+                                <div class="publish-field__char-wrap" data-char-wrap="">
+                                    <form:textarea
+                                        path="${path}"
+                                        id="${safeId}"
+                                        cssClass="${controlClass}"
+                                        cssErrorClass="${errorControlClass}"
+                                        rows="${rows != null ? rows : 5}"
+                                        maxlength="${maxlength}"
+                                        placeholder="${safePlaceholder}"
+                                        disabled="${disabled eq true}"
+                                        data-char-input="true" />
+                                    <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                        <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                                        <span class="publish-field__char-suffix"><c:out value="${charCountSuffix}"/></span>
+                                    </span>
+                                </div>
+                            </c:when>
+                            <c:otherwise>
+                                <form:textarea
+                                    path="${path}"
+                                    id="${safeId}"
+                                    cssClass="${controlClass}"
+                                    cssErrorClass="${errorControlClass}"
+                                    rows="${rows != null ? rows : 5}"
+                                    placeholder="${safePlaceholder}"
+                                    disabled="${disabled eq true}" />
+                            </c:otherwise>
+                        </c:choose>
                     </c:when>
                     <c:when test="${fieldType eq 'password'}">
                         <spring:message code="form.password.show" var="pwShowLabel" />
@@ -124,14 +150,36 @@
 
             <c:choose>
                 <c:when test="${textarea eq true}">
-                    <form:textarea
-                        path="${path}"
-                        id="${safeId}"
-                        cssClass="${controlClass}"
-                        cssErrorClass="${errorControlClass}"
-                        rows="${rows != null ? rows : 5}"
-                        placeholder="${safePlaceholder}"
-                        disabled="${disabled eq true}" />
+                    <c:choose>
+                        <c:when test="${not empty maxlength}">
+                            <div class="publish-field__char-wrap" data-char-wrap="">
+                                <form:textarea
+                                    path="${path}"
+                                    id="${safeId}"
+                                    cssClass="${controlClass}"
+                                    cssErrorClass="${errorControlClass}"
+                                    rows="${rows != null ? rows : 5}"
+                                    maxlength="${maxlength}"
+                                    placeholder="${safePlaceholder}"
+                                    disabled="${disabled eq true}"
+                                    data-char-input="true" />
+                                <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                    <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                                    <span class="publish-field__char-suffix"><c:out value="${charCountSuffix}"/></span>
+                                </span>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <form:textarea
+                                path="${path}"
+                                id="${safeId}"
+                                cssClass="${controlClass}"
+                                cssErrorClass="${errorControlClass}"
+                                rows="${rows != null ? rows : 5}"
+                                placeholder="${safePlaceholder}"
+                                disabled="${disabled eq true}" />
+                        </c:otherwise>
+                    </c:choose>
                 </c:when>
                 <c:when test="${fieldType eq 'password'}">
                     <spring:message code="form.password.show" var="pwShowLabel" />

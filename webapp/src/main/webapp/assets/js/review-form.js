@@ -4,26 +4,6 @@
     var form = document.querySelector('.review-card-form');
     if (!form) return;
 
-    // ---- Character counter ----
-    var input = form.querySelector('[data-char-input]');
-    var current = form.querySelector('[data-char-current]');
-    var maxEl = form.querySelector('[data-char-max]');
-    var wrap = form.querySelector('[data-char-wrap]');
-    if (input && current && maxEl && wrap) {
-        var max = parseInt(input.getAttribute('maxlength'), 10) || parseInt(maxEl.textContent, 10) || 500;
-        maxEl.textContent = String(max);
-        var update = function () {
-            var len = (input.value || '').length;
-            current.textContent = String(len);
-            var ratio = len / max;
-            wrap.classList.toggle('is-near-limit', ratio >= 0.85 && ratio < 1);
-            wrap.classList.toggle('is-at-limit', ratio >= 1);
-            wrap.classList.toggle('is-empty', len === 0);
-        };
-        input.addEventListener('input', update);
-        update();
-    }
-
     // ---- Live rating readout ----
     var feedback = form.querySelector('[data-rating-feedback]');
     if (feedback) {

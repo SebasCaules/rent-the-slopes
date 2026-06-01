@@ -161,6 +161,8 @@
 </section>
 
 <paw:footer/>
+<c:url var="charCounterJsUrl" value="/assets/js/char-counter.js"/>
+<script src="${charCounterJsUrl}"></script>
 <c:url var="reviewFormJsUrl" value="/assets/js/review-form.js"/>
 <script src="${reviewFormJsUrl}"></script>
 </body>

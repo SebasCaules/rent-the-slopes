@@ -221,9 +221,11 @@ public class User {
     public void setDeactivatedAt(final LocalDateTime deactivatedAt) { this.deactivatedAt = deactivatedAt; }
     public void setDeactivatedByUserId(final Long deactivatedByUserId) { this.deactivatedByUserId = deactivatedByUserId; }
     public void setDeactivationReason(final String deactivationReason) { this.deactivationReason = deactivationReason; }
-    public void setInvitedAsAdmin(final boolean invitedAsAdmin) { this.invitedAsAdmin = invitedAsAdmin; }
-    public void setAdminInviteToken(final String adminInviteToken) { this.adminInviteToken = adminInviteToken; }
-    public void setAdminInviteExpiresAt(final LocalDateTime adminInviteExpiresAt) { this.adminInviteExpiresAt = adminInviteExpiresAt; }
+    public void consumeAdminInvite() {
+        this.invitedAsAdmin = false;
+        this.adminInviteToken = null;
+        this.adminInviteExpiresAt = null;
+    }
 
     @Override
     public boolean equals(final Object o) {

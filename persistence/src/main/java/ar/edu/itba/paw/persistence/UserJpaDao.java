@@ -75,9 +75,7 @@ public class UserJpaDao implements UserDao {
     public User consumeAdminInvite(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setAdminInviteToken(null);
-            user.setAdminInviteExpiresAt(null);
-            user.setInvitedAsAdmin(false);
+            user.consumeAdminInvite();
             // No explicit flush: dirty checking + tx commit persist the changes.
         }
         return user;

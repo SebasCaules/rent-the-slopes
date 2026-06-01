@@ -273,7 +273,7 @@ public class UserServiceImpl implements UserService {
         userDao.consumeAdminInvite(user.getId());
         final User promoted = userDao.findById(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("user " + user.getId() + " not found"));
-        promoted.setInvitedAsAdmin(false);
+        promoted.consumeAdminInvite();
         LOGGER.info("Admin invite accepted via register userId={}", promoted.getId());
         return promoted;
     }

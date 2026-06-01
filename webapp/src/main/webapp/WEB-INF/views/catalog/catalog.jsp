@@ -33,10 +33,10 @@
     <c:set var="catalogCountText" value="${page.totalCount == 1 ? catalogCountSingle : catalogCountMany}"/>
     <paw:page-header title="${catalogHeading}" countText="${catalogCountText}"/>
 
-    <div class="row g-4 align-items-start">
+    <div class="row g-4">
         <div class="col-12 col-lg-3">
             <c:url var="catalogUrl" value="/catalog"/>
-            <form method="get" action="${catalogUrl}" id="catalog-filter-form">
+            <form method="get" action="${catalogUrl}" id="catalog-filter-form" class="h-100">
                 <paw:filter-panel sticky="true">
                     <c:if test="${not empty criteria.query}">
                         <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />

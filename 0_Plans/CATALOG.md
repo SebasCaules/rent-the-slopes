@@ -156,6 +156,7 @@ Migración progresiva de DAOs JDBC a JPA con Hibernate como implementación. Una
 | [plan_favourites.md](users/plan_favourites.md) | Feature | Favoritos: guardar publicaciones, vista `/favorites`, indicador en catálogo |
 | [plan_availability-time-range.md](users/plan_availability-time-range.md) | Feature | Convertir `availabilityTime` a rango `from/to` con validación cross-field |
 | [plan_pagination-user-views.md](users/plan_pagination-user-views.md) | Feature | Paginación server-side para `my-listings`, `favorites`, `my-rents`, `my-products-rents` |
+| [plan_user-domain-methods-m3.md](users/plan_user-domain-methods-m3.md) | Refactor | Reducir superficie de mutación de `User`: 13 setters sensibles → 8 métodos de dominio (M3 audit V4) |
 
 ---
 

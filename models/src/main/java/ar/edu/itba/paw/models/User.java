@@ -143,6 +143,10 @@ public class User {
         this.preferredLanguage = b.preferredLanguage;
         this.cbu = b.cbu;
         this.role = b.role;
+        this.enabled = b.enabled;
+        this.deactivatedAt = b.deactivatedAt;
+        this.deactivatedByUserId = b.deactivatedByUserId;
+        this.deactivationReason = b.deactivationReason;
         this.invitedAsAdmin = b.invitedAsAdmin;
         this.adminInviteToken = b.adminInviteToken;
         this.adminInviteExpiresAt = b.adminInviteExpiresAt;
@@ -258,6 +262,10 @@ public class User {
         private String preferredLanguage;
         private String cbu;
         private UserRole role = UserRole.USER;
+        private boolean enabled = true;
+        private LocalDateTime deactivatedAt;
+        private Long deactivatedByUserId;
+        private String deactivationReason;
         private boolean invitedAsAdmin;
         private String adminInviteToken;
         private LocalDateTime adminInviteExpiresAt;
@@ -280,6 +288,10 @@ public class User {
         public Builder preferredLanguage(final String v) { this.preferredLanguage = v; return this; }
         public Builder cbu(final String v) { this.cbu = v; return this; }
         public Builder role(final UserRole v) { this.role = v != null ? v : UserRole.USER; return this; }
+        public Builder enabled(final boolean v) { this.enabled = v; return this; }
+        public Builder deactivatedAt(final LocalDateTime v) { this.deactivatedAt = v; return this; }
+        public Builder deactivatedByUserId(final Long v) { this.deactivatedByUserId = v; return this; }
+        public Builder deactivationReason(final String v) { this.deactivationReason = v; return this; }
         public Builder invitedAsAdmin(final boolean v) { this.invitedAsAdmin = v; return this; }
         public Builder adminInviteToken(final String v) { this.adminInviteToken = v; return this; }
         public Builder adminInviteExpiresAt(final LocalDateTime v) { this.adminInviteExpiresAt = v; return this; }

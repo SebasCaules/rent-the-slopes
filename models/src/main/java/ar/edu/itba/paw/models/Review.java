@@ -35,6 +35,12 @@ public class Review {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "reply")
+    private String reply;
+
+    @Column(name = "reply_created_at")
+    private LocalDateTime replyCreatedAt;
+
     /* package */ Review() {
         // Para Hibernate
     }
@@ -76,6 +82,15 @@ public class Review {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getReply() { return reply; }
+    public LocalDateTime getReplyCreatedAt() { return replyCreatedAt; }
+    public boolean hasReply() { return reply != null; }
+
+    public void addReply(final String reply, final LocalDateTime repliedAt) {
+        this.reply = reply;
+        this.replyCreatedAt = repliedAt;
     }
 
     @Override

@@ -116,4 +116,12 @@ public class ReviewJpaDao implements ReviewDao {
                 .setParameter("userId", userId);
         return new HashSet<>(query.getResultList());
     }
+
+    @Override
+    public Review addReply(final Long reviewId, final String reply, final LocalDateTime repliedAt) {
+        final Review review = em.find(Review.class, reviewId);
+        review.addReply(reply, repliedAt);
+        em.flush();
+        return review;
+    }
 }

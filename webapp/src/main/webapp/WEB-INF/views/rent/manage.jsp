@@ -34,6 +34,10 @@
     <spring:message code="reviews.form.sent.title" var="reviewSentTitle"/>
     <span class="d-none rts-flash" data-type="success"><c:out value="${reviewSentTitle}"/></span>
 </c:if>
+<c:if test="${not empty param.replySent}">
+    <spring:message code="manage.review.reply.sent.title" var="replySentTitle"/>
+    <span class="d-none rts-flash" data-type="success"><c:out value="${replySentTitle}"/></span>
+</c:if>
 
 <%-- Progress bar: node and connector states are computed in the service. --%>
 <c:set var="rentStatus" value="${view.rentStatus}"/>
@@ -873,10 +877,13 @@
          REVIEW FOOTER — quiet surface-card matching the page vocabulary
          (same pill eyebrow / sans-serif title / glass card as the rest)
          =================================================================== -->
-    <spring:message code="manage.review.footer.eyebrow" var="reviewEyebrow"/>
-    <spring:message code="manage.review.footer.title"   var="reviewTitle"/>
-    <spring:message code="manage.review.footer.empty"   var="reviewEmpty"/>
-    <spring:message code="manage.review.footer.cta"     var="reviewCta"/>
+    <spring:message code="manage.review.footer.eyebrow"  var="reviewEyebrow"/>
+    <spring:message code="manage.review.footer.title"    var="reviewTitle"/>
+    <spring:message code="manage.review.footer.empty"    var="reviewEmpty"/>
+    <spring:message code="manage.review.footer.cta"      var="reviewCta"/>
+    <spring:message code="manage.review.reply.label"      var="replyLabel"/>
+    <spring:message code="manage.review.reply.form.label" var="replyFormLabel"/>
+    <spring:message code="manage.review.reply.button"     var="replyButton"/>
 
     <c:set var="reviewState" value="${not empty reviewView ? 'filled' : 'empty'}"/>
 
@@ -922,6 +929,35 @@
                     <span class="rent-review__meta-sep" aria-hidden="true">·</span>
                     <span class="rent-review__date"><c:out value="${postedText}"/></span>
                 </footer>
+
+                <%-- Provider reply: show existing reply, or the form if none yet and viewer is provider --%>
+                <c:choose>
+                    <c:when test="${not empty reviewView.reply}">
+                        <spring:message code="manage.review.reply.posted"
+                                        arguments="${reviewView.replyCreatedAtFormatted}" var="replyPostedText"/>
+                        <div class="rent-review__reply">
+                            <span class="rent-review__reply-label">
+                                <i class="bi bi-reply-fill" aria-hidden="true"></i>
+                                <c:out value="${replyLabel}"/>
+                            </span>
+                            <p class="rent-review__reply-text"><c:out value="${reviewView.reply}"/></p>
+                            <span class="rent-review__reply-date"><c:out value="${replyPostedText}"/></span>
+                        </div>
+                    </c:when>
+                    <c:when test="${view.viewerProvider}">
+                        <c:url var="replyActionUrl" value="/rents/${view.rentId}/review/reply"/>
+                        <form:form modelAttribute="reviewReplyForm" action="${replyActionUrl}" method="post"
+                                   cssClass="rent-review__reply-form" novalidate="novalidate">
+                            <form:label path="reply"><c:out value="${replyFormLabel}"/></form:label>
+                            <form:textarea path="reply" maxlength="500" rows="3" cssClass="form-control"/>
+                            <form:errors path="reply" element="p" cssClass="formError"/>
+                            <button type="submit" class="rent-review__cta">
+                                <i class="bi bi-reply rent-review__cta-icon" aria-hidden="true"></i>
+                                <c:out value="${replyButton}"/>
+                            </button>
+                        </form:form>
+                    </c:when>
+                </c:choose>
             </c:when>
 
             <c:otherwise>

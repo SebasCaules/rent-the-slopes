@@ -62,9 +62,8 @@ public class CatalogController {
 
     private static final String MIN_PRICE_PREFIX = "minPrice.";
     private static final String MAX_PRICE_PREFIX = "maxPrice.";
-    // Message codes resolved by the catalog view (<spring:message>), mirroring how dateRangeErrors render.
+    // Message code resolved by the catalog view (<spring:message>), mirroring how dateRangeErrors render.
     private static final String PRICE_RANGE_INVALID_NUMBER_CODE = "catalog.priceRange.invalidNumber";
-    private static final String PRICE_RANGE_MIN_GT_MAX_CODE     = "catalog.priceRange.minGreaterThanMax";
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
@@ -258,9 +257,9 @@ public class CatalogController {
     /**
      * Reads {@code minPrice.<slug>}/{@code maxPrice.<slug>} for each selected currency. Both inputs
      * empty → no bound for that currency. A lone bound is applied on its own. Invalid input (non-numeric
-     * or non-positive) drops that bound; {@code min > max} drops the whole range — each adds an error
-     * code to {@code errorCodes}. Currencies not in {@code selectedCurrencies} are ignored (the UI hides
-     * their inputs).
+     * or non-positive) drops that bound and adds an error code to {@code errorCodes}. A contradictory
+     * {@code min > max} range is NOT rejected — it is passed through and yields no matches for that
+     * currency. Currencies not in {@code selectedCurrencies} are ignored (the UI hides their inputs).
      */
     private static Map<Currency, PriceRange> extractPriceRanges(final MultiValueMap<String, String> allParams,
                                                                 final List<Currency> selectedCurrencies,
@@ -275,13 +274,10 @@ public class CatalogController {
             if (isBlank(rawMin) && isBlank(rawMax)) {
                 continue;
             }
-            BigDecimal min = parsePositiveAmount(rawMin, errorCodes);
-            BigDecimal max = parsePositiveAmount(rawMax, errorCodes);
-            if (min != null && max != null && min.compareTo(max) > 0) {
-                errorCodes.add(PRICE_RANGE_MIN_GT_MAX_CODE);
-                min = null;
-                max = null;
-            }
+            final BigDecimal min = parsePositiveAmount(rawMin, errorCodes);
+            final BigDecimal max = parsePositiveAmount(rawMax, errorCodes);
+            // We intentionally do NOT reject min > max: a contradictory range is passed through to
+            // the DAO, which simply returns no products for that currency (empty AND condition).
             if (min != null || max != null) {
                 ranges.put(currency, new PriceRange(min, max));
             }

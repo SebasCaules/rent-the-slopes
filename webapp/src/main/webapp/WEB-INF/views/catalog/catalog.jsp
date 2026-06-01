@@ -165,7 +165,7 @@
                                  data-currency="${currencyOpt.slug}">
                                 <div class="currency-price-range__field">
                                     <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
-                                    <input type="text" inputmode="decimal"
+                                    <input type="number" step="0.01" min="0.01"
                                            class="form-control form-control-sm currency-price-range__input"
                                            name="${minPriceKey}"
                                            value="<c:out value='${priceRangeInputs[minPriceKey]}'/>"
@@ -175,7 +175,7 @@
                                 <span class="currency-price-range__sep" aria-hidden="true">–</span>
                                 <div class="currency-price-range__field">
                                     <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
-                                    <input type="text" inputmode="decimal"
+                                    <input type="number" step="0.01" min="0.01"
                                            class="form-control form-control-sm currency-price-range__input"
                                            name="${maxPriceKey}"
                                            value="<c:out value='${priceRangeInputs[maxPriceKey]}'/>"

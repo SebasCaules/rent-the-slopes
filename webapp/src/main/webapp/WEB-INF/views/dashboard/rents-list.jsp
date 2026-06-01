@@ -24,12 +24,10 @@
 <spring:message code="${emptyTitleCode}"   var="emptyTitle"/>
 <spring:message code="${emptyMessageCode}" var="emptyMessage"/>
 <spring:message code="dashboard.subtitle.${role}" var="subtitle"/>
-<spring:message code="dashboard.counter.all"      var="counterAll"      arguments="${totalCount}" />
 <spring:message code="dashboard.counter.filtered" var="counterFiltered" arguments="${shownCount},${totalCount}" />
 <spring:message code="dashboard.row.empty"        var="rowEmpty" />
 
 <c:set var="hasAnyRents"  value="${totalCount > 0}" />
-<c:set var="isActivasTab" value="${selectedTab eq 'activas'}" />
 <c:set var="isFinalizadasTab" value="${selectedTab eq 'finalizadas'}" />
 <c:set var="hasGroupedRows" value="${not empty groupedRows}" />
 
@@ -39,16 +37,8 @@
         <c:if test="${rentStateError}">
             <span class="d-none rts-flash" data-type="error"><spring:message code="rent.flash.stateError"/></span>
         </c:if>
-        <c:choose>
-            <c:when test="${isActivasTab}">
-                <c:set var="dashCountText" value="${counterAll}"/>
-            </c:when>
-            <c:otherwise>
-                <c:set var="dashCountText" value="${counterFiltered}"/>
-            </c:otherwise>
-        </c:choose>
         <paw:page-header title="${pageTitle}" subtitle="${subtitle}"
-                         countText="${dashCountText}"/>
+                         countText="${counterFiltered}"/>
 
         <div class="row g-4 align-items-start">
             <div class="col-12 col-lg-3">

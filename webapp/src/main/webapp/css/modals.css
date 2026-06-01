@@ -355,6 +355,118 @@
   }
 }
 
+/* Share modal — smaller, block-centered icon badge.
+   div.share-modal__icon (0-1-1) beats .feedback-modal__icon (0-1-0). */
+div.share-modal__icon {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+}
+
+/* Reduce glyph to match the smaller badge.
+   .share-modal__icon .feedback-modal__icon-glyph (0-2-0) beats .feedback-modal__icon-glyph (0-1-0). */
+.share-modal__icon .feedback-modal__icon-glyph {
+  font-size: 1.6rem;
+}
+
+/* Share modal — URL input embedded in a pill container.
+   overflow:hidden clips the button's border-radius:9999px from .btn-custom. */
+.share-modal__url-group {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.share-modal__url-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  outline: none;
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+/* Copy button lives flush inside the pill — no own border; left edge is the divider.
+   Specificity (0-3-0) beats .btn.btn-custom (0-2-0) so border/bg overrides work cleanly. */
+.share-modal__url-group .btn.btn-custom {
+  flex-shrink: 0;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  border-radius: 0;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.share-modal__url-group .btn.btn-custom:hover {
+  background: var(--color-surface-elev);
+  color: var(--color-text);
+  border-left-color: var(--color-border);
+}
+
+.share-modal__url-group .btn.btn-custom:active {
+  transform: none;
+  background: var(--color-surface-muted);
+}
+
+/* Share modal — "or share via" label and social pills row */
+.share-modal__social-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-subtle);
+  text-align: center;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.share-modal__social-row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.share-modal__social-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  transition: background 190ms ease, border-color 190ms ease, color 190ms ease;
+  line-height: 1;
+}
+
+.share-modal__social-pill:active {
+  transform: scale(0.98);
+}
+
+.share-modal__social-pill--whatsapp:hover {
+  background: var(--color-success-soft);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.share-modal__social-pill--facebook:hover {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-hover);
+}
+
+/* Copy button — icon-only; brief green tint on success state */
+.share-modal__copy-btn--copied {
+  background: var(--color-success-soft);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
 /* Confirm modal buttons — reduce padding to fit within modal width */
 .modal .btn-md-custom {
   padding: 0.5rem 1rem;

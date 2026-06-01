@@ -179,36 +179,48 @@
 
         <div class="col-12 col-md-6">
 
+            <spring:message code="product.share.button" var="shareButtonLabel"/>
             <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                 <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
-                <c:if test="${not empty loggedUser and not isOwner}">
-                    <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
-                    <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
-                    <c:set var="favClasses" value="btn-fav-custom" />
-                    <c:if test="${isFavorite}"><c:set var="favClasses" value="${favClasses} btn-fav-active" /></c:if>
-                    <c:if test="${favoriteAdded}"><c:set var="favClasses" value="${favClasses} btn-fav--celebrate" /></c:if>
-                    <form method="post" action="${favActionUrl}" class="btn-fav-form">
-                        <button type="submit"
-                                class="${favClasses}"
-                                title="${favBtnLabel}"
-                                aria-label="${favBtnLabel}">
-                            <span class="btn-fav-glow" aria-hidden="true"></span>
-                            <span class="btn-fav-burst" aria-hidden="true">
-                                <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                <span class="btn-fav-spark"></span>
-                                <span class="btn-fav-spark"></span>
-                                <span class="btn-fav-spark"></span>
-                                <span class="btn-fav-spark"></span>
-                            </span>
-                            <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} btn-fav-icon" aria-hidden="true"></i>
-                        </button>
-                    </form>
-                </c:if>
+                <div class="d-flex align-items-start gap-2 flex-shrink-0">
+                    <button type="button"
+                            class="btn btn-custom btn-outline-custom btn-sm-custom"
+                            data-bs-toggle="modal"
+                            data-bs-target="#shareProductModal"
+                            title="${shareButtonLabel}"
+                            aria-label="${shareButtonLabel}"
+                            data-no-spinner>
+                        <i class="bi bi-share" aria-hidden="true"></i>
+                    </button>
+                    <c:if test="${not empty loggedUser and not isOwner}">
+                        <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
+                        <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
+                        <c:set var="favClasses" value="btn-fav-custom" />
+                        <c:if test="${isFavorite}"><c:set var="favClasses" value="${favClasses} btn-fav-active" /></c:if>
+                        <c:if test="${favoriteAdded}"><c:set var="favClasses" value="${favClasses} btn-fav--celebrate" /></c:if>
+                        <form method="post" action="${favActionUrl}" class="btn-fav-form">
+                            <button type="submit"
+                                    class="${favClasses}"
+                                    title="${favBtnLabel}"
+                                    aria-label="${favBtnLabel}">
+                                <span class="btn-fav-glow" aria-hidden="true"></span>
+                                <span class="btn-fav-burst" aria-hidden="true">
+                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
+                                    <span class="btn-fav-spark"></span>
+                                    <span class="btn-fav-spark"></span>
+                                    <span class="btn-fav-spark"></span>
+                                    <span class="btn-fav-spark"></span>
+                                </span>
+                                <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} btn-fav-icon" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </c:if>
+                </div>
             </div>
 
             <c:if test="${not empty loggedUser and not isOwner}">
@@ -423,6 +435,7 @@
                     ctaText="${prodSentUnderstood}" />
 
 <c:url var="productCanonicalUrl" value="/products/${publication.id}" />
+<paw:share-link-modal modalId="shareProductModal" shareUrl="${productCanonicalUrl}"/>
 <div id="product-navigation-data"
      data-canonical-url="${fn:escapeXml(productCanonicalUrl)}"
      hidden></div>
@@ -752,6 +765,72 @@
         </div>
     </div>
 </c:if>
+
+<script>
+(function () {
+    var modal = document.getElementById('shareProductModal');
+    if (!modal) return;
+
+    var navData  = document.getElementById('product-navigation-data');
+    var path     = navData ? navData.dataset.canonicalUrl : window.location.pathname;
+    var shareUrl = window.location.origin + path;
+
+    modal.addEventListener('show.bs.modal', function () {
+        document.getElementById('shareProductModal-url').value = shareUrl;
+        var encoded = encodeURIComponent(shareUrl);
+        var wa = document.getElementById('shareProductModal-whatsapp');
+        var fb = document.getElementById('shareProductModal-facebook');
+        if (wa) wa.href = 'https://wa.me/?text=' + encoded;
+        if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encoded;
+    });
+
+    var copyBtn = document.getElementById('shareProductModal-copy-btn');
+    var copyTimer = null;
+
+    function flashCopied() {
+        var icon = copyBtn.querySelector('i');
+        if (!icon) return;
+        if (copyTimer) { window.clearTimeout(copyTimer); }
+        icon.className = 'bi bi-check2';
+        icon.style.color = 'var(--color-success)';
+        copyBtn.classList.add('share-modal__copy-btn--copied');
+        copyTimer = window.setTimeout(function () {
+            icon.className = 'bi bi-copy';
+            icon.style.color = '';
+            copyBtn.classList.remove('share-modal__copy-btn--copied');
+            copyTimer = null;
+        }, 1500);
+    }
+
+    modal.addEventListener('hidden.bs.modal', function () {
+        if (copyTimer) {
+            window.clearTimeout(copyTimer);
+            copyTimer = null;
+            var icon = copyBtn.querySelector('i');
+            if (icon) { icon.className = 'bi bi-copy'; icon.style.color = ''; }
+            copyBtn.classList.remove('share-modal__copy-btn--copied');
+        }
+    });
+
+    function legacyCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); flashCopied(); } catch (e) {}
+        document.body.removeChild(ta);
+    }
+
+    copyBtn.addEventListener('click', function () {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(shareUrl).then(flashCopied).catch(legacyCopy);
+        } else {
+            legacyCopy();
+        }
+    });
+}());
+</script>
 
 <paw:footer></paw:footer>
 </body>

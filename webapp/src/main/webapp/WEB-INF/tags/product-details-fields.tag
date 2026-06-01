@@ -13,6 +13,7 @@
 <spring:message code="form.label.title"            var="labelTitle"/>
 <spring:message code="form.label.description"      var="labelDescription"/>
 <spring:message code="form.label.defaultPrice"     var="labelPrice"/>
+<spring:message code="form.defaultPrice.note"       var="labelDefaultPriceNote"/>
 <spring:message code="form.placeholder.price"      var="placeholderPrice"/>
 <spring:message code="form.label.currency"         var="labelCurrency"/>
 <spring:message code="form.label.location"               var="labelLocation"/>
@@ -79,7 +80,17 @@
 
 <paw:form-section title="${pricingSectionTitle}">
     <div class="publish-grid publish-grid--two">
-        <paw:text-input path="price" id="price" label="${labelPrice}" type="number" step="0.01" min="0.01" placeholder="${placeholderPrice}" />
+        <div class="publish-field">
+            <form:label path="price" cssClass="form-label publish-field__label" for="price">
+                <c:out value="${labelPrice}"/>
+            </form:label>
+            <form:input path="price" id="price" type="number"
+                        cssClass="form-control publish-field__control"
+                        cssErrorClass="form-control publish-field__control publish-field__control--error"
+                        step="0.01" min="0.01" placeholder="${placeholderPrice}" />
+            <form:errors path="price" cssClass="publish-field__error" element="p" />
+            <p class="publish-special-prices__hint"><c:out value="${labelDefaultPriceNote}"/></p>
+        </div>
         <c:choose>
             <c:when test="${currencyEditable == false}">
                 <div class="publish-field">

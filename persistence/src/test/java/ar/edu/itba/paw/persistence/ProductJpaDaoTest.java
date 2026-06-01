@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PriceRange;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
@@ -25,6 +26,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -107,6 +109,8 @@ public class ProductJpaDaoTest {
     private static final Long PRICE_ASC_USD_SECOND_ID = 2L;
     private static final Long MOST_EXPENSIVE_USD_ID = 9L;
     private static final Long PRICE_DESC_USD_SECOND_ID = 5L;
+    // USD-priced active products by amount: 7=25, 2=50, 13=70, 5=100, 9=150 (USD_PRICE_70_ID is product 13).
+    private static final Long USD_PRICE_70_ID = 13L;
     private static final int PAGE_SIZE = 2;
 
     // Review-summary (@Formula) fixtures. populator: reviews 1,2,3 -> rents 1,2,3 -> product 1,
@@ -980,6 +984,142 @@ public class ProductJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(PRODUCTS_ARS_OR_EUR, result.getTotalCount());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCurrencyPriceRangeHasBothBoundsReturnsInRangeProducts() {
+        // 1. Arrange — USD products in [50,100]: 2=50, 13=70, 5=100 (asc); 7=25 and 9=150 excluded.
+        final BigDecimal min = new BigDecimal("50.00");
+        final BigDecimal max = new BigDecimal("100.00");
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .currencies(List.of(Currency.USD))
+                .priceRanges(Map.of(Currency.USD, new PriceRange(min, max)))
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .orderBy(CatalogOrderBy.PRICE)
+                .direction(OrderDirection.ASC)
+                .build();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(List.of(PRICE_ASC_USD_SECOND_ID, USD_PRICE_70_ID),
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCurrencyPriceRangeHasOnlyMinReturnsProductsAtOrAboveMin() {
+        // 1. Arrange — USD amount >= 70: 13=70, 5=100, 9=150 (asc); 7=25 and 2=50 excluded.
+        final BigDecimal min = new BigDecimal("70.00");
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .currencies(List.of(Currency.USD))
+                .priceRanges(Map.of(Currency.USD, new PriceRange(min, null)))
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .orderBy(CatalogOrderBy.PRICE)
+                .direction(OrderDirection.ASC)
+                .build();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(3L, result.getTotalCount());
+        Assertions.assertEquals(List.of(USD_PRICE_70_ID, PRICE_DESC_USD_SECOND_ID),
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCurrencyPriceRangeHasOnlyMaxReturnsProductsAtOrBelowMax() {
+        // 1. Arrange — USD amount <= 50: 7=25, 2=50 (asc); 13=70, 5=100, 9=150 excluded.
+        final BigDecimal max = new BigDecimal("50.00");
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .currencies(List.of(Currency.USD))
+                .priceRanges(Map.of(Currency.USD, new PriceRange(null, max)))
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .orderBy(CatalogOrderBy.PRICE)
+                .direction(OrderDirection.ASC)
+                .build();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(List.of(CHEAPEST_USD_ID, PRICE_ASC_USD_SECOND_ID),
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCurrencyPriceRangeMinEqualsMaxReturnsExactPriceProduct() {
+        // 1. Arrange — USD amount exactly 70 matches only product 13.
+        final BigDecimal exact = new BigDecimal("70.00");
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .currencies(List.of(Currency.USD))
+                .priceRanges(Map.of(Currency.USD, new PriceRange(exact, exact)))
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .orderBy(CatalogOrderBy.PRICE)
+                .direction(OrderDirection.ASC)
+                .build();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(List.of(USD_PRICE_70_ID),
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenOneCurrencyRangedAndOtherUnrangedKeepsUnrangedCurrency() {
+        // 1. Arrange — USD constrained to amount >= 100 (5=100, 9=150) plus EUR with no range
+        //              (3=60, 8=80, 11=30). The un-ranged EUR branch must NOT be dropped: total = 2 + 3.
+        //              Mixed-currency PRICE ordering depends on exchange rates, so only the count is asserted.
+        final BigDecimal min = new BigDecimal("100.00");
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .currencies(List.of(Currency.USD, Currency.EUR))
+                .priceRanges(Map.of(Currency.USD, new PriceRange(min, null)))
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(5L, result.getTotalCount());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCurrencyPriceRangeHasNoMatchesReturnsEmptyContent() {
+        // 1. Arrange — no USD product reaches 1000.
+        final BigDecimal min = new BigDecimal("1000.00");
+        final CatalogCriteria criteria = CatalogCriteria.builder()
+                .currencies(List.of(Currency.USD))
+                .priceRanges(Map.of(Currency.USD, new PriceRange(min, null)))
+                .pageNumber(1)
+                .pageSize(PAGE_SIZE)
+                .build();
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(criteria);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
     }
 
     @Test

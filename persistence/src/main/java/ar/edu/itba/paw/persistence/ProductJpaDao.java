@@ -3,11 +3,13 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PriceRange;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
+import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
@@ -372,10 +374,7 @@ public class ProductJpaDao implements ProductDao {
             where.append(" AND p.condition IN (").append(placeholders(criteria.getConditions().size())).append(")");
             criteria.getConditions().forEach(c -> params.add(c.name()));
         }
-        if (!criteria.getCurrencies().isEmpty()) {
-            where.append(" AND pr.currency IN (").append(placeholders(criteria.getCurrencies().size())).append(")");
-            criteria.getCurrencies().forEach(c -> params.add(c.name()));
-        }
+        appendCurrencyAndPriceClause(where, params, criteria.getCurrencies(), criteria.getPriceRanges());
         if (criteria.getQuery() != null && !criteria.getQuery().isBlank()) {
             final String escaped = criteria.getQuery().trim()
                     .replace("\\", "\\\\")
@@ -398,6 +397,50 @@ public class ProductJpaDao implements ProductDao {
             params.add(criteria.getMinRating().doubleValue());
         }
         return where.toString();
+    }
+
+    /**
+     * Currency filter, optionally refined by a per-currency price range. With no ranges this is the
+     * plain {@code pr.currency IN (...)} membership test. When at least one selected currency carries
+     * a {@link PriceRange}, the clause becomes an OR-enumeration so each currency constrains only its
+     * own products (a currency without a range stays unconstrained) — e.g.
+     * {@code AND ((pr.currency = ? AND pr.amount >= ? AND pr.amount <= ?) OR (pr.currency = ?))}.
+     * {@code pr} resolves to the effective-price row (ids query) / the active-price join (count query).
+     */
+    private static void appendCurrencyAndPriceClause(final StringBuilder where, final List<Object> params,
+                                                     final List<Currency> currencies,
+                                                     final Map<Currency, PriceRange> priceRanges) {
+        if (currencies.isEmpty()) {
+            return;
+        }
+        if (priceRanges.isEmpty()) {
+            where.append(" AND pr.currency IN (").append(placeholders(currencies.size())).append(")");
+            currencies.forEach(c -> params.add(c.name()));
+            return;
+        }
+        where.append(" AND (");
+        boolean first = true;
+        for (final Currency currency : currencies) {
+            if (!first) {
+                where.append(" OR ");
+            }
+            first = false;
+            where.append("(pr.currency = ?");
+            params.add(currency.name());
+            final PriceRange range = priceRanges.get(currency);
+            if (range != null) {
+                if (range.getMin().isPresent()) {
+                    where.append(" AND pr.amount >= ?");
+                    params.add(range.getMin().get());
+                }
+                if (range.getMax().isPresent()) {
+                    where.append(" AND pr.amount <= ?");
+                    params.add(range.getMax().get());
+                }
+            }
+            where.append(")");
+        }
+        where.append(")");
     }
 
     private static void appendCategoryFiltersClause(final StringBuilder where, final List<Object> params,

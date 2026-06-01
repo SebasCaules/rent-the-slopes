@@ -149,6 +149,10 @@ public class CatalogController {
         if (!priceRangeErrorCodes.isEmpty()) {
             LOGGER.warn("Catalog price-range filter rejected: {}", priceRangeErrorCodes);
         }
+        // Raw typed values (param name -> value) for the selected currencies, used by the view to
+        // pre-fill the inputs and to mirror state into the search/pagination forms. Kept verbatim so
+        // an invalid entry stays visible next to its error for the user to correct.
+        final Map<String, String> priceRangeInputs = collectPriceRangeInputs(allParams, currencies);
 
         final LocalDate dateFrom;
         final LocalDate dateTo;
@@ -217,6 +221,7 @@ public class CatalogController {
         if (!priceRangeErrorCodes.isEmpty()) {
             mav.addObject("priceRangeErrors", new ArrayList<>(priceRangeErrorCodes));
         }
+        mav.addObject("priceRangeInputs", priceRangeInputs);
         return mav;
     }
 
@@ -282,6 +287,30 @@ public class CatalogController {
             }
         }
         return ranges;
+    }
+
+    /**
+     * Raw (trimmed) {@code minPrice.<slug>}/{@code maxPrice.<slug>} values for the selected currencies,
+     * keyed by param name. Presentation state only — preserves exactly what the user typed (incl. values
+     * that failed validation) so the view can re-render them next to the error and mirror them into the
+     * search/pagination forms.
+     */
+    private static Map<String, String> collectPriceRangeInputs(final MultiValueMap<String, String> allParams,
+                                                               final List<Currency> selectedCurrencies) {
+        final Map<String, String> inputs = new LinkedHashMap<>();
+        for (final Currency currency : selectedCurrencies) {
+            putRawInput(inputs, MIN_PRICE_PREFIX + currency.getSlug(), allParams);
+            putRawInput(inputs, MAX_PRICE_PREFIX + currency.getSlug(), allParams);
+        }
+        return inputs;
+    }
+
+    private static void putRawInput(final Map<String, String> inputs, final String key,
+                                    final MultiValueMap<String, String> allParams) {
+        final String raw = allParams.getFirst(key);
+        if (!isBlank(raw)) {
+            inputs.put(key, raw.trim());
+        }
     }
 
     private static BigDecimal parsePositiveAmount(final String raw, final Set<String> errorCodes) {

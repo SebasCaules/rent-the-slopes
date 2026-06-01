@@ -71,6 +71,32 @@
   grid-column: 1 / -1;
 }
 
+/* ---------------- CURRENCY PRICE RANGE ---------------- */
+
+.currency-price-range {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.1rem 1.6rem;
+}
+
+.currency-price-range__symbol {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.currency-price-range__input {
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.currency-price-range__sep {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+}
+
 /* ---------------- FILTER PANEL (legacy) ---------------- */
 
 .filter-panel {

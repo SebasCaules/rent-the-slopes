@@ -113,7 +113,17 @@ In `CatalogController.catalog(...)`:
 
 ---
 
-## Step 4 — View: inputs, state preservation, i18n
+## Step 4 — View: inputs, state preservation, i18n  ✅ DONE
+
+**Verified:** full `mvn clean test` BUILD SUCCESS (344 + 344). JSP runtime render to be confirmed
+manually (`mvn jetty:run`).
+
+**Deviation from plan:** instead of pre-filling inputs from `criteria.getPriceRanges()` (which exposes
+`Optional`s — awkward in EL, and the codebase avoids EL method calls / Optionals in JSPs, and `min>max`
+drops both bounds losing the user's input), the controller now exposes the **raw submitted values** as
+`Map<String,String> priceRangeInputs` (param-name → trimmed value, selected currencies only) via two new
+helpers (`collectPriceRangeInputs`/`putRawInput`). The view reads those for both the visible inputs and
+the hidden search/pagination mirrors. Better UX: an invalid entry stays visible next to its error.
 
 - `catalog.jsp` currency section: per currency, two `<input type="text" inputmode="decimal">` named
   `minPrice.${slug}` / `maxPrice.${slug}` pre-filled from `criteria.priceRanges[currencyOpt]`, wrapper

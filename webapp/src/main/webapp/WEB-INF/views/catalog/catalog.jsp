@@ -47,6 +47,8 @@
                     <spring:message code="filter.label.gender"    var="filterLabelGender"/>
                     <spring:message code="filter.label.condition" var="filterLabelCondition"/>
                     <spring:message code="filter.label.currency"  var="filterLabelCurrency"/>
+                    <spring:message code="filter.priceRange.min" var="filterPriceRangeMin"/>
+                    <spring:message code="filter.priceRange.max" var="filterPriceRangeMax"/>
                     <spring:message code="filter.sizes.nested.title" var="filterSizesNestedTitle"/>
                     <spring:message code="filter.clear" var="filterClearLabel"/>
 
@@ -143,15 +145,45 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <paw:filter-section title="${filterLabelCurrency}" sectionId="currency" expanded="${not empty criteria.currencies}">
+                    <paw:filter-section title="${filterLabelCurrency}" sectionId="currency" expanded="${not empty criteria.currencies or not empty priceRangeErrors}">
                         <c:forEach var="currencyOpt" items="${currencies}">
                             <spring:message code="enum.currency.${currencyOpt.slug}" var="currText"/>
+                            <c:set var="currencyChecked" value="${criteria.currencies.contains(currencyOpt)}" />
                             <paw:filter-checkbox
                                     text="${currText}"
                                     name="currency"
                                     value="${currencyOpt.slug}"
-                                    checked="${criteria.currencies.contains(currencyOpt)}" />
+                                    checked="${currencyChecked}" />
+
+                            <%-- Per-currency price range. Inputs render hidden unless the currency is
+                                 checked; the script at the bottom toggles them on checkbox change.
+                                 Values come straight from the submitted params so an invalid entry
+                                 stays visible next to its error. --%>
+                            <c:set var="minPriceKey" value="minPrice.${currencyOpt.slug}" />
+                            <c:set var="maxPriceKey" value="maxPrice.${currencyOpt.slug}" />
+                            <div class="currency-price-range${currencyChecked ? '' : ' d-none'}"
+                                 data-currency="${currencyOpt.slug}">
+                                <span class="currency-price-range__symbol"><c:out value="${currencyOpt.symbol}" /></span>
+                                <input type="text" inputmode="decimal"
+                                       class="form-control form-control-sm currency-price-range__input"
+                                       name="${minPriceKey}"
+                                       value="<c:out value='${priceRangeInputs[minPriceKey]}'/>"
+                                       placeholder="${fn:escapeXml(filterPriceRangeMin)}"
+                                       aria-label="${fn:escapeXml(filterPriceRangeMin)} ${fn:escapeXml(currText)}" />
+                                <span class="currency-price-range__sep" aria-hidden="true">–</span>
+                                <input type="text" inputmode="decimal"
+                                       class="form-control form-control-sm currency-price-range__input"
+                                       name="${maxPriceKey}"
+                                       value="<c:out value='${priceRangeInputs[maxPriceKey]}'/>"
+                                       placeholder="${fn:escapeXml(filterPriceRangeMax)}"
+                                       aria-label="${fn:escapeXml(filterPriceRangeMax)} ${fn:escapeXml(currText)}" />
+                            </div>
                         </c:forEach>
+                        <c:if test="${not empty priceRangeErrors}">
+                            <c:forEach var="priceRangeErrorCode" items="${priceRangeErrors}">
+                                <p class="formError"><spring:message code="${priceRangeErrorCode}"/></p>
+                            </c:forEach>
+                        </c:if>
                     </paw:filter-section>
 
                     <%-- Half-star rating filter. The hidden input carries the selected minimum
@@ -208,6 +240,9 @@
                             </c:forEach>
                             <c:forEach var="currency" items="${criteria.currencies}">
                                 <input type="hidden" name="currency" value="${currency.slug}" />
+                            </c:forEach>
+                            <c:forEach var="priceInput" items="${priceRangeInputs}">
+                                <input type="hidden" name="${priceInput.key}" value="<c:out value='${priceInput.value}'/>" />
                             </c:forEach>
                             <c:forEach var="catEntry" items="${criteria.categoryFilters}">
                                 <c:forEach var="sizeOpt" items="${catEntry.value}">
@@ -303,6 +338,9 @@
                     </c:forEach>
                     <c:forEach var="cur" items="${criteria.currencies}">
                         <c:param name="currency" value="${cur.slug}" />
+                    </c:forEach>
+                    <c:forEach var="priceInput" items="${priceRangeInputs}">
+                        <c:param name="${priceInput.key}" value="${priceInput.value}" />
                     </c:forEach>
                     <c:forEach var="entry" items="${criteria.categoryFilters}">
                         <c:forEach var="sz" items="${entry.value}">

@@ -385,11 +385,33 @@
 
             form.addEventListener('change', function (event) {
                 var target = event.target;
-                if (target && target.matches('input[type="checkbox"]')) {
+                if (!target) return;
+
+                if (target.matches('input[type="checkbox"]')) {
                     if (target.name === 'category' && !target.checked) {
                         form.querySelectorAll('input[name="size.' + target.value + '"]')
                             .forEach(function(cb) { cb.checked = false; });
                     }
+                    if (target.name === 'currency') {
+                        // Reveal/hide the currency's price-range inputs; clearing them on uncheck so a
+                        // stale value isn't carried into the URL (the server ignores ranges for
+                        // unchecked currencies anyway, but this keeps the link clean).
+                        var range = form.querySelector(
+                            '.currency-price-range[data-currency="' + target.value + '"]');
+                        if (range) {
+                            range.classList.toggle('d-none', !target.checked);
+                            if (!target.checked) {
+                                range.querySelectorAll('.currency-price-range__input')
+                                    .forEach(function (input) { input.value = ''; });
+                            }
+                        }
+                    }
+                    form.submit();
+                    return;
+                }
+
+                // Price-range inputs submit on change (blur / Enter), never on every keystroke.
+                if (target.matches('.currency-price-range__input')) {
                     form.submit();
                 }
             });

@@ -136,7 +136,12 @@ the hidden search/pagination mirrors. Better UX: an invalid entry stays visible 
 
 ---
 
-## Step 5 — JS: show/hide on checkbox toggle + don't auto-submit on typing
+## Step 5 — JS: show/hide on checkbox toggle + don't auto-submit on typing  ✅ DONE
+
+**Verified:** full `mvn clean test` BUILD SUCCESS (344 + 344). JS-only edit to the `catalog.jsp` IIFE;
+the delegated `change` handler now toggles `.currency-price-range[data-currency=...]` (clearing inputs
+on uncheck) and submits when a `.currency-price-range__input` fires `change` (blur/Enter). Runtime
+render still to be confirmed manually (`mvn jetty:run`).
 
 - On the existing `change` listener, toggling a `name="currency"` checkbox shows/hides its
   `.currency-price-range[data-currency=...]` wrapper; on uncheck, clear that currency's two inputs first.

@@ -229,8 +229,15 @@ public class User {
         this.verificationTokenExpiration = null;
         this.verificationTokenIssuedAt = null;
     }
-    public void setResetToken(final String resetToken) { this.resetToken = resetToken; }
-    public void setResetTokenExpiration(final LocalDateTime resetTokenExpiration) { this.resetTokenExpiration = resetTokenExpiration; }
+    public void issueResetToken(final String token, final LocalDateTime exp) {
+        this.resetToken = token;
+        this.resetTokenExpiration = exp;
+    }
+
+    public void clearPasswordResetToken() {
+        this.resetToken = null;
+        this.resetTokenExpiration = null;
+    }
     public void setEnabled(final boolean enabled) { this.enabled = enabled; }
     public void setDeactivatedAt(final LocalDateTime deactivatedAt) { this.deactivatedAt = deactivatedAt; }
     public void setDeactivatedByUserId(final Long deactivatedByUserId) { this.deactivatedByUserId = deactivatedByUserId; }

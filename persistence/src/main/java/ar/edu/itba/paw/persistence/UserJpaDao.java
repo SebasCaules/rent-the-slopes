@@ -320,8 +320,7 @@ public class UserJpaDao implements UserDao {
     public User setResetToken(final Long userId, final String token, final LocalDateTime expiresAt) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setResetToken(token);
-            user.setResetTokenExpiration(expiresAt);
+            user.issueResetToken(token, expiresAt);
             em.flush();
         }
         return user;
@@ -338,8 +337,7 @@ public class UserJpaDao implements UserDao {
     public User clearResetToken(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setResetToken(null);
-            user.setResetTokenExpiration(null);
+            user.clearPasswordResetToken();
             em.flush();
         }
         return user;

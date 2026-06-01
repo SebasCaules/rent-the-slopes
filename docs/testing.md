@@ -1,5 +1,16 @@
 ## Testing Practices
 
+### Dónde viven los tests
+
+Los tests **solo** pueden existir en dos módulos:
+
+- `persistence/src/test/` — tests de DAOs contra HSQLDB en memoria.
+- `services/src/test/` — tests de servicios con Mockito.
+
+**Nunca** crear tests en `webapp/` ni en `models/`. Si existe un `*Test.java` o un `*Test.class` en esos módulos, debe eliminarse. Los artefactos compilados stale en `target/` también deben limpiarse con `mvn clean`.
+
+---
+
 ### General
 
 - All tests use **JUnit 5** (`junit-jupiter-api`).

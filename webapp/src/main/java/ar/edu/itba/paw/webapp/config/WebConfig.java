@@ -35,8 +35,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import java.util.Locale;
+import java.util.List;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -47,6 +50,8 @@ import java.nio.charset.StandardCharsets;
 
 import org.flywaydb.core.Flyway;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 @EnableWebMvc
 @EnableTransactionManagement
@@ -159,7 +164,22 @@ public class WebConfig implements WebMvcConfigurer{
 
     @Bean
     public ObjectMapper objectMapper() {
-        return new ObjectMapper();
+        return configuredObjectMapper();
+    }
+
+    private static ObjectMapper configuredObjectMapper() {
+        return new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    }
+
+    @Override
+    public void extendMessageConverters(final List<HttpMessageConverter<?>> converters) {
+        for (final HttpMessageConverter<?> converter : converters) {
+            if (converter instanceof MappingJackson2HttpMessageConverter) {
+                ((MappingJackson2HttpMessageConverter) converter).setObjectMapper(configuredObjectMapper());
+            }
+        }
     }
 
     @Bean(name = "taskExecutor")

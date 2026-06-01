@@ -73,7 +73,7 @@ Más serio: `getProductId()` y `getReviewer()` son atajos que **el modelo expone
 
 ---
 
-### HALLAZGO M-03 — `SpecialPriceView` es código muerto y guarda fechas como `String` (anti-pattern)
+### HALLAZGO M-03 — `SpecialPriceView` es código muerto y guarda fechas como `String` (anti-pattern) - Listo
 
 **Severidad:** BAJA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/SpecialPriceView.java:1-19`

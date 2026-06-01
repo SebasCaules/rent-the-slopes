@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductView;
 import ar.edu.itba.paw.persistence.ProductViewDao;
 import org.slf4j.Logger;
@@ -14,8 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductViewServiceImpl implements ProductViewService {
@@ -25,10 +30,14 @@ public class ProductViewServiceImpl implements ProductViewService {
     private static final int HISTORY_PAGE_SIZE = 12;
 
     private final ProductViewDao productViewDao;
+    // A service depends on another service (not the foreign DAO) to reuse its image-loading rules.
+    private final ProductImageService productImageService;
 
     @Autowired
-    public ProductViewServiceImpl(final ProductViewDao productViewDao) {
+    public ProductViewServiceImpl(final ProductViewDao productViewDao,
+                                  final ProductImageService productImageService) {
         this.productViewDao = productViewDao;
+        this.productImageService = productImageService;
     }
 
     @Async
@@ -75,7 +84,38 @@ public class ProductViewServiceImpl implements ProductViewService {
             return new Page<>(Collections.emptyList(), 1, HISTORY_PAGE_SIZE, 0L);
         }
         final int page = pageNumber >= 1 ? pageNumber : 1;
-        return productViewDao.findByUser(userId, page, HISTORY_PAGE_SIZE);
+        final Page<ProductView> result = productViewDao.findByUser(userId, page, HISTORY_PAGE_SIZE);
+        if (result.getContent().isEmpty()) {
+            return result;
+        }
+        // Product.images is @Transient and the ProductView -> Product fetch leaves it empty, so the
+        // history cards would fall back to the placeholder. Hydrate every product's images here.
+        hydrateProductImages(result.getContent());
+        return result;
+    }
+
+    /**
+     * Batch-loads the image list for every viewed product (a SINGLE query, not one per product)
+     * and attaches it to each ProductView's product so the cards render real photos instead of the
+     * placeholder. Mirrors {@code ProductServiceImpl.findByIds} / {@code RentServiceImpl.hydrateProductImages}.
+     */
+    private void hydrateProductImages(final List<ProductView> views) {
+        final Set<Long> productIds = views.stream()
+                .map(ProductView::getProduct)
+                .filter(p -> p != null)
+                .map(Product::getId)
+                .collect(Collectors.toSet());
+        if (productIds.isEmpty()) {
+            return;
+        }
+        // Single batch query for every viewed product — never one lookup per product (avoids N+1).
+        final Map<Long, List<Image>> imagesByProduct = productImageService.findByProductIds(productIds);
+        for (final ProductView view : views) {
+            final Product product = view.getProduct();
+            if (product != null) {
+                product.setImages(imagesByProduct.getOrDefault(product.getId(), Collections.emptyList()));
+            }
+        }
     }
 
     /**

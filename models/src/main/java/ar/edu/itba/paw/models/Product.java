@@ -153,6 +153,14 @@ public class Product {
     public List<Image> getImages() {
         return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);
     }
+
+    // Used only by the service layer to hydrate the @Transient image list when a Product arrives
+    // through a relationship fetch (e.g. ProductView -> Product), where Hibernate leaves it empty.
+    // The field is @Transient, so this never triggers a DB write.
+    public void setImages(final List<Image> images) {
+        this.images = images;
+    }
+
     public Price getEffectivePrice() { return effectivePrice; }
     public Price getDefaultPrice() { return defaultPrice; }
     public List<Price> getEffectiveSpecialPrices() {

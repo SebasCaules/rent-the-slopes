@@ -8,6 +8,10 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
+    <%-- dashboard.css owns the .rent-progress stepper styles (shared with the rents dashboard);
+         without it the vertical step "tree" renders as an unstyled list. --%>
+    <c:url var="dashboardCssUrl" value="/css/dashboard.css" />
+    <link rel="stylesheet" href="${dashboardCssUrl}" />
     <c:url var="reviewsCssUrl" value="/css/reviews.css" />
     <link rel="stylesheet" href="${reviewsCssUrl}" />
     <c:choose>
@@ -224,7 +228,7 @@
         </div>
 
         <!-- MIDDLE: Vertical stepper (clickable navigation; sticky on desktop) -->
-        <div class="col-12 col-lg-3 d-flex rent-manage__sticky-stepper">
+        <div class="col-12 col-lg-2 d-flex rent-manage__sticky-stepper">
             <div class="rent-progress" role="tablist" aria-label="${fn:escapeXml(stepSelectAria)}">
 
                 <!-- Step 1: Pedido -->
@@ -380,7 +384,7 @@
         </div>
 
         <!-- RIGHT: Detail card. One panel per step. Active step shows action panel; past steps show snapshot. -->
-        <div class="col-12 col-lg-5">
+        <div class="col-12 col-lg-6">
             <div class="surface-card rounded-4 p-3 p-md-4 shadow-sm h-100 rent-detail">
 
                 <c:set var="currencySym" value="${not empty view.currentPrice ? view.currentPrice.currency.symbol : '$'}"/>

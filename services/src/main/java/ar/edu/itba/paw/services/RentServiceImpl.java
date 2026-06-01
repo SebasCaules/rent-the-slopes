@@ -541,9 +541,15 @@ public class RentServiceImpl implements RentService{
         final User provider = product == null
                 ? null
                 : userService.findById(product.getProviderId()).orElse(null);
-        final ar.edu.itba.paw.models.Price currentPrice = product == null
+        // Product.images is @Transient, so the Rent -> Product Hibernate fetch leaves it empty and the
+        // product card would fall back to the placeholder. getProductById returns the fully hydrated
+        // product (images + effective price), so reuse it for the card instead of the bare shell.
+        final Product hydratedProduct = product == null
                 ? null
-                : productService.getProductById(product.getId()).getEffectivePrice();
+                : productService.getProductById(product.getId());
+        final ar.edu.itba.paw.models.Price currentPrice = hydratedProduct == null
+                ? null
+                : hydratedProduct.getEffectivePrice();
         final String pricePerDay = computePricePerDay(rent);
 
         final Block block = rent.getBlock();
@@ -586,7 +592,7 @@ public class RentServiceImpl implements RentService{
                 provider != null ? provider.getEmail() : null,
                 provider != null ? provider.getAddress() : null,
                 provider != null ? provider.getCbu() : null,
-                product,
+                hydratedProduct,
                 currentPrice,
                 dateFrom, dateTo, totalDays, canInitiateReturn,
                 pricePerDay, totalPrice,

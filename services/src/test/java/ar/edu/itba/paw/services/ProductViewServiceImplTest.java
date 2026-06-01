@@ -24,6 +24,9 @@ public class ProductViewServiceImplTest {
     @Mock
     private ProductViewDao productViewDao;
 
+    @Mock
+    private ProductImageService productImageService;
+
     @InjectMocks
     private ProductViewServiceImpl productViewService;
 

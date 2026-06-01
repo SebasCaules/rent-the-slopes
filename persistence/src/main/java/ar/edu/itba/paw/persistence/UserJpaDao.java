@@ -271,10 +271,7 @@ public class UserJpaDao implements UserDao {
     public User markVerified(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setVerified(true);
-            user.setVerificationToken(null);
-            user.setVerificationTokenExpiration(null);
-            user.setVerificationTokenIssuedAt(null);
+            user.markAsVerified();
             em.flush();
         }
         return user;
@@ -285,9 +282,7 @@ public class UserJpaDao implements UserDao {
                                      final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setVerificationToken(token);
-            user.setVerificationTokenExpiration(expiresAt);
-            user.setVerificationTokenIssuedAt(issuedAt);
+            user.issueVerificationToken(token, expiresAt, issuedAt);
             em.flush();
         }
         return user;
@@ -316,9 +311,7 @@ public class UserJpaDao implements UserDao {
     public void clearVerificationToken(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setVerificationToken(null);
-            user.setVerificationTokenExpiration(null);
-            user.setVerificationTokenIssuedAt(null);
+            user.clearVerificationToken();
             em.flush();
         }
     }

@@ -211,10 +211,24 @@ public class User {
     public void setPreferredLanguage(final String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
     public void setCbu(final String cbu) { this.cbu = cbu; }
     public void setRole(final UserRole role) { this.role = role; }
-    public void setVerified(final boolean verified) { this.verified = verified; }
-    public void setVerificationToken(final String verificationToken) { this.verificationToken = verificationToken; }
-    public void setVerificationTokenExpiration(final LocalDateTime verificationTokenExpiration) { this.verificationTokenExpiration = verificationTokenExpiration; }
-    public void setVerificationTokenIssuedAt(final LocalDateTime verificationTokenIssuedAt) { this.verificationTokenIssuedAt = verificationTokenIssuedAt; }
+    public void markAsVerified() {
+        this.verified = true;
+        this.verificationToken = null;
+        this.verificationTokenExpiration = null;
+        this.verificationTokenIssuedAt = null;
+    }
+
+    public void issueVerificationToken(final String token, final LocalDateTime exp, final LocalDateTime issuedAt) {
+        this.verificationToken = token;
+        this.verificationTokenExpiration = exp;
+        this.verificationTokenIssuedAt = issuedAt;
+    }
+
+    public void clearVerificationToken() {
+        this.verificationToken = null;
+        this.verificationTokenExpiration = null;
+        this.verificationTokenIssuedAt = null;
+    }
     public void setResetToken(final String resetToken) { this.resetToken = resetToken; }
     public void setResetTokenExpiration(final LocalDateTime resetTokenExpiration) { this.resetTokenExpiration = resetTokenExpiration; }
     public void setEnabled(final boolean enabled) { this.enabled = enabled; }

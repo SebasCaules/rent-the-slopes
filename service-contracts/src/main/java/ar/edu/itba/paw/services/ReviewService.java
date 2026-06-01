@@ -39,4 +39,13 @@ public interface ReviewService {
 
     // Statistics — per-product aggregation used by ProductStatisticsService
     long countByProductId(Long productId);
+
+    /**
+     * Adds the product owner's reply to the review of the given rent.
+     * Authorization (caller == provider) is enforced by @PreAuthorize on the controller, not here.
+     *
+     * @throws ar.edu.itba.paw.services.exceptions.ResourceNotFoundException     if the rent has no review
+     * @throws ar.edu.itba.paw.services.exceptions.ReviewAlreadyRepliedException if the review already has a reply
+     */
+    Review replyToReview(Long rentId, String reply);
 }

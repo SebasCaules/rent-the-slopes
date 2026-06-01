@@ -163,20 +163,25 @@
                             <c:set var="maxPriceKey" value="maxPrice.${currencyOpt.slug}" />
                             <div class="currency-price-range${currencyChecked ? '' : ' d-none'}"
                                  data-currency="${currencyOpt.slug}">
-                                <span class="currency-price-range__symbol"><c:out value="${currencyOpt.symbol}" /></span>
-                                <input type="text" inputmode="decimal"
-                                       class="form-control form-control-sm currency-price-range__input"
-                                       name="${minPriceKey}"
-                                       value="<c:out value='${priceRangeInputs[minPriceKey]}'/>"
-                                       placeholder="${fn:escapeXml(filterPriceRangeMin)}"
-                                       aria-label="${fn:escapeXml(filterPriceRangeMin)} ${fn:escapeXml(currText)}" />
+                                <div class="currency-price-range__field">
+                                    <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
+                                    <input type="text" inputmode="decimal"
+                                           class="form-control form-control-sm currency-price-range__input"
+                                           name="${minPriceKey}"
+                                           value="<c:out value='${priceRangeInputs[minPriceKey]}'/>"
+                                           placeholder="${fn:escapeXml(filterPriceRangeMin)}"
+                                           aria-label="${fn:escapeXml(filterPriceRangeMin)} ${fn:escapeXml(currText)}" />
+                                </div>
                                 <span class="currency-price-range__sep" aria-hidden="true">–</span>
-                                <input type="text" inputmode="decimal"
-                                       class="form-control form-control-sm currency-price-range__input"
-                                       name="${maxPriceKey}"
-                                       value="<c:out value='${priceRangeInputs[maxPriceKey]}'/>"
-                                       placeholder="${fn:escapeXml(filterPriceRangeMax)}"
-                                       aria-label="${fn:escapeXml(filterPriceRangeMax)} ${fn:escapeXml(currText)}" />
+                                <div class="currency-price-range__field">
+                                    <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
+                                    <input type="text" inputmode="decimal"
+                                           class="form-control form-control-sm currency-price-range__input"
+                                           name="${maxPriceKey}"
+                                           value="<c:out value='${priceRangeInputs[maxPriceKey]}'/>"
+                                           placeholder="${fn:escapeXml(filterPriceRangeMax)}"
+                                           aria-label="${fn:escapeXml(filterPriceRangeMax)} ${fn:escapeXml(currText)}" />
+                                </div>
                             </div>
                         </c:forEach>
                         <c:if test="${not empty priceRangeErrors}">
@@ -383,6 +388,21 @@
             var form = document.getElementById('catalog-filter-form');
             if (!form) return;
 
+            // GET forms serialize every named input, including empty ones, which would leave
+            // stray params like dateFrom=&minPrice.usd=&minRating= in the URL. Disabling the
+            // empty-valued fields before submit drops them from the query string (the page
+            // navigates away afterwards, so re-enabling them is unnecessary). Checkboxes are
+            // left untouched: unchecked ones aren't serialized and checked ones carry a slug.
+            function submitForm() {
+                form.querySelectorAll('input[name]').forEach(function (input) {
+                    if (input.type === 'checkbox' || input.type === 'radio') return;
+                    if (input.value.trim() === '') {
+                        input.disabled = true;
+                    }
+                });
+                form.submit();
+            }
+
             form.addEventListener('change', function (event) {
                 var target = event.target;
                 if (!target) return;
@@ -406,13 +426,13 @@
                             }
                         }
                     }
-                    form.submit();
+                    submitForm();
                     return;
                 }
 
                 // Price-range inputs submit on change (blur / Enter), never on every keystroke.
                 if (target.matches('.currency-price-range__input')) {
-                    form.submit();
+                    submitForm();
                 }
             });
 
@@ -459,7 +479,7 @@
                     hit.addEventListener('click', function () {
                         selected = (selected === value) ? 0 : value;
                         hidden.value = selected > 0 ? format(selected) : '';
-                        form.submit();
+                        submitForm();
                     });
                 });
                 widget.addEventListener('mouseleave', function () { render(selected); });
@@ -482,7 +502,7 @@
                 var hasFrom = !!detail.from;
                 var hasTo   = !!detail.to;
                 if ((hasFrom && hasTo) || (!hasFrom && !hasTo)) {
-                    form.submit();
+                    submitForm();
                 }
             });
 
@@ -495,7 +515,7 @@
                     if (parts.length !== 2) return;
                     document.getElementById('hidden-orderBy').value   = parts[0];
                     document.getElementById('hidden-direction').value = parts[1];
-                    form.submit();
+                    submitForm();
                 });
             }
         })();

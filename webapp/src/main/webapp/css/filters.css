@@ -75,21 +75,37 @@
 
 .currency-price-range {
   display: flex;
-  align-items: center;
+  align-items: center;          /* keeps the dash vertically centered against the inputs */
   gap: 0.4rem;
   margin: 0.35rem 0 0.1rem 1.6rem;
 }
 
+.currency-price-range__field {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Currency prefix rendered as left-aligned ghost text inside the input. */
 .currency-price-range__symbol {
-  flex: 0 0 auto;
-  font-size: 0.8rem;
+  position: absolute;
+  left: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--color-text-muted);
+  pointer-events: none;
 }
 
 .currency-price-range__input {
-  min-width: 0;
-  flex: 1 1 0;
+  width: 100%;
+  padding-left: 2.4rem;         /* room for the ghost prefix so the typed value never overlaps it */
+}
+
+/* Empty inputs (placeholder still showing) get a muted background to mark the "no value" state. */
+.currency-price-range__input:placeholder-shown {
+  background-color: var(--color-surface-muted);
 }
 
 .currency-price-range__sep {

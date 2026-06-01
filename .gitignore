@@ -25,6 +25,14 @@ dist/
 
 # JetBrains IDE
 .idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Compiled output directories
+bin/
+out/
 
 # Eclipse IDE
 .classpath

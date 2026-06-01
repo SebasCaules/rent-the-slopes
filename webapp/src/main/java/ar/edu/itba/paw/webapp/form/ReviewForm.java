@@ -7,12 +7,14 @@ import javax.validation.constraints.Size;
 
 public class ReviewForm {
 
+    public static final int COMMENT_MAX_LENGTH = 500;
+
     @NotNull
     @Min(1)
     @Max(5)
     private Integer rating;
 
-    @Size(max = 500)
+    @Size(max = COMMENT_MAX_LENGTH)
     private String comment;
 
     private Long rentId;

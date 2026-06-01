@@ -85,6 +85,7 @@ public class RentRequestController {
         final ModelAndView mav = new ModelAndView("rent/review");
         mav.addObject("rentId", rentId);
         mav.addObject("view", rentService.buildRentManageView(rentId, userId));
+        mav.addObject("commentMaxLength", ReviewForm.COMMENT_MAX_LENGTH);
         return mav;
     }
 

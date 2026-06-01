@@ -88,6 +88,7 @@ public class PublishProductController {
         formOptionsHelper.addFormOptions(mav);
         mav.addObject("publishFormConfigJson",
                 formOptionsHelper.buildPublishFormConfigJson(true, true));
+        mav.addObject("descriptionMaxLength", PublishProductForm.DESCRIPTION_MAX_LENGTH);
         return mav;
     }
 }

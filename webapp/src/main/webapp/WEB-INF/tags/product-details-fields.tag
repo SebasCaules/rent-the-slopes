@@ -37,7 +37,7 @@
 <paw:form-section title="${sectionTitle}">
     <div class="publish-grid publish-grid--single">
         <paw:text-input path="title" id="title" label="${labelTitle}" placeholder="${placeholderTitle}" />
-        <paw:text-input path="description" id="description" label="${labelDescription}" textarea="${true}" rows="${5}" placeholder="${placeholderDescription}" maxlength="${1000}" />
+        <paw:text-input path="description" id="description" label="${labelDescription}" textarea="${true}" rows="${5}" placeholder="${placeholderDescription}" maxlength="${descriptionMaxLength}" />
     </div>
 
     <div class="publish-grid publish-grid--two">

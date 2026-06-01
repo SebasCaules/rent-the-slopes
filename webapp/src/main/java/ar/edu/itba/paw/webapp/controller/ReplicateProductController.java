@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
+import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
 
@@ -76,6 +77,7 @@ public class ReplicateProductController extends BaseProductFormController {
         formOptionsHelper.addFormOptions(mav);
         mav.addObject("publishFormConfigJson",
                 formOptionsHelper.buildPublishFormConfigJson(false, false));
+        mav.addObject("descriptionMaxLength", PublishProductForm.DESCRIPTION_MAX_LENGTH);
         return mav;
     }
 }

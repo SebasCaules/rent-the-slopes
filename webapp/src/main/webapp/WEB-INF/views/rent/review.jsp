@@ -127,12 +127,12 @@
                     <form:textarea path="comment"
                                    id="reviewComment"
                                    rows="5"
-                                   maxlength="500"
+                                   maxlength="${commentMaxLength}"
                                    cssClass="review-card-form__textarea"
                                    placeholder="${commentPlaceholder}"
                                    data-char-input="true"/>
                     <span class="review-card-form__char-count" data-char-count aria-live="polite">
-                        <span data-char-current>0</span>/<span data-char-max>500</span>
+                        <span data-char-current>0</span>/<span data-char-max>${commentMaxLength}</span>
                         <span class="review-card-form__char-suffix"><c:out value="${charCountSuffix}"/></span>
                     </span>
                 </div>

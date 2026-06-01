@@ -36,12 +36,14 @@ import java.util.stream.Collectors;
 @RequiredNewImages(groups = PublishGroup.class)
 public class PublishProductForm {
 
+    public static final int DESCRIPTION_MAX_LENGTH = 1000;
+
     @NotBlank
     @javax.validation.constraints.Size(max = 120) // lo anoto así porque sino se confunde con el enum Size
     private String title;
 
     @NotBlank
-    @javax.validation.constraints.Size(max = 1000)
+    @javax.validation.constraints.Size(max = DESCRIPTION_MAX_LENGTH)
     private String description;
 
     @NotNull

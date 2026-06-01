@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
+import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.form.UpdateProductStatusForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 
@@ -101,6 +102,7 @@ public class EditProductController extends BaseProductFormController {
         formOptionsHelper.addFormOptions(mav);
         mav.addObject("publishFormConfigJson",
                 formOptionsHelper.buildPublishFormConfigJson(false, false));
+        mav.addObject("descriptionMaxLength", PublishProductForm.DESCRIPTION_MAX_LENGTH);
         return mav;
     }
 }

@@ -1011,7 +1011,7 @@ public class UserServiceImplTest {
         final Long targetId = 2L;
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.setEnabled(false);
+        target.deactivate(0L, LocalDateTime.now(), "[REASON]");
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
 
         // 2. Exercise & 3. Assert
@@ -1039,10 +1039,9 @@ public class UserServiceImplTest {
         final String reason = "[REASON]";
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.setEnabled(true);
         final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        updated.setEnabled(false);
+        updated.deactivate(0L, LocalDateTime.now(), "[REASON]");
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
         Mockito.when(userDao.updateDeactivation(Mockito.eq(targetId), Mockito.eq(false),
                 Mockito.any(LocalDateTime.class), Mockito.eq(adminId), Mockito.eq(reason)))
@@ -1064,7 +1063,6 @@ public class UserServiceImplTest {
         final Long targetId = 2L;
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.setEnabled(true);
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
 
         // 2. Exercise & 3. Assert
@@ -1170,10 +1168,9 @@ public class UserServiceImplTest {
         final Long targetId = 2L;
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.setEnabled(false);
+        target.deactivate(0L, LocalDateTime.now(), "[REASON]");
         final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        updated.setEnabled(true);
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
         Mockito.when(userDao.updateDeactivation(targetId, true, null, null, null)).thenReturn(updated);
 

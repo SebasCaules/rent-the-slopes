@@ -238,10 +238,21 @@ public class User {
         this.resetToken = null;
         this.resetTokenExpiration = null;
     }
-    public void setEnabled(final boolean enabled) { this.enabled = enabled; }
-    public void setDeactivatedAt(final LocalDateTime deactivatedAt) { this.deactivatedAt = deactivatedAt; }
-    public void setDeactivatedByUserId(final Long deactivatedByUserId) { this.deactivatedByUserId = deactivatedByUserId; }
-    public void setDeactivationReason(final String deactivationReason) { this.deactivationReason = deactivationReason; }
+    public void applyDeactivationState(final boolean enabled, final Long byUserId,
+                                       final LocalDateTime at, final String reason) {
+        this.enabled = enabled;
+        this.deactivatedAt = at;
+        this.deactivatedByUserId = byUserId;
+        this.deactivationReason = reason;
+    }
+
+    public void deactivate(final Long byUserId, final LocalDateTime at, final String reason) {
+        applyDeactivationState(false, byUserId, at, reason);
+    }
+
+    public void reactivate() {
+        applyDeactivationState(true, null, null, null);
+    }
     public void consumeAdminInvite() {
         this.invitedAsAdmin = false;
         this.adminInviteToken = null;

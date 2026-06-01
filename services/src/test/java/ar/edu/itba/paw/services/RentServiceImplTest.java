@@ -33,6 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -167,7 +168,7 @@ public class RentServiceImplTest {
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
         final User disabledProvider = User.withCredentials(2L, "[N]", "[S]", "provider@test.com", "[P]", null);
-        disabledProvider.setEnabled(false);
+        disabledProvider.deactivate(0L, LocalDateTime.now(), "[REASON]");
         final Product product = new Product(1L, disabledProvider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,

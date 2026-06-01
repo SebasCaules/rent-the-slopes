@@ -34,6 +34,7 @@ import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -197,7 +198,7 @@ public class ProductServiceImplTest {
         // by an admin. The semantics mirror the catalog "does not exist" behaviour ⇒ 404.
         final User disabledProvider = User.withCredentials(PROVIDER_ID, "[N]", "[S]",
                 "provider@test.com", "[P]", null);
-        disabledProvider.setEnabled(false);
+        disabledProvider.deactivate(0L, LocalDateTime.now(), "[REASON]");
         final Product shell = new Product(PRODUCT_ID, disabledProvider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,

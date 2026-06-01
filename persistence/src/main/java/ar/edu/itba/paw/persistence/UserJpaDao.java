@@ -385,10 +385,7 @@ public class UserJpaDao implements UserDao {
                                    final String deactivationReason) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setEnabled(enabled);
-            user.setDeactivatedAt(deactivatedAt);
-            user.setDeactivatedByUserId(deactivatedByUserId);
-            user.setDeactivationReason(deactivationReason);
+            user.applyDeactivationState(enabled, deactivatedByUserId, deactivatedAt, deactivationReason);
             em.flush();
         }
         return user;

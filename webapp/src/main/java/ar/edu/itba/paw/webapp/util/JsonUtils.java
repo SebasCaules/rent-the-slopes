@@ -9,6 +9,9 @@ public final class JsonUtils {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JsonUtils.class);
 
+    /** Fallback for a JSON array that could not be serialized. */
+    private static final String EMPTY_JSON_ARRAY = "[]";
+
     private JsonUtils() {}
 
     /**
@@ -26,5 +29,13 @@ public final class JsonUtils {
                     value != null ? value.getClass().getName() : "null", e);
             return fallback;
         }
+    }
+
+    /**
+     * Serializes a list/array to a JSON string, falling back to an empty JSON array ("[]") on failure.
+     * Use for the calendar/availability range collections that get rendered into data-* attributes.
+     */
+    public static String writeArrayOrEmpty(final ObjectMapper mapper, final Object value) {
+        return writeOrFallback(mapper, value, EMPTY_JSON_ARRAY);
     }
 }

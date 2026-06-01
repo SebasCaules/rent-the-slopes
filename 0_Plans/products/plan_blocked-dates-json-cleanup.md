@@ -2,7 +2,7 @@
 
 **Tipo:** Refactor + Bug Fix (dead code)
 **Tópico:** `products/`
-**Estado:** Paso 1 hecho (endpoint borrado + imports limpiados, `mvn compile` OK) · Pasos 2-3 pendientes
+**Estado:** ✅ Completo — Paso 1 (endpoint borrado + imports limpiados) · Pasos 2-3 (`JsonUtils.writeArrayOrEmpty` + 5 call sites migrados). `mvn compile` OK
 **Fecha:** 2026-06-01
 
 ---

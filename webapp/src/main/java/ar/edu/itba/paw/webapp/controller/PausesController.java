@@ -88,8 +88,8 @@ public class PausesController {
         final ModelAndView mav = new ModelAndView("pauses/manage");
         mav.addObject("product", product);
         mav.addObject("pauses", pauses);
-        mav.addObject("pausesJson", JsonUtils.writeOrFallback(objectMapper, pauseRanges, "[]"));
-        mav.addObject("rentedRangesJson", JsonUtils.writeOrFallback(objectMapper, rentedRanges, "[]"));
+        mav.addObject("pausesJson", JsonUtils.writeArrayOrEmpty(objectMapper, pauseRanges));
+        mav.addObject("rentedRangesJson", JsonUtils.writeArrayOrEmpty(objectMapper, rentedRanges));
         mav.addObject("fromAvailability", FROM_AVAILABILITY.equals(from));
         return mav;
     }

@@ -137,7 +137,7 @@ public class ProductController {
     }
 
     private String blockedDatesJson(final Long productId) {
-        return JsonUtils.writeOrFallback(objectMapper, blockService.getBlockedDateRanges(productId), "[]");
+        return JsonUtils.writeArrayOrEmpty(objectMapper, blockService.getBlockedDateRanges(productId));
     }
 
 }

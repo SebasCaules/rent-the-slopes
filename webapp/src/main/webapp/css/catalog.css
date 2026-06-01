@@ -9,15 +9,12 @@
    and stops `--filter-panel-bottom-gap` short of the viewport bottom. */
 :root {
   --navbar-h: 65px;
-<<<<<<< HEAD
   --page-header-h: 84px;
   /* Shared height for the two controls in the catalog strip (search bar + sort
      dropdown) so they line up exactly. Both reference this single token. */
   --catalog-control-h: 3.75rem;
-=======
   --search-bar-row-pad-y: 12px;
   --filter-panel-bottom-gap: 24px;
->>>>>>> 0997fdf0 (filter panel)
 }
 
 @media (max-width: 991.98px) {

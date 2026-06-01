@@ -150,6 +150,17 @@ render still to be confirmed manually (`mvn jetty:run`).
 
 ---
 
+## Bug fix (post-impl) — service dropped `priceRanges`
+
+`ProductServiceImpl.searchCatalog` rebuilds the criteria into a `normalized` `CatalogCriteria` and
+did **not** copy `priceRanges` → the DAO never saw the bounds (a product at 99 ARS still matched
+`maxPrice.ars=70`). The Step 2 persistence test missed it because it calls `productDao.findByCriteria`
+directly, bypassing the service. Fixes:
+- `searchCatalog`: added `.priceRanges(raw.getPriceRanges())` to the rebuild.
+- `ProductServiceImplTest.testSearchCatalogWhenFiltersProvidedReturnsFilteredPage`: the `argThat` now
+  also asserts `priceRanges.equals(c.getPriceRanges())`, so dropping the field again fails the test.
+- Audited every `CatalogCriteria.builder()` site (controller + service) — both now carry `priceRanges`.
+
 ## Verification
 
 - `mvn clean test` after each step.

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
+import ar.edu.itba.paw.models.PriceRange;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
@@ -706,12 +707,15 @@ public class ProductServiceImplTest {
         final Map<Category, Set<Size>> categoryFilters = new LinkedHashMap<>();
         categoryFilters.put(Category.JACKET, Set.of(Size.S, Size.M));
         categoryFilters.put(Category.HELMET, Collections.emptySet());
+        final Map<Currency, PriceRange> priceRanges =
+                Map.of(DEFAULT_CURRENCY, new PriceRange(BigDecimal.TEN, BigDecimal.valueOf(70)));
         final CatalogCriteria input = CatalogCriteria.builder()
                 .locationIds(List.of(TEST_LOCATION_ID))
                 .categoryFilters(categoryFilters)
                 .genders(List.of(Gender.MEN))
                 .conditions(List.of(Condition.NEW))
                 .currencies(List.of(DEFAULT_CURRENCY))
+                .priceRanges(priceRanges)
                 .query("  scarpa  ")
                 .pageNumber(2)
                 .orderBy(CatalogOrderBy.TITLE)
@@ -722,6 +726,7 @@ public class ProductServiceImplTest {
                 c != null
                 && "scarpa".equals(c.getQuery())
                 && categoryFilters.equals(c.getCategoryFilters())
+                && priceRanges.equals(c.getPriceRanges())
                 && c.getOrderBy() == CatalogOrderBy.TITLE)))
                 .thenReturn(daoPage);
 

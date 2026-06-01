@@ -550,6 +550,7 @@ public class ProductServiceImpl implements ProductService {
                 .genders(raw.getGenders())
                 .conditions(raw.getConditions())
                 .currencies(raw.getCurrencies())
+                .priceRanges(raw.getPriceRanges())
                 .query(query)
                 .pageNumber(pageNumber)
                 .orderBy(raw.getOrderBy())

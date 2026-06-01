@@ -38,6 +38,7 @@
     <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
     <javax.mail.version>1.6.2</javax.mail.version>
     <commons-fileupload.version>1.5</commons-fileupload.version>
+    <jackson.version>2.15.2</jackson.version>
   </properties>
 
   <dependencyManagement>
@@ -263,6 +264,12 @@
         <groupId>commons-fileupload</groupId>
         <artifactId>commons-fileupload</artifactId>
         <version>${commons-fileupload.version}</version>
+      </dependency>
+
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson.version}</version>
       </dependency>
 
       <dependency>

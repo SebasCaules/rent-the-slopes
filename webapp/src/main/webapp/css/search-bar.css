@@ -48,10 +48,17 @@
 
 /* --- Catalog context: expand to fill available width --- */
 
+/* Match the sort dropdown beside it: both use --catalog-control-h as their outer
+   height. Vertical padding is dropped here (the base 1rem would otherwise stack
+   on top of the inner submit button and overshoot); align-items:center keeps the
+   icon, input and button centred within the fixed-height pill. */
 .catalog-header .search-bar {
   width: 100%;
   margin: 0;
   max-width: none;
+  height: var(--catalog-control-h);
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .catalog-header .search-bar__input {

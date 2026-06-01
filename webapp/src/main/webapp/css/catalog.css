@@ -8,6 +8,9 @@
 :root {
   --navbar-h: 65px;
   --page-header-h: 84px;
+  /* Shared height for the two controls in the catalog strip (search bar + sort
+     dropdown) so they line up exactly. Both reference this single token. */
+  --catalog-control-h: 3.75rem;
 }
 
 @media (max-width: 991.98px) {
@@ -20,6 +23,7 @@
 @media (max-width: 575.98px) {
   :root {
     --navbar-h: 54px;
+    --catalog-control-h: 3.5rem;
   }
 }
 
@@ -59,14 +63,14 @@
 /* Match the search-bar's pill surface exactly: same outer height,
    same border-radius, same background, same drop shadow, no border. */
 .catalog-sort .publish-select {
-  height: 3.75rem;
+  height: var(--catalog-control-h);
 }
 
 .catalog-sort .publish-field__control,
 .catalog-sort .publish-field__control.form-select {
   box-sizing: border-box;
-  min-height: 3.75rem;
-  height: 3.75rem;
+  min-height: var(--catalog-control-h);
+  height: var(--catalog-control-h);
   padding: 0 2.75rem 0 1.1rem;
   border: 0;
   border-radius: 9999px;
@@ -107,13 +111,6 @@
   .catalog-sort {
     flex: 1 1 auto;
     width: 100%;
-  }
-
-  .catalog-sort .publish-select,
-  .catalog-sort .publish-field__control,
-  .catalog-sort .publish-field__control.form-select {
-    height: 3.5rem;
-    min-height: 3.5rem;
   }
 }
 

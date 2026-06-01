@@ -62,6 +62,6 @@ public class Block {
 
     @Override
     public String toString() {
-        return "Block{id=" + id + ", productId=" + product.getId() + ", blockFrom=" + blockFrom + ", blockTo=" + blockTo + "}";
+        return "Block{id=" + id + ", productId=" + (product != null ? product.getId() : null) + ", blockFrom=" + blockFrom + ", blockTo=" + blockTo + "}";
     }
 }

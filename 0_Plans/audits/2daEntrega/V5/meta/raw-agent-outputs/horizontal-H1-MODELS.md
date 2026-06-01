@@ -8,7 +8,7 @@
 
 ## PARTE A — HALLAZGOS INDIVIDUALES
 
-### HALLAZGO M-01 — `Block.toString()` lanza NPE si `product` es null (entidad gestionada pero sin defensa)
+### HALLAZGO M-01 — `Block.toString()` lanza NPE si `product` es null (entidad gestionada pero sin defensa) - Listo
 
 **Severidad:** MEDIA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Block.java:65`
@@ -38,7 +38,7 @@ public String toString() {
 
 ---
 
-### HALLAZGO M-02 — `Review.getProductId()` / `getReviewer()` exponen NPE silencioso navegando `rent`
+### HALLAZGO M-02 — `Review.getProductId()` / `getReviewer()` exponen NPE silencioso navegando `rent` - Azu: no me parece importante
 
 **Severidad:** MEDIA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Review.java:61-67`

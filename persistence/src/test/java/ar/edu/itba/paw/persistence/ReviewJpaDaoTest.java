@@ -15,6 +15,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,6 +49,10 @@ public class ReviewJpaDaoTest {
     private static final Long POPULATOR_PAYMENT_ACCEPTED_RENT_ID = 8L;
     private static final int PAGE_SIZE = 2;
     private static final String COMMENT = "[COMMENT]";
+    private static final long REVIEW_ID_NO_REPLY   = 1L;   // review id=1, rent_id=1, sin reply
+    private static final long REVIEW_ID_WITH_REPLY = 5L;   // review id=5, rent_id=27, con reply
+    private static final long RENT_ID_WITH_REPLY   = 27L;  // rent 27 → product 16 → provider userId=4, RETURNED
+    private static final long RENT_ID_NO_REPLY     = 1L;
 
     @Autowired
     private ReviewDao reviewDao;
@@ -277,5 +282,54 @@ public class ReviewJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testAddReplyWhenReviewExistsPersistsReply() {
+        // 1. Arrange
+        final long reviewId = REVIEW_ID_NO_REPLY;
+        final String reply = "[REPLY]";
+        final LocalDateTime repliedAt = LocalDateTime.of(2025, 6, 1, 10, 0);
+
+        // 2. Exercise
+        final Review result = reviewDao.addReply(reviewId, reply, repliedAt);
+
+        // 3. Assert
+        Assertions.assertEquals(reply, result.getReply());
+        Assertions.assertNotNull(result.getReplyCreatedAt());
+        Assertions.assertEquals(1,
+                JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEWS_TABLE,
+                        "id = " + reviewId
+                        + " AND reply = " + sqlString(reply)
+                        + " AND reply_created_at = '2025-06-01 10:00:00'"));
+    }
+
+    @Test
+    public void testFindByRentIdWhenReviewHasReplyReturnsReply() {
+        // 1. Arrange
+        final long rentId = RENT_ID_WITH_REPLY;
+
+        // 2. Exercise
+        final Optional<Review> result = reviewDao.findByRentId(rentId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals("[REPLY_5]", result.get().getReply());
+        Assertions.assertNotNull(result.get().getReplyCreatedAt());
+        Assertions.assertTrue(result.get().hasReply());
+    }
+
+    @Test
+    public void testFindByRentIdWhenReviewHasNoReplyReturnsNullReply() {
+        // 1. Arrange
+        final long rentId = RENT_ID_NO_REPLY;
+
+        // 2. Exercise
+        final Optional<Review> result = reviewDao.findByRentId(rentId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertNull(result.get().getReply());
+        Assertions.assertFalse(result.get().hasReply());
     }
 }

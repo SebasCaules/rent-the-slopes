@@ -19,6 +19,9 @@ import java.util.stream.Collectors;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.exceptions.ReviewAlreadyRepliedException;
+import java.time.LocalDateTime;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -142,5 +145,19 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional(readOnly = true)
     public long countByProductId(final Long productId) {
         return reviewDao.countByProductId(productId);
+    }
+
+    @Transactional
+    @Override
+    public Review replyToReview(final Long rentId, final String reply) {
+        final Review review = reviewDao.findByRentId(rentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found for rentId=" + rentId));
+        if (review.hasReply()) {
+            LOGGER.warn("Reply rejected rentId={} reason=already-replied", rentId);
+            throw new ReviewAlreadyRepliedException();
+        }
+        final Review updated = reviewDao.addReply(review.getId(), reply, LocalDateTime.now());
+        LOGGER.info("Review reply added rentId={} reviewId={}", rentId, review.getId());
+        return updated;
     }
 }

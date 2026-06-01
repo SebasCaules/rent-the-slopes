@@ -8,6 +8,8 @@ import ar.edu.itba.paw.persistence.ReviewDao;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.exceptions.ReviewAlreadyRepliedException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +26,10 @@ import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class ReviewServiceImplTest {
+
+    private static final long   RENT_ID   = 1L;
+    private static final long   REVIEW_ID = 10L;
+    private static final String REPLY     = "[REPLY]";
 
     @Mock
     private ReviewDao reviewDao;
@@ -186,6 +192,49 @@ public class ReviewServiceImplTest {
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(RentNotFoundException.class,
                 () -> reviewService.createReview(1L, 5, null));
+    }
+
+    @Test
+    public void testReplyToReviewWhenValidReturnsUpdatedReview() {
+        // 1. Arrange
+        final Review review = Mockito.mock(Review.class);
+        Mockito.when(review.getId()).thenReturn(REVIEW_ID);
+        Mockito.when(review.hasReply()).thenReturn(false);
+
+        final Review updatedReview = Mockito.mock(Review.class);
+        Mockito.when(updatedReview.getReply()).thenReturn(REPLY);
+
+        Mockito.when(reviewDao.findByRentId(RENT_ID)).thenReturn(Optional.of(review));
+        Mockito.when(reviewDao.addReply(Mockito.eq(REVIEW_ID), Mockito.eq(REPLY), Mockito.any()))
+               .thenReturn(updatedReview);
+
+        // 2. Exercise
+        final Review result = reviewService.replyToReview(RENT_ID, REPLY);
+
+        // 3. Assert
+        Assertions.assertEquals(REPLY, result.getReply());
+    }
+
+    @Test
+    public void testReplyToReviewWhenNoReviewThrowsResourceNotFoundException() {
+        // 1. Arrange
+        Mockito.when(reviewDao.findByRentId(RENT_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> reviewService.replyToReview(RENT_ID, REPLY));
+    }
+
+    @Test
+    public void testReplyToReviewWhenAlreadyRepliedThrowsReviewAlreadyRepliedException() {
+        // 1. Arrange
+        final Review review = Mockito.mock(Review.class);
+        Mockito.when(review.hasReply()).thenReturn(true);
+        Mockito.when(reviewDao.findByRentId(RENT_ID)).thenReturn(Optional.of(review));
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(ReviewAlreadyRepliedException.class,
+                () -> reviewService.replyToReview(RENT_ID, REPLY));
     }
 
     @Test

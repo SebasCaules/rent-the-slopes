@@ -73,7 +73,9 @@ public class ReviewServiceImpl implements ReviewService {
                         r.getReviewer(),
                         r.getRating(),
                         r.getComment(),
-                        r.getCreatedAt() != null ? r.getCreatedAt().format(dateFormatter) : ""
+                        r.getCreatedAt() != null ? r.getCreatedAt().format(dateFormatter) : "",
+                        r.getReply(),
+                        r.getReplyCreatedAt() != null ? r.getReplyCreatedAt().format(dateFormatter) : ""
                 ))
                 .collect(Collectors.toList());
         return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());

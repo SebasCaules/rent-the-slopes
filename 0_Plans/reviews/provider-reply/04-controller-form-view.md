@@ -1,25 +1,32 @@
 # Plan 04 — Controller, Form & Vista
 
 > **Feature:** Provider reply to review
-> **Fase:** 4 de 4 — form de validación, endpoint POST, render en `manage.jsp`, i18n, CSS, mapeo de excepción.
+> **Fase:** 4 de 4 — form de validación, endpoint POST, render en `manage.jsp` y `detail.jsp`, i18n, CSS, mapeo de excepción.
 > **Pre-requisito:** Planes 02 + 03 completos (`replyToReview` disponible en el service).
+> **Estado:** ✅ IMPLEMENTADO (2026-06-01)
 > **Output:** feature funcionando en el browser; `mvn clean test` en verde.
 
 ---
 
-## Archivos a modificar / crear
+## Archivos modificados / creados
 
-| Archivo | Acción |
-|---------|--------|
-| `webapp/.../form/ReviewReplyForm.java` | **Crear** |
-| `models/.../ReviewView.java` | Modificar — agregar 2 campos + constructor |
-| `webapp/.../controller/RentRequestController.java` | Agregar `@ModelAttribute`, actualizar `toReviewView`, agregar endpoint POST |
-| `webapp/.../controller/GlobalExceptionHandler.java` | Agregar handler `ReviewAlreadyRepliedException` → 409 |
-| `webapp/.../views/rent/manage.jsp` | Agregar render de respuesta + form inline |
-| `webapp/.../css/reviews.css` | Agregar clases CSS |
-| `webapp/.../i18n/messages.properties` | +5 keys |
-| `webapp/.../i18n/messages_en.properties` | +5 keys (traducción real) |
-| `webapp/.../i18n/messages_fr.properties` | +5 keys (traducción real) |
+| Archivo | Acción | Estado |
+|---------|--------|--------|
+| `webapp/.../form/ReviewReplyForm.java` | **Crear** | ✅ (ya existía del plan anterior) |
+| `models/.../ReviewView.java` | +2 campos (`reply`, `replyCreatedAtFormatted`) + constructor 6-arg + getters | ✅ |
+| `services/.../ReviewServiceImpl.getReviewViewsByProduct` | Pasar `reply` y `replyCreatedAtFormatted` al constructor de `ReviewView` | ✅ |
+| `webapp/.../controller/RentRequestController.java` | `@ModelAttribute reviewReplyForm`, `toReviewView` actualizado, endpoint `POST /rents/{rentId}/review/reply` | ✅ |
+| `webapp/.../controller/GlobalExceptionHandler.java` | `handleReviewAlreadyReplied` → 409 + `error/400` | ✅ |
+| `webapp/.../views/rent/manage.jsp` | Flash `replySent`, i18n vars, bloque `<c:choose>` reply/form tras `</footer>` | ✅ |
+| `webapp/.../views/products/detail.jsp` | Render de reply en el listado de reseñas del producto (**añadido fuera del plan original**) | ✅ |
+| `webapp/.../css/reviews.css` | Clases `rent-review__reply*` y `rent-review__reply-form` al final del archivo | ✅ |
+| `webapp/.../i18n/messages.properties` | +5 keys (`manage.review.reply.*`) | ✅ |
+| `webapp/.../i18n/messages_en.properties` | +5 keys en inglés | ✅ |
+| `webapp/.../i18n/messages_fr.properties` | +5 keys en francés | ✅ |
+
+### Desviación respecto al plan original
+
+**`products/detail.jsp`** no estaba en el plan. Se añadió porque el catálogo también muestra reseñas y el provider reply debe ser visible ahí. El controller ya pasaba `Page<ReviewView>` (con los campos `reply` disponibles tras actualizar `ReviewView`); solo faltaba el render JSP. Reutiliza las mismas clases CSS y keys i18n, sin código nuevo.
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Tipo:** Feature
 > **Tópico:** `reviews/`
-> **Estado:** propuesto (listo para `/implementation`)
+> **Estado:** ✅ IMPLEMENTADO (2026-06-01)
 > **Fecha:** 2026-06-01
 
 ## Objetivo
@@ -40,6 +40,19 @@ reservas. Cada reseña admite **una sola** respuesta del provider.
 - El texto de la respuesta es obligatorio y ≤ 500 chars (mismo límite que el comment de la reseña).
 - La autorización (ser el provider del producto de esa rent) la garantiza `@PreAuthorize`; el service
   **no** re-chequea ownership (a lo sumo confía en que llegó autorizado).
+
+---
+
+## Estado de implementación por fase
+
+| Fase | Descripción | Estado |
+|------|-------------|--------|
+| 1 | Model & Contracts (`Review`, `ReviewDao`, `ReviewService`, `ReviewAlreadyRepliedException`) | ✅ |
+| 2 | Persistencia (V38, `schema.sql`, `ReviewJpaDao.addReply`, populator, 3 tests DAO) | ✅ |
+| 3 | Servicio (`ReviewServiceImpl.replyToReview`, imports, 3 tests Mockito) | ✅ |
+| 4 | Controller + Form + Vista (`ReviewReplyForm`, `ReviewView` +2 campos, endpoint POST, `manage.jsp`, `detail.jsp`*, CSS, i18n 3 bundles, `GlobalExceptionHandler`) | ✅ |
+
+> *`detail.jsp` no estaba en el plan original de la Fase 4. Se añadió porque el catálogo también lista reseñas y la reply del provider debe ser visible ahí. No requirió código nuevo: `ProductController` ya pasaba `Page<ReviewView>` y `ReviewView` ya tenía los campos tras la actualización de la Fase 4.
 
 ---
 
@@ -439,27 +452,29 @@ Traducir real en `_en` y `_fr` (no dejar español). `messages_es.properties` que
 
 ## Checklist de archivos
 
-**Crear:**
-- `persistence/src/main/resources/db/migration/V38__add_review_reply.sql`
-- `service-contracts/.../services/exceptions/ReviewAlreadyRepliedException.java`
-- `webapp/.../webapp/form/ReviewReplyForm.java`
+**Creados:**
+- ✅ `persistence/src/main/resources/db/migration/V38__add_review_reply.sql`
+- ✅ `service-contracts/.../services/exceptions/ReviewAlreadyRepliedException.java`
+- ✅ `webapp/.../webapp/form/ReviewReplyForm.java`
 
-**Modificar:**
-- `models/.../Review.java` (campos + `addReply` + getters)
-- `persistence-contracts/.../ReviewDao.java` (+`addReply`)
-- `persistence/.../ReviewJpaDao.java` (impl `addReply`)
-- `persistence/src/test/resources/schema.sql` (columnas en `reviews`)
-- `persistence/src/test/resources/populator.sql` (reply en review id=5)
-- `persistence/.../ReviewJpaDaoTest.java` (+3 tests)
-- `service-contracts/.../ReviewService.java` (+`replyToReview`)
-- `services/.../ReviewServiceImpl.java` (impl)
-- `services/.../ReviewServiceImplTest.java` (+3 tests)
-- `models/.../ReviewView.java` (+reply fields) — *(vive en `models/`, es DTO de presentación ya existente)*
-- `webapp/.../controller/RentRequestController.java` (form attr, `toReviewView`, endpoint)
-- `webapp/.../controller/GlobalExceptionHandler.java` (mapear 409)
-- `webapp/.../views/rent/manage.jsp` (render + form + flash)
-- `webapp/.../css/reviews.css` (estilos)
-- `webapp/.../i18n/messages.properties`, `messages_en.properties`, `messages_fr.properties` (+5 keys)
+**Modificados:**
+- ✅ `models/.../Review.java` (campos + `addReply` + getters)
+- ✅ `persistence-contracts/.../ReviewDao.java` (+`addReply`)
+- ✅ `persistence/.../ReviewJpaDao.java` (impl `addReply`)
+- ✅ `persistence/src/test/resources/schema.sql` (columnas en `reviews`)
+- ✅ `persistence/src/test/resources/populator.sql` (reply en review id=5)
+- ✅ `persistence/.../ReviewJpaDaoTest.java` (+3 tests)
+- ✅ `service-contracts/.../ReviewService.java` (+`replyToReview`)
+- ✅ `services/.../ReviewServiceImpl.java` (impl + imports `LocalDateTime`, `ResourceNotFoundException`, `ReviewAlreadyRepliedException`)
+- ✅ `services/.../ReviewServiceImplTest.java` (+3 tests, constantes `RENT_ID`, `REVIEW_ID`, `REPLY`)
+- ✅ `models/.../ReviewView.java` (+2 campos reply, constructor 6-arg, getters)
+- ✅ `services/.../ReviewServiceImpl.getReviewViewsByProduct` (pasa reply al constructor de `ReviewView`)
+- ✅ `webapp/.../controller/RentRequestController.java` (`@ModelAttribute reviewReplyForm`, `toReviewView` +reply, endpoint POST)
+- ✅ `webapp/.../controller/GlobalExceptionHandler.java` (`handleReviewAlreadyReplied` → 409)
+- ✅ `webapp/.../views/rent/manage.jsp` (flash `replySent`, i18n vars, bloque reply/form)
+- ✅ `webapp/.../views/products/detail.jsp` (render reply en listado de reseñas — añadido fuera del plan)
+- ✅ `webapp/.../css/reviews.css` (clases `rent-review__reply*`, `rent-review__reply-form`)
+- ✅ `webapp/.../i18n/messages.properties`, `messages_en.properties`, `messages_fr.properties` (+5 keys)
 
 ## Cumplimiento de best-practices (chequeo anti-cátedra)
 

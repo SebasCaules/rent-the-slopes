@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
+import ar.edu.itba.paw.services.exceptions.ReviewAlreadyRepliedException;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.EmailTemplateLoadException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
@@ -119,6 +120,13 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleAlreadyReviewed(final AlreadyReviewedException ex) {
         LOGGER.warn("Review rejected: {}", ex.getMessage());
+        return new ModelAndView("error/400");
+    }
+
+    @ExceptionHandler(ReviewAlreadyRepliedException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleReviewAlreadyReplied(final ReviewAlreadyRepliedException ex) {
+        LOGGER.warn("Reply rejected: {}", ex.getMessage());
         return new ModelAndView("error/400");
     }
 

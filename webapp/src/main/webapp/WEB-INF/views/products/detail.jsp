@@ -406,6 +406,19 @@
                             <c:if test="${not empty review.comment}">
                                 <p class="review-card__comment"><c:out value="${review.comment}"/></p>
                             </c:if>
+                            <c:if test="${not empty review.reply}">
+                                <spring:message code="manage.review.reply.label" var="replyLabel"/>
+                                <spring:message code="manage.review.reply.posted"
+                                                arguments="${review.replyCreatedAtFormatted}" var="replyPostedText"/>
+                                <div class="rent-review__reply">
+                                    <span class="rent-review__reply-label">
+                                        <i class="bi bi-reply-fill" aria-hidden="true"></i>
+                                        <c:out value="${replyLabel}"/>
+                                    </span>
+                                    <p class="rent-review__reply-text"><c:out value="${review.reply}"/></p>
+                                    <span class="rent-review__reply-date"><c:out value="${replyPostedText}"/></span>
+                                </div>
+                            </c:if>
                         </div>
                     </c:forEach>
                 </div>

@@ -9,6 +9,7 @@ import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import ar.edu.itba.paw.webapp.form.RentResponseForm;
 import ar.edu.itba.paw.webapp.form.ReviewForm;
+import ar.edu.itba.paw.webapp.form.ReviewReplyForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -50,6 +51,11 @@ public class RentRequestController {
         return new ReviewForm();
     }
 
+    @ModelAttribute("reviewReplyForm")
+    public ReviewReplyForm reviewReplyForm() {
+        return new ReviewReplyForm();
+    }
+
     @PreAuthorize("@rentAccessHandler.canAccessAsParticipant(authentication, #rentId)")
     @GetMapping("/rents/{rentId}")
     public ModelAndView manage(@PathVariable("rentId") final Long rentId,
@@ -71,7 +77,9 @@ public class RentRequestController {
                 r.getReviewer(),
                 r.getRating(),
                 r.getComment(),
-                r.getCreatedAt() != null ? r.getCreatedAt().format(REVIEW_DATE_FMT) : "");
+                r.getCreatedAt() != null ? r.getCreatedAt().format(REVIEW_DATE_FMT) : "",
+                r.getReply(),
+                r.getReplyCreatedAt() != null ? r.getReplyCreatedAt().format(REVIEW_DATE_FMT) : "");
     }
 
     @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")
@@ -103,6 +111,24 @@ public class RentRequestController {
         }
         reviewService.createReview(rentId, form.getRating(), form.getComment());
         return new ModelAndView("redirect:/rents/" + rentId + "?reviewSent=true");
+    }
+
+    @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId)")
+    @PostMapping("/rents/{rentId}/review/reply")
+    public ModelAndView replyToReview(@PathVariable("rentId") final Long rentId,
+                                      @Valid @ModelAttribute("reviewReplyForm") final ReviewReplyForm form,
+                                      final BindingResult errors,
+                                      @ModelAttribute("loggedUser") final User loggedUser) {
+        if (errors.hasErrors()) {
+            final ModelAndView mav = new ModelAndView("rent/manage");
+            mav.addObject("view", rentService.buildRentManageView(rentId, loggedUser.getId()));
+            mav.addObject("reviewView", reviewService.findByRentId(rentId)
+                    .map(RentRequestController::toReviewView).orElse(null));
+            mav.addObject("canReview", false);
+            return mav;
+        }
+        reviewService.replyToReview(rentId, form.getReply());
+        return new ModelAndView("redirect:/rents/" + rentId + "?replySent=true");
     }
 
     @PreAuthorize("@rentAccessHandler.canAccessAsProvider(authentication, #rentId)")

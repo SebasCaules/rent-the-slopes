@@ -223,17 +223,31 @@
                 </div>
             </div>
 
-            <c:if test="${not empty loggedUser and not isOwner}">
+            <c:if test="${not isOwner}">
                 <spring:message code="product.detail.report.button" var="reportButtonLabel"/>
                 <div class="mb-2">
-                    <button type="button"
-                            class="btn btn-custom btn-outline-custom btn-sm-custom"
-                            data-bs-toggle="modal"
-                            data-bs-target="#reportProductModal"
-                            data-no-spinner>
-                        <i class="bi bi-flag me-1" aria-hidden="true"></i>
-                        <c:out value="${reportButtonLabel}"/>
-                    </button>
+                    <c:choose>
+                        <%-- Logged-in non-owner: open the report modal. --%>
+                        <c:when test="${not empty loggedUser}">
+                            <button type="button"
+                                    class="btn btn-custom btn-outline-custom btn-sm-custom"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#reportProductModal"
+                                    data-no-spinner>
+                                <i class="bi bi-flag me-1" aria-hidden="true"></i>
+                                <c:out value="${reportButtonLabel}"/>
+                            </button>
+                        </c:when>
+                        <%-- Anonymous visitor: show the button but route to login first. --%>
+                        <c:otherwise>
+                            <c:url var="reportLoginUrl" value="/login"/>
+                            <a href="${reportLoginUrl}"
+                               class="btn btn-custom btn-outline-custom btn-sm-custom">
+                                <i class="bi bi-flag me-1" aria-hidden="true"></i>
+                                <c:out value="${reportButtonLabel}"/>
+                            </a>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
             </c:if>
 
@@ -755,7 +769,7 @@
                                 data-bs-dismiss="modal" data-no-spinner>
                             <c:out value="${reportCancelLabel}"/>
                         </button>
-                        <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom">
+                        <button type="submit" id="reportSubmitBtn" class="btn btn-custom btn-primary-custom btn-md-custom">
                             <i class="bi bi-send me-1" aria-hidden="true"></i>
                             <c:out value="${reportSubmitLabel}"/>
                         </button>
@@ -764,6 +778,26 @@
             </div>
         </div>
     </div>
+
+    <%-- Keep "Send report" disabled until a reason is chosen (server-side safety net: @ReportReasonRequired). --%>
+    <script>
+    (function () {
+        var modal  = document.getElementById('reportProductModal');
+        if (!modal) { return; }
+        var reason = document.getElementById('reportReason');
+        var submit = document.getElementById('reportSubmitBtn');
+        if (!reason || !submit) { return; }
+
+        function syncSubmitState() {
+            // reason.value is "" (falsy) for the placeholder, a non-empty enum name otherwise.
+            submit.disabled = !reason.value;
+        }
+
+        reason.addEventListener('change', syncSubmitState);
+        modal.addEventListener('shown.bs.modal', syncSubmitState);
+        syncSubmitState(); // set the initial state on page load
+    }());
+    </script>
 </c:if>
 
 <script>

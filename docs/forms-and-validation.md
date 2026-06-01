@@ -118,6 +118,7 @@ When adding a new custom validator, create the annotation under `annotations/` a
 | `@ProductSizeForCategory` | `ProductSizeForCategoryValidator` | Size is compatible with category (class-level) |
 | `@ValidProductImages` | `ProductImagesValidator` | Image count, size and MIME type for the upload |
 | `@ValidRentDateRange` | `RentDateRangeValidator` | `startDate <= endDate` (class-level) |
+| `@ReportReasonRequired` | `ReportReasonRequiredValidator` | A `ReportReason` was selected (rejects the empty placeholder) |
 
 When you add a new validator, append it here so future contributors know it exists.
 

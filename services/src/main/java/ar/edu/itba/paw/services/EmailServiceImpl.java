@@ -209,6 +209,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",           escapeHtml(cleanManageUrl));
 
             return send(cleanSellerEmail, t("email.rent-request.subject", locale, cleanDisplayName + " " + cleanRenterSurname), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-request email recipient={} rentId={}", payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
             return false;
@@ -285,6 +290,11 @@ public class EmailServiceImpl implements EmailService {
 
             final String subjectKey = accepted ? "email.rent-decision.subject.accepted" : "email.rent-decision.subject.rejected";
             return send(cleanRenterEmail, t(subjectKey, locale, cleanProductTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-decision email recipient={} rentId={} accepted={}",
                     payload.getRenter() != null ? payload.getRenter().getEmail() : null, rentId, accepted, e);
@@ -345,6 +355,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
             return send(cleanProviderEmail, t("email.payment-initiated.subject", locale, cleanProductTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send payment-initiated email recipient={} rentId={}",
                     payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
@@ -398,6 +413,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
             return send(cleanRenterEmail, t("email.payment-accepted.subject", locale, cleanProductTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send payment-accepted email recipient={} rentId={}",
                     payload.getRenter() != null ? payload.getRenter().getEmail() : null, rentId, e);
@@ -465,6 +485,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",       escapeHtml(cleanManageUrl));
 
             return send(cleanRecipientEmail, t("email.rent-cancelled.subject", locale, cleanProductTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             final User recipientForLog = cancelledByProvider ? payload.getRenter() : payload.getProvider();
             LOGGER.error("Failed to send rent-cancelled email recipient={} rentId={} cancelledByProvider={}",
@@ -526,6 +551,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
             return send(cleanProviderEmail, t("email.payment-cancelled.subject", locale, cleanProductTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send payment-cancelled email recipient={} rentId={}",
                     payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
@@ -566,6 +596,11 @@ public class EmailServiceImpl implements EmailService {
                     cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
             // A dual-recipient notification is only "sent" if BOTH parties were notified.
             return renterNotified && providerNotified;
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-reminder email rentId={}", rentId, e);
             return false;
@@ -639,6 +674,11 @@ public class EmailServiceImpl implements EmailService {
                     cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
             // A dual-recipient notification is only "sent" if BOTH parties were notified.
             return renterNotified && providerNotified;
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-expired email rentId={}", rentId, e);
             return false;
@@ -726,6 +766,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
 
             return send(cleanProviderEmail, t("email.return-initiated.subject", locale, cleanProductTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send return-initiated email recipient={} rentId={}",
                     payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
@@ -777,6 +822,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
 
             return send(cleanRenterEmail, t("email.return-confirmed.subject", locale, cleanProductTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send return-confirmed email recipient={} rentId={}",
                     payload.getRenter() != null ? payload.getRenter().getEmail() : null, rentId, e);
@@ -804,6 +854,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{VERIFY_URL}",  cleanUrl);
 
             return send(cleanTo, t("email.verify.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send email-verification email recipient={}", toEmail, e);
             return false;
@@ -830,6 +885,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{RESET_URL}",   cleanUrl);
 
             return send(cleanTo, t("email.reset.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send password-reset email recipient={}", toEmail, e);
             return false;
@@ -857,6 +917,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{ADMIN_URL}",   adminUrl);
 
             return send(cleanEmail, t("email.admin-promoted.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send admin-promoted email userId={}", userId, e);
             return false;
@@ -882,6 +947,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{REGISTER_URL}", cleanUrl);
 
             return send(cleanEmail, t("email.admin-invite.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for admin-invite to={}", toEmail, e);
             return false;
@@ -910,6 +980,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{LISTINGS_URL}", listingsUrl);
 
             return send(cleanEmail, t("email.product-removed.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send product-removed-by-admin email providerId={}", providerId, e);
             return false;
@@ -938,6 +1013,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{LISTINGS_URL}", listingsUrl);
 
             return send(cleanEmail, t("email.product-paused.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send product-paused-by-admin email providerId={}", providerId, e);
             return false;
@@ -965,6 +1045,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{LISTINGS_URL}", listingsUrl);
 
             return send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send product-resumed-by-admin email providerId={}", providerId, e);
             return false;
@@ -993,6 +1078,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{LISTINGS_URL}", listingsUrl);
 
             return send(cleanEmail, t("email.product-under-review.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (productUnderReview) providerId={} productTitle={}",
                     providerId, productTitle, e);
@@ -1021,6 +1111,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{LISTINGS_URL}", listingsUrl);
 
             return send(cleanEmail, t("email.product-review-ended.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (productReviewEnded) providerId={} productTitle={}",
                     providerId, productTitle, e);
@@ -1053,6 +1148,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{RESPOND_URL}", respondUrl);
 
             return send(cleanEmail, t("email.admin-question.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (adminQuestion) reportId={} productTitle={}",
                     reportId, productTitle, e);
@@ -1087,6 +1187,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{REPORT_URL}",  reportUrl);
 
             return send(cleanAdminEmail, t("email.provider-response.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (providerResponse) reportId={} adminEmail={}",
                     reportId, adminEmail, e);
@@ -1117,6 +1222,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",                resolvedLocale)));
 
             return send(cleanAdminEmail, t("email.bulk-reports-resolved.subject", resolvedLocale, cleanTitle), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (bulkReportsResolved) adminEmail={} productTitle={}",
                     adminEmail, productTitle, e);
@@ -1145,6 +1255,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{CATALOG_URL}", catalogUrl);
 
             return send(cleanEmail, t("email.location-approved.subject", resolvedLocale, cleanLocation), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for location-approved requesterId={} locationName={}", requesterId, locationName, e);
             return false;
@@ -1173,6 +1288,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{PUBLISH_URL}",  publishUrl);
 
             return send(cleanEmail, t("email.location-rejected.subject", resolvedLocale, cleanLocation), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for location-rejected requesterId={} locationName={}", requesterId, locationName, e);
             return false;
@@ -1205,6 +1325,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_FOOTER}",     escapeHtml(t("email.report-received.footer", resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright", resolvedLocale)));
             return send(cleanEmail, t("email.report-received.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-received to={}", reporterEmail, e);
             return false;
@@ -1238,6 +1363,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{DASHBOARD_URL}", dashboardUrl);
             return send(cleanAdminEmail, t("email.report-submitted-admin.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-submitted-admin-alert to={}", adminEmail, e);
             return false;
@@ -1270,6 +1400,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{REPORT_URL}",  reportUrl);
             return send(cleanAdminEmail, t("email.report-resolved-broadcast.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-resolved-admin-broadcast to={}", adminEmail, e);
             return false;
@@ -1299,6 +1434,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{APP_URL}",     appUrl);
             return send(cleanEmail, t("email.report-reviewed-reporter.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-reviewed-reporter to={}", reporterEmail, e);
             return false;
@@ -1329,6 +1469,11 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{LISTINGS_URL}", listingsUrl);
             return send(cleanEmail, t("email.product-moderated.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            // Validation rejection (blank field, bad date) — expected, recoverable input
+            // problem, not a bug. WARN without a stack trace (docs/logging.md).
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for product-moderated to={}", providerEmail, e);
             return false;

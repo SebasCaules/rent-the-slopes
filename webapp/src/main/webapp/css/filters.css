@@ -129,11 +129,24 @@
   padding: 1.2rem 1.1rem;
 }
 
+/* Pin so the panel's top edge lines up with the visual top of the search bar.
+   The search bar pins at `var(--navbar-h)` but its row adds
+   `var(--search-bar-row-pad-y)` of top padding, so the input starts that much
+   lower — the panel adds the same padding to its offset to match.
+   The panel floats between that top and `--filter-panel-bottom-gap` above the
+   viewport's bottom edge; when content exceeds that height it scrolls inside
+   (.filter-panel__body has overflow-y: auto) instead of touching the bottom.
+   `align-self: flex-start` keeps the panel from stretching to the row height
+   (Bootstrap rows default to align-items: stretch), which is what gives the
+   sticky element the room it needs to travel within the tall right column. */
 .filter-panel--sticky {
   position: sticky;
-  top: calc(var(--navbar-h, 65px) + var(--page-header-h, 0px));
+  top: calc(var(--navbar-h, 65px) + var(--search-bar-row-pad-y, 12px));
   z-index: 10;
-  max-height: calc(100vh - var(--navbar-h, 65px) - var(--page-header-h, 0px));
+  max-height: calc(
+    100vh - var(--navbar-h, 65px) - var(--search-bar-row-pad-y, 12px)
+      - var(--filter-panel-bottom-gap, 24px)
+  );
   align-self: flex-start;
   display: flex;
   flex-direction: column;

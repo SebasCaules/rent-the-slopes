@@ -2,21 +2,27 @@
    CATALOG — catalog page specific styles
    ============================================================ */
 
-/* Sticky layout heights: navbar and sticky search-bar-row below it.
-   --page-header-h is 0 on tablet/mobile where the layout is single-column
-   and the search bar row is not beside the filter panel. */
+/* Sticky layout heights. The search-bar-row pins at `top: var(--navbar-h)` but
+   carries `--search-bar-row-pad-y` of top padding, so its inner search input
+   actually starts at `navbar-h + pad`. The filter panel pins at that same sum
+   (see .filter-panel--sticky) so both align to the visual top of the search bar,
+   and stops `--filter-panel-bottom-gap` short of the viewport bottom. */
 :root {
   --navbar-h: 65px;
+<<<<<<< HEAD
   --page-header-h: 84px;
   /* Shared height for the two controls in the catalog strip (search bar + sort
      dropdown) so they line up exactly. Both reference this single token. */
   --catalog-control-h: 3.75rem;
+=======
+  --search-bar-row-pad-y: 12px;
+  --filter-panel-bottom-gap: 24px;
+>>>>>>> 0997fdf0 (filter panel)
 }
 
 @media (max-width: 991.98px) {
   :root {
     --navbar-h: 58px;
-    --page-header-h: 0px;
   }
 }
 
@@ -28,13 +34,33 @@
 }
 
 /* Search bar + sort dropdown: sticky strip below the navbar.
-   z-index order: navbar (Bootstrap 1030) > search-bar-row (20) > filter-panel (10). */
+   z-index order: navbar (Bootstrap 1030) > search-bar-row (20) > filter-panel (10).
+
+   Frosted treatment: the blur lives on a `::before` layer that fades out toward
+   the bottom via a `mask-image` gradient, so there is no hard edge or border —
+   the strip dissolves into the page instead of reading as a container. The
+   search input and sort <select> keep their own crisp surfaces because the
+   frosted layer sits behind them (z-index -1 within the row). The native
+   <select> menu renders at the OS level, so the stacking context created by
+   `backdrop-filter` does not trap it. */
 .search-bar-row {
   position: sticky;
   top: var(--navbar-h, 65px);
   z-index: 20;
-  background: var(--color-bg);
-  padding: 12px 0;
+  padding: var(--search-bar-row-pad-y, 12px) 0;
+}
+
+.search-bar-row::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 -24px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-bg) 18%, transparent);
+  backdrop-filter: blur(40px) saturate(120%);
+  -webkit-backdrop-filter: blur(40px) saturate(120%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 12%, transparent 95%);
+  mask-image: linear-gradient(to bottom, #000 12%, transparent 95%);
 }
 
 /* ---------------- CATALOG HEADER — sort dropdown styled like the search bar ---------------- */

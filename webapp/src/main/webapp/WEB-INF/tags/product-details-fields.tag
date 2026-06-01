@@ -9,10 +9,9 @@
 <%@ attribute name="currencyEditable" required="false" type="java.lang.Boolean" %>
 
 <spring:message code="form.section.details"        var="sectionTitle"/>
+<spring:message code="form.section.pricing"        var="pricingSectionTitle"/>
 <spring:message code="form.label.title"            var="labelTitle"/>
-<spring:message code="form.placeholder.title"      var="placeholderTitle"/>
 <spring:message code="form.label.description"      var="labelDescription"/>
-<spring:message code="form.placeholder.description" var="placeholderDescription"/>
 <spring:message code="form.label.defaultPrice"     var="labelPrice"/>
 <spring:message code="form.placeholder.price"      var="placeholderPrice"/>
 <spring:message code="form.label.currency"         var="labelCurrency"/>
@@ -41,21 +40,6 @@
     </div>
 
     <div class="publish-grid publish-grid--two">
-        <paw:text-input path="price" id="price" label="${labelPrice}" type="number" step="0.01" min="0.01" placeholder="${placeholderPrice}" />
-        <c:choose>
-            <c:when test="${currencyEditable == false}">
-                <div class="publish-field">
-                    <span class="form-label publish-field__label"><c:out value="${labelCurrency}"/></span>
-                    <p class="form-control-plaintext publish-field__control">
-                        <spring:message code="enum.currency.${fn:toLowerCase(publishForm.currency)}"/>
-                    </p>
-                    <form:hidden path="currency"/>
-                </div>
-            </c:when>
-            <c:otherwise>
-                <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.currency" />
-            </c:otherwise>
-        </c:choose>
         <%-- Location: DB-backed dropdown --%>
         <div class="publish-field">
             <form:label path="locationId" cssClass="form-label publish-field__label" for="locationId">
@@ -90,6 +74,26 @@
         <paw:dropdown path="size" id="size" label="${labelSize}" options="${sizes}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.size" />
         <paw:dropdown path="gender" id="gender" label="${labelGender}" options="${genders}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.gender" />
         <paw:dropdown path="condition" id="condition" label="${labelCondition}" options="${conditions}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.condition" />
+    </div>
+</paw:form-section>
+
+<paw:form-section title="${pricingSectionTitle}">
+    <div class="publish-grid publish-grid--two">
+        <paw:text-input path="price" id="price" label="${labelPrice}" type="number" step="0.01" min="0.01" placeholder="${placeholderPrice}" />
+        <c:choose>
+            <c:when test="${currencyEditable == false}">
+                <div class="publish-field">
+                    <span class="form-label publish-field__label"><c:out value="${labelCurrency}"/></span>
+                    <p class="form-control-plaintext publish-field__control">
+                        <spring:message code="enum.currency.${fn:toLowerCase(publishForm.currency)}"/>
+                    </p>
+                    <form:hidden path="currency"/>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <paw:dropdown path="currency" id="currency" label="${labelCurrency}" options="${currencies}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.currency" />
+            </c:otherwise>
+        </c:choose>
     </div>
 
     <%-- Special Prices Panel --%>

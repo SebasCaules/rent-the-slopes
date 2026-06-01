@@ -1,3 +1,9 @@
+-- psql -U pawdbuser -d paw
+-- DROP SCHEMA public CASCADE;
+-- CREATE SCHEMA public;
+-- GRANT ALL ON SCHEMA public TO pawdbuser;
+-- GRANT ALL ON SCHEMA public TO public;
+
 INSERT INTO images (id, bytes, protected) VALUES
     (1, '\x010203', FALSE),
     (2, '\x0A141E', FALSE),

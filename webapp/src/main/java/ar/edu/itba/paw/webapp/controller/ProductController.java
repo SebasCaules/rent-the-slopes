@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ReportReason;
@@ -34,7 +33,6 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.validation.Valid;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 @Controller
 public class ProductController {
@@ -95,12 +93,6 @@ public class ProductController {
 
         rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
         return new ModelAndView("redirect:/dashboard/my-rents");
-    }
-
-    @GetMapping(value = "/products/{id}/blocked-dates", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public List<BlockedDateRange> blockedDates(@PathVariable("id") final Long id) {
-        return blockService.getBlockedDateRanges(id);
     }
 
     @GetMapping(value = "/products/{id}/quote", produces = MediaType.APPLICATION_JSON_VALUE)

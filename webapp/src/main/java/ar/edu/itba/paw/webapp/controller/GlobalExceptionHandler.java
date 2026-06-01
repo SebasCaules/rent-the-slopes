@@ -88,10 +88,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(NoPriceForRentRangeException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleNoPriceForRentRange(final NoPriceForRentRangeException ex) {
-        LOGGER.error("Domain invariant violated: {}", ex.getMessage());
-        return new ModelAndView("error/500");
+        LOGGER.warn("Rent rejected because product has no effective price for the requested range: {}", ex.getMessage());
+        return new ModelAndView("error/400");
     }
 
     @ExceptionHandler(ForbiddenException.class)

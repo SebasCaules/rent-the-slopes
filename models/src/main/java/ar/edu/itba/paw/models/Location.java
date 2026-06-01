@@ -46,20 +46,22 @@ public class Location {
 
     protected Location() {}
 
-    public Location(final String name, final String countryRegion, final String slug) {
+    public Location(final String name, final String countryRegion, final String slug,
+                    final LocalDateTime requestedAt) {
         this.name = name;
         this.countryRegion = countryRegion;
         this.slug = slug;
         this.status = LocationStatus.ACTIVE;
-        this.requestedAt = LocalDateTime.now();
+        this.requestedAt = requestedAt;
     }
 
-    public Location(final String name, final String countryRegion, final User requester) {
+    public Location(final String name, final String countryRegion, final User requester,
+                    final LocalDateTime requestedAt) {
         this.name = name;
         this.countryRegion = countryRegion;
         this.requester = requester;
         this.status = LocationStatus.PENDING;
-        this.requestedAt = LocalDateTime.now();
+        this.requestedAt = requestedAt;
     }
 
     public Long getId() { return id; }
@@ -71,8 +73,16 @@ public class Location {
     public LocalDateTime getRequestedAt() { return requestedAt; }
     public String getSlug() { return slug; }
 
-    public void setStatus(final LocationStatus status) { this.status = status; }
-    public void setSlug(final String slug) { this.slug = slug; }
+    /** Admin approves a pending request: it becomes ACTIVE and receives its catalog slug. */
+    public void approve(final String slug) {
+        this.status = LocationStatus.ACTIVE;
+        this.slug = slug;
+    }
+
+    /** Admin rejects a pending request. */
+    public void reject() {
+        this.status = LocationStatus.REJECTED;
+    }
 
     @Override
     public boolean equals(final Object o) {

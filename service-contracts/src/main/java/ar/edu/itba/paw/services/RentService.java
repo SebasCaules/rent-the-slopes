@@ -25,17 +25,19 @@ public interface RentService {
     Optional<Rent> findById(final Long id);
 
     /**
-     * Returns the rent if the given user is the provider of its product. Empty otherwise
-     * (rent does not exist OR user is not the provider). Indistinguishability is intentional:
-     * the controller emits the same 403 for both cases — no info leak.
+     * Returns the rent if the given user is the provider of its product, following the
+     * project's canonical ownership pattern (see {@code docs/security.md}):
+     * throws {@link ar.edu.itba.paw.services.exceptions.ResourceNotFoundException} when the
+     * rent does not exist and {@link ar.edu.itba.paw.services.exceptions.ForbiddenException}
+     * when it exists but the user is not the provider.
      */
-    Optional<Rent> findOwnedByProvider(final Long rentId, final Long providerId);
+    Rent findOwnedByProvider(final Long rentId, final Long providerId);
 
     /** Same as findOwnedByProvider but checks renter ownership. */
-    Optional<Rent> findOwnedByRenter(final Long rentId, final Long renterId);
+    Rent findOwnedByRenter(final Long rentId, final Long renterId);
 
     /** Same but accepts both participants (renter OR provider). */
-    Optional<Rent> findOwnedByParticipant(final Long rentId, final Long userId);
+    Rent findOwnedByParticipant(final Long rentId, final Long userId);
 
     /** Authorization predicate: true iff {@code userId} is the provider of the rent's product. */
     boolean isProvider(Long rentId, Long userId);

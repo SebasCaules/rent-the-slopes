@@ -27,6 +27,7 @@ import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +44,6 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -347,7 +347,7 @@ public class ProductServiceImpl implements ProductService {
         adminActionService.log(actorUserId, AdminActionType.PRODUCT_DELETED,
                 AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductRemovedByAdmin(provider.getId(), product.getTitle(),
-                parseLocale(provider.getPreferredLanguage()));
+                LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
         return product;
     }
 
@@ -365,7 +365,7 @@ public class ProductServiceImpl implements ProductService {
         adminActionService.log(actorUserId, AdminActionType.PRODUCT_PAUSED,
                 AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductPausedByAdmin(provider.getId(), product.getTitle(),
-                parseLocale(provider.getPreferredLanguage()));
+                LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
         return product;
     }
 
@@ -383,7 +383,7 @@ public class ProductServiceImpl implements ProductService {
         adminActionService.log(actorUserId, AdminActionType.PRODUCT_RESUMED,
                 AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductResumedByAdmin(provider.getId(), product.getTitle(),
-                parseLocale(provider.getPreferredLanguage()));
+                LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
         return product;
     }
 
@@ -412,7 +412,7 @@ public class ProductServiceImpl implements ProductService {
         adminActionService.log(actorUserId, AdminActionType.PRODUCT_REVIEW_STARTED,
                 AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductUnderReviewToProvider(provider.getId(), product.getTitle(),
-                parseLocale(provider.getPreferredLanguage()));
+                LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
         return productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
     }
@@ -441,7 +441,7 @@ public class ProductServiceImpl implements ProductService {
         adminActionService.log(actorUserId, AdminActionType.PRODUCT_REVIEW_ENDED,
                 AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductReviewEndedToProvider(provider.getId(), product.getTitle(),
-                parseLocale(provider.getPreferredLanguage()));
+                LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
         return productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
     }
@@ -450,13 +450,6 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public void clearReviewSnapshot(final Long productId) {
         productDao.clearStatusBeforeReview(productId);
-    }
-
-    private static Locale parseLocale(final String tag) {
-        if (tag == null || tag.trim().isEmpty()) {
-            return Locale.forLanguageTag("es");
-        }
-        return Locale.forLanguageTag(tag);
     }
 
     @Override
@@ -612,6 +605,17 @@ public class ProductServiceImpl implements ProductService {
         }
         return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
                 partialPage.getTotalCount() - excluded);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Price> getCurrentEffectivePrices(final Collection<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        // "Effective today" is the domain decision: LocalDate.now() is the reference date, resolved
+        // here in the service so the controller never makes the price-vigente call itself.
+        return priceService.getEffectivePricesMap(productIds, LocalDate.now());
     }
 
     @Override

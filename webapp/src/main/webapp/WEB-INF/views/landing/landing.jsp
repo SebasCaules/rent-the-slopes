@@ -10,7 +10,7 @@
 
 
 <!DOCTYPE html>
-<html>
+<html lang="${pageContext.response.locale}">
     <head>
         <title>Rent The Slopes</title>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
@@ -36,7 +36,7 @@
             <div class="hero_overlay"></div>
             <div class="hero_content text-center  text-white">
                 <paw:h1 text="${heroTitle}" cssClass="publish-hero__title mb-2" />
-                <paw:p text="${heroSubtitle}" variant="subtitle" color="cyan-100" cssClass="fw-bold mt-2 mb-4" />
+                <paw:p text="${heroSubtitle}" variant="subtitle" cssClass="fw-bold mt-2 mb-4" />
                 <paw:search-bar></paw:search-bar>
             </div>
         </section>

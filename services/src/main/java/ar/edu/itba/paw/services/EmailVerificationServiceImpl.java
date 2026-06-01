@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.VerificationCooldownException;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +57,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
         // DB writes complete before triggering async email send
         final String verifyUrl = buildVerifyUrl(token);
-        final Locale locale = resolveLocale(user);
+        final Locale locale = LocaleUtils.fromLanguageTag(user.getPreferredLanguage());
         emailService.sendEmailVerification(user.getEmail(), user.getName(), verifyUrl, locale, TOKEN_TTL_HOURS);
         LOGGER.info("Verification token issued for user id={} ttlHours={}", userId, TOKEN_TTL_HOURS);
         return user;
@@ -102,13 +103,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             LOGGER.info("Verification resend cooldown hit for user id={}", user.getId());
             return Optional.empty();
         }
-    }
-
-    private Locale resolveLocale(final User user) {
-        if (user.getPreferredLanguage() == null || user.getPreferredLanguage().isEmpty()) {
-            return Locale.forLanguageTag("es");
-        }
-        return Locale.forLanguageTag(user.getPreferredLanguage());
     }
 
     private String buildVerifyUrl(final String token) {

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,6 +54,7 @@ public class LocationJpaDaoTest {
     private static final String POPULATOR_BARILOCHE_NAME = "Bariloche";
     private static final String POPULATOR_BARILOCHE_COUNTRY_REGION = "Río Negro, Argentina";
     private static final String NON_EXISTENT_SLUG = "non-existent-slug";
+    private static final LocalDateTime REQUESTED_AT = LocalDateTime.of(2026, 1, 1, 10, 0);
 
     @BeforeEach
     public void setUp() {
@@ -73,7 +75,7 @@ public class LocationJpaDaoTest {
         final String name = "[PENDING_NAME]";
         final String countryRegion = "[PENDING_REGION]";
         final User requester = em.getReference(User.class, POPULATOR_REQUESTER_ID);
-        final Location toPersist = new Location(name, countryRegion, requester);
+        final Location toPersist = new Location(name, countryRegion, requester, REQUESTED_AT);
 
         // 2. Exercise
         final Location result = locationDao.create(toPersist);
@@ -102,7 +104,7 @@ public class LocationJpaDaoTest {
         final String name = "[ACTIVE_NAME]";
         final String countryRegion = "[ACTIVE_REGION]";
         final String slug = "new-active-slug";
-        final Location toPersist = new Location(name, countryRegion, slug);
+        final Location toPersist = new Location(name, countryRegion, slug, REQUESTED_AT);
 
         // 2. Exercise
         final Location result = locationDao.create(toPersist);
@@ -255,6 +257,58 @@ public class LocationJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
+    }
+
+    // ---------------------------------------------------------------------
+    // findFeatured — filters by status = ACTIVE and id IN (:ids) in SQL, ordered by name ASC
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindFeaturedWhenIdsAreActiveReturnsThemOrderedByNameAsc() {
+        // 1. Arrange — request ids 1..4 (all ACTIVE). Alphabetical: Bariloche(1), Mendoza(3),
+        // San Martín(2), Ushuaia(4).
+        final List<Long> featuredIds = List.of(POPULATOR_BARILOCHE_ID,
+                POPULATOR_SAN_MARTIN_ID,
+                POPULATOR_MENDOZA_ID,
+                POPULATOR_USHUAIA_ID);
+        final List<Long> expectedIds = List.of(POPULATOR_BARILOCHE_ID,
+                POPULATOR_MENDOZA_ID,
+                POPULATOR_SAN_MARTIN_ID,
+                POPULATOR_USHUAIA_ID);
+
+        // 2. Exercise
+        final List<Location> result = locationDao.findFeatured(featuredIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
+    }
+
+    @Test
+    public void testFindFeaturedExcludesNonActiveAndNonRequestedIds() {
+        // 1. Arrange — request a featured ACTIVE id (Bariloche=1), a non-ACTIVE id whose id is in the
+        // set (Cerro Catedral=5 is PENDING) and a non-existent id; only the ACTIVE one is returned.
+        final List<Long> featuredIds = List.of(POPULATOR_BARILOCHE_ID,
+                POPULATOR_PENDING_ID,
+                NON_EXISTENT_LOCATION_ID);
+        final List<Long> expectedIds = List.of(POPULATOR_BARILOCHE_ID);
+
+        // 2. Exercise
+        final List<Location> result = locationDao.findFeatured(featuredIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
+    }
+
+    @Test
+    public void testFindFeaturedWhenNoIdsMatchReturnsEmptyList() {
+        // 1. Arrange — only a non-existent id is requested.
+        final List<Long> featuredIds = List.of(NON_EXISTENT_LOCATION_ID);
+
+        // 2. Exercise
+        final List<Location> result = locationDao.findFeatured(featuredIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 
     // ---------------------------------------------------------------------

@@ -19,6 +19,7 @@ import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,7 +95,7 @@ public class ReportServiceImpl implements ReportService {
         // Notify reporter (confirmation) — fire and forget @Async
         final User reporter = userService.findById(reporterUserId).orElse(null);
         if (reporter != null) {
-            final Locale reporterLocale = parseLocale(reporter.getPreferredLanguage());
+            final Locale reporterLocale = LocaleUtils.fromLanguageTag(reporter.getPreferredLanguage());
             final String reasonLbl = translateEnum("report.reason.", reason.name(), reporterLocale);
             emailService.sendReportReceived(
                     reporter.getEmail(),
@@ -108,7 +109,7 @@ public class ReportServiceImpl implements ReportService {
         // Notify all admins — fire and forget @Async per admin
         final List<User> admins = userService.findAdmins();
         for (final User admin : admins) {
-            final Locale adminLocale = parseLocale(admin.getPreferredLanguage());
+            final Locale adminLocale = LocaleUtils.fromLanguageTag(admin.getPreferredLanguage());
             final String reasonLbl = translateEnum("report.reason.", reason.name(), adminLocale);
             emailService.sendReportSubmittedAdminAlert(
                     admin.getEmail(),
@@ -281,12 +282,9 @@ public class ReportServiceImpl implements ReportService {
                 break;
         }
 
-        report.setStatus(ReportStatus.RESOLVED);
-        report.setResolution(resolution);
-        report.setResolvedAt(LocalDateTime.now());
         final User adminRef = userService.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminId));
-        report.setResolvedBy(adminRef);
+        report.resolve(resolution, adminRef, LocalDateTime.now());
 
         adminActionService.log(adminId, AdminActionType.REPORT_RESOLVED,
                 AdminActionTargetType.REPORT, reportId, normalizedReason);
@@ -317,12 +315,9 @@ public class ReportServiceImpl implements ReportService {
             throw new ConflictException("Report " + reportId + " is not pending");
         }
         final String normalizedReason = normalizeAdminReason(adminReason);
-        report.setStatus(ReportStatus.REJECTED);
-        report.setResolution(ReportResolution.NO_ACTION);
-        report.setResolvedAt(LocalDateTime.now());
         final User adminRef = userService.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminId));
-        report.setResolvedBy(adminRef);
+        report.reject(adminRef, LocalDateTime.now());
 
         adminActionService.log(adminId, AdminActionType.REPORT_REJECTED,
                 AdminActionTargetType.REPORT, reportId, normalizedReason);
@@ -439,15 +434,13 @@ public class ReportServiceImpl implements ReportService {
         }
         final User admin = userService.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminId));
-        report.setAdminQuestion(cleanQuestion);
-        report.setAdminQuestionAt(LocalDateTime.now());
-        report.setAdminQuestionBy(admin);
+        report.askProviderForInfo(cleanQuestion, admin, LocalDateTime.now());
 
         LOGGER.info("Admin question sent reportId={} adminId={}", reportId, adminId);
 
         final User provider = report.getProduct() != null ? report.getProduct().getProvider() : null;
         if (provider != null) {
-            final Locale locale = parseLocale(provider.getPreferredLanguage());
+            final Locale locale = LocaleUtils.fromLanguageTag(provider.getPreferredLanguage());
             final String productTitle = report.getProduct().getTitle();
             emailService.sendAdminQuestionToProvider(
                     provider.getEmail(), safeName(provider), productTitle,
@@ -481,8 +474,7 @@ public class ReportServiceImpl implements ReportService {
         if (report.hasProviderResponse()) {
             throw new ConflictException("Report " + reportId + " already has a provider response");
         }
-        report.setProviderResponse(cleanResponse);
-        report.setProviderResponseAt(LocalDateTime.now());
+        report.recordProviderResponse(cleanResponse, LocalDateTime.now());
 
         LOGGER.info("Provider response sent reportId={} providerId={}", reportId, providerId);
 
@@ -491,7 +483,7 @@ public class ReportServiceImpl implements ReportService {
         final String providerEmail = report.getProduct().getProvider().getEmail();
         final List<User> admins = userService.findAdmins();
         for (final User admin : admins) {
-            final Locale locale = parseLocale(admin.getPreferredLanguage());
+            final Locale locale = LocaleUtils.fromLanguageTag(admin.getPreferredLanguage());
             emailService.sendProviderResponseToAdmin(
                     admin.getEmail(), safeName(admin), productTitle,
                     providerEmail, cleanResponse, reportId, locale);
@@ -577,10 +569,7 @@ public class ReportServiceImpl implements ReportService {
                 ? ReportStatus.REJECTED : ReportStatus.RESOLVED;
         final List<Long> affectedIds = new ArrayList<>(pending.size());
         for (final Report r : pending) {
-            r.setStatus(newStatus);
-            r.setResolution(resolution);
-            r.setResolvedAt(now);
-            r.setResolvedBy(adminRef);
+            r.markTerminal(newStatus, resolution, adminRef, now);
             affectedIds.add(r.getId());
         }
 
@@ -602,7 +591,7 @@ public class ReportServiceImpl implements ReportService {
         final User resolver = userService.findById(adminId).orElse(null);
         final String resolverEmail = resolver != null ? resolver.getEmail() : "unknown";
         for (final User peer : peers) {
-            final Locale locale = parseLocale(peer.getPreferredLanguage());
+            final Locale locale = LocaleUtils.fromLanguageTag(peer.getPreferredLanguage());
             final String resolutionLbl = translateEnum("report.resolution.", resolution.name(), locale);
             emailService.sendBulkReportsResolvedAdminBroadcast(
                     peer.getEmail(), safeName(peer), resolverEmail,
@@ -651,7 +640,7 @@ public class ReportServiceImpl implements ReportService {
     private void notifyReporterReviewed(final Report report) {
         final User reporter = report.getReporter();
         if (reporter == null) return;
-        final Locale locale = parseLocale(reporter.getPreferredLanguage());
+        final Locale locale = LocaleUtils.fromLanguageTag(reporter.getPreferredLanguage());
         final String statusLbl = translateEnum("report.status.", report.getStatus().name(), locale);
         final String productTitle = report.getProduct() != null ? report.getProduct().getTitle() : "";
         emailService.sendReportReviewedToReporter(
@@ -670,7 +659,7 @@ public class ReportServiceImpl implements ReportService {
         final String resolverEmail = resolver != null ? resolver.getEmail() : "unknown";
         final String productTitle = report.getProduct() != null ? report.getProduct().getTitle() : "";
         for (final User peer : peers) {
-            final Locale locale = parseLocale(peer.getPreferredLanguage());
+            final Locale locale = LocaleUtils.fromLanguageTag(peer.getPreferredLanguage());
             final String resolutionLbl = translateEnum("report.resolution.", resolution.name(), locale);
             emailService.sendReportResolvedAdminBroadcast(
                     peer.getEmail(),
@@ -687,7 +676,7 @@ public class ReportServiceImpl implements ReportService {
         if (resolution == null || resolution == ReportResolution.NO_ACTION) return;
         final User provider = report.getProduct() != null ? report.getProduct().getProvider() : null;
         if (provider == null) return;
-        final Locale locale = parseLocale(provider.getPreferredLanguage());
+        final Locale locale = LocaleUtils.fromLanguageTag(provider.getPreferredLanguage());
         final String resolutionLbl = translateEnum("report.resolution.", resolution.name(), locale);
         final String productTitle = report.getProduct().getTitle();
         emailService.sendProductModeratedToProvider(
@@ -700,13 +689,6 @@ public class ReportServiceImpl implements ReportService {
 
     private String translateEnum(final String prefix, final String name, final Locale locale) {
         return messageSource.getMessage(prefix + name, null, name, locale);
-    }
-
-    private static Locale parseLocale(final String tag) {
-        if (tag == null || tag.trim().isEmpty()) {
-            return Locale.forLanguageTag("es");
-        }
-        return Locale.forLanguageTag(tag);
     }
 
     private static String safeName(final User user) {

@@ -25,9 +25,7 @@
         <spring:message code="myHistory.empty.desc"   var="histEmptyDesc"/>
         <spring:message code="myHistory.empty.cta"    var="histEmptyCta"/>
         <spring:message code="myHistory.lastViewed"   var="histLastViewedLabel"/>
-        <spring:message code="catalog.count.single"   var="histCountSingle"/>
-        <spring:message code="catalog.count.many"     var="histCountMany" arguments="${page.totalCount}"/>
-        <c:set var="histCountText" value="${page.totalCount == 1 ? histCountSingle : histCountMany}"/>
+        <spring:message code="catalog.count"          var="histCountText" arguments="${page.totalCount}"/>
 
         <paw:page-header title="${histTitle}" subtitle="${histSubtitle}" countText="${histCountText}"/>
 

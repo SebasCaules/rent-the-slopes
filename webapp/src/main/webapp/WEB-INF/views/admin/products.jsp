@@ -145,7 +145,7 @@
                                 </td>
                                 <td>
                                     <span class="admin-status-badge admin-status-badge--${p.status.slug}">
-                                        <spring:message code="admin.products.status.${p.status.slug}"/>
+                                        <spring:message code="enum.status.${p.status.slug}"/>
                                     </span>
                                 </td>
                                 <td class="admin-table__cell-actions">

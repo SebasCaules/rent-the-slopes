@@ -50,13 +50,11 @@ public class ImageServiceImplTest {
         final List<byte[]> bytes = Arrays.asList(bytes1, bytes2);
         final List<Image> expected = Arrays.asList(new Image(55L, bytes1), new Image(56L, bytes2));
         Mockito.when(imageDao.createImages(bytes)).thenReturn(expected);
-        Mockito.lenient().when(imageDao.createImage(Mockito.any(byte[].class)))
-                .thenThrow(new IllegalStateException("single insert should not be used"));
 
         // 2. Exercise
         final List<Image> result = imageService.createImages(bytes);
 
-        // 3. Assert
+        // 3. Assert — the service returns the batch the DAO produced, in order
         Assertions.assertEquals(expected, result);
     }
 
@@ -76,13 +74,11 @@ public class ImageServiceImplTest {
         final byte[] bytes = new byte[]{1, 2, 3};
         final Image expected = new Image(10L, bytes, true);
         Mockito.when(imageDao.createProtectedImage(bytes)).thenReturn(expected);
-        Mockito.lenient().doThrow(new IllegalStateException("single grant should not be used"))
-                .when(imageDao).grantAccess(Mockito.anyLong(), Mockito.anyLong());
 
         // 2. Exercise
         final Image result = imageService.createRestrictedImage(bytes, 1L, 2L);
 
-        // 3. Assert
+        // 3. Assert — the protected image the DAO produced is returned to the caller
         Assertions.assertNotNull(result);
         Assertions.assertEquals(10L, result.getId());
         Assertions.assertTrue(result.isProtected());

@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,7 +54,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         userService.setResetToken(user.getId(), token, LocalDateTime.now().plusHours(TOKEN_TTL_HOURS));
         // DB write completes before triggering async email send
         final String url = buildResetUrl(token);
-        final Locale locale = resolveLocale(user);
+        final Locale locale = LocaleUtils.fromLanguageTag(user.getPreferredLanguage());
         emailService.sendPasswordResetLink(user.getEmail(), user.getName(), url, locale);
         LOGGER.info("Password reset token issued for user id={} ttlHours={}", user.getId(), TOKEN_TTL_HOURS);
         return Optional.of(user);
@@ -94,13 +95,6 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         // The user picks their own new password — admin never sees or sets it.
         requestReset(target.getEmail());
         return target;
-    }
-
-    private Locale resolveLocale(final User user) {
-        if (user.getPreferredLanguage() == null || user.getPreferredLanguage().isEmpty()) {
-            return Locale.forLanguageTag("es");
-        }
-        return Locale.forLanguageTag(user.getPreferredLanguage());
     }
 
     private String buildResetUrl(final String token) {

@@ -4,6 +4,8 @@
     if (!gallery || !hiddenContainer) return;
 
     var contextPath = gallery.dataset.contextPath || '';
+    // Localized strings resolved server-side; shared with publish-form.js via the same config object.
+    var i18n = (window.__publishFormConfig || {}).i18n || {};
     var dataEl = document.getElementById('edit-image-data');
     var order;
     try {
@@ -51,7 +53,7 @@
         var img = document.createElement('img');
         img.className = 'image-preview-card__thumb';
         img.src = contextPath + '/images/' + imageId;
-        img.alt = 'Foto del producto';
+        img.alt = i18n.photoAlt || '';
         thumbWrap.appendChild(img);
         card.appendChild(thumbWrap);
 
@@ -60,7 +62,7 @@
 
         var handle = document.createElement('span');
         handle.className = 'image-preview-card__handle';
-        handle.setAttribute('aria-label', 'Arrastrar para reordenar');
+        handle.setAttribute('aria-label', i18n.dragToReorder || '');
         handle.innerHTML = '<i class="bi bi-grip-vertical" aria-hidden="true"></i>';
         footer.appendChild(handle);
 
@@ -72,7 +74,7 @@
         var del = document.createElement('button');
         del.type = 'button';
         del.className = 'image-preview-card__delete';
-        del.setAttribute('aria-label', 'Eliminar imagen');
+        del.setAttribute('aria-label', i18n.removeImage || '');
         del.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
         del.addEventListener('click', function () { removeAt(index); });
         footer.appendChild(del);

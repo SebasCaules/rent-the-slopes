@@ -605,26 +605,6 @@
     border-top: 1px dashed var(--color-border, #e2e8f0);
 }
 
-.review-card-form__back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.55rem 1.05rem;
-    border-radius: 999px;
-    color: var(--color-text-muted, #475569);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 0.88rem;
-    border: 1px solid transparent;
-    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.review-card-form__back:hover {
-    background: var(--color-surface-muted, #f1f5f9);
-    color: var(--color-text, #0b132b);
-    text-decoration: none;
-}
-
 .review-card-form__submit {
     position: relative;
     display: inline-flex;
@@ -821,15 +801,6 @@
 
 :root[data-theme="dark"] .review-card-form__actions {
     border-top-color: rgba(255, 255, 255, 0.08);
-}
-
-:root[data-theme="dark"] .review-card-form__back {
-    color: #94a3b8;
-}
-
-:root[data-theme="dark"] .review-card-form__back:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #f1f5f9;
 }
 
 
@@ -1162,8 +1133,7 @@
         flex-direction: column-reverse;
         align-items: stretch;
     }
-    .review-card-form__submit,
-    .review-card-form__back {
+    .review-card-form__submit {
         justify-content: center;
         text-align: center;
     }

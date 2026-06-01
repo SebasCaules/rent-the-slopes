@@ -20,7 +20,6 @@
 <spring:message code="productCard.status.active" var="pcStatusActive"/>
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 <spring:message code="productCard.status.underReview" var="pcStatusUnderReview"/>
-<spring:message code="reviews.count.single"          var="pcReviewsCountSingle"/>
 <spring:message code="productCard.reviews.none"        var="pcReviewsNone"/>
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
@@ -164,13 +163,7 @@
                         <fmt:formatNumber value="${publication.rating}" minFractionDigits="1" maxFractionDigits="1"/>
                     </span>
                     <span class="product-card__rating-count">
-                        (<c:choose>
-                            <c:when test="${publication.ratingCount == 1}"><c:out value="${pcReviewsCountSingle}"/></c:when>
-                            <c:otherwise>
-                                <spring:message code="reviews.count.many" arguments="${publication.ratingCount}" var="pcReviewsCountMany"/>
-                                <c:out value="${pcReviewsCountMany}"/>
-                            </c:otherwise>
-                        </c:choose>)
+                        (<spring:message code="reviews.count" arguments="${publication.ratingCount}" var="pcReviewsCount"/><c:out value="${pcReviewsCount}"/>)
                     </span>
                 </c:when>
                 <c:otherwise>
@@ -210,11 +203,9 @@
 
 <c:choose>
                 <c:when test="${not empty rentTotal}">
-                    <spring:message code="catalog.day.singular" var="pcDaySingular"/>
-                    <spring:message code="catalog.day.plural"   var="pcDayPlural"/>
-                    <c:set var="pcDayWord" value="${rentDays == 1 ? pcDaySingular : pcDayPlural}"/>
+                    <spring:message code="catalog.days" var="pcDays" arguments="${rentDays}"/>
                     <spring:message code="productCard.totalDays" var="pcTotalDaysLabel"
-                                    arguments="${rentDays},${pcDayWord}"/>
+                                    arguments="${pcDays}"/>
                     <c:set var="resolvedRentTotalTitle" value="${rentTotal.currency.symbol}${rentTotal.total}" />
                     <paw:price amount="${rentTotal.total}"
                                currencySymbol="${rentTotal.currency.symbol}"

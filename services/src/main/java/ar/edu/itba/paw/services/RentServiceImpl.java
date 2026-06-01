@@ -19,6 +19,7 @@ import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
@@ -46,7 +47,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -68,6 +69,7 @@ public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
     private final BlockService blockService;
     private final ProductService productService;
+    private final ProductImageService productImageService;
     private final UserService userService;
     private final ImageService imageService;
     private final EmailService emailService;
@@ -75,12 +77,15 @@ public class RentServiceImpl implements RentService{
 
     @Autowired
     public RentServiceImpl(final RentDao rentDao, final BlockService blockService,
-                           final ProductService productService, final UserService userService,
+                           final ProductService productService,
+                           final ProductImageService productImageService,
+                           final UserService userService,
                            final ImageService imageService, final EmailService emailService,
                            @Value("${app.base-url}") final String baseUrl) {
         this.rentDao = rentDao;
         this.blockService = blockService;
         this.productService = productService;
+        this.productImageService = productImageService;
         this.userService = userService;
         this.imageService = imageService;
         this.emailService = emailService;
@@ -104,6 +109,16 @@ public class RentServiceImpl implements RentService{
             LOGGER.warn("Rent creation rejected productId={} renterId={} reason=provider-disabled providerId={}",
                     productId, renterId, provider.getId());
             throw new ConflictException("Product " + productId + " is not available for rent");
+        }
+
+        // M-06 — close the TOCTOU race: the block/date overlap is checked by the form validator
+        // OUTSIDE this transaction, so two concurrent requests can both pass it and double-book the
+        // same dates. Re-check the overlap INSIDE the @Transactional boundary, right before
+        // persisting, so the second writer is rejected instead of creating a conflicting block.
+        if (rentDao.hasConflictingRent(productId, startDate, endDate)) {
+            LOGGER.warn("Rent creation rejected productId={} renterId={} reason=date-overlap from={} to={}",
+                    productId, renterId, startDate, endDate);
+            throw new ConflictException("Product " + productId + " is already booked for the requested dates");
         }
 
         final RentPriceResult priceResult = productService.computeRentPrice(productId, startDate, endDate);
@@ -132,44 +147,71 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Rent> findOwnedByProvider(final Long rentId, final Long providerId) {
-        return rentDao.findById(rentId)
-                .filter(r -> r.getProduct() != null && providerId.equals(r.getProduct().getProviderId()));
+    public Rent findOwnedByProvider(final Long rentId, final Long providerId) {
+        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        if (rent.getProduct() == null || !providerId.equals(rent.getProduct().getProviderId())) {
+            throw new ForbiddenException("user " + providerId + " is not the provider of rent " + rentId);
+        }
+        return rent;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Rent> findOwnedByRenter(final Long rentId, final Long renterId) {
-        return rentDao.findById(rentId)
-                .filter(r -> renterId.equals(r.getRenter().getId()));
+    public Rent findOwnedByRenter(final Long rentId, final Long renterId) {
+        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        if (rent.getRenter() == null || !renterId.equals(rent.getRenter().getId())) {
+            throw new ForbiddenException("user " + renterId + " is not the renter of rent " + rentId);
+        }
+        return rent;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Rent> findOwnedByParticipant(final Long rentId, final Long userId) {
-        return rentDao.findById(rentId)
-                .filter(r -> matchesParticipant(r, userId));
+    public Rent findOwnedByParticipant(final Long rentId, final Long userId) {
+        final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        if (!matchesParticipant(rent, userId)) {
+            throw new ForbiddenException("user " + userId + " is not a participant of rent " + rentId);
+        }
+        return rent;
     }
 
+    // isProvider/isRenter/isParticipant stay boolean predicates (consumed by RentAccessHandler).
+    // They translate the ownership-pattern exceptions of findOwnedBy* into a plain boolean,
+    // mirroring ProductAccessHandler.isOwner: a missing rent OR a wrong owner ⇒ false (no info leak).
     @Override
     @Transactional(readOnly = true)
     public boolean isProvider(final Long rentId, final Long userId) {
         if (rentId == null || userId == null) return false;
-        return findOwnedByProvider(rentId, userId).isPresent();
+        try {
+            findOwnedByProvider(rentId, userId);
+            return true;
+        } catch (final RentNotFoundException | ForbiddenException e) {
+            return false;
+        }
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean isRenter(final Long rentId, final Long userId) {
         if (rentId == null || userId == null) return false;
-        return findOwnedByRenter(rentId, userId).isPresent();
+        try {
+            findOwnedByRenter(rentId, userId);
+            return true;
+        } catch (final RentNotFoundException | ForbiddenException e) {
+            return false;
+        }
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean isParticipant(final Long rentId, final Long userId) {
         if (rentId == null || userId == null) return false;
-        return findOwnedByParticipant(rentId, userId).isPresent();
+        try {
+            findOwnedByParticipant(rentId, userId);
+            return true;
+        } catch (final RentNotFoundException | ForbiddenException e) {
+            return false;
+        }
     }
 
     private static boolean matchesParticipant(final Rent r, final Long userId) {
@@ -356,11 +398,23 @@ public class RentServiceImpl implements RentService{
         }
 
         // Paso 2 — recordatorio a las reservas firmes.
+        // M-07 — idempotency. The query already filters reminderSent = false, but the dispatch is
+        // @Async (fire-and-forget on another thread): it returns immediately and its SMTP failure
+        // can NEVER surface in the catch below (see docs/logging.md). Therefore mark the flag in
+        // this SAME @Transactional run, BEFORE triggering the async send, and let the next tick
+        // filter on it. This guarantees no rent is ever reminded twice — the cátedra's priority is
+        // idempotency / no-spam (the infinite-mail bug, correcciones-cohorte §4.1 #9).
+        // Residual tradeoff: if the async SMTP later fails, that reminder is lost (the row is already
+        // flagged, so the next run won't retry). We accept losing at most one reminder over the risk
+        // of spamming the renter on every subsequent tick — which is the worse, cátedra-penalized
+        // outcome. Build the payload (which may throw synchronously for a malformed rent) first, so a
+        // bad payload does NOT flag the row and the rent is retried next tick.
         int reminders = 0;
         for (final Rent rent : rentDao.findRentsByStatusAndBlockFrom(RentStatus.PAYMENT_ACCEPTED, target, false)) {
             try {
-                emailService.sendRentReminder(buildEmailPayload(rent.getId()));
+                final RentEmailPayload payload = buildEmailPayload(rent.getId());
                 rentDao.markReminderSent(rent.getId());
+                emailService.sendRentReminder(payload);
                 reminders++;
             } catch (final RuntimeException e) {
                 LOGGER.error("Failed to send 24h reminder for rent {}", rent.getId(), e);
@@ -443,12 +497,21 @@ public class RentServiceImpl implements RentService{
         return assembleRentData(rents, r -> r.getRenter().getId());
     }
 
+    /**
+     * M-08 — single source of truth for the rented-day count. The number of days a rent spans is
+     * INCLUSIVE of both endpoints (a rent from May 1 to May 3 is 3 days), so the canonical formula
+     * is {@code DAYS.between(from, to) + 1}. Returns 0 when the rent has no block, letting callers
+     * decide how to render that edge case. Both the manage-view path and the email payload route
+     * their day count through here so the value is identical everywhere.
+     */
+    private static long computeTotalDays(final Block block) {
+        if (block == null) return 0;
+        return ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()) + 1;
+    }
+
     @Override
     public String computePricePerDay(final Rent rent) {
-        final Block block = rent.getBlock();
-        final long totalDays = block != null
-                ? ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()) + 1
-                : 0;
+        final long totalDays = computeTotalDays(rent.getBlock());
         final BigDecimal rentTotal = rent.getTotalPrice();
         if (rentTotal == null || totalDays <= 0) return null;
         return rentTotal.divide(BigDecimal.valueOf(totalDays), 2, RoundingMode.HALF_UP).toPlainString();
@@ -527,9 +590,7 @@ public class RentServiceImpl implements RentService{
         final String pricePerDay = computePricePerDay(rent);
 
         final Block block = rent.getBlock();
-        final long totalDays = block != null
-                ? ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()) + 1
-                : 0;
+        final long totalDays = computeTotalDays(block);
         final String dateFrom = block != null ? block.getBlockFrom().format(MANAGE_DATE_FMT) : null;
         final String dateTo   = block != null ? block.getBlockTo().format(MANAGE_DATE_FMT)   : null;
         final boolean canInitiateReturn = block != null
@@ -656,6 +717,12 @@ public class RentServiceImpl implements RentService{
                 .collect(java.util.stream.Collectors.toSet());
         final Map<Long, User> byId = new HashMap<>();
         for (final User u : userService.findByIds(ids)) byId.put(u.getId(), u);
+
+        // Product.images is @Transient, so the Rent -> Product Hibernate fetch leaves it empty.
+        // Hydrate every product's images up front (single batch query) so the cards render the
+        // real photos instead of the placeholder.
+        final Map<Long, List<Image>> imagesByProduct = hydrateProductImages(rents);
+
         final LocalDate today = LocalDate.now();
         final List<RentData> out = new ArrayList<>(rents.size());
         for (final Rent r : rents) {
@@ -665,9 +732,28 @@ public class RentServiceImpl implements RentService{
                 LOGGER.warn("Skipping rent {} because counterparty {} was not found", r.getId(), counterpartyId);
                 continue;
             }
-            out.add(RentData.of(r, other, today));
+            final Long productId = r.getProduct() != null ? r.getProduct().getId() : null;
+            final List<Image> productImages = imagesByProduct.getOrDefault(productId, Collections.emptyList());
+            out.add(RentData.of(r, other, productImages, today));
         }
         return out;
+    }
+
+    /**
+     * Batch-loads the image lists for every product referenced by {@code rents}, keyed by product id.
+     * {@code Product.images} is {@code @Transient}, so it is NOT populated by the Rent -> Product
+     * Hibernate fetch; without this hydration the rent cards fall back to the placeholder image.
+     * Must avoid N+1: resolve all images in a single {@code productImageService} call, mirroring
+     * {@code ProductServiceImpl.searchCatalog}.
+     */
+    private Map<Long, List<Image>> hydrateProductImages(final List<Rent> rents) {
+        final Set<Long> productIds = rents.stream()
+                .map(Rent::getProduct)
+                .filter(p -> p != null)
+                .map(Product::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        if (productIds.isEmpty()) return Collections.emptyMap();
+        return productImageService.findByProductIds(productIds);
     }
 
     // --- Email payload builder ---
@@ -683,14 +769,14 @@ public class RentServiceImpl implements RentService{
                 .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));
 
         final Block block = rent.getBlock();
-        final long totalDays = block != null
-                ? Math.max(1, ChronoUnit.DAYS.between(block.getBlockFrom(), block.getBlockTo()))
-                : 1;
+        // M-08 — use the single canonical day count (inclusive +1). Floor at 1 so the email never
+        // shows "0 días" / divides by zero when a rent somehow has no block (defensive only).
+        final long totalDays = Math.max(1, computeTotalDays(block));
         final String dateFrom = block != null ? block.getBlockFrom().format(DATE_FMT) : "";
         final String dateTo   = block != null ? block.getBlockTo().format(DATE_FMT)   : "";
 
         final BigDecimal rentTotal = rent.getTotalPrice() != null ? rent.getTotalPrice() : BigDecimal.ZERO;
-        final String pricePerDay = totalDays > 1
+        final String pricePerDay = totalDays > 0
                 ? rentTotal.divide(BigDecimal.valueOf(totalDays), 2, RoundingMode.HALF_UP).toPlainString()
                 : rentTotal.toPlainString();
         final String totalPrice  = rentTotal.toPlainString();
@@ -699,13 +785,8 @@ public class RentServiceImpl implements RentService{
         return new RentEmailPayload(
                 rentId, product.getTitle(), dateFrom, dateTo, totalDays,
                 pricePerDay, totalPrice, manageUrl, renter, provider,
-                userLocale(renter), userLocale(provider));
-    }
-
-    private static Locale userLocale(final User user) {
-        if (user == null) return Locale.forLanguageTag("es");
-        final String lang = user.getPreferredLanguage();
-        return (lang != null && !lang.isEmpty()) ? Locale.forLanguageTag(lang) : Locale.forLanguageTag("es");
+                LocaleUtils.fromLanguageTag(renter.getPreferredLanguage()),
+                LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
     }
 
     @Override

@@ -23,6 +23,9 @@ import java.util.Optional;
 public class ImageJpaDaoTest {
 
     private static final String IMAGES_TABLE = "images";
+    private static final Long POPULATOR_IMAGE_ID = 2L;
+    private static final byte[] POPULATOR_IMAGE_BYTES = new byte[]{10, 20, 30};
+    private static final Long NON_EXISTENT_IMAGE_ID = 999L;
 
     @Autowired
     private ImageJpaDao imageDao;
@@ -56,9 +59,7 @@ public class ImageJpaDaoTest {
     @Test
     public void testFindByIdWhenExists() {
         // 1. Arrange
-        final byte[] bytes = new byte[]{10, 20, 30};
-        jdbcTemplate.update("INSERT INTO images (bytes) VALUES (?)", bytes);
-        final Long imageId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM images", Long.class);
+        final Long imageId = POPULATOR_IMAGE_ID;
 
         // 2. Exercise
         final Optional<Image> result = imageDao.findById(imageId);
@@ -66,13 +67,13 @@ public class ImageJpaDaoTest {
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
         Assertions.assertEquals(imageId, result.get().getId());
-        Assertions.assertArrayEquals(bytes, result.get().getBytes());
+        Assertions.assertArrayEquals(POPULATOR_IMAGE_BYTES, result.get().getBytes());
     }
 
     @Test
     public void testFindByIdWhenNotExists() {
         // 1. Arrange
-        final Long nonExistentId = 999L;
+        final Long nonExistentId = NON_EXISTENT_IMAGE_ID;
 
         // 2. Exercise
         final Optional<Image> result = imageDao.findById(nonExistentId);

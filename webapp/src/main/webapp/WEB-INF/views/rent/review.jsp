@@ -142,10 +142,8 @@
             <%-- Submit row --%>
             <div class="review-card-form__actions">
                 <c:url var="backUrl" value="/rents/${rentId}"/>
-                <a class="review-card-form__back" href="${backUrl}">
-                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                    <spring:message code="reviews.form.back"/>
-                </a>
+                <spring:message code="reviews.form.back" var="reviewBackLabel"/>
+                <paw:back-link href="${backUrl}" text="${reviewBackLabel}"/>
                 <button type="submit"
                         class="review-card-form__submit"
                         data-submit=""

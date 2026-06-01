@@ -49,6 +49,7 @@ public class ProductServiceImplTest {
     private static final Long PROVIDER_ID = 10L;
     private static final Long OTHER_USER_ID = 20L;
     private static final Long TEST_LOCATION_ID = 1L;
+    private static final LocalDateTime LOCATION_REQUESTED_AT = LocalDateTime.of(2020, 1, 1, 0, 0);
     private static final int MY_LISTINGS_PAGE_SIZE = 12;
     private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(100);
     private static final BigDecimal UPDATED_AMOUNT = BigDecimal.valueOf(200);
@@ -88,7 +89,7 @@ public class ProductServiceImplTest {
     private Product buildShell(final Long id, final Long providerId) {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(id, provider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M,
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
     }
@@ -198,9 +199,9 @@ public class ProductServiceImplTest {
         // by an admin. The semantics mirror the catalog "does not exist" behaviour ⇒ 404.
         final User disabledProvider = User.withCredentials(PROVIDER_ID, "[N]", "[S]",
                 "provider@test.com", "[P]", null);
-        disabledProvider.deactivate(0L, LocalDateTime.now(), "[REASON]");
+        disabledProvider.deactivate(null, "[REASON]", LocalDateTime.now());
         final Product shell = new Product(PRODUCT_ID, disabledProvider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M,
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
         final Price price = Mockito.mock(Price.class);
@@ -218,7 +219,7 @@ public class ProductServiceImplTest {
     private Product buildShellWithPrices(final Price defaultPrice, final List<Price> specials) {
         final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 ProductStatus.ACTIVE, Collections.emptyList(), null, defaultPrice, specials);
     }
 
@@ -1255,5 +1256,43 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertThrows(
                 ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
+
+    @Test
+    public void testGetCurrentEffectivePricesWhenIdsGivenReturnsEffectivePricesForToday() {
+        // 1. Arrange — "effective today" resolves via priceService with the current date.
+        final Price price = Mockito.mock(Price.class);
+        final Map<Long, Price> expected = Map.of(PRODUCT_ID, price);
+        Mockito.when(priceService.getEffectivePricesMap(
+                Mockito.eq(List.of(PRODUCT_ID)), Mockito.any(LocalDate.class)))
+                .thenReturn(expected);
+
+        // 2. Exercise
+        final Map<Long, Price> result = productService.getCurrentEffectivePrices(List.of(PRODUCT_ID));
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testGetCurrentEffectivePricesWhenEmptyReturnsEmptyMap() {
+        // 1. Arrange — no ids; the service must short-circuit without touching priceService.
+
+        // 2. Exercise
+        final Map<Long, Price> result = productService.getCurrentEffectivePrices(Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testGetCurrentEffectivePricesWhenNullReturnsEmptyMap() {
+        // 1. Arrange — null ids; the service must short-circuit without touching priceService.
+
+        // 2. Exercise
+        final Map<Long, Price> result = productService.getCurrentEffectivePrices(null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 }

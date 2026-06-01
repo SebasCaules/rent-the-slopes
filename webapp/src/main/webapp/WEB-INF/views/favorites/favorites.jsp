@@ -30,9 +30,7 @@
         <spring:message code="myFavorites.empty.title" var="favEmptyTitle"/>
         <spring:message code="myFavorites.empty.desc"  var="favEmptyDesc"/>
         <spring:message code="myFavorites.empty.cta"   var="favEmptyCta"/>
-        <spring:message code="catalog.count.single"    var="favCountSingle"/>
-        <spring:message code="catalog.count.many"      var="favCountMany" arguments="${page.totalCount}"/>
-        <c:set var="favCountText" value="${page.totalCount == 1 ? favCountSingle : favCountMany}"/>
+        <spring:message code="catalog.count"           var="favCountText" arguments="${page.totalCount}"/>
 
         <paw:page-header title="${favTitle}" subtitle="${favSubtitle}" countText="${favCountText}"/>
 

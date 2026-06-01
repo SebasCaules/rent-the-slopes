@@ -6,12 +6,14 @@ import ar.edu.itba.paw.models.enums.LocationStatus;
 import ar.edu.itba.paw.persistence.LocationDao;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -42,7 +44,7 @@ public class LocationServiceImpl implements LocationService {
     public Location requestLocation(final String name, final String countryRegion, final Long requesterId) {
         final User requester = userService.findById(requesterId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + requesterId));
-        final Location location = new Location(name, countryRegion, requester);
+        final Location location = new Location(name, countryRegion, requester, LocalDateTime.now());
         final Location saved = locationDao.create(location);
         LOGGER.info("Location requested locationId={} name='{}' requesterId={}", saved.getId(), name, requesterId);
         return saved;
@@ -51,7 +53,7 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional
     public Location createByAdmin(final String name, final String countryRegion, final String slug) {
-        final Location location = new Location(name, countryRegion, slug);
+        final Location location = new Location(name, countryRegion, slug, LocalDateTime.now());
         final Location saved = locationDao.create(location);
         LOGGER.info("Location created by admin locationId={} name='{}' slug='{}'", saved.getId(), name, slug);
         return saved;
@@ -68,15 +70,14 @@ public class LocationServiceImpl implements LocationService {
         }
         locationDao.updateStatus(locationId, LocationStatus.ACTIVE);
         locationDao.updateSlug(locationId, slug);
-        location.setStatus(LocationStatus.ACTIVE);
-        location.setSlug(slug);
+        location.approve(slug);
         final int activated = productService.activatePendingForLocation(locationId);
         LOGGER.info("Location approved locationId={} name='{}' adminId={} slug='{}' productsActivated={}",
                 locationId, location.getName(), adminId, slug, activated);
 
         final User requester = location.getRequester();
         if (requester != null) {
-            final Locale locale = parseLocale(requester.getPreferredLanguage());
+            final Locale locale = LocaleUtils.fromLanguageTag(requester.getPreferredLanguage());
             emailService.sendLocationApproved(requester.getId(), location.getName(), locale);
         }
         return location;
@@ -92,20 +93,19 @@ public class LocationServiceImpl implements LocationService {
             throw new ForbiddenException("Location is not in PENDING state");
         }
         locationDao.updateStatus(locationId, LocationStatus.REJECTED);
-        location.setStatus(LocationStatus.REJECTED);
+        location.reject();
         LOGGER.info("Location rejected locationId={} name='{}' adminId={}",
                 locationId, location.getName(), adminId);
 
         final User requester = location.getRequester();
         if (requester != null) {
-            final Locale locale = parseLocale(requester.getPreferredLanguage());
+            final Locale locale = LocaleUtils.fromLanguageTag(requester.getPreferredLanguage());
             emailService.sendLocationRejected(requester.getId(), location.getName(), locale);
         }
         return location;
     }
 
-    private static final java.util.Set<Long> FEATURED_IDS = new java.util.HashSet<>(
-            java.util.Arrays.asList(1L, 2L, 3L, 4L));
+    private static final List<Long> FEATURED_LOCATION_IDS = List.of(1L, 2L, 3L, 4L);
 
     @Override
     @Transactional(readOnly = true)
@@ -116,9 +116,7 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional(readOnly = true)
     public List<Location> findFeatured() {
-        return locationDao.findByStatus(LocationStatus.ACTIVE).stream()
-                .filter(l -> FEATURED_IDS.contains(l.getId()))
-                .collect(java.util.stream.Collectors.toList());
+        return locationDao.findFeatured(FEATURED_LOCATION_IDS);
     }
 
     @Override
@@ -145,10 +143,4 @@ public class LocationServiceImpl implements LocationService {
         return locationDao.findBySlug(slug);
     }
 
-    private static Locale parseLocale(final String tag) {
-        if (tag == null || tag.trim().isEmpty()) {
-            return Locale.forLanguageTag("es");
-        }
-        return Locale.forLanguageTag(tag);
-    }
 }

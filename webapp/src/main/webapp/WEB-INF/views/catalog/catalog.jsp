@@ -24,13 +24,11 @@
 <section class="section-secondary">
     <div class="container">
 
-    <spring:message code="catalog.count.single"  var="catalogCountSingle"/>
-    <spring:message code="catalog.count.many"    var="catalogCountMany"  arguments="${page.totalCount}"/>
+    <spring:message code="catalog.count"         var="catalogCountText"  arguments="${page.totalCount}"/>
     <spring:message code="catalog.empty.title"   var="catalogEmptyTitle"/>
     <spring:message code="catalog.empty.desc"    var="catalogEmptyDesc"/>
     <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
-    <c:set var="catalogCountText" value="${page.totalCount == 1 ? catalogCountSingle : catalogCountMany}"/>
     <paw:page-header title="${catalogHeading}" countText="${catalogCountText}"/>
 
     <div class="row g-4">
@@ -191,6 +189,10 @@
             <div class="catalog-header">
                 <div class="d-flex align-items-center gap-4">
                     <div class="flex-grow-1">
+                        <%-- A new search must preserve every active filter + the current sort
+                             and date range, resetting only the page. One hidden input per active
+                             filter/sort/date param mirrors what the filter form and pagination
+                             links already carry. --%>
                         <paw:search-bar action="${catalogUrl}" searchValue="${criteria.query}">
                             <c:forEach var="locSlug" items="${selectedLocationSlugs}">
                                 <input type="hidden" name="location" value="${locSlug}" />
@@ -215,6 +217,16 @@
                             <c:if test="${not empty currentMinRating}">
                                 <input type="hidden" name="minRating" value="${currentMinRating}" />
                             </c:if>
+                            <input type="hidden" name="orderBy"   value="${currentOrderBy}" />
+                            <input type="hidden" name="direction" value="${currentDirection}" />
+                            <c:if test="${not empty criteria.dateFrom}">
+                                <input type="hidden" name="dateFrom" value="<c:out value='${criteria.dateFrom}'/>" />
+                            </c:if>
+                            <c:if test="${not empty criteria.dateTo}">
+                                <input type="hidden" name="dateTo" value="<c:out value='${criteria.dateTo}'/>" />
+                            </c:if>
+                            <%-- New search always lands on page 1. --%>
+                            <input type="hidden" name="page" value="1" />
                         </paw:search-bar>
                     </div>
 
@@ -237,11 +249,9 @@
                 <fmt:parseDate value="${criteria.dateTo}"   pattern="yyyy-MM-dd" var="parsedDateTo"   type="date"/>
                 <fmt:formatDate value="${parsedDateFrom}" pattern="dd/MM/yyyy" var="formattedDateFrom"/>
                 <fmt:formatDate value="${parsedDateTo}"   pattern="dd/MM/yyyy" var="formattedDateTo"/>
-                <spring:message code="catalog.day.singular" var="daySingularWord"/>
-                <spring:message code="catalog.day.plural"   var="dayPluralWord"/>
-                <c:set var="pillDayWord" value="${daysCount == 1 ? daySingularWord : dayPluralWord}"/>
+                <spring:message code="catalog.days" var="pillDays" arguments="${daysCount}"/>
                 <spring:message code="catalog.dateRange.pill" var="catalogDateRangePill"
-                                arguments="${formattedDateFrom},${formattedDateTo},${daysCount},${pillDayWord}"/>
+                                arguments="${formattedDateFrom},${formattedDateTo},${pillDays}"/>
             </c:if>
 
             <div class="mt-3">

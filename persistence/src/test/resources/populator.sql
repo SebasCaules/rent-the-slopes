@@ -22,7 +22,13 @@ INSERT INTO users (
      NULL, NULL, NULL, 'reset-token-populator', '2026-04-21 10:30:00', 'ROLE_USER', TRUE),
     (10, '[RENTER_TWO_FAVORITES]', '[SURNAME]', 'two-favorites@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
     (11, '[PROVIDER_TWO_RENTS]', '[SURNAME]', 'provider-two-rents@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
-    (12, '[PROVIDER_DISABLED]', '[SURNAME]', 'provider-disabled@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', FALSE);
+    (12, '[PROVIDER_DISABLED]', '[SURNAME]', 'provider-disabled@populator.test', '[PASSWORD]', TRUE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', FALSE),
+    (13, '[INVITED_ADMIN_VALID_TOKEN]', '[SURNAME]', 'admin-invite-valid@populator.test', NULL, FALSE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE),
+    (14, '[INVITED_ADMIN_EXPIRED_TOKEN]', '[SURNAME]', 'admin-invite-expired@populator.test', NULL, FALSE, NULL, NULL, NULL, NULL, NULL, 'ROLE_USER', TRUE);
+
+-- Admin-invite stubs: token + expiration drive findByAdminInviteToken (expires_at > now).
+UPDATE users SET invited_as_admin = TRUE, admin_invite_token = 'admin-invite-valid-populator',   admin_invite_expires_at = '2099-12-31 10:30:00' WHERE id = 13;
+UPDATE users SET invited_as_admin = TRUE, admin_invite_token = 'admin-invite-expired-populator', admin_invite_expires_at = '2000-01-01 10:30:00' WHERE id = 14;
 
 INSERT INTO locations (id, name, country_region, status, requester_id, requested_at, slug) VALUES
     (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE',   NULL, '2025-01-01 10:00:00', 'bariloche'),

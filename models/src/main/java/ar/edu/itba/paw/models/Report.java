@@ -82,13 +82,14 @@ public class Report {
         // Para Hibernate
     }
 
-    public Report(final Product product, final User reporter, final ReportReason reason, final String comments) {
+    public Report(final Product product, final User reporter, final ReportReason reason,
+                  final String comments, final LocalDateTime createdAt) {
         this.product = product;
         this.reporter = reporter;
         this.reason = reason;
         this.comments = comments;
         this.status = ReportStatus.PENDING;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = createdAt;
     }
 
     public Long getId() { return id; }
@@ -102,22 +103,68 @@ public class Report {
     public LocalDateTime getResolvedAt() { return resolvedAt; }
     public User getResolvedBy() { return resolvedBy; }
 
-    public void setStatus(final ReportStatus status) { this.status = status; }
-    public void setResolution(final ReportResolution resolution) { this.resolution = resolution; }
-    public void setResolvedAt(final LocalDateTime resolvedAt) { this.resolvedAt = resolvedAt; }
-    public void setResolvedBy(final User resolvedBy) { this.resolvedBy = resolvedBy; }
-
     public String getAdminQuestion() { return adminQuestion; }
     public LocalDateTime getAdminQuestionAt() { return adminQuestionAt; }
     public User getAdminQuestionBy() { return adminQuestionBy; }
     public String getProviderResponse() { return providerResponse; }
     public LocalDateTime getProviderResponseAt() { return providerResponseAt; }
 
-    public void setAdminQuestion(final String adminQuestion) { this.adminQuestion = adminQuestion; }
-    public void setAdminQuestionAt(final LocalDateTime adminQuestionAt) { this.adminQuestionAt = adminQuestionAt; }
-    public void setAdminQuestionBy(final User adminQuestionBy) { this.adminQuestionBy = adminQuestionBy; }
-    public void setProviderResponse(final String providerResponse) { this.providerResponse = providerResponse; }
-    public void setProviderResponseAt(final LocalDateTime providerResponseAt) { this.providerResponseAt = providerResponseAt; }
+    // ============ Domain state transitions ============
+    // Intention-revealing methods that set the related fields together. Callers express the
+    // transition (resolve / reject / ask / respond) instead of mutating field-by-field.
+
+    /**
+     * Admin resolves the report with a concrete moderation outcome (PRODUCT_PAUSED, PRODUCT_DELETED,
+     * USER_DEACTIVATED). Moves the report to RESOLVED and records who/when.
+     */
+    public void resolve(final ReportResolution resolution, final User resolvedBy, final LocalDateTime resolvedAt) {
+        this.status = ReportStatus.RESOLVED;
+        this.resolution = resolution;
+        this.resolvedBy = resolvedBy;
+        this.resolvedAt = resolvedAt;
+    }
+
+    /**
+     * Admin rejects the report (no moderation action warranted). Moves the report to REJECTED with
+     * resolution NO_ACTION and records who/when.
+     */
+    public void reject(final User resolvedBy, final LocalDateTime resolvedAt) {
+        this.status = ReportStatus.REJECTED;
+        this.resolution = ReportResolution.NO_ACTION;
+        this.resolvedBy = resolvedBy;
+        this.resolvedAt = resolvedAt;
+    }
+
+    /**
+     * Bulk moderation: marks this report with a pre-decided terminal status (RESOLVED for an action,
+     * REJECTED for NO_ACTION) without re-running the terminal action or notifications. Used by the
+     * per-product bulk resolution loop, which applies the underlying action once for all reports.
+     */
+    public void markTerminal(final ReportStatus terminalStatus, final ReportResolution resolution,
+                             final User resolvedBy, final LocalDateTime resolvedAt) {
+        this.status = terminalStatus;
+        this.resolution = resolution;
+        this.resolvedBy = resolvedBy;
+        this.resolvedAt = resolvedAt;
+    }
+
+    /**
+     * Admin asks the provider for more information (back-and-forth, 1 round). Records the question,
+     * who asked it and when. The report stays PENDING and awaits the provider's response.
+     */
+    public void askProviderForInfo(final String question, final User askedBy, final LocalDateTime askedAt) {
+        this.adminQuestion = question;
+        this.adminQuestionBy = askedBy;
+        this.adminQuestionAt = askedAt;
+    }
+
+    /**
+     * Provider answers the admin's question. Records the response and when it was given.
+     */
+    public void recordProviderResponse(final String response, final LocalDateTime respondedAt) {
+        this.providerResponse = response;
+        this.providerResponseAt = respondedAt;
+    }
 
     public boolean hasAdminQuestion() { return adminQuestion != null; }
     public boolean hasProviderResponse() { return providerResponse != null; }

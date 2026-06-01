@@ -10,6 +10,22 @@
     var SIZELESS_GROUPS = ['EQUIPMENT', 'ACCESSORIES'];
     var orderedFiles = [];
 
+    // Localized strings resolved server-side (see PublicationFormOptionsHelper#buildJsMessages).
+    var I18N = config.i18n || {};
+
+    // Substitute the {0} placeholder in a template string with a value.
+    function fmt(template, value) {
+        return String(template == null ? '' : template).replace('{0}', value);
+    }
+
+    // Pick the singular or plural template for `count` and substitute the count into it.
+    // `oneText` is already a complete singular phrase (no placeholder); `manyText` carries a {0}.
+    function pluralize(count, oneText, manyText) {
+        return count === 1
+            ? String(oneText == null ? '' : oneText)
+            : fmt(manyText, count);
+    }
+
     initImageUpload();
     initFieldErrorClearing();
     initCategorySizeSync();
@@ -44,15 +60,15 @@
             if (!summary) return;
             var n = orderedFiles.length;
             if (n === 0) {
-                summary.textContent = 'No seleccionaste imágenes todavía.';
+                summary.textContent = I18N.summaryEmpty || '';
                 if (hint) hint.textContent = initialHint;
             } else {
-                summary.textContent = n === 1 ? '1 imagen seleccionada.' : n + ' imágenes seleccionadas.';
+                summary.textContent = pluralize(n, I18N.summaryOne, I18N.summaryMany);
                 if (hint) {
                     var rem = MAX - n;
                     hint.textContent = rem > 0
-                        ? 'Podés añadir ' + rem + ' imagen' + (rem > 1 ? 'es' : '') + ' más.'
-                        : 'Ya alcanzaste el máximo de ' + MAX + ' imágenes.';
+                        ? pluralize(rem, I18N.remainingOne, I18N.remainingMany)
+                        : fmt(I18N.max, MAX);
                 }
             }
         }
@@ -100,7 +116,7 @@
             if (SHOW_COVER_BADGE && index === 0) {
                 var badge = document.createElement('span');
                 badge.className = 'image-preview-card__badge';
-                badge.textContent = 'Portada';
+                badge.textContent = I18N.coverBadge || '';
                 thumbWrap.appendChild(badge);
             }
 
@@ -111,7 +127,7 @@
 
             var handle = document.createElement('span');
             handle.className = 'image-preview-card__handle';
-            handle.setAttribute('aria-label', 'Arrastrar para reordenar');
+            handle.setAttribute('aria-label', I18N.dragToReorder || '');
             handle.innerHTML = '<i class="bi bi-grip-vertical" aria-hidden="true"></i>';
             footer.appendChild(handle);
 
@@ -124,7 +140,7 @@
             var del = document.createElement('button');
             del.type = 'button';
             del.className = 'image-preview-card__delete';
-            del.setAttribute('aria-label', 'Eliminar imagen');
+            del.setAttribute('aria-label', I18N.removeImage || '');
             del.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
             del.addEventListener('click', function () { removeAt(index); });
             footer.appendChild(del);
@@ -178,7 +194,7 @@
                 var oversized = orderedFiles.find(function (f) { return f.size > MAX_SIZE_BYTES; });
                 if (oversized) {
                     e.preventDefault();
-                    setSizeError('Cada imagen no puede superar los ' + MAX_SIZE_MB + ' MB.');
+                    setSizeError(fmt(I18N.sizeError, MAX_SIZE_MB));
                 }
             });
         }
@@ -186,7 +202,7 @@
         input.addEventListener('change', function () {
             var incoming = Array.from(input.files || []);
             var oversized = incoming.find(function (f) { return f.size > MAX_SIZE_BYTES; });
-            setSizeError(oversized ? 'Cada imagen no puede superar los ' + MAX_SIZE_MB + ' MB.' : null);
+            setSizeError(oversized ? fmt(I18N.sizeError, MAX_SIZE_MB) : null);
             var existingKeys = new Set(orderedFiles.map(fileKey));
             incoming.forEach(function (f) {
                 if (orderedFiles.length < MAX && !existingKeys.has(fileKey(f)) && f.size <= MAX_SIZE_BYTES) {
@@ -298,7 +314,7 @@
             input.addEventListener('invalid', function (e) {
                 if (input.validity.badInput) {
                     e.preventDefault();
-                    showNumberError(input, 'Ingresá un valor numérico válido.');
+                    showNumberError(input, I18N.numberInvalid || '');
                 }
             });
             input.addEventListener('input', function () {
@@ -372,7 +388,7 @@
                 if (input.validity.badInput) {
                     e.preventDefault();
                     blocked = true;
-                    showNumberError(input, 'Ingresá un valor numérico válido.');
+                    showNumberError(input, I18N.numberInvalid || '');
                 }
             });
             if (!blocked && !e.defaultPrevented) {

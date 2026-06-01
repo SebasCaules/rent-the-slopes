@@ -149,15 +149,33 @@ Uso en JSP:
 
 Mensajes de validación JSR-303: las claves de los archivos siguen la jerarquía de Bean Validation. Ver `docs/forms-and-validation.md` para el detalle.
 
-#### Pluralización (formato ICU)
+#### Pluralización (una sola clave, sin `c:choose`)
 
-Spring 5+ con `ReloadableResourceBundleMessageSource` soporta el formato ICU MessageFormat. Evita tener dos claves separadas para singular/plural:
+Para evitar dos claves separadas (`x.single`/`x.many`) seleccionadas a mano en la vista, se colapsa en **una sola clave** que `MessageFormat` resuelve según el número.
+
+> ⚠️ **OJO — ICU `plural` NO funciona en este proyecto.** El `MessageSource` es un `ReloadableResourceBundleMessageSource` pelado (ver `WebConfig.messageSource()`), que usa `java.text.MessageFormat`. `java.text.MessageFormat` soporta los tipos `number`/`date`/`time`/`choice`, **pero no `plural`/`select`** (eso es ICU4J, que **no** está en el classpath). Una clave como `{0, plural, one{...} other{...}}` tira `IllegalArgumentException: unknown format type` en runtime y rompe la página. Usar `choice`, no `plural`.
+
+**Forma soportada — `choice` (el número va embebido y se repite por rama):**
 
 ```properties
-catalog.results=Tengo {0} {0, plural, one{resultado}other{resultados}}
+# {0} se reformatea recursivamente dentro de la rama elegida
+catalog.count={0,choice,0#{0} productos encontrados|1#1 producto encontrado|1<{0} productos encontrados}
 ```
 
-Renderiza "Tengo 1 resultado" o "Tengo 5 resultados" automáticamente.
+```jsp
+<%-- el arg DEBE ir solo (no en lista separada por coma) para que llegue como Number a ChoiceFormat --%>
+<spring:message code="catalog.count" var="catalogCountText" arguments="${page.totalCount}"/>
+<paw:page-header title="${heading}" countText="${catalogCountText}"/>
+```
+
+Renderiza "1 producto encontrado" / "5 productos encontrados" automáticamente, sin `<c:choose>` ni ternario.
+
+Sutilezas de `ChoiceFormat`:
+- Límites ascendentes: `0#` (≥0), `1#` (=1), `1<` (>1). Cubrir el `0#` si el cero es posible.
+- **El arg tiene que ser un número.** `<spring:message arguments="${a},${b}">` parte el string por coma → todo llega como `String` → `ChoiceFormat` (que compara contra límites numéricos) falla. Por eso, si necesitás el plural dentro de un mensaje compuesto, resolvé la frase con su propia clave `choice` (arg único `arguments="${n}"`, que se preserva como `Number`) y **inyectá el string resultante** en el mensaje padre — no embebas el `choice` con el número viniendo de una lista por coma. Ej.: `catalog.days={0,choice,1#{0} día|1<{0} días}` → se resuelve aparte y se pasa como `{2}` a `catalog.dateRange.pill={0} - {1} · {2}`.
+- Para palabra sola (número renderizado en otro elemento), usar `choice` sin `{0}` en las ramas: `{0,choice,1#reporte|1<reportes}`.
+
+> Si en el futuro se quiere el `plural`/`select` de ICU de verdad (reglas de plural por locale: `few`/`many` para fr/pl/ru, etc.), hay que agregar la dependencia `com.ibm.icu:icu4j` (al `<dependencyManagement>` del pom padre) y un `MessageSource` custom ICU-backed que reemplace al `ReloadableResourceBundleMessageSource`. Mientras eso no exista, **`choice` es la única forma que funciona**.
 
 #### Reglas de i18n
 

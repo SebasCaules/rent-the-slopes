@@ -20,11 +20,16 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class ReportServiceImplTest {
+
+    // Fixed timestamp so fixtures are deterministic (M-14: now() lives at the service/DAO boundary,
+    // not in the entity constructor).
+    private static final LocalDateTime CREATED_AT = LocalDateTime.of(2026, 1, 1, 10, 0);
 
     @Mock private ReportDao reportDao;
     @Mock private ProductService productService;
@@ -87,7 +92,7 @@ public class ReportServiceImplTest {
         Mockito.when(productService.getProductById(productId)).thenReturn(product);
         Mockito.when(userService.findAdmins()).thenReturn(Collections.emptyList());
         Mockito.when(userService.findById(reporterUserId)).thenReturn(Optional.of(reporter));
-        final Report expected = new Report(product, reporter, ReportReason.SPAM_DUPLICATE, "the comment");
+        final Report expected = new Report(product, reporter, ReportReason.SPAM_DUPLICATE, "the comment", CREATED_AT);
         Mockito.when(reportDao.create(productId, reporterUserId, ReportReason.SPAM_DUPLICATE, "the comment"))
                 .thenReturn(expected);
 
@@ -109,8 +114,8 @@ public class ReportServiceImplTest {
         final Long adminId = 1L;
         final Product product = buildProduct(100L, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        report.setStatus(ReportStatus.RESOLVED);
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
+        report.resolve(ReportResolution.PRODUCT_PAUSED, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
 
         // 2. Exercise & 3. Assert
@@ -128,7 +133,7 @@ public class ReportServiceImplTest {
         final Product product = buildProduct(productId, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
         final User admin = buildUser(adminId, "admin@example.com");
-        final Report report = new Report(product, reporter, ReportReason.MISLEADING_INFO, null);
+        final Report report = new Report(product, reporter, ReportReason.MISLEADING_INFO, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(productService.adminForcePause(adminId, productId)).thenReturn(product);
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
@@ -153,7 +158,7 @@ public class ReportServiceImplTest {
         final Product product = buildProduct(100L, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
         final User admin = buildUser(adminId, "admin@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
@@ -182,7 +187,7 @@ public class ReportServiceImplTest {
         product.setStatus(ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW);
         final User reporter = buildUser(5L, "rep@example.com");
         final User admin = buildUser(adminId, "admin@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
@@ -210,7 +215,7 @@ public class ReportServiceImplTest {
         final Product product = buildProduct(productId, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
         final User admin = buildUser(adminId, "admin@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
         Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
@@ -236,9 +241,8 @@ public class ReportServiceImplTest {
         final Long adminId = 1L;
         final Product product = buildProduct(100L, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        report.setAdminQuestion("[ALREADY ASKED]");
-        report.setAdminQuestionAt(java.time.LocalDateTime.now());
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
+        report.askProviderForInfo("[ALREADY ASKED]", null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
 
         // 2. Exercise & 3. Assert
@@ -253,8 +257,8 @@ public class ReportServiceImplTest {
         final Long adminId = 1L;
         final Product product = buildProduct(100L, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        report.setStatus(ReportStatus.RESOLVED);
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
+        report.resolve(ReportResolution.PRODUCT_PAUSED, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
 
         // 2. Exercise & 3. Assert
@@ -271,7 +275,7 @@ public class ReportServiceImplTest {
         final Product product = buildProduct(100L, 99L);
         final User reporter = buildUser(5L, "rep@example.com");
         final User admin = buildUser(adminId, "admin@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
 
@@ -291,7 +295,7 @@ public class ReportServiceImplTest {
         final Long providerId = 99L;
         final Product product = buildProduct(100L, providerId);
         final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
 
         // 2. Exercise & 3. Assert
@@ -306,9 +310,9 @@ public class ReportServiceImplTest {
         final Long providerId = 99L;
         final Product product = buildProduct(100L, providerId);
         final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        report.setAdminQuestion("[QUESTION]");
-        report.setProviderResponse("[ALREADY RESPONDED]");
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
+        report.askProviderForInfo("[QUESTION]", null, CREATED_AT);
+        report.recordProviderResponse("[ALREADY RESPONDED]", CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
 
         // 2. Exercise & 3. Assert
@@ -324,8 +328,8 @@ public class ReportServiceImplTest {
         final String responseText = "Sí, te mandé la foto al mail de soporte.";
         final Product product = buildProduct(100L, providerId);
         final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null);
-        report.setAdminQuestion("[QUESTION]");
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
+        report.askProviderForInfo("[QUESTION]", null, CREATED_AT);
         Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
         Mockito.when(userService.findAdmins()).thenReturn(Collections.emptyList());
 
@@ -344,7 +348,7 @@ public class ReportServiceImplTest {
     // ============ Mejora 3: dashboard agregado + bulk uniforme ============
 
     private Report buildPendingReport(final Long reportId, final Product product, final User reporter) {
-        final Report r = new Report(product, reporter, ReportReason.OTHER, null);
+        final Report r = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
         // The id is normally assigned by the persistence layer; we use reflection-free hack via toString
         // only for ordering. For these tests, leaving id null is fine — affectedReportIds will contain null.
         try {

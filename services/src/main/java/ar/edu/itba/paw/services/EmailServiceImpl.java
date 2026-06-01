@@ -1,11 +1,12 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.exception.InvalidEmailException;
 import ar.edu.itba.paw.services.dto.RentEmailPayload;
 import ar.edu.itba.paw.services.exceptions.EmailTemplateLoadException;
+import ar.edu.itba.paw.services.exceptions.InvalidEmailException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -136,12 +137,12 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendRentRequest(final RentEmailPayload payload) {
+    public Boolean sendRentRequest(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
             final User provider = payload.getProvider();
-            final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanRenterName    = requireText(renter.getName(),    "renterName");
             final String cleanRenterSurname = requireText(renter.getSurname(), "renterSurname");
@@ -207,19 +208,20 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{INTERESTED_INCLUSIVE}", interestedInclusive)
                     .replace("{MANAGE_URL}",           escapeHtml(cleanManageUrl));
 
-            send(cleanSellerEmail, t("email.rent-request.subject", locale, cleanDisplayName + " " + cleanRenterSurname), body);
+            return send(cleanSellerEmail, t("email.rent-request.subject", locale, cleanDisplayName + " " + cleanRenterSurname), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-request email recipient={} rentId={}", payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendRentDecisionToRenter(final boolean accepted, final RentEmailPayload payload) {
+    public Boolean sendRentDecisionToRenter(final boolean accepted, final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
-            final Locale locale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(payload.getRenterLocale());
 
             final String cleanRenterEmail  = requireText(renter.getEmail(),   "renterEmail");
             final String cleanRenterName   = requireText(renter.getName(),    "renterName");
@@ -282,21 +284,22 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{MANAGE_URL}",      escapeHtml(cleanManageUrl));
 
             final String subjectKey = accepted ? "email.rent-decision.subject.accepted" : "email.rent-decision.subject.rejected";
-            send(cleanRenterEmail, t(subjectKey, locale, cleanProductTitle), body);
+            return send(cleanRenterEmail, t(subjectKey, locale, cleanProductTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-decision email recipient={} rentId={} accepted={}",
                     payload.getRenter() != null ? payload.getRenter().getEmail() : null, rentId, accepted, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendPaymentInitiated(final RentEmailPayload payload) {
+    public Boolean sendPaymentInitiated(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User provider = payload.getProvider();
             final User renter = payload.getRenter();
-            final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanProviderName  = requireText(provider.getName(),  "providerName");
@@ -341,20 +344,21 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_PRICE}",   escapeHtml(cleanTotalPrice))
                     .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
-            send(cleanProviderEmail, t("email.payment-initiated.subject", locale, cleanProductTitle), body);
+            return send(cleanProviderEmail, t("email.payment-initiated.subject", locale, cleanProductTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send payment-initiated email recipient={} rentId={}",
                     payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendPaymentAccepted(final RentEmailPayload payload) {
+    public Boolean sendPaymentAccepted(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
-            final Locale locale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(payload.getRenterLocale());
 
             final String cleanRenterEmail  = requireText(renter.getEmail(),  "renterEmail");
             final String cleanRenterName   = requireText(renter.getName(),   "renterName");
@@ -393,22 +397,23 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_PRICE}",   escapeHtml(cleanTotalPrice))
                     .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
-            send(cleanRenterEmail, t("email.payment-accepted.subject", locale, cleanProductTitle), body);
+            return send(cleanRenterEmail, t("email.payment-accepted.subject", locale, cleanProductTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send payment-accepted email recipient={} rentId={}",
                     payload.getRenter() != null ? payload.getRenter().getEmail() : null, rentId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendRentCancelled(final boolean cancelledByProvider, final RentEmailPayload payload) {
+    public Boolean sendRentCancelled(final boolean cancelledByProvider, final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             // Recipient = the OTHER party. If cancelled by provider, notify renter; vice versa.
             final User recipient = cancelledByProvider ? payload.getRenter() : payload.getProvider();
             final Locale recipientLocale = cancelledByProvider ? payload.getRenterLocale() : payload.getProviderLocale();
-            final Locale locale = recipientLocale != null ? recipientLocale : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(recipientLocale);
 
             final String cleanRecipientEmail = requireText(recipient.getEmail(), "recipientEmail");
             final String cleanRecipientName  = requireText(recipient.getName(),  "recipientName");
@@ -459,22 +464,23 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_PRICE}",      escapeHtml(cleanTotalPrice))
                     .replace("{MANAGE_URL}",       escapeHtml(cleanManageUrl));
 
-            send(cleanRecipientEmail, t("email.rent-cancelled.subject", locale, cleanProductTitle), body);
+            return send(cleanRecipientEmail, t("email.rent-cancelled.subject", locale, cleanProductTitle), body);
         } catch (final RuntimeException e) {
             final User recipientForLog = cancelledByProvider ? payload.getRenter() : payload.getProvider();
             LOGGER.error("Failed to send rent-cancelled email recipient={} rentId={} cancelledByProvider={}",
                     recipientForLog != null ? recipientForLog.getEmail() : null, rentId, cancelledByProvider, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendPaymentCancelled(final RentEmailPayload payload) {
+    public Boolean sendPaymentCancelled(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User provider = payload.getProvider();
             final User renter = payload.getRenter();
-            final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanProviderName  = requireText(provider.getName(),  "providerName");
@@ -519,23 +525,24 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_PRICE}",   escapeHtml(cleanTotalPrice))
                     .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
 
-            send(cleanProviderEmail, t("email.payment-cancelled.subject", locale, cleanProductTitle), body);
+            return send(cleanProviderEmail, t("email.payment-cancelled.subject", locale, cleanProductTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send payment-cancelled email recipient={} rentId={}",
                     payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendRentReminder(final RentEmailPayload payload) {
+    public Boolean sendRentReminder(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
             final User provider = payload.getProvider();
 
-            final Locale renterLocale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
-            final Locale providerLocale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+            final Locale renterLocale = LocaleUtils.orDefault(payload.getRenterLocale());
+            final Locale providerLocale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanRenterEmail   = requireText(renter.getEmail(),   "renterEmail");
             final String cleanRenterName    = requireText(renter.getName(),    "renterName");
@@ -551,18 +558,21 @@ public class EmailServiceImpl implements EmailService {
             final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
             final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
-            sendReminderTo(cleanRenterEmail,   cleanRenterName,   "renter",   renterLocale,
+            final boolean renterNotified = sendReminderTo(cleanRenterEmail,   cleanRenterName,   "renter",   renterLocale,
                     cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
                     cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
-            sendReminderTo(cleanProviderEmail, cleanProviderName, "provider", providerLocale,
+            final boolean providerNotified = sendReminderTo(cleanProviderEmail, cleanProviderName, "provider", providerLocale,
                     cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
                     cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
+            // A dual-recipient notification is only "sent" if BOTH parties were notified.
+            return renterNotified && providerNotified;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-reminder email rentId={}", rentId, e);
+            return false;
         }
     }
 
-    private void sendReminderTo(final String toEmail, final String recipientName, final String role,
+    private boolean sendReminderTo(final String toEmail, final String recipientName, final String role,
                                 final Locale locale, final String productTitle,
                                 final String dateFrom, final String dateTo, final long totalDays,
                                 final String pricePerDay, final String totalPrice, final String manageUrl) {
@@ -593,19 +603,19 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
                 .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
 
-        send(toEmail, t("email.rent-reminder.subject", locale, productTitle), body);
+        return send(toEmail, t("email.rent-reminder.subject", locale, productTitle), body);
     }
 
     @Async
     @Override
-    public void sendRentExpired(final RentEmailPayload payload) {
+    public Boolean sendRentExpired(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
             final User provider = payload.getProvider();
 
-            final Locale renterLocale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
-            final Locale providerLocale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+            final Locale renterLocale = LocaleUtils.orDefault(payload.getRenterLocale());
+            final Locale providerLocale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanRenterEmail   = requireText(renter.getEmail(),   "renterEmail");
             final String cleanRenterName    = requireText(renter.getName(),    "renterName");
@@ -621,18 +631,21 @@ public class EmailServiceImpl implements EmailService {
             final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
             final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
-            sendExpiredTo(cleanRenterEmail,   cleanRenterName,   renterLocale,
+            final boolean renterNotified = sendExpiredTo(cleanRenterEmail,   cleanRenterName,   renterLocale,
                     cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
                     cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
-            sendExpiredTo(cleanProviderEmail, cleanProviderName, providerLocale,
+            final boolean providerNotified = sendExpiredTo(cleanProviderEmail, cleanProviderName, providerLocale,
                     cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
                     cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
+            // A dual-recipient notification is only "sent" if BOTH parties were notified.
+            return renterNotified && providerNotified;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send rent-expired email rentId={}", rentId, e);
+            return false;
         }
     }
 
-    private void sendExpiredTo(final String toEmail, final String recipientName, final Locale locale,
+    private boolean sendExpiredTo(final String toEmail, final String recipientName, final Locale locale,
                                final String productTitle,
                                final String dateFrom, final String dateTo, final long totalDays,
                                final String pricePerDay, final String totalPrice, final String manageUrl) {
@@ -659,17 +672,17 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
                 .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
 
-        send(toEmail, t("email.rent-expired.subject", locale, productTitle), body);
+        return send(toEmail, t("email.rent-expired.subject", locale, productTitle), body);
     }
 
     @Async
     @Override
-    public void sendReturnInitiated(final RentEmailPayload payload) {
+    public Boolean sendReturnInitiated(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User provider = payload.getProvider();
             final User renter   = payload.getRenter();
-            final Locale locale = payload.getProviderLocale() != null ? payload.getProviderLocale() : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanProviderName  = requireText(provider.getName(),  "providerName");
@@ -712,20 +725,21 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
                     .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
 
-            send(cleanProviderEmail, t("email.return-initiated.subject", locale, cleanProductTitle), body);
+            return send(cleanProviderEmail, t("email.return-initiated.subject", locale, cleanProductTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send return-initiated email recipient={} rentId={}",
                     payload.getProvider() != null ? payload.getProvider().getEmail() : null, rentId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendReturnConfirmed(final RentEmailPayload payload) {
+    public Boolean sendReturnConfirmed(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
-            final Locale locale = payload.getRenterLocale() != null ? payload.getRenterLocale() : Locale.forLanguageTag("es");
+            final Locale locale = LocaleUtils.orDefault(payload.getRenterLocale());
 
             final String cleanRenterEmail  = requireText(renter.getEmail(),  "renterEmail");
             final String cleanRenterName   = requireText(renter.getName(),   "renterName");
@@ -762,21 +776,22 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
                     .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
 
-            send(cleanRenterEmail, t("email.return-confirmed.subject", locale, cleanProductTitle), body);
+            return send(cleanRenterEmail, t("email.return-confirmed.subject", locale, cleanProductTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send return-confirmed email recipient={} rentId={}",
                     payload.getRenter() != null ? payload.getRenter().getEmail() : null, rentId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendEmailVerification(final String toEmail, final String name, final String verifyUrl, final Locale locale, final int ttlHours) {
+    public Boolean sendEmailVerification(final String toEmail, final String name, final String verifyUrl, final Locale locale, final int ttlHours) {
         try {
             final String cleanTo   = requireText(toEmail,    "toEmail");
             final String cleanName = requireText(name,       "name");
             final String cleanUrl  = requireText(verifyUrl,  "verifyUrl");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
 
             final String body = emailVerificationTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
@@ -788,20 +803,21 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",    resolvedLocale)))
                     .replace("{VERIFY_URL}",  cleanUrl);
 
-            send(cleanTo, t("email.verify.subject", resolvedLocale), body);
+            return send(cleanTo, t("email.verify.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send email-verification email recipient={}", toEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendPasswordResetLink(final String toEmail, final String name, final String resetUrl, final Locale locale) {
+    public Boolean sendPasswordResetLink(final String toEmail, final String name, final String resetUrl, final Locale locale) {
         try {
             final String cleanTo   = requireText(toEmail,   "toEmail");
             final String cleanName = requireText(name,      "name");
             final String cleanUrl  = requireText(resetUrl,  "resetUrl");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
 
             final String body = passwordResetTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
@@ -813,20 +829,21 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{RESET_URL}",   cleanUrl);
 
-            send(cleanTo, t("email.reset.subject", resolvedLocale), body);
+            return send(cleanTo, t("email.reset.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send password-reset email recipient={}", toEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendAdminPromoted(final Long userId, final Locale locale) {
+    public Boolean sendAdminPromoted(final Long userId, final Locale locale) {
         try {
             final User user = findUserById(userId, "userId");
             final String cleanEmail = requireText(user.getEmail(), "email");
             final String cleanName  = requireText(user.getName(),  "name");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String adminUrl = requireText(baseUrl, "baseUrl") + "/admin/users";
 
             final String body = adminPromotedTemplate
@@ -839,20 +856,21 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",        resolvedLocale)))
                     .replace("{ADMIN_URL}",   adminUrl);
 
-            send(cleanEmail, t("email.admin-promoted.subject", resolvedLocale), body);
+            return send(cleanEmail, t("email.admin-promoted.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send admin-promoted email userId={}", userId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendAdminInvite(final String toEmail, final String registerUrl, final Locale locale) {
-        final String cleanEmail = requireText(toEmail,     "toEmail");
-        final String cleanUrl   = requireText(registerUrl, "registerUrl");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-
+    public Boolean sendAdminInvite(final String toEmail, final String registerUrl, final Locale locale) {
         try {
+            final String cleanEmail = requireText(toEmail,     "toEmail");
+            final String cleanUrl   = requireText(registerUrl, "registerUrl");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+
             final String body = adminInviteTemplate
                     .replace("{LANG}",         resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",      escapeHtml(t("email.admin-invite.title",     resolvedLocale)))
@@ -863,21 +881,22 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",       resolvedLocale)))
                     .replace("{REGISTER_URL}", cleanUrl);
 
-            send(cleanEmail, t("email.admin-invite.subject", resolvedLocale), body);
+            return send(cleanEmail, t("email.admin-invite.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
-            LOGGER.error("SMTP send failed for admin-invite to={}", cleanEmail, e);
+            LOGGER.error("SMTP send failed for admin-invite to={}", toEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendProductRemovedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
+    public Boolean sendProductRemovedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
 
             final String body = productRemovedByAdminTemplate
@@ -890,21 +909,22 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",           resolvedLocale)))
                     .replace("{LISTINGS_URL}", listingsUrl);
 
-            send(cleanEmail, t("email.product-removed.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanEmail, t("email.product-removed.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send product-removed-by-admin email providerId={}", providerId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendProductPausedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
+    public Boolean sendProductPausedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
 
             final String body = productPausedByAdminTemplate
@@ -917,21 +937,22 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",          resolvedLocale)))
                     .replace("{LISTINGS_URL}", listingsUrl);
 
-            send(cleanEmail, t("email.product-paused.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanEmail, t("email.product-paused.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send product-paused-by-admin email providerId={}", providerId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendProductResumedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
+    public Boolean sendProductResumedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
 
             final String body = productResumedByAdminTemplate
@@ -943,23 +964,24 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",          resolvedLocale)))
                     .replace("{LISTINGS_URL}", listingsUrl);
 
-            send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send product-resumed-by-admin email providerId={}", providerId, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendProductUnderReviewToProvider(final Long providerId, final String productTitle, final Locale locale) {
-        final User provider = findUserById(providerId, "providerId");
-        final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
-        final String cleanName  = requireText(provider.getName(),  "providerName");
-        final String cleanTitle = requireText(productTitle,        "productTitle");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-        final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
-
+    public Boolean sendProductUnderReviewToProvider(final Long providerId, final String productTitle, final Locale locale) {
         try {
+            final User provider = findUserById(providerId, "providerId");
+            final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
+            final String cleanName  = requireText(provider.getName(),  "providerName");
+            final String cleanTitle = requireText(productTitle,        "productTitle");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
+
             final String body = productUnderReviewTemplate
                     .replace("{LANG}",         resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",      escapeHtml(t("email.product-under-review.title",      resolvedLocale)))
@@ -970,24 +992,25 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",                resolvedLocale)))
                     .replace("{LISTINGS_URL}", listingsUrl);
 
-            send(cleanEmail, t("email.product-under-review.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanEmail, t("email.product-under-review.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (productUnderReview) providerId={} productTitle={}",
-                    providerId, cleanTitle, e);
+                    providerId, productTitle, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendProductReviewEndedToProvider(final Long providerId, final String productTitle, final Locale locale) {
-        final User provider = findUserById(providerId, "providerId");
-        final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
-        final String cleanName  = requireText(provider.getName(),  "providerName");
-        final String cleanTitle = requireText(productTitle,        "productTitle");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-        final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
-
+    public Boolean sendProductReviewEndedToProvider(final Long providerId, final String productTitle, final Locale locale) {
         try {
+            final User provider = findUserById(providerId, "providerId");
+            final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
+            final String cleanName  = requireText(provider.getName(),  "providerName");
+            final String cleanTitle = requireText(productTitle,        "productTitle");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
+
             final String body = productReviewEndedTemplate
                     .replace("{LANG}",         resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",      escapeHtml(t("email.product-review-ended.title",     resolvedLocale)))
@@ -997,27 +1020,28 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",               resolvedLocale)))
                     .replace("{LISTINGS_URL}", listingsUrl);
 
-            send(cleanEmail, t("email.product-review-ended.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanEmail, t("email.product-review-ended.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (productReviewEnded) providerId={} productTitle={}",
-                    providerId, cleanTitle, e);
+                    providerId, productTitle, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendAdminQuestionToProvider(final String providerEmail, final String providerName,
+    public Boolean sendAdminQuestionToProvider(final String providerEmail, final String providerName,
                                             final String productTitle, final String adminQuestion,
                                             final Long reportId, final Locale locale) {
-        final String cleanEmail    = requireText(providerEmail, "providerEmail");
-        final String cleanName     = requireText(providerName,  "providerName");
-        final String cleanTitle    = requireText(productTitle,  "productTitle");
-        final String cleanQuestion = requireText(adminQuestion, "adminQuestion");
-        if (reportId == null) throw new MissingRequiredFieldException("reportId");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-        final String respondUrl = requireText(baseUrl, "baseUrl") + "/my-listings/reports/" + reportId;
-
         try {
+            final String cleanEmail    = requireText(providerEmail, "providerEmail");
+            final String cleanName     = requireText(providerName,  "providerName");
+            final String cleanTitle    = requireText(productTitle,  "productTitle");
+            final String cleanQuestion = requireText(adminQuestion, "adminQuestion");
+            if (reportId == null) throw new MissingRequiredFieldException("reportId");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String respondUrl = requireText(baseUrl, "baseUrl") + "/my-listings/reports/" + reportId;
+
             final String body = adminQuestionToProviderTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",     escapeHtml(t("email.admin-question.title",      resolvedLocale)))
@@ -1028,29 +1052,30 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",          resolvedLocale)))
                     .replace("{RESPOND_URL}", respondUrl);
 
-            send(cleanEmail, t("email.admin-question.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanEmail, t("email.admin-question.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (adminQuestion) reportId={} productTitle={}",
-                    reportId, cleanTitle, e);
+                    reportId, productTitle, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendProviderResponseToAdmin(final String adminEmail, final String adminName,
+    public Boolean sendProviderResponseToAdmin(final String adminEmail, final String adminName,
                                             final String productTitle, final String providerEmail,
                                             final String providerResponse, final Long reportId,
                                             final Locale locale) {
-        final String cleanAdminEmail    = requireText(adminEmail,       "adminEmail");
-        final String cleanAdminName     = requireText(adminName,        "adminName");
-        final String cleanTitle         = requireText(productTitle,     "productTitle");
-        final String cleanProviderEmail = requireText(providerEmail,    "providerEmail");
-        final String cleanResponse      = requireText(providerResponse, "providerResponse");
-        if (reportId == null) throw new MissingRequiredFieldException("reportId");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-        final String reportUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
-
         try {
+            final String cleanAdminEmail    = requireText(adminEmail,       "adminEmail");
+            final String cleanAdminName     = requireText(adminName,        "adminName");
+            final String cleanTitle         = requireText(productTitle,     "productTitle");
+            final String cleanProviderEmail = requireText(providerEmail,    "providerEmail");
+            final String cleanResponse      = requireText(providerResponse, "providerResponse");
+            if (reportId == null) throw new MissingRequiredFieldException("reportId");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String reportUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
+
             final String body = providerResponseToAdminTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",     escapeHtml(t("email.provider-response.title",   resolvedLocale)))
@@ -1061,27 +1086,28 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",          resolvedLocale)))
                     .replace("{REPORT_URL}",  reportUrl);
 
-            send(cleanAdminEmail, t("email.provider-response.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanAdminEmail, t("email.provider-response.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (providerResponse) reportId={} adminEmail={}",
-                    reportId, cleanAdminEmail, e);
+                    reportId, adminEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendBulkReportsResolvedAdminBroadcast(final String adminEmail, final String adminName,
+    public Boolean sendBulkReportsResolvedAdminBroadcast(final String adminEmail, final String adminName,
                                                       final String resolverAdminEmail, final int reportCount,
                                                       final String productTitle, final String resolutionLabel,
                                                       final Locale locale) {
-        final String cleanAdminEmail    = requireText(adminEmail,         "adminEmail");
-        final String cleanAdminName     = requireText(adminName,          "adminName");
-        final String cleanResolver      = requireText(resolverAdminEmail, "resolverAdminEmail");
-        final String cleanTitle         = requireText(productTitle,       "productTitle");
-        final String cleanResolutionLbl = requireText(resolutionLabel,    "resolutionLabel");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-
         try {
+            final String cleanAdminEmail    = requireText(adminEmail,         "adminEmail");
+            final String cleanAdminName     = requireText(adminName,          "adminName");
+            final String cleanResolver      = requireText(resolverAdminEmail, "resolverAdminEmail");
+            final String cleanTitle         = requireText(productTitle,       "productTitle");
+            final String cleanResolutionLbl = requireText(resolutionLabel,    "resolutionLabel");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+
             final String body = bulkReportsResolvedTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",     escapeHtml(t("email.bulk-reports-resolved.title",     resolvedLocale)))
@@ -1090,24 +1116,25 @@ public class EmailServiceImpl implements EmailService {
                                                 Integer.toString(reportCount), escapeHtml(cleanTitle), escapeHtml(cleanResolutionLbl)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",                resolvedLocale)));
 
-            send(cleanAdminEmail, t("email.bulk-reports-resolved.subject", resolvedLocale, cleanTitle), body);
+            return send(cleanAdminEmail, t("email.bulk-reports-resolved.subject", resolvedLocale, cleanTitle), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed (bulkReportsResolved) adminEmail={} productTitle={}",
-                    cleanAdminEmail, cleanTitle, e);
+                    adminEmail, productTitle, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendLocationApproved(final Long requesterId, final String locationName, final Locale locale) {
-        final User requester = findUserById(requesterId, "requesterId");
-        final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
-        final String cleanName     = requireText(requester.getName(),  "requesterName");
-        final String cleanLocation = requireText(locationName,         "locationName");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-        final String catalogUrl = requireText(baseUrl, "baseUrl");
-
+    public Boolean sendLocationApproved(final Long requesterId, final String locationName, final Locale locale) {
         try {
+            final User requester = findUserById(requesterId, "requesterId");
+            final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
+            final String cleanName     = requireText(requester.getName(),  "requesterName");
+            final String cleanLocation = requireText(locationName,         "locationName");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String catalogUrl = requireText(baseUrl, "baseUrl");
+
             final String body = locationApprovedTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",     escapeHtml(t("email.location-approved.title",    resolvedLocale)))
@@ -1117,23 +1144,24 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",           resolvedLocale)))
                     .replace("{CATALOG_URL}", catalogUrl);
 
-            send(cleanEmail, t("email.location-approved.subject", resolvedLocale, cleanLocation), body);
+            return send(cleanEmail, t("email.location-approved.subject", resolvedLocale, cleanLocation), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for location-approved requesterId={} locationName={}", requesterId, locationName, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendLocationRejected(final Long requesterId, final String locationName, final Locale locale) {
-        final User requester = findUserById(requesterId, "requesterId");
-        final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
-        final String cleanName     = requireText(requester.getName(),  "requesterName");
-        final String cleanLocation = requireText(locationName,         "locationName");
-        final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
-        final String publishUrl = requireText(baseUrl, "baseUrl") + "/publish";
-
+    public Boolean sendLocationRejected(final Long requesterId, final String locationName, final Locale locale) {
         try {
+            final User requester = findUserById(requesterId, "requesterId");
+            final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
+            final String cleanName     = requireText(requester.getName(),  "requesterName");
+            final String cleanLocation = requireText(locationName,         "locationName");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String publishUrl = requireText(baseUrl, "baseUrl") + "/publish";
+
             final String body = locationRejectedTemplate
                     .replace("{LANG}",         resolvedLocale.getLanguage())
                     .replace("{T_TITLE}",      escapeHtml(t("email.location-rejected.title",      resolvedLocale)))
@@ -1144,9 +1172,10 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",             resolvedLocale)))
                     .replace("{PUBLISH_URL}",  publishUrl);
 
-            send(cleanEmail, t("email.location-rejected.subject", resolvedLocale, cleanLocation), body);
+            return send(cleanEmail, t("email.location-rejected.subject", resolvedLocale, cleanLocation), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for location-rejected requesterId={} locationName={}", requesterId, locationName, e);
+            return false;
         }
     }
 
@@ -1154,7 +1183,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
-    public void sendReportReceived(final String reporterEmail, final String reporterName,
+    public Boolean sendReportReceived(final String reporterEmail, final String reporterName,
                                    final String productTitle, final String reasonLabel,
                                    final String reporterComments, final Locale locale) {
         try {
@@ -1162,7 +1191,7 @@ public class EmailServiceImpl implements EmailService {
             final String cleanName    = requireText(reporterName,  "reporterName");
             final String cleanTitle   = requireText(productTitle,  "productTitle");
             final String cleanReason  = requireText(reasonLabel,   "reasonLabel");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String commentsBlock = renderCommentsBlock(reporterComments, resolvedLocale,
                     "email.report-received.comments.label");
             final String body = reportReceivedTemplate
@@ -1175,15 +1204,16 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{COMMENTS_BLOCK}", commentsBlock)
                     .replace("{T_FOOTER}",     escapeHtml(t("email.report-received.footer", resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright", resolvedLocale)));
-            send(cleanEmail, t("email.report-received.subject", resolvedLocale), body);
+            return send(cleanEmail, t("email.report-received.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-received to={}", reporterEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendReportSubmittedAdminAlert(final String adminEmail, final String adminName,
+    public Boolean sendReportSubmittedAdminAlert(final String adminEmail, final String adminName,
                                               final String productTitle, final String reasonLabel,
                                               final String reporterEmail, final Long reportId,
                                               final Locale locale) {
@@ -1193,7 +1223,7 @@ public class EmailServiceImpl implements EmailService {
             final String cleanTitle       = requireText(productTitle, "productTitle");
             final String cleanReason      = requireText(reasonLabel, "reasonLabel");
             final String cleanReporterEm  = requireText(reporterEmail, "reporterEmail");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String dashboardUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
             final String body = reportSubmittedAdminAlertTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
@@ -1207,15 +1237,16 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_CTA}",       escapeHtml(t("email.report-submitted-admin.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{DASHBOARD_URL}", dashboardUrl);
-            send(cleanAdminEmail, t("email.report-submitted-admin.subject", resolvedLocale), body);
+            return send(cleanAdminEmail, t("email.report-submitted-admin.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-submitted-admin-alert to={}", adminEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendReportResolvedAdminBroadcast(final String adminEmail, final String adminName,
+    public Boolean sendReportResolvedAdminBroadcast(final String adminEmail, final String adminName,
                                                  final String resolverAdminEmail, final Long reportId,
                                                  final String productTitle, final String resolutionLabel,
                                                  final Locale locale) {
@@ -1225,7 +1256,7 @@ public class EmailServiceImpl implements EmailService {
             final String cleanResolver   = requireText(resolverAdminEmail, "resolverAdminEmail");
             final String cleanTitle      = requireText(productTitle, "productTitle");
             final String cleanResolution = requireText(resolutionLabel, "resolutionLabel");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String reportUrl = requireText(baseUrl, "baseUrl") + "/admin/reports/" + reportId;
             final String body = reportResolvedAdminBroadcastTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
@@ -1238,15 +1269,16 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_CTA}",       escapeHtml(t("email.report-resolved-broadcast.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{REPORT_URL}",  reportUrl);
-            send(cleanAdminEmail, t("email.report-resolved-broadcast.subject", resolvedLocale), body);
+            return send(cleanAdminEmail, t("email.report-resolved-broadcast.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-resolved-admin-broadcast to={}", adminEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendReportReviewedToReporter(final String reporterEmail, final String reporterName,
+    public Boolean sendReportReviewedToReporter(final String reporterEmail, final String reporterName,
                                              final String productTitle, final String statusLabel,
                                              final Locale locale) {
         try {
@@ -1254,7 +1286,7 @@ public class EmailServiceImpl implements EmailService {
             final String cleanName  = requireText(reporterName,  "reporterName");
             final String cleanTitle = requireText(productTitle,  "productTitle");
             final String cleanStatus = requireText(statusLabel,  "statusLabel");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String appUrl = requireText(baseUrl, "baseUrl");
             final String body = reportReviewedReporterTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
@@ -1266,15 +1298,16 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_CTA}",       escapeHtml(t("email.report-reviewed-reporter.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{APP_URL}",     appUrl);
-            send(cleanEmail, t("email.report-reviewed-reporter.subject", resolvedLocale), body);
+            return send(cleanEmail, t("email.report-reviewed-reporter.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for report-reviewed-reporter to={}", reporterEmail, e);
+            return false;
         }
     }
 
     @Async
     @Override
-    public void sendProductModeratedToProvider(final String providerEmail, final String providerName,
+    public Boolean sendProductModeratedToProvider(final String providerEmail, final String providerName,
                                                final String productTitle, final String resolutionLabel,
                                                final Locale locale) {
         try {
@@ -1282,7 +1315,7 @@ public class EmailServiceImpl implements EmailService {
             final String cleanName  = requireText(providerName,  "providerName");
             final String cleanTitle = requireText(productTitle,  "productTitle");
             final String cleanResolution = requireText(resolutionLabel, "resolutionLabel");
-            final Locale resolvedLocale = locale == null ? Locale.forLanguageTag("es") : locale;
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
             final String listingsUrl = requireText(baseUrl, "baseUrl") + "/my-listings";
             final String body = productModeratedDueToReportTemplate
                     .replace("{LANG}",        resolvedLocale.getLanguage())
@@ -1295,9 +1328,10 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_CTA}",       escapeHtml(t("email.product-moderated.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
                     .replace("{LISTINGS_URL}", listingsUrl);
-            send(cleanEmail, t("email.product-moderated.subject", resolvedLocale), body);
+            return send(cleanEmail, t("email.product-moderated.subject", resolvedLocale), body);
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for product-moderated to={}", providerEmail, e);
+            return false;
         }
     }
 
@@ -1329,7 +1363,7 @@ public class EmailServiceImpl implements EmailService {
         return messageSource.getMessage(code, args, locale);
     }
 
-    private void send(final String to, final String subject, final String htmlBody) {
+    private boolean send(final String to, final String subject, final String htmlBody) {
         final String cleanTo      = requireText(to,      "to");
         final String cleanSubject = requireText(subject, "subject");
         final String cleanBody    = requireText(htmlBody, "htmlBody");
@@ -1342,14 +1376,16 @@ public class EmailServiceImpl implements EmailService {
             helper.setText(cleanBody, true);
         } catch (MessagingException e) {
             LOGGER.error("Failed to build mail message to={} subject={}", cleanTo, cleanSubject, e);
-            return;
+            return false;
         }
         try {
             mailSender.send(message);
             LOGGER.info("Email sent to={} subject={}", cleanTo, cleanSubject);
+            return true;
         } catch (final RuntimeException e) {
             // @Async swallows exceptions otherwise — log so SMTP failures are visible.
             LOGGER.error("Failed to send mail to={} subject={}", cleanTo, cleanSubject, e);
+            return false;
         }
     }
 

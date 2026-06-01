@@ -18,8 +18,6 @@
 <spring:message code="admin.reports.repeated.providers.empty.description" var="emptyProvidersDescription"/>
 <spring:message code="admin.reports.tab.dashboard"            var="reportsTabDashboard"/>
 <spring:message code="admin.reports.tab.repeated"             var="reportsTabRepeated"/>
-<spring:message code="admin.reports.repeated.count.label"     var="reportsCountLabel"/>
-<spring:message code="admin.reports.repeated.count.singular"  var="reportsCountSingular"/>
 <spring:message code="admin.reports.repeated.modal.trigger"   var="modalTriggerLabel"/>
 <spring:message code="admin.reports.subTabs.aria"             var="reportsSubTabsAria"/>
 
@@ -123,10 +121,7 @@
                                                 <span class="admin-leaderboard__count">
                                                     <c:out value="${p.reportCount}"/>
                                                     <span class="admin-leaderboard__count-label">
-                                                        <c:choose>
-                                                            <c:when test="${p.reportCount == 1}"><c:out value="${reportsCountSingular}"/></c:when>
-                                                            <c:otherwise><c:out value="${reportsCountLabel}"/></c:otherwise>
-                                                        </c:choose>
+                                                        <spring:message code="admin.reports.repeated.count" arguments="${p.reportCount}"/>
                                                     </span>
                                                 </span>
                                                 <%-- Secondary action: modal preview (icon-only). --%>
@@ -206,10 +201,7 @@
                                                 <span class="admin-leaderboard__count">
                                                     <c:out value="${u.reportCount}"/>
                                                     <span class="admin-leaderboard__count-label">
-                                                        <c:choose>
-                                                            <c:when test="${u.reportCount == 1}"><c:out value="${reportsCountSingular}"/></c:when>
-                                                            <c:otherwise><c:out value="${reportsCountLabel}"/></c:otherwise>
-                                                        </c:choose>
+                                                        <spring:message code="admin.reports.repeated.count" arguments="${u.reportCount}"/>
                                                     </span>
                                                 </span>
                                                 <button type="button"

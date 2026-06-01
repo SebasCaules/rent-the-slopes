@@ -51,6 +51,11 @@ public class PriceJpaDaoTest {
     private static final LocalDate POPULATOR_CURRENT_SPECIAL_FROM = LocalDate.of(2026, 1, 1);
     private static final LocalDate POPULATOR_CURRENT_SPECIAL_TO = LocalDate.of(2099, 12, 31);
 
+    private static final BigDecimal POPULATOR_DEFAULT_AMOUNT = BigDecimal.valueOf(50);
+    private static final BigDecimal POPULATOR_CURRENT_SPECIAL_AMOUNT = BigDecimal.valueOf(80);
+    private static final LocalDate DATE_INSIDE_CURRENT_SPECIAL = LocalDate.of(2026, 6, 15);
+    private static final LocalDate DATE_OUTSIDE_CURRENT_SPECIAL = LocalDate.of(2025, 6, 15);
+
     @Autowired
     private PriceDao priceDao;
 
@@ -232,5 +237,42 @@ public class PriceJpaDaoTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindEffectiveByProductIdsWhenDateInsideSpecialRangeReturnsSpecial() {
+        // 1. Arrange — product 22 has default (50, priceTo=NULL) + special (80, 2026-01-01..2099-12-31).
+        final Long productId = POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID;
+        final Product product = productRef(productId);
+        final LocalDate at = DATE_INSIDE_CURRENT_SPECIAL;
+        final List<Price> expected = List.of(
+                new Price(product, POPULATOR_CURRENT_SPECIAL_AMOUNT, Currency.ARS,
+                        POPULATOR_CURRENT_SPECIAL_FROM, POPULATOR_CURRENT_SPECIAL_TO)
+        );
+
+        // 2. Exercise
+        final List<Price> result = priceDao.findEffectiveByProductIds(List.of(productId), at);
+
+        // 3. Assert — the special wins over the default for a date inside its range.
+        assertPriceListEquals(expected, result);
+    }
+
+    @Test
+    public void testFindEffectiveByProductIdsWhenDateOutsideSpecialRangeReturnsDefault() {
+        // 1. Arrange — same product 22; the queried date is before the special's price_from,
+        // so only the default (priceTo=NULL) covers it.
+        final Long productId = POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID;
+        final Product product = productRef(productId);
+        final LocalDate at = DATE_OUTSIDE_CURRENT_SPECIAL;
+        final List<Price> expected = List.of(
+                new Price(product, POPULATOR_DEFAULT_AMOUNT, Currency.ARS,
+                        POPULATOR_DEFAULT_FROM, null)
+        );
+
+        // 2. Exercise
+        final List<Price> result = priceDao.findEffectiveByProductIds(List.of(productId), at);
+
+        // 3. Assert — outside the special range the default is returned, not the special.
+        assertPriceListEquals(expected, result);
     }
 }

@@ -161,22 +161,19 @@ public class CatalogController {
         final Set<String>    selectedLocationSlugs = resolvedLocations.stream()
                 .map(Location::getSlug).collect(Collectors.toCollection(LinkedHashSet::new));
 
-        final CatalogCriteria criteria = CatalogCriteria.builder()
-                .locationIds(resolvedLocationIds)
-                .categoryFilters(categoryFilters)
-                .genders(genders)
-                .conditions(conditions)
-                .currencies(currencies)
-                .query(query)
-                .pageNumber(pageNumber)
-                .orderBy(orderBy)
-                .direction(direction)
-                .minRating(minRating)
-                .dateFrom(dateFrom)
-                .dateTo(dateTo)
-                .build();
+        // GET query-param validation lives in the controller (not @Valid). The service already clamps
+        // page < 1 -> 1; here we additionally clamp page > last -> last so an out-of-range page renders
+        // the last page (with results) instead of an empty page — and never 500s.
+        CatalogCriteria criteria = buildCriteria(resolvedLocationIds, categoryFilters, genders, conditions,
+                currencies, query, pageNumber, orderBy, direction, minRating, dateFrom, dateTo);
 
-        final Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
+        Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
+        if (pageNumber > resultPage.getTotalPages()) {
+            criteria = buildCriteria(resolvedLocationIds, categoryFilters, genders, conditions,
+                    currencies, query, resultPage.getTotalPages(), orderBy, direction, minRating,
+                    dateFrom, dateTo);
+            resultPage = productService.searchCatalog(criteria);
+        }
 
         final Set<Long> favoriteProductIds = loggedUser != null
                 ? favoriteService.getFavoriteProductIds(loggedUser.getId())
@@ -200,6 +197,34 @@ public class CatalogController {
             mav.addObject("dateRangeErrors", dateRangeErrors);
         }
         return mav;
+    }
+
+    private static CatalogCriteria buildCriteria(final List<Long> locationIds,
+                                                 final Map<Category, Set<Size>> categoryFilters,
+                                                 final List<Gender> genders,
+                                                 final List<Condition> conditions,
+                                                 final List<Currency> currencies,
+                                                 final String query,
+                                                 final int pageNumber,
+                                                 final CatalogOrderBy orderBy,
+                                                 final OrderDirection direction,
+                                                 final Double minRating,
+                                                 final LocalDate dateFrom,
+                                                 final LocalDate dateTo) {
+        return CatalogCriteria.builder()
+                .locationIds(locationIds)
+                .categoryFilters(categoryFilters)
+                .genders(genders)
+                .conditions(conditions)
+                .currencies(currencies)
+                .query(query)
+                .pageNumber(pageNumber)
+                .orderBy(orderBy)
+                .direction(direction)
+                .minRating(minRating)
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
+                .build();
     }
 
     private List<Location> resolveLocationSlugs(final List<String> slugs) {

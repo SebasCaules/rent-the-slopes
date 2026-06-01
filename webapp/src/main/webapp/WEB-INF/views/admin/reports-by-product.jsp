@@ -61,95 +61,84 @@
 
         <c:url var="productUrl" value="/products/${product.id}"/>
 
-        <%-- ========= Header: product cover + title + provider + stat pills ========= --%>
-        <c:set var="coverId" value="${coverImageByProductId[product.id]}"/>
-        <div class="product-report-header mb-4">
-            <div class="product-report-header__cover">
-                <c:choose>
-                    <c:when test="${not empty coverId}">
-                        <c:url var="coverUrl" value="/images/${coverId}"/>
-                        <img src="${coverUrl}" alt="<c:out value='${product.title}'/>"/>
-                    </c:when>
-                    <c:otherwise>
-                        <c:url var="placeholderUrl" value="/assets/images/product-placeholder.jpg"/>
-                        <img src="${placeholderUrl}" alt=""/>
-                    </c:otherwise>
-                </c:choose>
-            </div>
-            <div class="product-report-header__body">
-                <span class="product-report-header__eyebrow">
-                    <spring:message code="admin.reports.byProduct.eyebrow" arguments="${product.id}"/>
-                </span>
-                <h2 class="product-report-header__title">
-                    <a href="${productUrl}"><c:out value="${product.title}"/></a>
-                </h2>
-                <div class="product-report-header__meta">
-                    <c:if test="${not empty product.provider}">
-                        <span>
-                            <strong><spring:message code="admin.reports.byProduct.provider"/>:</strong>
-                            <c:out value="${product.provider.email}"/>
-                        </span>
-                    </c:if>
-                    <c:if test="${summary.firstReportedAt != null}">
-                        <span>
-                            <strong><spring:message code="admin.reports.byProduct.firstReportedAt"/>:</strong>
-                            <c:out value="${fn:substring(summary.firstReportedAt, 0, 10)}"/>
-                        </span>
-                    </c:if>
-                    <c:if test="${summary.lastReportedAt != null}">
-                        <span>
-                            <strong><spring:message code="admin.reports.byProduct.lastReportedAt"/>:</strong>
-                            <c:out value="${fn:substring(summary.lastReportedAt, 0, 10)}"/>
-                        </span>
-                    </c:if>
-                </div>
-                <div class="stat-cluster">
-                    <span class="stat-pill stat-pill--pending">
-                        <span class="stat-pill__num"><c:out value="${summary.pendingCount}"/></span>
-                        <span class="stat-pill__label"><c:out value="${lblPending}"/></span>
-                    </span>
-                    <span class="stat-pill stat-pill--resolved">
-                        <span class="stat-pill__num"><c:out value="${summary.resolvedCount}"/></span>
-                        <span class="stat-pill__label"><c:out value="${lblResolved}"/></span>
-                    </span>
-                    <span class="stat-pill">
-                        <span class="stat-pill__num"><c:out value="${summary.rejectedCount}"/></span>
-                        <span class="stat-pill__label"><c:out value="${lblRejected}"/></span>
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <c:if test="${not empty summary.countByReason}">
-            <div class="admin-report-section mb-4">
-                <h2 class="admin-report-section__title">
-                    <i class="bi bi-tags" aria-hidden="true"></i>
-                    <c:out value="${lblReasons}"/>
-                </h2>
-                <div class="reason-chips">
-                    <c:forEach var="entry" items="${summary.countByReason}">
-                        <spring:message code="report.reason.${entry.key}" var="reasonLbl"/>
-                        <c:set var="reasonModifier" value=""/>
-                        <c:if test="${entry.key == 'INAPPROPRIATE_CONTENT'}"><c:set var="reasonModifier" value="reason-chip--inappropriate"/></c:if>
-                        <c:if test="${entry.key == 'FRAUDULENT_LISTING'}"><c:set var="reasonModifier" value="reason-chip--fraudulent"/></c:if>
-                        <c:if test="${entry.key == 'MISLEADING_INFO'}"><c:set var="reasonModifier" value="reason-chip--misleading"/></c:if>
-                        <c:if test="${entry.key == 'PROHIBITED_ITEM'}"><c:set var="reasonModifier" value="reason-chip--prohibited"/></c:if>
-                        <c:if test="${entry.key == 'SPAM_DUPLICATE'}"><c:set var="reasonModifier" value="reason-chip--spam"/></c:if>
-                        <c:if test="${entry.key == 'OTHER'}"><c:set var="reasonModifier" value="reason-chip--other"/></c:if>
-                        <span class="reason-chip ${reasonModifier}">
-                            <span class="reason-chip__dot" aria-hidden="true"></span>
-                            <c:out value="${reasonLbl}"/>
-                            <span class="reason-chip__num"><c:out value="${entry.value}"/></span>
-                        </span>
-                    </c:forEach>
-                </div>
-            </div>
-        </c:if>
-
         <div class="row g-4">
 
-            <%-- ========= Bulk action panel (only when pending > 0) ========= --%>
-            <div class="col-12 col-lg-5">
+            <%-- ========= LEFT: report context + bulk action + report list ========= --%>
+            <div class="col-12 col-lg-8">
+
+                <%-- ----- Report context (provider · timeline · counts) ----- --%>
+                <div class="admin-report-section">
+                    <span class="product-report-header__eyebrow">
+                        <spring:message code="admin.reports.byProduct.eyebrow" arguments="${product.id}"/>
+                    </span>
+                    <h2 class="product-report-header__title">
+                        <a href="${productUrl}"><c:out value="${product.title}"/></a>
+                    </h2>
+
+                    <div class="product-report-header__meta">
+                        <c:if test="${not empty product.provider}">
+                            <span>
+                                <strong><spring:message code="admin.reports.byProduct.provider"/>:</strong>
+                                <c:out value="${product.provider.email}"/>
+                            </span>
+                        </c:if>
+                        <c:if test="${summary.firstReportedAt != null}">
+                            <span>
+                                <strong><spring:message code="admin.reports.byProduct.firstReportedAt"/>:</strong>
+                                <c:out value="${fn:substring(summary.firstReportedAt, 0, 10)}"/>
+                            </span>
+                        </c:if>
+                        <c:if test="${summary.lastReportedAt != null}">
+                            <span>
+                                <strong><spring:message code="admin.reports.byProduct.lastReportedAt"/>:</strong>
+                                <c:out value="${fn:substring(summary.lastReportedAt, 0, 10)}"/>
+                            </span>
+                        </c:if>
+                    </div>
+                    <div class="stat-cluster">
+                        <span class="stat-pill stat-pill--pending">
+                            <span class="stat-pill__num"><c:out value="${summary.pendingCount}"/></span>
+                            <span class="stat-pill__label"><c:out value="${lblPending}"/></span>
+                        </span>
+                        <span class="stat-pill stat-pill--resolved">
+                            <span class="stat-pill__num"><c:out value="${summary.resolvedCount}"/></span>
+                            <span class="stat-pill__label"><c:out value="${lblResolved}"/></span>
+                        </span>
+                        <span class="stat-pill">
+                            <span class="stat-pill__num"><c:out value="${summary.rejectedCount}"/></span>
+                            <span class="stat-pill__label"><c:out value="${lblRejected}"/></span>
+                        </span>
+                    </div>
+
+                </div>
+
+                <c:if test="${not empty summary.countByReason}">
+                    <div class="admin-report-section mb-4">
+                        <h2 class="admin-report-section__title">
+                            <i class="bi bi-tags" aria-hidden="true"></i>
+                            <c:out value="${lblReasons}"/>
+                        </h2>
+                        <div class="reason-chips">
+                            <c:forEach var="entry" items="${summary.countByReason}">
+                                <spring:message code="report.reason.${entry.key}" var="reasonLbl"/>
+                                <c:set var="reasonModifier" value=""/>
+                                <c:if test="${entry.key == 'INAPPROPRIATE_CONTENT'}"><c:set var="reasonModifier" value="reason-chip--inappropriate"/></c:if>
+                                <c:if test="${entry.key == 'FRAUDULENT_LISTING'}"><c:set var="reasonModifier" value="reason-chip--fraudulent"/></c:if>
+                                <c:if test="${entry.key == 'MISLEADING_INFO'}"><c:set var="reasonModifier" value="reason-chip--misleading"/></c:if>
+                                <c:if test="${entry.key == 'PROHIBITED_ITEM'}"><c:set var="reasonModifier" value="reason-chip--prohibited"/></c:if>
+                                <c:if test="${entry.key == 'SPAM_DUPLICATE'}"><c:set var="reasonModifier" value="reason-chip--spam"/></c:if>
+                                <c:if test="${entry.key == 'OTHER'}"><c:set var="reasonModifier" value="reason-chip--other"/></c:if>
+                                <span class="reason-chip ${reasonModifier}">
+                                    <span class="reason-chip__dot" aria-hidden="true"></span>
+                                    <c:out value="${reasonLbl}"/>
+                                    <span class="reason-chip__num"><c:out value="${entry.value}"/></span>
+                                </span>
+                            </c:forEach>
+                        </div>
+                    </div>
+                </c:if>
+
+                <%-- ========= Bulk action panel (only when pending > 0) ========= --%>
                 <div class="admin-report-section">
                     <h2 class="admin-report-section__title">
                         <i class="bi bi-stack" aria-hidden="true"></i>
@@ -208,10 +197,8 @@
                         </c:otherwise>
                     </c:choose>
                 </div>
-            </div>
 
-            <%-- ========= Report list (with drill to individual detail) ========= --%>
-            <div class="col-12 col-lg-7">
+                <%-- ========= Report list (with drill to individual detail) ========= --%>
                 <div class="admin-report-section">
                     <h2 class="admin-report-section__title">
                         <i class="bi bi-list-ul" aria-hidden="true"></i>
@@ -265,6 +252,15 @@
                     </c:choose>
                 </div>
             </div>
+
+            <%-- ========= RIGHT: reported product (aside) ========= --%>
+            <aside class="col-12 col-lg-4">
+                <div class="product-reports-aside">
+                    <paw:product-card publication="${product}"
+                                      price="${product.effectivePrice}"
+                                      noFavorite="${true}"/>
+                </div>
+            </aside>
         </div>
     </div>
 </section>

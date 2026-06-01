@@ -53,13 +53,13 @@ public class AdminAction {
 
     public AdminAction(final User adminUser, final AdminActionType actionType,
                        final AdminActionTargetType targetType, final Long targetId,
-                       final String reason) {
+                       final String reason, final LocalDateTime createdAt) {
         this.adminUser = adminUser;
         this.actionType = actionType;
         this.targetType = targetType;
         this.targetId = targetId;
         this.reason = reason;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = createdAt;
     }
 
     public Long getId() { return id; }

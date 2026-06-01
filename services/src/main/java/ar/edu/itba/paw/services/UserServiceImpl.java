@@ -20,12 +20,13 @@ import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 import ar.edu.itba.paw.models.enums.UserRole;
-import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
+import ar.edu.itba.paw.services.exceptions.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -273,7 +274,6 @@ public class UserServiceImpl implements UserService {
         userDao.consumeAdminInvite(user.getId());
         final User promoted = userDao.findById(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("user " + user.getId() + " not found"));
-        promoted.consumeAdminInvite();
         LOGGER.info("Admin invite accepted via register userId={}", promoted.getId());
         return promoted;
     }
@@ -365,7 +365,7 @@ public class UserServiceImpl implements UserService {
             adminActionService.log(actorUserId, AdminActionType.USER_PROMOTED,
                     AdminActionTargetType.USER, targetUserId, null);
         }
-        emailService.sendAdminPromoted(user.getId(), parseLocale(user.getPreferredLanguage()));
+        emailService.sendAdminPromoted(user.getId(), LocaleUtils.fromLanguageTag(user.getPreferredLanguage()));
         return true;
     }
 
@@ -491,7 +491,7 @@ public class UserServiceImpl implements UserService {
         final LocalDateTime expiresAt = LocalDateTime.now().plusDays(ADMIN_INVITE_TTL_DAYS);
         final User invited = userDao.createInvitedAdmin(normalizedEmail, token, expiresAt);
         final String acceptUrl = buildAdminInviteUrl(token, normalizedEmail);
-        final Locale resolvedLocale = inviteLocale != null ? inviteLocale : Locale.forLanguageTag("es");
+        final Locale resolvedLocale = inviteLocale != null ? inviteLocale : LocaleUtils.DEFAULT_LOCALE;
         emailService.sendAdminInvite(normalizedEmail, acceptUrl, resolvedLocale);
         LOGGER.info("Admin invite created stub user actor={} invitedId={} expiresAt={}",
                 actorUserId, invited.getId(), expiresAt);
@@ -504,13 +504,6 @@ public class UserServiceImpl implements UserService {
         return base + "/register?email="
                 + java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8)
                 + "&token=" + java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8);
-    }
-
-    private static Locale parseLocale(final String tag) {
-        if (tag == null || tag.trim().isEmpty()) {
-            return Locale.forLanguageTag("es");
-        }
-        return Locale.forLanguageTag(tag);
     }
 
     private String requireTrimmedNotBlank(final String raw, final String field) {

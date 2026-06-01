@@ -4,96 +4,111 @@ import ar.edu.itba.paw.services.dto.RentEmailPayload;
 
 import java.util.Locale;
 
+/**
+ * Sends transactional / notification emails. Every method runs asynchronously ({@code @Async} on
+ * the implementation) and is fire-and-forget: callers ignore the return value.
+ * <p>
+ * Methods return the boxed {@link Boolean} (not the primitive {@code boolean}) on purpose. Spring's
+ * {@code @Async} proxy returns {@code null} to callers for non-{@code Future} return types; unboxing
+ * {@code null} to a primitive would throw {@code NullPointerException} / {@code AopInvocationException}.
+ * In production the proxy returns {@code null} and the caller discards it. In unit tests (which
+ * bypass the proxy via {@code @InjectMocks} / direct instantiation) the method runs synchronously and
+ * the real {@link Boolean} is observable, so behaviour can be asserted instead of merely checking that
+ * no exception propagated. Same convention as {@link ProductViewService#recordView}.
+ * <p>
+ * Contract: {@code true} = the mail was dispatched; {@code false} = the send was rejected by input
+ * validation or an internal/SMTP failure was swallowed at the {@code @Async} boundary.
+ */
 public interface EmailService {
 
-    void sendRentRequest(RentEmailPayload payload);
+    Boolean sendRentRequest(RentEmailPayload payload);
 
-    void sendRentDecisionToRenter(boolean accepted, RentEmailPayload payload);
+    Boolean sendRentDecisionToRenter(boolean accepted, RentEmailPayload payload);
 
-    void sendPaymentInitiated(RentEmailPayload payload);
+    Boolean sendPaymentInitiated(RentEmailPayload payload);
 
-    void sendPaymentAccepted(RentEmailPayload payload);
+    Boolean sendPaymentAccepted(RentEmailPayload payload);
 
-    void sendRentCancelled(boolean cancelledByProvider, RentEmailPayload payload);
+    Boolean sendRentCancelled(boolean cancelledByProvider, RentEmailPayload payload);
 
-    void sendPaymentCancelled(RentEmailPayload payload);
+    Boolean sendPaymentCancelled(RentEmailPayload payload);
 
     /** Notifies the provider that the renter initiated a return (RETURN_PENDING). */
-    void sendReturnInitiated(RentEmailPayload payload);
+    Boolean sendReturnInitiated(RentEmailPayload payload);
 
     /** Notifies the renter that the provider confirmed the return (RETURNED). */
-    void sendReturnConfirmed(RentEmailPayload payload);
+    Boolean sendReturnConfirmed(RentEmailPayload payload);
 
-    void sendRentReminder(RentEmailPayload payload);
+    Boolean sendRentReminder(RentEmailPayload payload);
 
-    void sendRentExpired(RentEmailPayload payload);
+    Boolean sendRentExpired(RentEmailPayload payload);
 
-    void sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);
+    Boolean sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);
 
-    void sendPasswordResetLink(String toEmail, String name, String resetUrl, Locale locale);
+    Boolean sendPasswordResetLink(String toEmail, String name, String resetUrl, Locale locale);
 
     /** Notifies a user that an admin promoted them to admin role. */
-    void sendAdminPromoted(Long userId, Locale locale);
+    Boolean sendAdminPromoted(Long userId, Locale locale);
 
     /** Sends an invitation to become admin to an email that does not yet have an account. The recipient
      *  follows the registerUrl link to complete registration. */
-    void sendAdminInvite(String toEmail, String registerUrl, Locale locale);
+    Boolean sendAdminInvite(String toEmail, String registerUrl, Locale locale);
 
     /** Notifies a provider that an admin force-deleted one of their products. */
-    void sendProductRemovedByAdmin(Long providerId, String productTitle, Locale locale);
+    Boolean sendProductRemovedByAdmin(Long providerId, String productTitle, Locale locale);
 
     /** Notifies a provider that an admin force-paused one of their products. */
-    void sendProductPausedByAdmin(Long providerId, String productTitle, Locale locale);
+    Boolean sendProductPausedByAdmin(Long providerId, String productTitle, Locale locale);
 
     /** Notifies a provider that an admin re-activated one of their products. */
-    void sendProductResumedByAdmin(Long providerId, String productTitle, Locale locale);
+    Boolean sendProductResumedByAdmin(Long providerId, String productTitle, Locale locale);
 
     /** Notifies a provider that an admin started a preventive review on one of their products. */
-    void sendProductUnderReviewToProvider(Long providerId, String productTitle, Locale locale);
+    Boolean sendProductUnderReviewToProvider(Long providerId, String productTitle, Locale locale);
 
     /** Notifies a provider that an admin ended a preventive review (no sanction applied). */
-    void sendProductReviewEndedToProvider(Long providerId, String productTitle, Locale locale);
+    Boolean sendProductReviewEndedToProvider(Long providerId, String productTitle, Locale locale);
 
     // ===== Moderation / reports =====
 
     /** Confirms to the reporter that we received their report. All identity data is passed inline
      *  so this service does not need to depend on ReportService / ProductService. */
-    void sendReportReceived(String reporterEmail, String reporterName, String productTitle,
+    Boolean sendReportReceived(String reporterEmail, String reporterName, String productTitle,
                             String reasonLabel, String reporterComments, Locale locale);
 
     /** Notifies a single admin that a new report was submitted. */
-    void sendReportSubmittedAdminAlert(String adminEmail, String adminName, String productTitle,
+    Boolean sendReportSubmittedAdminAlert(String adminEmail, String adminName, String productTitle,
                                        String reasonLabel, String reporterEmail, Long reportId, Locale locale);
 
     /** Notifies a single admin that another admin resolved a report. */
-    void sendReportResolvedAdminBroadcast(String adminEmail, String adminName, String resolverAdminEmail,
+    Boolean sendReportResolvedAdminBroadcast(String adminEmail, String adminName, String resolverAdminEmail,
                                           Long reportId, String productTitle, String resolutionLabel, Locale locale);
 
     /** Notifies the reporter that their report has been reviewed. */
-    void sendReportReviewedToReporter(String reporterEmail, String reporterName, String productTitle,
+    Boolean sendReportReviewedToReporter(String reporterEmail, String reporterName, String productTitle,
                                       String statusLabel, Locale locale);
 
     /** Notifies the provider that their product was moderated as a result of a report. */
-    void sendProductModeratedToProvider(String providerEmail, String providerName, String productTitle,
+    Boolean sendProductModeratedToProvider(String providerEmail, String providerName, String productTitle,
                                         String resolutionLabel, Locale locale);
 
     /** Sends the admin's clarification question to the provider. */
-    void sendAdminQuestionToProvider(String providerEmail, String providerName, String productTitle,
+    Boolean sendAdminQuestionToProvider(String providerEmail, String providerName, String productTitle,
                                      String adminQuestion, Long reportId, Locale locale);
 
     /** Notifies a single admin that the provider answered the question (loop-broadcast at call site). */
-    void sendProviderResponseToAdmin(String adminEmail, String adminName, String productTitle,
+    Boolean sendProviderResponseToAdmin(String adminEmail, String adminName, String productTitle,
                                      String providerEmail, String providerResponse, Long reportId, Locale locale);
 
     /** Notifies a single admin that another admin bulk-resolved N reports on a product. */
-    void sendBulkReportsResolvedAdminBroadcast(String adminEmail, String adminName,
+    Boolean sendBulkReportsResolvedAdminBroadcast(String adminEmail, String adminName,
                                                String resolverAdminEmail, int reportCount,
                                                String productTitle, String resolutionLabel,
                                                Locale locale);
 
     /** Notifies the requester that their requested location was approved. */
-    void sendLocationApproved(Long requesterId, String locationName, Locale locale);
+    Boolean sendLocationApproved(Long requesterId, String locationName, Locale locale);
 
     /** Notifies the requester that their requested location was rejected. */
-    void sendLocationRejected(Long requesterId, String locationName, Locale locale);
+    Boolean sendLocationRejected(Long requesterId, String locationName, Locale locale);
 }

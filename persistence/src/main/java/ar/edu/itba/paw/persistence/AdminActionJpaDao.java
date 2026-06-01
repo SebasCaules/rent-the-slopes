@@ -9,8 +9,13 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -24,7 +29,8 @@ public class AdminActionJpaDao implements AdminActionDao {
                               final AdminActionTargetType targetType, final Long targetId,
                               final String reason) {
         final User adminRef = em.getReference(User.class, adminUserId);
-        final AdminAction action = new AdminAction(adminRef, actionType, targetType, targetId, reason);
+        final AdminAction action = new AdminAction(adminRef, actionType, targetType, targetId, reason,
+                LocalDateTime.now());
         em.persist(action);
         return action;
     }
@@ -78,5 +84,29 @@ public class AdminActionJpaDao implements AdminActionDao {
                 .setParameter("tt", targetType)
                 .setParameter("tid", targetId)
                 .getResultList();
+    }
+
+    @Override
+    public Map<Long, List<AdminAction>> findByTargets(final AdminActionTargetType targetType,
+                                                      final Collection<Long> targetIds) {
+        if (targetType == null || targetIds == null || targetIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        // Single query for all targets (WHERE targetId IN (:ids)) — avoids N+1 over the report list.
+        // JOIN FETCH a.adminUser because the view renders a.adminUser.email per row.
+        final List<AdminAction> actions = em.createQuery(
+                "SELECT DISTINCT a FROM AdminAction a JOIN FETCH a.adminUser " +
+                        "WHERE a.targetType = :tt AND a.targetId IN :ids " +
+                        "ORDER BY a.createdAt DESC, a.id DESC",
+                AdminAction.class)
+                .setParameter("tt", targetType)
+                .setParameter("ids", targetIds)
+                .getResultList();
+        // Group in memory preserving the newest-first order of the query.
+        final Map<Long, List<AdminAction>> grouped = new LinkedHashMap<>();
+        for (final AdminAction action : actions) {
+            grouped.computeIfAbsent(action.getTargetId(), id -> new ArrayList<>()).add(action);
+        }
+        return grouped;
     }
 }

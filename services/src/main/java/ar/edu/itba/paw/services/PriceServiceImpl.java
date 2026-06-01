@@ -92,13 +92,14 @@ public class PriceServiceImpl implements PriceService {
 
     private static Optional<Price> selectEffectivePrice(final List<Price> prices, final LocalDate date) {
         if (prices == null || prices.isEmpty()) return Optional.empty();
-        return Optional.of(
-                prices.stream()
-                        .filter(p -> !date.isBefore(p.getPriceFrom())
-                                  && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
-                        .max(Price.EFFECTIVE_ORDER)
-                        .orElse(prices.get(prices.size() - 1))
-        );
+        // Solo se consideran precios cuyo rango cubre la fecha: el default (priceTo == null) siempre
+        // cubre, un especial cubre solo dentro de [priceFrom, priceTo]. Entre los candidatos, EFFECTIVE_ORDER
+        // hace que el especial le gane al default (ver Price.EFFECTIVE_ORDER). Un especial cuyo rango NO
+        // cubre la fecha queda filtrado y por lo tanto no puede pisar al default — bug de demo TP1.
+        return prices.stream()
+                .filter(p -> !date.isBefore(p.getPriceFrom())
+                          && (p.getPriceTo() == null || !date.isAfter(p.getPriceTo())))
+                .max(Price.EFFECTIVE_ORDER);
     }
 
 }

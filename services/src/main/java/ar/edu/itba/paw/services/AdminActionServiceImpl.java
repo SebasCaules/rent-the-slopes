@@ -12,7 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class AdminActionServiceImpl implements AdminActionService {
@@ -62,5 +64,12 @@ public class AdminActionServiceImpl implements AdminActionService {
     @Transactional(readOnly = true)
     public List<AdminAction> findByTarget(final AdminActionTargetType targetType, final Long targetId) {
         return adminActionDao.findByTarget(targetType, targetId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, List<AdminAction>> findByTargets(final AdminActionTargetType targetType,
+                                                      final Collection<Long> targetIds) {
+        return adminActionDao.findByTargets(targetType, targetIds);
     }
 }

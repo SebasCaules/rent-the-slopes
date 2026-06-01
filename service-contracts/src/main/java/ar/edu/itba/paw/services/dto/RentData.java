@@ -47,7 +47,8 @@ public final class RentData {
         this.finished = finished;
     }
 
-    public static RentData of(final Rent rent, final User counterparty, final LocalDate today) {
+    public static RentData of(final Rent rent, final User counterparty,
+                              final List<Image> productImages, final LocalDate today) {
         final Product product = rent.getProduct();
         final LocalDate blockTo = rent.getBlock() != null ? rent.getBlock().getBlockTo() : null;
         final boolean isFinished = rent.getStatus() == RentStatus.RETURNED
@@ -58,7 +59,7 @@ public final class RentData {
                 rent.getStatus(),
                 product != null ? product.getId() : null,
                 product != null ? product.getTitle() : null,
-                product != null ? product.getImages() : Collections.emptyList(),
+                productImages != null ? productImages : Collections.emptyList(),
                 product != null ? product.getLocation() : null,
                 counterparty != null
                         ? counterparty.getName() + " " + counterparty.getSurname()

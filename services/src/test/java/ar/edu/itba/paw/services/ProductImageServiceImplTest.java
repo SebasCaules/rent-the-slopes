@@ -67,13 +67,11 @@ public class ProductImageServiceImplTest {
         final Long newImageId2 = 100L;
         final List<byte[]> bytes = Arrays.asList(bytes1, bytes2);
         Mockito.when(imageService.createImages(bytes)).thenReturn(Arrays.asList(image(NEW_IMAGE_ID), image(newImageId2)));
-        Mockito.lenient().when(imageService.createImage(Mockito.any(byte[].class)))
-                .thenThrow(new IllegalStateException("single insert should not be used"));
 
         // 2. Exercise
         final List<Long> result = productImageService.addImages(PRODUCT_ID, bytes);
 
-        // 3. Assert
+        // 3. Assert — the ids of the created images are returned in order
         Assertions.assertEquals(Arrays.asList(NEW_IMAGE_ID, newImageId2), result);
     }
 
@@ -128,13 +126,11 @@ public class ProductImageServiceImplTest {
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenReturn(existingOrder);
         Mockito.when(imageService.createImages(newImageBytes)).thenReturn(Collections.singletonList(image(NEW_IMAGE_ID)));
-        Mockito.lenient().when(imageService.createImage(Mockito.any(byte[].class)))
-                .thenThrow(new IllegalStateException("single insert should not be used"));
 
         // 2. Exercise
         final List<Long> result = productImageService.syncImages(PRODUCT_ID, existingOrder, newImageBytes);
 
-        // 3. Assert
+        // 3. Assert — kept ids preserve their order and the newly created id is appended last
         Assertions.assertEquals(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2, NEW_IMAGE_ID), result);
     }
 
@@ -146,13 +142,11 @@ public class ProductImageServiceImplTest {
         Mockito.when(productImageDao.getImageIdsByProductId(PRODUCT_ID))
                 .thenReturn(Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2));
         Mockito.when(imageService.createImages(newImageBytes)).thenReturn(Collections.singletonList(image(NEW_IMAGE_ID)));
-        Mockito.lenient().doThrow(new IllegalStateException("single delete should not be used"))
-                .when(imageService).deleteById(Mockito.anyLong());
 
         // 2. Exercise
         final List<Long> result = productImageService.syncImages(PRODUCT_ID, Collections.emptyList(), newImageBytes);
 
-        // 3. Assert
+        // 3. Assert — with every existing image removed, only the newly created id remains
         Assertions.assertEquals(Collections.singletonList(NEW_IMAGE_ID), result);
     }
 

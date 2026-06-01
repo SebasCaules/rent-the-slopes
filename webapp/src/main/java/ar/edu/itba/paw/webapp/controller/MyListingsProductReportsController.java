@@ -17,9 +17,11 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Provider-facing read-only timeline of the moderation lifecycle for one of their products.
@@ -55,12 +57,17 @@ public class MyListingsProductReportsController {
 
         final Page<Report> page = reportService.findByProductIdPaginated(productId, pageNumber);
 
-        // Per-report admin action timeline. The reports list is bounded (paginated), so this is
-        // a small number of lookups — not a hot path. If it becomes one we can batch by report ids.
+        // Per-report admin action timeline, fetched in a single batched query (avoids N+1).
+        final List<Long> reportIds = page.getContent().stream()
+                .map(Report::getId)
+                .collect(Collectors.toList());
+        final Map<Long, List<AdminAction>> actionsByTarget =
+                adminActionService.findByTargets(AdminActionTargetType.REPORT, reportIds);
+        // Keep one entry per report in page order; reports with no actions map to an empty list.
         final Map<Long, List<AdminAction>> actionsByReportId = new LinkedHashMap<>();
-        for (final Report report : page.getContent()) {
-            actionsByReportId.put(report.getId(),
-                    adminActionService.findByTarget(AdminActionTargetType.REPORT, report.getId()));
+        for (final Long reportId : reportIds) {
+            actionsByReportId.put(reportId,
+                    actionsByTarget.getOrDefault(reportId, Collections.emptyList()));
         }
 
         final ModelAndView mav = new ModelAndView("my-listings/product-reports");

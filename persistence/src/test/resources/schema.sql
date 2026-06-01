@@ -237,7 +237,8 @@ CREATE TABLE IF NOT EXISTS reports (
         'NO_ACTION', 'PRODUCT_PAUSED', 'PRODUCT_DELETED', 'USER_DEACTIVATED'
     )),
     CONSTRAINT chk_reports_response_requires_question
-        CHECK (provider_response IS NULL OR admin_question IS NOT NULL)
+        CHECK (provider_response IS NULL OR admin_question IS NOT NULL),
+    CONSTRAINT reports_product_reporter_unique UNIQUE (product_id, reporter_user_id)
 );
 
 CREATE TABLE IF NOT EXISTS product_views (
@@ -247,7 +248,8 @@ CREATE TABLE IF NOT EXISTS product_views (
     last_viewed_at TIMESTAMP NOT NULL DEFAULT NOW(),
     view_count INTEGER NOT NULL DEFAULT 1,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT product_views_user_product_unique UNIQUE (user_id, product_id)
 );
 
 CREATE INDEX idx_product_views_user_last

@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -142,6 +143,15 @@ public interface ProductService {
     boolean existsById(Long productId);
 
     Page<CatalogItem> searchCatalog(CatalogCriteria criteria);
+
+    /**
+     * Resolves the price that is effective <em>as of today</em> for each given product id, keyed by
+     * product id. "Effective today" is a domain decision (which of a product's price rows is in force
+     * on the current date) and therefore lives in the service layer — callers (e.g. the view-history
+     * page) must not compute the reference date themselves. Products with no effective price today are
+     * simply absent from the returned map.
+     */
+    Map<Long, Price> getCurrentEffectivePrices(Collection<Long> productIds);
 
     /**
      * Applies the domain rules for catalog size filters: only categories present in

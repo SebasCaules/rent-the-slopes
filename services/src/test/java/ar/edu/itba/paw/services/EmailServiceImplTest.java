@@ -46,52 +46,82 @@ public class EmailServiceImplTest {
     }
 
     @Test
-    public void testSendRentRequestWhenRenterNameBlankDoesNotPropagate() {
-        // 1. Arrange — empty renter name. @Async methods must catch RuntimeException and log
-        // instead of propagating: in the async thread the exception would otherwise vanish
-        // silently. See docs/logging.md §Async methods.
+    public void testSendRentRequestWhenRenterNameBlankReturnsFalse() {
+        // 1. Arrange — blank renter name. The @Async method catches the RuntimeException and returns
+        // false instead of propagating (in the async thread it would otherwise vanish silently).
         final RentEmailPayload payload = payloadOf("", "Pérez", "01/01/2026", "05/01/2026");
 
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() -> emailService.sendRentRequest(payload));
+        // 2. Exercise
+        final boolean sent = emailService.sendRentRequest(payload);
+
+        // 3. Assert — invalid input is rejected, nothing is dispatched
+        Assertions.assertFalse(sent);
     }
 
     @Test
-    public void testSendRentRequestWhenDateFormatInvalidDoesNotPropagate() {
-        // 1. Arrange — malformed dateFrom
+    public void testSendRentRequestWhenDateFormatInvalidReturnsFalse() {
+        // 1. Arrange — malformed dateFrom (ISO instead of dd/MM/yyyy)
         final RentEmailPayload payload = payloadOf("Ana", "Pérez", "2026-01-01", "05/01/2026");
 
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() -> emailService.sendRentRequest(payload));
+        // 2. Exercise
+        final boolean sent = emailService.sendRentRequest(payload);
+
+        // 3. Assert
+        Assertions.assertFalse(sent);
     }
 
     @Test
-    public void testSendRentRequestWhenDateNotCalendarValidDoesNotPropagate() {
-        // 1. Arrange — 30 de febrero
+    public void testSendRentRequestWhenDateNotCalendarValidReturnsFalse() {
+        // 1. Arrange — 30 de febrero no existe
         final RentEmailPayload payload = payloadOf("Ana", "Pérez", "30/02/2026", "05/03/2026");
 
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() -> emailService.sendRentRequest(payload));
+        // 2. Exercise
+        final boolean sent = emailService.sendRentRequest(payload);
+
+        // 3. Assert
+        Assertions.assertFalse(sent);
     }
 
     @Test
-    public void testSendEmailVerificationWhenUrlBlankDoesNotPropagate() {
-        // 1. Arrange — empty verify URL
+    public void testSendRentRequestWhenPayloadValidReturnsTrue() {
+        // 1. Arrange — every field valid; messageSource resolves every key and the SMTP send succeeds
+        Mockito.when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((javax.mail.Session) null));
+        Mockito.when(messageSource.getMessage(Mockito.anyString(), Mockito.any(), Mockito.any(Locale.class)))
+                .thenReturn("translated");
+        final RentEmailPayload payload = payloadOf("Ana", "Pérez", "01/01/2026", "05/01/2026");
 
-        // 2. Exercise + 3. Assert
-        Assertions.assertDoesNotThrow(() ->
-                emailService.sendEmailVerification("user@test.com", "Ana", "   ", Locale.forLanguageTag("es"), 24));
+        // 2. Exercise
+        final boolean sent = emailService.sendRentRequest(payload);
+
+        // 3. Assert — the mail was dispatched
+        Assertions.assertTrue(sent);
     }
 
     @Test
-    public void testSendPasswordResetLinkWhenLocaleNullReturnsFallbackEmail() {
-        // 1. Arrange
+    public void testSendEmailVerificationWhenUrlBlankReturnsFalse() {
+        // 1. Arrange — blank verify URL
+        final String blankUrl = "   ";
+
+        // 2. Exercise
+        final boolean sent = emailService.sendEmailVerification("user@test.com", "Ana", blankUrl,
+                Locale.forLanguageTag("es"), 24);
+
+        // 3. Assert
+        Assertions.assertFalse(sent);
+    }
+
+    @Test
+    public void testSendPasswordResetLinkWhenLocaleNullReturnsTrue() {
+        // 1. Arrange — null locale must fall back to "es" and still dispatch the mail
         Mockito.when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((javax.mail.Session) null));
         Mockito.when(messageSource.getMessage(Mockito.anyString(), Mockito.any(), Mockito.any(Locale.class)))
                 .thenReturn("translated");
 
-        // 2. Exercise + 3. Assert — no locale must not blow up
-        Assertions.assertDoesNotThrow(() ->
-                emailService.sendPasswordResetLink("user@test.com", "Ana", "http://localhost/reset?token=x", null));
+        // 2. Exercise
+        final boolean sent = emailService.sendPasswordResetLink("user@test.com", "Ana",
+                "http://localhost/reset?token=x", null);
+
+        // 3. Assert
+        Assertions.assertTrue(sent);
     }
 }

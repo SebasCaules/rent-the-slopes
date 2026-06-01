@@ -33,8 +33,7 @@
     <spring:message code="reviews.section.title"          var="reviewsSectionTitle"/>
     <spring:message code="reviews.empty.title"             var="reviewsEmptyTitle"/>
     <spring:message code="reviews.empty.desc"              var="reviewsEmptyDesc"/>
-    <spring:message code="reviews.count.single"            var="reviewsCountSingle"/>
-    <spring:message code="reviews.count.many"              var="reviewsCountMany" arguments="${reviews.totalCount}"/>
+    <spring:message code="reviews.count"                   var="reviewsCountText" arguments="${reviews.totalCount}"/>
     <c:url var="reviewsCssUrl" value="/css/reviews.css" />
     <link rel="stylesheet" href="${reviewsCssUrl}" />
     <sec:authorize access="hasRole('ADMIN')">
@@ -74,7 +73,15 @@
     </c:if>
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
-    <c:set var="specialPricesJson">[<c:forEach var="sp" items="${publication.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
+
+    <%--
+        Special-price rows are carried as a JSON string for the calendar/modal
+        tags. Each field is escaped with <c:out> instead of interpolating raw EL
+        (${sp.priceFrom} / ${sp.amount}) into the literal: the values are
+        controlled (LocalDate ISO + BigDecimal), but escaping keeps any value
+        from ever reaching a <script> unescaped.
+    --%>
+    <c:set var="specialPricesJson"><c:forEach var="sp" items="${publication.effectiveSpecialPrices}" varStatus="loop"><c:choose><c:when test="${loop.first}">[</c:when><c:otherwise>,</c:otherwise></c:choose>{"from":"<c:out value='${sp.priceFrom}'/>","to":"<c:out value='${sp.priceTo}'/>","amount":"<c:out value='${sp.amount}'/>"}<c:if test="${loop.last}">]</c:if></c:forEach><c:if test="${empty publication.effectiveSpecialPrices}">[]</c:if></c:set>
 
     <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
     <spring:message code="product.pauses.manage"                     var="ownerPausesLabel"/>
@@ -120,7 +127,7 @@
                                 <i class="bi bi-shield-lock product-detail__admin-icon" aria-hidden="true"></i>
                                 <span class="product-detail__admin-label"><c:out value="${adminActionsLabel}"/></span>
                                 <span class="admin-status-badge admin-status-badge--${publication.status.slug} product-detail__admin-status">
-                                    <spring:message code="admin.products.status.${publication.status.slug}"/>
+                                    <spring:message code="enum.status.${publication.status.slug}"/>
                                 </span>
                                 <i class="bi bi-caret-down-fill product-detail__admin-caret" aria-hidden="true"></i>
                             </button>
@@ -339,10 +346,7 @@
                     </span>
                     <span class="review-summary__score"><fmt:formatNumber value="${publication.rating}" maxFractionDigits="1"/></span>
                     <span class="review-summary__count">
-                        (<c:choose>
-                            <c:when test="${reviews.totalCount == 1}"><c:out value="${reviewsCountSingle}"/></c:when>
-                            <c:otherwise><c:out value="${reviewsCountMany}"/></c:otherwise>
-                        </c:choose>)
+                        (<c:out value="${reviewsCountText}"/>)
                     </span>
                 </div>
             </c:if>

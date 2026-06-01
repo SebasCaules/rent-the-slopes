@@ -32,7 +32,7 @@ public class ReportJpaDao implements ReportDao {
                          final ReportReason reason, final String comments) {
         final Product productRef = em.getReference(Product.class, productId);
         final User reporterRef = em.getReference(User.class, reporterUserId);
-        final Report report = new Report(productRef, reporterRef, reason, comments);
+        final Report report = new Report(productRef, reporterRef, reason, comments, LocalDateTime.now());
         em.persist(report);
         return report;
     }

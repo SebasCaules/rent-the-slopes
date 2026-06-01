@@ -14,13 +14,24 @@ import java.util.Objects;
 public class Price {
 
     /**
-     * Orden canónico para elegir el precio efectivo entre candidatos del mismo producto.
-     * Especial ({@code priceTo != null}) le gana a default; en empate, gana el {@code insertedAt} más reciente.
-     * Usar con {@code .max(...)} / {@code BinaryOperator.maxBy(...)}.
+     * Orden canónico para elegir el precio efectivo entre candidatos del mismo producto que cubren
+     * una fecha dada. Fuente única de verdad de la precedencia precio-default ↔ precio-especial:
+     * usado por {@code PriceJpaDao.findEffectiveByProductIds}, {@code PriceServiceImpl.selectEffectivePrice}
+     * y {@code ProductServiceImpl.computeRentPrice}. Usar con {@code .max(...)} / {@code BinaryOperator.maxBy(...)}.
+     *
+     * Reglas (de mayor a menor prioridad):
+     *   1. Especial ({@code priceTo != null}) SIEMPRE le gana al default ({@code priceTo == null}).
+     *      Esto desempata antes de mirar {@code insertedAt}, por lo que un especial cuyo rango cubre
+     *      la fecha gana al default aunque ambos se hayan insertado en la misma transacción (mismo
+     *      {@code insertedAt}). Sin esta prioridad, el default podía pisar al especial — bug de demo TP1.
+     *   2. Entre dos filas del mismo tipo, gana el {@code insertedAt} más reciente (última edición).
+     *   3. Desempate final determinístico por {@code id} (mayor primero), para que el resultado nunca
+     *      dependa del orden de inserción / iteración cuando dos filas comparten tipo e {@code insertedAt}.
      */
     public static final Comparator<Price> EFFECTIVE_ORDER =
             Comparator.comparing(Price::isSpecial)
-                      .thenComparing(Price::getInsertedAt, Comparator.nullsFirst(Comparator.naturalOrder()));
+                      .thenComparing(Price::getInsertedAt, Comparator.nullsFirst(Comparator.naturalOrder()))
+                      .thenComparing(Price::getId, Comparator.nullsFirst(Comparator.naturalOrder()));
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

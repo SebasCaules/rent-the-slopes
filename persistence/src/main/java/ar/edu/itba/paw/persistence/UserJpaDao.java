@@ -75,7 +75,7 @@ public class UserJpaDao implements UserDao {
     public User consumeAdminInvite(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.consumeAdminInvite();
+            user.acceptAdminInvite();
             // No explicit flush: dirty checking + tx commit persist the changes.
         }
         return user;
@@ -197,7 +197,7 @@ public class UserJpaDao implements UserDao {
     @Override
     public User updatePassword(final Long userId, final String hashedPassword) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setPassword(hashedPassword); em.flush(); }
+        if (user != null) { user.changePassword(hashedPassword); em.flush(); }
         return user;
     }
 
@@ -206,9 +206,7 @@ public class UserJpaDao implements UserDao {
                               final String hashedPassword) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setName(name);
-            user.setSurname(surname);
-            user.setPassword(hashedPassword);
+            user.updateProfile(name, surname, hashedPassword);
             em.flush();
         }
     }
@@ -216,21 +214,21 @@ public class UserJpaDao implements UserDao {
     @Override
     public User updateName(final Long userId, final String name) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setName(name); em.flush(); }
+        if (user != null) { user.changeName(name); em.flush(); }
         return user;
     }
 
     @Override
     public User updateSurname(final Long userId, final String surname) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setSurname(surname); em.flush(); }
+        if (user != null) { user.changeSurname(surname); em.flush(); }
         return user;
     }
 
     @Override
     public User updateAddress(final Long userId, final String address) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setAddress(address); em.flush(); }
+        if (user != null) { user.changeAddress(address); em.flush(); }
         return user;
     }
 
@@ -239,8 +237,7 @@ public class UserJpaDao implements UserDao {
                                    final LocalTime availabilityTo) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.setAvailabilityFrom(availabilityFrom);
-            user.setAvailabilityTo(availabilityTo);
+            user.changeAvailability(availabilityFrom, availabilityTo);
             em.flush();
         }
         return user;
@@ -249,21 +246,21 @@ public class UserJpaDao implements UserDao {
     @Override
     public User updateProfilePicture(final Long userId, final Image profilePicture) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setProfilePicture(profilePicture); em.flush(); }
+        if (user != null) { user.changeProfilePicture(profilePicture); em.flush(); }
         return user;
     }
 
     @Override
     public User updatePreferredLanguage(final Long userId, final String bcp47Tag) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setPreferredLanguage(bcp47Tag); em.flush(); }
+        if (user != null) { user.changePreferredLanguage(bcp47Tag); em.flush(); }
         return user;
     }
 
     @Override
     public User updateCbu(final Long userId, final String cbu) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setCbu(cbu); em.flush(); }
+        if (user != null) { user.changeCbu(cbu); em.flush(); }
         return user;
     }
 
@@ -271,7 +268,7 @@ public class UserJpaDao implements UserDao {
     public User markVerified(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.markAsVerified();
+            user.markEmailVerified();
             em.flush();
         }
         return user;
@@ -282,7 +279,7 @@ public class UserJpaDao implements UserDao {
                                      final LocalDateTime expiresAt, final LocalDateTime issuedAt) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.issueVerificationToken(token, expiresAt, issuedAt);
+            user.assignVerificationToken(token, expiresAt, issuedAt);
             em.flush();
         }
         return user;
@@ -320,7 +317,7 @@ public class UserJpaDao implements UserDao {
     public User setResetToken(final Long userId, final String token, final LocalDateTime expiresAt) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.issueResetToken(token, expiresAt);
+            user.assignResetToken(token, expiresAt);
             em.flush();
         }
         return user;
@@ -337,7 +334,7 @@ public class UserJpaDao implements UserDao {
     public User clearResetToken(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.clearPasswordResetToken();
+            user.clearResetToken();
             em.flush();
         }
         return user;
@@ -346,7 +343,7 @@ public class UserJpaDao implements UserDao {
     @Override
     public void updateRole(final Long userId, final UserRole role) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.setRole(role); em.flush(); }
+        if (user != null) { user.changeRole(role); em.flush(); }
     }
 
     @Override
@@ -385,7 +382,16 @@ public class UserJpaDao implements UserDao {
                                    final String deactivationReason) {
         final User user = em.find(User.class, userId);
         if (user != null) {
-            user.applyDeactivationState(enabled, deactivatedByUserId, deactivatedAt, deactivationReason);
+            if (enabled) {
+                user.reactivate();
+            } else {
+                // Turn the id into a managed reference internally (DAO-level concern); a null id
+                // means a system-driven (self) deactivation with no acting admin.
+                final User deactivatedBy = deactivatedByUserId == null
+                        ? null
+                        : em.getReference(User.class, deactivatedByUserId);
+                user.deactivate(deactivatedBy, deactivationReason, deactivatedAt);
+            }
             em.flush();
         }
         return user;

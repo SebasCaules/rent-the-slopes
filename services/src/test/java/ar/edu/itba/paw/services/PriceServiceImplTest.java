@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
@@ -132,6 +133,63 @@ public class PriceServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(defaultPrice, result.getDefaultPrice());
         Assertions.assertTrue(result.getEffectiveSpecials().isEmpty());
+    }
+
+    @Test
+    public void testGetPriceBundleWhenTodayInsideSpecialRangeEffectiveIsSpecial() {
+        // 1. Arrange — default (priceTo == null) + special whose range covers today, both inserted in the
+        // same transaction (identical insertedAt). The special must win the effective-price resolution.
+        final LocalDate today = LocalDate.now();
+        final Instant sameTxInsert = Instant.parse("2025-01-01T00:00:00Z");
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
+        Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(defaultPrice.getPriceTo()).thenReturn(null);
+        // insertedAt/id only reached if EFFECTIVE_ORDER does not short-circuit on isSpecial — keep lenient.
+        Mockito.lenient().when(defaultPrice.getInsertedAt()).thenReturn(sameTxInsert);
+        Mockito.lenient().when(defaultPrice.getId()).thenReturn(1L);
+        final Price specialPrice = Mockito.mock(Price.class);
+        Mockito.when(specialPrice.isSpecial()).thenReturn(true);
+        Mockito.when(specialPrice.getPriceFrom()).thenReturn(today.minusDays(1));
+        Mockito.when(specialPrice.getPriceTo()).thenReturn(today.plusDays(5));
+        Mockito.when(specialPrice.getAmount()).thenReturn(DISCOUNT_AMOUNT);
+        Mockito.lenient().when(specialPrice.getInsertedAt()).thenReturn(sameTxInsert);
+        Mockito.lenient().when(specialPrice.getId()).thenReturn(2L);
+        Mockito.when(priceDao.findAllCurrentPrices(PRODUCT_ID)).thenReturn(List.of(defaultPrice, specialPrice));
+
+        // 2. Exercise
+        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID);
+
+        // 3. Assert — effective price is the special, not the default.
+        Assertions.assertEquals(specialPrice, result.getEffective());
+        Assertions.assertEquals(DISCOUNT_AMOUNT, result.getEffective().getAmount());
+    }
+
+    @Test
+    public void testGetPriceBundleWhenTodayOutsideSpecialRangeEffectiveIsDefault() {
+        // 1. Arrange — a special whose range is entirely in the past (does not cover today); only the
+        // default covers today. The special must NOT override the default outside its range.
+        final LocalDate today = LocalDate.now();
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(defaultPrice.isSpecial()).thenReturn(false);
+        Mockito.when(defaultPrice.getPriceFrom()).thenReturn(LocalDate.of(2020, 1, 1));
+        Mockito.when(defaultPrice.getPriceTo()).thenReturn(null);
+        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        // insertedAt/id only reached if EFFECTIVE_ORDER compares two in-range candidates — keep lenient.
+        Mockito.lenient().when(defaultPrice.getInsertedAt()).thenReturn(Instant.parse("2025-01-01T00:00:00Z"));
+        Mockito.lenient().when(defaultPrice.getId()).thenReturn(1L);
+        final Price specialPrice = Mockito.mock(Price.class);
+        Mockito.when(specialPrice.isSpecial()).thenReturn(true);
+        Mockito.when(specialPrice.getPriceFrom()).thenReturn(today.minusDays(20));
+        Mockito.when(specialPrice.getPriceTo()).thenReturn(today.minusDays(10));
+        Mockito.when(priceDao.findAllCurrentPrices(PRODUCT_ID)).thenReturn(List.of(defaultPrice, specialPrice));
+
+        // 2. Exercise
+        final ProductPriceBundle result = priceService.getPriceBundle(PRODUCT_ID);
+
+        // 3. Assert — effective price is the default, the out-of-range special is ignored.
+        Assertions.assertEquals(defaultPrice, result.getEffective());
+        Assertions.assertEquals(DEFAULT_AMOUNT, result.getEffective().getAmount());
     }
 
 }

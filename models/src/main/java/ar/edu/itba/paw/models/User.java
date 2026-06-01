@@ -13,6 +13,7 @@ import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.JoinTable;
 import javax.persistence.ManyToMany;
+import javax.persistence.ManyToOne;
 import javax.persistence.OneToOne;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
@@ -93,8 +94,12 @@ public class User {
     @Column(name = "deactivated_at")
     private LocalDateTime deactivatedAt;
 
-    @Column(name = "deactivated_by_user_id")
-    private Long deactivatedByUserId;
+    // FK to the admin who deactivated this account. Mapped as an association (not a bare Long)
+    // so Hibernate can navigate the relation and the DB keeps referential integrity. LAZY by
+    // default — the deactivating admin is only loaded when explicitly accessed.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deactivated_by_user_id")
+    private User deactivatedBy;
 
     @Column(name = "deactivation_reason", length = 500)
     private String deactivationReason;
@@ -145,7 +150,7 @@ public class User {
         this.role = b.role;
         this.enabled = b.enabled;
         this.deactivatedAt = b.deactivatedAt;
-        this.deactivatedByUserId = b.deactivatedByUserId;
+        this.deactivatedBy = b.deactivatedBy;
         this.deactivationReason = b.deactivationReason;
         this.invitedAsAdmin = b.invitedAsAdmin;
         this.adminInviteToken = b.adminInviteToken;
@@ -192,7 +197,8 @@ public class User {
     public UserRole getRole() { return role; }
     public boolean isEnabled() { return enabled; }
     public LocalDateTime getDeactivatedAt() { return deactivatedAt; }
-    public Long getDeactivatedByUserId() { return deactivatedByUserId; }
+    public User getDeactivatedBy() { return deactivatedBy; }
+    public Long getDeactivatedByUserId() { return deactivatedBy == null ? null : deactivatedBy.getId(); }
     public String getDeactivationReason() { return deactivationReason; }
     public boolean isInvitedAsAdmin() { return invitedAsAdmin; }
     public String getAdminInviteToken() { return adminInviteToken; }
@@ -201,63 +207,135 @@ public class User {
         return favorites == null ? Collections.emptyList() : Collections.unmodifiableList(favorites);
     }
 
-    public void setName(final String name) { this.name = name; }
-    public void setSurname(final String surname) { this.surname = surname; }
-    public void setPassword(final String password) { this.password = password; }
-    public void setAddress(final String address) { this.address = address; }
-    public void setAvailabilityFrom(final LocalTime availabilityFrom) { this.availabilityFrom = availabilityFrom; }
-    public void setAvailabilityTo(final LocalTime availabilityTo) { this.availabilityTo = availabilityTo; }
-    public void setProfilePicture(final Image profilePicture) { this.profilePicture = profilePicture; }
-    public void setPreferredLanguage(final String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
-    public void setCbu(final String cbu) { this.cbu = cbu; }
-    public void setRole(final UserRole role) { this.role = role; }
-    public void markAsVerified() {
+    // ============ Domain mutations ============
+    // Intention-revealing methods that set their cluster of fields together. Callers express the
+    // operation (changePassword / verifyEmail / deactivate ...) instead of mutating field-by-field.
+    // The entity uses Hibernate field access, so these replace the generic public setters: the
+    // mutation surface stays semantically meaningful and confined to whole business operations.
+
+    /** Sets the (already hashed) password. */
+    public void changePassword(final String hashedPassword) {
+        this.password = hashedPassword;
+    }
+
+    /** Updates the editable profile fields in one operation: name, surname and the (hashed) password. */
+    public void updateProfile(final String name, final String surname, final String hashedPassword) {
+        this.name = name;
+        this.surname = surname;
+        this.password = hashedPassword;
+    }
+
+    public void changeName(final String name) {
+        this.name = name;
+    }
+
+    public void changeSurname(final String surname) {
+        this.surname = surname;
+    }
+
+    public void changeAddress(final String address) {
+        this.address = address;
+    }
+
+    /** Sets the pickup availability window (from/to). Either bound may be null when not provided. */
+    public void changeAvailability(final LocalTime availabilityFrom, final LocalTime availabilityTo) {
+        this.availabilityFrom = availabilityFrom;
+        this.availabilityTo = availabilityTo;
+    }
+
+    public void changeProfilePicture(final Image profilePicture) {
+        this.profilePicture = profilePicture;
+    }
+
+    /** Sets the preferred-language BCP-47 tag used for outgoing mails / UI locale. */
+    public void changePreferredLanguage(final String bcp47Tag) {
+        this.preferredLanguage = bcp47Tag;
+    }
+
+    public void changeRole(final UserRole role) {
+        this.role = role;
+    }
+
+    /** Sets the CBU used to credit rent payments to this provider. */
+    public void changeCbu(final String cbu) {
+        this.cbu = cbu;
+    }
+
+    /**
+     * Marks the email as verified and clears the verification token cluster (token + expiration +
+     * issued-at), since the token is single-use and no longer needed once the email is confirmed.
+     */
+    public void markEmailVerified() {
         this.verified = true;
         this.verificationToken = null;
         this.verificationTokenExpiration = null;
         this.verificationTokenIssuedAt = null;
     }
 
-    public void issueVerificationToken(final String token, final LocalDateTime exp, final LocalDateTime issuedAt) {
+    /** Issues a fresh email-verification token with its expiration and issued-at timestamps. */
+    public void assignVerificationToken(final String token, final LocalDateTime expiresAt,
+                                        final LocalDateTime issuedAt) {
         this.verificationToken = token;
-        this.verificationTokenExpiration = exp;
+        this.verificationTokenExpiration = expiresAt;
         this.verificationTokenIssuedAt = issuedAt;
     }
 
+    /** Clears the verification token cluster without flipping the verified flag (e.g. on expiry). */
     public void clearVerificationToken() {
         this.verificationToken = null;
         this.verificationTokenExpiration = null;
         this.verificationTokenIssuedAt = null;
     }
-    public void issueResetToken(final String token, final LocalDateTime exp) {
+
+    /** Issues a fresh password-reset token with its expiration. */
+    public void assignResetToken(final String token, final LocalDateTime expiresAt) {
         this.resetToken = token;
-        this.resetTokenExpiration = exp;
+        this.resetTokenExpiration = expiresAt;
     }
 
-    public void clearPasswordResetToken() {
+    /** Clears the password-reset token cluster (token + expiration) once it is consumed or expired. */
+    public void clearResetToken() {
         this.resetToken = null;
         this.resetTokenExpiration = null;
     }
-    public void applyDeactivationState(final boolean enabled, final Long byUserId,
-                                       final LocalDateTime at, final String reason) {
-        this.enabled = enabled;
-        this.deactivatedAt = at;
-        this.deactivatedByUserId = byUserId;
-        this.deactivationReason = reason;
-    }
 
-    public void deactivate(final Long byUserId, final LocalDateTime at, final String reason) {
-        applyDeactivationState(false, byUserId, at, reason);
-    }
-
-    public void reactivate() {
-        applyDeactivationState(true, null, null, null);
-    }
-    public void consumeAdminInvite() {
-        this.invitedAsAdmin = false;
+    /**
+     * Consumes the admin-invite stub: clears the single-use invite token and its expiration and drops
+     * the invited-as-admin flag. Called once the invited user completes registration.
+     */
+    public void acceptAdminInvite() {
         this.adminInviteToken = null;
         this.adminInviteExpiresAt = null;
+        this.invitedAsAdmin = false;
     }
+
+    /**
+     * Soft-disables the account: records who deactivated it, why and when, and flips the enabled flag
+     * off so Spring Security blocks login. {@code deactivatedBy} may be null for system-driven (self)
+     * deactivations.
+     */
+    public void deactivate(final User deactivatedBy, final String reason, final LocalDateTime when) {
+        this.enabled = false;
+        this.deactivatedBy = deactivatedBy;
+        this.deactivationReason = reason;
+        this.deactivatedAt = when;
+    }
+
+    /** Re-enables the account and clears the deactivation metadata (who/why/when). */
+    public void reactivate() {
+        this.enabled = true;
+        this.deactivatedBy = null;
+        this.deactivationReason = null;
+        this.deactivatedAt = null;
+    }
+
+    // Kept setters — retained for callers outside the persistence-update path that the
+    // intention-revealing methods above do not model (e.g. service-test fixtures that build
+    // CBU-bearing User instances).
+    public void setCbu(final String cbu) { this.cbu = cbu; }
+    public void setEnabled(final boolean enabled) { this.enabled = enabled; }
+    public void setInvitedAsAdmin(final boolean invitedAsAdmin) { this.invitedAsAdmin = invitedAsAdmin; }
+    public void setRole(final UserRole role) { this.role = role; }
 
     @Override
     public boolean equals(final Object o) {
@@ -298,7 +376,7 @@ public class User {
         private UserRole role = UserRole.USER;
         private boolean enabled = true;
         private LocalDateTime deactivatedAt;
-        private Long deactivatedByUserId;
+        private User deactivatedBy;
         private String deactivationReason;
         private boolean invitedAsAdmin;
         private String adminInviteToken;
@@ -324,7 +402,7 @@ public class User {
         public Builder role(final UserRole v) { this.role = v != null ? v : UserRole.USER; return this; }
         public Builder enabled(final boolean v) { this.enabled = v; return this; }
         public Builder deactivatedAt(final LocalDateTime v) { this.deactivatedAt = v; return this; }
-        public Builder deactivatedByUserId(final Long v) { this.deactivatedByUserId = v; return this; }
+        public Builder deactivatedBy(final User v) { this.deactivatedBy = v; return this; }
         public Builder deactivationReason(final String v) { this.deactivationReason = v; return this; }
         public Builder invitedAsAdmin(final boolean v) { this.invitedAsAdmin = v; return this; }
         public Builder adminInviteToken(final String v) { this.adminInviteToken = v; return this; }

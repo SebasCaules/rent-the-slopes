@@ -161,15 +161,15 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
         final List<DoughnutSlice> slices = new ArrayList<>();
         double cumulativeDash = 0;
 
-        cumulativeDash = addSlice(slices, "Activas",    pending,  total, circumference, cumulativeDash, "doughnut-slice--active");
-        cumulativeDash = addSlice(slices, "Finalizadas", approved, total, circumference, cumulativeDash, "doughnut-slice--finished");
-        cumulativeDash = addSlice(slices, "Expiradas",  expired,  total, circumference, cumulativeDash, "doughnut-slice--expired");
-                         addSlice(slices, "Rechazadas", rejected, total, circumference, cumulativeDash, "doughnut-slice--rejected");
+        cumulativeDash = addSlice(slices, pending,  total, circumference, cumulativeDash, "doughnut-slice--active");
+        cumulativeDash = addSlice(slices, approved, total, circumference, cumulativeDash, "doughnut-slice--finished");
+        cumulativeDash = addSlice(slices, expired,  total, circumference, cumulativeDash, "doughnut-slice--expired");
+                         addSlice(slices, rejected, total, circumference, cumulativeDash, "doughnut-slice--rejected");
 
         return slices;
     }
 
-    private double addSlice(final List<DoughnutSlice> slices, final String label, final long count,
+    private double addSlice(final List<DoughnutSlice> slices, final long count,
                              final long total, final double circumference,
                              final double cumulativeDash, final String cssClass) {
         if (count == 0) {
@@ -178,7 +178,10 @@ public class ProductStatisticsServiceImpl implements ProductStatisticsService {
         final double percent = 100.0 * count / total;
         final double dashLength = (percent / 100.0) * circumference;
         final double dashOffset = circumference - cumulativeDash;
-        slices.add(new DoughnutSlice(label, count, percent, dashLength, dashOffset, cssClass));
+        // The view derives the human-readable label from cssClass via <spring:message>
+        // (i18n), so DoughnutSlice.label is never read — pass null instead of a
+        // hardcoded UI string (which would also be a layering/i18n smell in a service).
+        slices.add(new DoughnutSlice(null, count, percent, dashLength, dashOffset, cssClass));
         return cumulativeDash + dashLength;
     }
 }

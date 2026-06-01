@@ -242,8 +242,11 @@ public class AdminController {
 
         final ModelAndView mav = new ModelAndView("admin/reports");
         mav.addObject("reportsPage", reportsPage);
-        mav.addObject("filterStatus", statusParam);
-        mav.addObject("filterReason", reasonParam);
+        // Expose the VALIDATED enum names (or null), never the raw query params: the view builds
+        // message codes like report.status.${filterStatus}, so an invalid value would resolve to an
+        // unknown code and throw NoSuchMessageException (HTTP 500). null → chip/filter simply omitted.
+        mav.addObject("filterStatus", status != null ? status.name() : null);
+        mav.addObject("filterReason", reason != null ? reason.name() : null);
         mav.addObject("filterFromDate", fromDate);
         mav.addObject("filterToDate", toDate);
         mav.addObject("statusOptions", ReportStatus.values());
@@ -387,16 +390,12 @@ public class AdminController {
         final ProductReportSummary summary = reportService.getProductReportSummary(productId);
         final Page<Report> reportsPage = reportService.findByProductIdPaginated(productId, page);
 
-        final Map<Long, Long> coverImageByProductId = productImageService.findCoverImageIdsByProductIds(
-                java.util.Collections.singletonList(productId));
-
         final ModelAndView mav = new ModelAndView("admin/reports-by-product");
         mav.addObject("product", product);
         mav.addObject("summary", summary);
         mav.addObject("reportsPage", reportsPage);
         mav.addObject("reasonOptions", ReportReason.values());
         mav.addObject("resolutionOptions", ReportResolution.values());
-        mav.addObject("coverImageByProductId", coverImageByProductId);
         return mav;
     }
 

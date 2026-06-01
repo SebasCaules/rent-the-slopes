@@ -15,6 +15,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,8 +23,6 @@ import java.util.Optional;
 public class LocationServiceImplTest {
 
     private static final Long LOCATION_ID = 42L;
-    private static final Long FEATURED_LOCATION_ID = 1L;
-    private static final Long NON_FEATURED_LOCATION_ID = 5L;
     private static final Long ADMIN_ID = 99L;
     private static final Long REQUESTER_ID = 7L;
     private static final Long NON_EXISTENT_USER_ID = 9999L;
@@ -31,6 +30,7 @@ public class LocationServiceImplTest {
     private static final String COUNTRY_REGION = "[COUNTRY_REGION]";
     private static final String SLUG = "new-slug";
     private static final String PREFERRED_LANGUAGE = "es";
+    private static final LocalDateTime REQUESTED_AT = LocalDateTime.of(2026, 1, 1, 10, 0);
 
     @Mock
     private LocationDao locationDao;
@@ -48,7 +48,7 @@ public class LocationServiceImplTest {
     private LocationServiceImpl locationService;
 
     private Location pendingLocationWithoutRequester() {
-        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, (User) null);
+        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, (User) null, REQUESTED_AT);
         // Force id so DAO mocks can return a "persisted" location with an identity.
         ReflectionTestUtils.setField(loc, "id", LOCATION_ID);
         return loc;
@@ -56,13 +56,13 @@ public class LocationServiceImplTest {
 
     private Location pendingLocationWithRequester() {
         final User requester = userWithId(REQUESTER_ID, PREFERRED_LANGUAGE);
-        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, requester);
+        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, requester, REQUESTED_AT);
         ReflectionTestUtils.setField(loc, "id", LOCATION_ID);
         return loc;
     }
 
     private Location activeLocation() {
-        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, "already-active");
+        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, "already-active", REQUESTED_AT);
         ReflectionTestUtils.setField(loc, "id", LOCATION_ID);
         return loc;
     }
@@ -79,7 +79,7 @@ public class LocationServiceImplTest {
     }
 
     private Location locationWithIdAndStatus(final Long id, final LocationStatus status) {
-        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, "slug-" + id);
+        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, "slug-" + id, REQUESTED_AT);
         ReflectionTestUtils.setField(loc, "id", id);
         ReflectionTestUtils.setField(loc, "status", status);
         return loc;
@@ -265,18 +265,18 @@ public class LocationServiceImplTest {
     }
 
     // ---------------------------------------------------------------------
-    // findFeatured — has in-memory filter logic (FEATURED_IDS = {1L, 2L, 3L, 4L})
+    // findFeatured — passthrough to the DAO featured query (the id/status filtering
+    // now lives in SQL: see LocationJpaDaoTest#testFindFeatured*)
     // ---------------------------------------------------------------------
 
     @Test
-    public void testFindFeaturedReturnsOnlyLocationsWhoseIdIsInTheFeaturedSet() {
-        // 1. Arrange — DAO returns a mix of featured (id 1, 2) and non-featured (id 5) ACTIVE
-        // locations; the service must keep only the featured ones in their original order.
+    public void testFindFeaturedReturnsTheFeaturedLocationsResolvedByTheDao() {
+        // 1. Arrange — the DAO already filters by ACTIVE status and featured ids in SQL; the
+        // service just returns what it gets back.
         final Location featured1 = locationWithIdAndStatus(1L, LocationStatus.ACTIVE);
         final Location featured2 = locationWithIdAndStatus(2L, LocationStatus.ACTIVE);
-        final Location nonFeatured = locationWithIdAndStatus(NON_FEATURED_LOCATION_ID, LocationStatus.ACTIVE);
-        Mockito.when(locationDao.findByStatus(LocationStatus.ACTIVE))
-                .thenReturn(List.of(featured1, featured2, nonFeatured));
+        Mockito.when(locationDao.findFeatured(Mockito.anyCollection()))
+                .thenReturn(List.of(featured1, featured2));
         final List<Long> expectedIds = List.of(1L, 2L);
 
         // 2. Exercise
@@ -284,36 +284,5 @@ public class LocationServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
-    }
-
-    @Test
-    public void testFindFeaturedWhenAllActiveLocationsAreFeaturedReturnsAll() {
-        // 1. Arrange
-        final Location featured1 = locationWithIdAndStatus(1L, LocationStatus.ACTIVE);
-        final Location featured4 = locationWithIdAndStatus(4L, LocationStatus.ACTIVE);
-        Mockito.when(locationDao.findByStatus(LocationStatus.ACTIVE))
-                .thenReturn(List.of(featured1, featured4));
-        final List<Long> expectedIds = List.of(1L, 4L);
-
-        // 2. Exercise
-        final List<Location> result = locationService.findFeatured();
-
-        // 3. Assert
-        Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
-    }
-
-    @Test
-    public void testFindFeaturedWhenNoFeaturedActiveLocationsReturnsEmptyList() {
-        // 1. Arrange
-        final Location nonFeatured1 = locationWithIdAndStatus(NON_FEATURED_LOCATION_ID, LocationStatus.ACTIVE);
-        final Location nonFeatured2 = locationWithIdAndStatus(NON_FEATURED_LOCATION_ID + 1, LocationStatus.ACTIVE);
-        Mockito.when(locationDao.findByStatus(LocationStatus.ACTIVE))
-                .thenReturn(List.of(nonFeatured1, nonFeatured2));
-
-        // 2. Exercise
-        final List<Location> result = locationService.findFeatured();
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
     }
 }

@@ -9,8 +9,8 @@ import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
+import ar.edu.itba.paw.services.exceptions.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
-import ar.edu.itba.paw.models.exception.InvalidUserException;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -1011,7 +1011,7 @@ public class UserServiceImplTest {
         final Long targetId = 2L;
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.deactivate(0L, LocalDateTime.now(), "[REASON]");
+        target.deactivate(null, "[REASON]", LocalDateTime.now());
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
 
         // 2. Exercise & 3. Assert
@@ -1041,7 +1041,7 @@ public class UserServiceImplTest {
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
         final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        updated.deactivate(0L, LocalDateTime.now(), "[REASON]");
+        updated.deactivate(null, "[REASON]", LocalDateTime.now());
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
         Mockito.when(userDao.updateDeactivation(Mockito.eq(targetId), Mockito.eq(false),
                 Mockito.any(LocalDateTime.class), Mockito.eq(adminId), Mockito.eq(reason)))
@@ -1168,7 +1168,7 @@ public class UserServiceImplTest {
         final Long targetId = 2L;
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.deactivate(0L, LocalDateTime.now(), "[REASON]");
+        target.deactivate(null, "[REASON]", LocalDateTime.now());
         final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));

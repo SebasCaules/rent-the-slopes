@@ -40,7 +40,7 @@ public class UserJpaDaoTest {
     private static final String PASSWORD = "[PASSWORD]";
     private static final String USERS_TABLE = "users";
     private static final int PAGE_SIZE = 2;
-    private static final Long POPULATOR_TOTAL_USERS = 12L;
+    private static final Long POPULATOR_TOTAL_USERS = 14L;
 
     private static final Long POPULATOR_VERIFIED_USER_ID = 1L; // also ROLE_ADMIN in populator
     private static final Long POPULATOR_UNVERIFIED_USER_ID = 7L;
@@ -54,6 +54,9 @@ public class UserJpaDaoTest {
     private static final String POPULATOR_RESET_TOKEN = "reset-token-populator";
     private static final Long POPULATOR_RENTER_USER_ID = 2L;
     private static final Long POPULATOR_IMAGE_ID = 1L;
+    private static final String POPULATOR_VALID_ADMIN_INVITE_TOKEN = "admin-invite-valid-populator";
+    private static final String POPULATOR_VALID_ADMIN_INVITE_EMAIL = "admin-invite-valid@populator.test";
+    private static final String POPULATOR_EXPIRED_ADMIN_INVITE_TOKEN = "admin-invite-expired-populator";
 
     @Autowired
     private UserDao userDao;
@@ -709,9 +712,10 @@ public class UserJpaDaoTest {
 
     @Test
     public void testFindIdsByRoleUser() {
-        // 1. Arrange — users 2..12 are ROLE_USER in populator (user 1 is admin).
+        // 1. Arrange — users 2..14 are ROLE_USER in populator (user 1 is admin).
         // findIdsByRole does not filter by enabled, so user 12 (disabled) is still included.
-        final List<Long> expected = List.of(2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L);
+        // Users 13/14 are admin-invite stubs persisted as ROLE_USER until the invite is accepted.
+        final List<Long> expected = List.of(2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L);
 
         // 2. Exercise
         final List<Long> result = userDao.findIdsByRole(UserRole.USER);
@@ -767,34 +771,22 @@ public class UserJpaDaoTest {
 
     @Test
     public void testFindByAdminInviteTokenWhenValidReturnsUser() {
-        // 1. Arrange
-        final String email = "find-by-token@example.com";
-        final String token = "[VALID_TOKEN]";
-        final java.time.LocalDateTime expiresAt = java.time.LocalDateTime.now().plusDays(1);
-        jdbcTemplate.update(
-                "INSERT INTO users (name, surname, email, password, verified, role, invited_as_admin, admin_invite_token, admin_invite_expires_at) "
-                        + "VALUES ('', '', ?, NULL, FALSE, 'ROLE_USER', TRUE, ?, ?)",
-                email, token, java.sql.Timestamp.valueOf(expiresAt));
+        // 1. Arrange — populator user 13 holds a non-expired admin-invite token
+        final String token = POPULATOR_VALID_ADMIN_INVITE_TOKEN;
 
         // 2. Exercise
         final Optional<User> result = userDao.findByAdminInviteToken(token);
 
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(email, result.get().getEmail());
+        Assertions.assertEquals(POPULATOR_VALID_ADMIN_INVITE_EMAIL, result.get().getEmail());
         Assertions.assertTrue(result.get().isInvitedAsAdmin());
     }
 
     @Test
     public void testFindByAdminInviteTokenWhenExpiredReturnsEmpty() {
-        // 1. Arrange
-        final String email = "expired-token@example.com";
-        final String token = "[EXPIRED_TOKEN]";
-        final java.time.LocalDateTime expiredAt = java.time.LocalDateTime.now().minusDays(1);
-        jdbcTemplate.update(
-                "INSERT INTO users (name, surname, email, password, verified, role, invited_as_admin, admin_invite_token, admin_invite_expires_at) "
-                        + "VALUES ('', '', ?, NULL, FALSE, 'ROLE_USER', TRUE, ?, ?)",
-                email, token, java.sql.Timestamp.valueOf(expiredAt));
+        // 1. Arrange — populator user 14 holds an expired admin-invite token
+        final String token = POPULATOR_EXPIRED_ADMIN_INVITE_TOKEN;
 
         // 2. Exercise
         final Optional<User> result = userDao.findByAdminInviteToken(token);

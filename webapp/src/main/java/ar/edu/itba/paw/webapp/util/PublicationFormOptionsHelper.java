@@ -8,10 +8,13 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.LocationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @Component
@@ -19,12 +22,15 @@ public class PublicationFormOptionsHelper {
 
     private final ObjectMapper objectMapper;
     private final LocationService locationService;
+    private final MessageSource messageSource;
 
     @Autowired
     public PublicationFormOptionsHelper(final ObjectMapper objectMapper,
-                                        final LocationService locationService) {
+                                        final LocationService locationService,
+                                        final MessageSource messageSource) {
         this.objectMapper = objectMapper;
         this.locationService = locationService;
+        this.messageSource = messageSource;
     }
 
     public String buildPublishFormConfigJson(final boolean showCoverBadge, final boolean requirePhotos) {
@@ -35,7 +41,35 @@ public class PublicationFormOptionsHelper {
         config.put("requirePhotos", requirePhotos);
         config.put("categoryGroupMap", buildCategoryGroupMap());
         config.put("sizeGroupMap", buildSizeGroupMap());
+        config.put("i18n", buildJsMessages());
         return JsonUtils.writeOrFallback(objectMapper, config, "{}");
+    }
+
+    // Strings the JS injects into the DOM (publish-form.js, edit-images.js). Resolved here once so the
+    // scripts never carry hardcoded text. Locale comes from the request thread (this runs during a
+    // synchronous render, not @Async), so LocaleContextHolder holds the resolved request locale.
+    private Map<String, String> buildJsMessages() {
+        final Locale locale = LocaleContextHolder.getLocale();
+        final Map<String, String> messages = new LinkedHashMap<>();
+        messages.put("summaryEmpty",   msg("publishForm.upload.summaryEmpty", locale));
+        messages.put("summaryOne",     msg("publishForm.upload.summaryOne", locale));
+        messages.put("summaryMany",    msg("publishForm.upload.summaryMany", locale));
+        messages.put("remainingOne",   msg("publishForm.upload.remainingOne", locale));
+        messages.put("remainingMany",  msg("publishForm.upload.remainingMany", locale));
+        messages.put("max",            msg("publishForm.upload.max", locale));
+        messages.put("sizeError",      msg("publishForm.upload.sizeError", locale));
+        messages.put("coverBadge",     msg("publishForm.image.coverBadge", locale));
+        messages.put("dragToReorder",  msg("publishForm.image.dragToReorder", locale));
+        messages.put("removeImage",    msg("publishForm.image.remove", locale));
+        messages.put("numberInvalid",  msg("publishForm.number.invalid", locale));
+        messages.put("photoAlt",       msg("edit.photo.alt", locale));
+        return messages;
+    }
+
+    // Null args → no MessageFormat is applied, so {0} placeholders and apostrophes are returned
+    // verbatim for the JS to substitute.
+    private String msg(final String code, final Locale locale) {
+        return messageSource.getMessage(code, null, locale);
     }
 
     private Map<String, String> buildCategoryGroupMap() {

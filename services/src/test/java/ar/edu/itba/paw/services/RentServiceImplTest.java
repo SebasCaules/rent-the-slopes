@@ -18,6 +18,8 @@ import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
@@ -41,6 +43,8 @@ import java.util.Optional;
 @ExtendWith(MockitoExtension.class)
 public class RentServiceImplTest {
 
+    private static final LocalDateTime LOCATION_REQUESTED_AT = LocalDateTime.of(2020, 1, 1, 0, 0);
+
     @InjectMocks
     private RentServiceImpl rentService;
 
@@ -57,6 +61,9 @@ public class RentServiceImplTest {
     private ProductService productService;
 
     @Mock
+    private ProductImageService productImageService;
+
+    @Mock
     private UserService userService;
 
     @Mock
@@ -65,7 +72,7 @@ public class RentServiceImplTest {
     private static Product productWithProvider(final Long productId, final Long providerId) {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(productId, provider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
     }
@@ -168,9 +175,9 @@ public class RentServiceImplTest {
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
         final User disabledProvider = User.withCredentials(2L, "[N]", "[S]", "provider@test.com", "[P]", null);
-        disabledProvider.deactivate(0L, LocalDateTime.now(), "[REASON]");
+        disabledProvider.deactivate(null, "[REASON]", LocalDateTime.now());
         final Product product = new Product(1L, disabledProvider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
         Mockito.when(productService.getProductById(1L)).thenReturn(product);
@@ -188,13 +195,29 @@ public class RentServiceImplTest {
         final Long renterId = 3L;
         final User provider = userWithId(2L);
         final Product pausedProduct = new Product(1L, provider, "[TITLE]", "[DESC]",
-                new Location("[LOC]", "[REGION]", "[SLUG]"), Condition.NEW, null, "[BRAND]",
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.PAUSED,
                 Collections.emptyList(), null, null, Collections.emptyList());
         Mockito.when(productService.getProductById(1L)).thenReturn(pausedProduct);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.ConflictException.class,
+                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+    }
+
+    @Test
+    public void testCreateRentWhenDatesOverlapThrowsConflict() {
+        // 1. Arrange — M-06: TOCTOU. The product is ACTIVE and the provider enabled, but a concurrent
+        // request already booked the dates. The in-transaction overlap re-check must reject this one.
+        final LocalDate startDate = LocalDate.of(2026, 5, 1);
+        final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Long renterId = 3L;
+        final Product product = productWithProvider(1L, 2L);
+        Mockito.when(productService.getProductById(1L)).thenReturn(product);
+        Mockito.when(rentDao.hasConflictingRent(1L, startDate, endDate)).thenReturn(true);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
                 () -> rentService.createRent(startDate, endDate, 1L, renterId));
     }
 
@@ -635,6 +658,42 @@ public class RentServiceImplTest {
         Assertions.assertThrows(RentNotFoundException.class, () -> rentService.expireRent(1L));
     }
 
+    // ===== computePricePerDay (M-08 — canonical inclusive totalDays) =====
+
+    @Test
+    public void testComputePricePerDayUsesInclusiveDayCount() {
+        // 1. Arrange — M-08: the rented-day count is INCLUSIVE of both endpoints, so a May 1 -> May 3
+        // block is 3 days (DAYS.between=2, +1). total 600 / 3 = 200.00 per day. The old email-path
+        // formula (exclusive, =2) would have produced 300.00 — this locks the single canonical value.
+        final Product product = productWithProvider(10L, 100L);
+        final Block block = new Block(5L, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 3), product);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getBlock()).thenReturn(block);
+        Mockito.when(rent.getTotalPrice()).thenReturn(BigDecimal.valueOf(600));
+
+        // 2. Exercise
+        final String pricePerDay = rentService.computePricePerDay(rent);
+
+        // 3. Assert
+        Assertions.assertEquals("200.00", pricePerDay);
+    }
+
+    @Test
+    public void testComputePricePerDayWhenSingleDayReturnsFullTotal() {
+        // 1. Arrange — a same-day rent (from == to) is 1 inclusive day, so per-day == total.
+        final Product product = productWithProvider(10L, 100L);
+        final Block block = new Block(6L, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 1), product);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getBlock()).thenReturn(block);
+        Mockito.when(rent.getTotalPrice()).thenReturn(BigDecimal.valueOf(150));
+
+        // 2. Exercise
+        final String pricePerDay = rentService.computePricePerDay(rent);
+
+        // 3. Assert
+        Assertions.assertEquals("150.00", pricePerDay);
+    }
+
     // ===== findOwnedByProvider / findOwnedByRenter / findOwnedByParticipant =====
 
     @Test
@@ -647,38 +706,35 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByProvider(1L, 42L);
+        final Rent result = rentService.findOwnedByProvider(1L, 42L);
 
         // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(1L, result.get().getId());
+        Assertions.assertEquals(1L, result.getId());
     }
 
     @Test
-    public void testFindOwnedByProviderWhenUserIsNotProviderThenReturnsEmptyOptional() {
+    public void testFindOwnedByProviderWhenUserIsNotProviderThenThrowsForbidden() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getProduct()).thenReturn(product);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Long notTheProvider = 999L;
 
-        // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByProvider(1L, 999L);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> rentService.findOwnedByProvider(1L, notTheProvider));
     }
 
     @Test
-    public void testFindOwnedByProviderWhenRentDoesNotExistThenReturnsEmptyOptional() {
-        // 1. Arrange — rent missing returns the SAME empty as ownership-fail (no info leak)
-        Mockito.when(rentDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
+    public void testFindOwnedByProviderWhenRentDoesNotExistThenThrowsNotFound() {
+        // 1. Arrange
+        final Long missingRentId = 999L;
+        Mockito.when(rentDao.findById(missingRentId)).thenReturn(Optional.empty());
 
-        // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByProvider(999L, 42L);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(RentNotFoundException.class,
+                () -> rentService.findOwnedByProvider(missingRentId, 42L));
     }
 
     @Test
@@ -690,39 +746,49 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByRenter(1L, 42L);
+        final Rent result = rentService.findOwnedByRenter(1L, 42L);
 
         // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(1L, result.get().getId());
+        Assertions.assertEquals(1L, result.getId());
     }
 
     @Test
-    public void testFindOwnedByRenterWhenUserIsNotRenterThenReturnsEmptyOptional() {
+    public void testFindOwnedByRenterWhenUserIsNotRenterThenThrowsForbidden() {
         // 1. Arrange
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getRenter()).thenReturn(userWithId(42L));
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Long notTheRenter = 999L;
 
-        // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByRenter(1L, 999L);
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> rentService.findOwnedByRenter(1L, notTheRenter));
+    }
 
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+    @Test
+    public void testFindOwnedByRenterWhenRentDoesNotExistThenThrowsNotFound() {
+        // 1. Arrange
+        final Long missingRentId = 999L;
+        Mockito.when(rentDao.findById(missingRentId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(RentNotFoundException.class,
+                () -> rentService.findOwnedByRenter(missingRentId, 42L));
     }
 
     @Test
     public void testFindOwnedByParticipantWhenUserIsRenterThenReturnsRent() {
         // 1. Arrange — renter check short-circuits the provider check
         final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getId()).thenReturn(1L);
         Mockito.when(rent.getRenter()).thenReturn(userWithId(99L));
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByParticipant(1L, 99L);
+        final Rent result = rentService.findOwnedByParticipant(1L, 99L);
 
         // 3. Assert
-        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(1L, result.getId());
     }
 
     @Test
@@ -730,31 +796,42 @@ public class RentServiceImplTest {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
         final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getId()).thenReturn(1L);
         Mockito.when(rent.getProduct()).thenReturn(product);
         Mockito.when(rent.getRenter()).thenReturn(userWithId(99L));
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByParticipant(1L, 42L);
+        final Rent result = rentService.findOwnedByParticipant(1L, 42L);
 
         // 3. Assert
-        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(1L, result.getId());
     }
 
     @Test
-    public void testFindOwnedByParticipantWhenUserIsThirdPartyThenReturnsEmptyOptional() {
+    public void testFindOwnedByParticipantWhenUserIsThirdPartyThenThrowsForbidden() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 42L);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getProduct()).thenReturn(product);
         Mockito.when(rent.getRenter()).thenReturn(userWithId(99L));
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
+        final Long thirdParty = 1234L;
 
-        // 2. Exercise
-        final Optional<Rent> result = rentService.findOwnedByParticipant(1L, 1234L);
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> rentService.findOwnedByParticipant(1L, thirdParty));
+    }
 
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
+    @Test
+    public void testFindOwnedByParticipantWhenRentDoesNotExistThenThrowsNotFound() {
+        // 1. Arrange
+        final Long missingRentId = 999L;
+        Mockito.when(rentDao.findById(missingRentId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(RentNotFoundException.class,
+                () -> rentService.findOwnedByParticipant(missingRentId, 42L));
     }
 
     // ===== getRenterDashboardRents / getProviderDashboardRents =====

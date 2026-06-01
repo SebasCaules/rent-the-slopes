@@ -49,7 +49,14 @@
             </div>
         </c:if>
 
-        <c:set var="availSpecialPricesJson">[<c:forEach var="sp" items="${product.effectiveSpecialPrices}" varStatus="loop"><c:if test="${not loop.first}">,</c:if>{"from":"${sp.priceFrom}","to":"${sp.priceTo}","amount":"${sp.amount}"}</c:forEach>]</c:set>
+        <%--
+            Special-price rows are carried as a JSON string for the availability
+            calendar tag. Each field is escaped with <c:out> instead of
+            interpolating raw EL (${sp.priceFrom} / ${sp.amount}) into the
+            literal: the values are controlled (LocalDate ISO + BigDecimal), but
+            escaping keeps any value from ever reaching a <script> unescaped.
+        --%>
+        <c:set var="availSpecialPricesJson"><c:forEach var="sp" items="${product.effectiveSpecialPrices}" varStatus="loop"><c:choose><c:when test="${loop.first}">[</c:when><c:otherwise>,</c:otherwise></c:choose>{"from":"<c:out value='${sp.priceFrom}'/>","to":"<c:out value='${sp.priceTo}'/>","amount":"<c:out value='${sp.amount}'/>"}<c:if test="${loop.last}">]</c:if></c:forEach><c:if test="${empty product.effectiveSpecialPrices}">[]</c:if></c:set>
 
         <div class="row g-4 mt-2">
 

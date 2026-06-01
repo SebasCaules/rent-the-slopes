@@ -6,6 +6,9 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,6 +47,19 @@ public class LocationJpaDao implements LocationDao {
     public List<Location> findByStatus(final LocationStatus status) {
         return em.createQuery("FROM Location l WHERE l.status = :status ORDER BY l.name ASC", Location.class)
                 .setParameter("status", status)
+                .getResultList();
+    }
+
+    @Override
+    public List<Location> findFeatured(final Collection<Long> featuredIds) {
+        if (featuredIds == null || featuredIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return em.createQuery(
+                "FROM Location l WHERE l.status = :status AND l.id IN :ids ORDER BY l.name ASC",
+                Location.class)
+                .setParameter("status", LocationStatus.ACTIVE)
+                .setParameter("ids", new ArrayList<>(featuredIds))
                 .getResultList();
     }
 

@@ -76,9 +76,11 @@
             </paw:form-section>
 
             <div class="publish-actions">
+                <c:url var="cancelUrl" value="/catalog"/>
                 <paw:button text="${btnCancel}" variant="outline" size="lg"
+                            iconClass="bi-arrow-left"
                             cssClass="publish-actions__button publish-actions__button--secondary"
-                            onclick="history.back(); return false;"/>
+                            href="${cancelUrl}"/>
                 <paw:button text="${btnSubmit}" variant="primary" size="lg" type="submit"
                             cssClass="publish-actions__button publish-actions__button--primary"/>
             </div>

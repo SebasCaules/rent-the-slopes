@@ -52,6 +52,7 @@ Refactors que tocan múltiples módulos/capas y no pertenecen a un tópico de do
 | [plan_long-id-wrapper-migration.md](cross-cutting/plan_long-id-wrapper-migration.md) | Refactor | Migrar IDs primitivos `long` a wrapper `Long` en todos los módulos |
 | [plan_domain-object-params-refactor.md](cross-cutting/plan_domain-object-params-refactor.md) | Refactor | Reemplazar `Long xyzId` FK params por objetos de dominio en DAOs, servicios y constructores |
 | [plan_preauthorize-ownership-migration.md](cross-cutting/plan_preauthorize-ownership-migration.md) | Refactor | Mover ownership a `@PreAuthorize` en controllers (products/reports via `ProductAccessHandler`/`ReportAccessHandler`; rents via `RentAccessHandler`); quitar gates de ownership de los services; `@EnableMethodSecurity` en `WebAuthConfig` |
+| [plan_email-service-async-boolean.md](cross-cutting/plan_email-service-async-boolean.md) | Refactor | `EmailService`: ~29 métodos `@Async void` → `@Async Boolean` (boxed, patrón de `recordView`) para poder assertar el retorno en tests en vez de `assertDoesNotThrow`; arregla el leak de excepciones fuera del `try` en 8 métodos |
 
 ---
 

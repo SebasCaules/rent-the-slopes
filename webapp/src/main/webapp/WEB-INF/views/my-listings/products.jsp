@@ -35,8 +35,7 @@
 
         <spring:message code="myListings.title"          var="myListingsTitle"/>
         <spring:message code="myListings.subtitle"        var="myListingsSubtitle"/>
-        <spring:message code="catalog.count.single"   var="mlCountSingle"/>
-        <spring:message code="catalog.count.many"     var="mlCountMany" arguments="${page.totalCount}"/>
+        <spring:message code="catalog.count"          var="mlCountText" arguments="${page.totalCount}"/>
         <spring:message code="myListings.empty.title"  var="mlEmptyTitle"/>
         <spring:message code="myListings.empty.desc"   var="mlEmptyDesc"/>
         <spring:message code="myListings.empty.publish" var="mlEmptyPublish"/>
@@ -52,7 +51,6 @@
         <c:url var="moderationInboxUrl" value="/my-listings/reports"/>
         <c:url var="myListingsUrl" value="/my-listings"/>
 
-        <c:set var="mlCountText" value="${page.totalCount == 1 ? mlCountSingle : mlCountMany}"/>
         <paw:page-header title="${myListingsTitle}" subtitle="${myListingsSubtitle}" countText="${mlCountText}">
             <%-- Persistent secondary link to the moderation inbox. --%>
             <a href="${moderationInboxUrl}" class="my-listings-inbox-link">

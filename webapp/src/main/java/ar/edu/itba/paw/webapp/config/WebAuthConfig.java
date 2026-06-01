@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.config;
 
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.auth.AuthSupport;
+import ar.edu.itba.paw.webapp.auth.LoginFailureHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -10,7 +11,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -19,15 +19,11 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
-import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.web.servlet.LocaleResolver;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Configuration
@@ -38,6 +34,7 @@ public class WebAuthConfig {
 
     private final UserDetailsService userDetailsService;
     private final LocaleResolver localeResolver;
+    private final LoginFailureHandler loginFailureHandler;
     private final String rememberMeKey;
 
     // Remember-me key must be long enough that brute-forcing the cookie HMAC is infeasible.
@@ -49,9 +46,11 @@ public class WebAuthConfig {
     @Autowired
     public WebAuthConfig(final UserDetailsService userDetailsService,
                          final LocaleResolver localeResolver,
+                         final LoginFailureHandler loginFailureHandler,
                          @Value("${rememberme.key}") final String rememberMeKey) {
         this.userDetailsService = userDetailsService;
         this.localeResolver = localeResolver;
+        this.loginFailureHandler = loginFailureHandler;
         if (rememberMeKey == null || rememberMeKey.length() < REMEMBERME_KEY_MIN_LENGTH) {
             throw new IllegalStateException(
                     "rememberme.key must be at least " + REMEMBERME_KEY_MIN_LENGTH
@@ -88,6 +87,9 @@ public class WebAuthConfig {
                 .requestMatchers("/register").permitAll()
                 .requestMatchers("/forgot-password", "/reset-password").permitAll()
                 .requestMatchers("/verify-email", "/verify-email/sent", "/verify-email/resend").permitAll()
+                // Self-service account reactivation: a deactivated user cannot authenticate, so the
+                // reactivate screen + POST must be reachable while anonymous.
+                .requestMatchers("/account/reactivate").permitAll()
                 // Public browsing
                 .requestMatchers(HttpMethod.GET, "/", "/catalog/**", "/products/{id}").permitAll()
                 // Admin-only area: must be matched BEFORE the catch-all to take effect.
@@ -103,7 +105,7 @@ public class WebAuthConfig {
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
                 .successHandler(replaceHistorySuccessHandler())
-                .failureHandler(loginFailureHandler())
+                .failureHandler(loginFailureHandler)
             )
             .rememberMe(remember -> remember
                 .rememberMeParameter("rememberMe")
@@ -171,15 +173,6 @@ public class WebAuthConfig {
                     "</script></body></html>"
             );
         };
-    }
-
-    private AuthenticationFailureHandler loginFailureHandler() {
-        final Map<String, String> mappings = new HashMap<>();
-        mappings.put(DisabledException.class.getName(), "/login?error=unverified");
-        final ExceptionMappingAuthenticationFailureHandler handler = new ExceptionMappingAuthenticationFailureHandler();
-        handler.setExceptionMappings(mappings);
-        handler.setDefaultFailureUrl("/login?error=true");
-        return handler;
     }
 
 }

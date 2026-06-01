@@ -53,6 +53,9 @@ public class Rent {
     @Column(name = "reminder_sent", nullable = false)
     private boolean reminderSent;
 
+    @Column(name = "return_reminder_sent", nullable = false)
+    private boolean returnReminderSent;
+
     @Column(name = "total_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalPrice;
 
@@ -73,6 +76,7 @@ public class Rent {
         this.renter = renter;
         this.status = RentStatus.PENDING;
         this.reminderSent = false;
+        this.returnReminderSent = false;
         this.totalPrice = totalPrice;
         this.currency = currency;
         this.paymentMethod = PaymentMethod.UPLOAD;
@@ -86,6 +90,7 @@ public class Rent {
     public Image getPaymentImage() { return paymentImage; }
     public Price getPrice() { return price; }
     public boolean isReminderSent() { return reminderSent; }
+    public boolean isReturnReminderSent() { return returnReminderSent; }
     public BigDecimal getTotalPrice() { return totalPrice; }
     public Currency getCurrency() { return currency; }
     public PaymentMethod getPaymentMethod() { return paymentMethod; }

@@ -18,10 +18,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -98,6 +100,13 @@ public class RentJpaDao implements RentDao {
     }
 
     @Override
+    public void markReturnReminderSent(final Long rentId) {
+        em.createQuery("UPDATE Rent r SET r.returnReminderSent = TRUE WHERE r.id = :id")
+                .setParameter("id", rentId)
+                .executeUpdate();
+    }
+
+    @Override
     public List<Rent> findRentsByStatusAndBlockFrom(final RentStatus status, final LocalDate blockFrom,
                                                     final boolean reminderSent) {
         return em.createQuery(
@@ -108,6 +117,20 @@ public class RentJpaDao implements RentDao {
                 .setParameter("status", status)
                 .setParameter("blockFrom", blockFrom)
                 .setParameter("reminderSent", reminderSent)
+                .getResultList();
+    }
+
+    @Override
+    public List<Rent> findRentsByStatusAndBlockTo(final RentStatus status, final LocalDate blockTo,
+                                                   final boolean returnReminderSent) {
+        return em.createQuery(
+                "FROM Rent r WHERE r.status = :status " +
+                "AND r.block.blockTo = :blockTo " +
+                "AND r.returnReminderSent = :returnReminderSent",
+                Rent.class)
+                .setParameter("status", status)
+                .setParameter("blockTo", blockTo)
+                .setParameter("returnReminderSent", returnReminderSent)
                 .getResultList();
     }
 
@@ -408,6 +431,39 @@ public class RentJpaDao implements RentDao {
                 .average()
                 .getAsDouble();
         return Optional.of(avg);
+    }
+
+    @Override
+    public boolean hasRentsInStatuses(final Long userId, final Set<RentStatus> liveStatuses) {
+        if (userId == null || liveStatuses == null || liveStatuses.isEmpty()) return false;
+        // Parentheses make the OR/AND precedence explicit: any rent in the live set where the
+        // user is either the renter OR the provider of the product.
+        return !em.createQuery(
+                "SELECT 1 FROM Rent r " +
+                "WHERE r.status IN :statuses " +
+                "AND (r.renter.id = :userId OR r.product.provider.id = :userId)",
+                Integer.class)
+                .setParameter("statuses", liveStatuses)
+                .setParameter("userId", userId)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    @Override
+    public Set<Long> findProductIdsWithRecentRents(final Collection<Long> productIds, final LocalDate since) {
+        if (productIds == null || productIds.isEmpty()) return Collections.emptySet();
+        final List<Long> ids = em.createQuery(
+                "SELECT DISTINCT r.product.id FROM Rent r " +
+                "WHERE r.product.id IN :productIds " +
+                "AND r.status NOT IN :excluded " +
+                "AND r.block.blockFrom >= :since",
+                Long.class)
+                .setParameter("productIds", productIds)
+                .setParameter("excluded", List.of(RentStatus.CANCELLED, RentStatus.PAYMENT_CANCELLED))
+                .setParameter("since", since)
+                .getResultList();
+        return new LinkedHashSet<>(ids);
     }
 
     @Override

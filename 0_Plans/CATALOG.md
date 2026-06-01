@@ -37,7 +37,7 @@ bajo `sprint-5/`. Empezar por el índice maestro.
 | [D-provider-discovery.md](sprint-6/D-provider-discovery.md) | Feature | PAW20-242 (rating + total reviews del provider), 241 (otros productos del provider), 240 (perfil público de provider — controller/ruta/vista nuevos). Cero schema (recomendación conservadora) |
 | [E-provider-product-management.md](sprint-6/E-provider-product-management.md) | Feature | PAW20-222 (contadores de caracteres — dedup `maxlength`↔`@Size`), 218 (alerta de productos sin reservas en 30 días — PULL recomendado vs PUSH+cron). Schema ⚠️ solo si PUSH |
 | [F-reviews-and-reputation.md](sprint-6/F-reviews-and-reputation.md) | Feature | PAW20-213 (avg rating en cards — **base de B y D**), 214 (breakdown de ratings), 216 (provider responde reviews), 215 (foto en review). Define el contrato de reputación. Schema ⚠️ (reply + image_id) |
-| [G-user-account-management.md](sprint-6/G-user-account-management.md) | Feature | PAW20-219 (soft delete recuperable de la propia cuenta). Reusa infra de deactivation (V24); necesita V36 (`deactivation_source`). Impacto transversal en catálogo/reservas/reviews/login |
+| [G-user-account-management.md](sprint-6/G-user-account-management.md) | Feature | PAW20-219 (soft delete recuperable de la propia cuenta). Reusa infra de deactivation (V24); necesita V39 (`deactivation_source`). Impacto transversal en catálogo/reservas/reviews/login |
 
 ---
 

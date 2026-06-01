@@ -200,7 +200,7 @@ public class ProductServiceImplTest {
         // by an admin. The semantics mirror the catalog "does not exist" behaviour ⇒ 404.
         final User disabledProvider = User.withCredentials(PROVIDER_ID, "[N]", "[S]",
                 "provider@test.com", "[P]", null);
-        disabledProvider.deactivate(null, "[REASON]", LocalDateTime.now());
+        disabledProvider.deactivate(null, "[REASON]", LocalDateTime.now(), ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN);
         final Product shell = new Product(PRODUCT_ID, disabledProvider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,

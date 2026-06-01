@@ -2,8 +2,10 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.PublishPrerequisite;
+import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.ChangePasswordForm;
+import ar.edu.itba.paw.webapp.form.SelfDeactivateForm;
 import ar.edu.itba.paw.webapp.form.UpdateAddressForm;
 import ar.edu.itba.paw.webapp.form.UpdateAvailabilityForm;
 import ar.edu.itba.paw.webapp.form.UpdateCbuForm;
@@ -29,10 +31,12 @@ import java.util.Set;
 public class ProfileController {
 
     private final UserService userService;
+    private final RentService rentService;
 
     @Autowired
-    public ProfileController(final UserService userService) {
+    public ProfileController(final UserService userService, final RentService rentService) {
         this.userService = userService;
+        this.rentService = rentService;
     }
 
     // Method-level @ModelAttribute factories: invoked before every handler in this controller,
@@ -72,6 +76,11 @@ public class ProfileController {
     @ModelAttribute("updateCbuForm")
     public UpdateCbuForm updateCbuForm() {
         return new UpdateCbuForm();
+    }
+
+    @ModelAttribute("selfDeactivateForm")
+    public SelfDeactivateForm selfDeactivateForm() {
+        return new SelfDeactivateForm();
     }
 
     @RequestMapping(value = "/profile", method = RequestMethod.GET)
@@ -179,6 +188,24 @@ public class ProfileController {
         return new ModelAndView("redirect:/profile");
     }
 
+    @RequestMapping(value = "/profile/deactivate", method = RequestMethod.POST)
+    public ModelAndView deactivateAccount(@Valid @ModelAttribute("selfDeactivateForm") final SelfDeactivateForm form,
+                                          final BindingResult errors,
+                                          @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                          final Model model) {
+        if (errors.hasErrors()) {
+            return renderProfileView(loggedUser, model);
+        }
+        // The service enforces the business rules (already disabled, active rents — rule C1) and
+        // throws ConflictException, mapped to the right status by GlobalExceptionHandler. The
+        // controller only supplies the active-rents fact (already queried for the danger-zone view),
+        // keeping UserService free of a RentService dependency (no bean cycle / no @Lazy).
+        final boolean hasActiveRents = rentService.hasActiveRents(loggedUser.getId());
+        userService.selfDeactivate(loggedUser.getId(), form.getReason(), hasActiveRents);
+        // Hand the session teardown to Spring Security's /logout; it redirects to /login afterwards.
+        return new ModelAndView("redirect:/logout");
+    }
+
     private ModelAndView renderProfileView(final User loggedUser, final Model model) {
         return renderProfileView(loggedUser, model, false);
     }
@@ -215,6 +242,9 @@ public class ProfileController {
         mav.addObject("missingPublishAvailability", missingPublish.contains(PublishPrerequisite.AVAILABILITY));
         mav.addObject("missingPublishCbu", missingPublish.contains(PublishPrerequisite.CBU));
         mav.addObject("publishIntent", publishIntent && !missingPublish.isEmpty());
+        // Danger zone: the C1 rule (no soft delete while obligations are open) lives in the service.
+        // The view only renders the boolean — it does not decide the rule.
+        mav.addObject("hasActiveRents", rentService.hasActiveRents(loggedUser.getId()));
         return mav;
     }
 }

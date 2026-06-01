@@ -195,12 +195,16 @@ Return date = `block.blockTo`. **NO implementado**: el cron solo filtra por `blo
 - ⚠️ **No acceder a relaciones lazy en el método `@Async`:** el payload ya trae `renter`/`provider` materializados desde `buildEmailPayload` (tx de lectura). Mantener ese patrón — no pasar la entidad `Rent` cruda al async.
 
 ### Modelo / schema / migración → ⚠️ BLOQUEANTE
-- **Nueva** `V37__add_return_reminder_sent_to_rents.sql` (o el número que toque tras V36 de 208/209):
+- **Nueva** `V40__add_return_reminder_sent_to_rents.sql` (V38 = `add_review_reply` ya commiteado; V39 reservado por la feature G en otra rama; este worktree usa **V40**):
   ```sql
   ALTER TABLE rents ADD COLUMN return_reminder_sent BOOLEAN NOT NULL DEFAULT FALSE;
   ```
-- **Editar** `persistence/src/test/resources/schema.sql` — misma columna en `rents` (parity).
-- **`populator.sql`** — filas existentes válidas por el DEFAULT; agregar (o reusar) una reserva `PAYMENT_ACCEPTED` con `blockTo` = "mañana" y `return_reminder_sent = false` para el test del query.
+- **Editar** `persistence/src/test/resources/schema.sql` — misma columna en `rents` (parity, `hbm2ddl.auto=validate`).
+- **`populator.sql`** — filas existentes válidas por el DEFAULT; reusar la reserva `PAYMENT_ACCEPTED` rent #13 (block 6: `2026-06-01→2026-06-07`) para el match positivo, y marcar rent #11 (block 2: `2025-03-01→2025-03-07`, `PAYMENT_ACCEPTED`) con `return_reminder_sent=TRUE` para el caso "ya enviado".
+
+### Status filtering decision — solo `PAYMENT_ACCEPTED`
+- `RETURN_PENDING` solo se alcanza cuando `LocalDate.now() >= block.blockTo` (`initiateReturn` lo exige). A "mañana = blockTo" la reserva todavía es `PAYMENT_ACCEPTED`. → un único status (mismo patrón que el pickup-reminder, sin sobre-ingeniería).
+- `RETURN_LATE` aplica cuando ya pasó el blockTo y el renter no inició devolución; ya está "tarde", no tiene sentido recordarle un retorno futuro.
 
 ### i18n (es/en/fr + default) — incluye cuerpo del mail
 - `email.return-reminder.subject` (ej. "Recordatorio: tu devolución es mañana - {0}" / "Reminder: your return is due tomorrow - {0}" / "Rappel : votre retour est prévu demain - {0}").

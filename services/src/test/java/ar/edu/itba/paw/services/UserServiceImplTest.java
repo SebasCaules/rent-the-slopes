@@ -1011,7 +1011,7 @@ public class UserServiceImplTest {
         final Long targetId = 2L;
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.deactivate(null, "[REASON]", LocalDateTime.now());
+        target.deactivate(null, "[REASON]", LocalDateTime.now(), ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN);
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
 
         // 2. Exercise & 3. Assert
@@ -1041,10 +1041,11 @@ public class UserServiceImplTest {
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
         final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        updated.deactivate(null, "[REASON]", LocalDateTime.now());
+        updated.deactivate(null, "[REASON]", LocalDateTime.now(), ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN);
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
         Mockito.when(userDao.updateDeactivation(Mockito.eq(targetId), Mockito.eq(false),
-                Mockito.any(LocalDateTime.class), Mockito.eq(adminId), Mockito.eq(reason)))
+                Mockito.any(LocalDateTime.class), Mockito.eq(adminId), Mockito.eq(reason),
+                Mockito.eq(ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN)))
                 .thenReturn(updated);
 
         // 2. Exercise
@@ -1168,11 +1169,11 @@ public class UserServiceImplTest {
         final Long targetId = 2L;
         final User target = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
-        target.deactivate(null, "[REASON]", LocalDateTime.now());
+        target.deactivate(null, "[REASON]", LocalDateTime.now(), ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN);
         final User updated = User.builder().id(targetId).name("[N]").surname("[S]")
                 .email("t@example.com").password("[P]").role(UserRole.USER).build();
         Mockito.when(userDao.findById(targetId)).thenReturn(Optional.of(target));
-        Mockito.when(userDao.updateDeactivation(targetId, true, null, null, null)).thenReturn(updated);
+        Mockito.when(userDao.updateDeactivation(targetId, true, null, null, null, null)).thenReturn(updated);
 
         // 2. Exercise
         final User result = userService.reactivateUser(adminId, targetId);
@@ -1181,5 +1182,145 @@ public class UserServiceImplTest {
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isEnabled());
         Assertions.assertEquals(targetId, result.getId());
+    }
+
+    // ===== selfDeactivate =====
+
+    @Test
+    public void testSelfDeactivateWhenEnabledAndNoActiveRentsReturnsDeactivatedUser() {
+        // 1. Arrange
+        final Long userId = 5L;
+        final String reason = "[REASON]";
+        final User enabled = User.builder().id(userId).name("[N]").surname("[S]")
+                .email("u@example.com").password("[P]").role(UserRole.USER).build();
+        final User deactivated = User.builder().id(userId).name("[N]").surname("[S]")
+                .email("u@example.com").password("[P]").role(UserRole.USER).build();
+        deactivated.deactivate(enabled, reason, LocalDateTime.now(),
+                ar.edu.itba.paw.models.enums.DeactivationSource.SELF);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(enabled));
+        Mockito.when(userDao.updateDeactivation(Mockito.eq(userId), Mockito.eq(false),
+                Mockito.any(LocalDateTime.class), Mockito.eq(userId), Mockito.eq(reason),
+                Mockito.eq(ar.edu.itba.paw.models.enums.DeactivationSource.SELF)))
+                .thenReturn(deactivated);
+
+        // 2. Exercise
+        final User result = userService.selfDeactivate(userId, reason, false);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertFalse(result.isEnabled());
+        Assertions.assertEquals(ar.edu.itba.paw.models.enums.DeactivationSource.SELF, result.getDeactivationSource());
+    }
+
+    @Test
+    public void testSelfDeactivateWhenAlreadyDeactivatedThrowsConflict() {
+        // 1. Arrange
+        final Long userId = 5L;
+        final User disabled = User.builder().id(userId).name("[N]").surname("[S]")
+                .email("u@example.com").password("[P]").role(UserRole.USER).build();
+        disabled.deactivate(null, "[REASON]", LocalDateTime.now(),
+                ar.edu.itba.paw.models.enums.DeactivationSource.SELF);
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(disabled));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class, () -> userService.selfDeactivate(userId, "[REASON]", false));
+    }
+
+    @Test
+    public void testSelfDeactivateWhenHasActiveRentsThrowsConflict() {
+        // 1. Arrange
+        final Long userId = 5L;
+        final User enabled = User.builder().id(userId).name("[N]").surname("[S]")
+                .email("u@example.com").password("[P]").role(UserRole.USER).build();
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(enabled));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class, () -> userService.selfDeactivate(userId, "[REASON]", true));
+    }
+
+    @Test
+    public void testSelfDeactivateWhenUserNotFoundThrowsResourceNotFound() {
+        // 1. Arrange
+        final Long userId = 999L;
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> userService.selfDeactivate(userId, "[REASON]", false));
+    }
+
+    // ===== selfReactivate =====
+
+    @Test
+    public void testSelfReactivateWhenSelfDeactivatedAndPasswordMatchesReturnsEnabledUser() {
+        // 1. Arrange
+        final Long userId = 5L;
+        final String email = "u@example.com";
+        final String rawPassword = "[RAW_PASSWORD]";
+        final String hashedPassword = "[HASHED_PASSWORD]";
+        final User disabled = User.builder().id(userId).name("[N]").surname("[S]")
+                .email(email).password(hashedPassword).role(UserRole.USER).build();
+        disabled.deactivate(null, "[REASON]", LocalDateTime.now(),
+                ar.edu.itba.paw.models.enums.DeactivationSource.SELF);
+        final User reactivated = User.builder().id(userId).name("[N]").surname("[S]")
+                .email(email).password(hashedPassword).role(UserRole.USER).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(disabled));
+        Mockito.when(passwordEncoder.matches(rawPassword, hashedPassword)).thenReturn(true);
+        Mockito.when(userDao.updateDeactivation(userId, true, null, null, null, null)).thenReturn(reactivated);
+
+        // 2. Exercise
+        final User result = userService.selfReactivate(email, rawPassword);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEnabled());
+        Assertions.assertNull(result.getDeactivationSource());
+    }
+
+    @Test
+    public void testSelfReactivateWhenAdminBannedThrowsForbidden() {
+        // 1. Arrange
+        final Long userId = 5L;
+        final String email = "u@example.com";
+        final User banned = User.builder().id(userId).name("[N]").surname("[S]")
+                .email(email).password("[HASHED]").role(UserRole.USER).build();
+        banned.deactivate(null, "[REASON]", LocalDateTime.now(),
+                ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN);
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(banned));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> userService.selfReactivate(email, "[RAW_PASSWORD]"));
+    }
+
+    @Test
+    public void testSelfReactivateWhenPasswordWrongThrowsForbidden() {
+        // 1. Arrange
+        final Long userId = 5L;
+        final String email = "u@example.com";
+        final String hashedPassword = "[HASHED]";
+        final User disabled = User.builder().id(userId).name("[N]").surname("[S]")
+                .email(email).password(hashedPassword).role(UserRole.USER).build();
+        disabled.deactivate(null, "[REASON]", LocalDateTime.now(),
+                ar.edu.itba.paw.models.enums.DeactivationSource.SELF);
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(disabled));
+        Mockito.when(passwordEncoder.matches("[WRONG]", hashedPassword)).thenReturn(false);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> userService.selfReactivate(email, "[WRONG]"));
+    }
+
+    @Test
+    public void testSelfReactivateWhenAlreadyEnabledThrowsConflict() {
+        // 1. Arrange
+        final String email = "u@example.com";
+        final User enabled = User.builder().id(5L).name("[N]").surname("[S]")
+                .email(email).password("[HASHED]").role(UserRole.USER).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(enabled));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> userService.selfReactivate(email, "[RAW_PASSWORD]"));
     }
 }

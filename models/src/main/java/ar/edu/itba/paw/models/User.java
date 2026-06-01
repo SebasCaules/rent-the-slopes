@@ -1,11 +1,14 @@
 package ar.edu.itba.paw.models;
 
+import ar.edu.itba.paw.models.enums.DeactivationSource;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.models.enums.UserRoleAttributeConverter;
 
 import javax.persistence.Column;
 import javax.persistence.Convert;
 import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
 import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
@@ -104,6 +107,12 @@ public class User {
     @Column(name = "deactivation_reason", length = 500)
     private String deactivationReason;
 
+    // NULL while the account is active. SELF — the user soft-deleted their own account
+    // (recoverable via selfReactivate); ADMIN — administrative ban (only admins can reactivate).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "deactivation_source", length = 20)
+    private DeactivationSource deactivationSource;
+
     @Column(name = "invited_as_admin", nullable = false)
     private boolean invitedAsAdmin;
 
@@ -152,6 +161,7 @@ public class User {
         this.deactivatedAt = b.deactivatedAt;
         this.deactivatedBy = b.deactivatedBy;
         this.deactivationReason = b.deactivationReason;
+        this.deactivationSource = b.deactivationSource;
         this.invitedAsAdmin = b.invitedAsAdmin;
         this.adminInviteToken = b.adminInviteToken;
         this.adminInviteExpiresAt = b.adminInviteExpiresAt;
@@ -200,6 +210,7 @@ public class User {
     public User getDeactivatedBy() { return deactivatedBy; }
     public Long getDeactivatedByUserId() { return deactivatedBy == null ? null : deactivatedBy.getId(); }
     public String getDeactivationReason() { return deactivationReason; }
+    public DeactivationSource getDeactivationSource() { return deactivationSource; }
     public boolean isInvitedAsAdmin() { return invitedAsAdmin; }
     public String getAdminInviteToken() { return adminInviteToken; }
     public LocalDateTime getAdminInviteExpiresAt() { return adminInviteExpiresAt; }
@@ -314,19 +325,22 @@ public class User {
      * off so Spring Security blocks login. {@code deactivatedBy} may be null for system-driven (self)
      * deactivations.
      */
-    public void deactivate(final User deactivatedBy, final String reason, final LocalDateTime when) {
+    public void deactivate(final User deactivatedBy, final String reason, final LocalDateTime when,
+                           final DeactivationSource source) {
         this.enabled = false;
         this.deactivatedBy = deactivatedBy;
         this.deactivationReason = reason;
         this.deactivatedAt = when;
+        this.deactivationSource = source;
     }
 
-    /** Re-enables the account and clears the deactivation metadata (who/why/when). */
+    /** Re-enables the account and clears the deactivation metadata (who/why/when/source). */
     public void reactivate() {
         this.enabled = true;
         this.deactivatedBy = null;
         this.deactivationReason = null;
         this.deactivatedAt = null;
+        this.deactivationSource = null;
     }
 
     // Kept setters — retained for callers outside the persistence-update path that the
@@ -378,6 +392,7 @@ public class User {
         private LocalDateTime deactivatedAt;
         private User deactivatedBy;
         private String deactivationReason;
+        private DeactivationSource deactivationSource;
         private boolean invitedAsAdmin;
         private String adminInviteToken;
         private LocalDateTime adminInviteExpiresAt;
@@ -404,6 +419,7 @@ public class User {
         public Builder deactivatedAt(final LocalDateTime v) { this.deactivatedAt = v; return this; }
         public Builder deactivatedBy(final User v) { this.deactivatedBy = v; return this; }
         public Builder deactivationReason(final String v) { this.deactivationReason = v; return this; }
+        public Builder deactivationSource(final DeactivationSource v) { this.deactivationSource = v; return this; }
         public Builder invitedAsAdmin(final boolean v) { this.invitedAsAdmin = v; return this; }
         public Builder adminInviteToken(final String v) { this.adminInviteToken = v; return this; }
         public Builder adminInviteExpiresAt(final LocalDateTime v) { this.adminInviteExpiresAt = v; return this; }

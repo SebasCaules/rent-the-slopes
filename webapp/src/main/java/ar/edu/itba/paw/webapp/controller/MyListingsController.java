@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.ProductService;
+import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReportService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -34,11 +35,14 @@ public class MyListingsController {
 
     private final ProductService productService;
     private final ReportService reportService;
+    private final RentService rentService;
 
     @Autowired
-    public MyListingsController(final ProductService productService, final ReportService reportService) {
+    public MyListingsController(final ProductService productService, final ReportService reportService,
+                                final RentService rentService) {
         this.productService = productService;
         this.reportService = reportService;
+        this.rentService = rentService;
     }
 
     @ModelAttribute("filterableStatuses")
@@ -68,6 +72,15 @@ public class MyListingsController {
         final List<Product> publications = page.getContent();
         final long reportsAwaitingCount = reportService.countReportsAwaitingProviderResponse(loggedUser.getId());
 
+        // "Stale" alert: products in the current page that are ACTIVE and have no non-cancelled
+        // rent activity in the last 30 days. Computed on the displayed page only — keeps the
+        // query scoped and avoids any N+1 risk. Non-ACTIVE products are not flagged.
+        final List<Long> activeIdsOnPage = publications.stream()
+                .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
+                .map(Product::getId)
+                .collect(Collectors.toList());
+        final Set<Long> staleProductIds = rentService.findStaleProductIds(activeIdsOnPage);
+
         final Set<String> selectedStatusSlugs = statuses.stream()
                 .map(ProductStatus::getSlug)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -82,6 +95,8 @@ public class MyListingsController {
         mav.addObject("selectedStatusSlugs",   selectedStatusSlugs);
         mav.addObject("selectedCategorySlugs", selectedCategorySlugs);
         mav.addObject("searchQuery",           search == null ? "" : search.trim());
+        mav.addObject("staleProductIds",       staleProductIds);
+        mav.addObject("staleCount",            (long) staleProductIds.size());
         return mav;
     }
 

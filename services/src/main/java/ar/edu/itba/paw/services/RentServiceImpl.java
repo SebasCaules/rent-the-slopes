@@ -40,11 +40,13 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import ar.edu.itba.paw.services.util.LocaleUtils;
 import java.util.Map;
@@ -333,6 +335,13 @@ public class RentServiceImpl implements RentService{
         return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
     }
 
+    /**
+     * Daily reminders job (08:00). Runs on EVERY JVM that has this bean — correct for the current
+     * single-instance deployment; for a multi-instance deployment use a shared lock (ShedLock /
+     * Quartz JDBC store) so the job fires once per tick (docs/logging.md § @Scheduled). The reminder
+     * counters in {@link RentReminderSummary} reflect mails <em>dispatched</em> — the email send is
+     * {@code @Async} fire-and-forget — not delivery confirmations.
+     */
     @Override
     @Transactional
     @Scheduled(cron = "0 0 8 * * *")
@@ -377,9 +386,32 @@ public class RentServiceImpl implements RentService{
                 LOGGER.error("Failed to send 24h reminder for rent {}", rent.getId(), e);
             }
         }
-        LOGGER.info("Daily rent reminders job finished target={} autoExpired={} remindersSent={}",
-                target, expired, reminders);
-        return new RentReminderSummary(expired, reminders);
+
+        // Paso 3 — recordatorio 24h antes del RETURN (block_to = mañana). Mismo patrón de
+        // idempotencia que el pickup: marcar el flag separado `return_reminder_sent` DENTRO de esta
+        // transacción, ANTES del dispatch @Async (fire-and-forget en otro thread, ver
+        // docs/logging.md). El flag pickup (`reminder_sent`) y el return son independientes: una
+        // reserva PAYMENT_ACCEPTED ya recibió su pickup-reminder al inicio del período y todavía
+        // debe recibir su return-reminder al final. Sin un flag separado se mandarían mails
+        // infinitos en cada tick — error grave TP2 (correcciones-cohorte §4.1 #9). Status filter =
+        // PAYMENT_ACCEPTED únicamente: RETURN_PENDING requiere LocalDate.now() >= blockTo
+        // (initiateReturn lo exige), así que a "mañana = blockTo" la reserva todavía es
+        // PAYMENT_ACCEPTED. Mismo patrón que el pickup, sin sobre-ingeniería.
+        int returnReminders = 0;
+        for (final Rent rent : rentDao.findRentsByStatusAndBlockTo(RentStatus.PAYMENT_ACCEPTED, target, false)) {
+            try {
+                final RentEmailPayload payload = buildEmailPayload(rent.getId());
+                rentDao.markReturnReminderSent(rent.getId());
+                emailService.sendReturnReminder(payload);
+                returnReminders++;
+            } catch (final RuntimeException e) {
+                LOGGER.error("Failed to send 24h return reminder for rent {}", rent.getId(), e);
+            }
+        }
+
+        LOGGER.info("Daily rent reminders job finished target={} autoExpired={} remindersSent={} returnRemindersSent={}",
+                target, expired, reminders, returnReminders);
+        return new RentReminderSummary(expired, reminders, returnReminders);
     }
 
     private static RentStatus expiredStateFor(final RentStatus current) {
@@ -801,5 +833,35 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public long countRepeatRenters(final Long productId) {
         return rentDao.countRepeatRenters(productId);
+    }
+
+    // Threshold for the my-listings "no recent reservations" alert: a product is considered
+    // stale when no non-cancelled rent has a block_from within the last STALE_PRODUCT_DAYS days.
+    private static final int STALE_PRODUCT_DAYS = 30;
+
+    // "Live" rent statuses for the C1 rule on self-deactivation: the user still has obligations to
+    // a counterparty while any rent of theirs (as renter or provider) is in any of these states.
+    private static final Set<RentStatus> LIVE_RENT_STATUSES = Collections.unmodifiableSet(
+            EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING,
+                    RentStatus.PAYMENT_ACCEPTED, RentStatus.RETURN_PENDING));
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasActiveRents(final Long userId) {
+        if (userId == null) return false;
+        return rentDao.hasRentsInStatuses(userId, LIVE_RENT_STATUSES);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> findStaleProductIds(final Collection<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) return Collections.emptySet();
+        final LocalDate since = LocalDate.now().minusDays(STALE_PRODUCT_DAYS);
+        final Set<Long> withRecent = rentDao.findProductIdsWithRecentRents(productIds, since);
+        final Set<Long> stale = new LinkedHashSet<>();
+        for (final Long id : productIds) {
+            if (id != null && !withRecent.contains(id)) stale.add(id);
+        }
+        return stale;
     }
 }

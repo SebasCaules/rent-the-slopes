@@ -11,6 +11,7 @@ import ar.edu.itba.paw.models.enums.RentStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -61,6 +62,18 @@ public interface RentDao { // Jose
     List<Rent> findRentsByStatusesAndBlockFrom(final List<RentStatus> statuses, final LocalDate blockFrom);
     void markReminderSent(final Long rentId);
 
+    /** Returns rents whose status matches and whose block_to equals {@code blockTo}, filtered by the
+     *  {@code returnReminderSent} flag. Used by the daily cron to find PAYMENT_ACCEPTED rents whose
+     *  return is due tomorrow and have not yet been reminded. Idempotency-critical: callers MUST mark
+     *  the flag in the same transaction as the send (see {@link #markReturnReminderSent(Long)}). */
+    List<Rent> findRentsByStatusAndBlockTo(final RentStatus status, final LocalDate blockTo, final boolean returnReminderSent);
+
+    /** Sets {@code return_reminder_sent = TRUE} on the given rent. Mirrors {@link #markReminderSent(Long)}
+     *  but for the return-reminder side: a rent that already received its pickup reminder still needs
+     *  the return reminder, so the flags are independent. Must be called inside the same transaction
+     *  as the email dispatch to keep the cron idempotent. */
+    void markReturnReminderSent(final Long rentId);
+
     /** Returns all Rents for a product whose status is in the given set,
      *  ordered by block start date ascending. JOIN FETCHes block and renter to avoid N+1. */
     List<Rent> findByProduct(Long productId, Set<RentStatus> statuses);
@@ -82,4 +95,18 @@ public interface RentDao { // Jose
 
     /** Number of distinct renters with >= 2 PAYMENT_ACCEPTED rents on this product. */
     long countRepeatRenters(Long productId);
+
+    /**
+     * Returns the subset of {@code productIds} that have at least one non-cancelled rent
+     * whose {@code block.blockFrom} is on or after {@code since}. Used by the my-listings
+     * "stale" alert (products without recent reservations).
+     */
+    Set<Long> findProductIdsWithRecentRents(Collection<Long> productIds, LocalDate since);
+
+    /**
+     * True iff {@code userId} participates (as renter OR provider) in any rent whose status is
+     * in {@code liveStatuses}. EXISTS-style query — used to block self-deactivation while the
+     * user still has obligations to a counterparty.
+     */
+    boolean hasRentsInStatuses(Long userId, Set<RentStatus> liveStatuses);
 }

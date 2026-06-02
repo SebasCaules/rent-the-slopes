@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.models.User;
@@ -77,7 +78,8 @@ public class RentRequestController {
                 r.getComment(),
                 r.getCreatedAt(),
                 r.getReply(),
-                r.getReplyCreatedAt());
+                r.getReplyCreatedAt(),
+                r.getImages().stream().map(Image::getId).toList());
     }
 
     @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")
@@ -92,6 +94,7 @@ public class RentRequestController {
         mav.addObject("rentId", rentId);
         mav.addObject("view", rentService.buildRentManageView(rentId, userId));
         mav.addObject("commentMaxLength", ReviewForm.COMMENT_MAX_LENGTH);
+        mav.addObject("maxPhotos", ReviewForm.MAX_PHOTOS);
         return mav;
     }
 
@@ -106,9 +109,10 @@ public class RentRequestController {
             mav.addObject("rentId", rentId);
             mav.addObject("view", rentService.buildRentManageView(rentId, loggedUser.getId()));
             mav.addObject("commentMaxLength", ReviewForm.COMMENT_MAX_LENGTH);
+            mav.addObject("maxPhotos", ReviewForm.MAX_PHOTOS);
             return mav;
         }
-        reviewService.createReview(rentId, form.getRating(), form.getComment());
+        reviewService.createReview(rentId, form.getRating(), form.getComment(), form.getImageBytes());
         return new ModelAndView("redirect:/rents/" + rentId + "?reviewSent=true");
     }
 

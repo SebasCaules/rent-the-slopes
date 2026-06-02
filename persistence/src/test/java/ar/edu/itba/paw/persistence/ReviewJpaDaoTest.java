@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Review;
@@ -15,6 +16,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,6 +31,14 @@ import java.util.Optional;
 public class ReviewJpaDaoTest {
 
     private static final String REVIEWS_TABLE = "reviews";
+    private static final String REVIEW_IMAGES_TABLE = "review_images";
+
+    // Review 1 (rent 1, product 1) has two photos in the populator.
+    private static final Long REVIEW_1_IMAGE_ID_1 = 5L;
+    private static final Long REVIEW_1_IMAGE_ID_2 = 6L;
+    // Free image ids used by the mapping write test (review 2 has no photos in the populator).
+    private static final Long ADDED_IMAGE_ID_1 = 1L;
+    private static final Long ADDED_IMAGE_ID_2 = 4L;
 
     private static final Long POPULATOR_REVIEWED_PRODUCT_ID = 1L;
     private static final Long POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID = 2L;
@@ -63,6 +74,9 @@ public class ReviewJpaDaoTest {
 
     @Autowired
     private ReviewDao reviewDao;
+
+    @PersistenceContext
+    private EntityManager em;
 
     @Autowired
     private DataSource dataSource;
@@ -164,6 +178,57 @@ public class ReviewJpaDaoTest {
         Assertions.assertEquals(POPULATOR_REVIEWED_PRODUCT_ID, result.get().getProductId());
         Assertions.assertEquals(POPULATOR_REVIEW_1_RATING, result.get().getRating());
         Assertions.assertEquals(POPULATOR_REVIEW_1_COMMENT, result.get().getComment());
+    }
+
+    @Test
+    public void testFindByRentIdWhenReviewHasImagesReturnsOrderedImages() {
+        // 1. Arrange — review 1 (rent 1) has photos image 5 (position 1) and image 6 (position 2)
+        final Long rentId = POPULATOR_RENT_ID_WITH_REVIEW;
+        final List<Long> expectedImageIds = List.of(REVIEW_1_IMAGE_ID_1, REVIEW_1_IMAGE_ID_2);
+
+        // 2. Exercise
+        final Optional<Review> result = reviewDao.findByRentId(rentId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(expectedImageIds,
+                result.get().getImages().stream().map(Image::getId).toList());
+    }
+
+    @Test
+    public void testFindByProductIdInitializesReviewImages() {
+        // 1. Arrange — product 1, page 2 returns review 1 (the only one with photos: 5, 6)
+        final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedImageIds = List.of(REVIEW_1_IMAGE_ID_1, REVIEW_1_IMAGE_ID_2);
+
+        // 2. Exercise
+        final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(POPULATOR_REVIEW_ID_1),
+                result.getContent().stream().map(Review::getId).toList());
+        Assertions.assertEquals(expectedImageIds,
+                result.getContent().get(0).getImages().stream().map(Image::getId).toList());
+    }
+
+    @Test
+    public void testAddImagesPersistsReviewImagesWithPositions() {
+        // 1. Arrange — review 2 has no photos yet
+        final Long reviewId = POPULATOR_REVIEW_ID_2;
+        final Review review = em.find(Review.class, reviewId);
+
+        // 2. Exercise — write-once association via the entity mapping
+        review.addImages(List.of(
+                em.getReference(Image.class, ADDED_IMAGE_ID_1),
+                em.getReference(Image.class, ADDED_IMAGE_ID_2)));
+        em.flush();
+
+        // 3. Assert — both join rows persisted with 1-based positions in insertion order
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEW_IMAGES_TABLE,
+                "review_id = " + reviewId + " AND image_id = " + ADDED_IMAGE_ID_1 + " AND position = 1"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEW_IMAGES_TABLE,
+                "review_id = " + reviewId + " AND image_id = " + ADDED_IMAGE_ID_2 + " AND position = 2"));
     }
 
     @Test

@@ -2,7 +2,9 @@ INSERT INTO images (id, bytes, protected) VALUES
     (1, X'010203', FALSE),
     (2, X'0A141E', FALSE),
     (3, X'010203', FALSE),
-    (4, X'040506', FALSE);
+    (4, X'040506', FALSE),
+    (5, X'070809', FALSE),
+    (6, X'0A0B0C', FALSE);
 
 INSERT INTO users (
     id, name, surname, email, password, verified,
@@ -210,6 +212,11 @@ INSERT INTO reviews (id, rent_id, rating, comment, created_at, reply, reply_crea
     (3,  3, 4, '[COMMENT_3]', '2024-05-01 10:00:00', NULL,        NULL),
     (4, 11, 4, '[COMMENT_4]', '2024-07-01 10:00:00', NULL,        NULL),
     (5, 27, 4, '[COMMENT_5]', '2025-01-01 10:00:00', '[REPLY_5]', '2025-01-02 09:00:00');
+
+-- Review 1 has two photos (ordered by position); the rest have none (empty case).
+INSERT INTO review_images (review_id, image_id, position) VALUES
+    (1, 5, 1),
+    (1, 6, 2);
 
 INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3),

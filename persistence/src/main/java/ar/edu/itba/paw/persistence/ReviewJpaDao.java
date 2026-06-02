@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Repository
 public class ReviewJpaDao implements ReviewDao {
@@ -43,13 +44,31 @@ public class ReviewJpaDao implements ReviewDao {
                 .setMaxResults(pageSize)
                 .getResultList();
 
+        initializeImages(content);
+
         return new Page<>(content, pageNumber, pageSize, total != null ? total : 0L);
+    }
+
+    /**
+     * Modelo 1+1: la query paginada de arriba no puede {@code JOIN FETCH} la colección {@code images}
+     * (firstResult/maxResults + fetch de colección → Hibernate pagina en memoria, HHH000104). Esta
+     * segunda query inicializa {@code images} sobre las mismas entidades managed del persistence
+     * context en una sola consulta, evitando el N+1 al leer {@code getImages()} en el service/vista.
+     */
+    private void initializeImages(final List<Review> reviews) {
+        if (reviews.isEmpty()) return;
+        final List<Long> ids = reviews.stream().map(Review::getId).collect(Collectors.toList());
+        em.createQuery(
+                "SELECT DISTINCT r FROM Review r LEFT JOIN FETCH r.images WHERE r.id IN :ids", Review.class)
+                .setParameter("ids", ids)
+                .getResultList();
     }
 
     @Override
     public Optional<Review> findByRentId(final Long rentId) {
         return em.createQuery(
-                "SELECT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
+                "SELECT DISTINCT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
+                        "LEFT JOIN FETCH r.images " +
                         "WHERE r.rent.id = :rentId", Review.class)
                 .setParameter("rentId", rentId)
                 .getResultStream()

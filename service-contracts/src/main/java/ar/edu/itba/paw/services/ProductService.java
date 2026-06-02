@@ -188,5 +188,7 @@ public interface ProductService {
                              String brand, Gender gender, Category category,
                              List<Long> sourceImageIds, List<byte[]> newImageBytes,
                              BigDecimal price, Currency currency,
-                             List<SpecialPriceDto> specialPrices);
+                             List<SpecialPriceDto> specialPrices,
+                             LocalTime availabilityFrom, LocalTime availabilityTo,
+                             List<String> deliverySpots);
 }

@@ -62,7 +62,10 @@ public class ReplicateProductController extends BaseProductFormController {
                 form.getImageBytes(),
                 form.getPrice(),
                 form.getCurrency(),
-                form.getSpecialPriceDtos()
+                form.getSpecialPriceDtos(),
+                form.getAvailabilityFrom(),
+                form.getAvailabilityTo(),
+                form.getDeliverySpots() != null ? form.getDeliverySpots() : java.util.Collections.emptyList()
         );
 
         redirectAttrs.addFlashAttribute("publishSuccess", true);

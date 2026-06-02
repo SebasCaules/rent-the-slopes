@@ -752,7 +752,9 @@ public class ProductServiceImpl implements ProductService {
                                     final String brand, final Gender gender, final Category category,
                                     final List<Long> sourceImageIds, final List<byte[]> newImageBytes,
                                     final BigDecimal price, final Currency currency,
-                                    final List<SpecialPriceDto> specialPrices) {
+                                    final List<SpecialPriceDto> specialPrices,
+                                    final LocalTime availabilityFrom, final LocalTime availabilityTo,
+                                    final List<String> deliverySpots) {
         final Long providerId = productDao.findById(sourceProductId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
                 .getProviderId();
@@ -766,12 +768,13 @@ public class ProductServiceImpl implements ProductService {
         if (newImageBytes != null) {
             allImageBytes.addAll(newImageBytes);
         }
-        // A replicated product starts with no availability override and no delivery spots
-        // (inherits the provider's profile availability). Copying them is out of scope here.
+        // The replica carries over the per-product availability override and delivery spots from the
+        // (editable) form; createProduct persists the override and reconciles the spots.
         final Product newProduct = createProduct(
                 providerId, title, description, locationId, condition,
                 size, brand, gender, category, allImageBytes, price, currency, specialPrices,
-                null, null, Collections.emptyList());
+                availabilityFrom, availabilityTo,
+                deliverySpots != null ? deliverySpots : Collections.emptyList());
         LOGGER.info("Product replicated sourceId={} newId={} providerId={}",
                 sourceProductId, newProduct.getId(), providerId);
         return newProduct;

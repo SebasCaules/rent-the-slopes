@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.ProductDeliverySpot;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
@@ -690,6 +691,13 @@ public class ProductServiceImpl implements ProductService {
         // Carry the @Formula-derived review summary from the Hibernate-loaded shell;
         // the constructor does not take these, so without this they'd reset to 0.
         rebuilt.setRatingSummary(shell.getRating(), shell.getRatingCount());
+        // Carry the per-product availability override + delivery spots: the constructor
+        // does not take them, so without this the read-model would lose them (the
+        // availability would always fall back to the profile, spots would vanish).
+        rebuilt.setAvailabilityOverride(shell.getAvailabilityFrom(), shell.getAvailabilityTo());
+        rebuilt.replaceDeliverySpots(shell.getDeliverySpots().stream()
+                .map(ProductDeliverySpot::getDescription)
+                .collect(Collectors.toList()));
         return rebuilt;
     }
 

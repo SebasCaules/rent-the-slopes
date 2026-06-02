@@ -14,6 +14,22 @@
     <link rel="stylesheet" href="${dashboardCssUrl}" />
     <c:url var="reviewsCssUrl" value="/css/reviews.css" />
     <link rel="stylesheet" href="${reviewsCssUrl}" />
+    <%-- publish.css owns the upload-dropzone styles (.publish-upload*, .publish-field*)
+         used by the shared <paw:image-upload> tag and the .payment-proof-preview-*
+         classes for the picked-file preview. The renter's "upload payment proof"
+         form (APPROVED step) renders both. Without this link the dropzone falls back
+         to the raw browser <input type=file> chrome and the preview/delete button lose
+         their layout — the "upload state looks broken" symptom. Same fix shape as the
+         carousel.css link below. --%>
+    <c:url var="publishCssUrl" value="/css/publish.css" />
+    <link rel="stylesheet" href="${publishCssUrl}" />
+    <%-- carousel.css owns the .lightbox-overlay / .lightbox__* styles used by the
+         payment-proof lightbox at the bottom of this page. Without it the overlay
+         loses its base rule (display:none + position:fixed) and its empty <img>
+         renders inline as a "ghost" placeholder above the footer — visible for
+         both renter and provider whenever a payment proof exists. --%>
+    <c:url var="carouselCssUrl" value="/css/carousel.css" />
+    <link rel="stylesheet" href="${carouselCssUrl}" />
     <c:choose>
         <c:when test="${view.historical}">
             <spring:message code="manage.title.final" var="pageTitle"/>
@@ -883,6 +899,7 @@
     <spring:message code="manage.review.footer.cta"      var="reviewCta"/>
     <spring:message code="manage.review.reply.label"      var="replyLabel"/>
     <spring:message code="manage.review.reply.form.label" var="replyFormLabel"/>
+    <spring:message code="reviews.form.charCount.suffix" var="charCountSuffix"/>
     <spring:message code="manage.review.reply.button"     var="replyButton"/>
 
     <c:set var="reviewState" value="${not empty reviewView ? 'filled' : 'empty'}"/>
@@ -949,7 +966,17 @@
                         <form:form modelAttribute="reviewReplyForm" action="${replyActionUrl}" method="post"
                                    cssClass="rent-review__reply-form" novalidate="novalidate">
                             <form:label path="reply"><c:out value="${replyFormLabel}"/></form:label>
-                            <form:textarea path="reply" maxlength="500" rows="3" cssClass="form-control"/>
+                            <div class="review-card-form__editor" data-char-wrap="">
+                                <form:textarea path="reply"
+                                               maxlength="${replyMaxLength}"
+                                               rows="3"
+                                               cssClass="form-control"
+                                               data-char-input="true"/>
+                                <span class="review-card-form__char-count" data-char-count aria-live="polite">
+                                    <span data-char-current>0</span>/<span data-char-max>${replyMaxLength}</span>
+                                    <span class="review-card-form__char-suffix"><c:out value="${charCountSuffix}"/></span>
+                                </span>
+                            </div>
                             <form:errors path="reply" element="p" cssClass="formError"/>
                             <button type="submit" class="rent-review__cta">
                                 <i class="bi bi-reply rent-review__cta-icon" aria-hidden="true"></i>
@@ -1001,5 +1028,7 @@
 <paw:footer></paw:footer>
 <c:url var="rentManageJsUrl" value="/assets/js/rent-manage.js"/>
 <script src="${rentManageJsUrl}"></script>
+<c:url var="charCounterJsUrl" value="/assets/js/char-counter.js"/>
+<script src="${charCounterJsUrl}"></script>
 </body>
 </html>

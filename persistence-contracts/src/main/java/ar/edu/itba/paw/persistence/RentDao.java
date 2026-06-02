@@ -50,12 +50,16 @@ public interface RentDao { // Jose
     /** Counts per dashboard category for the provider side. */
     Map<RentDashboardCategory, Long> countDashboardCategoriesForProvider(Long providerId, LocalDate today);
 
-    /** True iff the renter has at least one rent waiting for renter action (e.g. PAYMENT_PENDING).
+    /** True iff the renter has at least one rent that needs a renter action now: APPROVED
+     *  (must pay / upload the payment proof) or PAYMENT_ACCEPTED whose rental period has ended
+     *  (must initiate the return — requires {@code today >= block_to}). PAYMENT_PENDING is NOT
+     *  included: there the renter is waiting on the provider to accept the payment.
      *  Used by the navbar notification dots — must be a fast EXISTS-style query. */
-    boolean existsRenterPendingAction(Long renterId);
+    boolean existsRenterPendingAction(Long renterId, LocalDate today);
 
-    /** True iff the provider has at least one rent waiting for provider action (e.g. PENDING approval).
-     *  Used by the navbar notification dots — must be a fast EXISTS-style query. */
+    /** True iff the provider has at least one rent that needs a provider action now: PENDING
+     *  (approve/reject), PAYMENT_PENDING (accept the payment) or RETURN_PENDING (confirm the
+     *  return). Used by the navbar notification dots — must be a fast EXISTS-style query. */
     boolean existsProviderPendingAction(Long providerId);
 
     List<Rent> findRentsByStatusAndBlockFrom(final RentStatus status, final LocalDate blockFrom, final boolean reminderSent);

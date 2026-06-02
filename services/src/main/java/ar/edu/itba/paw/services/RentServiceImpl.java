@@ -444,7 +444,7 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public boolean hasRenterPendingAction(final Long renterId) {
         if (renterId == null) return false;
-        return rentDao.existsRenterPendingAction(renterId);
+        return rentDao.existsRenterPendingAction(renterId, LocalDate.now());
     }
 
     @Override

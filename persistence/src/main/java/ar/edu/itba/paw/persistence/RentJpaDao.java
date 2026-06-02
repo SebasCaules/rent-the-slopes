@@ -217,12 +217,19 @@ public class RentJpaDao implements RentDao {
     }
 
     @Override
-    public boolean existsRenterPendingAction(final Long renterId) {
+    public boolean existsRenterPendingAction(final Long renterId, final LocalDate today) {
+        // Renter must act on: APPROVED (pay / upload the payment proof) or PAYMENT_ACCEPTED whose
+        // rental period has ended (initiate return — initiateReturn requires today >= block_to).
+        // PAYMENT_PENDING is excluded on purpose: there the renter is waiting on the provider.
+        // Parentheses are explicit so the OR cannot swallow the renter-id filter.
         return !em.createQuery(
-                "SELECT 1 FROM Rent r WHERE r.renter.id = :renterId AND r.status = :status",
+                "SELECT 1 FROM Rent r WHERE r.renter.id = :renterId AND " +
+                "(r.status = :approved OR (r.status = :paymentAccepted AND r.block.blockTo <= :today))",
                 Integer.class)
                 .setParameter("renterId", renterId)
-                .setParameter("status", RentStatus.PAYMENT_PENDING)
+                .setParameter("approved", RentStatus.APPROVED)
+                .setParameter("paymentAccepted", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("today", today)
                 .setMaxResults(1)
                 .getResultList()
                 .isEmpty();
@@ -230,11 +237,14 @@ public class RentJpaDao implements RentDao {
 
     @Override
     public boolean existsProviderPendingAction(final Long providerId) {
+        // Provider must act on: PENDING (approve/reject), PAYMENT_PENDING (accept the payment)
+        // and RETURN_PENDING (confirm the return).
         return !em.createQuery(
-                "SELECT 1 FROM Rent r WHERE r.product.provider.id = :providerId AND r.status = :status",
+                "SELECT 1 FROM Rent r WHERE r.product.provider.id = :providerId AND r.status IN :statuses",
                 Integer.class)
                 .setParameter("providerId", providerId)
-                .setParameter("status", RentStatus.PENDING)
+                .setParameter("statuses", List.of(
+                        RentStatus.PENDING, RentStatus.PAYMENT_PENDING, RentStatus.RETURN_PENDING))
                 .setMaxResults(1)
                 .getResultList()
                 .isEmpty();

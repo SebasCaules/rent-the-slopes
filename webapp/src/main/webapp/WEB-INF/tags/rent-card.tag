@@ -126,7 +126,7 @@
     <div class="product-card__body">
         <%-- Título del Producto --%>
         <h3 class="product-card__title">
-            <a href="<c:url value='/rents/${rentData.rentId}'/>" class="rent-card__title-link"><c:out value="${rentData.productTitle}" /></a>
+            <a href="<c:url value='/rents/${rentData.rentId}'/>" class="rent-card__title-link rent-card__stretched-link"><c:out value="${rentData.productTitle}" /></a>
         </h3>
 
         <%-- Período de la reserva --%>

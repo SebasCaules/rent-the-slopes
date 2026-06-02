@@ -75,12 +75,15 @@ public interface RentService {
     Map<RentDashboardCategory, Long> getDashboardCountsAsRenter(final Long renterId);
     Map<RentDashboardCategory, Long> getDashboardCountsAsProvider(final Long providerId);
 
-    /** True iff the renter has at least one rent waiting for renter action (PAYMENT_PENDING).
-     *  Lightweight EXISTS-style check used by the navbar notification dots. */
+    /** True iff the renter has at least one rent that needs a renter action now: APPROVED
+     *  (pay / upload the payment proof) or a PAYMENT_ACCEPTED rent whose period has ended
+     *  (initiate return). NOT PAYMENT_PENDING — there the renter is waiting on the provider.
+     *  Lightweight EXISTS-style check that backs the navbar notification dot. */
     boolean hasRenterPendingAction(final Long renterId);
 
-    /** True iff the provider has at least one rent waiting for provider action (PENDING).
-     *  Lightweight EXISTS-style check used by the navbar notification dots. */
+    /** True iff the provider has at least one rent that needs a provider action now: PENDING
+     *  (approve/reject), PAYMENT_PENDING (accept the payment) or RETURN_PENDING (confirm the
+     *  return). Lightweight EXISTS-style check used by the navbar notification dots. */
     boolean hasProviderPendingAction(final Long providerId);
 
     /** Page of rents for the renter dashboard, filtered by category (date-aware). */

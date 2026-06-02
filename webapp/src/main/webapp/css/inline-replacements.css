@@ -164,6 +164,32 @@
 .rent-card__total-row {
   margin-top: auto;
 }
+/* Whole-card click: a stretched link on the title. Its ::after anchors to
+   .product-card (position:relative + overflow:hidden), so it covers the entire
+   card but is clipped before the kebab, which is a sibling outside .product-card.
+   The title link itself stays static so the ::after resolves to .product-card. */
+.rent-card__stretched-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.rent-card-host .product-card {
+  cursor: pointer;
+}
+/* Keep interactive controls clickable above the stretched-link overlay:
+   the image link + carousel arrows, and the action area (forms, CTAs, info). */
+.rent-card-host .product-card__image-wrapper,
+.rent-card__action {
+  position: relative;
+  z-index: 2;
+}
+/* Hover affordance for the whole-card click (the global lift is disabled here).
+   Token-based tint adapts to light/dark. */
+.rent-card-host .product-card:hover {
+  border-color: color-mix(in srgb, var(--color-text) 28%, transparent);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
 
 /* === RENT STATUS BADGE === */
 .rent-status-badge-anchor {

@@ -69,6 +69,7 @@ public class RentRequestController {
         mav.addObject("reviewView", reviewService.findByRentId(rentId)
                 .map(RentRequestController::toReviewView)
                 .orElse(null));
+        mav.addObject("replyMaxLength", ReviewReplyForm.REPLY_MAX_LENGTH);
         return mav;
     }
 
@@ -107,6 +108,7 @@ public class RentRequestController {
             final ModelAndView mav = new ModelAndView("rent/review");
             mav.addObject("rentId", rentId);
             mav.addObject("view", rentService.buildRentManageView(rentId, loggedUser.getId()));
+            mav.addObject("commentMaxLength", ReviewForm.COMMENT_MAX_LENGTH);
             return mav;
         }
         reviewService.createReview(rentId, form.getRating(), form.getComment());
@@ -125,6 +127,7 @@ public class RentRequestController {
             mav.addObject("reviewView", reviewService.findByRentId(rentId)
                     .map(RentRequestController::toReviewView).orElse(null));
             mav.addObject("canReview", false);
+            mav.addObject("replyMaxLength", ReviewReplyForm.REPLY_MAX_LENGTH);
             return mav;
         }
         reviewService.replyToReview(rentId, form.getReply());

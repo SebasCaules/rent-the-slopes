@@ -1178,8 +1178,11 @@ button.rent-progress__step {
   font-size: clamp(1.85rem, 3.6vw, 2.6rem);
   font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.05;
+  line-height: 1.12;
   color: var(--color-text, #0b132b);
+  text-wrap: balance;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 .rent-manage__subtitle {

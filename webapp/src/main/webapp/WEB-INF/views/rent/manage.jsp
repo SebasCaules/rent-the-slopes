@@ -898,7 +898,6 @@
     <spring:message code="manage.review.footer.title"    var="reviewTitle"/>
     <spring:message code="manage.review.footer.empty"    var="reviewEmpty"/>
     <spring:message code="manage.review.footer.cta"      var="reviewCta"/>
-    <spring:message code="manage.review.reply.label"      var="replyLabel"/>
     <spring:message code="manage.review.reply.form.label" var="replyFormLabel"/>
     <spring:message code="reviews.form.charCount.suffix" var="charCountSuffix"/>
     <spring:message code="manage.review.reply.button"     var="replyButton"/>
@@ -917,92 +916,33 @@
 
         <c:choose>
             <c:when test="${not empty reviewView}">
-                <%-- FILLED — quiet editorial card --%>
-                <spring:message code="manage.review.footer.rating.aria"
-                                arguments="${reviewView.rating}" var="ratingAria"/>
-                <fmt:parseDate value="${reviewView.createdAt}" pattern="yyyy-MM-dd" type="date" var="reviewCreatedAt"/>
-                <fmt:formatDate value="${reviewCreatedAt}" pattern="dd/MM/yyyy" var="reviewCreatedAtText"/>
-                <spring:message code="manage.review.footer.posted"
-                                arguments="${reviewCreatedAtText}" var="postedText"/>
+                <%-- FILLED — unified review-card component --%>
+                <paw:review-card review="${reviewView}" cssClass="review-card--flat"/>
 
-                <div class="rent-review__rating-row" role="img" aria-label="${fn:escapeXml(ratingAria)}">
-                    <span class="rent-review__rating-score">
-                        <span class="rent-review__rating-num"><c:out value="${reviewView.rating}"/></span>
-                        <span class="rent-review__rating-max" aria-hidden="true">/5</span>
-                    </span>
-                    <span class="rent-review__rating-stars" aria-hidden="true">
-                        <c:forEach var="i" begin="1" end="5">
-                            <i class="bi ${i le reviewView.rating ? 'bi-star-fill' : 'bi-star'} rent-review__star ${i le reviewView.rating ? 'is-on' : 'is-off'}"></i>
-                        </c:forEach>
-                    </span>
-                </div>
-
-                <c:if test="${not empty reviewView.comment}">
-                    <p class="rent-review__comment"><c:out value="${reviewView.comment}"/></p>
-                </c:if>
-
-                <c:if test="${not empty reviewView.imageIds}">
-                    <spring:message code="reviews.photo.alt" arguments="${reviewView.reviewer.name}" var="reviewPhotoAlt"/>
-                    <div class="review-card__photos">
-                        <c:forEach var="imgId" items="${reviewView.imageIds}">
-                            <c:url var="reviewImgUrl" value="/images/${imgId}"/>
-                            <a href="${reviewImgUrl}" class="review-card__photo-link" target="_blank" rel="noopener">
-                                <img src="${reviewImgUrl}" class="review-card__photo" loading="lazy"
-                                     alt="<c:out value='${reviewPhotoAlt}'/>"/>
-                            </a>
-                        </c:forEach>
-                    </div>
-                </c:if>
-
-                <footer class="rent-review__meta">
-                    <span class="rent-review__author">
-                        <i class="bi bi-person-circle rent-review__author-icon" aria-hidden="true"></i>
-                        <c:out value="${reviewView.reviewer.name}"/>&nbsp;<c:out value="${reviewView.reviewer.surname}"/>
-                    </span>
-                    <span class="rent-review__meta-sep" aria-hidden="true">·</span>
-                    <span class="rent-review__date"><c:out value="${postedText}"/></span>
-                </footer>
-
-                <%-- Provider reply: show existing reply, or the form if none yet and viewer is provider --%>
-                <c:choose>
-                    <c:when test="${not empty reviewView.reply}">
-                        <fmt:parseDate value="${reviewView.replyCreatedAt}" pattern="yyyy-MM-dd" type="date" var="reviewReplyCreatedAt"/>
-                        <fmt:formatDate value="${reviewReplyCreatedAt}" pattern="dd/MM/yyyy" var="reviewReplyCreatedAtText"/>
-                        <spring:message code="manage.review.reply.posted"
-                                        arguments="${reviewReplyCreatedAtText}" var="replyPostedText"/>
-                        <div class="rent-review__reply">
-                            <span class="rent-review__reply-label">
-                                <i class="bi bi-reply-fill" aria-hidden="true"></i>
-                                <c:out value="${replyLabel}"/>
+                <%-- Reply form: shown only when the provider has not replied yet --%>
+                <c:if test="${view.viewerProvider and empty reviewView.reply}">
+                    <c:url var="replyActionUrl" value="/rents/${view.rentId}/review/reply"/>
+                    <form:form modelAttribute="reviewReplyForm" action="${replyActionUrl}" method="post"
+                               cssClass="rent-review__reply-form" novalidate="novalidate">
+                        <form:label path="reply"><c:out value="${replyFormLabel}"/></form:label>
+                        <div class="review-card-form__editor" data-char-wrap="">
+                            <form:textarea path="reply"
+                                           maxlength="${replyMaxLength}"
+                                           rows="3"
+                                           cssClass="form-control"
+                                           data-char-input="true"/>
+                            <span class="review-card-form__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>${replyMaxLength}</span>
+                                <span class="review-card-form__char-suffix"><c:out value="${charCountSuffix}"/></span>
                             </span>
-                            <p class="rent-review__reply-text"><c:out value="${reviewView.reply}"/></p>
-                            <span class="rent-review__reply-date"><c:out value="${replyPostedText}"/></span>
                         </div>
-                    </c:when>
-                    <c:when test="${view.viewerProvider}">
-                        <c:url var="replyActionUrl" value="/rents/${view.rentId}/review/reply"/>
-                        <form:form modelAttribute="reviewReplyForm" action="${replyActionUrl}" method="post"
-                                   cssClass="rent-review__reply-form" novalidate="novalidate">
-                            <form:label path="reply"><c:out value="${replyFormLabel}"/></form:label>
-                            <div class="review-card-form__editor" data-char-wrap="">
-                                <form:textarea path="reply"
-                                               maxlength="${replyMaxLength}"
-                                               rows="3"
-                                               cssClass="form-control"
-                                               data-char-input="true"/>
-                                <span class="review-card-form__char-count" data-char-count aria-live="polite">
-                                    <span data-char-current>0</span>/<span data-char-max>${replyMaxLength}</span>
-                                    <span class="review-card-form__char-suffix"><c:out value="${charCountSuffix}"/></span>
-                                </span>
-                            </div>
-                            <form:errors path="reply" element="p" cssClass="formError"/>
-                            <button type="submit" class="rent-review__cta">
-                                <i class="bi bi-reply rent-review__cta-icon" aria-hidden="true"></i>
-                                <c:out value="${replyButton}"/>
-                            </button>
-                        </form:form>
-                    </c:when>
-                </c:choose>
+                        <form:errors path="reply" element="p" cssClass="formError"/>
+                        <button type="submit" class="rent-review__cta">
+                            <i class="bi bi-reply rent-review__cta-icon" aria-hidden="true"></i>
+                            <c:out value="${replyButton}"/>
+                        </button>
+                    </form:form>
+                </c:if>
             </c:when>
 
             <c:otherwise>
@@ -1043,6 +983,10 @@
     </div>
 </c:if>
 
+<spring:message code="carousel.close" var="reviewLightboxCloseLabel"/>
+<span id="review-lightbox-close-label" hidden><c:out value="${reviewLightboxCloseLabel}"/></span>
+<c:url var="reviewPhotosJsUrl" value="/assets/js/review-photos.js"/>
+<script src="${reviewPhotosJsUrl}"></script>
 <paw:footer></paw:footer>
 <c:url var="rentManageJsUrl" value="/assets/js/rent-manage.js"/>
 <script src="${rentManageJsUrl}"></script>

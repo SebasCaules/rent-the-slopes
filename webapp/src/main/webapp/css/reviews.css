@@ -58,6 +58,29 @@
     margin-bottom: 0;
 }
 
+/* ---------- Rating (score + stars in header) ---------- */
+
+.review-card__rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.review-card__rating-score {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.review-card__rating-max {
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
 /* ---------- Review photos (renter-uploaded, public) ---------- */
 
 .review-card__photos {
@@ -67,12 +90,23 @@
     margin-top: 0.75rem;
 }
 
-.review-card__photo-link {
+.review-card__photo-btn {
     display: inline-flex;
     border-radius: 0.5rem;
     overflow: hidden;
     border: 1px solid var(--color-border);
     line-height: 0;
+    background: none;
+    padding: 0;
+    cursor: zoom-in;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.review-card__photo-btn:hover,
+.review-card__photo-btn:focus-visible {
+    border-color: var(--color-accent-hover);
+    box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.22);
+    outline: none;
 }
 
 .review-card__photo {
@@ -80,9 +114,10 @@
     height: 5rem;
     object-fit: cover;
     transition: transform 0.15s ease;
+    display: block;
 }
 
-.review-card__photo-link:hover .review-card__photo {
+.review-card__photo-btn:hover .review-card__photo {
     transform: scale(1.05);
 }
 
@@ -93,7 +128,8 @@
 }
 
 .review-star--filled {
-    color: var(--color-accent-hover);
+    color: #f59e0b;
+    filter: drop-shadow(0 1px 4px rgba(245, 158, 11, 0.35));
 }
 
 .review-star--empty {
@@ -134,6 +170,46 @@
 .review-empty__icon {
     font-size: 3rem;
     color: var(--color-text-muted);
+}
+
+/* ---------- Provider reply (display, inside the card) ---------- */
+
+.review-card__reply {
+    margin-top: 0.85rem;
+    padding: 0.65rem 0.9rem;
+    border-left: 3px solid var(--color-accent);
+    background: var(--color-surface-muted);
+    border-radius: 0 0.375rem 0.375rem 0;
+}
+
+.review-card__reply-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+    font-size: 0.82rem;
+    margin-bottom: 0.3rem;
+    color: var(--color-accent);
+}
+
+.review-card__reply-text {
+    margin: 0 0 0.3rem;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    line-height: 1.5;
+}
+
+.review-card__reply-date {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+}
+
+/* ---------- Flat variant (no border/bg — for use inside a parent card) ---------- */
+
+.review-card--flat {
+    background: none;
+    border: none;
+    padding: 0;
 }
 
 /* ===================================================================
@@ -1186,36 +1262,8 @@
 }
 
 /* ============================================================
-   PROVIDER REPLY — manage.jsp reply block + form
+   PROVIDER REPLY — manage.jsp reply form
    ============================================================ */
-
-.rent-review__reply {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    border-left: 3px solid var(--color-primary, #0d6efd);
-    background: var(--surface-secondary, #f8f9fa);
-    border-radius: 0 0.375rem 0.375rem 0;
-}
-
-.rent-review__reply-label {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-weight: 600;
-    font-size: 0.85rem;
-    margin-bottom: 0.35rem;
-    color: var(--color-primary, #0d6efd);
-}
-
-.rent-review__reply-text {
-    margin: 0 0 0.35rem;
-    font-size: 0.95rem;
-}
-
-.rent-review__reply-date {
-    font-size: 0.8rem;
-    color: var(--text-muted, #6c757d);
-}
 
 .rent-review__reply-form {
     margin-top: 1rem;

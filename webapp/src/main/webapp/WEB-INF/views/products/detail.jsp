@@ -416,53 +416,7 @@
             <c:otherwise>
                 <div class="review-list mb-4">
                     <c:forEach var="review" items="${reviews.content}">
-                        <div class="review-card">
-                            <div class="review-card__header">
-                                <div class="review-card__meta">
-                                    <span class="review-card__author">
-                                        <c:out value="${review.reviewer.name}"/> <c:out value="${review.reviewer.surname}"/>
-                                    </span>
-                                    <fmt:parseDate value="${review.createdAt}" pattern="yyyy-MM-dd" type="date" var="reviewCreatedAt"/>
-                                    <fmt:formatDate value="${reviewCreatedAt}" pattern="dd/MM/yyyy" var="reviewCreatedAtText"/>
-                                    <span class="review-card__date"><c:out value="${reviewCreatedAtText}"/></span>
-                                </div>
-                                <div class="review-card__stars" aria-label="${review.rating}/5">
-                                    <c:forEach var="i" begin="1" end="5">
-                                        <i class="bi ${i le review.rating ? 'bi-star-fill' : 'bi-star'} review-star ${i le review.rating ? 'review-star--filled' : 'review-star--empty'}"></i>
-                                    </c:forEach>
-                                </div>
-                            </div>
-                            <c:if test="${not empty review.comment}">
-                                <p class="review-card__comment"><c:out value="${review.comment}"/></p>
-                            </c:if>
-                            <c:if test="${not empty review.imageIds}">
-                                <spring:message code="reviews.photo.alt" arguments="${review.reviewer.name}" var="reviewPhotoAlt"/>
-                                <div class="review-card__photos">
-                                    <c:forEach var="imgId" items="${review.imageIds}">
-                                        <c:url var="reviewImgUrl" value="/images/${imgId}"/>
-                                        <a href="${reviewImgUrl}" class="review-card__photo-link" target="_blank" rel="noopener">
-                                            <img src="${reviewImgUrl}" class="review-card__photo" loading="lazy"
-                                                 alt="<c:out value='${reviewPhotoAlt}'/>"/>
-                                        </a>
-                                    </c:forEach>
-                                </div>
-                            </c:if>
-                            <c:if test="${not empty review.reply}">
-                                <spring:message code="manage.review.reply.label" var="replyLabel"/>
-                                <fmt:parseDate value="${review.replyCreatedAt}" pattern="yyyy-MM-dd" type="date" var="reviewReplyCreatedAt"/>
-                                <fmt:formatDate value="${reviewReplyCreatedAt}" pattern="dd/MM/yyyy" var="reviewReplyCreatedAtText"/>
-                                <spring:message code="manage.review.reply.posted"
-                                                arguments="${reviewReplyCreatedAtText}" var="replyPostedText"/>
-                                <div class="rent-review__reply">
-                                    <span class="rent-review__reply-label">
-                                        <i class="bi bi-reply-fill" aria-hidden="true"></i>
-                                        <c:out value="${replyLabel}"/>
-                                    </span>
-                                    <p class="rent-review__reply-text"><c:out value="${review.reply}"/></p>
-                                    <span class="rent-review__reply-date"><c:out value="${replyPostedText}"/></span>
-                                </div>
-                            </c:if>
-                        </div>
+                        <paw:review-card review="${review}"/>
                     </c:forEach>
                 </div>
 
@@ -922,6 +876,10 @@
 }());
 </script>
 
+<spring:message code="carousel.close" var="reviewLightboxCloseLabel"/>
+<span id="review-lightbox-close-label" hidden><c:out value="${reviewLightboxCloseLabel}"/></span>
+<c:url var="reviewPhotosJsUrl" value="/assets/js/review-photos.js"/>
+<script src="${reviewPhotosJsUrl}"></script>
 <paw:footer></paw:footer>
 </body>
 </html>

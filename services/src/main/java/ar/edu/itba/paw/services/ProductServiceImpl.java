@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -220,7 +221,9 @@ public class ProductServiceImpl implements ProductService {
                                  final Long locationId, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category,
                                  final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
-                                 final List<SpecialPriceDto> specialPrices) {
+                                 final List<SpecialPriceDto> specialPrices,
+                                 final LocalTime availabilityFrom, final LocalTime availabilityTo,
+                                 final List<String> deliverySpots) {
         if (imageBytes == null || imageBytes.isEmpty()) {
             LOGGER.warn("Product creation rejected providerId={}: no images", userId);
             throw new MissingRequiredFieldException("images");
@@ -228,6 +231,9 @@ public class ProductServiceImpl implements ProductService {
 
         final Product shell = productDao.createProduct(userId, title, description, locationId, condition,
                 size, brand, gender, category, ProductStatus.ACTIVE);
+        // shell is a managed entity (em.persist) — the override and spots flush at commit.
+        shell.setAvailabilityOverride(availabilityFrom, availabilityTo);
+        shell.replaceDeliverySpots(deliverySpots != null ? deliverySpots : Collections.emptyList());
         priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
@@ -246,7 +252,9 @@ public class ProductServiceImpl implements ProductService {
                                  final String description, final Long locationId, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
-                                 final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices) {
+                                 final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices,
+                                 final LocalTime availabilityFrom, final LocalTime availabilityTo,
+                                 final List<String> deliverySpots) {
         final Product product = getProductDetail(productId);
         final Long providerId = product.getProviderId();
         if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
@@ -302,10 +310,29 @@ public class ProductServiceImpl implements ProductService {
 
         productImageService.syncImages(productId, existingImageOrder, newImageBytes);
 
+        // Persist the per-product availability override + delivery spots on the managed entity
+        // (productDao.updateProduct uses a bulk JPQL update, so load the managed instance here).
+        final Product managed = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        managed.setAvailabilityOverride(availabilityFrom, availabilityTo);
+        managed.replaceDeliverySpots(deliverySpots != null ? deliverySpots : Collections.emptyList());
+
         LOGGER.info("Product updated id={} providerId={} status={} priceChanged={} imagesAdded={}",
                 productId, providerId, status, priceChanged,
                 newImageBytes != null ? newImageBytes.size() : 0);
         return getProductById(productId);
+    }
+
+    @Override
+    public LocalTime[] resolveEffectiveAvailability(final Product product) {
+        if (product.getAvailabilityFrom() != null && product.getAvailabilityTo() != null) {
+            return new LocalTime[]{ product.getAvailabilityFrom(), product.getAvailabilityTo() };
+        }
+        final User provider = product.getProvider();
+        if (provider.getAvailabilityFrom() != null && provider.getAvailabilityTo() != null) {
+            return new LocalTime[]{ provider.getAvailabilityFrom(), provider.getAvailabilityTo() };
+        }
+        return null;
     }
 
     @Override
@@ -732,9 +759,12 @@ public class ProductServiceImpl implements ProductService {
         if (newImageBytes != null) {
             allImageBytes.addAll(newImageBytes);
         }
+        // A replicated product starts with no availability override and no delivery spots
+        // (inherits the provider's profile availability). Copying them is out of scope here.
         final Product newProduct = createProduct(
                 providerId, title, description, locationId, condition,
-                size, brand, gender, category, allImageBytes, price, currency, specialPrices);
+                size, brand, gender, category, allImageBytes, price, currency, specialPrices,
+                null, null, Collections.emptyList());
         LOGGER.info("Product replicated sourceId={} newId={} providerId={}",
                 sourceProductId, newProduct.getId(), providerId);
         return newProduct;

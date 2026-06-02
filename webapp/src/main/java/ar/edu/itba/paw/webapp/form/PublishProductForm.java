@@ -12,6 +12,7 @@ import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidAvailabilityRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
 import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
@@ -25,6 +26,7 @@ import javax.validation.constraints.NotNull;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -34,9 +36,13 @@ import java.util.stream.Collectors;
 @NoOverlappingSpecialPrices
 @NoSpecialMatchingDefault
 @RequiredNewImages(groups = PublishGroup.class)
-public class PublishProductForm {
+@ValidAvailabilityRange
+public class PublishProductForm implements HasAvailabilityRange {
 
     public static final int DESCRIPTION_MAX_LENGTH = 1000;
+
+    public static final int DELIVERY_SPOTS_MAX = 8;
+    public static final int DELIVERY_SPOT_MAX_LENGTH = 200;
 
     @NotBlank
     @javax.validation.constraints.Size(max = 120) // lo anoto así porque sino se confunde con el enum Size
@@ -69,6 +75,18 @@ public class PublishProductForm {
 
     @NotNull
     private Condition condition;
+
+    // Optional per-product availability override. Both blank => inherit the profile default.
+    // The "both or neither" rule is enforced by @ValidAvailabilityRange (class-level).
+    @DateTimeFormat(pattern = "HH:mm")
+    private LocalTime availabilityFrom;
+
+    @DateTimeFormat(pattern = "HH:mm")
+    private LocalTime availabilityTo;
+
+    // Free-text delivery spots; each non-blank and <= 200 chars, at most 8 entries.
+    @javax.validation.constraints.Size(max = DELIVERY_SPOTS_MAX, message = "{product.deliverySpots.tooMany}")
+    private List<@NotBlank @javax.validation.constraints.Size(max = DELIVERY_SPOT_MAX_LENGTH) String> deliverySpots = new ArrayList<>();
 
     @ValidProductImages
     private List<MultipartFile> productImages = new ArrayList<>();
@@ -151,6 +169,17 @@ public class PublishProductForm {
 
     public Condition getCondition() { return condition; }
     public void setCondition(final Condition condition) { this.condition = condition; }
+
+    @Override
+    public LocalTime getAvailabilityFrom() { return availabilityFrom; }
+    public void setAvailabilityFrom(final LocalTime availabilityFrom) { this.availabilityFrom = availabilityFrom; }
+
+    @Override
+    public LocalTime getAvailabilityTo() { return availabilityTo; }
+    public void setAvailabilityTo(final LocalTime availabilityTo) { this.availabilityTo = availabilityTo; }
+
+    public List<String> getDeliverySpots() { return deliverySpots; }
+    public void setDeliverySpots(final List<String> deliverySpots) { this.deliverySpots = deliverySpots; }
 
     public List<MultipartFile> getProductImages() { return productImages; }
     public void setProductImages(final List<MultipartFile> productImages) { this.productImages = productImages; }

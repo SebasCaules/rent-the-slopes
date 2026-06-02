@@ -594,12 +594,15 @@ public class RentServiceImpl implements RentService{
         final BigDecimal rentTotal = rent.getTotalPrice();
         final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
 
+        // Effective availability: the product's per-listing override if set, else the provider's
+        // profile default. Resolution is a business rule owned by ProductService.
         final String providerAvailability;
-        if (provider != null
-                && provider.getAvailabilityFrom() != null
-                && provider.getAvailabilityTo() != null) {
-            providerAvailability = provider.getAvailabilityFrom().format(MANAGE_TIME_FMT)
-                    + " – " + provider.getAvailabilityTo().format(MANAGE_TIME_FMT);
+        final java.time.LocalTime[] effectiveAvailability = product == null
+                ? null
+                : productService.resolveEffectiveAvailability(product);
+        if (effectiveAvailability != null) {
+            providerAvailability = effectiveAvailability[0].format(MANAGE_TIME_FMT)
+                    + " – " + effectiveAvailability[1].format(MANAGE_TIME_FMT);
         } else {
             providerAvailability = null;
         }

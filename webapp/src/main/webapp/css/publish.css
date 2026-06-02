@@ -1243,3 +1243,51 @@ textarea.publish-field__control {
     color: #fca5a5;
     background: rgba(127, 29, 29, 0.45);
 }
+
+/* ============================================================
+   DELIVERY SPOTS — form rows (publish/edit) + detail display
+   ============================================================ */
+
+/* Form: one row per spot (text input + remove button) */
+.delivery-spot-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.delivery-spot-row__input {
+    flex: 1 1 auto;
+}
+
+#delivery-spot-add {
+    margin-top: 0.25rem;
+}
+
+/* Detail page: read-only list of delivery spots */
+.product-delivery-spots {
+    margin-top: 0.75rem;
+}
+
+.product-delivery-spots__label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 0.35rem;
+}
+
+.product-delivery-spots__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.product-delivery-spots__list li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+}

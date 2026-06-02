@@ -18,6 +18,7 @@ import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -68,13 +69,24 @@ public interface ProductService {
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
-                          List<SpecialPriceDto> specialPrices);
+                          List<SpecialPriceDto> specialPrices,
+                          LocalTime availabilityFrom, LocalTime availabilityTo,
+                          List<String> deliverySpots);
 
     Product updateProduct(Long productId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
-                          BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
+                          BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices,
+                          LocalTime availabilityFrom, LocalTime availabilityTo,
+                          List<String> deliverySpots);
+
+    /**
+     * Resolves the effective availability for a product: the product's override
+     * if both ends are set, otherwise the provider's profile default, otherwise null.
+     * @return a 2-element array {from, to}, or null if no availability is configured anywhere.
+     */
+    LocalTime[] resolveEffectiveAvailability(Product product);
 
     Product updateStatus(Long productId, ProductStatus status);
 

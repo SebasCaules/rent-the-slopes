@@ -119,6 +119,7 @@ When adding a new custom validator, create the annotation under `annotations/` a
 | `@ValidProductImages` | `ProductImagesValidator` | Image count, size and MIME type for the upload |
 | `@ValidRentDateRange` | `RentDateRangeValidator` | `startDate <= endDate` (class-level) |
 | `@ReportReasonRequired` | `ReportReasonRequiredValidator` | A `ReportReason` was selected (rejects the empty placeholder) |
+| `@ValidAvailabilityRange` | `ValidAvailabilityRangeValidator` | Optional per-product availability: both ends null or both set with `from < to` (class-level, via `HasAvailabilityRange` contract; error on `availabilityFrom`) |
 
 When you add a new validator, append it here so future contributors know it exists.
 

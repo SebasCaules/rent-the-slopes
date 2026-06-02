@@ -61,6 +61,9 @@ public class RentServiceImpl implements RentService{
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RentServiceImpl.class);
 
+    // Canonical MIME for the payment proof "is it a PDF?" decision (matches ImageService.detectContentType).
+    private static final String MIME_PDF = "application/pdf";
+
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private static final Set<RentStatus> CALENDAR_STATUSES = Collections.unmodifiableSet(
@@ -616,11 +619,19 @@ public class RentServiceImpl implements RentService{
                 ? trimToNull(nullToEmpty(provider.getName()) + " " + nullToEmpty(provider.getSurname()))
                 : null;
 
+        // Decide image-vs-PDF here (domain decision), not in the view: the proof Image is already
+        // fetched as part of the Rent, so detectContentType runs on bytes in hand — no extra query,
+        // no N+1. The view consumes the boolean flag and never sniffs MIME/extension/magic bytes.
+        final Image paymentImage = rent.getPaymentImage();
+        final boolean paymentProofPdf = paymentImage != null
+                && MIME_PDF.equals(imageService.detectContentType(paymentImage.getBytes()));
+
         final ProgressBar progress = computeProgressBar(rent.getStatus());
         return new RentManageView(
                 rent.getId(),
                 rent.getStatus(),
-                rent.getPaymentImage() != null ? rent.getPaymentImage().getId() : null,
+                paymentImage != null ? paymentImage.getId() : null,
+                paymentProofPdf,
                 rent.getPaymentMethod(),
                 isProvider,
                 renterFullName,

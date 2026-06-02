@@ -18,6 +18,7 @@ public final class RentManageView {
     private final Long rentId;
     private final RentStatus rentStatus;
     private final Long paymentImageId;
+    private final boolean paymentProofPdf;
     private final PaymentMethod paymentMethod;
     private final boolean isViewerProvider;
 
@@ -46,6 +47,7 @@ public final class RentManageView {
     public RentManageView(final Long rentId,
                           final RentStatus rentStatus,
                           final Long paymentImageId,
+                          final boolean paymentProofPdf,
                           final PaymentMethod paymentMethod,
                           final boolean isViewerProvider,
                           final String renterFullName,
@@ -68,6 +70,7 @@ public final class RentManageView {
         this.rentId = rentId;
         this.rentStatus = rentStatus;
         this.paymentImageId = paymentImageId;
+        this.paymentProofPdf = paymentProofPdf;
         this.paymentMethod = paymentMethod;
         this.isViewerProvider = isViewerProvider;
         this.renterFullName = renterFullName;
@@ -94,6 +97,16 @@ public final class RentManageView {
     public Long getRentId() { return rentId; }
     public RentStatus getRentStatus() { return rentStatus; }
     public Long getPaymentImageId() { return paymentImageId; }
+
+    /**
+     * Whether the stored payment proof is a PDF (vs. a raster image). Computed once in the
+     * service from the proof's real content type (magic-byte detection on the already-fetched
+     * bytes), so the view consumes a ready flag and never sniffs MIME / extension itself.
+     * {@code false} when there is no proof. The view uses this to choose an inline PDF viewer
+     * vs. an {@code <img>} — never rendering an {@code <img>} for a PDF (no broken-image
+     * placeholder).
+     */
+    public boolean isPaymentProofPdf() { return paymentProofPdf; }
     public PaymentMethod getPaymentMethod() { return paymentMethod; }
     public boolean isViewerProvider() { return isViewerProvider; }
     public String getRenterFullName() { return renterFullName; }

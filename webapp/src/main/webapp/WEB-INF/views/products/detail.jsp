@@ -344,6 +344,32 @@
                 gender="${i18nGender}"
                 cssClass="mb-0" />
 
+            <%-- Effective availability (per-product override > provider profile default), resolved in the service. --%>
+            <c:if test="${not empty effectiveAvailabilityFrom}">
+                <spring:message code="product.availability.section" var="availLabel"/>
+                <div class="mt-3">
+                    <paw:product-attribute label="${availLabel}"
+                                           value="${effectiveAvailabilityFrom} – ${effectiveAvailabilityTo}"
+                                           iconClass="bi-clock" />
+                </div>
+            </c:if>
+
+            <%-- Delivery spots (provider free text, info only). --%>
+            <c:if test="${not empty deliverySpots}">
+                <spring:message code="product.deliverySpots.label" var="spotsLabel"/>
+                <div class="product-delivery-spots">
+                    <span class="product-delivery-spots__label"><c:out value="${spotsLabel}"/></span>
+                    <ul class="product-delivery-spots__list">
+                        <c:forEach var="spot" items="${deliverySpots}">
+                            <li>
+                                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                <c:out value="${spot.description}"/>
+                            </li>
+                        </c:forEach>
+                    </ul>
+                </div>
+            </c:if>
+
         </div>
     </div>
     </div>

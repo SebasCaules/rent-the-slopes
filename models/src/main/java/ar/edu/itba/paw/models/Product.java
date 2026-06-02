@@ -19,6 +19,7 @@ import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 import org.hibernate.annotations.Formula;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -72,6 +73,21 @@ public class Product {
     @Enumerated(EnumType.STRING)
     @Column(name = "status_before_review", length = 20)
     private ProductStatus statusBeforeReview;
+
+    // Per-product availability override. null in both ends => inherit the provider's
+    // profile default. The fallback resolution is a business rule and lives in the
+    // service layer (ProductService.resolveEffectiveAvailability), never here.
+    @Column(name = "availability_from")
+    private LocalTime availabilityFrom;
+
+    @Column(name = "availability_to")
+    private LocalTime availabilityTo;
+
+    // Free-text delivery spots shown to the renter as info. @Transient: hydrated by the service
+    // layer (active spots only) via setDeliverySpots, mirroring images. Writes go through the
+    // dedicated ProductDeliverySpotDao (single writer), not a cascade.
+    @Transient
+    private List<ProductDeliverySpot> deliverySpots = new ArrayList<>();
 
     @Transient
     private List<Image> images;
@@ -178,6 +194,27 @@ public class Product {
     public void setRatingSummary(final double rating, final long ratingCount) {
         this.rating = rating;
         this.ratingCount = ratingCount;
+    }
+
+    public LocalTime getAvailabilityFrom() { return availabilityFrom; }
+    public LocalTime getAvailabilityTo()   { return availabilityTo; }
+
+    public List<ProductDeliverySpot> getDeliverySpots() {
+        return deliverySpots == null ? Collections.emptyList() : Collections.unmodifiableList(deliverySpots);
+    }
+
+    // Used only by the service layer to hydrate the @Transient delivery spots (active only),
+    // mirroring setImages. The field is @Transient, so this never triggers a DB write.
+    public void setDeliverySpots(final List<ProductDeliverySpot> deliverySpots) {
+        this.deliverySpots = deliverySpots;
+    }
+
+    // Domain mutation invoked by the service layer (over a managed entity for writes,
+    // or over a rebuilt read-model to carry the values). The pair is set together to
+    // reinforce the "both or neither" invariant (hard-validated in the form).
+    public void setAvailabilityOverride(final LocalTime from, final LocalTime to) {
+        this.availabilityFrom = from;
+        this.availabilityTo   = to;
     }
 
     @Override

@@ -67,7 +67,10 @@ public class EditProductController extends BaseProductFormController {
                 form.getImageBytes(),
                 form.getPrice(),
                 product.getStatus(),
-                form.getSpecialPriceDtos()
+                form.getSpecialPriceDtos(),
+                form.getAvailabilityFrom(),
+                form.getAvailabilityTo(),
+                form.getDeliverySpots() != null ? form.getDeliverySpots() : java.util.Collections.emptyList()
         );
 
         redirectAttrs.addFlashAttribute("editSuccess", true);

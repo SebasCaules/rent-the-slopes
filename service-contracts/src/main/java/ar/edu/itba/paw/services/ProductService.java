@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -18,9 +19,11 @@ import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Optional;
 import java.util.Set;
 
@@ -68,13 +71,24 @@ public interface ProductService {
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
-                          List<SpecialPriceDto> specialPrices);
+                          List<SpecialPriceDto> specialPrices,
+                          LocalTime availabilityFrom, LocalTime availabilityTo,
+                          List<String> deliverySpots);
 
     Product updateProduct(Long productId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
-                          BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices);
+                          BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices,
+                          LocalTime availabilityFrom, LocalTime availabilityTo,
+                          List<String> deliverySpots);
+
+    /**
+     * Resolves the effective availability for a product: the product's override
+     * if both ends are set, otherwise the provider's profile default.
+     * @return the effective {from, to} window, or empty if no availability is configured anywhere.
+     */
+    Optional<TimeRange> resolveEffectiveAvailability(Product product);
 
     Product updateStatus(Long productId, ProductStatus status);
 
@@ -174,5 +188,7 @@ public interface ProductService {
                              String brand, Gender gender, Category category,
                              List<Long> sourceImageIds, List<byte[]> newImageBytes,
                              BigDecimal price, Currency currency,
-                             List<SpecialPriceDto> specialPrices);
+                             List<SpecialPriceDto> specialPrices,
+                             LocalTime availabilityFrom, LocalTime availabilityTo,
+                             List<String> deliverySpots);
 }

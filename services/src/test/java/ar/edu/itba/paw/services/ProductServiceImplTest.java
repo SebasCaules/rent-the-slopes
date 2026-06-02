@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
@@ -36,6 +37,7 @@ import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,6 +82,9 @@ public class ProductServiceImplTest {
     @Mock
     private LocationService locationService;
 
+    @Mock
+    private ProductDeliverySpotService deliverySpotService;
+
     @InjectMocks
     private ProductServiceImpl productService;
 
@@ -99,6 +104,15 @@ public class ProductServiceImplTest {
         return new Image(id, new byte[]{id.byteValue()});
     }
 
+    // Delivery spots are hydrated on every single-product read and reconciled on create/update;
+    // stub leniently so tests not exercising them don't fail under STRICT_STUBS.
+    private void mockDeliverySpots() {
+        Mockito.lenient().when(deliverySpotService.findActiveByProductId(Mockito.anyLong()))
+                .thenReturn(Collections.emptyList());
+        Mockito.lenient().when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
+                .thenReturn(Collections.emptyList());
+    }
+
     private void mockAssemble(final Long productId, final Product shell,
                               final Price price, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
@@ -106,6 +120,7 @@ public class ProductServiceImplTest {
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(price != null ? Map.of(productId, price) : Collections.emptyMap());
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
+        mockDeliverySpots();
     }
 
     private void mockAssembleDetail(final Long productId, final Product shell,
@@ -115,6 +130,7 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getPriceBundle(Mockito.eq(productId)))
                 .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, specials));
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
+        mockDeliverySpots();
     }
 
     private void mockUpdatePreconditions(final Product shell, final Price currentDefault,
@@ -128,6 +144,7 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getEffectivePricesMap(
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(returnedPrice != null ? Map.of(PRODUCT_ID, returnedPrice) : Collections.emptyMap());
+        mockDeliverySpots();
     }
 
     @Test
@@ -363,10 +380,55 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, Collections.emptyList());
+                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, Collections.emptyList(),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
+    }
+
+    @Test
+    public void testResolveEffectiveAvailabilityWhenProductHasOverrideReturnsOverride() {
+        // 1. Arrange — both ends set on the product → its override wins; provider is never consulted.
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getAvailabilityFrom()).thenReturn(LocalTime.of(10, 0));
+        Mockito.when(product.getAvailabilityTo()).thenReturn(LocalTime.of(18, 0));
+
+        // 2. Exercise
+        final Optional<TimeRange> result = productService.resolveEffectiveAvailability(product);
+
+        // 3. Assert
+        Assertions.assertEquals(Optional.of(new TimeRange(LocalTime.of(10, 0), LocalTime.of(18, 0))), result);
+    }
+
+    @Test
+    public void testResolveEffectiveAvailabilityWhenNoOverrideReturnsProfileDefault() {
+        // 1. Arrange — product has no override (null ends) → falls back to the provider's profile.
+        final User provider = Mockito.mock(User.class);
+        Mockito.when(provider.getAvailabilityFrom()).thenReturn(LocalTime.of(9, 0));
+        Mockito.when(provider.getAvailabilityTo()).thenReturn(LocalTime.of(17, 0));
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getProvider()).thenReturn(provider);
+
+        // 2. Exercise
+        final Optional<TimeRange> result = productService.resolveEffectiveAvailability(product);
+
+        // 3. Assert
+        Assertions.assertEquals(Optional.of(new TimeRange(LocalTime.of(9, 0), LocalTime.of(17, 0))), result);
+    }
+
+    @Test
+    public void testResolveEffectiveAvailabilityWhenNeitherSetReturnsEmpty() {
+        // 1. Arrange — neither the product nor the provider has availability configured.
+        final User provider = Mockito.mock(User.class);
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getProvider()).thenReturn(provider);
+
+        // 2. Exercise
+        final Optional<TimeRange> result = productService.resolveEffectiveAvailability(product);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test
@@ -392,7 +454,8 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto));
+                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
@@ -410,7 +473,8 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList());
+                ProductStatus.ACTIVE, Collections.emptyList(),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(0, DEFAULT_AMOUNT.compareTo(result.getEffectivePrice().getAmount()));
@@ -432,7 +496,8 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList());
+                ProductStatus.ACTIVE, Collections.emptyList(),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(0, UPDATED_AMOUNT.compareTo(result.getEffectivePrice().getAmount()));
@@ -457,7 +522,8 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, List.of(specialPriceDto));
+                ProductStatus.ACTIVE, List.of(specialPriceDto),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
@@ -485,7 +551,8 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList());
+                ProductStatus.ACTIVE, Collections.emptyList(),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
@@ -516,7 +583,8 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList());
+                ProductStatus.ACTIVE, Collections.emptyList(),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
@@ -536,7 +604,8 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 existingOrder, newImages, DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList());
+                ProductStatus.ACTIVE, Collections.emptyList(),
+                null, null, Collections.emptyList());
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());

@@ -33,6 +33,14 @@
 <spring:message code="form.removeSpecialPrice"     var="labelRemoveSpecial"/>
 <spring:message code="form.specialPrice.none"      var="labelNoSpecials"/>
 <spring:message code="form.specialPrice.note"      var="labelSpecialNote"/>
+<spring:message code="product.availability.section" var="availabilitySection"/>
+<spring:message code="product.availability.from"    var="labelAvailabilityFrom"/>
+<spring:message code="product.availability.to"      var="labelAvailabilityTo"/>
+<spring:message code="product.availability.placeholder" var="availabilityPlaceholder"/>
+<spring:message code="product.deliverySpots.label"       var="spotsLabel"/>
+<spring:message code="product.deliverySpots.placeholder" var="spotsPlaceholder"/>
+<spring:message code="product.deliverySpots.add"         var="spotsAdd"/>
+<spring:message code="product.deliverySpots.remove"      var="spotsRemove"/>
 
 <paw:form-section title="${sectionTitle}">
     <div class="publish-grid publish-grid--single">
@@ -202,6 +210,106 @@
         </div>
     </div>
 </paw:form-section>
+
+<paw:form-section title="${availabilitySection}">
+    <%-- Optional per-product availability override. Both blank => inherit the profile default.
+         The "both or neither" rule is enforced server-side by @ValidAvailabilityRange. --%>
+    <div class="publish-grid publish-grid--two">
+        <div class="publish-field">
+            <form:label path="availabilityFrom" cssClass="form-label publish-field__label" for="availabilityFrom">
+                <c:out value="${labelAvailabilityFrom}"/>
+            </form:label>
+            <form:input path="availabilityFrom" id="availabilityFrom" type="time"
+                        cssClass="form-control publish-field__control"
+                        cssErrorClass="form-control publish-field__control publish-field__control--error" />
+            <form:errors path="availabilityFrom" cssClass="publish-field__error" element="p" />
+            <p class="publish-special-prices__hint"><c:out value="${availabilityPlaceholder}"/></p>
+        </div>
+        <div class="publish-field">
+            <form:label path="availabilityTo" cssClass="form-label publish-field__label" for="availabilityTo">
+                <c:out value="${labelAvailabilityTo}"/>
+            </form:label>
+            <form:input path="availabilityTo" id="availabilityTo" type="time"
+                        cssClass="form-control publish-field__control"
+                        cssErrorClass="form-control publish-field__control publish-field__control--error" />
+            <form:errors path="availabilityTo" cssClass="publish-field__error" element="p" />
+        </div>
+    </div>
+
+    <%-- Free-text delivery spots (0..8). Rows are added/removed by JS; Spring binds
+         deliverySpots[0], deliverySpots[1], ... to List<String> deliverySpots. --%>
+    <div id="delivery-spots-section" class="publish-field"
+         data-spots-placeholder="${fn:escapeXml(spotsPlaceholder)}"
+         data-spots-remove-label="${fn:escapeXml(spotsRemove)}">
+        <span class="form-label publish-field__label"><c:out value="${spotsLabel}"/></span>
+        <div id="delivery-spots-list">
+            <c:if test="${not empty publishForm}">
+                <c:forEach var="spot" items="${publishForm.deliverySpots}" varStatus="st">
+                    <div class="delivery-spot-row">
+                        <input type="text" name="deliverySpots[${st.index}]"
+                               value="<c:out value='${spot}'/>"
+                               maxlength="200"
+                               placeholder="<c:out value='${spotsPlaceholder}'/>"
+                               class="form-control publish-field__control delivery-spot-row__input" />
+                        <button type="button" class="btn btn-outline-danger delivery-spot-remove" aria-label="${fn:escapeXml(spotsRemove)}" title="${fn:escapeXml(spotsRemove)}">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </c:forEach>
+            </c:if>
+        </div>
+        <form:errors path="deliverySpots" cssClass="publish-field__error" element="p" />
+        <button type="button" id="delivery-spot-add" class="publish-special-prices__add-btn btn btn-outline-secondary btn-sm">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> <c:out value="${spotsAdd}"/>
+        </button>
+    </div>
+</paw:form-section>
+
+<script>
+(function () {
+    var section = document.getElementById('delivery-spots-section');
+    if (!section) return;
+    var list = document.getElementById('delivery-spots-list');
+    var addBtn = document.getElementById('delivery-spot-add');
+    var placeholder = section.dataset.spotsPlaceholder || '';
+    var removeLabel = section.dataset.spotsRemoveLabel || '';
+    var MAX = 8;
+
+    function renumber() {
+        list.querySelectorAll('.delivery-spot-row .delivery-spot-row__input').forEach(function (input, i) {
+            input.name = 'deliverySpots[' + i + ']';
+        });
+    }
+    function addRow() {
+        if (list.children.length >= MAX) return;
+        var row = document.createElement('div');
+        row.className = 'delivery-spot-row';
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 200;
+        input.className = 'form-control publish-field__control delivery-spot-row__input';
+        input.placeholder = placeholder;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline-danger delivery-spot-remove';
+        btn.setAttribute('aria-label', removeLabel);
+        btn.title = removeLabel;
+        btn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
+        row.appendChild(input);
+        row.appendChild(btn);
+        list.appendChild(row);
+        renumber();
+    }
+    if (addBtn) addBtn.addEventListener('click', addRow);
+    list.addEventListener('click', function (e) {
+        var btn = e.target.closest('.delivery-spot-remove');
+        if (btn) {
+            btn.closest('.delivery-spot-row').remove();
+            renumber();
+        }
+    });
+}());
+</script>
 
 <script>
 (function () {

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Collections;
 import java.util.Set;
 
 import org.springframework.validation.annotation.Validated;
@@ -76,7 +77,10 @@ public class PublishProductController {
                 form.getImageBytes(),
                 form.getPrice(),
                 form.getCurrency(),
-                form.getSpecialPriceDtos()
+                form.getSpecialPriceDtos(),
+                form.getAvailabilityFrom(),
+                form.getAvailabilityTo(),
+                form.getDeliverySpots() != null ? form.getDeliverySpots() : Collections.emptyList()
         );
 
         redirectAttrs.addFlashAttribute("publishSuccess", true);

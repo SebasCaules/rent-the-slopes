@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.ProductDeliverySpot;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
@@ -40,6 +41,13 @@ public abstract class BaseProductFormController {
         form.setCurrency(defaultPrice.getCurrency());
         form.setExistingImageOrder(
                 product.getImages().stream().map(Image::getId).collect(Collectors.toList())
+        );
+        form.setAvailabilityFrom(product.getAvailabilityFrom());
+        form.setAvailabilityTo(product.getAvailabilityTo());
+        form.setDeliverySpots(
+                product.getDeliverySpots().stream()
+                        .map(ProductDeliverySpot::getDescription)
+                        .collect(Collectors.toList())
         );
         final List<PublishProductForm.SpecialPrice> specials = productService
                 .getActiveSpecialDtos(product)

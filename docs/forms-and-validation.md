@@ -119,6 +119,8 @@ When adding a new custom validator, create the annotation under `annotations/` a
 | `@ValidProductImages` | `ProductImagesValidator` | Image count, size and MIME type for the upload |
 | `@ValidRentDateRange` | `RentDateRangeValidator` | `startDate <= endDate` (class-level) |
 | `@ReportReasonRequired` | `ReportReasonRequiredValidator` | A `ReportReason` was selected (rejects the empty placeholder) |
+| `@ValidAvailabilityRange` | `ValidAvailabilityRangeValidator` | Optional per-product availability: both ends null or both set with `from < to` (class-level, via `HasAvailabilityRange` contract; error on `availabilityFrom`) |
+| `@UniqueDeliverySpots` | `UniqueDeliverySpotsValidator` | A product's delivery spots have no duplicates (trimmed, case-insensitive). Class-level, via `HasDeliverySpots` contract; error on `deliverySpots`. Sole guarantee against two equal *active* spots — the DB has no UNIQUE (insert-always soft-delete); the submitted list is the product's full active set |
 
 When you add a new validator, append it here so future contributors know it exists.
 

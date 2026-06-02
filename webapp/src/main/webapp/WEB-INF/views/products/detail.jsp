@@ -435,6 +435,18 @@
                             <c:if test="${not empty review.comment}">
                                 <p class="review-card__comment"><c:out value="${review.comment}"/></p>
                             </c:if>
+                            <c:if test="${not empty review.imageIds}">
+                                <spring:message code="reviews.photo.alt" arguments="${review.reviewer.name}" var="reviewPhotoAlt"/>
+                                <div class="review-card__photos">
+                                    <c:forEach var="imgId" items="${review.imageIds}">
+                                        <c:url var="reviewImgUrl" value="/images/${imgId}"/>
+                                        <a href="${reviewImgUrl}" class="review-card__photo-link" target="_blank" rel="noopener">
+                                            <img src="${reviewImgUrl}" class="review-card__photo" loading="lazy"
+                                                 alt="<c:out value='${reviewPhotoAlt}'/>"/>
+                                        </a>
+                                    </c:forEach>
+                                </div>
+                            </c:if>
                             <c:if test="${not empty review.reply}">
                                 <spring:message code="manage.review.reply.label" var="replyLabel"/>
                                 <fmt:parseDate value="${review.replyCreatedAt}" pattern="yyyy-MM-dd" type="date" var="reviewReplyCreatedAt"/>

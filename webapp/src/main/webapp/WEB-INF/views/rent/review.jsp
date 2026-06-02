@@ -34,6 +34,11 @@
 <spring:message code="reviews.form.rating.3"            var="rating3Label"/>
 <spring:message code="reviews.form.rating.4"            var="rating4Label"/>
 <spring:message code="reviews.form.rating.5"            var="rating5Label"/>
+<spring:message code="reviews.form.photos.label"        var="photosLabel"/>
+<spring:message code="reviews.form.photos.hint"         var="photosHint" arguments="${maxPhotos}"/>
+<spring:message code="form.section.images.drag"         var="imgDragText"/>
+<spring:message code="form.section.images.browse"       var="imgBrowseText"/>
+<spring:message code="form.section.images.formats"      var="imgFormatsText"/>
 
 <c:set var="providerDisplayName" value="${not empty view.providerFullName ? view.providerFullName : recipientLabel}"/>
 <c:set var="productTitle" value="${not empty view.product ? view.product.title : null}"/>
@@ -65,6 +70,7 @@
         <form:form modelAttribute="reviewForm"
                    action="${reviewSubmitUrl}"
                    method="post"
+                   enctype="multipart/form-data"
                    cssClass="review-card-form"
                    novalidate="novalidate">
 
@@ -137,6 +143,19 @@
                     </span>
                 </div>
                 <form:errors path="comment" cssClass="publish-field__error" element="p"/>
+            </div>
+
+            <%-- Optional photos --%>
+            <div class="review-card-form__section">
+                <label class="review-card-form__label"><c:out value="${photosLabel}"/></label>
+                <p class="review-card-form__hint"><c:out value="${photosHint}"/></p>
+                <paw:image-upload
+                        id="review-images"
+                        path="reviewImages"
+                        title="${imgDragText}"
+                        ctaText="${imgBrowseText}"
+                        description="${imgFormatsText}"
+                        multiple="true"/>
             </div>
 
             <%-- Submit row --%>

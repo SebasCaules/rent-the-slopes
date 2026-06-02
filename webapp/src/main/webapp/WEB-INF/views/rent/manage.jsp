@@ -941,6 +941,19 @@
                     <p class="rent-review__comment"><c:out value="${reviewView.comment}"/></p>
                 </c:if>
 
+                <c:if test="${not empty reviewView.imageIds}">
+                    <spring:message code="reviews.photo.alt" arguments="${reviewView.reviewer.name}" var="reviewPhotoAlt"/>
+                    <div class="review-card__photos">
+                        <c:forEach var="imgId" items="${reviewView.imageIds}">
+                            <c:url var="reviewImgUrl" value="/images/${imgId}"/>
+                            <a href="${reviewImgUrl}" class="review-card__photo-link" target="_blank" rel="noopener">
+                                <img src="${reviewImgUrl}" class="review-card__photo" loading="lazy"
+                                     alt="<c:out value='${reviewPhotoAlt}'/>"/>
+                            </a>
+                        </c:forEach>
+                    </div>
+                </c:if>
+
                 <footer class="rent-review__meta">
                     <span class="rent-review__author">
                         <i class="bi bi-person-circle rent-review__author-icon" aria-hidden="true"></i>

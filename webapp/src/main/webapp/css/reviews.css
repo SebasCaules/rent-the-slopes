@@ -58,6 +58,34 @@
     margin-bottom: 0;
 }
 
+/* ---------- Review photos (renter-uploaded, public) ---------- */
+
+.review-card__photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.review-card__photo-link {
+    display: inline-flex;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    line-height: 0;
+}
+
+.review-card__photo {
+    width: 5rem;
+    height: 5rem;
+    object-fit: cover;
+    transition: transform 0.15s ease;
+}
+
+.review-card__photo-link:hover .review-card__photo {
+    transform: scale(1.05);
+}
+
 /* ---------- Star icons ---------- */
 
 .review-star {

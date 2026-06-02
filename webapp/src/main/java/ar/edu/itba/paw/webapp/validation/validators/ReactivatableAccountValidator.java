@@ -1,0 +1,59 @@
+package ar.edu.itba.paw.webapp.validation.validators;
+
+import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.DeactivationSource;
+import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.webapp.form.ReactivateAccountForm;
+import ar.edu.itba.paw.webapp.validation.annotations.ReactivatableAccount;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import javax.validation.ConstraintValidator;
+import javax.validation.ConstraintValidatorContext;
+import java.util.Optional;
+
+@Component
+public class ReactivatableAccountValidator
+        implements ConstraintValidator<ReactivatableAccount, ReactivateAccountForm> {
+
+    private final UserService userService;
+
+    @Autowired
+    public ReactivatableAccountValidator(final UserService userService) {
+        this.userService = userService;
+    }
+
+    @Override
+    public boolean isValid(final ReactivateAccountForm form, final ConstraintValidatorContext context) {
+        if (form == null) {
+            return true;
+        }
+        final String email = form.getEmail();
+        final String password = form.getPassword();
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return true; // @NotBlank handles missing fields
+        }
+
+        // Credentials first: never reveal account state to someone who doesn't know the password.
+        final Optional<User> maybeUser = userService.findByEmail(email);
+        if (maybeUser.isEmpty() || !userService.verifyPassword(email, password)) {
+            return bindError(context, "password", "{validation.account.reactivate.credentials}");
+        }
+
+        // Correct credentials but the account is not self-recoverable (already active or admin ban).
+        final User user = maybeUser.get();
+        if (user.isEnabled() || user.getDeactivationSource() != DeactivationSource.SELF) {
+            return bindError(context, "email", "{validation.account.reactivate.notSelf}");
+        }
+        return true;
+    }
+
+    private boolean bindError(final ConstraintValidatorContext context, final String field,
+                              final String template) {
+        context.disableDefaultConstraintViolation();
+        context.buildConstraintViolationWithTemplate(template)
+                .addPropertyNode(field)
+                .addConstraintViolation();
+        return false;
+    }
+}

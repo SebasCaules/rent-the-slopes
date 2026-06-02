@@ -10,6 +10,7 @@ import java.util.Optional;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.DeactivationSource;
 import ar.edu.itba.paw.models.enums.UserRole;
 
 public interface UserDao { // Sebas
@@ -93,6 +94,13 @@ public interface UserDao { // Sebas
     List<User> findEnabledByRoleExcept(UserRole role, Long excludeUserId);
 
     // --- Deactivation ---
-    User updateDeactivation(Long userId, boolean enabled, java.time.LocalDateTime deactivatedAt,
-                            Long deactivatedByUserId, String deactivationReason);
+    /**
+     * Toggles the deactivation state of a user. When {@code enabled == false}, all metadata fields
+     * (timestamp, acting user, reason and source) are recorded; when {@code enabled == true} the
+     * metadata is cleared. {@code deactivationSource} is {@code SELF} for self-service soft delete
+     * and {@code ADMIN} for administrative deactivation; ignored on reactivation.
+     */
+    User updateDeactivation(Long userId, boolean enabled, LocalDateTime deactivatedAt,
+                            Long deactivatedByUserId, String deactivationReason,
+                            DeactivationSource deactivationSource);
 }

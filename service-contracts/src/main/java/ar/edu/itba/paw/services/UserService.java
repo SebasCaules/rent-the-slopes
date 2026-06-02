@@ -101,6 +101,33 @@ public interface UserService {
      *  Returns the updated User. */
     User reactivateUser(Long actorAdminId, Long targetUserId);
 
+    // --- Self-service deactivation (PAW20-219) ---
+
+    /**
+     * Self-service soft delete: the user deactivates their own account. Sets enabled=false,
+     * deactivation_source=SELF, deactivated_at=now and deactivated_by=self. The account can be
+     * recovered via {@link #selfReactivate}.
+     *
+     * @param hasActiveRents whether the user still has rents in flight (as renter or provider);
+     *        supplied by the caller (which already queries it) so this service keeps no RentService
+     *        dependency — the rule itself (reject when true) is still enforced here
+     * @throws ResourceNotFoundException if the user does not exist
+     * @throws ConflictException if the user is already deactivated, or if {@code hasActiveRents}
+     *         is true — they must resolve those first (rule C1)
+     */
+    User selfDeactivate(Long userId, String reason, boolean hasActiveRents);
+
+    /**
+     * Recovers a self-deactivated account by re-authenticating with the user's email + password.
+     * Only accounts with {@code deactivation_source == SELF} are recoverable this way; an admin
+     * ban requires admin intervention.
+     *
+     * @throws ResourceNotFoundException if the email does not map to any user
+     * @throws ConflictException if the account is already enabled
+     * @throws ForbiddenException if the password is wrong or the deactivation was administrative
+     */
+    User selfReactivate(String email, String rawPassword);
+
     /** Invites a user as admin by email. If the email already maps to a user, promotes them (idempotent
      *  if they are already admin). If the email is unknown, creates a stub admin user with no password
      *  and sends an invite mail (in {@code inviteLocale}) with a link to complete registration.

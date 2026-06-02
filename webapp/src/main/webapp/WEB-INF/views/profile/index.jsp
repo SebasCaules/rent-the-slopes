@@ -14,6 +14,7 @@
 <c:url var="addressActionUrl" value="/profile/address" />
 <c:url var="availabilityActionUrl" value="/profile/availability" />
 <c:url var="cbuActionUrl" value="/profile/cbu" />
+<c:url var="deactivateActionUrl" value="/profile/deactivate" />
 
 <spring:message code="profile.title" var="pageTitle" />
 <spring:message code="profile.subtitle" var="pageSubtitle" />
@@ -125,7 +126,10 @@
 
                     <div class="profile-identity">
                         <div class="profile-identity__name">
-                            <c:out value="${loggedUser.name}" />&nbsp;<c:out value="${loggedUser.surname}" />
+                            <spring:message code="profile.identity.fullName" htmlEscape="true">
+                                <spring:argument value="${loggedUser.name}" />
+                                <spring:argument value="${loggedUser.surname}" />
+                            </spring:message>
                         </div>
                         <div class="profile-identity__email">
                             <i class="bi bi-envelope me-1"></i><c:out value="${loggedUser.email}" />
@@ -425,11 +429,50 @@
                 </div>
             </paw:form-section>
 
+            <%-- ===== DANGER ZONE: self-service account soft delete (PAW20-219) ===== --%>
+            <spring:message code="profile.dangerZone.title"       var="dangerZoneTitle" />
+            <spring:message code="profile.deactivate.help"        var="deactivateHelp" />
+            <paw:form-section title="${dangerZoneTitle}" description="${deactivateHelp}" cssClass="profile-danger-zone">
+                <c:choose>
+                    <c:when test="${hasActiveRents}">
+                        <div class="profile-danger-zone__note">
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            <span><spring:message code="profile.deactivate.blocked.activeRents" /></span>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <form:form modelAttribute="selfDeactivateForm" action="${deactivateActionUrl}" method="post"
+                                   id="deactivate-account-form" novalidate="novalidate">
+                            <spring:message code="profile.deactivate.cta" var="deactivateCtaLabel" />
+                            <button type="button" class="btn btn-custom btn-danger-custom btn-md-custom"
+                                    data-deactivate-trigger="true">
+                                <i class="bi bi-person-x" aria-hidden="true"></i>
+                                <c:out value="${deactivateCtaLabel}" />
+                            </button>
+                        </form:form>
+                    </c:otherwise>
+                </c:choose>
+            </paw:form-section>
+
         </div>
 
         </main>
     </div>
 </section>
+
+<%-- Confirmation modal for the terminal account-deactivation action. --%>
+<spring:message code="profile.deactivate.modal.title"   var="deactivateModalTitle" />
+<spring:message code="profile.deactivate.modal.body"    var="deactivateModalBody" />
+<spring:message code="profile.deactivate.modal.confirm" var="deactivateModalConfirm" />
+<spring:message code="profile.deactivate.modal.cancel"  var="deactivateModalCancel" />
+<span id="deactivate-confirm-body-text" class="visually-hidden"><c:out value="${deactivateModalBody}" /></span>
+<paw:confirm-modal modalId="deactivate-account-confirm-modal"
+                   title="${deactivateModalTitle}"
+                   confirmText="${deactivateModalConfirm}"
+                   cancelText="${deactivateModalCancel}" />
+
+<c:url var="profileDeactivateJsUrl" value="/assets/js/profile-deactivate.js" />
+<script src="${profileDeactivateJsUrl}"></script>
 
 <%-- ===== MODAL: FOTO DE PERFIL ===== --%>
 <c:set var="pictureBindingResult" value="${requestScope['org.springframework.validation.BindingResult.updatePictureForm']}" />

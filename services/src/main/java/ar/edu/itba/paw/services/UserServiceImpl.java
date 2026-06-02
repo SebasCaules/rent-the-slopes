@@ -17,6 +17,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
+import ar.edu.itba.paw.models.enums.DeactivationSource;
 import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 import ar.edu.itba.paw.models.enums.UserRole;
@@ -437,7 +438,8 @@ public class UserServiceImpl implements UserService {
         }
         final String normalizedReason = normalizeNullable(reason);
         final User updated = userDao.updateDeactivation(
-                targetUserId, false, LocalDateTime.now(), actorAdminId, normalizedReason);
+                targetUserId, false, LocalDateTime.now(), actorAdminId, normalizedReason,
+                DeactivationSource.ADMIN);
         final int reasonLength = normalizedReason == null ? 0 : normalizedReason.length();
         LOGGER.info("User deactivated targetUserId={} byAdminId={} reasonLength={}",
                 targetUserId, actorAdminId, reasonLength);
@@ -459,11 +461,67 @@ public class UserServiceImpl implements UserService {
                     actorAdminId, targetUserId);
             throw new ConflictException("User " + targetUserId + " is already enabled");
         }
-        final User updated = userDao.updateDeactivation(targetUserId, true, null, null, null);
+        final User updated = userDao.updateDeactivation(targetUserId, true, null, null, null, null);
         LOGGER.info("User reactivated targetUserId={} byAdminId={}", targetUserId, actorAdminId);
         adminActionService.log(actorAdminId, AdminActionType.USER_REACTIVATED,
                 AdminActionTargetType.USER, targetUserId, null);
         return requireFound(updated, targetUserId);
+    }
+
+    @Override
+    @Transactional
+    public User selfDeactivate(final Long userId, final String reason, final boolean hasActiveRents) {
+        if (userId == null) {
+            throw new InvalidUserException("userId is required");
+        }
+        final User user = userDao.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+        if (!user.isEnabled()) {
+            LOGGER.warn("Self-deactivation rejected userId={} reason=already-deactivated", userId);
+            throw new ConflictException("User " + userId + " is already deactivated");
+        }
+        // C1: do not allow soft delete while the user has obligations to a counterparty.
+        // The caller supplies the fact (no RentService dependency here -> no bean cycle / no @Lazy).
+        if (hasActiveRents) {
+            LOGGER.warn("Self-deactivation rejected userId={} reason=active-rents", userId);
+            throw new ConflictException("Resolve your active rents before deactivating your account");
+        }
+        final String normalizedReason = normalizeNullable(reason);
+        final User updated = userDao.updateDeactivation(
+                userId, false, LocalDateTime.now(), userId, normalizedReason,
+                DeactivationSource.SELF);
+        final int reasonLength = normalizedReason == null ? 0 : normalizedReason.length();
+        LOGGER.info("User self-deactivated userId={} reasonLength={}", userId, reasonLength);
+        return requireFound(updated, userId);
+    }
+
+    @Override
+    @Transactional
+    public User selfReactivate(final String email, final String rawPassword) {
+        if (email == null || email.isBlank()) {
+            throw new InvalidUserException("email is required");
+        }
+        final String normalizedEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
+        final User user = userDao.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("user " + normalizedEmail + " not found"));
+        if (user.isEnabled()) {
+            LOGGER.warn("Self-reactivation rejected userId={} reason=already-enabled", user.getId());
+            throw new ConflictException("Account is already enabled");
+        }
+        if (user.getDeactivationSource() != DeactivationSource.SELF) {
+            LOGGER.warn("Self-reactivation rejected userId={} reason=not-self-deactivated source={}",
+                    user.getId(), user.getDeactivationSource());
+            throw new ForbiddenException("Invalid credentials");
+        }
+        if (user.getPassword() == null
+                || rawPassword == null
+                || !passwordEncoder.matches(rawPassword, user.getPassword())) {
+            LOGGER.warn("Self-reactivation rejected userId={} reason=invalid-credentials", user.getId());
+            throw new ForbiddenException("Invalid credentials");
+        }
+        final User updated = userDao.updateDeactivation(user.getId(), true, null, null, null, null);
+        LOGGER.info("User self-reactivated userId={}", user.getId());
+        return requireFound(updated, user.getId());
     }
 
     @Override

@@ -1,0 +1,2 @@
+ALTER TABLE rents
+    ADD COLUMN return_reminder_sent BOOLEAN NOT NULL DEFAULT FALSE;

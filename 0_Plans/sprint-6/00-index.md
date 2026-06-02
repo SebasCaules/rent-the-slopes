@@ -73,12 +73,13 @@ Flyway exige números **únicos y crecientes**; el número se asigna **en el ord
 
 | Versión sugerida | Feature · Story | Cambio de schema | Condición |
 |---|---|---|---|
-| **V36** | G:PAW20-219 | `deactivation_source VARCHAR(20)` en `users` (`SELF`/`ADMIN`, backfill `'ADMIN'`) | Si se aprueba soft-delete self-service |
-| **V37** | F:PAW20-216 | `reply TEXT`, `replied_at TIMESTAMP` en `reviews` | Sí |
-| **V38** | F:PAW20-215 | `image_id BIGINT REFERENCES images(id)` en `reviews` | Sí |
-| **V39** | C:PAW20-208/209 | meeting point + schedules (per-publicación: coordinar con `plan_product-pickup-overrides.md`) | Tras decisión de diseño |
-| **V40** | C:PAW20-234 | `return_reminder_sent BOOLEAN NOT NULL DEFAULT FALSE` en `rents` | Sí |
-| **V41** | E:PAW20-218 | `stale_alert_sent` (o ventana temporal) en `products` | **Solo si se elige PUSH/cron** (PULL no necesita schema) |
+| **V36** | (aplicada) | índice único `product_views (user, product)` | ✅ `V36__product_views_user_product_unique.sql` |
+| **V37** | (aplicada) | índice único `reports (product, reporter)` | ✅ `V37__reports_product_reporter_unique.sql` |
+| **V38** | F:PAW20-216 | `reply TEXT`, `replied_at TIMESTAMP` en `reviews` | ✅ `V38__add_review_reply.sql` (committed) |
+| **V39** | G:PAW20-219 | `deactivation_source VARCHAR(20)` en `users` (`SELF`/`ADMIN`, backfill `'ADMIN'`) | En curso → `V39__add_user_deactivation_source.sql` (renumerada desde V38 para resolver la colisión con `add_review_reply`) |
+| **V40** | C:PAW20-234 | `return_reminder_sent BOOLEAN NOT NULL DEFAULT FALSE` en `rents` | Implementada (worktree) |
+| **V41** | C:PAW20-208/209 | meeting point + schedules (per-publicación: coordinar con `plan_product-pickup-overrides.md`) | Tras decisión de diseño |
+| **V42** | E:PAW20-218 | `stale_alert_sent` (o ventana temporal) en `products` | **Solo si se elige PUSH/cron** (PULL no necesita schema) |
 
 > **Regla operativa:** el número definitivo se fija al abrir el PR (siguiente libre en ese momento). La tabla
 > de arriba es el **orden de prioridad sugerido**, no una reserva fija. Cada migración debe actualizar también
@@ -130,9 +131,9 @@ Agrupado en olas por dependencia, riesgo y necesidad de decisión previa. Dentro
 - **E:PAW20-218** (alerta 30 días — recomendado PULL en MyListings)
 
 ### 🌊 Ola 4 — Schema-heavy / requieren decisión previa del equipo
-- **G:PAW20-219** (soft delete — V36; coordinar con D para el filtro `enabled=TRUE`)
+- **G:PAW20-219** (soft delete — V39; coordinar con D para el filtro `enabled=TRUE`)
 - **F:PAW20-216** (responder reviews — V37; cuidar el ciclo) · **F:PAW20-215** (foto en review — V38; multipart)
-- **C:PAW20-234** (return reminder — V40) · **C:PAW20-208/209/210** (pickup/return per-reserva vs per-publicación — V39, decisión)
+- **C:PAW20-234** (return reminder — V40) · **C:PAW20-208/209/210** (pickup/return per-reserva vs per-publicación — V41, decisión)
 - **C:PAW20-235** (contactar provider — sin schema si es `mailto:`)
 - **C:PAW20-233** (pickup reminder — **solo verificar**, ya implementado)
 

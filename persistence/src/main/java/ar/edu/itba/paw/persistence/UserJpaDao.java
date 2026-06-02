@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.DeactivationSource;
 import ar.edu.itba.paw.models.enums.UserRole;
 import org.springframework.stereotype.Repository;
 
@@ -379,7 +380,8 @@ public class UserJpaDao implements UserDao {
     public User updateDeactivation(final Long userId, final boolean enabled,
                                    final LocalDateTime deactivatedAt,
                                    final Long deactivatedByUserId,
-                                   final String deactivationReason) {
+                                   final String deactivationReason,
+                                   final DeactivationSource deactivationSource) {
         final User user = em.find(User.class, userId);
         if (user != null) {
             if (enabled) {
@@ -390,7 +392,7 @@ public class UserJpaDao implements UserDao {
                 final User deactivatedBy = deactivatedByUserId == null
                         ? null
                         : em.getReference(User.class, deactivatedByUserId);
-                user.deactivate(deactivatedBy, deactivationReason, deactivatedAt);
+                user.deactivate(deactivatedBy, deactivationReason, deactivatedAt, deactivationSource);
             }
             em.flush();
         }

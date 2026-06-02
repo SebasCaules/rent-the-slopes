@@ -13,6 +13,7 @@ import ar.edu.itba.paw.services.dto.RentReminderSummary;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -132,6 +133,22 @@ public interface RentService {
     /** Non-terminal rents for a product projected as [from, to] date ranges. Used by the
      *  pauses-management calendar to overlay already-booked spans. */
     List<ar.edu.itba.paw.models.BlockedDateRange> findActiveRentedRangesByProduct(Long productId);
+
+    /**
+     * Returns the subset of {@code productIds} that have NOT had any non-cancelled rent activity
+     * within the last 30 days (i.e. "stale"). "Recent activity" is measured against
+     * {@code block.blockFrom}. Used by the my-listings provider panel to surface a "no recent
+     * reservations" alert per product.
+     */
+    Set<Long> findStaleProductIds(Collection<Long> productIds);
+
+    /**
+     * True iff {@code userId} still has rents in flight (as renter OR provider) — i.e. any rent
+     * whose status is not terminal (REJECTED/CANCELLED/EXPIRED/RETURNED variants). Used by the
+     * self-deactivation flow to block the soft delete while the user has obligations to a
+     * counterparty (PAW20-219 rule C1).
+     */
+    boolean hasActiveRents(Long userId);
 
     // Statistics — per-product aggregations used by ProductStatisticsService
     Map<RentStatus, Long> countByStatusForProduct(Long productId);

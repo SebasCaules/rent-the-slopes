@@ -50,8 +50,8 @@ public class ProductAvailabilityController {
         final List<Rent> rents = rentService.findActiveByProduct(id);
         final List<Block> pauseBlocks = blockService.findPauseBlocksByProduct(id);
 
-        final String rentedRangesJson = JsonUtils.writeOrFallback(objectMapper, toRanges(rents), "[]");
-        final String pausedRangesJson = JsonUtils.writeOrFallback(objectMapper, toPauseRanges(pauseBlocks), "[]");
+        final String rentedRangesJson = JsonUtils.writeArrayOrEmpty(objectMapper, toRanges(rents));
+        final String pausedRangesJson = JsonUtils.writeArrayOrEmpty(objectMapper, toPauseRanges(pauseBlocks));
 
         final ModelAndView mav = new ModelAndView("products/availability");
         mav.addObject("product", product);

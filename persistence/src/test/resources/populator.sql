@@ -29,6 +29,8 @@ INSERT INTO users (
 -- Admin-invite stubs: token + expiration drive findByAdminInviteToken (expires_at > now).
 UPDATE users SET invited_as_admin = TRUE, admin_invite_token = 'admin-invite-valid-populator',   admin_invite_expires_at = '2099-12-31 10:30:00' WHERE id = 13;
 UPDATE users SET invited_as_admin = TRUE, admin_invite_token = 'admin-invite-expired-populator', admin_invite_expires_at = '2000-01-01 10:30:00' WHERE id = 14;
+-- Deactivation source: the only preexisting disabled user (12) was banned by an admin.
+UPDATE users SET deactivation_source = 'ADMIN', deactivated_at = '2025-01-01 12:00:00' WHERE id = 12;
 
 INSERT INTO locations (id, name, country_region, status, requester_id, requested_at, slug) VALUES
     (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE',   NULL, '2025-01-01 10:00:00', 'bariloche'),
@@ -172,6 +174,11 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (27, 16, 3, 3, 'RETURNED', 100.00, 'ARS');
 
 UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
+
+-- Fixture for return-reminder DAO tests:
+--   - rent #11: PAYMENT_ACCEPTED, block 2 (2025-03-01 → 2025-03-07), return_reminder_sent=TRUE → ya-enviado case.
+--   - rent #13: PAYMENT_ACCEPTED, block 6 (2026-06-01 → 2026-06-07), return_reminder_sent=FALSE → match case.
+UPDATE rents SET return_reminder_sent = TRUE WHERE id = 11;
 
 INSERT INTO product_images (product_id, image_id, position) VALUES
     (1, 1, 1),

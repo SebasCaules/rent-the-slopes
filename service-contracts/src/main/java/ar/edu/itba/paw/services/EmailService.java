@@ -41,6 +41,13 @@ public interface EmailService {
 
     Boolean sendRentReminder(RentEmailPayload payload);
 
+    /**
+     * 24-hour return reminder dispatched to both renter and provider on the day before the rent's
+     * {@code block.blockTo}. Mirrors {@link #sendRentReminder(RentEmailPayload)} but on the return
+     * side; the two are independent (a rent receives both reminders, gated by separate flags).
+     */
+    Boolean sendReturnReminder(RentEmailPayload payload);
+
     Boolean sendRentExpired(RentEmailPayload payload);
 
     Boolean sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);

@@ -61,6 +61,13 @@ public class RentJpaDaoTest {
     private static final LocalDate CONFLICT_TEST_END_DATE = LocalDate.of(2026, 6, 6);
     private static final LocalDate BLOCK2_BLOCK_FROM = LocalDate.of(2025, 3, 1);
     private static final LocalDate REMINDER_SENT_RENT_BLOCK_FROM = LocalDate.of(2026, 6, 1);
+    // Return-reminder fixtures (see populator.sql `return_reminder_sent` block).
+    // Block 6 (2026-06-01 → 2026-06-07) owns rent #13 (PAYMENT_ACCEPTED, returnReminderSent=false).
+    private static final LocalDate RETURN_REMINDER_MATCH_BLOCK_TO = LocalDate.of(2026, 6, 7);
+    private static final Long RETURN_REMINDER_MATCH_RENT_ID = 13L;
+    // Block 2 (2025-03-01 → 2025-03-07) owns rent #11 (PAYMENT_ACCEPTED, returnReminderSent=TRUE in populator).
+    private static final LocalDate RETURN_REMINDER_ALREADY_SENT_BLOCK_TO = LocalDate.of(2025, 3, 7);
+    private static final Long RETURN_REMINDER_ALREADY_SENT_RENT_ID = 11L;
 
     private static final Long POPULATOR_PROVIDER_ID = 1L;
     private static final Long POPULATOR_RENTER_A_ID = 2L;
@@ -258,6 +265,53 @@ public class RentJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + rentId + " AND reminder_sent = TRUE"));
+    }
+
+    @Test
+    public void testFindRentsByStatusAndBlockToWhenMatchingRentsExistReturnsRents() {
+        // 1. Arrange — rent #13 (block 6: 2026-06-01 → 2026-06-07, PAYMENT_ACCEPTED, return_reminder_sent=false).
+        final RentStatus status = RentStatus.PAYMENT_ACCEPTED;
+        final LocalDate blockTo = RETURN_REMINDER_MATCH_BLOCK_TO;
+        final boolean returnReminderSent = false;
+        final List<Long> expectedRentIds = List.of(RETURN_REMINDER_MATCH_RENT_ID);
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusAndBlockTo(status, blockTo, returnReminderSent);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
+    public void testFindRentsByStatusAndBlockToWhenReturnReminderAlreadySentReturnsEmptyList() {
+        // 1. Arrange — rent #11 (block 2: 2025-03-01 → 2025-03-07, PAYMENT_ACCEPTED) has
+        // return_reminder_sent=TRUE in populator. Filtering by returnReminderSent=false must skip it.
+        final RentStatus status = RentStatus.PAYMENT_ACCEPTED;
+        final LocalDate blockTo = RETURN_REMINDER_ALREADY_SENT_BLOCK_TO;
+        final boolean returnReminderSent = false;
+        final List<Long> expectedRentIds = List.of();
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusAndBlockTo(status, blockTo, returnReminderSent);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
+    public void testMarkReturnReminderSentSetsReturnReminderFlag() {
+        // 1. Arrange — rent #13 starts with return_reminder_sent=false (no UPDATE in populator).
+        final Long rentId = RETURN_REMINDER_MATCH_RENT_ID;
+
+        // 2. Exercise
+        rentDao.markReturnReminderSent(rentId);
+        // Hibernate buffers the UPDATE in the first-level cache; flush() forces it to the DB so
+        // the JdbcTestUtils assertion below reads the persisted row (correcciones-cohorte §4.1 #8).
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId + " AND return_reminder_sent = TRUE"));
     }
 
     @Test
@@ -872,6 +926,99 @@ public class RentJpaDaoTest {
             Assertions.assertNotNull(r.getBlock());
             Assertions.assertNotNull(r.getRenter());
         });
+    }
+
+    @Test
+    public void testFindProductIdsWithRecentRentsWhenProductsHaveRecentNonCancelledRentsReturnsThoseIds() {
+        // 1. Arrange — product 16 has non-cancelled rents in block 3 (block_from = 2025-04-01).
+        //              product 25 has a PAYMENT_ACCEPTED rent in block 6 (block_from = 2026-06-01).
+        //              product 23 has no rents → must not appear.
+        final List<Long> productIds = List.of(STATS_PRODUCT_ID, STATS_PRODUCT_NO_REPEAT_ID, POPULATOR_NO_RENT_PRODUCT_ID);
+        final LocalDate since = LocalDate.of(2020, 1, 1);
+
+        // 2. Exercise
+        final Set<Long> result = rentDao.findProductIdsWithRecentRents(productIds, since);
+
+        // 3. Assert
+        Assertions.assertEquals(Set.of(STATS_PRODUCT_ID, STATS_PRODUCT_NO_REPEAT_ID), result);
+    }
+
+    @Test
+    public void testFindProductIdsWithRecentRentsWhenAllRentsAreCancelledReturnsEmpty() {
+        // 1. Arrange — product 26 only has CANCELLED rents, product 27 only PAYMENT_CANCELLED.
+        final List<Long> productIds = List.of(POPULATOR_CANCELLED_RENT_PRODUCT_ID, POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID);
+        final LocalDate since = LocalDate.of(2020, 1, 1);
+
+        // 2. Exercise
+        final Set<Long> result = rentDao.findProductIdsWithRecentRents(productIds, since);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptySet(), result);
+    }
+
+    @Test
+    public void testFindProductIdsWithRecentRentsWhenAllRentsAreBeforeSinceReturnsEmpty() {
+        // 1. Arrange — every populator block_from is < 2030-01-01, so no product has a "recent" rent.
+        final List<Long> productIds = List.of(STATS_PRODUCT_ID, STATS_PRODUCT_NO_REPEAT_ID);
+        final LocalDate since = LocalDate.of(2030, 1, 1);
+
+        // 2. Exercise
+        final Set<Long> result = rentDao.findProductIdsWithRecentRents(productIds, since);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptySet(), result);
+    }
+
+    @Test
+    public void testFindProductIdsWithRecentRentsWhenProductIdsIsEmptyReturnsEmpty() {
+        // 1. Arrange
+        final List<Long> productIds = Collections.emptyList();
+        final LocalDate since = LocalDate.of(2020, 1, 1);
+
+        // 2. Exercise
+        final Set<Long> result = rentDao.findProductIdsWithRecentRents(productIds, since);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptySet(), result);
+    }
+
+    @Test
+    public void testHasRentsInStatusesWhenUserIsRenterWithMatchingStatusReturnsTrue() {
+        // 1. Arrange — renter 3 has rent 8 in PAYMENT_ACCEPTED (a live status) on product 16.
+        final Long userId = POPULATOR_RENTER_B_ID;
+        final Set<RentStatus> liveStatuses = EnumSet.of(RentStatus.PAYMENT_ACCEPTED, RentStatus.PENDING);
+
+        // 2. Exercise
+        final boolean result = rentDao.hasRentsInStatuses(userId, liveStatuses);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testHasRentsInStatusesWhenUserIsProviderWithMatchingStatusReturnsTrue() {
+        // 1. Arrange — provider 1 owns product 16 which has PENDING rents (rents 5, 6).
+        final Long userId = POPULATOR_PROVIDER_ID;
+        final Set<RentStatus> liveStatuses = EnumSet.of(RentStatus.PENDING);
+
+        // 2. Exercise
+        final boolean result = rentDao.hasRentsInStatuses(userId, liveStatuses);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testHasRentsInStatusesWhenNoRentInGivenStatusesReturnsFalse() {
+        // 1. Arrange — renter 3's rents are PENDING/APPROVED/PAYMENT_ACCEPTED/RETURNED, none REJECTED.
+        final Long userId = POPULATOR_RENTER_B_ID;
+        final Set<RentStatus> liveStatuses = EnumSet.of(RentStatus.REJECTED);
+
+        // 2. Exercise
+        final boolean result = rentDao.hasRentsInStatuses(userId, liveStatuses);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
     }
 
     @Test

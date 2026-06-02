@@ -53,6 +53,9 @@ public class UserJpaDaoTest {
     private static final LocalDateTime POPULATOR_VERIFICATION_TOKEN_ISSUED_AT = LocalDateTime.of(2026, 4, 20, 10, 30);
     private static final String POPULATOR_RESET_TOKEN = "reset-token-populator";
     private static final Long POPULATOR_RENTER_USER_ID = 2L;
+    // User 12 is disabled by an admin in the populator (deactivation_source='ADMIN').
+    private static final Long POPULATOR_ADMIN_DISABLED_USER_ID = 12L;
+    private static final String DEACTIVATION_SOURCE_SELF = "SELF";
     private static final Long POPULATOR_IMAGE_ID = 1L;
     private static final String POPULATOR_VALID_ADMIN_INVITE_TOKEN = "admin-invite-valid-populator";
     private static final String POPULATOR_VALID_ADMIN_INVITE_EMAIL = "admin-invite-valid@populator.test";
@@ -240,6 +243,45 @@ public class UserJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
                 "id = " + userId + " AND password = " + sqlString(newPassword)));
+    }
+
+    @Test
+    public void testUpdateDeactivationWhenSelfDeactivatingPersistsSourceAndMetadata() {
+        // 1. Arrange — user 2 is enabled in the populator; deactivate them as SELF.
+        final Long userId = POPULATOR_RENTER_USER_ID;
+        final String reason = "[REASON]";
+        final LocalDateTime when = LocalDateTime.of(2026, 6, 1, 12, 0);
+
+        // 2. Exercise
+        userDao.updateDeactivation(userId, false, when, userId, reason,
+                ar.edu.itba.paw.models.enums.DeactivationSource.SELF);
+
+        // 3. Assert — all persisted columns match the exact values supplied.
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND enabled = FALSE"
+                        + " AND deactivation_source = " + sqlString(DEACTIVATION_SOURCE_SELF)
+                        + " AND deactivated_by_user_id = " + userId
+                        + " AND deactivation_reason = " + sqlString(reason)
+                        + " AND deactivated_at = " + sqlTimestamp(when)));
+    }
+
+    @Test
+    public void testUpdateDeactivationWhenReactivatingClearsMetadata() {
+        // 1. Arrange — user 12 is disabled (ADMIN) in the populator; reactivate them.
+        final Long userId = POPULATOR_ADMIN_DISABLED_USER_ID;
+
+        // 2. Exercise
+        userDao.updateDeactivation(userId, true, null, null, null, null);
+
+        // 3. Assert — enabled and every deactivation column cleared.
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND enabled = TRUE"
+                        + " AND deactivation_source IS NULL"
+                        + " AND deactivated_by_user_id IS NULL"
+                        + " AND deactivation_reason IS NULL"
+                        + " AND deactivated_at IS NULL"));
     }
 
     @Test

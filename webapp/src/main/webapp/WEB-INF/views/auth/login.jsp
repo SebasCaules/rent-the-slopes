@@ -18,6 +18,10 @@
 <spring:message code="auth.login.register" var="registerLabel" />
 <spring:message code="auth.login.error" var="errorMsg" />
 <spring:message code="auth.login.error.unverified" var="unverifiedMsg" />
+<spring:message code="auth.login.error.deactivated" var="deactivatedMsg" />
+<spring:message code="auth.login.error.banned" var="bannedMsg" />
+<spring:message code="auth.login.reactivate.cta" var="reactivateCtaLabel" />
+<spring:message code="account.reactivate.success" var="reactivateSuccessMsg" />
 <spring:message code="auth.login.loggedOut" var="loggedOutMsg" />
 <spring:message code="auth.login.registered" var="registeredMsg" />
 <spring:message code="auth.login.forgotPassword" var="forgotPasswordLabel" />
@@ -60,10 +64,33 @@
                     </div>
                 </c:if>
 
-                <c:if test="${param.error != null && param.error != 'unverified'}">
+                <%-- Self-deactivated account: explain + offer the self-service reactivation CTA. --%>
+                <c:if test="${param.error == 'deactivated'}">
+                    <div class="publish-feedback mb-3">
+                        <c:out value="${deactivatedMsg}" />
+                        <c:url var="reactivateUrl" value="/account/reactivate" />
+                        <div class="mt-2">
+                            <a href="${reactivateUrl}"><c:out value="${reactivateCtaLabel}" /></a>
+                        </div>
+                    </div>
+                </c:if>
+
+                <%-- Administrative ban: no self-service recovery. --%>
+                <c:if test="${param.error == 'banned'}">
+                    <div class="publish-feedback mb-3">
+                        <c:out value="${bannedMsg}" />
+                    </div>
+                </c:if>
+
+                <c:if test="${param.error != null && param.error != 'unverified'
+                              && param.error != 'deactivated' && param.error != 'banned'}">
                     <div class="publish-feedback mb-3">
                         <c:out value="${errorMsg}" />
                     </div>
+                </c:if>
+
+                <c:if test="${reactivateSuccess}">
+                    <span class="d-none rts-flash" data-type="success"><c:out value="${reactivateSuccessMsg}" /></span>
                 </c:if>
 
                 <c:if test="${param.logout != null}">

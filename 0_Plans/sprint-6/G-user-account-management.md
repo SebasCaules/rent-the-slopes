@@ -109,8 +109,8 @@ La regla "la cuenta está operativa" vive en **`enabled`** (gate de login) y se 
 - `models/.../enums/DeactivationSource.java` — **nuevo** enum `SELF`, `ADMIN` (con `getDisplayName()` por convención del proyecto; persistir con `.name()`).
 
 **Persistencia**
-- `persistence/src/main/resources/db/migration/V36__add_user_deactivation_source.sql` — **nueva migración** (ver §Migración).
-- `persistence/src/test/resources/schema.sql` — agregar `deactivation_source VARCHAR(20) NULL` a `users` (paridad con V36).
+- `persistence/src/main/resources/db/migration/V39__add_user_deactivation_source.sql` — **nueva migración** (ver §Migración). *(Renumerada desde V38 para no colisionar con `V38__add_review_reply.sql`, ya committeada.)*
+- `persistence/src/test/resources/schema.sql` — agregar `deactivation_source VARCHAR(20) NULL` a `users` (paridad con V39).
 - `persistence/src/test/resources/populator.sql` — agregar fixtures: un usuario auto-dado-de-baja (`enabled=false, deactivation_source='SELF'`) y uno baja-admin (`enabled=false, deactivation_source='ADMIN'`) con sus productos, para los tests de catálogo/reactivación. Mantener invariantes (todo product con su default price).
 - `persistence-contracts/.../UserDao.java` — el método existente `updateDeactivation` necesita un param extra para `deactivationSource` (o un overload). Decidir: ampliar firma (afecta a `deactivateUser` admin → pasar `ADMIN`) **vs** método nuevo `selfDeactivate(...)`/`selfReactivate(...)`. Recomendado: **un método** `updateDeactivation(userId, enabled, at, byUserId, reason, source)` para no fragmentar la escritura de la tabla (una tabla = un DAO, escritura coherente).
 - `persistence/.../UserJpaDao.java` — implementar el set de `deactivationSource` en `updateDeactivation` + `em.flush()`.
@@ -155,7 +155,7 @@ La regla "la cuenta está operativa" vive en **`enabled`** (gate de login) y se 
 
 **V24 NO alcanza.** V24 aporta `enabled / deactivated_at / deactivated_by_user_id / deactivation_reason` — suficientes para baja admin, pero **no distinguen auto-baja de baja administrativa**, distinción imprescindible para (a) el mensaje de login correcto y (b) permitir auto-recuperación sólo de la propia baja (no de un ban).
 
-**Migración nueva requerida: `V36__add_user_deactivation_source.sql`**
+**Migración nueva requerida: `V39__add_user_deactivation_source.sql`**
 
 ```sql
 -- PostgreSQL (prod)

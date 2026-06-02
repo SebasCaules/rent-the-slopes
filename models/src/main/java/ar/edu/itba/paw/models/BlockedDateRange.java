@@ -3,15 +3,14 @@ package ar.edu.itba.paw.models;
 import java.time.LocalDate;
 
 public final class BlockedDateRange {
-    private final String from;
-    private final String to;
+    private final LocalDate from;
+    private final LocalDate to;
 
     public BlockedDateRange(final LocalDate from, final LocalDate to) {
-        // ISO format yyyy-MM-dd — contract with the calendar JS frontend.
-        this.from = from != null ? from.toString() : null;
-        this.to   = to   != null ? to.toString()   : null;
+        this.from = from;
+        this.to   = to;
     }
 
-    public String getFrom() { return from; }
-    public String getTo()   { return to; }
+    public LocalDate getFrom() { return from; }
+    public LocalDate getTo()   { return to; }
 }

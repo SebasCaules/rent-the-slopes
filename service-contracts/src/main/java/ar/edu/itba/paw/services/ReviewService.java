@@ -5,8 +5,6 @@ import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.services.dto.RentData;
 
-import java.time.format.DateTimeFormatter;
-
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +16,7 @@ public interface ReviewService {
 
     Optional<Review> findByRentId(Long rentId);
 
-    Page<ReviewView> getReviewViewsByProduct(Long productId, int pageNumber, DateTimeFormatter dateFormatter);
+    Page<ReviewView> getReviewViewsByProduct(Long productId, int pageNumber);
 
     /**
      * Creates the review for the given rent. The caller being the renter of the rent is enforced by

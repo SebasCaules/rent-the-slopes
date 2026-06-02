@@ -39,7 +39,6 @@ import java.util.Optional;
 @Controller
 public class ProductController {
 
-    private static final DateTimeFormatter REVIEW_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter PICKUP_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
     private final ProductService productService;
@@ -80,7 +79,7 @@ public class ProductController {
         mav.addObject("rentSent", rentSent);
         favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
                 .ifPresent(fav -> mav.addObject("isFavorite", fav));
-        mav.addObject("reviews", reviewService.getReviewViewsByProduct(id, reviewPage, REVIEW_DATE_FORMATTER));
+        mav.addObject("reviews", reviewService.getReviewViewsByProduct(id, reviewPage));
         addPickupInfo(mav, product);
         return mav;
     }
@@ -133,7 +132,7 @@ public class ProductController {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
-        mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1, REVIEW_DATE_FORMATTER));
+        mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1));
         return mav;
     }
 

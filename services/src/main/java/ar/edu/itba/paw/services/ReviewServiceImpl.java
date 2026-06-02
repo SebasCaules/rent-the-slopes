@@ -8,7 +8,6 @@ import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.ReviewDao;
 import ar.edu.itba.paw.services.dto.RentData;
 
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -66,17 +65,16 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
-    public Page<ReviewView> getReviewViewsByProduct(final Long productId, final int pageNumber, final DateTimeFormatter dateFormatter) {
+    public Page<ReviewView> getReviewViewsByProduct(final Long productId, final int pageNumber) {
         final Page<Review> page = getReviewsByProduct(productId, pageNumber);
         final List<ReviewView> views = page.getContent().stream()
                 .map(r -> new ReviewView(
                         r.getReviewer(),
                         r.getRating(),
                         r.getComment(),
-                        r.getCreatedAt() != null ? r.getCreatedAt().format(dateFormatter) : "",
+                        r.getCreatedAt(),
                         r.getReply(),
-                        r.getReplyCreatedAt() != null ? r.getReplyCreatedAt().format(dateFormatter) : ""
-                ))
+                        r.getReplyCreatedAt()))
                 .collect(Collectors.toList());
         return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
     }

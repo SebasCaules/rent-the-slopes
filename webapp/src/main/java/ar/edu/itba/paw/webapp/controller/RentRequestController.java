@@ -25,12 +25,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.validation.Valid;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.time.format.DateTimeFormatter;
 
 @Controller
 public class RentRequestController {
-
-    private static final DateTimeFormatter REVIEW_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final RentService rentService;
     private final ReviewService reviewService;
@@ -78,9 +75,9 @@ public class RentRequestController {
                 r.getReviewer(),
                 r.getRating(),
                 r.getComment(),
-                r.getCreatedAt() != null ? r.getCreatedAt().format(REVIEW_DATE_FMT) : "",
+                r.getCreatedAt(),
                 r.getReply(),
-                r.getReplyCreatedAt() != null ? r.getReplyCreatedAt().format(REVIEW_DATE_FMT) : "");
+                r.getReplyCreatedAt());
     }
 
     @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")

@@ -1,5 +1,6 @@
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt"    uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
@@ -919,8 +920,10 @@
                 <%-- FILLED — quiet editorial card --%>
                 <spring:message code="manage.review.footer.rating.aria"
                                 arguments="${reviewView.rating}" var="ratingAria"/>
+                <fmt:parseDate value="${reviewView.createdAt}" pattern="yyyy-MM-dd" type="date" var="reviewCreatedAt"/>
+                <fmt:formatDate value="${reviewCreatedAt}" pattern="dd/MM/yyyy" var="reviewCreatedAtText"/>
                 <spring:message code="manage.review.footer.posted"
-                                arguments="${reviewView.createdAtFormatted}" var="postedText"/>
+                                arguments="${reviewCreatedAtText}" var="postedText"/>
 
                 <div class="rent-review__rating-row" role="img" aria-label="${fn:escapeXml(ratingAria)}">
                     <span class="rent-review__rating-score">
@@ -950,8 +953,10 @@
                 <%-- Provider reply: show existing reply, or the form if none yet and viewer is provider --%>
                 <c:choose>
                     <c:when test="${not empty reviewView.reply}">
+                        <fmt:parseDate value="${reviewView.replyCreatedAt}" pattern="yyyy-MM-dd" type="date" var="reviewReplyCreatedAt"/>
+                        <fmt:formatDate value="${reviewReplyCreatedAt}" pattern="dd/MM/yyyy" var="reviewReplyCreatedAtText"/>
                         <spring:message code="manage.review.reply.posted"
-                                        arguments="${reviewView.replyCreatedAtFormatted}" var="replyPostedText"/>
+                                        arguments="${reviewReplyCreatedAtText}" var="replyPostedText"/>
                         <div class="rent-review__reply">
                             <span class="rent-review__reply-label">
                                 <i class="bi bi-reply-fill" aria-hidden="true"></i>

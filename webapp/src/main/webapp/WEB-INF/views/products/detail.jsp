@@ -421,7 +421,9 @@
                                     <span class="review-card__author">
                                         <c:out value="${review.reviewer.name}"/> <c:out value="${review.reviewer.surname}"/>
                                     </span>
-                                    <span class="review-card__date"><c:out value="${review.createdAtFormatted}"/></span>
+                                    <fmt:parseDate value="${review.createdAt}" pattern="yyyy-MM-dd" type="date" var="reviewCreatedAt"/>
+                                    <fmt:formatDate value="${reviewCreatedAt}" pattern="dd/MM/yyyy" var="reviewCreatedAtText"/>
+                                    <span class="review-card__date"><c:out value="${reviewCreatedAtText}"/></span>
                                 </div>
                                 <div class="review-card__stars" aria-label="${review.rating}/5">
                                     <c:forEach var="i" begin="1" end="5">
@@ -434,8 +436,10 @@
                             </c:if>
                             <c:if test="${not empty review.reply}">
                                 <spring:message code="manage.review.reply.label" var="replyLabel"/>
+                                <fmt:parseDate value="${review.replyCreatedAt}" pattern="yyyy-MM-dd" type="date" var="reviewReplyCreatedAt"/>
+                                <fmt:formatDate value="${reviewReplyCreatedAt}" pattern="dd/MM/yyyy" var="reviewReplyCreatedAtText"/>
                                 <spring:message code="manage.review.reply.posted"
-                                                arguments="${review.replyCreatedAtFormatted}" var="replyPostedText"/>
+                                                arguments="${reviewReplyCreatedAtText}" var="replyPostedText"/>
                                 <div class="rent-review__reply">
                                     <span class="rent-review__reply-label">
                                         <i class="bi bi-reply-fill" aria-hidden="true"></i>

@@ -108,7 +108,7 @@ public final class SpecialPriceView {
 
 ---
 
-### HALLAZGO M-04 — `BlockedDateRange` guarda fechas como `String` (anti-pattern), no inmutable
+### HALLAZGO M-04 — `BlockedDateRange` guarda fechas como `String` (anti-pattern), no inmutable - Listo
 
 **Severidad:** MEDIA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/BlockedDateRange.java:1-18`
@@ -159,7 +159,7 @@ Configurar Jackson para serializar `LocalDate` como ISO. JS no se rompe.
 
 ---
 
-### HALLAZGO M-05 — `ReviewView` guarda fecha pre-formateada y obliga al service a recibir un `DateTimeFormatter`
+### HALLAZGO M-05 — `ReviewView` guarda fecha pre-formateada y obliga al service a recibir un `DateTimeFormatter` - Listo
 
 **Severidad:** MEDIA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/ReviewView.java:1-21`

@@ -12,6 +12,7 @@ import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
+import ar.edu.itba.paw.webapp.validation.annotations.UniqueDeliverySpots;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidAvailabilityRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
@@ -37,7 +38,8 @@ import java.util.stream.Collectors;
 @NoSpecialMatchingDefault
 @RequiredNewImages(groups = PublishGroup.class)
 @ValidAvailabilityRange
-public class PublishProductForm implements HasAvailabilityRange {
+@UniqueDeliverySpots
+public class PublishProductForm implements HasAvailabilityRange, HasDeliverySpots {
 
     public static final int DESCRIPTION_MAX_LENGTH = 1000;
 

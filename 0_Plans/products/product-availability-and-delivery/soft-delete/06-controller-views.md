@@ -17,4 +17,3 @@ Cambios mínimos: el read-path ya consume `product.getDeliverySpots()`, que tras
 2. Editar: quitar B, agregar C → detalle muestra A, C (B queda `active=false` en BD).
 3. Editar: volver a agregar B → reaparece como **fila nueva** `active=true` (la vieja B sigue `active=false`); el detalle muestra A, C, B sin duplicados activos.
 4. Intentar dos spots iguales en el form → error inline (validador).
-4. Intentar dos spots iguales → error inline.

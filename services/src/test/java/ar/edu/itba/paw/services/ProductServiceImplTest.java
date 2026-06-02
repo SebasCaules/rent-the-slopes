@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
@@ -394,11 +395,10 @@ public class ProductServiceImplTest {
         Mockito.when(product.getAvailabilityTo()).thenReturn(LocalTime.of(18, 0));
 
         // 2. Exercise
-        final LocalTime[] result = productService.resolveEffectiveAvailability(product);
+        final Optional<TimeRange> result = productService.resolveEffectiveAvailability(product);
 
         // 3. Assert
-        Assertions.assertEquals(LocalTime.of(10, 0), result[0]);
-        Assertions.assertEquals(LocalTime.of(18, 0), result[1]);
+        Assertions.assertEquals(Optional.of(new TimeRange(LocalTime.of(10, 0), LocalTime.of(18, 0))), result);
     }
 
     @Test
@@ -411,25 +411,24 @@ public class ProductServiceImplTest {
         Mockito.when(product.getProvider()).thenReturn(provider);
 
         // 2. Exercise
-        final LocalTime[] result = productService.resolveEffectiveAvailability(product);
+        final Optional<TimeRange> result = productService.resolveEffectiveAvailability(product);
 
         // 3. Assert
-        Assertions.assertEquals(LocalTime.of(9, 0), result[0]);
-        Assertions.assertEquals(LocalTime.of(17, 0), result[1]);
+        Assertions.assertEquals(Optional.of(new TimeRange(LocalTime.of(9, 0), LocalTime.of(17, 0))), result);
     }
 
     @Test
-    public void testResolveEffectiveAvailabilityWhenNeitherSetReturnsNull() {
+    public void testResolveEffectiveAvailabilityWhenNeitherSetReturnsEmpty() {
         // 1. Arrange — neither the product nor the provider has availability configured.
         final User provider = Mockito.mock(User.class);
         final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getProvider()).thenReturn(provider);
 
         // 2. Exercise
-        final LocalTime[] result = productService.resolveEffectiveAvailability(product);
+        final Optional<TimeRange> result = productService.resolveEffectiveAvailability(product);
 
         // 3. Assert
-        Assertions.assertNull(result);
+        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test

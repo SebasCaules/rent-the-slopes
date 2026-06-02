@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
@@ -333,15 +334,15 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public LocalTime[] resolveEffectiveAvailability(final Product product) {
+    public Optional<TimeRange> resolveEffectiveAvailability(final Product product) {
         if (product.getAvailabilityFrom() != null && product.getAvailabilityTo() != null) {
-            return new LocalTime[]{ product.getAvailabilityFrom(), product.getAvailabilityTo() };
+            return Optional.of(new TimeRange(product.getAvailabilityFrom(), product.getAvailabilityTo()));
         }
         final User provider = product.getProvider();
         if (provider.getAvailabilityFrom() != null && provider.getAvailabilityTo() != null) {
-            return new LocalTime[]{ provider.getAvailabilityFrom(), provider.getAvailabilityTo() };
+            return Optional.of(new TimeRange(provider.getAvailabilityFrom(), provider.getAvailabilityTo()));
         }
-        return null;
+        return Optional.empty();
     }
 
     @Override

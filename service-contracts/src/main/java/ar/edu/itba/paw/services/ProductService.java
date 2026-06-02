@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -22,6 +23,7 @@ import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Optional;
 import java.util.Set;
 
@@ -83,10 +85,10 @@ public interface ProductService {
 
     /**
      * Resolves the effective availability for a product: the product's override
-     * if both ends are set, otherwise the provider's profile default, otherwise null.
-     * @return a 2-element array {from, to}, or null if no availability is configured anywhere.
+     * if both ends are set, otherwise the provider's profile default.
+     * @return the effective {from, to} window, or empty if no availability is configured anywhere.
      */
-    LocalTime[] resolveEffectiveAvailability(Product product);
+    Optional<TimeRange> resolveEffectiveAvailability(Product product);
 
     Product updateStatus(Long productId, ProductStatus status);
 

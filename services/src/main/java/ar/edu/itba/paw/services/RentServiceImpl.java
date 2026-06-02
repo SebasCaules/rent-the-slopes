@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
@@ -597,12 +598,13 @@ public class RentServiceImpl implements RentService{
         // Effective availability: the product's per-listing override if set, else the provider's
         // profile default. Resolution is a business rule owned by ProductService.
         final String providerAvailability;
-        final java.time.LocalTime[] effectiveAvailability = product == null
-                ? null
+        final Optional<TimeRange> effectiveAvailability = product == null
+                ? Optional.empty()
                 : productService.resolveEffectiveAvailability(product);
-        if (effectiveAvailability != null) {
-            providerAvailability = effectiveAvailability[0].format(MANAGE_TIME_FMT)
-                    + " – " + effectiveAvailability[1].format(MANAGE_TIME_FMT);
+        if (effectiveAvailability.isPresent()) {
+            final TimeRange range = effectiveAvailability.get();
+            providerAvailability = range.getFrom().format(MANAGE_TIME_FMT)
+                    + " – " + range.getTo().format(MANAGE_TIME_FMT);
         } else {
             providerAvailability = null;
         }

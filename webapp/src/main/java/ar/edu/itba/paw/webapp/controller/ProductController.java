@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.services.BlockService;
@@ -32,8 +33,8 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 
 @Controller
 public class ProductController {
@@ -88,9 +89,11 @@ public class ProductController {
     // proxy is initialized by getProductDetailAndRecordView's enabled-check, so reading the fallback
     // here is safe. Delivery spots are carried onto the rebuilt product by the service.
     private void addPickupInfo(final ModelAndView mav, final Product product) {
-        final LocalTime[] eff = productService.resolveEffectiveAvailability(product);
-        mav.addObject("effectiveAvailabilityFrom", eff != null ? eff[0].format(PICKUP_TIME_FORMATTER) : null);
-        mav.addObject("effectiveAvailabilityTo",   eff != null ? eff[1].format(PICKUP_TIME_FORMATTER) : null);
+        final Optional<TimeRange> eff = productService.resolveEffectiveAvailability(product);
+        mav.addObject("effectiveAvailabilityFrom",
+                eff.map(r -> r.getFrom().format(PICKUP_TIME_FORMATTER)).orElse(null));
+        mav.addObject("effectiveAvailabilityTo",
+                eff.map(r -> r.getTo().format(PICKUP_TIME_FORMATTER)).orElse(null));
         mav.addObject("deliverySpots", product.getDeliverySpots());
     }
 

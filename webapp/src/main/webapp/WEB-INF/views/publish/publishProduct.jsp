@@ -19,8 +19,6 @@
         <spring:message code="form.section.images.desc" var="imgSectionDesc"/>
         <spring:message code="form.section.images.max"  var="imgHintText"/>
         <title><c:out value="${publishTitle}"/> — Rent The Slopes</title>
-        <c:url var="stylesCssUrl" value="/css/styles.css"/>
-        <link rel="stylesheet" href="${stylesCssUrl}" />
     </head>
 
     <body class="page-bg publish-page${publishGateBlocked ? ' publish-page--gated' : ''}">

@@ -48,7 +48,7 @@
                 <a href="${productUrl}" class="modal-box__product-link">
                     <span class="modal-box__product-title"><c:out value="${productTitle}" /></span>
                 </a>
-            </div>
+            </p>
 
             <c:url var="rentActionUrl" value="/products/${productId}/rent"/>
             <form:form modelAttribute="rentForm" action="${rentActionUrl}" method="post">

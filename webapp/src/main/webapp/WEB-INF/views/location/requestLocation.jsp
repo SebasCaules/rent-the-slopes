@@ -15,9 +15,7 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <c:url var="stylesCssUrl"  value="/css/styles.css"/>
     <c:url var="publishCssUrl" value="/css/publish.css"/>
-    <link rel="stylesheet" href="${stylesCssUrl}"/>
     <link rel="stylesheet" href="${publishCssUrl}"/>
     <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
 </head>

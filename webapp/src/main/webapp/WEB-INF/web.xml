@@ -62,6 +62,21 @@
 </filter-mapping>
 
 <!--
+ Rewrites static-asset URLs emitted by <c:url> (which calls response.encodeURL())
+ to their content-hashed form (e.g. /css/colors-<md5>.css), matching the
+ VersionResourceResolver configured in WebConfig. This is what makes cache-busting
+ automatic: no manual ?v= query string in the JSPs.
+-->
+<filter>
+    <filter-name>resourceUrlEncodingFilter</filter-name>
+    <filter-class>org.springframework.web.servlet.resource.ResourceUrlEncodingFilter</filter-class>
+</filter>
+<filter-mapping>
+    <filter-name>resourceUrlEncodingFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+</filter-mapping>
+
+<!--
  MultipartFilter must run BEFORE springSecurityFilterChain so that multipart
  parameters (incl. the CSRF token) are parsed before Spring Security's CsrfFilter
  inspects the request. Without this, multipart POSTs (e.g. uploading a payment

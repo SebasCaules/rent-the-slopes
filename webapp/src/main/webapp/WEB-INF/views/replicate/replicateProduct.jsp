@@ -28,8 +28,6 @@
         <spring:message code="edit.specialConflict.modal.locale"         var="conflictModalLocale"/>
         <spring:message code="confirm.close"                             var="conflictModalCloseAria"/>
         <title><c:out value="${replicateTitle}"/> — Rent The Slopes</title>
-        <c:url var="stylesCssUrl" value="/css/styles.css"/>
-        <link rel="stylesheet" href="${stylesCssUrl}" />
     </head>
 
     <body class="page-bg publish-page">

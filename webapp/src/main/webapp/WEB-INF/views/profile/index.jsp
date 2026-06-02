@@ -40,9 +40,7 @@
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <title><c:out value="${pageTitle}" /> — Rent The Slopes</title>
-    <c:url var="stylesCssUrl"  value="/css/styles.css"/>
     <c:url var="publishCssUrl" value="/css/publish.css"/>
-    <link rel="stylesheet" href="${stylesCssUrl}" />
     <link rel="stylesheet" href="${publishCssUrl}" />
     <link rel="stylesheet" href="${profileCssUrl}" />
 </head>

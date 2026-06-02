@@ -17,6 +17,9 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.http.CacheControl;
+import org.springframework.web.servlet.resource.VersionResourceResolver;
+import java.util.concurrent.TimeUnit;
 import org.springframework.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.ViewResolver;
@@ -236,9 +239,22 @@ public class WebConfig implements WebMvcConfigurer{
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // Content-hash versioning: the served URL becomes /css/colors-<md5>.css, so the
+        // file can be cached forever and only the hash (hence the URL) changes when the
+        // file content changes. JSP <c:url> emits the hashed URL automatically because
+        // ResourceUrlEncodingFilter (registered in web.xml) hooks response.encodeURL().
+        final CacheControl longLivedCache = CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic();
+        final VersionResourceResolver versionResolver =
+                new VersionResourceResolver().addContentVersionStrategy("/**");
         registry.addResourceHandler("/css/**")
-                .addResourceLocations("/css/");
+                .addResourceLocations("/css/")
+                .setCacheControl(longLivedCache)
+                .resourceChain(true)
+                .addResolver(versionResolver);
         registry.addResourceHandler("/assets/**")
-                .addResourceLocations("/assets/");
+                .addResourceLocations("/assets/")
+                .setCacheControl(longLivedCache)
+                .resourceChain(true)
+                .addResolver(versionResolver);
     }
 }

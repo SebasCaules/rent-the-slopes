@@ -117,6 +117,7 @@ When adding a new custom validator, create the annotation under `annotations/` a
 | `@PasswordMatch` | `PasswordMatchValidator` | `password` and `confirmPassword` are equal (class-level) |
 | `@ProductSizeForCategory` | `ProductSizeForCategoryValidator` | Size is compatible with category (class-level) |
 | `@ValidProductImages` | `ProductImagesValidator` | Image count, size and MIME type for the upload |
+| `@ValidReviewImages` | `ReviewImagesValidator` | Optional review photos: count (≤5), size (≤10 MB) and MIME type (PNG/JPEG) |
 | `@ValidRentDateRange` | `RentDateRangeValidator` | `startDate <= endDate` (class-level) |
 | `@ReportReasonRequired` | `ReportReasonRequiredValidator` | A `ReportReason` was selected (rejects the empty placeholder) |
 | `@ValidAvailabilityRange` | `ValidAvailabilityRangeValidator` | Optional per-product availability: both ends null or both set with `from < to` (class-level, via `HasAvailabilityRange` contract; error on `availabilityFrom`) |

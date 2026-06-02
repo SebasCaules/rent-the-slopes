@@ -445,6 +445,12 @@ Size.replyReviewForm.reply    = ...
 
 ## PAW20-215 — El renter adjunta una foto a la review (8 pts) ⚠️ BLOQUEANTE schema
 
+> **OBSOLETO / SUPERSEDED (2026-06-02).** Esta sección bosquejaba **1 foto / FK `image_id` / V37**.
+> Se implementó distinto: **multi-foto pública** con join table `review_images` (migración **V41**, no V37)
+> **mapeada en la entidad `Review`** con `@ManyToMany @OrderColumn @ListIndexBase(1)` (Hibernate puro,
+> single-owner, modelo 1+1 anti-N+1). Ver el plan vigente: [[plan_review-photos]]
+> (`0_Plans/reviews/plan_review-photos.md`). Lo de abajo queda sólo como registro histórico.
+
 ### Análisis
 
 El renter quiere subir una foto que muestre la condición real del producto al dejar la review (opcional, 1 foto — confirmar ❓).

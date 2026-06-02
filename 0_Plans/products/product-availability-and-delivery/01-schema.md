@@ -11,17 +11,17 @@
 
 | Archivo | Acción |
 |---------|--------|
-| `persistence/src/main/resources/db/migration/V39__product_availability_and_delivery_spots.sql` | **Crear** |
+| `persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql` | **Crear** |
 | `persistence/src/test/resources/schema.sql` | Modificar — +2 columnas en `products` + tabla nueva |
 | `persistence/src/test/resources/populator.sql` | Modificar — fixture de producto con override + spots |
 
-> **Verificar antes de crear la migración:** la última es `V38__add_review_reply.sql`. El próximo número libre es **V39**. Confirmar con `ls persistence/src/main/resources/db/migration/ | sort -V | tail`.
+> **Número de migración:** se usó **V41** (V39 = `add_user_deactivation_source`, V40 = `add_return_reminder_sent_to_rents` ya estaban tomadas al implementar). Confirmar siempre el próximo libre con `ls persistence/src/main/resources/db/migration/ | sort -V | tail`.
 
 ---
 
-## 1. Migración Flyway `V39__product_availability_and_delivery_spots.sql`
+## 1. Migración Flyway `V41__product_availability_and_delivery_spots.sql`
 
-Ruta: `persistence/src/main/resources/db/migration/V39__product_availability_and_delivery_spots.sql`
+Ruta: `persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql`
 
 ```sql
 -- Disponibilidad horaria opcional por producto (null = heredar del perfil del provider)

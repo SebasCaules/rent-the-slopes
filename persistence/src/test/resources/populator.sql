@@ -78,6 +78,15 @@ INSERT INTO products (id, provider_id, title, description, location_id, conditio
     -- C-01: ACTIVE product whose provider (user 12) is disabled — must be hidden from catalog and detail.
     (35, 12, 'Fixture Provider Disabled Active',          '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'ACTIVE');
 
+-- Fixture for availability override + delivery spots (product 1):
+--   - product 1 has an explicit availability override (10:00–18:00) → "override" path.
+--   - all other products keep availability_from/to NULL → "inherit from profile" path.
+UPDATE products SET availability_from = '10:00:00', availability_to = '18:00:00' WHERE id = 1;
+
+INSERT INTO product_delivery_spots (product_id, description) VALUES
+    (1, 'Centro de la ciudad'),
+    (1, 'Aeropuerto');
+
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (2, '2020-01-01', NULL, 2, 50.00, 'USD', '2025-01-01 00:00:00'),
@@ -246,6 +255,7 @@ ALTER TABLE prices         ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE rents          ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE reviews        ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE product_views  ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE product_delivery_spots ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE locations      ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE reports        ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE admin_actions  ALTER COLUMN id RESTART WITH 100;

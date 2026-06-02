@@ -276,5 +276,5 @@ cd webapp && mvn jetty:run
 - ✅ Validación cross-field en Form class con anotación de clase, error atado al campo.
 - ✅ `@DateTimeFormat` en los `LocalTime` para binding robusto del `<input type="time">`.
 - ✅ JS solo presentación (agregar/quitar filas) — ninguna decisión de negocio.
-- ✅ `schema.sql` HSQLDB en paridad con la migración Flyway V39.
+- ✅ `schema.sql` HSQLDB en paridad con la migración Flyway V41.
 - ✅ Controller solo orquesta: pasa datos ya resueltos a la vista.

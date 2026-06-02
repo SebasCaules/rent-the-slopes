@@ -10,7 +10,7 @@
 
 | # | Archivo | Qué cubre | Pre-requisito |
 |---|---------|-----------|---------------|
-| 1 | [01-schema.md](01-schema.md) | Migración Flyway V39 (2 columnas en `products` + tabla `product_delivery_spots`), paridad `schema.sql` HSQLDB, fixtures en `populator.sql` | — |
+| 1 | [01-schema.md](01-schema.md) | Migración Flyway V41 (2 columnas en `products` + tabla `product_delivery_spots`), paridad `schema.sql` HSQLDB, fixtures en `populator.sql` | — |
 | 2 | [02-model.md](02-model.md) | `Product.java` (+2 campos + `@OneToMany` + métodos de dominio), nueva entidad `ProductDeliverySpot.java` | Plan 01 completo |
 | 3 | [03-service.md](03-service.md) | `ProductService.resolveEffectiveAvailability`, firmas `createProduct`/`updateProduct` actualizadas, `ProductServiceImpl`, `RentServiceImpl.toManageView` | Plan 02 completo |
 | 4 | [04-forms-validation.md](04-forms-validation.md) | `PublishProductForm` + `EditProductForm` (+3 campos), validador cross-field `@ValidAvailabilityRange`, i18n | Plan 03 completo |

@@ -9,7 +9,7 @@
 > **⚠️ Para implementar, seguir los sub-planes** (este doc es el plan maestro de referencia):
 > | # | Sub-plan | Cubre |
 > |---|----------|-------|
-> | 1 | [01-schema.md](product-availability-and-delivery/01-schema.md) | Migración V39, paridad HSQLDB, fixtures |
+> | 1 | [01-schema.md](product-availability-and-delivery/01-schema.md) | Migración V41, paridad HSQLDB, fixtures |
 > | 2 | [02-model.md](product-availability-and-delivery/02-model.md) | `Product` + entidad `ProductDeliverySpot` |
 > | 3 | [03-service.md](product-availability-and-delivery/03-service.md) | `resolveEffectiveAvailability`, create/update, `RentServiceImpl` |
 > | 4 | [04-forms-validation.md](product-availability-and-delivery/04-forms-validation.md) | Forms, validador cross-field, i18n |
@@ -49,7 +49,9 @@ Hoy la disponibilidad horaria (`availability_from`/`availability_to`) vive solo 
 
 ## FASE 1 — Schema
 
-### 1.1 Migración Flyway `V39__product_availability_and_delivery_spots.sql`
+### 1.1 Migración Flyway `V41__product_availability_and_delivery_spots.sql`
+
+> Nota: el plan original asumía V39, pero V39/V40 ya estaban tomadas al implementar — se usó **V41**.
 
 ```sql
 -- Disponibilidad horaria opcional por producto (null = heredar del perfil del provider)
@@ -469,7 +471,7 @@ CSS (en `components.css` o en un archivo existente apropiado):
 ## Checklist de archivos
 
 **Crear:**
-- `persistence/src/main/resources/db/migration/V39__product_availability_and_delivery_spots.sql`
+- `persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql`
 - `models/.../ProductDeliverySpot.java`
 - `webapp/validation/annotations/ValidAvailabilityRange.java`
 - `webapp/validation/validators/AvailabilityRangeValidator.java`

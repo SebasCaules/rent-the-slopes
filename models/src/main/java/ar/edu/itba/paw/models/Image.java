@@ -32,12 +32,12 @@ public class Image {
 
     public Image(final Long id, final byte[] bytes, final boolean isProtected) {
         this.id = id;
-        this.bytes = bytes;
+        this.bytes = bytes == null ? null : bytes.clone();
         this.isProtected = isProtected;
     }
 
     public Long getId() { return id; }
-    public byte[] getBytes() { return bytes; }
+    public byte[] getBytes() { return bytes == null ? null : bytes.clone(); }
     public boolean isProtected() { return isProtected; }
 
     @Override

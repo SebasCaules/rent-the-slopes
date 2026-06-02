@@ -202,7 +202,7 @@ El service no debería conocer formatters. El JSP usa `<fmt:formatDate>` o `<spr
 
 ---
 
-### HALLAZGO M-06 — `Product` aún expone setters de status libres (`setStatus` / `setStatusBeforeReview`) sin método intencional
+### HALLAZGO M-06 — `Product` aún expone setters de status libres (`setStatus` / `setStatusBeforeReview`) sin método intencional - Azu: revisar, no lo implemente
 
 **Severidad:** ALTA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Product.java:150-151`
@@ -239,7 +239,7 @@ public void exitReview() {
 
 ---
 
-### HALLAZGO M-07 — `Image.getBytes()` retorna el array interno mutable sin defensive copy
+### HALLAZGO M-07 — `Image.getBytes()` retorna el array interno mutable sin defensive copy - Listo
 
 **Severidad:** MEDIA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Image.java:40`

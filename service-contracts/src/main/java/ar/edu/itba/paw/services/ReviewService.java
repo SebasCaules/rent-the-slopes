@@ -21,10 +21,12 @@ public interface ReviewService {
     Page<ReviewView> getReviewViewsByProduct(Long productId, int pageNumber);
 
     /**
-     * Creates the review for the given rent. The caller being the renter of the rent is enforced by
-     * {@code @PreAuthorize} on the controller, not here.
+     * Creates the review for the given rent, optionally attaching public photos. The caller being the
+     * renter of the rent is enforced by {@code @PreAuthorize} on the controller, not here.
+     *
+     * @param imageBytes the photos to attach (may be {@code null} or empty for a photo-less review)
      */
-    Review createReview(Long rentId, int rating, String comment);
+    Review createReview(Long rentId, int rating, String comment, List<byte[]> imageBytes);
 
     Optional<Long> findEligibleRentForReview(Long userId, Long productId);
 

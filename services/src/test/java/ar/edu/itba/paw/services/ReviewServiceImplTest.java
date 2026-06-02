@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Rent;
@@ -38,6 +39,9 @@ public class ReviewServiceImplTest {
 
     @Mock
     private RentService rentService;
+
+    @Mock
+    private ImageService imageService;
 
     @InjectMocks
     private ReviewServiceImpl reviewService;
@@ -105,7 +109,7 @@ public class ReviewServiceImplTest {
         Mockito.when(reviewDao.save(1L, 5, "[COMMENT]")).thenReturn(review);
 
         // 2. Exercise
-        final Review result = reviewService.createReview(1L, 5, "[COMMENT]");
+        final Review result = reviewService.createReview(1L, 5, "[COMMENT]", null);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -125,11 +129,53 @@ public class ReviewServiceImplTest {
         Mockito.when(reviewDao.save(1L, 4, "[COMMENT]")).thenReturn(review);
 
         // 2. Exercise
-        final Review result = reviewService.createReview(1L, 4, "[COMMENT]");
+        final Review result = reviewService.createReview(1L, 4, "[COMMENT]", null);
 
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(4, result.getRating());
+    }
+
+    @Test
+    public void testCreateReviewWithPhotosAssociatesImages() {
+        // 1. Arrange — valid rent; two photos uploaded and turned into images by ImageService
+        final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
+        Mockito.when(product.getId()).thenReturn(10L);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
+        Mockito.when(rent.getProduct()).thenReturn(product);
+        final Review review = buildReview(5);
+        final List<byte[]> bytes = List.of(new byte[]{1, 2, 3}, new byte[]{4, 5, 6});
+        final List<Image> images = List.of(new Image(5L, null), new Image(6L, null));
+        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
+        Mockito.when(reviewDao.save(1L, 5, "[COMMENT]")).thenReturn(review);
+        Mockito.when(imageService.createImages(bytes)).thenReturn(images);
+
+        // 2. Exercise
+        final Review result = reviewService.createReview(1L, 5, "[COMMENT]", bytes);
+
+        // 3. Assert — the created images were associated to the review, in order
+        Assertions.assertEquals(List.of(5L, 6L),
+                result.getImages().stream().map(Image::getId).toList());
+    }
+
+    @Test
+    public void testCreateReviewWithoutPhotosLeavesImagesEmpty() {
+        // 1. Arrange — no photos uploaded; ImageService must not be involved
+        final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
+        Mockito.when(product.getId()).thenReturn(10L);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
+        Mockito.when(rent.getProduct()).thenReturn(product);
+        final Review review = buildReview(5);
+        Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
+        Mockito.when(reviewDao.save(1L, 5, "[COMMENT]")).thenReturn(review);
+
+        // 2. Exercise
+        final Review result = reviewService.createReview(1L, 5, "[COMMENT]", Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.getImages().isEmpty());
     }
 
     @Test
@@ -141,7 +187,7 @@ public class ReviewServiceImplTest {
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class,
-                () -> reviewService.createReview(1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null, null));
     }
 
     @Test
@@ -153,7 +199,7 @@ public class ReviewServiceImplTest {
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class,
-                () -> reviewService.createReview(1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null, null));
     }
 
     @Test
@@ -166,7 +212,7 @@ public class ReviewServiceImplTest {
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(AlreadyReviewedException.class,
-                () -> reviewService.createReview(1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null, null));
     }
 
     @Test
@@ -183,7 +229,7 @@ public class ReviewServiceImplTest {
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(AlreadyReviewedException.class,
-                () -> reviewService.createReview(1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null, null));
     }
 
     @Test
@@ -193,7 +239,7 @@ public class ReviewServiceImplTest {
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(RentNotFoundException.class,
-                () -> reviewService.createReview(1L, 5, null));
+                () -> reviewService.createReview(1L, 5, null, null));
     }
 
     @Test

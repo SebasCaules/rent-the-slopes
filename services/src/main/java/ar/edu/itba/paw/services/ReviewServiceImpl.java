@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Rent;
@@ -49,11 +50,14 @@ public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewDao reviewDao;
     private final RentService rentService;
+    private final ImageService imageService;
 
     @Autowired
-    public ReviewServiceImpl(final ReviewDao reviewDao, final RentService rentService) {
+    public ReviewServiceImpl(final ReviewDao reviewDao, final RentService rentService,
+                             final ImageService imageService) {
         this.reviewDao = reviewDao;
         this.rentService = rentService;
+        this.imageService = imageService;
     }
 
     @Transactional(readOnly = true)
@@ -80,14 +84,17 @@ public class ReviewServiceImpl implements ReviewService {
                         r.getComment(),
                         r.getCreatedAt(),
                         r.getReply(),
-                        r.getReplyCreatedAt()))
+                        r.getReplyCreatedAt(),
+                        r.getImages().stream().map(Image::getId).collect(Collectors.toList())
+                ))
                 .collect(Collectors.toList());
         return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
     }
 
     @Transactional
     @Override
-    public Review createReview(final Long rentId, final int rating, final String comment) {
+    public Review createReview(final Long rentId, final int rating, final String comment,
+                               final List<byte[]> imageBytes) {
         final Rent rent = rentService.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
         if (!REVIEWABLE_STATUSES.contains(rent.getStatus())) {
@@ -103,6 +110,13 @@ public class ReviewServiceImpl implements ReviewService {
         try {
             final Review review = reviewDao.save(rentId, rating, comment);
             LOGGER.info("Review created rentId={} productId={} rating={}", rentId, rent.getProduct().getId(), rating);
+            if (imageBytes != null && !imageBytes.isEmpty()) {
+                // Images table is owned by ImageService; review_images is owned by the Review aggregate,
+                // so mutating the managed entity lets Hibernate insert the join rows on flush.
+                final List<Image> imgs = imageService.createImages(imageBytes);
+                review.addImages(imgs);
+                LOGGER.info("Review photos added reviewId={} count={}", review.getId(), imgs.size());
+            }
             return review;
         } catch (final DataIntegrityViolationException e) {
             // Second line of defense: covers the narrow race between the

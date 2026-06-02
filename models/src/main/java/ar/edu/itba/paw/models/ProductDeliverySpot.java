@@ -25,6 +25,12 @@ public class ProductDeliverySpot {
     @Column(name = "description", nullable = false, length = 200)
     private String description;
 
+    // Soft delete flag (strategy "insert-always"): removing a location flips this to false;
+    // a location that comes back is a brand-new row, never a reactivation. Primitive boolean:
+    // null carries no meaning. Defaults to true so new rows are active.
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
     protected ProductDeliverySpot() {
         // Hibernate
     }
@@ -36,4 +42,8 @@ public class ProductDeliverySpot {
 
     public Long getId()            { return id; }
     public String getDescription() { return description; }
+    public boolean isActive()      { return active; }
+
+    // Domain mutation invoked by the persistence layer (ProductDeliverySpotDao) to soft-delete.
+    public void deactivate() { this.active = false; }
 }

@@ -83,9 +83,10 @@ INSERT INTO products (id, provider_id, title, description, location_id, conditio
 --   - all other products keep availability_from/to NULL → "inherit from profile" path.
 UPDATE products SET availability_from = '10:00:00', availability_to = '18:00:00' WHERE id = 1;
 
-INSERT INTO product_delivery_spots (product_id, description, active) VALUES
-    (1, 'Centro de la ciudad', TRUE),
-    (1, 'Aeropuerto', TRUE);
+INSERT INTO product_delivery_spots (id, product_id, description, active) VALUES
+    (1, 1, 'Centro de la ciudad', TRUE),
+    (2, 1, 'Aeropuerto', TRUE),
+    (3, 1, 'Galpón viejo', FALSE);
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),

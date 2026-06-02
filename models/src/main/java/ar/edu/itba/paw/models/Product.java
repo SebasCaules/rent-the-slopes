@@ -6,7 +6,6 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
-import javax.persistence.CascadeType;
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.EnumType;
@@ -17,7 +16,6 @@ import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 import org.hibernate.annotations.Formula;
@@ -85,9 +83,10 @@ public class Product {
     @Column(name = "availability_to")
     private LocalTime availabilityTo;
 
-    // Free-text delivery spots shown to the renter as info. orphanRemoval makes
-    // replaceDeliverySpots a full atomic replace (DELETE old + INSERT new on flush).
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    // Free-text delivery spots shown to the renter as info. @Transient: hydrated by the service
+    // layer (active spots only) via setDeliverySpots, mirroring images. Writes go through the
+    // dedicated ProductDeliverySpotDao (single writer), not a cascade.
+    @Transient
     private List<ProductDeliverySpot> deliverySpots = new ArrayList<>();
 
     @Transient
@@ -201,7 +200,13 @@ public class Product {
     public LocalTime getAvailabilityTo()   { return availabilityTo; }
 
     public List<ProductDeliverySpot> getDeliverySpots() {
-        return Collections.unmodifiableList(deliverySpots);
+        return deliverySpots == null ? Collections.emptyList() : Collections.unmodifiableList(deliverySpots);
+    }
+
+    // Used only by the service layer to hydrate the @Transient delivery spots (active only),
+    // mirroring setImages. The field is @Transient, so this never triggers a DB write.
+    public void setDeliverySpots(final List<ProductDeliverySpot> deliverySpots) {
+        this.deliverySpots = deliverySpots;
     }
 
     // Domain mutation invoked by the service layer (over a managed entity for writes,
@@ -210,15 +215,6 @@ public class Product {
     public void setAvailabilityOverride(final LocalTime from, final LocalTime to) {
         this.availabilityFrom = from;
         this.availabilityTo   = to;
-    }
-
-    // Full replace: clears the managed collection (orphanRemoval deletes the old rows
-    // on flush) and re-adds. Must mutate the same list instance — never reassign it.
-    public void replaceDeliverySpots(final List<String> descriptions) {
-        this.deliverySpots.clear();
-        for (final String desc : descriptions) {
-            this.deliverySpots.add(new ProductDeliverySpot(this, desc));
-        }
     }
 
     @Override

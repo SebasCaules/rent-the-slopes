@@ -81,6 +81,9 @@ public class ProductServiceImplTest {
     @Mock
     private LocationService locationService;
 
+    @Mock
+    private ProductDeliverySpotService deliverySpotService;
+
     @InjectMocks
     private ProductServiceImpl productService;
 
@@ -100,6 +103,15 @@ public class ProductServiceImplTest {
         return new Image(id, new byte[]{id.byteValue()});
     }
 
+    // Delivery spots are hydrated on every single-product read and reconciled on create/update;
+    // stub leniently so tests not exercising them don't fail under STRICT_STUBS.
+    private void mockDeliverySpots() {
+        Mockito.lenient().when(deliverySpotService.findActiveByProductId(Mockito.anyLong()))
+                .thenReturn(Collections.emptyList());
+        Mockito.lenient().when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
+                .thenReturn(Collections.emptyList());
+    }
+
     private void mockAssemble(final Long productId, final Product shell,
                               final Price price, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
@@ -107,6 +119,7 @@ public class ProductServiceImplTest {
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(price != null ? Map.of(productId, price) : Collections.emptyMap());
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
+        mockDeliverySpots();
     }
 
     private void mockAssembleDetail(final Long productId, final Product shell,
@@ -116,6 +129,7 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getPriceBundle(Mockito.eq(productId)))
                 .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, specials));
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
+        mockDeliverySpots();
     }
 
     private void mockUpdatePreconditions(final Product shell, final Price currentDefault,
@@ -129,6 +143,7 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getEffectivePricesMap(
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(returnedPrice != null ? Map.of(PRODUCT_ID, returnedPrice) : Collections.emptyMap());
+        mockDeliverySpots();
     }
 
     @Test

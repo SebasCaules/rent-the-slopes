@@ -42,13 +42,14 @@ al duplicar.
 
 ### Cambios
 
-1. **`ImageDao.copyImage(Long sourceImageId) : Long`** + `ImageJpaDao`:
-   - `em.persist(new Image(null, EMPTY_BYTES))` para obtener un id generado por la vía JPA estándar
+1. **`ImageDao.copyImages(List<Long> sourceImageIds) : List<Long>`** + `ImageJpaDao`:
+   - loop interno en el DAO (una sola llamada service→DAO) sobre un `private Long copyImage(Long)`:
+     `em.persist(new Image(null, EMPTY_BYTES))` para obtener un id generado por la vía JPA estándar
      (IDENTITY ⇒ INSERT inmediato), luego `UPDATE images SET bytes = (SELECT ...), protected = (SELECT ...)
      WHERE id = :newId` copiando del fuente. SQL portable (HSQLDB + PostgreSQL): subconsultas escalares,
      sin `RETURNING` ni `UPDATE...FROM` ni recuperación de generated-keys. `em.detach` del placeholder
-     para que el dirty-check no pise los bytes copiados.
-2. **`ImageService.copyImage`** + `ImageServiceImpl` (delegate `@Transactional`).
+     para que el dirty-check no pise los bytes copiados. Devuelve los ids nuevos en el mismo orden.
+2. **`ImageService.copyImages`** + `ImageServiceImpl` (delegate `@Transactional`).
 3. **`ProductImageService.attachImageIds(Long productId, List<Long> imageIds)`** + impl: arma `Image`
    id-only y reusa `productImageDao.addImages` (que sólo lee `getId()`), preservando orden/posición.
 4. **`ProductServiceImpl`**:
@@ -61,10 +62,10 @@ al duplicar.
 
 ### Tests
 
-- `ImageJpaDaoTest.testCopyImage` — write test que asienta estado de BD con `JdbcTestUtils`
-  (id nuevo ≠ fuente, bytes/protected = fuente, fuente intacto).
-- `replicateProduct` no tenía test de servicio previo; la lógica nueva delega en `copyImage` (cubierto por
-  el test de persistencia) + `attachImageIds` (mapping passthrough → cubierto por el DAO `addImages`).
+- `ImageJpaDaoTest.testCopyImages` — write test (batch de 2) que asienta estado de BD con `JdbcTestUtils`
+  (ids nuevos ≠ fuentes, bytes/protected = fuente alineados por posición, fuentes intactos).
+- `ProductServiceImplTest` — 2 tests Mockito nuevos para `replicateProduct`: happy path (kept images →
+  devuelve el producto nuevo) y unhappy (sin imágenes → `MissingRequiredFieldException`). Sin `verify`.
 
 ## Descartado
 

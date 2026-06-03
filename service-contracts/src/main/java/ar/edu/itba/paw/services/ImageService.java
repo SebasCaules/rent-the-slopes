@@ -15,10 +15,11 @@ public interface ImageService {
     List<Image> createImages(List<byte[]> bytes);
 
     /**
-     * Duplicates an existing image into a new row, copying its bytes inside the database (the BLOB never
-     * enters the JVM heap), and returns the new image id. Used when replicating a product.
+     * Duplicates each existing image into a new row, copying its bytes inside the database (the BLOBs
+     * never enter the JVM heap), and returns the new image ids in the same order as {@code sourceImageIds}.
+     * Used when replicating a product. Empty/null input yields an empty list.
      */
-    Long copyImage(Long sourceImageId);
+    List<Long> copyImages(List<Long> sourceImageIds);
 
     Image createRestrictedImage(byte[] bytes, Long... grantedUserIds);
 

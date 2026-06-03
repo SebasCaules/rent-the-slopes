@@ -23,6 +23,7 @@ import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
+import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,9 @@ public class ProductServiceImplTest {
 
     @Mock
     private ProductImageService productImageService;
+
+    @Mock
+    private ImageService imageService;
 
     @Mock
     private UserService userService;
@@ -527,6 +531,51 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
+    }
+
+    @Test
+    public void testReplicateProductWhenSourceImagesPresentReturnsNewProduct() {
+        // 1. Arrange
+        final Long sourceProductId = PRODUCT_ID;
+        final Long newProductId = 2L;
+        final List<Long> sourceImageIds = List.of(100L, 101L);
+        final List<Long> copiedImageIds = List.of(200L, 201L);
+        final Product sourceShell = buildShell(sourceProductId, PROVIDER_ID);
+        final Product newShell = buildShell(newProductId, PROVIDER_ID);
+        Mockito.when(productDao.findById(sourceProductId)).thenReturn(Optional.of(sourceShell));
+        Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
+                Mockito.anyLong(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any(),
+                Mockito.any())).thenReturn(newShell);
+        Mockito.when(priceService.createPrice(newProductId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(Mockito.mock(Price.class));
+        Mockito.when(imageService.copyImages(sourceImageIds)).thenReturn(copiedImageIds);
+        mockDeliverySpots();
+
+        // 2. Exercise
+        final Product result = productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                sourceImageIds, Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), null, null, Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertEquals(newProductId, result.getId());
+    }
+
+    @Test
+    public void testReplicateProductWhenNoImagesThrowsMissingRequiredFieldException() {
+        // 1. Arrange
+        final Long sourceProductId = PRODUCT_ID;
+        final Product sourceShell = buildShell(sourceProductId, PROVIDER_ID);
+        Mockito.when(productDao.findById(sourceProductId)).thenReturn(Optional.of(sourceShell));
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), null, null, Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertThrows(MissingRequiredFieldException.class, exercise);
     }
 
     @Test

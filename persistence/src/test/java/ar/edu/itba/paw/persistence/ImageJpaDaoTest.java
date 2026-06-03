@@ -14,6 +14,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
+import java.util.List;
 import java.util.Optional;
 
 @Rollback
@@ -25,8 +26,11 @@ public class ImageJpaDaoTest {
     private static final String IMAGES_TABLE = "images";
     private static final Long POPULATOR_IMAGE_ID = 2L;
     private static final byte[] POPULATOR_IMAGE_BYTES = new byte[]{10, 20, 30};
-    // SQL literal for POPULATOR_IMAGE_BYTES (0x0A, 0x14, 0x1E), used in DB-state assertions.
-    private static final String POPULATOR_IMAGE_BYTES_HEX = "X'0A141E'";
+    // HSQLDB binary literals for the populator image bytes, used in DB-state assertions.
+    // (PostgreSQL would write these as decode('0A141E','hex'); tests run only on HSQLDB.)
+    private static final Long POPULATOR_IMAGE_ID_2 = 4L;
+    private static final String POPULATOR_IMAGE_BYTES_HEX = "X'0A141E'";       // image id=2
+    private static final String POPULATOR_IMAGE_2_BYTES_HEX = "X'040506'";     // image id=4
     private static final Long NON_EXISTENT_IMAGE_ID = 999L;
 
     @Autowired
@@ -59,22 +63,27 @@ public class ImageJpaDaoTest {
     }
 
     @Test
-    public void testCopyImage() {
+    public void testCopyImages() {
         // 1. Arrange
-        final Long sourceImageId = POPULATOR_IMAGE_ID;
+        final List<Long> sourceImageIds = List.of(POPULATOR_IMAGE_ID, POPULATOR_IMAGE_ID_2);
 
         // 2. Exercise
-        final Long newImageId = imageDao.copyImage(sourceImageId);
+        final List<Long> newImageIds = imageDao.copyImages(sourceImageIds);
 
         // 3. Assert
-        Assertions.assertNotNull(newImageId);
-        Assertions.assertNotEquals(sourceImageId, newImageId);
-        // the new row holds a faithful copy of the source bytes + protected flag
+        Assertions.assertEquals(2, newImageIds.size());
+        Assertions.assertFalse(newImageIds.contains(POPULATOR_IMAGE_ID));
+        Assertions.assertFalse(newImageIds.contains(POPULATOR_IMAGE_ID_2));
+        // each new row holds a faithful copy of its source bytes + protected flag, positionally aligned
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
-                "id = " + newImageId + " AND bytes = " + POPULATOR_IMAGE_BYTES_HEX + " AND protected = FALSE"));
-        // the source row is left untouched
+                "id = " + newImageIds.get(0) + " AND bytes = " + POPULATOR_IMAGE_BYTES_HEX + " AND protected = FALSE"));
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
-                "id = " + sourceImageId + " AND bytes = " + POPULATOR_IMAGE_BYTES_HEX + " AND protected = FALSE"));
+                "id = " + newImageIds.get(1) + " AND bytes = " + POPULATOR_IMAGE_2_BYTES_HEX + " AND protected = FALSE"));
+        // the source rows are left untouched
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + POPULATOR_IMAGE_ID + " AND bytes = " + POPULATOR_IMAGE_BYTES_HEX + " AND protected = FALSE"));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + POPULATOR_IMAGE_ID_2 + " AND bytes = " + POPULATOR_IMAGE_2_BYTES_HEX + " AND protected = FALSE"));
     }
 
     @Test

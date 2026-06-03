@@ -296,10 +296,8 @@ public class ProductServiceImpl implements ProductService {
     }
 
     /**
-     * Creates a product's non-image parts: the shell, its availability override, delivery spots, default
-     * price and special prices. Shared by {@link #createProduct} and {@link #replicateProduct} so the
-     * orchestration lives in one place; the two callers differ only in how they attach images (new bytes
-     * vs. DB-level copies of an existing product's images). Returns the managed shell entity.
+     * Creates a product's non-image parts (shell, availability override, delivery spots, prices), shared
+     * by {@link #createProduct} and {@link #replicateProduct} which differ only in how they attach images.
      */
     private Product createProductShell(final Long userId, final String title, final String description,
                                        final Long locationId, final Condition condition, final Size size,
@@ -879,15 +877,10 @@ public class ProductServiceImpl implements ProductService {
                 availabilityTo, deliverySpots != null ? deliverySpots : Collections.emptyList());
 
         // Duplicate the retained source images by copying their bytes column-to-column INSIDE the database
-        // (imageService.copyImage), then attach the new ids — the BLOBs never enter the JVM heap. This is
-        // the whole point of the fix: loading every source image into memory to re-insert it would blow
-        // the heap for a product with several multi-MB photos. Attach the copies first to preserve the
-        // source order, then append the freshly uploaded images.
+        // and attach the new ids — the BLOBs never enter the JVM heap (the whole point of the fix). Attach
+        // the copies first to preserve source order, then append the freshly uploaded images.
         if (keptCount > 0) {
-            final List<Long> copiedImageIds = new ArrayList<>(keptCount);
-            for (final Long sourceImageId : sourceImageIds) {
-                copiedImageIds.add(imageService.copyImage(sourceImageId));
-            }
+            final List<Long> copiedImageIds = imageService.copyImages(sourceImageIds);
             productImageService.attachImageIds(shell.getId(), copiedImageIds);
         }
         if (newCount > 0) {

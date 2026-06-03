@@ -12,12 +12,13 @@ public interface ImageDao { // Tiago
     Image createProtectedImage(final byte[] bytes);
 
     /**
-     * Copies an existing image into a brand-new row, duplicating its bytes and {@code protected} flag
-     * <strong>entirely inside the database</strong> — the BLOB never travels into the JVM heap. Returns
-     * the id of the new image. Used when replicating a product so its (possibly several multi-MB) images
-     * are duplicated without loading every source blob into memory at once.
+     * Copies each existing image into a brand-new row, duplicating its bytes and {@code protected} flag
+     * <strong>entirely inside the database</strong> — the BLOBs never travel into the JVM heap. Returns
+     * the new image ids positionally aligned with {@code sourceImageIds} (preserving order). Used when
+     * replicating a product so its (possibly several multi-MB) images are duplicated without loading any
+     * source blob into memory. Empty/null input yields an empty list.
      */
-    Long copyImage(final Long sourceImageId);
+    List<Long> copyImages(final List<Long> sourceImageIds);
     Optional<Image> findById(final Long id);
     void grantAccess(final Long imageId, final Long userId);
     void grantAccess(final Long imageId, final Collection<Long> userIds);

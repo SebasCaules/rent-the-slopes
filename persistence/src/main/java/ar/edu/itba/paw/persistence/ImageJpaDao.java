@@ -30,7 +30,18 @@ public class ImageJpaDao implements ImageDao {
     }
 
     @Override
-    public Long copyImage(final Long sourceImageId) {
+    public List<Long> copyImages(final List<Long> sourceImageIds) {
+        if (sourceImageIds == null || sourceImageIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final List<Long> newIds = new ArrayList<>(sourceImageIds.size());
+        for (final Long sourceImageId : sourceImageIds) {
+            newIds.add(copyImage(sourceImageId));
+        }
+        return newIds;
+    }
+
+    private Long copyImage(final Long sourceImageId) {
         // 1) Persist an empty placeholder so Hibernate gives us the generated id the standard JPA way
         //    (IDENTITY ⇒ the INSERT runs immediately on persist). The placeholder carries no real bytes,
         //    so nothing heavy enters the heap.

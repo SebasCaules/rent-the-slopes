@@ -60,10 +60,14 @@ public class ImageServiceImpl implements ImageService {
 
     @Override
     @Transactional
-    public Long copyImage(final Long sourceImageId) {
-        final Long newId = imageDao.copyImage(sourceImageId);
-        LOGGER.info("Image copied sourceImageId={} newImageId={}", sourceImageId, newId);
-        return newId;
+    public List<Long> copyImages(final List<Long> sourceImageIds) {
+        if (sourceImageIds == null || sourceImageIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final List<Long> newIds = imageDao.copyImages(sourceImageIds);
+        LOGGER.info("Images copied count={} sourceImageIds={} newImageIds={}",
+                newIds.size(), sourceImageIds, newIds);
+        return newIds;
     }
 
     @Override

@@ -33,6 +33,14 @@ public class PublicationFormOptionsHelper {
         this.messageSource = messageSource;
     }
 
+    public String buildUploadConfigJson(final int maxFiles, final int maxSizeMb) {
+        final Map<String, Object> config = new LinkedHashMap<>();
+        config.put("maxFiles",  maxFiles);
+        config.put("maxSizeMb", maxSizeMb);
+        config.put("i18n", buildJsMessages());
+        return JsonUtils.writeOrFallback(objectMapper, config, "{}");
+    }
+
     public String buildPublishFormConfigJson(final boolean showCoverBadge, final boolean requirePhotos) {
         final Map<String, Object> config = new LinkedHashMap<>();
         config.put("maxMb", 10);

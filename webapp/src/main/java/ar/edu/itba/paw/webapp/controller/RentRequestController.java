@@ -11,6 +11,7 @@ import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import ar.edu.itba.paw.webapp.form.RentResponseForm;
 import ar.edu.itba.paw.webapp.form.ReviewForm;
 import ar.edu.itba.paw.webapp.form.ReviewReplyForm;
+import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -32,11 +33,15 @@ public class RentRequestController {
 
     private final RentService rentService;
     private final ReviewService reviewService;
+    private final PublicationFormOptionsHelper formOptionsHelper;
 
     @Autowired
-    public RentRequestController(final RentService rentService, final ReviewService reviewService) {
+    public RentRequestController(final RentService rentService,
+                                 final ReviewService reviewService,
+                                 final PublicationFormOptionsHelper formOptionsHelper) {
         this.rentService = rentService;
         this.reviewService = reviewService;
+        this.formOptionsHelper = formOptionsHelper;
     }
 
     @ModelAttribute("initiatePaymentForm")
@@ -95,6 +100,8 @@ public class RentRequestController {
         mav.addObject("view", rentService.buildRentManageView(rentId, userId));
         mav.addObject("commentMaxLength", ReviewForm.COMMENT_MAX_LENGTH);
         mav.addObject("maxPhotos", ReviewForm.MAX_PHOTOS);
+        mav.addObject("reviewUploadConfigJson",
+                formOptionsHelper.buildUploadConfigJson(ReviewForm.MAX_PHOTOS, ReviewForm.MAX_PHOTO_SIZE_MB));
         return mav;
     }
 
@@ -110,6 +117,8 @@ public class RentRequestController {
             mav.addObject("view", rentService.buildRentManageView(rentId, loggedUser.getId()));
             mav.addObject("commentMaxLength", ReviewForm.COMMENT_MAX_LENGTH);
             mav.addObject("maxPhotos", ReviewForm.MAX_PHOTOS);
+            mav.addObject("reviewUploadConfigJson",
+                    formOptionsHelper.buildUploadConfigJson(ReviewForm.MAX_PHOTOS, ReviewForm.MAX_PHOTO_SIZE_MB));
             return mav;
         }
         reviewService.createReview(rentId, form.getRating(), form.getComment(), form.getImageBytes());

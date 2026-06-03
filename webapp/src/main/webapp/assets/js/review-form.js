@@ -4,6 +4,22 @@
     var form = document.querySelector('.review-card-form');
     if (!form) return;
 
+    // ---- Image upload (previews + size blocking, shared with product forms) ----
+    (function () {
+        var el = document.getElementById('review-upload-config');
+        if (!el || !window.UploadHandler) return;
+        var config = {};
+        try { config = JSON.parse(el.dataset.config); } catch (e) { return; }
+        window.UploadHandler.init({
+            inputId:       'review-images',
+            previewGridId: 'review-image-preview-grid',
+            maxFiles:      config.maxFiles  || 5,
+            maxSizeMb:     config.maxSizeMb || 10,
+            showCoverBadge: false,
+            i18n:          config.i18n || {}
+        });
+    }());
+
     // ---- Live rating readout ----
     var feedback = form.querySelector('[data-rating-feedback]');
     if (feedback) {

@@ -159,6 +159,7 @@
                         ctaText="${imgBrowseText}"
                         description="${imgFormatsText}"
                         multiple="true"/>
+                <div id="review-image-preview-grid" class="image-preview-grid is-hidden"></div>
             </div>
 
             <%-- Submit row --%>
@@ -183,9 +184,16 @@
 </section>
 
 <paw:footer/>
-<c:url var="charCounterJsUrl" value="/assets/js/char-counter.js"/>
+
+<div id="review-upload-config"
+     data-config="<c:out value='${reviewUploadConfigJson}'/>"
+     hidden></div>
+
+<c:url var="charCounterJsUrl"   value="/assets/js/char-counter.js"/>
 <script src="${charCounterJsUrl}"></script>
-<c:url var="reviewFormJsUrl" value="/assets/js/review-form.js"/>
+<c:url var="uploadHandlerJsUrl" value="/assets/js/upload-handler.js"/>
+<script src="${uploadHandlerJsUrl}"></script>
+<c:url var="reviewFormJsUrl"    value="/assets/js/review-form.js"/>
 <script src="${reviewFormJsUrl}"></script>
 </body>
 </html>

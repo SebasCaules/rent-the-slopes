@@ -31,7 +31,9 @@ public class ReplicateProductController extends BaseProductFormController {
     @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
     @GetMapping("/products/{id}/replicate")
     public ModelAndView replicateForm(@PathVariable("id") final Long id) {
-        final Product source = productService.getProductDetail(id);
+        // Form prefill only needs image ids (buildFormFromProduct maps Image::getId), so use the
+        // metadata-only read that skips loading the image BLOBs.
+        final Product source = productService.getProductForForm(id);
         final EditProductForm form = buildFormFromProduct(source);
         return replicateView(source, id, form);
     }

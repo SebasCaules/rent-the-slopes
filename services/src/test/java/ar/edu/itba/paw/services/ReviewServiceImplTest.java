@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.enums.RentStatus;
@@ -22,6 +23,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -259,5 +261,36 @@ public class ReviewServiceImplTest {
 
         // 3. Assert
         Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testGetRatingSummariesWhenSomeProductsHaveNoReviewsDefaultsThemToZero() {
+        // 1. Arrange — DAO returns a summary only for the reviewed product; the service must add the
+        // unreviewed product to the result defaulted to (0.0, 0), so the caller never sees a missing key.
+        final Long reviewedId   = 1L;
+        final Long unreviewedId = 2L;
+        final RatingSummary reviewedSummary = new RatingSummary(4.0, 3L);
+        Mockito.when(reviewDao.findRatingSummariesByProductIds(List.of(reviewedId, unreviewedId)))
+                .thenReturn(Map.of(reviewedId, reviewedSummary));
+
+        // 2. Exercise
+        final Map<Long, RatingSummary> result =
+                reviewService.getRatingSummaries(List.of(reviewedId, unreviewedId));
+
+        // 3. Assert — both ids present; reviewed keeps its value, unreviewed defaulted to (0.0, 0).
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertEquals(reviewedSummary, result.get(reviewedId));
+        Assertions.assertEquals(new RatingSummary(0.0, 0L), result.get(unreviewedId));
+    }
+
+    @Test
+    public void testGetRatingSummariesWhenInputEmptyReturnsEmptyMap() {
+        // 1. Arrange — empty input short-circuits before hitting the DAO.
+
+        // 2. Exercise
+        final Map<Long, RatingSummary> result = reviewService.getRatingSummaries(Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 }

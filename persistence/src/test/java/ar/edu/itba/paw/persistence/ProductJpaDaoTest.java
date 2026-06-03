@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,6 +67,14 @@ public class ProductJpaDaoTest {
     // C-01: populator product 35 is ACTIVE but its provider (user 12) is disabled —
     // catalog queries must hide it, so TOTAL_ACTIVE_PRODUCTS stays at 13L.
     private static final Long DISABLED_PROVIDER_PRODUCT_ID = 35L;
+
+    // Stale-publication guard (PAW20-218): products 1-34 are published '2020-01-01' (OLD);
+    // product 35 is published '2099-01-01' (NEW — after any test cutoff).
+    private static final Long OLD_PUBLICATION_PRODUCT_ID = 1L;
+    private static final Long OLD_PUBLICATION_PRODUCT_ID_2 = 2L;
+    private static final Long NEW_PUBLICATION_PRODUCT_ID = 35L;
+    private static final LocalDateTime CREATED_BEFORE_CUTOFF = LocalDateTime.of(2026, 1, 1, 0, 0);
+    private static final Long NON_EXISTENT_PRODUCT_ID = 9999L;
     private static final Long PRODUCTS_AT_BARILOCHE = 6L;
     private static final Long PRODUCTS_AT_BARILOCHE_OR_USHUAIA = 9L;
     private static final Long PRODUCTS_WOMEN_OR_UNISEX = 8L;
@@ -113,15 +122,12 @@ public class ProductJpaDaoTest {
     private static final Long USD_PRICE_70_ID = 13L;
     private static final int PAGE_SIZE = 2;
 
-    // Review-summary (@Formula) fixtures. populator: reviews 1,2,3 -> rents 1,2,3 -> product 1,
-    // ratings 3/5/4 -> avg 4.0, count 3. Product 2 has no reviews -> avg 0.0 (COALESCE), count 0.
+    // Review-summary fixtures used by the catalog rating sort/filter tests (in-SQL subquery).
+    // populator: reviews 1,2,3 -> rents 1,2,3 -> product 1, ratings 3/5/4 -> avg 4.0. Product 2 has
+    // no reviews -> avg 0.0. The numeric avg/count assertions now live in ReviewJpaDaoTest (the bulk
+    // aggregation owner); here we only need the product ids for ordering/membership assertions.
     private static final Long PRODUCT_WITH_REVIEWS_ID = 1L;
-    private static final double PRODUCT_WITH_REVIEWS_AVG_RATING = 4.0;
-    private static final long PRODUCT_WITH_REVIEWS_COUNT = 3L;
     private static final Long PRODUCT_WITHOUT_REVIEWS_ID = 2L;
-    private static final double NO_REVIEWS_AVG_RATING = 0.0;
-    private static final long NO_REVIEWS_COUNT = 0L;
-    private static final double RATING_DELTA = 0.0001;
 
     @Autowired
     private ProductDao productDao;
@@ -253,33 +259,9 @@ public class ProductJpaDaoTest {
         Assertions.assertFalse(result.isPresent());
     }
 
-    @Test
-    public void testFindByIdWhenProductHasReviewsLoadsRatingAndCount() {
-        // 1. Arrange
-        final Long productId = PRODUCT_WITH_REVIEWS_ID;
-
-        // 2. Exercise
-        final Optional<Product> result = productDao.findById(productId);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(PRODUCT_WITH_REVIEWS_AVG_RATING, result.get().getRating(), RATING_DELTA);
-        Assertions.assertEquals(PRODUCT_WITH_REVIEWS_COUNT, result.get().getRatingCount());
-    }
-
-    @Test
-    public void testFindByIdWhenProductHasNoReviewsLoadsZeroRating() {
-        // 1. Arrange
-        final Long productId = PRODUCT_WITHOUT_REVIEWS_ID;
-
-        // 2. Exercise
-        final Optional<Product> result = productDao.findById(productId);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(NO_REVIEWS_AVG_RATING, result.get().getRating(), RATING_DELTA);
-        Assertions.assertEquals(NO_REVIEWS_COUNT, result.get().getRatingCount());
-    }
+    // NOTE: the per-product rating/count is no longer a @Formula on Product — it moved to a single bulk
+    // aggregation in ReviewDao.findRatingSummariesByProductIds (see ReviewJpaDaoTest). productDao.findById
+    // therefore no longer loads a rating, so the former "findByIdLoadsRatingAndCount" tests live there now.
 
     @Test
     public void testFindByProviderWhenExistsReturnsList() {
@@ -1561,21 +1543,20 @@ public class ProductJpaDaoTest {
     @Test
     public void testFindByCriteriaWhenMinRatingFourReturnsProductsWithHighEnoughRating() {
         // 1. Arrange — products 1, 15, 16 have avg 4.0 >= 4; the rest 0.0 < 4 → excluded.
+        // The minRating filter is an in-SQL subquery (AVG_RATING_SUBQUERY); the loaded Product shells
+        // no longer carry a rating field (that's hydrated by the service), so we assert membership only.
         final double minRating = 4.0;
         final CatalogCriteria criteria = criteriaWithMinRating(minRating);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
 
-        // 3. Assert
+        // 3. Assert — the high-rated product is included; the no-reviews product is excluded.
         Assertions.assertTrue(result.getTotalCount() >= 1);
         final List<Long> ids = result.getContent().stream()
                 .map(Product::getId).collect(Collectors.toList());
         Assertions.assertTrue(ids.contains(PRODUCT_WITH_REVIEWS_ID));
-        for (final Product p : result.getContent()) {
-            Assertions.assertTrue(p.getRating() >= minRating - RATING_DELTA,
-                    "product " + p.getId() + " rating=" + p.getRating() + " < " + minRating);
-        }
+        Assertions.assertFalse(ids.contains(PRODUCT_WITHOUT_REVIEWS_ID));
     }
 
     @Test
@@ -1591,6 +1572,68 @@ public class ProductJpaDaoTest {
         final List<Long> ids = result.getContent().stream()
                 .map(Product::getId).collect(Collectors.toList());
         Assertions.assertFalse(ids.contains(PRODUCT_WITHOUT_REVIEWS_ID));
+    }
+
+    // ===== findProductIdsCreatedBefore (stale-publication guard, PAW20-218) =====
+
+    @Test
+    public void testFindProductIdsCreatedBeforeWhenAllPublishedBeforeCutoffReturnsAll() {
+        // 1. Arrange — products 1 and 2 are both published '2020-01-01' (before the cutoff).
+        final List<Long> productIds = List.of(OLD_PUBLICATION_PRODUCT_ID, OLD_PUBLICATION_PRODUCT_ID_2);
+
+        // 2. Exercise
+        final Set<Long> result = productDao.findProductIdsCreatedBefore(productIds, CREATED_BEFORE_CUTOFF);
+
+        // 3. Assert
+        Assertions.assertEquals(Set.of(OLD_PUBLICATION_PRODUCT_ID, OLD_PUBLICATION_PRODUCT_ID_2), result);
+    }
+
+    @Test
+    public void testFindProductIdsCreatedBeforeWhenSomePublishedAfterCutoffExcludesThem() {
+        // 1. Arrange — product 1 is old ('2020-01-01'); product 35 is new ('2099-01-01').
+        final List<Long> productIds = List.of(OLD_PUBLICATION_PRODUCT_ID, NEW_PUBLICATION_PRODUCT_ID);
+
+        // 2. Exercise
+        final Set<Long> result = productDao.findProductIdsCreatedBefore(productIds, CREATED_BEFORE_CUTOFF);
+
+        // 3. Assert — only the old publication is returned; the new one is excluded.
+        Assertions.assertEquals(Set.of(OLD_PUBLICATION_PRODUCT_ID), result);
+    }
+
+    @Test
+    public void testFindProductIdsCreatedBeforeWhenOnlyNewPublicationReturnsEmpty() {
+        // 1. Arrange — product 35 is published '2099-01-01', after the cutoff.
+        final List<Long> productIds = List.of(NEW_PUBLICATION_PRODUCT_ID);
+
+        // 2. Exercise
+        final Set<Long> result = productDao.findProductIdsCreatedBefore(productIds, CREATED_BEFORE_CUTOFF);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptySet(), result);
+    }
+
+    @Test
+    public void testFindProductIdsCreatedBeforeWhenProductDoesNotExistReturnsEmpty() {
+        // 1. Arrange
+        final List<Long> productIds = List.of(NON_EXISTENT_PRODUCT_ID);
+
+        // 2. Exercise
+        final Set<Long> result = productDao.findProductIdsCreatedBefore(productIds, CREATED_BEFORE_CUTOFF);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptySet(), result);
+    }
+
+    @Test
+    public void testFindProductIdsCreatedBeforeWhenProductIdsIsEmptyReturnsEmpty() {
+        // 1. Arrange
+        final List<Long> productIds = Collections.emptyList();
+
+        // 2. Exercise
+        final Set<Long> result = productDao.findProductIdsCreatedBefore(productIds, CREATED_BEFORE_CUTOFF);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptySet(), result);
     }
 
 }

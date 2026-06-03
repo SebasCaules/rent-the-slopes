@@ -1201,11 +1201,15 @@ public class RentServiceImplTest {
     }
 
     // ===== findStaleProductIds =====
+    // A product is stale iff it was published more than 30 days ago (publishedBefore) AND has no
+    // recent non-cancelled rent (not in withRecent). Both inputs are mocked here.
 
     @Test
     public void testFindStaleProductIdsWhenSomeHaveRecentRentsReturnsOnlyThoseWithout() {
-        // 1. Arrange — DAO reports products 1 and 3 have recent rents; product 2 does not.
+        // 1. Arrange — all three are old publications; products 1 and 3 have recent rents, product 2 does not.
         final List<Long> productIds = List.of(1L, 2L, 3L);
+        Mockito.when(productService.findProductIdsPublishedBefore(Mockito.eq(productIds), Mockito.any(LocalDateTime.class)))
+                .thenReturn(Set.of(1L, 2L, 3L));
         Mockito.when(rentDao.findProductIdsWithRecentRents(Mockito.eq(productIds), Mockito.any(LocalDate.class)))
                 .thenReturn(Set.of(1L, 3L));
 
@@ -1218,8 +1222,10 @@ public class RentServiceImplTest {
 
     @Test
     public void testFindStaleProductIdsWhenAllHaveRecentRentsReturnsEmpty() {
-        // 1. Arrange
+        // 1. Arrange — both are old publications, both have recent rents.
         final List<Long> productIds = List.of(10L, 20L);
+        Mockito.when(productService.findProductIdsPublishedBefore(Mockito.eq(productIds), Mockito.any(LocalDateTime.class)))
+                .thenReturn(Set.of(10L, 20L));
         Mockito.when(rentDao.findProductIdsWithRecentRents(Mockito.eq(productIds), Mockito.any(LocalDate.class)))
                 .thenReturn(Set.of(10L, 20L));
 
@@ -1231,9 +1237,12 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testFindStaleProductIdsWhenNoneHaveRecentRentsReturnsAll() {
-        // 1. Arrange
+    public void testFindStaleProductIdsWhenOldPublicationsWithoutRecentRentsReturnsAll() {
+        // 1. Arrange — both are old publications (> 30 days), neither has recent rents → both stale.
+        //    This is the happy path: an old, inactive publication IS flagged.
         final List<Long> productIds = List.of(10L, 20L);
+        Mockito.when(productService.findProductIdsPublishedBefore(Mockito.eq(productIds), Mockito.any(LocalDateTime.class)))
+                .thenReturn(Set.of(10L, 20L));
         Mockito.when(rentDao.findProductIdsWithRecentRents(Mockito.eq(productIds), Mockito.any(LocalDate.class)))
                 .thenReturn(Collections.emptySet());
 
@@ -1245,6 +1254,40 @@ public class RentServiceImplTest {
     }
 
     @Test
+    public void testFindStaleProductIdsWhenPublicationYoungerThan30DaysIsNotFlaggedEvenWithoutRents() {
+        // 1. Arrange — the bug case (PAW20-218): product 10 was published less than 30 days ago, so it
+        //    is NOT in publishedBefore, even though it has zero recent rents → must NOT be flagged stale.
+        final List<Long> productIds = List.of(10L);
+        Mockito.when(productService.findProductIdsPublishedBefore(Mockito.eq(productIds), Mockito.any(LocalDateTime.class)))
+                .thenReturn(Collections.emptySet());
+        Mockito.when(rentDao.findProductIdsWithRecentRents(Mockito.eq(productIds), Mockito.any(LocalDate.class)))
+                .thenReturn(Collections.emptySet());
+
+        // 2. Exercise
+        final Set<Long> result = rentService.findStaleProductIds(productIds);
+
+        // 3. Assert — a brand-new publication is never flagged stale.
+        Assertions.assertEquals(Collections.emptySet(), result);
+    }
+
+    @Test
+    public void testFindStaleProductIdsWhenMixedAgesFlagsOnlyOldInactiveOnes() {
+        // 1. Arrange — product 10 is an old publication with no recent rents → stale; product 20 is a
+        //    new publication with no recent rents → NOT stale (guarded by the age check).
+        final List<Long> productIds = List.of(10L, 20L);
+        Mockito.when(productService.findProductIdsPublishedBefore(Mockito.eq(productIds), Mockito.any(LocalDateTime.class)))
+                .thenReturn(Set.of(10L));
+        Mockito.when(rentDao.findProductIdsWithRecentRents(Mockito.eq(productIds), Mockito.any(LocalDate.class)))
+                .thenReturn(Collections.emptySet());
+
+        // 2. Exercise
+        final Set<Long> result = rentService.findStaleProductIds(productIds);
+
+        // 3. Assert
+        Assertions.assertEquals(Set.of(10L), result);
+    }
+
+    @Test
     public void testFindStaleProductIdsWhenProductIdsIsEmptyReturnsEmpty() {
         // 1. Arrange
         final List<Long> productIds = Collections.emptyList();
@@ -1252,7 +1295,7 @@ public class RentServiceImplTest {
         // 2. Exercise
         final Set<Long> result = rentService.findStaleProductIds(productIds);
 
-        // 3. Assert — DAO is not invoked; nothing to stub.
+        // 3. Assert — neither collaborator is invoked; nothing to stub.
         Assertions.assertEquals(Collections.emptySet(), result);
     }
 

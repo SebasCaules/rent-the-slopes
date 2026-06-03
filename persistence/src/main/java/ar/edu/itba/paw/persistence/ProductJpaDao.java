@@ -18,9 +18,11 @@ import org.springframework.stereotype.Repository;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -262,6 +264,20 @@ public class ProductJpaDao implements ProductDao {
                 .setParameter("ids", new ArrayList<>(productIds))
                 .setParameter("deleted", ProductStatus.DELETED)
                 .getResultList();
+    }
+
+    @Override
+    public Set<Long> findProductIdsCreatedBefore(final Collection<Long> productIds, final LocalDateTime cutoff) {
+        if (productIds == null || productIds.isEmpty()) return Collections.emptySet();
+        final List<Long> ids = em.createQuery(
+                "SELECT p.id FROM Product p " +
+                "WHERE p.id IN :productIds " +
+                "AND p.createdAt < :cutoff",
+                Long.class)
+                .setParameter("productIds", new ArrayList<>(productIds))
+                .setParameter("cutoff", cutoff)
+                .getResultList();
+        return new LinkedHashSet<>(ids);
     }
 
     @Override

@@ -74,6 +74,12 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Long> getImageIdsByProductId(final Long productId) {
+        return productImageDao.getImageIdsByProductId(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<Long, List<Image>> findByProductIds(final Collection<Long> productIds) {
         return productImageDao.findByProductIds(productIds);
     }

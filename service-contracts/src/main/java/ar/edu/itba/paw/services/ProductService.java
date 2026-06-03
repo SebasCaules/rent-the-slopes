@@ -19,11 +19,11 @@ import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Optional;
 import java.util.Set;
 
@@ -42,6 +42,17 @@ public interface ProductService {
     Product getProductDetail(Long productId);
 
     /**
+     * Lightweight detail for pre-populating the EDIT / REPLICATE forms. Hydrates everything the
+     * publish form needs exactly like {@link #getProductDetail(Long)} (effective/default price,
+     * special prices, delivery spots, availability override, …) EXCEPT the images, which are
+     * returned id-only (id set, bytes {@code null}). The form only maps {@code Image::getId}, so
+     * reading the image BLOBs there is pure wasted IO. Use this for the form-prefill GET handlers;
+     * the public detail page must keep using {@link #getProductDetail(Long)} (its images are served
+     * with their bytes). Throws {@code ResourceNotFoundException} when the product does not exist.
+     */
+    Product getProductForForm(Long productId);
+
+    /**
      * Returns the same product detail as {@link #getProductDetail(Long)} and additionally records a
      * view via {@link ProductViewService#recordView(Long, Long, Long)} for the given
      * {@code viewerUserId} (nullable for anonymous viewers). This is the intended entry point for
@@ -53,6 +64,15 @@ public interface ProductService {
     List<SpecialPriceDto> getActiveSpecialDtos(Product product);
 
     List<Product> findByIds(Collection<Long> ids);
+
+    /**
+     * Returns the subset of {@code productIds} published (created) strictly before {@code cutoff}.
+     * Owner of the {@code products} table, so it owns this read; consumed by the stale-publication
+     * guard ({@code RentService.findStaleProductIds}) to require a product be older than 30 days
+     * before it can be flagged "no recent reservations". The cutoff is computed by the caller; the
+     * temporal filter runs in SQL (no in-memory filtering).
+     */
+    Set<Long> findProductIdsPublishedBefore(Collection<Long> productIds, LocalDateTime cutoff);
 
     Page<Product> getProductsByProvider(Long userId, int pageNumber);
 
@@ -90,7 +110,13 @@ public interface ProductService {
      */
     Optional<TimeRange> resolveEffectiveAvailability(Product product);
 
-    Product updateStatus(Long productId, ProductStatus status);
+    /**
+     * Transitions the product's status (provider-driven: pause / resume / soft-delete).
+     * Returns nothing: the caller redirects after the write, so a hydrated reload would only
+     * re-fire the rating subqueries. Throws {@code ConflictException} if the product is currently
+     * under administrative review, {@code ResourceNotFoundException} if it does not exist.
+     */
+    void updateStatus(Long productId, ProductStatus status);
 
     /**
      * Activates every product currently in {@code PENDING_LOCATION} whose location matches the

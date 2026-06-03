@@ -9,9 +9,11 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface ProductDao { // Azu
 
@@ -78,6 +80,17 @@ public interface ProductDao { // Azu
     boolean existsById(Long productId);
 
     List<Product> findByIds(Collection<Long> productIds);
+
+    /**
+     * Returns the subset of {@code productIds} whose {@code created_at} is strictly before
+     * {@code cutoff}. Used by the my-listings "no recent reservations" alert: a product can only be
+     * flagged stale once it has been published for more than 30 days, so the stale guard intersects
+     * this set (published before the cutoff) with "no recent non-cancelled rent". The 30-day cutoff
+     * is computed in the service; this DAO only applies the temporal filter in SQL.
+     *
+     * @return empty set if {@code productIds} is null/empty.
+     */
+    Set<Long> findProductIdsCreatedBefore(Collection<Long> productIds, LocalDateTime cutoff);
 
     Page<Product> findByCriteria(CatalogCriteria criteria);
 }

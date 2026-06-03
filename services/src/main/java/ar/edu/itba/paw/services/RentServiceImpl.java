@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -872,11 +873,20 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public Set<Long> findStaleProductIds(final Collection<Long> productIds) {
         if (productIds == null || productIds.isEmpty()) return Collections.emptySet();
-        final LocalDate since = LocalDate.now().minusDays(STALE_PRODUCT_DAYS);
-        final Set<Long> withRecent = rentDao.findProductIdsWithRecentRents(productIds, since);
+        final LocalDate cutoffDay = LocalDate.now().minusDays(STALE_PRODUCT_DAYS);
+        // A product can only be "stale by 30 days of inactivity" once it has been published for
+        // more than 30 days; a newer publication hasn't had the chance to accumulate 30 days of
+        // silence (PAW20-218 bug). Two independent conditions, both intersected below:
+        //   1. published strictly before the cutoff (created_at < cutoffDay start-of-day);
+        //   2. no non-cancelled rent with block_from on/after the cutoff day.
+        final Set<Long> withRecent = rentDao.findProductIdsWithRecentRents(productIds, cutoffDay);
+        final Set<Long> publishedBeforeCutoff =
+                productService.findProductIdsPublishedBefore(productIds, cutoffDay.atStartOfDay());
         final Set<Long> stale = new LinkedHashSet<>();
         for (final Long id : productIds) {
-            if (id != null && !withRecent.contains(id)) stale.add(id);
+            if (id != null && publishedBeforeCutoff.contains(id) && !withRecent.contains(id)) {
+                stale.add(id);
+            }
         }
         return stale;
     }

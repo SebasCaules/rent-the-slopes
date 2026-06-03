@@ -449,7 +449,12 @@
                                             text="${cancelText}"
                                             variant="danger-soft"
                                             cssClass="px-4"/>
-                                <paw:button type="submit"
+                                <%-- Rendered enabled so the form still submits with JS off (the
+                                     server-side @ValidPaymentProof then rejects an empty/forged file).
+                                     JS disables it on load and re-enables only once a file is chosen —
+                                     convenience UI, not the security boundary. --%>
+                                <paw:button id="btn-initiate-payment"
+                                            type="submit"
                                             text="${initiatePaymentText}"
                                             variant="primary"
                                             cssClass="px-4"/>
@@ -930,11 +935,17 @@
         var previewImg  = document.getElementById("payment-proof-preview-img");
         var previewPdf  = document.getElementById("payment-proof-preview-pdf");
         var delBtn      = document.getElementById("payment-proof-preview-del");
+        var submitBtn   = document.getElementById("btn-initiate-payment");
         var currentUrl  = null;
+
+        // Convenience UX: keep submit disabled until a file is chosen.
+        // The server-side @ValidPaymentProof is the real gate.
+        if (submitBtn) { submitBtn.disabled = true; }
 
         function clearPreview() {
             if (currentUrl) { URL.revokeObjectURL(currentUrl); currentUrl = null; }
             proofInput.value = "";
+            if (submitBtn)   { submitBtn.disabled = true; }
             if (previewImg)  { previewImg.src = ""; previewImg.classList.remove("is-hidden"); }
             if (previewPdf)  { previewPdf.classList.add("is-hidden"); }
             if (previewWrap) { previewWrap.classList.add("is-hidden"); }
@@ -958,6 +969,7 @@
                     return;
                 }
                 if (sizeError) { sizeError.classList.add("is-hidden"); }
+                if (submitBtn) { submitBtn.disabled = false; }
                 if (summary)   { summary.textContent = file.name; }
                 if (file.type === "application/pdf") {
                     if (previewImg) { previewImg.src = ""; previewImg.classList.add("is-hidden"); }
@@ -974,6 +986,7 @@
                 if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
             } else {
                 if (sizeError)   { sizeError.classList.add("is-hidden"); }
+                if (submitBtn)   { submitBtn.disabled = true; }
                 if (summary)     { summary.textContent = noImagesMsg; }
                 if (previewImg)  { previewImg.src = ""; previewImg.classList.remove("is-hidden"); }
                 if (previewPdf)  { previewPdf.classList.add("is-hidden"); }

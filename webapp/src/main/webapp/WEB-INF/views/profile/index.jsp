@@ -169,7 +169,7 @@
                                    cssClass="profile-inline-form${nameHasErrors ? ' is-editing' : ''}"
                                    data-inline-form="name" novalidate="novalidate">
                             <div class="profile-inline-field">
-                                <form:input path="name" cssClass="form-control publish-field__control" readonly="${not nameHasErrors}" data-original-value="${fn:escapeXml(loggedUser.name)}" />
+                                <form:input path="name" cssClass="form-control publish-field__control" readonly="${not nameHasErrors}" maxlength="80" data-original-value="${fn:escapeXml(loggedUser.name)}" />
                                 <div class="profile-inline-form__actions">
                                     <button type="button" class="profile-icon-btn profile-icon-btn--edit" data-inline-action="edit" aria-label="${actionEdit}"><i class="bi bi-pencil"></i></button>
                                     <button type="button" class="profile-icon-btn profile-icon-btn--cancel" data-inline-action="cancel" aria-label="${actionCancel}"><i class="bi bi-x-lg"></i></button>
@@ -188,7 +188,7 @@
                                    cssClass="profile-inline-form${surnameHasErrors ? ' is-editing' : ''}"
                                    data-inline-form="surname" novalidate="novalidate">
                             <div class="profile-inline-field">
-                                <form:input path="surname" cssClass="form-control publish-field__control" readonly="${not surnameHasErrors}" data-original-value="${fn:escapeXml(loggedUser.surname)}" />
+                                <form:input path="surname" cssClass="form-control publish-field__control" readonly="${not surnameHasErrors}" maxlength="80" data-original-value="${fn:escapeXml(loggedUser.surname)}" />
                                 <div class="profile-inline-form__actions">
                                     <button type="button" class="profile-icon-btn profile-icon-btn--edit" data-inline-action="edit" aria-label="${actionEdit}"><i class="bi bi-pencil"></i></button>
                                     <button type="button" class="profile-icon-btn profile-icon-btn--cancel" data-inline-action="cancel" aria-label="${actionCancel}"><i class="bi bi-x-lg"></i></button>
@@ -218,6 +218,7 @@
                                    data-inline-form="address" novalidate="novalidate">
                             <div class="profile-inline-field">
                                 <form:input path="address" cssClass="form-control publish-field__control" readonly="${not addressHasErrors}"
+                                            maxlength="200"
                                             data-original-value="${fn:escapeXml(loggedUser.address)}"
                                             placeholder="${addressPlaceholder}" />
                                 <div class="profile-inline-form__actions">
@@ -538,8 +539,8 @@
                 </div>
                 <div class="modal-body">
                     <paw:text-input id="cpw-current" path="currentPassword" label="${cpwCurrentLabel}" type="password" />
-                    <paw:text-input id="cpw-new" path="newPassword" label="${cpwNewLabel}" type="password" passwordRules="${true}" />
-                    <paw:text-input id="cpw-confirm" path="confirmPassword" label="${cpwConfirmLabel}" type="password" matchInput="cpw-new" />
+                    <paw:text-input id="cpw-new" path="newPassword" label="${cpwNewLabel}" type="password" passwordRules="${true}" maxlength="${100}" />
+                    <paw:text-input id="cpw-confirm" path="confirmPassword" label="${cpwConfirmLabel}" type="password" matchInput="cpw-new" maxlength="${100}" />
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom" data-bs-dismiss="modal">

@@ -57,20 +57,20 @@
                     <form:hidden path="adminInviteToken" />
 
                     <div class="publish-grid publish-grid--two mb-1">
-                        <paw:text-input path="name" id="reg-name" label="${nameLabel}" />
-                        <paw:text-input path="surname" id="reg-surname" label="${surnameLabel}" />
+                        <paw:text-input path="name" id="reg-name" label="${nameLabel}" maxlength="${80}" />
+                        <paw:text-input path="surname" id="reg-surname" label="${surnameLabel}" maxlength="${80}" />
                     </div>
 
                     <div class="mb-1">
-                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" autocomplete="email" />
+                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" autocomplete="email" maxlength="${255}" />
                     </div>
 
                     <div class="mb-1">
-                        <paw:text-input path="password" id="reg-password" label="${passwordLabel}" type="password" passwordRules="${true}" autocomplete="new-password" />
+                        <paw:text-input path="password" id="reg-password" label="${passwordLabel}" type="password" passwordRules="${true}" autocomplete="new-password" maxlength="${100}" />
                     </div>
 
                     <div class="mb-3">
-                        <paw:text-input path="confirmPassword" id="reg-confirm-password" label="${confirmPasswordLabel}" type="password" matchInput="reg-password" autocomplete="new-password" />
+                        <paw:text-input path="confirmPassword" id="reg-confirm-password" label="${confirmPasswordLabel}" type="password" matchInput="reg-password" autocomplete="new-password" maxlength="${100}" />
                     </div>
 
                     <button type="submit"

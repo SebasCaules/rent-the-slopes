@@ -92,6 +92,7 @@
                                 cssErrorClass="${errorControlClass} publish-field__control--password"
                                 placeholder="${safePlaceholder}"
                                 disabled="${disabled eq true}"
+                                maxlength="${maxlength}"
                                 autocomplete="${autocomplete}" />
                             <button type="button"
                                     class="publish-field__password-toggle"
@@ -134,7 +135,8 @@
                             placeholder="${safePlaceholder}"
                             disabled="${disabled eq true}"
                             step="${step}"
-                            min="${min}" />
+                            min="${min}"
+                            maxlength="${maxlength}" />
                     </c:otherwise>
                 </c:choose>
 
@@ -192,6 +194,7 @@
                             cssErrorClass="${errorControlClass} publish-field__control--password"
                             placeholder="${safePlaceholder}"
                             disabled="${disabled eq true}"
+                            maxlength="${maxlength}"
                             autocomplete="${autocomplete}" />
                         <button type="button"
                                 class="publish-field__password-toggle"
@@ -235,6 +238,7 @@
                         disabled="${disabled eq true}"
                         step="${step}"
                         min="${min}"
+                        maxlength="${maxlength}"
                         autocomplete="${not empty autocomplete ? autocomplete : 'on'}" />
                 </c:otherwise>
             </c:choose>

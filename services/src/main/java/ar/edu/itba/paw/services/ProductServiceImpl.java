@@ -29,14 +29,17 @@ import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.util.LocaleUtils;
+import ar.edu.itba.paw.models.RatingSummary;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -66,6 +69,11 @@ public class ProductServiceImpl implements ProductService {
     private final AdminActionService adminActionService;
     private final ProductViewService productViewService;
     private final ProductDeliverySpotService deliverySpotService;
+    // reviews/rents are owned by ReviewService, so we depend on it (never on ReviewDao) to bulk-hydrate
+    // the read-model rating. @Lazy breaks the bean cycle ProductService -> ReviewService -> RentService
+    // -> ProductService (RentService injects ProductService); same pattern as EmailServiceImpl's
+    // @Lazy UserService. The proxy is only dereferenced at request time, never during construction.
+    private final ReviewService reviewService;
 
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
@@ -74,7 +82,8 @@ public class ProductServiceImpl implements ProductService {
                               final UserService userService, final EmailService emailService,
                               final AdminActionService adminActionService,
                               final ProductViewService productViewService,
-                              final ProductDeliverySpotService deliverySpotService) {
+                              final ProductDeliverySpotService deliverySpotService,
+                              @Lazy final ReviewService reviewService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
@@ -84,6 +93,7 @@ public class ProductServiceImpl implements ProductService {
         this.productViewService = productViewService;
         this.adminActionService = adminActionService;
         this.deliverySpotService = deliverySpotService;
+        this.reviewService = reviewService;
     }
 
     @Override
@@ -96,6 +106,7 @@ public class ProductServiceImpl implements ProductService {
         final List<Image> images = productImageService.findByProductId(productId);
         final Product product = rebuild(shell, images, pricesMap.get(productId));
         product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
+        hydrateRating(product);
         return product;
     }
 
@@ -106,7 +117,9 @@ public class ProductServiceImpl implements ProductService {
             final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(
                     Collections.singletonList(productId), LocalDate.now());
             final List<Image> images = productImageService.findByProductId(productId);
-            return rebuild(shell, images, pricesMap.get(productId));
+            final Product product = rebuild(shell, images, pricesMap.get(productId));
+            hydrateRating(product);
+            return product;
         });
     }
 
@@ -119,6 +132,27 @@ public class ProductServiceImpl implements ProductService {
         final List<Image> images = productImageService.findByProductId(productId);
         final Product product = rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
         product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
+        hydrateRating(product);
+        return product;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Product getProductForForm(final Long productId) {
+        // Same hydration as getProductDetail (prices, delivery spots, availability override, rating),
+        // EXCEPT images: the edit/replicate form only reads Image::getId, so we hydrate the images
+        // id-only (id set, bytes null) via the metadata-only getImageIdsByProductId read instead of
+        // findByProductId (which loads every image BLOB). No image bytes are fetched here.
+        final Product shell = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
+        final List<Image> idOnlyImages = productImageService.getImageIdsByProductId(productId).stream()
+                .map(imageId -> new Image(imageId, null))
+                .collect(Collectors.toList());
+        final Product product = rebuild(shell, idOnlyImages, bundle.getEffective(),
+                bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
+        product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
+        hydrateRating(product);
         return product;
     }
 
@@ -165,10 +199,19 @@ public class ProductServiceImpl implements ProductService {
         final List<Long> resolvedIds = partials.stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(resolvedIds);
         final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(resolvedIds, LocalDate.now());
-        return partials.stream()
+        final List<Product> products = partials.stream()
                 .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
                         pricesMap.get(p.getId())))
                 .collect(Collectors.toList());
+        hydrateRatings(products);
+        return products;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> findProductIdsPublishedBefore(final Collection<Long> productIds, final LocalDateTime cutoff) {
+        if (productIds == null || productIds.isEmpty() || cutoff == null) return Collections.emptySet();
+        return productDao.findProductIdsCreatedBefore(productIds, cutoff);
     }
 
     private static final int ADMIN_PRODUCTS_PAGE_SIZE = 12;
@@ -188,6 +231,7 @@ public class ProductServiceImpl implements ProductService {
                 .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
                         pricesMap.get(p.getId())))
                 .collect(Collectors.toList());
+        hydrateRatings(products);
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
     }
 
@@ -219,6 +263,7 @@ public class ProductServiceImpl implements ProductService {
                 .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
                         pricesMap.get(p.getId())))
                 .collect(Collectors.toList());
+        hydrateRatings(products);
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
     }
 
@@ -251,7 +296,12 @@ public class ProductServiceImpl implements ProductService {
         productImageService.addImages(shell.getId(), imageBytes);
         LOGGER.info("Product created id={} providerId={} category={} locationId={} images={}",
                 shell.getId(), userId, category, locationId, imageBytes.size());
-        return getProductById(shell.getId());
+        // Return the managed shell (it already carries the generated id and the scalar fields it was
+        // created with) instead of re-loading the full aggregate via getProductById. Every caller of
+        // createProduct/replicateProduct only reads the id for the post-create redirect, so re-fetching
+        // the images (BLOBs), effective prices, delivery spots and the rating aggregation here is pure
+        // wasted work — the same redundant-reload class already removed from updateStatus.
+        return shell;
     }
 
     @Override
@@ -357,8 +407,14 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product updateStatus(final Long productId, final ProductStatus status) {
-        final Product product = getProductById(productId);
+    public void updateStatus(final Long productId, final ProductStatus status) {
+        // Load the lightweight shell only to read provider + current status for the guard/log.
+        // We deliberately do NOT call getProductById (which also fetches images, effective prices and
+        // delivery spots) nor reload afterwards: the only caller (EditProductController) redirects to
+        // /my-listings and discards any return value, so a second hydrated load would just re-fire the
+        // rating subqueries for nothing.
+        final Product product = productDao.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         final Long providerId = product.getProviderId();
         if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
             LOGGER.warn("Provider status update rejected productId={} providerId={} reason=under-review",
@@ -367,7 +423,6 @@ public class ProductServiceImpl implements ProductService {
         }
         productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, providerId, status);
-        return getProductById(productId);
     }
 
     @Override
@@ -620,6 +675,7 @@ public class ProductServiceImpl implements ProductService {
                                     pricesMap.get(p.getId())),
                             null))
                     .collect(Collectors.toList());
+            hydrateRatings(items.stream().map(CatalogItem::getProduct).collect(Collectors.toList()));
             return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
                     partialPage.getTotalCount());
         }
@@ -642,6 +698,7 @@ public class ProductServiceImpl implements ProductService {
                 excluded++;
             }
         }
+        hydrateRatings(items.stream().map(CatalogItem::getProduct).collect(Collectors.toList()));
         return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
                 partialPage.getTotalCount() - excluded);
     }
@@ -714,6 +771,31 @@ public class ProductServiceImpl implements ProductService {
         return Collections.unmodifiableMap(result);
     }
 
+    /**
+     * Hydrates the bulk-computed review summary (average + count) onto a batch of read-model products in
+     * ONE aggregation, replacing the per-row {@code @Formula} subqueries that used to fire for every
+     * entity Hibernate loaded. A product with no reviews stays at (0.0, 0) (the map already defaults it).
+     * Mutates the @Transient rating fields only; never touches the DB.
+     */
+    private void hydrateRatings(final List<Product> products) {
+        if (products.isEmpty()) {
+            return;
+        }
+        final List<Long> ids = products.stream().map(Product::getId).collect(Collectors.toList());
+        final Map<Long, RatingSummary> summaries = reviewService.getRatingSummaries(ids);
+        for (final Product product : products) {
+            final RatingSummary summary = summaries.get(product.getId());
+            if (summary != null) {
+                product.setRatingSummary(summary.getAverage(), summary.getCount());
+            }
+        }
+    }
+
+    /** Single-product convenience over {@link #hydrateRatings(List)}. */
+    private void hydrateRating(final Product product) {
+        hydrateRatings(Collections.singletonList(product));
+    }
+
     private static Product rebuild(final Product shell, final List<Image> images, final Price effectivePrice) {
         return rebuild(shell, images, effectivePrice, null, Collections.emptyList());
     }
@@ -725,13 +807,17 @@ public class ProductServiceImpl implements ProductService {
                 shell.getDescription(), shell.getLocation(), shell.getCondition(),
                 shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
                 shell.getStatus(), images, effectivePrice, defaultPrice, effectiveSpecialPrices);
-        // Carry the @Formula-derived review summary from the Hibernate-loaded shell;
-        // the constructor does not take these, so without this they'd reset to 0.
-        rebuilt.setRatingSummary(shell.getRating(), shell.getRatingCount());
+        // The review summary (rating / ratingCount) is no longer carried from the shell: it is hydrated
+        // separately in a single bulk aggregation per page by hydrateRatings(...), so it stays at (0.0, 0)
+        // here until the caller hydrates it.
         // Carry the per-product availability override; without this the read-model would lose it
         // (availability would always fall back to the profile). Delivery spots are @Transient and
         // hydrated separately by the caller via deliverySpotService.findActiveByProductId.
         rebuilt.setAvailabilityOverride(shell.getAvailabilityFrom(), shell.getAvailabilityTo());
+        // Carry the DB-set publication timestamp; the constructor does not take it, so without this
+        // the read-model would lose createdAt (used nowhere in the read path today, but kept faithful
+        // so future consumers see the real value rather than null).
+        rebuilt.setCreatedAt(shell.getCreatedAt());
         return rebuilt;
     }
 

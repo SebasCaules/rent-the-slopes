@@ -19,6 +19,7 @@
 <%@ attribute name="specialPricesJson" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="currencySymbol"    required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="allowPast"         required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="genericBlocked"    required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <spring:message code="calendar.label"              var="defaultLabel"/>
 <spring:message code="calendar.placeholder"        var="defaultPlaceholder"/>
@@ -37,6 +38,7 @@
 <spring:message code="calendar.msg.rangeSelected"  var="calMsgRangeSelected"/>
 <spring:message code="calendar.legend.pause"       var="calLegendPause"/>
 <spring:message code="calendar.legend.rented"      var="calLegendRented"/>
+<spring:message code="calendar.legend.blocked"     var="calLegendBlocked"/>
 
 <c:set var="calDaysArr" value="${fn:split(calDays, ',')}" />
 
@@ -61,6 +63,7 @@
     data-min="${fn:escapeXml(min)}"
     data-max="${fn:escapeXml(max)}"
     data-allow-past="${allowPast eq true ? 'true' : 'false'}"
+    data-generic-blocked="${genericBlocked eq true ? 'true' : 'false'}"
     data-blocked-ranges="${fn:escapeXml(resolvedBlockedRanges)}"
     data-rented-ranges="${fn:escapeXml(resolvedRentedRanges)}"
     data-special-prices="${fn:escapeXml(resolvedSpecialPrices)}"
@@ -152,14 +155,24 @@
         </div>
 
         <div class="calendar-picker__legend" data-calendar-legend hidden>
-            <span class="calendar-picker__legend-item">
-                <span class="calendar-picker__legend-swatch calendar-picker__legend-swatch--rented" aria-hidden="true"></span>
-                <c:out value="${calLegendRented}"/>
-            </span>
-            <span class="calendar-picker__legend-item">
-                <span class="calendar-picker__legend-swatch calendar-picker__legend-swatch--pause" aria-hidden="true"></span>
-                <c:out value="${calLegendPause}"/>
-            </span>
+            <c:choose>
+                <c:when test="${genericBlocked eq true}">
+                    <span class="calendar-picker__legend-item">
+                        <span class="calendar-picker__legend-swatch calendar-picker__legend-swatch--blocked" aria-hidden="true"></span>
+                        <c:out value="${calLegendBlocked}"/>
+                    </span>
+                </c:when>
+                <c:otherwise>
+                    <span class="calendar-picker__legend-item">
+                        <span class="calendar-picker__legend-swatch calendar-picker__legend-swatch--rented" aria-hidden="true"></span>
+                        <c:out value="${calLegendRented}"/>
+                    </span>
+                    <span class="calendar-picker__legend-item">
+                        <span class="calendar-picker__legend-swatch calendar-picker__legend-swatch--pause" aria-hidden="true"></span>
+                        <c:out value="${calLegendPause}"/>
+                    </span>
+                </c:otherwise>
+            </c:choose>
         </div>
 
         <div class="calendar-picker__footer">
@@ -206,8 +219,9 @@
     this.status      = root.querySelector(".calendar-picker__status");
     this.minDate     = CS.parseIso(root.getAttribute("data-min"));
     this.maxDate     = CS.parseIso(root.getAttribute("data-max"));
-    this.allowPast   = root.getAttribute("data-allow-past") === "true";
-    this.monthNames  = (root.getAttribute("data-months") || "").split(",");
+    this.allowPast      = root.getAttribute("data-allow-past") === "true";
+    this.genericBlocked = root.getAttribute("data-generic-blocked") === "true";
+    this.monthNames     = (root.getAttribute("data-months") || "").split(",");
 
     this.msgCleared          = root.getAttribute("data-msg-cleared")           || "";
     this.msgStartSelected    = root.getAttribute("data-msg-start-selected")    || "";
@@ -570,9 +584,15 @@
       }
       if ((isEnd || isPvwEnd) && hasRange) { btn.classList.add("calendar-picker__day--range-end"); }
 
-      // Pause overlay — existing scheduled pauses on this product. Wins over rented (pause precedence).
+      // Blocked-day overlay. In generic (public) mode the viewer is not the owner, so we must NOT
+      // disclose pause-vs-reservation: any blocked day gets a single neutral "blocked" overlay.
+      // In owner mode, existing scheduled pauses win over rented (pause precedence).
       var isBlockedRange = self.blockedRanges.length > 0 && CS.isInRange(date, self.blockedRanges);
-      if (isBlockedRange) {
+      if (self.genericBlocked) {
+        if (isBlockedRange || (self.rentedRanges.length > 0 && CS.isInRange(date, self.rentedRanges))) {
+          btn.classList.add("calendar-picker__day--blocked-overlay");
+        }
+      } else if (isBlockedRange) {
         btn.classList.add("calendar-picker__day--pause-overlay");
       } else if (self.rentedRanges.length > 0 && CS.isInRange(date, self.rentedRanges)) {
         btn.classList.add("calendar-picker__day--rented-overlay");

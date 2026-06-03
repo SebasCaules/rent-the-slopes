@@ -18,7 +18,7 @@ import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.Transient;
-import org.hibernate.annotations.Formula;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -83,6 +83,14 @@ public class Product {
     @Column(name = "availability_to")
     private LocalTime availabilityTo;
 
+    // Publication timestamp. Set by the DB (DEFAULT NOW()), so insertable/updatable = false — the
+    // code never writes it (same pattern as Price.insertedAt). Used by the stale-publication guard
+    // (RentServiceImpl.findStaleProductIds): a product can only be flagged "no reservations in 30+
+    // days" once it has been published for more than 30 days. The business rule (the 30) and the
+    // date math live in the service; the temporal filter (created_at < cutoff) lives in ProductDao.
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+
     // Free-text delivery spots shown to the renter as info. @Transient: hydrated by the service
     // layer (active spots only) via setDeliverySpots, mirroring images. Writes go through the
     // dedicated ProductDeliverySpotDao (single writer), not a cascade.
@@ -101,22 +109,16 @@ public class Product {
     @Transient
     private List<Price> effectiveSpecialPrices = new ArrayList<>();
 
-    // Derived (read-only) review summary. Computed by the DB on load.
-    // `id` is left unqualified on purpose: Hibernate qualifies the @Formula's
-    // bare columns with the root entity alias (-> product0_.id), which both
-    // correlates to products and removes ambiguity. Do NOT use `products.id`:
-    // the root table is aliased and its original name is hidden -> would break.
-    // AVG(rv.rating * 1.0) forces a floating-point average (HSQLDB truncates
-    // AVG over the integer `rating` column otherwise); COALESCE(...,0) covers
-    // products with no reviews.
-    @Formula("(SELECT COALESCE(AVG(rv.rating * 1.0), 0) " +
-            "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id " +
-            "  WHERE rt.product_id = id)")
+    // Derived (read-only) review summary. @Transient: computed live and hydrated by the service layer
+    // (ProductServiceImpl.hydrateRatings, via ReviewService.getRatingSummaries) in a SINGLE bulk
+    // aggregation per page, then set with setRatingSummary. It used to be two correlated @Formula
+    // subqueries, which fired once PER Product row Hibernate materialized — the dominant cost when
+    // re-rendering /my-listings (and the catalog) for a provider with many products. The value is still
+    // computed (never stored / denormalized); only the granularity changed (per-page batch, not per-row).
+    @Transient
     private double rating;
 
-    @Formula("(SELECT COUNT(*) " +
-            "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id " +
-            "  WHERE rt.product_id = id)")
+    @Transient
     private long ratingCount;
 
     protected Product() {}
@@ -188,9 +190,9 @@ public class Product {
     public long getRatingCount()    { return ratingCount; }
     public boolean hasReviews()     { return ratingCount > 0; }
 
-    // Used only by the service layer (ProductServiceImpl.rebuild) to carry the
-    // @Formula-derived values onto a freshly reconstructed Product. The fields
-    // are read-only for Hibernate, so this setter never triggers a write.
+    // Used only by the service layer (ProductServiceImpl.hydrateRatings) to set the bulk-computed
+    // review summary onto the read-model Product. The fields are @Transient, so this never triggers
+    // a write. A product with no reviews stays at (0.0, 0).
     public void setRatingSummary(final double rating, final long ratingCount) {
         this.rating = rating;
         this.ratingCount = ratingCount;
@@ -198,6 +200,16 @@ public class Product {
 
     public LocalTime getAvailabilityFrom() { return availabilityFrom; }
     public LocalTime getAvailabilityTo()   { return availabilityTo; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+
+    // Used only by the service layer (ProductServiceImpl.rebuild) to carry the DB-set createdAt
+    // onto a freshly reconstructed read-model Product. The constructor does not take it, so without
+    // this it would reset to null. The field is insertable=false/updatable=false, so this setter
+    // never triggers a write (same rationale as setRatingSummary).
+    public void setCreatedAt(final LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
 
     public List<ProductDeliverySpot> getDeliverySpots() {
         return deliverySpots == null ? Collections.emptyList() : Collections.unmodifiableList(deliverySpots);

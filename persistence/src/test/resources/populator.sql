@@ -40,43 +40,49 @@ INSERT INTO locations (id, name, country_region, status, requester_id, requested
     (5, 'Cerro Catedral',          'Río Negro, Argentina',        'PENDING',  2,    '2025-02-01 10:00:00', NULL),
     (6, 'Las Leñas',               'Mendoza, Argentina',          'REJECTED', 3,    '2025-03-01 10:00:00', NULL);
 
-INSERT INTO products (id, provider_id, title, description, location_id, condition, size, brand, gender, category, status) VALUES
-    (1,  1,  'Campera Rossignol Hero',                    '[DESCRIPTION]', 1, 'NEW',      'M',     'Rossignol',   'MEN',   'JACKET',    'ACTIVE'),
-    (2,  1,  'Campera Burton',                            '[DESCRIPTION]', 1, 'NEW',      'S',     'Burton',      'WOMEN', 'JACKET',    'ACTIVE'),
-    (3,  1,  'Campera Dakine',                            '[DESCRIPTION]', 1, 'LIKE_NEW', 'L',     'Dakine',      'WOMEN', 'JACKET',    'ACTIVE'),
-    (4,  1,  'Pantalon Burton Cargo',                     '[DESCRIPTION]', 3, 'GOOD',     'L',     'Burton',      'WOMEN', 'PANTS',     'ACTIVE'),
-    (5,  1,  'Pantalon Salomon',                          '[DESCRIPTION]', 3, 'FAIR',     'XL',    'Salomon',     'MEN',   'PANTS',     'ACTIVE'),
-    (6,  1,  'Casco Smith',                               '[DESCRIPTION]', 4, 'LIKE_NEW', NULL,    'Smith',       'UNISEX','HELMET',    'ACTIVE'),
-    (7,  1,  'Casco POC',                                 '[DESCRIPTION]', 4, 'GOOD',     NULL,    'POC',         'UNISEX','HELMET',    'ACTIVE'),
-    (8,  1,  'Anteojos Oakley',                           '[DESCRIPTION]', 1, 'NEW',      NULL,    'Oakley',      'UNISEX','GOGGLES',   'ACTIVE'),
-    (9,  1,  'Botas Head',                                '[DESCRIPTION]', 3, 'GOOD',     'EU_40', 'Head',        'MEN',   'SKI_BOOTS', 'ACTIVE'),
-    (10, 1,  'Campera Rip Curl',                          '[DESCRIPTION]', 1, 'FAIR',     'XL',    'Rip Curl',    'WOMEN', 'JACKET',    'ACTIVE'),
-    (11, 1,  'Guantes Spyder',                            '[DESCRIPTION]', 3, 'LIKE_NEW', NULL,    'Spyder',      'WOMEN', 'GLOVES',    'ACTIVE'),
-    (12, 1,  'Capa Media Under Armor',                    '[DESCRIPTION]', 4, 'FAIR',     'M',     'Under Armor', 'MEN',   'MID_LAYER', 'ACTIVE'),
-    (13, 1,  'Pantalon Quiksilver',                       '[DESCRIPTION]', 1, 'GOOD',     'M',     'Quiksilver',  'MEN',   'PANTS',     'ACTIVE'),
-    (14, 1,  'Campera Paused',                            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'PAUSED'),
-    (15, 5,  'Botas Proveedor 3',                         '[DESCRIPTION]', 3, 'GOOD',     'EU_40', '[BRAND]',     'MEN',   'SKI_BOOTS', 'PAUSED'),
-    (16, 4,  'Campera Proveedor 2',                       '[DESCRIPTION]', 4, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'PAUSED'),
-    (17, 1,  'Fixture Price Mixed Rows',                  '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (18, 1,  'Fixture Price Latest Default',              '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (19, 1,  'Fixture Price With Expired Special',        '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (20, 1,  'Fixture Price Duplicate Specials',          '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (21, 1,  'Fixture Price Multiple Specials',           '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (22, 1,  'Fixture Price Special Current Wins',        '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (23, 5,  'Fixture Block Without Rent',                '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (24, 5,  'Fixture Block Payment Pending',             '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (25, 5,  'Fixture Block Payment Accepted',            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (26, 5,  'Fixture Block Cancelled',                   '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (27, 5,  'Fixture Block Payment Cancelled',           '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (28, 11, 'Fixture Provider Two Rents',                '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (29, 5,  'Fixture Block Rejected',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (30, 5,  'Fixture Block Payment Rejected',            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (31, 5,  'Fixture Block Payment Expired',             '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (32, 5,  'Fixture Block Expired',                     '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (33, 5,  'Fixture Block Payment Acceptance Expired',  '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
-    (34, 5,  'Fixture Block Approved',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED'),
+-- created_at: publication timestamp (PAW20-218 stale-publication guard). All fixtures are published
+-- "long ago" ('2020-01-01') so they are eligible to be flagged stale, EXCEPT product 35 which is a
+-- recently-published fixture ('2099-01-01', clearly after any test cutoff) used to verify the
+-- ProductDao.findProductIdsCreatedBefore guard excludes new publications. Explicit values keep the
+-- old/new distinction deterministic (not pinned to NOW()).
+INSERT INTO products (id, provider_id, title, description, location_id, condition, size, brand, gender, category, status, created_at) VALUES
+    (1,  1,  'Campera Rossignol Hero',                    '[DESCRIPTION]', 1, 'NEW',      'M',     'Rossignol',   'MEN',   'JACKET',    'ACTIVE',  '2020-01-01 00:00:00'),
+    (2,  1,  'Campera Burton',                            '[DESCRIPTION]', 1, 'NEW',      'S',     'Burton',      'WOMEN', 'JACKET',    'ACTIVE',  '2020-01-01 00:00:00'),
+    (3,  1,  'Campera Dakine',                            '[DESCRIPTION]', 1, 'LIKE_NEW', 'L',     'Dakine',      'WOMEN', 'JACKET',    'ACTIVE',  '2020-01-01 00:00:00'),
+    (4,  1,  'Pantalon Burton Cargo',                     '[DESCRIPTION]', 3, 'GOOD',     'L',     'Burton',      'WOMEN', 'PANTS',     'ACTIVE',  '2020-01-01 00:00:00'),
+    (5,  1,  'Pantalon Salomon',                          '[DESCRIPTION]', 3, 'FAIR',     'XL',    'Salomon',     'MEN',   'PANTS',     'ACTIVE',  '2020-01-01 00:00:00'),
+    (6,  1,  'Casco Smith',                               '[DESCRIPTION]', 4, 'LIKE_NEW', NULL,    'Smith',       'UNISEX','HELMET',    'ACTIVE',  '2020-01-01 00:00:00'),
+    (7,  1,  'Casco POC',                                 '[DESCRIPTION]', 4, 'GOOD',     NULL,    'POC',         'UNISEX','HELMET',    'ACTIVE',  '2020-01-01 00:00:00'),
+    (8,  1,  'Anteojos Oakley',                           '[DESCRIPTION]', 1, 'NEW',      NULL,    'Oakley',      'UNISEX','GOGGLES',   'ACTIVE',  '2020-01-01 00:00:00'),
+    (9,  1,  'Botas Head',                                '[DESCRIPTION]', 3, 'GOOD',     'EU_40', 'Head',        'MEN',   'SKI_BOOTS', 'ACTIVE',  '2020-01-01 00:00:00'),
+    (10, 1,  'Campera Rip Curl',                          '[DESCRIPTION]', 1, 'FAIR',     'XL',    'Rip Curl',    'WOMEN', 'JACKET',    'ACTIVE',  '2020-01-01 00:00:00'),
+    (11, 1,  'Guantes Spyder',                            '[DESCRIPTION]', 3, 'LIKE_NEW', NULL,    'Spyder',      'WOMEN', 'GLOVES',    'ACTIVE',  '2020-01-01 00:00:00'),
+    (12, 1,  'Capa Media Under Armor',                    '[DESCRIPTION]', 4, 'FAIR',     'M',     'Under Armor', 'MEN',   'MID_LAYER', 'ACTIVE',  '2020-01-01 00:00:00'),
+    (13, 1,  'Pantalon Quiksilver',                       '[DESCRIPTION]', 1, 'GOOD',     'M',     'Quiksilver',  'MEN',   'PANTS',     'ACTIVE',  '2020-01-01 00:00:00'),
+    (14, 1,  'Campera Paused',                            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'PAUSED',  '2020-01-01 00:00:00'),
+    (15, 5,  'Botas Proveedor 3',                         '[DESCRIPTION]', 3, 'GOOD',     'EU_40', '[BRAND]',     'MEN',   'SKI_BOOTS', 'PAUSED',  '2020-01-01 00:00:00'),
+    (16, 4,  'Campera Proveedor 2',                       '[DESCRIPTION]', 4, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'PAUSED',  '2020-01-01 00:00:00'),
+    (17, 1,  'Fixture Price Mixed Rows',                  '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (18, 1,  'Fixture Price Latest Default',              '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (19, 1,  'Fixture Price With Expired Special',        '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (20, 1,  'Fixture Price Duplicate Specials',          '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (21, 1,  'Fixture Price Multiple Specials',           '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (22, 1,  'Fixture Price Special Current Wins',        '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (23, 5,  'Fixture Block Without Rent',                '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (24, 5,  'Fixture Block Payment Pending',             '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (25, 5,  'Fixture Block Payment Accepted',            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (26, 5,  'Fixture Block Cancelled',                   '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (27, 5,  'Fixture Block Payment Cancelled',           '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (28, 11, 'Fixture Provider Two Rents',                '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (29, 5,  'Fixture Block Rejected',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (30, 5,  'Fixture Block Payment Rejected',            '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (31, 5,  'Fixture Block Payment Expired',             '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (32, 5,  'Fixture Block Expired',                     '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (33, 5,  'Fixture Block Payment Acceptance Expired',  '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (34, 5,  'Fixture Block Approved',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
     -- C-01: ACTIVE product whose provider (user 12) is disabled — must be hidden from catalog and detail.
-    (35, 12, 'Fixture Provider Disabled Active',          '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'ACTIVE');
+    -- Also doubles as the "recently published" fixture for the stale-publication guard (created_at far in the future).
+    (35, 12, 'Fixture Provider Disabled Active',          '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'ACTIVE',  '2099-01-01 00:00:00');
 
 -- Fixture for availability override + delivery spots (product 1):
 --   - product 1 has an explicit availability override (10:00–18:00) → "override" path.

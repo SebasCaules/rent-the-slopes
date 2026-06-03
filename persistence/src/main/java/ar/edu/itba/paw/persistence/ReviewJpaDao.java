@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.enums.RentStatus;
@@ -10,10 +11,13 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.persistence.TypedQuery;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -93,6 +97,33 @@ public class ReviewJpaDao implements ReviewDao {
                 .setMaxResults(1)
                 .getResultList();
         return !results.isEmpty();
+    }
+
+    @Override
+    public Map<Long, RatingSummary> findRatingSummariesByProductIds(final Collection<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        // One GROUP BY aggregation for the whole batch. AVG(r.rating * 1.0) forces a floating-point
+        // average (the rating column is SMALLINT, which HSQLDB would truncate otherwise) — identical to
+        // the old @Formula. Products with no reviews simply do not appear here; the service defaults
+        // them to RatingSummary(0.0, 0), mirroring the @Formula's COALESCE(..., 0).
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = em.createQuery(
+                "SELECT r.rent.product.id, AVG(r.rating * 1.0), COUNT(r) " +
+                        "FROM Review r " +
+                        "WHERE r.rent.product.id IN :ids " +
+                        "GROUP BY r.rent.product.id")
+                .setParameter("ids", new ArrayList<>(productIds))
+                .getResultList();
+        final Map<Long, RatingSummary> result = new LinkedHashMap<>();
+        for (final Object[] row : rows) {
+            final Long productId = ((Number) row[0]).longValue();
+            final double average = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
+            final long count = ((Number) row[2]).longValue();
+            result.put(productId, new RatingSummary(average, count));
+        }
+        return result;
     }
 
     @Override

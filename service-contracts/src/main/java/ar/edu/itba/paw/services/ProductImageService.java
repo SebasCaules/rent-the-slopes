@@ -14,6 +14,14 @@ public interface ProductImageService {
 
     List<Image> findByProductId(Long productId);
 
+    /**
+     * Returns the product's image ids in display order WITHOUT loading the image BLOB bytes.
+     * Used by the publish/edit/replicate form prefill, which only needs the ids
+     * ({@code Image::getId}) to render the existing-image order — reading the blobs there is
+     * pure wasted IO. Empty list when the product has no images.
+     */
+    List<Long> getImageIdsByProductId(Long productId);
+
     Map<Long, List<Image>> findByProductIds(Collection<Long> productIds);
 
     /** Returns productId → cover image id (the first image in the product's ordered list) for every

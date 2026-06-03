@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Valid;
 import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Digits;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.io.IOException;
@@ -46,6 +47,11 @@ public class PublishProductForm implements HasAvailabilityRange, HasDeliverySpot
     public static final int DELIVERY_SPOTS_MAX = 8;
     public static final int DELIVERY_SPOT_MAX_LENGTH = 200;
 
+    // Mirrors the DB column prices.amount NUMERIC(12,2): 10 integer digits + 2 decimals.
+    // Authoritative max inputtable value: 9999999999.99.
+    public static final int PRICE_MAX_INTEGER_DIGITS = 10;
+    public static final int PRICE_MAX_FRACTION_DIGITS = 2;
+
     @NotBlank
     @javax.validation.constraints.Size(max = 120) // lo anoto así porque sino se confunde con el enum Size
     private String title;
@@ -56,6 +62,7 @@ public class PublishProductForm implements HasAvailabilityRange, HasDeliverySpot
 
     @NotNull
     @DecimalMin(value = "0.01")
+    @Digits(integer = PRICE_MAX_INTEGER_DIGITS, fraction = PRICE_MAX_FRACTION_DIGITS, message = "{validation.publishProductForm.price.digits}")
     private BigDecimal price;
 
     @NotNull
@@ -111,6 +118,7 @@ public class PublishProductForm implements HasAvailabilityRange, HasDeliverySpot
 
         @NotNull
         @DecimalMin(value = "0.01")
+        @Digits(integer = PRICE_MAX_INTEGER_DIGITS, fraction = PRICE_MAX_FRACTION_DIGITS, message = "{validation.publishProductForm.price.digits}")
         private BigDecimal amount;
 
         public SpecialPrice() {}

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
@@ -12,7 +13,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
@@ -40,6 +43,9 @@ public class ReviewServiceImpl implements ReviewService {
 
     private static final Set<RentStatus> REVIEWABLE_STATUSES =
             EnumSet.of(RentStatus.RETURN_PENDING, RentStatus.RETURNED);
+
+    // Summary for a product with no reviews: average 0, count 0 (mirrors the old @Formula COALESCE).
+    private static final RatingSummary EMPTY_RATING = new RatingSummary(0.0, 0L);
 
     private final ReviewDao reviewDao;
     private final RentService rentService;
@@ -145,6 +151,25 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional(readOnly = true)
     public long countByProductId(final Long productId) {
         return reviewDao.countByProductId(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, RatingSummary> getRatingSummaries(final Collection<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final Map<Long, RatingSummary> persisted = reviewDao.findRatingSummariesByProductIds(productIds);
+        // Default every requested id that has no reviews to (0.0, 0), mirroring the old @Formula's
+        // COALESCE(..., 0). The caller can then read the map for any requested id without null checks.
+        final Map<Long, RatingSummary> result = new LinkedHashMap<>();
+        for (final Long productId : productIds) {
+            if (productId == null) {
+                continue;
+            }
+            result.put(productId, persisted.getOrDefault(productId, EMPTY_RATING));
+        }
+        return result;
     }
 
     @Transactional

@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS products (
     status_before_review VARCHAR(20) NULL,
     availability_from TIME,
     availability_to   TIME,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     FOREIGN KEY (provider_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (location_id) REFERENCES locations(id),
     CONSTRAINT chk_status_before_review CHECK (status_before_review IS NULL OR status_before_review IN ('ACTIVE', 'PAUSED')),
@@ -270,3 +271,10 @@ CREATE INDEX idx_product_views_user_last
     ON product_views(user_id, last_viewed_at DESC);
 CREATE INDEX idx_product_views_product
     ON product_views(product_id);
+
+-- FK indexes (V44 parity): PostgreSQL does not auto-index FK referencing columns, so these mirror
+-- the production migration to keep the two schemas functionally equivalent. Pure performance.
+CREATE INDEX idx_rents_product_id     ON rents (product_id);
+CREATE INDEX idx_reviews_rent_id      ON reviews (rent_id);
+CREATE INDEX idx_products_provider_id ON products (provider_id);
+CREATE INDEX idx_prices_product_id    ON prices (product_id);

@@ -61,6 +61,7 @@
                                   startName="startDate"
                                   endName="endDate"
                                   blockedRanges="${blockedDates}"
+                                  genericBlocked="${true}"
                                   defaultPrice="${defaultPrice}"
                                   specialPricesJson="${specialPricesJson}"
                                   currencySymbol="${currencySymbol}"

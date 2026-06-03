@@ -1,12 +1,14 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.services.dto.RentData;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -37,6 +39,16 @@ public interface ReviewService {
 
     // Statistics — per-product aggregation used by ProductStatisticsService
     long countByProductId(Long productId);
+
+    /**
+     * Bulk per-product rating summary (average + count) for a batch of product ids, computed in a
+     * single aggregation. {@code reviews}/{@code rents} are owned by this service, so ProductService
+     * depends on it (never on the DAOs directly) to hydrate the read-model rating on list pages,
+     * replacing the per-row {@code @Formula} subqueries. Products with no reviews are returned as
+     * {@code RatingSummary(0.0, 0)} so the caller never has to handle missing keys. Empty/null input
+     * → empty map.
+     */
+    Map<Long, RatingSummary> getRatingSummaries(Collection<Long> productIds);
 
     /**
      * Adds the product owner's reply to the review of the given rent.

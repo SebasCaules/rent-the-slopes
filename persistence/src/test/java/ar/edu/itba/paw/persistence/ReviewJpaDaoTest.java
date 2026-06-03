@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Review;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Rollback
@@ -49,6 +51,11 @@ public class ReviewJpaDaoTest {
     private static final Long POPULATOR_PAYMENT_ACCEPTED_RENT_ID = 8L;
     private static final int PAGE_SIZE = 2;
     private static final String COMMENT = "[COMMENT]";
+    // Rating summary fixtures: product 1 has reviews 1/2/3 (ratings 3/5/4) -> avg 4.0, count 3.
+    private static final double PRODUCT_1_AVG_RATING = 4.0;
+    private static final long PRODUCT_1_REVIEW_COUNT = 3L;
+    private static final double RATING_DELTA = 0.0001;
+    private static final Long NON_EXISTENT_PRODUCT_ID = -1L;
     private static final long REVIEW_ID_NO_REPLY   = 1L;   // review id=1, rent_id=1, sin reply
     private static final long REVIEW_ID_WITH_REPLY = 5L;   // review id=5, rent_id=27, con reply
     private static final long RENT_ID_WITH_REPLY   = 27L;  // rent 27 → product 16 → provider userId=4, RETURNED
@@ -282,6 +289,52 @@ public class ReviewJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testFindRatingSummariesByProductIdsWhenProductHasReviewsReturnsAvgAndCount() {
+        // 1. Arrange — product 1 has reviews 1/2/3 (ratings 3/5/4): avg 4.0, count 3.
+        final List<Long> productIds = List.of(POPULATOR_REVIEWED_PRODUCT_ID);
+
+        // 2. Exercise
+        final Map<Long, RatingSummary> result = reviewDao.findRatingSummariesByProductIds(productIds);
+
+        // 3. Assert
+        final RatingSummary summary = result.get(POPULATOR_REVIEWED_PRODUCT_ID);
+        Assertions.assertNotNull(summary);
+        Assertions.assertEquals(PRODUCT_1_AVG_RATING, summary.getAverage(), RATING_DELTA);
+        Assertions.assertEquals(PRODUCT_1_REVIEW_COUNT, summary.getCount());
+    }
+
+    @Test
+    public void testFindRatingSummariesByProductIdsWhenBatchMixesReviewedAndUnreviewedReturnsOnlyReviewed() {
+        // 1. Arrange — product 1 has reviews, product 2 has none. Unreviewed products are absent from
+        // the map (the service layer defaults them to (0.0, 0)).
+        final List<Long> productIds = List.of(
+                POPULATOR_REVIEWED_PRODUCT_ID, POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID);
+
+        // 2. Exercise
+        final Map<Long, RatingSummary> result = reviewDao.findRatingSummariesByProductIds(productIds);
+
+        // 3. Assert — exactly one entry (product 1); product 2 (no reviews) is not a key.
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertTrue(result.containsKey(POPULATOR_REVIEWED_PRODUCT_ID));
+        Assertions.assertFalse(result.containsKey(POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID));
+        final RatingSummary summary = result.get(POPULATOR_REVIEWED_PRODUCT_ID);
+        Assertions.assertEquals(PRODUCT_1_AVG_RATING, summary.getAverage(), RATING_DELTA);
+        Assertions.assertEquals(PRODUCT_1_REVIEW_COUNT, summary.getCount());
+    }
+
+    @Test
+    public void testFindRatingSummariesByProductIdsWhenNoneMatchReturnsEmptyMap() {
+        // 1. Arrange — a non-existent product id has no reviews.
+        final List<Long> productIds = List.of(NON_EXISTENT_PRODUCT_ID);
+
+        // 2. Exercise
+        final Map<Long, RatingSummary> result = reviewDao.findRatingSummariesByProductIds(productIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test

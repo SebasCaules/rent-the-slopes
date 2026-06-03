@@ -39,11 +39,11 @@
                 <form:form modelAttribute="reactivateAccountForm" action="${reactivateUrl}" method="post" novalidate="novalidate">
 
                     <div class="mb-3">
-                        <paw:text-input path="email" id="reactivate-email" label="${emailLabel}" type="email" autocomplete="email" />
+                        <paw:text-input path="email" id="reactivate-email" label="${emailLabel}" type="email" autocomplete="email" maxlength="${254}" />
                     </div>
 
                     <div class="mb-3">
-                        <paw:text-input path="password" id="reactivate-password" label="${passwordLabel}" type="password" autocomplete="current-password" />
+                        <paw:text-input path="password" id="reactivate-password" label="${passwordLabel}" type="password" autocomplete="current-password" maxlength="${200}" />
                     </div>
 
                     <paw:button text="${submitLabel}" type="submit" cssClass="w-100" />

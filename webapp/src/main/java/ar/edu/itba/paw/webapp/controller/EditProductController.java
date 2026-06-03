@@ -36,7 +36,9 @@ public class EditProductController extends BaseProductFormController {
     @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
     @GetMapping("/products/{id}/edit")
     public ModelAndView editForm(@PathVariable("id") final Long id) {
-        final Product product = productService.getProductDetail(id);
+        // Form prefill only needs image ids (buildFormFromProduct maps Image::getId), so use the
+        // metadata-only read that skips loading the image BLOBs.
+        final Product product = productService.getProductForForm(id);
         final EditProductForm form = buildFormFromProduct(product);
         return editView(product, id, form);
     }

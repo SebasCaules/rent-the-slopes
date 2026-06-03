@@ -30,6 +30,7 @@
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="noFavorite" required="false" type="java.lang.Boolean" %>
+<%@ attribute name="stale" required="false" type="java.lang.Boolean" %>
 
 <c:set var="resolvedId" value="${publication.id}" />
 <c:set var="resolvedTitle" value="${publication.title}" />
@@ -130,6 +131,22 @@
                     </span>
                 </c:when>
             </c:choose>
+        </c:if>
+
+        <%-- Stale indicator: overlays the image (no added height → no grid reflow).
+             The provider passes stale=true when this product has had no
+             reservations in 30+ days; the staleness decision lives in the
+             controller/service, this tag only renders it. --%>
+        <c:if test="${stale eq true}">
+            <spring:message code="myListings.stale.badge"      var="pcStaleText"/>
+            <spring:message code="myListings.stale.hint"       var="pcStaleHint"/>
+            <spring:message code="myListings.stale.badge.aria" var="pcStaleAria"/>
+            <span class="product-card__stale-scrim" aria-hidden="true"></span>
+            <span class="product-card__stale-badge" role="status"
+                  title="${pcStaleHint}" aria-label="${pcStaleAria}">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <span class="product-card__stale-badge-text"><c:out value="${pcStaleText}"/></span>
+            </span>
         </c:if>
     </div>
 

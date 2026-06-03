@@ -202,30 +202,17 @@
                         </c:choose>
                     </c:when>
                     <c:otherwise>
-                        <spring:message code="myListings.stale.badge" var="mlStaleBadgeText"/>
-                        <spring:message code="myListings.stale.hint"  var="mlStaleHintText"/>
-
                         <div class="row g-4">
                             <c:forEach var="publication" items="${publications}">
                                 <c:url var="editUrl" value="/products/${publication.id}/edit" />
                                 <c:set var="isStale" value="${staleProductIds.contains(publication.id)}"/>
 
                                 <div class="col-12 col-md-6 col-xl-4">
-                                    <c:if test="${isStale}">
-                                        <div class="my-listings-stale-alert" role="status">
-                                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                                            <span class="my-listings-stale-alert__title">
-                                                <c:out value="${mlStaleBadgeText}"/>
-                                            </span>
-                                            <span class="my-listings-stale-alert__hint">
-                                                <c:out value="${mlStaleHintText}"/>
-                                            </span>
-                                        </div>
-                                    </c:if>
                                     <paw:product-card
                                             publication="${publication}"
                                             price="${publication.effectivePrice}"
                                             editUrl="${editUrl}"
+                                            stale="${isStale}"
                                             />
                                 </div>
                             </c:forEach>

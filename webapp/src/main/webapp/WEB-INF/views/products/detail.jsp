@@ -301,6 +301,7 @@
                             endName="endDate"
                             placeholder="${prodRentDatesPlaceholder}"
                             blockedRanges="${blockedDatesJson}"
+                            genericBlocked="${true}"
                             defaultPrice="${publication.defaultPrice.amount}"
                             specialPricesJson="${specialPricesJson}"
                             currencySymbol="${publication.effectivePrice.currency.symbol}"

@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
@@ -85,6 +86,9 @@ public class ProductServiceImplTest {
     @Mock
     private ProductDeliverySpotService deliverySpotService;
 
+    @Mock
+    private ReviewService reviewService;
+
     @InjectMocks
     private ProductServiceImpl productService;
 
@@ -113,6 +117,14 @@ public class ProductServiceImplTest {
                 .thenReturn(Collections.emptyList());
     }
 
+    // The review summary is hydrated on every read path via reviewService.getRatingSummaries(ids);
+    // default to an empty map (products stay at rating 0.0 / count 0) so tests that don't assert the
+    // rating don't have to stub it. Lenient so it doesn't fail STRICT_STUBS when a read path is unused.
+    private void mockRatings() {
+        Mockito.lenient().when(reviewService.getRatingSummaries(Mockito.anyCollection()))
+                .thenReturn(Collections.emptyMap());
+    }
+
     private void mockAssemble(final Long productId, final Product shell,
                               final Price price, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
@@ -121,6 +133,7 @@ public class ProductServiceImplTest {
                 .thenReturn(price != null ? Map.of(productId, price) : Collections.emptyMap());
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
         mockDeliverySpots();
+        mockRatings();
     }
 
     private void mockAssembleDetail(final Long productId, final Product shell,
@@ -131,6 +144,7 @@ public class ProductServiceImplTest {
                 .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, specials));
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
         mockDeliverySpots();
+        mockRatings();
     }
 
     private void mockUpdatePreconditions(final Product shell, final Price currentDefault,
@@ -145,6 +159,7 @@ public class ProductServiceImplTest {
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(returnedPrice != null ? Map.of(PRODUCT_ID, returnedPrice) : Collections.emptyMap());
         mockDeliverySpots();
+        mockRatings();
     }
 
     @Test
@@ -165,14 +180,19 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetProductByIdPreservesRatingSummaryFromLoadedShell() {
-        // 1. Arrange — the loaded shell carries the @Formula-derived review summary;
-        // rebuild() must copy it onto the reconstructed Product or it resets to 0.
+    public void testGetProductByIdHydratesRatingSummaryFromReviewService() {
+        // 1. Arrange — the review summary is no longer a @Formula on the shell: it is hydrated from
+        // reviewService.getRatingSummaries(ids). getProductById must set it onto the read-model.
         final double expectedRating = 4.5;
         final long expectedRatingCount = 2L;
         final Product shell = buildShell(PRODUCT_ID);
-        shell.setRatingSummary(expectedRating, expectedRatingCount);
-        mockAssemble(PRODUCT_ID, shell, Mockito.mock(Price.class), Collections.emptyList());
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
+                .thenReturn(Map.of(PRODUCT_ID, Mockito.mock(Price.class)));
+        Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
+        mockDeliverySpots();
+        Mockito.when(reviewService.getRatingSummaries(Mockito.anyCollection()))
+                .thenReturn(Map.of(PRODUCT_ID, new RatingSummary(expectedRating, expectedRatingCount)));
 
         // 2. Exercise
         final Product result = productService.getProductById(PRODUCT_ID);
@@ -227,6 +247,50 @@ public class ProductServiceImplTest {
 
         // 2. Exercise
         final Executable exercise = () -> productService.getProductDetailAndRecordView(PRODUCT_ID, OTHER_USER_ID);
+
+        // 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class, exercise);
+    }
+
+    @Test
+    public void testGetProductForFormHydratesDetailWithIdOnlyImages() {
+        // 1. Arrange — getProductForForm mirrors getProductDetail (price bundle, delivery spots,
+        // rating) but hydrates images id-only via getImageIdsByProductId (no BLOB read). The DAO
+        // returns ids only; the service must turn them into Image instances with id set and bytes null.
+        final Long firstImageId = 5L;
+        final Long secondImageId = 9L;
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final Price defaultPrice = Mockito.mock(Price.class);
+        final Price effectivePrice = Mockito.mock(Price.class);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID)))
+                .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, Collections.emptyList()));
+        Mockito.when(productImageService.getImageIdsByProductId(PRODUCT_ID))
+                .thenReturn(List.of(firstImageId, secondImageId));
+        mockDeliverySpots();
+        mockRatings();
+
+        // 2. Exercise
+        final Product result = productService.getProductForForm(PRODUCT_ID);
+
+        // 3. Assert — the non-image hydration matches getProductDetail (default/effective price present),
+        // the images carry their ids in order, and crucially NONE of them carries bytes (no blob read).
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(defaultPrice, result.getDefaultPrice());
+        Assertions.assertEquals(effectivePrice, result.getEffectivePrice());
+        Assertions.assertEquals(List.of(firstImageId, secondImageId),
+                result.getImages().stream().map(Image::getId).collect(java.util.stream.Collectors.toList()));
+        Assertions.assertTrue(result.getImages().stream().allMatch(img -> img.getBytes() == null));
+    }
+
+    @Test
+    public void testGetProductForFormWhenProductDoesNotExistThrowsResourceNotFound() {
+        // 1. Arrange
+        final Long missingId = 999L;
+        Mockito.when(productDao.findById(missingId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.getProductForForm(missingId);
 
         // 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class, exercise);
@@ -375,7 +439,9 @@ public class ProductServiceImplTest {
                 Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET, ProductStatus.ACTIVE)).thenReturn(shell);
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(price);
-        mockAssemble(PRODUCT_ID, shell, price, Collections.emptyList());
+        // createProduct returns the managed shell directly (it carries the generated id), so it no longer
+        // re-loads the full aggregate via getProductById — only the delivery-spot reconcile is exercised.
+        mockDeliverySpots();
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -449,7 +515,9 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
                 specialFrom, specialTo)).thenReturn(specialPrice);
         Mockito.when(productImageService.addImages(PRODUCT_ID, imageBytes)).thenReturn(null);
-        mockAssemble(PRODUCT_ID, shell, defaultPrice, Collections.emptyList());
+        // createProduct returns the managed shell directly (no getProductById re-load); only the
+        // delivery-spot reconcile is exercised besides the create-path stubs above.
+        mockDeliverySpots();
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -608,21 +676,6 @@ public class ProductServiceImplTest {
                 null, null, Collections.emptyList());
 
         // 3. Assert
-        Assertions.assertEquals(PRODUCT_ID, result.getId());
-    }
-
-    @Test
-    public void testUpdateStatusWhenOwnerReturnsProduct() {
-        // 1. Arrange — updateStatus loads + returns via getProductById (findById + effective prices map)
-        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
-        final Price price = Mockito.mock(Price.class);
-        mockAssemble(PRODUCT_ID, shell, price, Collections.emptyList());
-
-        // 2. Exercise
-        final Product result = productService.updateStatus(PRODUCT_ID, ProductStatus.PAUSED);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
         Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 
@@ -1321,8 +1374,8 @@ public class ProductServiceImplTest {
         // 1. Arrange — provider tries to flip status while admin has it under review.
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
         shell.setStatus(ProductStatus.UNDER_REVIEW);
-        // updateStatus loads via getProductById → productDao.findById + getEffectivePricesMap + findByProductId
-        mockAssemble(PRODUCT_ID, shell, null, Collections.emptyList());
+        // updateStatus reads only the shell (findById) to evaluate the under-review guard.
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
 
         // 2. Exercise
         final Executable exercise = () -> productService.updateStatus(PRODUCT_ID, ProductStatus.ACTIVE);

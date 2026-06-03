@@ -44,7 +44,7 @@
 
 <paw:form-section title="${sectionTitle}">
     <div class="publish-grid publish-grid--single">
-        <paw:text-input path="title" id="title" label="${labelTitle}" placeholder="${placeholderTitle}" />
+        <paw:text-input path="title" id="title" label="${labelTitle}" placeholder="${placeholderTitle}" maxlength="${120}" />
         <paw:text-input path="description" id="description" label="${labelDescription}" textarea="${true}" rows="${5}" placeholder="${placeholderDescription}" maxlength="${descriptionMaxLength}" />
     </div>
 
@@ -79,7 +79,7 @@
             </a>
         </div>
         <paw:dropdown path="category" id="category" label="${labelCategory}" options="${categories}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.category" />
-        <paw:text-input path="brand" id="brand" label="${labelBrand}" placeholder="${placeholderBrand}" />
+        <paw:text-input path="brand" id="brand" label="${labelBrand}" placeholder="${placeholderBrand}" maxlength="${80}" />
         <paw:dropdown path="size" id="size" label="${labelSize}" options="${sizes}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.size" />
         <paw:dropdown path="gender" id="gender" label="${labelGender}" options="${genders}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.gender" />
         <paw:dropdown path="condition" id="condition" label="${labelCondition}" options="${conditions}" placeholder="${placeholderSelect}" msgKeyPrefix="enum.condition" />
@@ -93,9 +93,9 @@
                 <c:out value="${labelPrice}"/>
             </form:label>
             <form:input path="price" id="price" type="number"
-                        cssClass="form-control publish-field__control"
-                        cssErrorClass="form-control publish-field__control publish-field__control--error"
-                        step="0.01" min="0.01" placeholder="${placeholderPrice}" />
+                        cssClass="form-control publish-field__control js-price-amount"
+                        cssErrorClass="form-control publish-field__control publish-field__control--error js-price-amount"
+                        step="0.01" min="0.01" max="9999999999.99" placeholder="${placeholderPrice}" />
             <form:errors path="price" cssClass="publish-field__error" element="p" />
             <p class="publish-special-prices__hint"><c:out value="${labelDefaultPriceNote}"/></p>
         </div>
@@ -156,9 +156,9 @@
                                 <label for="sp-amount-${loop.index}" class="form-label publish-field__label"><c:out value="${labelSpAmount}"/></label>
                                 <form:input path="specialPrices[${loop.index}].amount"
                                             id="sp-amount-${loop.index}"
-                                            type="number" step="0.01" min="0.01"
-                                            cssClass="form-control publish-field__control"
-                                            cssErrorClass="form-control publish-field__control publish-field__control--error" />
+                                            type="number" step="0.01" min="0.01" max="9999999999.99"
+                                            cssClass="form-control publish-field__control js-price-amount"
+                                            cssErrorClass="form-control publish-field__control publish-field__control--error js-price-amount" />
                                 <form:errors path="specialPrices[${loop.index}].amount" cssClass="publish-field__error" element="p" />
                             </div>
                             <div class="publish-special-prices__remove-wrap">
@@ -184,7 +184,7 @@
                     </div>
                     <div class="publish-field publish-special-prices__amount">
                         <label for="sp-amount-__INDEX__" class="form-label publish-field__label"><c:out value="${labelSpAmount}"/></label>
-                        <input type="number" id="sp-amount-__INDEX__" name="specialPrices[__INDEX__].amount" step="0.01" min="0.01" class="form-control publish-field__control" />
+                        <input type="number" id="sp-amount-__INDEX__" name="specialPrices[__INDEX__].amount" step="0.01" min="0.01" max="9999999999.99" class="form-control publish-field__control js-price-amount" />
                     </div>
                     <div class="publish-special-prices__remove-wrap">
                         <button type="button" class="publish-special-prices__remove sp-remove-btn" aria-label="${labelRemoveSpecial}" title="${labelRemoveSpecial}">
@@ -259,9 +259,7 @@
             </c:if>
         </div>
         <form:errors path="deliverySpots" cssClass="publish-field__error" element="p" />
-        <button type="button" id="delivery-spot-add" class="publish-special-prices__add-btn btn btn-outline-secondary btn-sm">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i> <c:out value="${spotsAdd}"/>
-        </button>
+        <paw:button id="delivery-spot-add" variant="outline" size="sm" text="${spotsAdd}" cssClass="publish-special-prices__add-btn" />
     </div>
 </paw:form-section>
 
@@ -411,5 +409,55 @@
             syncBlockedRanges();
         });
     }
+
+    // --- Price amount input cap (UX) ---------------------------------------
+    // maxlength is ignored on <input type="number">, so the integer-digit cap
+    // and the NUMERIC(12,2) ceiling are enforced as the user types here. The
+    // real boundary is still the server-side @Digits constraint.
+    var PRICE_MAX_INTEGER_DIGITS = 10;        // DB column prices.amount NUMERIC(12,2)
+    var PRICE_MAX_FRACTION_DIGITS = 2;
+    var PRICE_MAX_VALUE = 9999999999.99;
+    var priceSelector = '.js-price-amount';
+
+    function clampPriceField(field) {
+        var raw = field.value;
+        if (raw === '' || raw === '-') return;
+        // Keep digits and a single decimal separator; strip anything else (incl. '-').
+        var cleaned = raw.replace(/[^0-9.]/g, '');
+        var firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        var parts = cleaned.split('.');
+        // Cap integer digits as typed (prevents going beyond the column precision).
+        if (parts[0].length > PRICE_MAX_INTEGER_DIGITS) {
+            parts[0] = parts[0].slice(0, PRICE_MAX_INTEGER_DIGITS);
+        }
+        // Respect the decimal scale; never break entering "0.01".
+        if (parts.length > 1 && parts[1].length > PRICE_MAX_FRACTION_DIGITS) {
+            parts[1] = parts[1].slice(0, PRICE_MAX_FRACTION_DIGITS);
+        }
+        var normalized = parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
+        // Final numeric clamp to the NUMERIC(12,2) ceiling.
+        var num = parseFloat(normalized);
+        if (!isNaN(num) && num > PRICE_MAX_VALUE) {
+            normalized = String(PRICE_MAX_VALUE);
+        }
+        if (normalized !== raw) {
+            field.value = normalized;
+        }
+    }
+
+    // Delegated handler: covers the default price, server-rendered special
+    // amounts, AND dynamically-added rows (which carry .js-price-amount too).
+    document.addEventListener('input', function (e) {
+        var field = e.target;
+        if (field && field.classList && field.classList.contains('js-price-amount')) {
+            clampPriceField(field);
+        }
+    });
+
+    // Clamp any server-rendered value that already exceeds the cap (edit view).
+    document.querySelectorAll(priceSelector).forEach(clampPriceField);
 }());
 </script>

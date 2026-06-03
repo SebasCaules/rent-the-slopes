@@ -355,6 +355,8 @@
 .admin-table__cell-title {
   font-weight: 600;
   max-width: 22rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .admin-table__cell-title small {
@@ -364,6 +366,7 @@
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
 }
 
 .admin-table__thumb-link {
@@ -398,6 +401,9 @@
 
 .admin-table__cell-provider {
   color: var(--color-text-muted);
+  max-width: 16rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .admin-table__cell-provider small {
@@ -405,6 +411,7 @@
   margin-top: 0.15rem;
   font-size: 0.78rem;
   color: var(--color-text-subtle);
+  overflow-wrap: anywhere;
 }
 
 /* ---------------- Role badge ---------------- */

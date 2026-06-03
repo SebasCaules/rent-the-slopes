@@ -26,6 +26,9 @@
   font-size: clamp(1.95rem, 3.2vw, 2.65rem);
   font-weight: 700;
   letter-spacing: -0.03em;
+  /* Allow the title to shrink inside the detail header flex row so a long
+     title wraps next to the action buttons instead of overflowing. */
+  min-width: 0;
 }
 
 .publish-hero__subtitle {
@@ -1287,7 +1290,15 @@ textarea.publish-field__control {
 
 .product-delivery-spots__list li {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.4rem;
     font-size: 0.9rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.product-delivery-spots__list li > i {
+    flex-shrink: 0;
+    /* Keep the pin glyph aligned with the first line of a wrapped spot. */
+    margin-top: 0.15rem;
 }

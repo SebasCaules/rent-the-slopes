@@ -14,7 +14,6 @@ import ar.edu.itba.paw.webapp.form.UpdateProfilePictureForm;
 import ar.edu.itba.paw.webapp.form.UpdateSurnameForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,9 +38,10 @@ public class ProfileController {
         this.rentService = rentService;
     }
 
-    // Method-level @ModelAttribute factories: invoked before every handler in this controller,
-    // so all forms are pre-populated in the model and available for the rerender path without
-    // having to re-list them as parameters on each POST handler.
+    // Method-level @ModelAttribute factories: invoked before every handler in this controller.
+    // Pre-populate editable fields with the user's current values so the form shows the right
+    // defaults on GET. Spring skips a factory when the same attribute name is already in the
+    // model (e.g. from request binding on a POST), so error re-renders keep the submitted values.
 
     @ModelAttribute("changePasswordForm")
     public ChangePasswordForm changePasswordForm() {
@@ -49,18 +49,33 @@ public class ProfileController {
     }
 
     @ModelAttribute("updateNameForm")
-    public UpdateNameForm updateNameForm() {
-        return new UpdateNameForm();
+    public UpdateNameForm updateNameForm(
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+        final UpdateNameForm form = new UpdateNameForm();
+        if (loggedUser != null && loggedUser.getName() != null) {
+            form.setName(loggedUser.getName());
+        }
+        return form;
     }
 
     @ModelAttribute("updateSurnameForm")
-    public UpdateSurnameForm updateSurnameForm() {
-        return new UpdateSurnameForm();
+    public UpdateSurnameForm updateSurnameForm(
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+        final UpdateSurnameForm form = new UpdateSurnameForm();
+        if (loggedUser != null && loggedUser.getSurname() != null) {
+            form.setSurname(loggedUser.getSurname());
+        }
+        return form;
     }
 
     @ModelAttribute("updateAddressForm")
-    public UpdateAddressForm updateAddressForm() {
-        return new UpdateAddressForm();
+    public UpdateAddressForm updateAddressForm(
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+        final UpdateAddressForm form = new UpdateAddressForm();
+        if (loggedUser != null) {
+            form.setAddress(loggedUser.getAddress());
+        }
+        return form;
     }
 
     @ModelAttribute("updatePictureForm")
@@ -69,13 +84,23 @@ public class ProfileController {
     }
 
     @ModelAttribute("updateAvailabilityForm")
-    public UpdateAvailabilityForm updateAvailabilityForm() {
-        return new UpdateAvailabilityForm();
+    public UpdateAvailabilityForm updateAvailabilityForm(
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+        final UpdateAvailabilityForm form = new UpdateAvailabilityForm();
+        if (loggedUser != null) {
+            form.populateDefaultsFor(loggedUser.getAvailabilityFrom(), loggedUser.getAvailabilityTo());
+        }
+        return form;
     }
 
     @ModelAttribute("updateCbuForm")
-    public UpdateCbuForm updateCbuForm() {
-        return new UpdateCbuForm();
+    public UpdateCbuForm updateCbuForm(
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+        final UpdateCbuForm form = new UpdateCbuForm();
+        if (loggedUser != null) {
+            form.setCbu(loggedUser.getCbu());
+        }
+        return form;
     }
 
     @ModelAttribute("selfDeactivateForm")
@@ -85,19 +110,17 @@ public class ProfileController {
 
     @RequestMapping(value = "/profile", method = RequestMethod.GET)
     public ModelAndView profile(@ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                @RequestParam(value = "intent", required = false) final String intent,
-                                final Model model) {
-        return renderProfileView(loggedUser, model, "publish".equals(intent));
+                                @RequestParam(value = "intent", required = false) final String intent) {
+        return renderProfileView(loggedUser, "publish".equals(intent));
     }
 
     @RequestMapping(value = "/profile/photo", method = RequestMethod.POST)
     public ModelAndView updatePhoto(@Valid @ModelAttribute("updatePictureForm") final UpdateProfilePictureForm form,
                                     final BindingResult errors,
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                    final Model model,
                                     final RedirectAttributes ra) throws IOException {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         userService.updateProfilePicture(loggedUser.getId(), form.getPicture().getBytes());
         ra.addFlashAttribute("photoSuccess", true);
@@ -108,10 +131,9 @@ public class ProfileController {
     public ModelAndView changePassword(@Valid @ModelAttribute("changePasswordForm") final ChangePasswordForm form,
                                        final BindingResult errors,
                                        @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                       final Model model,
                                        final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         userService.changePassword(loggedUser.getId(), form.getNewPassword());
         ra.addFlashAttribute("passwordSuccess", true);
@@ -122,10 +144,9 @@ public class ProfileController {
     public ModelAndView updateName(@Valid @ModelAttribute("updateNameForm") final UpdateNameForm form,
                                    final BindingResult errors,
                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                   final Model model,
                                    final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         userService.updateName(loggedUser.getId(), form.getName());
         ra.addFlashAttribute("nameSuccess", true);
@@ -136,10 +157,9 @@ public class ProfileController {
     public ModelAndView updateSurname(@Valid @ModelAttribute("updateSurnameForm") final UpdateSurnameForm form,
                                       final BindingResult errors,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                      final Model model,
                                       final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         userService.updateSurname(loggedUser.getId(), form.getSurname());
         ra.addFlashAttribute("surnameSuccess", true);
@@ -150,10 +170,9 @@ public class ProfileController {
     public ModelAndView updateAddress(@Valid @ModelAttribute("updateAddressForm") final UpdateAddressForm form,
                                       final BindingResult errors,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                      final Model model,
                                       final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         userService.updateAddress(loggedUser.getId(), form.getAddress());
         ra.addFlashAttribute("addressSuccess", true);
@@ -164,10 +183,9 @@ public class ProfileController {
     public ModelAndView updateAvailability(@Valid @ModelAttribute("updateAvailabilityForm") final UpdateAvailabilityForm form,
                                            final BindingResult errors,
                                            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                           final Model model,
                                            final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         userService.updateAvailability(loggedUser.getId(), form.toLocalTimeFrom(), form.toLocalTimeTo());
         ra.addFlashAttribute("availabilitySuccess", true);
@@ -178,10 +196,9 @@ public class ProfileController {
     public ModelAndView updateCbu(@Valid @ModelAttribute("updateCbuForm") final UpdateCbuForm form,
                                   final BindingResult errors,
                                   @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                  final Model model,
                                   final RedirectAttributes ra) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         userService.updateCbu(loggedUser.getId(), form.getCbu());
         ra.addFlashAttribute("cbuSuccess", true);
@@ -191,10 +208,9 @@ public class ProfileController {
     @RequestMapping(value = "/profile/deactivate", method = RequestMethod.POST)
     public ModelAndView deactivateAccount(@Valid @ModelAttribute("selfDeactivateForm") final SelfDeactivateForm form,
                                           final BindingResult errors,
-                                          @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                          final Model model) {
+                                          @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (errors.hasErrors()) {
-            return renderProfileView(loggedUser, model);
+            return renderProfileView(loggedUser);
         }
         // The service enforces the business rules (already disabled, active rents — rule C1) and
         // throws ConflictException, mapped to the right status by GlobalExceptionHandler. The
@@ -206,37 +222,14 @@ public class ProfileController {
         return new ModelAndView("redirect:/logout");
     }
 
-    private ModelAndView renderProfileView(final User loggedUser, final Model model) {
-        return renderProfileView(loggedUser, model, false);
+    private ModelAndView renderProfileView(final User loggedUser) {
+        return renderProfileView(loggedUser, false);
     }
 
-    private ModelAndView renderProfileView(final User loggedUser, final Model model, final boolean publishIntent) {
-        // The forms come from the @ModelAttribute factories above (or from the current request,
-        // which Spring carries forward in the model). We just pre-populate them with the user's
-        // current values when the user hasn't typed anything.
+    private ModelAndView renderProfileView(final User loggedUser, final boolean publishIntent) {
+        // Forms are already pre-populated by the @ModelAttribute factories above; no manual
+        // seeding needed here. Only add view-specific computed attributes.
         final ModelAndView mav = new ModelAndView("profile/index");
-        final UpdateNameForm nameForm = (UpdateNameForm) model.asMap().get("updateNameForm");
-        final UpdateSurnameForm surnameForm = (UpdateSurnameForm) model.asMap().get("updateSurnameForm");
-        final UpdateAddressForm addressForm = (UpdateAddressForm) model.asMap().get("updateAddressForm");
-        final UpdateAvailabilityForm availabilityForm = (UpdateAvailabilityForm) model.asMap().get("updateAvailabilityForm");
-        final UpdateCbuForm cbuForm = (UpdateCbuForm) model.asMap().get("updateCbuForm");
-
-        if (nameForm != null && nameForm.getName() == null) {
-            nameForm.setName(loggedUser.getName());
-        }
-        if (surnameForm != null && surnameForm.getSurname() == null) {
-            surnameForm.setSurname(loggedUser.getSurname());
-        }
-        if (addressForm != null && addressForm.getAddress() == null) {
-            addressForm.setAddress(loggedUser.getAddress());
-        }
-        if (availabilityForm != null && availabilityForm.isUntouched()) {
-            availabilityForm.populateDefaultsFor(loggedUser.getAvailabilityFrom(), loggedUser.getAvailabilityTo());
-        }
-        if (cbuForm != null && cbuForm.getCbu() == null) {
-            cbuForm.setCbu(loggedUser.getCbu());
-        }
-
         final Set<PublishPrerequisite> missingPublish = userService.getMissingPublishPrerequisites(loggedUser);
         mav.addObject("missingPublishAddress", missingPublish.contains(PublishPrerequisite.ADDRESS));
         mav.addObject("missingPublishAvailability", missingPublish.contains(PublishPrerequisite.AVAILABILITY));

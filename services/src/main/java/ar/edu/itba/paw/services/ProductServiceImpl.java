@@ -267,6 +267,36 @@ public class ProductServiceImpl implements ProductService {
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
     }
 
+    // Statuses a provider can filter by from the my-listings panel.
+    // DELETED is intentionally excluded — it is hidden from the panel entirely (DAO enforces this too).
+    private static final List<ProductStatus> PROVIDER_FILTERABLE_STATUSES =
+            List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED);
+
+    @Override
+    public List<ProductStatus> getProviderFilterableStatuses() {
+        return PROVIDER_FILTERABLE_STATUSES;
+    }
+
+    @Override
+    public List<ProductStatus> parseProviderStatusFilters(final List<String> slugs) {
+        if (slugs == null || slugs.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final List<ProductStatus> result = new ArrayList<>();
+        for (final String slug : slugs) {
+            if (slug == null || slug.isBlank()) {
+                continue;
+            }
+            for (final ProductStatus s : PROVIDER_FILTERABLE_STATUSES) {
+                if (s.getSlug().equalsIgnoreCase(slug)) {
+                    result.add(s);
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
     @Override
     @Transactional
     public Product createProduct(final Long userId, final String title, final String description,

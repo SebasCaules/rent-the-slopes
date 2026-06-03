@@ -343,14 +343,9 @@ public class User {
         this.deactivationSource = null;
     }
 
-    // Kept setters — retained for callers outside the persistence-update path that the
-    // intention-revealing methods above do not model (e.g. service-test fixtures that build
-    // CBU-bearing User instances).
-    public void setCbu(final String cbu) { this.cbu = cbu; }
-    public void setEnabled(final boolean enabled) { this.enabled = enabled; }
-    public void setInvitedAsAdmin(final boolean invitedAsAdmin) { this.invitedAsAdmin = invitedAsAdmin; }
-    public void setRole(final UserRole role) { this.role = role; }
-
+    // Identity is the database id. Two transient (pre-persist) Users with id==null would
+    // compare as equal and hash to 0 — safe only because the app always persists before
+    // placing users in Sets or Maps.
     @Override
     public boolean equals(final Object o) {
         if (this == o) return true;

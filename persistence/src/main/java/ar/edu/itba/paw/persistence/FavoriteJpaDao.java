@@ -19,6 +19,9 @@ public class FavoriteJpaDao implements FavoriteDao {
 
     @Override
     public void addFavorite(final Long userId, final Long productId) {
+        // The PRIMARY KEY (user_id, product_id) already prevents duplicates.
+        // The WHERE NOT EXISTS is a defence-in-depth guard: it avoids a constraint-violation
+        // exception on concurrent double-clicks and keeps the operation idempotent.
         em.createNativeQuery(
                 "INSERT INTO user_favorites (user_id, product_id) " +
                 "SELECT :uid, :pid FROM (VALUES(0)) AS dual(x) " +
@@ -40,17 +43,18 @@ public class FavoriteJpaDao implements FavoriteDao {
 
     @Override
     public boolean isFavorite(final Long userId, final Long productId) {
-        final Long count = em.createQuery(
-                "SELECT COUNT(p) FROM User u JOIN u.favorites p " +
-                "WHERE u.id = :uid AND p.id = :pid", Long.class)
+        return !em.createQuery(
+                "SELECT p FROM User u JOIN u.favorites p " +
+                "WHERE u.id = :uid AND p.id = :pid")
                 .setParameter("uid", userId)
                 .setParameter("pid", productId)
-                .getSingleResult();
-        return count != null && count > 0;
+                .setMaxResults(1)
+                .getResultList().isEmpty();
     }
 
     @Override
     public Set<Long> findProductIdsByUser(final Long userId) {
+        // ORDER BY p.id provides a stable ordering; user_favorites has no added_at column.
         final List<Long> ids = em.createQuery(
                 "SELECT p.id FROM User u JOIN u.favorites p " +
                 "WHERE u.id = :uid ORDER BY p.id ASC", Long.class)

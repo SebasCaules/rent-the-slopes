@@ -82,9 +82,14 @@ public class RentServiceImplTest {
     }
 
     private static User providerWithCbu(final long id) {
-        final User u = userWithId(id);
-        u.setCbu("[CBU]");
-        return u;
+        return User.builder()
+                .id(id)
+                .name("[N]")
+                .surname("[S]")
+                .email("user" + id + "@test.com")
+                .password("[P]")
+                .cbu("[CBU]")
+                .build();
     }
 
     // ===== findById =====
@@ -323,8 +328,14 @@ public class RentServiceImplTest {
     public void testApproveRentWhenProviderCbuIsBlankThrowsProviderCbuRequiredException() {
         // 1. Arrange — empty string / whitespace must be treated the same as null.
         final Product product = productWithProvider(10L, 100L);
-        final User providerBlankCbu = userWithId(100L);
-        providerBlankCbu.setCbu("   ");
+        final User providerBlankCbu = User.builder()
+                .id(100L)
+                .name("[N]")
+                .surname("[S]")
+                .email("user100@test.com")
+                .password("[P]")
+                .cbu("   ")
+                .build();
         final Rent pending = Mockito.mock(Rent.class);
         Mockito.when(pending.getProduct()).thenReturn(product);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(pending));

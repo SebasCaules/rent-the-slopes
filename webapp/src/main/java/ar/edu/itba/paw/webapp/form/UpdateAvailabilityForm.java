@@ -111,9 +111,13 @@ public class UpdateAvailabilityForm {
     }
 
     /**
-     * Populates this form with the user's stored availability, falling back to a 9 AM → 6 PM default for any unset
-     * field, and auto-corrects an invalid range (to ≤ from) by extending one hour past `from` (capped at 23:59).
-     * Encapsulates the prepopulation logic that previously lived in ProfileController.
+     * Pre-populates this form with the user's stored availability, falling back to a 9 AM → 6 PM
+     * default for any unset field. Called only from the GET handler's {@code @ModelAttribute} factory,
+     * so it never silently corrects user-submitted input — on POST the request params overwrite the
+     * factory values before this method could run again.
+     *
+     * <p>If the resolved range has {@code to ≤ from}, {@code to} is extended by one hour
+     * (capped at 23:59) so the UI always shows a valid default.
      */
     public void populateDefaultsFor(final LocalTime userFrom, final LocalTime userTo) {
         final UpdateAvailabilityForm prepopulated = fromLocalTimes(userFrom, userTo);

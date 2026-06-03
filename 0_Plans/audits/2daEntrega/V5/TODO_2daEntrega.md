@@ -36,7 +36,7 @@ paw-2026a-10/
 ├── models/src/main/java/.../models/
 │   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Rent.java">Rent.java</a>                                        ❌ M4 (sin métodos de intención de estado)
 │   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java">Product.java</a>                                     ❌ M4 (setStatus/setStatusBeforeReview genéricos)
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/User.java">User.java</a>                                        ⚠️ M7 (setRole extra; 4 setters vs 3 justificados)
+│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/User.java">User.java</a>                                        ✅ M7 CERRADO
 │   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Page.java">Page.java</a>                                        ⚠️ getTotalPages()=1 con totalCount=0
 │   └── enums/<a href="../../../../models/src/main/java/ar/edu/itba/paw/models/enums/AdminActionTargetType.java">AdminActionTargetType.java</a>                ⚠️ M6 (getMessageCode sin keys, no usado)
 ├── persistence/src/main/
@@ -61,7 +61,7 @@ paw-2026a-10/
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java">ProductController.java</a>               ❌ L4 (try-catch business exc. en quote)
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductControllerAdvice.java">ProductControllerAdvice.java</a>         ❌ L5 (extractProductId parsea URI a mano)
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java">DashboardController.java</a>             ❌ L3 (ensambla 2 services en el controller)
-│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java">FavoritesController.java</a>             ❌ B2 (@PathVariable sin nombre)
+│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java">FavoritesController.java</a>             ✅ B2 CERRADO
 │   └── controller/(9 controllers con @PreAuthorize)                  ⚠️ C1 (#id sin @P; funciona vía debug info)
 ├── webapp/src/main/webapp/WEB-INF/views/
 │   ├── edit/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp">editProduct.jsp</a>                            ❌ V1 (raw EL ${img.id} en JSON inline)
@@ -102,7 +102,7 @@ paw-2026a-10/
 | **T2** | MEDIA | Testing | ~40 writes JPA sin `em.flush()` antes del assert (creates mitigados por IDENTITY; riesgo en update/delete) | `RentJpaDaoTest`, `BlockJpaDaoTest`, … | prev B-10 (ampliado) |
 | **V1** | MEDIA | Vista/XSS | M-34 incompleto: raw EL `${img.id}` en `<script type="application/json">` | `editProduct.jsp:60`, `replicateProduct.jsp:60` | parcial M-34 |
 | **I1** | MEDIA | i18n/Vista | 16 sitios formatean `LocalDateTime` con `fn:substring+fn:replace` (DTOs `*View` exponen `String`) | admin/*, my-listings/* | extiende M-05 |
-| **B2** | BAJA | Build/Estilo | `@PathVariable` sin nombre en `addFavorite`/`removeFavorite` | `FavoritesController.java:45,56` | prev B-06 |
+| ~~**B2**~~ | **CERRADO** | Build/Estilo | ~~`@PathVariable` sin nombre en `addFavorite`/`removeFavorite`~~ — `@PathVariable("productId")` explícito + extraído a `RefererResolver` + retorno `ModelAndView` | `FavoritesController.java` | prev B-06 |
 | **B3** | BAJA | Build | Jetty `<path>8080</path>` inválido + versión del plugin hardcodeada | `webapp/pom.xml:223,217` | prev B-11 |
 | **B4** | BAJA | Build/Estilo | `final` inconsistente en params de interfaces DAO | `RentDao`/`UserDao` | prev B-07b |
 | **B5** | BAJA | Testing | `Mockito.lenient()` ×10 como default (solo Price/ProductServiceImplTest) | `PriceServiceImplTest`, `ProductServiceImplTest` | prev B-12 |
@@ -112,7 +112,7 @@ paw-2026a-10/
 | **C4** | BAJA | Build | `<url>http://www.example.com</url>` + `FIXME` en los 6 poms hijos | `*/pom.xml` | NUEVO |
 | **M5** | BAJA | Dominio | `RentStatus.RETURN_LATE` huérfano (sin transición que lo emita) + `expireRent` sin caller productivo (solo tests lo ejercitan) | `RentServiceImpl.java` | NUEVO |
 | **M6** | BAJA | i18n/Modelo | `admin.action.target-type.*` (de `getMessageCode`) no existe en ningún bundle; el método no se usa hoy | `AdminActionTargetType.java:19-21` | residual M-33 |
-| **M7** | BAJA | Modelo | `User.setRole` setter extra fuera de los 3 justificados de M-13 | `User.java:349-352` | residual M-13 |
+| ~~**M7**~~ | **CERRADO** | Modelo | ~~`User.setRole` setter extra fuera de los 3 justificados de M-13~~ — eliminados los 4 setters (`setRole`, `setEnabled`, `setInvitedAsAdmin`, `setCbu`); `RentServiceImplTest` migrado a `User.builder().cbu(...)` | `User.java` | residual M-13 |
 | **I2** | BAJA | i18n | `validation.reviewForm.reviewImages` (parent) falta en `_en` y `_fr` | `messages_en/fr.properties` | NUEVO |
 | **I3** | BAJA | i18n | ~143 keys huérfanas en el bundle default | `messages.properties` | NUEVO |
 | **V2** | BAJA | Vista | `pauses/manage.jsp` imprime `LocalDate` con `<c:out>` → ISO en vez de `dd/MM/yyyy` | `pauses/manage.jsp:66-67` | NUEVO |
@@ -431,7 +431,7 @@ public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockT
 | ID previo | Estado real | Evidencia | Mapea a |
 |---|---|---|---|
 | **A-17** (N+1 `grantAccess`) | **VIVO** | `ImageJpaDao.java:68-76` sigue siendo loop INSERT; + `ProductImagesJpaDao.addImages/setOrder` igual | **A3** |
-| **B-06** (`@PathVariable` sin nombre) | **VIVO** | `FavoritesController.java:45,56` — únicas 2 del módulo | **B2** |
+| **B-06** (`@PathVariable` sin nombre) | **CERRADO** | `@PathVariable("productId")` explícito en los 2 métodos | ~~**B2**~~ |
 | **B-11** (Jetty `<path>8080`) | **VIVO** | `webapp/pom.xml:223` | **B3** |
 | **B-07b** (`final` en interfaces DAO) | **VIVO** (parcial) | mezcla interna en `RentDao`/`UserDao` | **B4** |
 | **B-10** (creates JPA sin `em.flush`) | **VIVO** (ampliado) | ~40 writes en 6 test classes; creates mitigados por IDENTITY, riesgo en update/delete | **T2** |
@@ -441,7 +441,7 @@ public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockT
 | **M-34** (raw EL en JSON inline) | **VIVO** (parcial) | `editProduct.jsp:60`+`replicateProduct.jsp:60` (detail/availability ya migrados) | **V1** |
 | **M-05** (DTO temporal types) | **VIVO** (parcial) | aplicado a `ReviewView`; 16 sitios admin/my-listings siguen con `String`+`fn:substring` | **I1** |
 | **M-33** (keys `target-type`) | **VIVO** (inocuo) | keys faltan pero `getMessageCode` no se usa | **M6** |
-| **M-13** (setters de `User`) | **VIVO** (residual) | `setRole` extra fuera de los 3 justificados | **M7** |
+| **M-13** (setters de `User`) | **CERRADO** | 4 setters eliminados; test migrado a builder | ~~**M7**~~ |
 | **B-08** (hex/clase CSS muerta) | **VIVO** (residual CSS) | `.text-color-cyan-*` muertas en `typography.css` | **V3** |
 | **B-02** `.gitignore` | **CERRADO** | cubre `*.iml`/`.vscode/`/`bin/`/`out/`; `git ls-files` limpio | — |
 | **B-03** AGENTS.md | **FALSO POSITIVO** | `AGENTS.md` no existe | — |

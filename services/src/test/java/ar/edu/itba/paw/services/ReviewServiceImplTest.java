@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.RatingSummary;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.enums.RentStatus;
@@ -99,7 +100,7 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenStatusReturnedReturnsReview() {
         // 1. Arrange — return confirmed, renter matches userId
-        final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
+        final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
@@ -119,7 +120,7 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWhenStatusReturnPendingReturnsReview() {
         // 1. Arrange — renter initiated the return, provider hasn't confirmed yet; review is allowed.
-        final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
+        final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
@@ -139,7 +140,7 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWithPhotosAssociatesImages() {
         // 1. Arrange — valid rent; two photos uploaded and turned into images by ImageService
-        final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
+        final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
@@ -162,7 +163,7 @@ public class ReviewServiceImplTest {
     @Test
     public void testCreateReviewWithoutPhotosLeavesImagesEmpty() {
         // 1. Arrange — no photos uploaded; ImageService must not be involved
-        final ar.edu.itba.paw.models.Product product = Mockito.mock(ar.edu.itba.paw.models.Product.class);
+        final Product product = Mockito.mock(Product.class);
         Mockito.when(product.getId()).thenReturn(10L);
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);

@@ -36,7 +36,7 @@
             </span>
             <span class="review-card__date"><c:out value="${rcCreatedAtText}"/></span>
         </div>
-        <div class="review-card__rating" role="img" aria-label="${rcRatingAria}">
+        <div class="review-card__rating" role="img" aria-label="${fn:escapeXml(rcRatingAria)}">
             <span class="review-card__rating-score" aria-hidden="true">
                 <c:out value="${review.rating}"/><span class="review-card__rating-max">/5</span>
             </span>
@@ -60,11 +60,11 @@
                         class="review-card__photo-btn"
                         data-photo-src="${rcPhotoUrl}"
                         data-photo-index="${rcLoop.index}"
-                        aria-label="<c:out value='${rcPhotoAlt}'/>">
+                        aria-label="${fn:escapeXml(rcPhotoAlt)}">
                     <img src="${rcPhotoUrl}"
                          class="review-card__photo"
                          loading="lazy"
-                         alt="<c:out value='${rcPhotoAlt}'/>"/>
+                         alt="${fn:escapeXml(rcPhotoAlt)}"/>
                 </button>
             </c:forEach>
         </div>

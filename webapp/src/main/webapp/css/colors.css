@@ -64,6 +64,7 @@
   --color-warning:        #7a5a12;
   --color-warning-soft:   #fef3c7;
   --color-warning-border: #fcd34d;
+  --color-star:           #f59e0b;
 
   /* Copper (cabin warmth) — used by provider role in conversation bubbles */
   --color-copper:         #b07a4d;
@@ -186,6 +187,7 @@
   --color-warning:        #fbbf24;
   --color-warning-soft:   #2a1e08;
   --color-warning-border: #78350f;
+  --color-star:           #fbbf24;
 
   /* Copper (cabin warmth) — provider role in conversation bubbles */
   --color-copper:         #d1996a;

@@ -100,5 +100,12 @@ public interface ProductDao { // Azu
      */
     Set<Long> findProductIdsCreatedBefore(Collection<Long> productIds, LocalDateTime cutoff);
 
+    /**
+     * Paginated catalog search. An out-of-range page number is clamped to the last available page
+     * in a single pass (the count is known before the page is fetched), so the returned
+     * {@link Page#getPageNumber()} may differ from {@code criteria.getPageNumber()}. This avoids the
+     * caller having to re-run the whole search to clamp, and renders the last page instead of an
+     * empty page for crafted/stale {@code ?page=N} URLs (docs/pagination-and-search.md).
+     */
     Page<Product> findByCriteria(CatalogCriteria criteria);
 }

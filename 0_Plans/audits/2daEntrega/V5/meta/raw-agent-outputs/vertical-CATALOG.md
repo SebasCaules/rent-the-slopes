@@ -20,7 +20,7 @@ Hallazgos secos por ID:
 - `C-CAT-A-01` ALTA — `RequestLocationController.requestLocationForm/submitLocationRequest` usan `@RequestMapping(value=..., method=POST/GET)` sin separar `@GetMapping`/`@PostMapping`, peor: la regla del corrector TP1 fue "ErrorController `@RequestMapping` sin `method=`" — acá sí se declara, pero queda inconsistente con el resto del proyecto que ya migró a `@GetMapping/@PostMapping`. Convención, severidad **BAJA**. → reclasificado abajo (B-CAT-B-01).
 - `A-CAT-A-01` ALTA — `findByCriteria` count/ids divergence en el borde de `price_to` (`>` vs `>=`).
 - `A-CAT-A-02` ALTA — `searchCatalog` exclusion por `NoPriceForRentRangeException` corrompe `totalCount` y paginación (genera "ghost pages" inconsistentes).
-- `M-CAT-M-01` MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf).
+- `M-CAT-M-01` MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf). **RESUELTO.**
 - `M-CAT-M-02` MEDIA — `Page.getTotalPages()` devuelve `1` cuando `totalCount == 0` (rompe semántica del clamp y del badge "1 producto encontrado" del JSP).
 - `M-CAT-M-03` MEDIA — `<input value="${currentOrderBy}">` y `${currentDirection}` sin `<c:out>`; `value="${currentMinRating}"` y `data-value` sin escape.
 - `M-CAT-M-04` MEDIA — `c:url` con `<c:param name="dateFrom" value="${criteria.dateFrom}"/>` confía en `LocalDate.toString()` (locale-stable, OK), pero el modelo además expone `${criteria.dateFrom}` en `<input ... value="<c:out value='${criteria.dateFrom}'/>"/>` — duplicado, formato sensible a `Locale` y conversión EL.
@@ -72,7 +72,10 @@ La query de `COUNT(*)` y la query de `SELECT p.id ...` usan **cláusulas distint
 
 ---
 
-### A-CAT-A-02 — ALTA — `searchCatalog` corrompe paginación al excluir productos sin precio para el rango de fechas
+### A-CAT-A-02 — ALTA — `searchCatalog` corrompe paginación al excluir productos sin precio para el rango de fechas (Fixed)
+
+> **RESUELTO.** Se eliminó el `try/catch (NoPriceForRentRangeException)` + contador `excluded` y el `totalCount - excluded`. El invariante de dominio garantiza que todo producto tiene un precio default (`price_from` en el pasado, `price_to = NULL`) que cubre cualquier rango futuro-o-presente, y el filtro de catálogo es `@FutureOrPresentDate`, así que `computeRentPriceFromPrices` nunca lanza acá. Ahora `searchCatalog` devuelve el `totalCount` exacto del DAO (sin drift entre páginas); una `NoPriceForRentRangeException` real (bug de datos) burbujea en vez de falsear el conteo. Se borró el test `testSearchCatalogWhenDateFilterActiveAndProductHasNoPriceExcludesIt` por construir un fixture de estado imposible ("producto sin precio"), prohibido por `docs/domain-and-layering.md` y `docs/testing.md`.
+
 
 **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:686-703`
 
@@ -113,7 +116,9 @@ Cuando se aplica filtro `dateFrom/dateTo`:
 
 ---
 
-### M-CAT-M-01 — MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf + ⚠️ inconsistencia con A-CAT-A-02)
+### M-CAT-M-01 — MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf + ⚠️ inconsistencia con A-CAT-A-02) (Fixed)
+
+> **RESUELTO.** El clamp de página fuera de rango se movió a `ProductJpaDao.findByCriteria`: como el `COUNT(*)` ya corrió, se calcula `lastPage` y se hace `pageNumber = min(requested, lastPage)` **antes** de la query de ids, en una sola pasada (un count + un ids + un solo 1+1 hydrate). El bloque `if (pageNumber > resultPage.getTotalPages()) { rebuild; searchCatalog otra vez; }` del controller se eliminó — el `Page` ya vuelve con la página clampeada vía `getPageNumber()`, que es lo que la vista usa (`page.pageNumber`). Esto además implementa directamente el comportamiento documentado en `docs/pagination-and-search.md` ("Page out of range → clamp to nearest valid page") en vez del anti-patrón "muestra página vacía". El test `testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent` se renombró a `...ClampsToLastPage` y ahora assertea la última página (página 7, item único) en lugar de contenido vacío. El contrato `ProductDao.findByCriteria` documenta el clamp.
 
 **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java:188-197`
 

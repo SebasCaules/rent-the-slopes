@@ -300,20 +300,28 @@ public class ProductJpaDao implements ProductDao {
         }
         final long total = ((Number) countQuery.getSingleResult()).longValue();
 
+        // Clamp an out-of-range page to the last available page in a single pass: the count is
+        // already known, so the offset can be fixed here before the ids query runs, instead of the
+        // caller re-running the whole search (count + ids + hydrate) a second time. The lower bound
+        // (page >= 1) is already normalized by the service.
+        final int pageSize = criteria.getPageSize();
+        final int lastPage = total == 0 ? 1 : (int) Math.ceil((double) total / pageSize);
+        final int pageNumber = Math.min(criteria.getPageNumber(), lastPage);
+
         final Query idsQuery = em.createNativeQuery(
                 "SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN +
                 buildPriceJoinIfNeeded(criteria) + where + buildOrderClause(criteria));
         for (int i = 0; i < whereParams.size(); i++) {
             idsQuery.setParameter(i + 1, whereParams.get(i));
         }
-        idsQuery.setFirstResult((criteria.getPageNumber() - 1) * criteria.getPageSize());
-        idsQuery.setMaxResults(criteria.getPageSize());
+        idsQuery.setFirstResult((pageNumber - 1) * pageSize);
+        idsQuery.setMaxResults(pageSize);
 
         @SuppressWarnings("unchecked")
         final List<Number> rawIds = idsQuery.getResultList();
         final List<Long> ids = toIds(rawIds);
 
-        return new Page<>(loadProducts(ids), criteria.getPageNumber(), criteria.getPageSize(), total);
+        return new Page<>(loadProducts(ids), pageNumber, pageSize, total);
     }
 
     private List<Product> loadProducts(final List<Long> ids) {

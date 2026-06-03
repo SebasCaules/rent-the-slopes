@@ -182,19 +182,14 @@ public class CatalogController {
         final Set<String>    selectedLocationSlugs = resolvedLocations.stream()
                 .map(Location::getSlug).collect(Collectors.toCollection(LinkedHashSet::new));
 
-        // GET query-param validation lives in the controller (not @Valid). The service already clamps
-        // page < 1 -> 1; here we additionally clamp page > last -> last so an out-of-range page renders
-        // the last page (with results) instead of an empty page — and never 500s.
-        CatalogCriteria criteria = buildCriteria(resolvedLocationIds, categoryFilters, genders, conditions,
+        // GET query-param validation lives in the controller (not @Valid). The service clamps the
+        // lower bound (page < 1 -> 1) and the DAO clamps the upper bound (page > last -> last) in a
+        // single pass, so an out-of-range page renders the last page (with results) instead of an
+        // empty page — and never 500s. The clamped page is reflected back via resultPage.getPageNumber().
+        final CatalogCriteria criteria = buildCriteria(resolvedLocationIds, categoryFilters, genders, conditions,
                 currencies, priceRanges, query, pageNumber, orderBy, direction, minRating, dateFrom, dateTo);
 
-        Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
-        if (pageNumber > resultPage.getTotalPages()) {
-            criteria = buildCriteria(resolvedLocationIds, categoryFilters, genders, conditions,
-                    currencies, priceRanges, query, resultPage.getTotalPages(), orderBy, direction, minRating,
-                    dateFrom, dateTo);
-            resultPage = productService.searchCatalog(criteria);
-        }
+        final Page<CatalogItem> resultPage = productService.searchCatalog(criteria);
 
         final Set<Long> favoriteProductIds = loggedUser != null
                 ? favoriteService.getFavoriteProductIds(loggedUser.getId())

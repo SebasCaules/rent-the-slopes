@@ -118,12 +118,14 @@ public class WebConfig implements WebMvcConfigurer{
 
     @Bean(initMethod = "migrate")
     public Flyway flyway(final DataSource ds) {
-        return Flyway.configure()
+        final Flyway flyway = Flyway.configure()
                 .dataSource(ds)
                 .locations("classpath:db/migration")
                 .baselineOnMigrate(true)
                 .baselineVersion("0")
                 .load();
+        flyway.repair();
+        return flyway;
     }
 
     @Bean

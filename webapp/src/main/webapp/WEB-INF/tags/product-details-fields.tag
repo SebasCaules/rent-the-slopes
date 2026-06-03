@@ -37,6 +37,7 @@
 <spring:message code="product.availability.from"    var="labelAvailabilityFrom"/>
 <spring:message code="product.availability.to"      var="labelAvailabilityTo"/>
 <spring:message code="product.availability.placeholder" var="availabilityPlaceholder"/>
+<spring:message code="product.availability.clear" var="availabilityClear"/>
 <spring:message code="product.deliverySpots.label"       var="spotsLabel"/>
 <spring:message code="product.deliverySpots.placeholder" var="spotsPlaceholder"/>
 <spring:message code="product.deliverySpots.add"         var="spotsAdd"/>
@@ -213,27 +214,45 @@
 
 <paw:form-section title="${availabilitySection}">
     <%-- Optional per-product availability override. Both blank => inherit the profile default.
-         The "both or neither" rule is enforced server-side by @ValidAvailabilityRange. --%>
-    <div class="publish-grid publish-grid--two">
-        <div class="publish-field">
-            <form:label path="availabilityFrom" cssClass="form-label publish-field__label" for="availabilityFrom">
-                <c:out value="${labelAvailabilityFrom}"/>
-            </form:label>
-            <form:input path="availabilityFrom" id="availabilityFrom" type="time"
-                        cssClass="form-control publish-field__control"
-                        cssErrorClass="form-control publish-field__control publish-field__control--error" />
-            <form:errors path="availabilityFrom" cssClass="publish-field__error" element="p" />
-            <p class="publish-special-prices__hint"><c:out value="${availabilityPlaceholder}"/></p>
+         The "both or neither" rule is enforced server-side by @ValidAvailabilityRange.
+         The shared <paw:time-wheel> renders the slot-machine picker over the hidden,
+         still-bound <form:input type="time"> fields (see /assets/js/time-wheel.js). --%>
+    <div class="publish-field" data-time-wheel-group>
+        <div class="profile-time-range">
+            <div class="profile-time-range__group">
+                <span class="profile-time-range__caption"><c:out value="${labelAvailabilityFrom}"/></span>
+                <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty publishForm.availabilityFrom}">
+                    <form:input path="availabilityFrom" id="availabilityFrom" type="time"
+                                cssClass="profile-tw-select"
+                                data-wheel-time-input="true"
+                                aria-label="${labelAvailabilityFrom}" />
+                </paw:time-wheel>
+            </div>
+
+            <div class="profile-time-range__divider" aria-hidden="true">
+                <span class="profile-time-range__caption">&nbsp;</span>
+                <span class="profile-time-range__arrow">→</span>
+            </div>
+
+            <div class="profile-time-range__group">
+                <span class="profile-time-range__caption"><c:out value="${labelAvailabilityTo}"/></span>
+                <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty publishForm.availabilityTo}">
+                    <form:input path="availabilityTo" id="availabilityTo" type="time"
+                                cssClass="profile-tw-select"
+                                data-wheel-time-input="true"
+                                aria-label="${labelAvailabilityTo}" />
+                </paw:time-wheel>
+            </div>
         </div>
-        <div class="publish-field">
-            <form:label path="availabilityTo" cssClass="form-label publish-field__label" for="availabilityTo">
-                <c:out value="${labelAvailabilityTo}"/>
-            </form:label>
-            <form:input path="availabilityTo" id="availabilityTo" type="time"
-                        cssClass="form-control publish-field__control"
-                        cssErrorClass="form-control publish-field__control publish-field__control--error" />
-            <form:errors path="availabilityTo" cssClass="publish-field__error" element="p" />
-        </div>
+
+        <button type="button" class="time-wheel-group__clear" data-wheel-clear-all>
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+            <c:out value="${availabilityClear}"/>
+        </button>
+
+        <form:errors path="availabilityFrom" cssClass="publish-field__error" element="p" />
+        <form:errors path="availabilityTo" cssClass="publish-field__error" element="p" />
+        <p class="publish-special-prices__hint"><c:out value="${availabilityPlaceholder}"/></p>
     </div>
 
     <%-- Free-text delivery spots (0..8). Rows are added/removed by JS; Spring binds

@@ -146,7 +146,7 @@ List<DayOfWeek> days = Arrays.asList(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, ...);
 
 Enum conventions in this project (see `docs/architecture.md`):
 - `enum.name()` for persistence and HTTP — exact string in the DB.
-- `enum.getDisplayName()` for UI.
+- `enum.getMessageCode()` + `<spring:message>` for UI (never `getDisplayName()` — it returns hardcoded, untranslated text).
 
 ### `Optional` rules
 

@@ -152,7 +152,7 @@
                             <circle cx="12.5" cy="10.5" r="2" fill="currentColor"/>
                         </svg>
                     </span>
-                    <c:out value="${rentData.location.displayName}" />
+                    <c:out value="${rentData.location.name}" />
                 </span>
                 <%-- Precio Total --%>
                 <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="${rentData.currency.symbol}" cssClass="product-card__price" />

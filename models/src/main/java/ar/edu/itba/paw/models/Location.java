@@ -66,7 +66,6 @@ public class Location {
 
     public Long getId() { return id; }
     public String getName() { return name; }
-    public String getDisplayName() { return name; }
     public String getCountryRegion() { return countryRegion; }
     public LocationStatus getStatus() { return status; }
     public User getRequester() { return requester; }

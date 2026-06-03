@@ -25,7 +25,7 @@ Spring is bootstrapped via `web.xml` which registers an `AnnotationConfigWebAppl
 
 **Models:** Domain objects are JPA-managed entities — Hibernate requires non-final fields and a no-arg constructor (typically `protected`), so the old "immutable, constructor-only" rule no longer holds at the field level. Public-API immutability is no longer a strict rule: setters are added where the service layer needs to mutate the entity, including hydrating `@Transient` derived fields (e.g., `Product.images`, `Product.effectivePrice`). The mutation surface should stay in the service layer; **controllers and views must not modify entity state directly**. Enums define controlled vocabularies: `Location`, `Category`, `Gender`, `Size`, `Condition`, `Currency`, `RentStatus`.
 
-**Enum conventions:** Every enum exposes a `getDisplayName()` method — use it whenever the value is shown in the UI. For persistence, use `.name()` directly: it matches exactly the text stored in the database, so no lowercasing or other transformation is needed.
+**Enum conventions:** Enums shown in the UI implement `HasMessageCode` and expose `getMessageCode()` (annotated `@Override`), resolved in JSP via `<spring:message code="${enum.messageCode}"/>` for real i18n. Enums that appear in URLs/forms also implement `HasSlug`. **Do not** add a `getDisplayName()` method — it returns hardcoded, untranslated text and is banned. For persistence and HTTP parameters, use `.name()` directly: it matches exactly the text stored in the database, so no lowercasing or other transformation is needed.
 
 **Views:** JSP files in `webapp/src/main/webapp/WEB-INF/views/`. Custom JSP tag files in `WEB-INF/tags/` (navbar, modals, product cards, etc.).
 

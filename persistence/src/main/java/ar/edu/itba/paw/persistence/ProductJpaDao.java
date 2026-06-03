@@ -339,7 +339,7 @@ public class ProductJpaDao implements ProductDao {
     private static String buildPricesJoinForCount(final CatalogCriteria criteria) {
         if (criteria.getCurrencies().isEmpty()) return "";
         return " INNER JOIN prices pr ON pr.product_id = p.id"
-                + " AND pr.price_from <= CURRENT_DATE AND (pr.price_to IS NULL OR pr.price_to > CURRENT_DATE)";
+                + " AND pr.price_from <= CURRENT_DATE AND (pr.price_to IS NULL OR pr.price_to >= CURRENT_DATE)";
     }
 
     private static String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {

@@ -40,7 +40,7 @@ sin sentido, fechas formateadas como `String` en el modelo).
 
 ## PARTE A — HALLAZGOS INDIVIDUALES
 
-### M-01 — `Block.toString()` puede tirar NPE si `product` es null
+### M-01 — `Block.toString()` puede tirar NPE si `product` es null 
 
 **Severidad:** MEDIA
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Block.java:64-66`

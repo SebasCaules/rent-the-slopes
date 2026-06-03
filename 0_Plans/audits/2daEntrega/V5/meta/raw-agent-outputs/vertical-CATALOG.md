@@ -40,7 +40,7 @@ Hallazgos secos por ID:
 
 ## DETALLE DE HALLAZGOS
 
-### A-CAT-A-01 — ALTA — Count vs IDs divergence por borde `price_to` en `ProductJpaDao.findByCriteria`
+### A-CAT-A-01 — ALTA — Count vs IDs divergence por borde `price_to` en `ProductJpaDao.findByCriteria` (Fixed)
 
 **Archivo:** `persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java:39-43, 331-335`
 

@@ -60,6 +60,14 @@ public class ImageServiceImpl implements ImageService {
 
     @Override
     @Transactional
+    public Long copyImage(final Long sourceImageId) {
+        final Long newId = imageDao.copyImage(sourceImageId);
+        LOGGER.info("Image copied sourceImageId={} newImageId={}", sourceImageId, newId);
+        return newId;
+    }
+
+    @Override
+    @Transactional
     public Image createRestrictedImage(final byte[] bytes, final Long... grantedUserIds) {
         LOGGER.debug("Creating protected image with {} bytes", bytes != null ? bytes.length : 0);
         final Image image = imageDao.createProtectedImage(bytes);

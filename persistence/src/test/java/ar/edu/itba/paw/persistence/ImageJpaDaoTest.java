@@ -25,6 +25,8 @@ public class ImageJpaDaoTest {
     private static final String IMAGES_TABLE = "images";
     private static final Long POPULATOR_IMAGE_ID = 2L;
     private static final byte[] POPULATOR_IMAGE_BYTES = new byte[]{10, 20, 30};
+    // SQL literal for POPULATOR_IMAGE_BYTES (0x0A, 0x14, 0x1E), used in DB-state assertions.
+    private static final String POPULATOR_IMAGE_BYTES_HEX = "X'0A141E'";
     private static final Long NON_EXISTENT_IMAGE_ID = 999L;
 
     @Autowired
@@ -54,6 +56,25 @@ public class ImageJpaDaoTest {
         Assertions.assertArrayEquals(bytes, result.getBytes());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
                 "id = " + result.getId()));
+    }
+
+    @Test
+    public void testCopyImage() {
+        // 1. Arrange
+        final Long sourceImageId = POPULATOR_IMAGE_ID;
+
+        // 2. Exercise
+        final Long newImageId = imageDao.copyImage(sourceImageId);
+
+        // 3. Assert
+        Assertions.assertNotNull(newImageId);
+        Assertions.assertNotEquals(sourceImageId, newImageId);
+        // the new row holds a faithful copy of the source bytes + protected flag
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + newImageId + " AND bytes = " + POPULATOR_IMAGE_BYTES_HEX + " AND protected = FALSE"));
+        // the source row is left untouched
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, IMAGES_TABLE,
+                "id = " + sourceImageId + " AND bytes = " + POPULATOR_IMAGE_BYTES_HEX + " AND protected = FALSE"));
     }
 
     @Test

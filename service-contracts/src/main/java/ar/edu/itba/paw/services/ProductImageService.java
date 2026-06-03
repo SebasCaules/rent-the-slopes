@@ -10,8 +10,23 @@ public interface ProductImageService {
 
     List<Long> addImages(Long productId, List<byte[]> imageBytes);
 
+    /**
+     * Links already-existing images (by id) to a product, appending them after any current images and
+     * preserving the given order. Unlike {@link #addImages(Long, List)} it does not create image rows
+     * nor touch the BLOB bytes — used when replicating a product, whose source images are copied at the
+     * DB level (see {@code ImageService.copyImage}) and only need to be attached here. Returns the linked
+     * ids in order. Empty input is a no-op.
+     */
+    List<Long> attachImageIds(Long productId, List<Long> imageIds);
+
     List<Long> syncImages(Long productId, List<Long> existingOrder, List<byte[]> newImageBytes);
 
+    /**
+     * Returns the product's images in display order as <strong>id-only</strong> {@link Image} objects
+     * (id set, {@code bytes == null}). The product detail/aggregate uses them only to render
+     * {@code /images/{id}} URLs, so no BLOB is loaded. Serving an image's bytes is {@code ImageController}'s
+     * job via {@code ImageService.findViewableById} (one image at a time).
+     */
     List<Image> findByProductId(Long productId);
 
     /**

@@ -14,6 +14,12 @@ public interface ImageService {
 
     List<Image> createImages(List<byte[]> bytes);
 
+    /**
+     * Duplicates an existing image into a new row, copying its bytes inside the database (the BLOB never
+     * enters the JVM heap), and returns the new image id. Used when replicating a product.
+     */
+    Long copyImage(Long sourceImageId);
+
     Image createRestrictedImage(byte[] bytes, Long... grantedUserIds);
 
     Optional<Image> findById(Long id);

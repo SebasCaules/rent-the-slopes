@@ -139,10 +139,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public Product getProductForForm(final Long productId) {
-        // Same hydration as getProductDetail (prices, delivery spots, availability override, rating),
-        // EXCEPT images: the edit/replicate form only reads Image::getId, so we hydrate the images
-        // id-only (id set, bytes null) via the metadata-only getImageIdsByProductId read instead of
-        // findByProductId (which loads every image BLOB). No image bytes are fetched here.
+        // Same hydration as getProductDetail (prices, delivery spots, availability override, rating).
+        // Images are hydrated id-only (id set, bytes null) via getImageIdsByProductId — the form only
+        // reads Image::getId. (getProductDetail also hydrates images id-only now via findByProductId, so
+        // neither path loads the image BLOBs; this method just builds the id-only list directly.)
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
@@ -281,6 +281,33 @@ public class ProductServiceImpl implements ProductService {
             throw new MissingRequiredFieldException("images");
         }
 
+        final Product shell = createProductShell(userId, title, description, locationId, condition, size,
+                brand, gender, category, price, currency, specialPrices, availabilityFrom, availabilityTo,
+                deliverySpots);
+        productImageService.addImages(shell.getId(), imageBytes);
+        LOGGER.info("Product created id={} providerId={} category={} locationId={} images={}",
+                shell.getId(), userId, category, locationId, imageBytes.size());
+        // Return the managed shell (it already carries the generated id and the scalar fields it was
+        // created with) instead of re-loading the full aggregate via getProductById. Every caller of
+        // createProduct/replicateProduct only reads the id for the post-create redirect, so re-fetching
+        // the images (BLOBs), effective prices, delivery spots and the rating aggregation here is pure
+        // wasted work — the same redundant-reload class already removed from updateStatus.
+        return shell;
+    }
+
+    /**
+     * Creates a product's non-image parts: the shell, its availability override, delivery spots, default
+     * price and special prices. Shared by {@link #createProduct} and {@link #replicateProduct} so the
+     * orchestration lives in one place; the two callers differ only in how they attach images (new bytes
+     * vs. DB-level copies of an existing product's images). Returns the managed shell entity.
+     */
+    private Product createProductShell(final Long userId, final String title, final String description,
+                                       final Long locationId, final Condition condition, final Size size,
+                                       final String brand, final Gender gender, final Category category,
+                                       final BigDecimal price, final Currency currency,
+                                       final List<SpecialPriceDto> specialPrices,
+                                       final LocalTime availabilityFrom, final LocalTime availabilityTo,
+                                       final List<String> deliverySpots) {
         final Product shell = productDao.createProduct(userId, title, description, locationId, condition,
                 size, brand, gender, category, ProductStatus.ACTIVE);
         // shell is a managed entity (em.persist) — the availability override flushes at commit.
@@ -293,14 +320,6 @@ public class ProductServiceImpl implements ProductService {
                 priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
-        productImageService.addImages(shell.getId(), imageBytes);
-        LOGGER.info("Product created id={} providerId={} category={} locationId={} images={}",
-                shell.getId(), userId, category, locationId, imageBytes.size());
-        // Return the managed shell (it already carries the generated id and the scalar fields it was
-        // created with) instead of re-loading the full aggregate via getProductById. Every caller of
-        // createProduct/replicateProduct only reads the id for the post-create redirect, so re-fetching
-        // the images (BLOBs), effective prices, delivery spots and the rating aggregation here is pure
-        // wasted work — the same redundant-reload class already removed from updateStatus.
         return shell;
     }
 
@@ -844,25 +863,39 @@ public class ProductServiceImpl implements ProductService {
         final Long providerId = productDao.findById(sourceProductId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
                 .getProviderId();
-        final List<byte[]> keptBytes = new ArrayList<>();
-        if (sourceImageIds != null) {
-            for (final Long imageId : sourceImageIds) {
-                imageService.findById(imageId).ifPresent(img -> keptBytes.add(img.getBytes()));
-            }
+
+        final int keptCount = sourceImageIds != null ? sourceImageIds.size() : 0;
+        final int newCount = newImageBytes != null ? newImageBytes.size() : 0;
+        if (keptCount + newCount == 0) {
+            LOGGER.warn("Product replication rejected sourceId={} providerId={}: no images",
+                    sourceProductId, providerId);
+            throw new MissingRequiredFieldException("images");
         }
-        final List<byte[]> allImageBytes = new ArrayList<>(keptBytes);
-        if (newImageBytes != null) {
-            allImageBytes.addAll(newImageBytes);
-        }
+
         // The replica carries over the per-product availability override and delivery spots from the
-        // (editable) form; createProduct persists the override and reconciles the spots.
-        final Product newProduct = createProduct(
-                providerId, title, description, locationId, condition,
-                size, brand, gender, category, allImageBytes, price, currency, specialPrices,
-                availabilityFrom, availabilityTo,
-                deliverySpots != null ? deliverySpots : Collections.emptyList());
-        LOGGER.info("Product replicated sourceId={} newId={} providerId={}",
-                sourceProductId, newProduct.getId(), providerId);
-        return newProduct;
+        // (editable) form; createProductShell persists the override and reconciles the spots.
+        final Product shell = createProductShell(providerId, title, description, locationId, condition,
+                size, brand, gender, category, price, currency, specialPrices, availabilityFrom,
+                availabilityTo, deliverySpots != null ? deliverySpots : Collections.emptyList());
+
+        // Duplicate the retained source images by copying their bytes column-to-column INSIDE the database
+        // (imageService.copyImage), then attach the new ids — the BLOBs never enter the JVM heap. This is
+        // the whole point of the fix: loading every source image into memory to re-insert it would blow
+        // the heap for a product with several multi-MB photos. Attach the copies first to preserve the
+        // source order, then append the freshly uploaded images.
+        if (keptCount > 0) {
+            final List<Long> copiedImageIds = new ArrayList<>(keptCount);
+            for (final Long sourceImageId : sourceImageIds) {
+                copiedImageIds.add(imageService.copyImage(sourceImageId));
+            }
+            productImageService.attachImageIds(shell.getId(), copiedImageIds);
+        }
+        if (newCount > 0) {
+            productImageService.addImages(shell.getId(), newImageBytes);
+        }
+
+        LOGGER.info("Product replicated sourceId={} newId={} providerId={} copiedImages={} newImages={}",
+                sourceProductId, shell.getId(), providerId, keptCount, newCount);
+        return shell;
     }
 }

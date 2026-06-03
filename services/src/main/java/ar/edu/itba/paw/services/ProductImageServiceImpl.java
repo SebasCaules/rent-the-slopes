@@ -38,6 +38,19 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     @Override
     @Transactional
+    public List<Long> attachImageIds(final Long productId, final List<Long> imageIds) {
+        if (imageIds == null || imageIds.isEmpty()) return Collections.emptyList();
+        // addImages only reads Image::getId, so id-only Images (no bytes) are enough to write the
+        // product_images link rows in order without loading any BLOB.
+        final List<Image> idOnly = imageIds.stream()
+                .map(id -> new Image(id, null))
+                .collect(Collectors.toList());
+        productImageDao.addImages(productId, idOnly);
+        return new ArrayList<>(imageIds);
+    }
+
+    @Override
+    @Transactional
     public List<Long> syncImages(final Long productId, final List<Long> existingOrder, final List<byte[]> newImageBytes) {
         final List<Long> current = productImageDao.getImageIdsByProductId(productId);
         final Set<Long> keepIds = existingOrder == null ? Set.of() : Set.copyOf(existingOrder);

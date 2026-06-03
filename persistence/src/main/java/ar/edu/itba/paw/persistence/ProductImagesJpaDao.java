@@ -45,14 +45,17 @@ public class ProductImagesJpaDao implements ProductImageDao {
     @Override
     @SuppressWarnings("unchecked")
     public List<Image> findByProductId(final Long productId) {
-        return em.createNativeQuery(
-                "SELECT i.id, i.bytes, i.protected " +
-                "FROM images i " +
-                "JOIN product_images pi ON i.id = pi.image_id " +
-                "WHERE pi.product_id = :productId " +
-                "ORDER BY pi.position, pi.image_id", Image.class)
+        // Id-only: the product aggregate's image list is consumed only to build /images/{id} URLs in the
+        // views, never to read the bytes — so we select just image_id and never materialise the BLOBs
+        // (same pattern as findByProductIds / getImageIdsByProductId). Serving the actual bytes is
+        // ImageController's job via ImageDao.findById (a single image at a time).
+        final List<Number> raw = em.createNativeQuery(
+                "SELECT image_id FROM product_images WHERE product_id = :productId ORDER BY position, image_id")
                 .setParameter("productId", productId)
                 .getResultList();
+        return raw.stream()
+                .map(imageId -> new Image(imageId.longValue(), null))
+                .collect(Collectors.toList());
     }
 
     @Override

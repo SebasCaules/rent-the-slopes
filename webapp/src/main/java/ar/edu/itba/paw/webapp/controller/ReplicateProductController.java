@@ -44,9 +44,11 @@ public class ReplicateProductController extends BaseProductFormController {
                                         @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
                                         final BindingResult errors,
                                         final RedirectAttributes redirectAttrs) {
-        final Product source = productService.getProductDetail(id);
-
         if (errors.hasErrors()) {
+            // Re-render only needs the source's image ids (the view links to /images/{id}), so load it
+            // id-only — never fetch the source image BLOBs here. The happy path below never loads the
+            // source aggregate at all (ownership was already verified by @PreAuthorize).
+            final Product source = productService.getProductForForm(id);
             return replicateView(source, id, form);
         }
 

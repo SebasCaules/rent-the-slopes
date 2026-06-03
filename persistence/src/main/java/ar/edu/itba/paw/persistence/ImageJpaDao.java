@@ -16,6 +16,9 @@ import java.util.Optional;
 @Repository
 public class ImageJpaDao implements ImageDao {
 
+    // Placeholder payload inserted to obtain a generated id before the in-DB copy overwrites the bytes.
+    private static final byte[] EMPTY_BYTES = new byte[0];
+
     @PersistenceContext
     private EntityManager em;
 
@@ -24,6 +27,32 @@ public class ImageJpaDao implements ImageDao {
         final Image image = new Image(null, bytes);
         em.persist(image);
         return image;
+    }
+
+    @Override
+    public Long copyImage(final Long sourceImageId) {
+        // 1) Persist an empty placeholder so Hibernate gives us the generated id the standard JPA way
+        //    (IDENTITY ⇒ the INSERT runs immediately on persist). The placeholder carries no real bytes,
+        //    so nothing heavy enters the heap.
+        final Image placeholder = new Image(null, EMPTY_BYTES);
+        em.persist(placeholder);
+        final Long newId = placeholder.getId();
+        // 2) Copy the source BLOB column-to-column inside the database. The bytes never travel into the
+        //    JVM — critical when replicating a product whose images can be several MB each. Scalar
+        //    subqueries keep this portable across HSQLDB (tests) and PostgreSQL (prod): no RETURNING,
+        //    no UPDATE...FROM, no generated-key recovery from an INSERT...SELECT.
+        em.createNativeQuery(
+                "UPDATE images SET " +
+                "bytes = (SELECT src.bytes FROM images src WHERE src.id = :sourceId), " +
+                "protected = (SELECT src.protected FROM images src WHERE src.id = :sourceId) " +
+                "WHERE id = :newId")
+                .setParameter("sourceId", sourceImageId)
+                .setParameter("newId", newId)
+                .executeUpdate();
+        // 3) Detach the placeholder: its managed copy still holds the empty bytes, so leaving it in the
+        //    persistence context risks a flush overwriting the bytes we just copied at the DB level.
+        em.detach(placeholder);
+        return newId;
     }
 
     @Override

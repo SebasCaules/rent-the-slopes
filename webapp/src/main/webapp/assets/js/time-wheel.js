@@ -35,6 +35,15 @@
         return h * 60 + st.m;
     }
 
+    function fromMinutes(total) {
+        total = ((total % 1440) + 1440) % 1440;
+        var h24 = Math.floor(total / 60);
+        var m = total % 60;
+        var p = h24 < 12 ? 'AM' : 'PM';
+        var h12 = (h24 % 12 === 0) ? 12 : (h24 % 12);
+        return { h: h12, m: m, p: p };
+    }
+
     /* Binding adapter abstracts the underlying hidden field(s). */
     function makeAdapter(wheelEl) {
         var mode = wheelEl.dataset.wheelMode || 'selects';
@@ -158,6 +167,22 @@
             return wheelEl.dataset.wheelId === 'from' ? candMin < otherMin : candMin > otherMin;
         }
 
+        // First value for an empty wheel: nudge the current default so it already
+        // satisfies from<to. Without this, a "to" wheel defaulting to 9:00 AM while
+        // "from" is in the afternoon sits on the wrong side of the constraint and
+        // every step is rejected, leaving the wheel feeling frozen.
+        function seedState() {
+            var seed = { h: wheelEl.__tw.state.h, m: wheelEl.__tw.state.m, p: wheelEl.__tw.state.p };
+            var other = pairedWheel(wheelEl);
+            if (!other || !other.__tw || !other.__tw.hasTime) return seed;
+            var otherMin = toMinutes(other.__tw.state);
+            var seedMin = toMinutes(seed);
+            var isFrom = wheelEl.dataset.wheelId === 'from';
+            if (isFrom && seedMin >= otherMin) return fromMinutes(Math.max(0, otherMin - 60));
+            if (!isFrom && seedMin <= otherMin) return fromMinutes(Math.min(1439, otherMin + 60));
+            return seed;
+        }
+
         function renderDrum(field) {
             var drum = wheelEl.querySelector('[data-drum="' + field + '"]');
             if (!drum) return;
@@ -223,6 +248,17 @@
         }
 
         function step(field, dir) {
+            // First interaction on an empty wheel just reveals a value at a
+            // constraint-valid seed; subsequent steps move it from there.
+            if (!wheelEl.__tw.hasTime) {
+                wheelEl.__tw.state = seedState();
+                wheelEl.__tw.hasTime = true;
+                commit();
+                renderAll();
+                var seededPair = pairedWheel(wheelEl);
+                if (seededPair && seededPair.__rerender) seededPair.__rerender();
+                return;
+            }
             var cand = computeCandidate(field, dir);
             if (!cand) return;
             if (!constraintOk(cand)) return;

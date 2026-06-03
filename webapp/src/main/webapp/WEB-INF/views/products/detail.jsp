@@ -53,9 +53,7 @@
     <c:if test="${publishSuccess}">
         <span class="d-none rts-flash" data-type="success"><spring:message code="publish.flash.success"/></span>
     </c:if>
-    <c:if test="${reportFlashSuccess}">
-        <span class="d-none rts-flash" data-type="success"><spring:message code="product.report.flash.success"/></span>
-    </c:if>
+    <%-- Successful report is confirmed with the #reportSentModal feedback modal below, not a toast. --%>
     <c:if test="${reportFlashError == 'self'}">
         <span class="d-none rts-flash" data-type="error"><spring:message code="product.report.flash.error.self"/></span>
     </c:if>
@@ -458,6 +456,28 @@
                     body="${rentSentBody}"
                     ctaText="${prodSentUnderstood}" />
 
+<%-- Report submitted successfully → confirm with a success modal (shown on page reload after the PRG redirect). --%>
+<c:if test="${reportFlashSuccess}">
+    <spring:message code="product.report.sent.title"   var="reportSentTitle"/>
+    <spring:message code="product.report.flash.success" var="reportSentBody"/>
+    <paw:feedback-modal modalId="reportSentModal"
+                        iconClass="bi bi-check-circle-fill"
+                        iconTone="success"
+                        title="${reportSentTitle}"
+                        body="${reportSentBody}"
+                        ctaText="${prodSentUnderstood}" />
+    <script>
+        (function () {
+            document.addEventListener('DOMContentLoaded', function () {
+                var modalEl = document.getElementById('reportSentModal');
+                if (modalEl && typeof bootstrap !== 'undefined') {
+                    new bootstrap.Modal(modalEl).show();
+                }
+            });
+        }());
+    </script>
+</c:if>
+
 <c:url var="productCanonicalUrl" value="/products/${publication.id}" />
 <paw:share-link-modal modalId="shareProductModal" shareUrl="${productCanonicalUrl}"/>
 <div id="product-navigation-data"
@@ -731,6 +751,10 @@
     <spring:message code="product.report.comments.placeholder" var="reportCommentsPlaceholder"/>
     <spring:message code="product.report.submit"             var="reportSubmitLabel"/>
     <spring:message code="product.report.cancel"             var="reportCancelLabel"/>
+    <spring:message code="product.report.confirm.title"      var="reportConfirmTitle"/>
+    <spring:message code="product.report.confirm.body"       var="reportConfirmBody"/>
+    <spring:message code="product.report.confirm.confirmBtn" var="reportConfirmBtn"/>
+    <spring:message code="product.report.confirm.cancelBtn"  var="reportConfirmCancelBtn"/>
     <c:url var="reportSubmitUrl" value="/products/${publication.id}/report"/>
 
     <div class="modal fade report-modal" id="reportProductModal" tabindex="-1"
@@ -779,7 +803,7 @@
                                 data-bs-dismiss="modal" data-no-spinner>
                             <c:out value="${reportCancelLabel}"/>
                         </button>
-                        <button type="submit" id="reportSubmitBtn" class="btn btn-custom btn-primary-custom btn-md-custom">
+                        <button type="button" id="reportSubmitBtn" class="btn btn-custom btn-primary-custom btn-md-custom">
                             <i class="bi bi-send me-1" aria-hidden="true"></i>
                             <c:out value="${reportSubmitLabel}"/>
                         </button>
@@ -788,6 +812,14 @@
             </div>
         </div>
     </div>
+
+    <%-- Confirmation step: "Send report" opens this modal; confirming actually submits the form.
+         Body text is injected by JS (shared confirm-modal tag renders an empty body node). --%>
+    <span id="report-confirm-body-text" hidden><c:out value="${reportConfirmBody}"/></span>
+    <paw:confirm-modal modalId="reportConfirmModal"
+                       title="${reportConfirmTitle}"
+                       confirmText="${reportConfirmBtn}"
+                       cancelText="${reportConfirmCancelBtn}"/>
 
     <%-- Keep "Send report" disabled until a reason is chosen (server-side safety net: @ReportReasonRequired). --%>
     <script>
@@ -806,6 +838,62 @@
         reason.addEventListener('change', syncSubmitState);
         modal.addEventListener('shown.bs.modal', syncSubmitState);
         syncSubmitState(); // set the initial state on page load
+    }());
+    </script>
+
+    <%-- Confirmation flow: clicking "Send report" swaps the form modal for the confirm modal.
+         Confirming submits the report; cancelling brings the form back with the input intact. --%>
+    <script>
+    (function () {
+        var reportModalEl  = document.getElementById('reportProductModal');
+        var confirmModalEl = document.getElementById('reportConfirmModal');
+        if (!reportModalEl || !confirmModalEl || !window.bootstrap) { return; }
+
+        var trigger    = document.getElementById('reportSubmitBtn');
+        var reason     = document.getElementById('reportReason');
+        var form       = reportModalEl.querySelector('form');
+        var confirmBtn = document.getElementById('reportConfirmModal-confirm-btn');
+        var iconBg     = document.getElementById('reportConfirmModal-icon-bg');
+        var iconEl     = document.getElementById('reportConfirmModal-icon');
+        var bodyEl     = document.getElementById('reportConfirmModal-body');
+        var bodyText   = document.getElementById('report-confirm-body-text');
+        if (!trigger || !form || !confirmBtn) { return; }
+
+        var reportModal  = bootstrap.Modal.getOrCreateInstance(reportModalEl);
+        var confirmModal = bootstrap.Modal.getOrCreateInstance(confirmModalEl);
+
+        // Style the shared confirm modal for the "report" action (flag + warning accent).
+        if (iconBg) { iconBg.className = 'feedback-modal__icon mb-3 feedback-modal__icon--warning'; }
+        if (iconEl) { iconEl.className = 'bi bi-flag-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--warning'; }
+        if (bodyEl && bodyText) { bodyEl.textContent = bodyText.textContent; }
+
+        var goingToConfirm = false;
+        var confirmed = false;
+
+        trigger.addEventListener('click', function () {
+            if (reason && !reason.value) { return; } // button is disabled anyway; double safety
+            goingToConfirm = true;
+            reportModal.hide();
+        });
+
+        // Chain the modals on the hide transition so the backdrop swaps cleanly.
+        reportModalEl.addEventListener('hidden.bs.modal', function () {
+            if (goingToConfirm) {
+                goingToConfirm = false;
+                confirmModal.show();
+            }
+        });
+
+        confirmBtn.addEventListener('click', function () {
+            confirmed = true;
+            confirmBtn.disabled = true;
+            form.submit();
+        });
+
+        // Cancelled (or dismissed) → reopen the report form so the typed input isn't lost.
+        confirmModalEl.addEventListener('hidden.bs.modal', function () {
+            if (!confirmed) { reportModal.show(); }
+        });
     }());
     </script>
 </c:if>

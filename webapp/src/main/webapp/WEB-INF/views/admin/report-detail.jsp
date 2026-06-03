@@ -74,11 +74,6 @@
         <spring:message code="admin.report.detail.flash.questionSent" arguments="${adminQuestionSentReportId}"/>
     </span>
 </c:if>
-<c:if test="${not empty askProviderValidationError}">
-    <span class="d-none rts-flash" data-type="warning">
-        <spring:message code="admin.report.detail.flash.askValidationError"/>
-    </span>
-</c:if>
 
 <section class="section-secondary">
     <div class="container">
@@ -292,7 +287,7 @@
                                     <spring:message code="admin.report.detail.askProvider.questionLabel"/>
                                 </label>
                                 <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
-                                <form:textarea path="question" id="askQuestion" cssClass="publish-field__control"
+                                <form:textarea path="question" id="askQuestion" cssClass="publish-field__control form-control"
                                                rows="4" maxlength="2000" placeholder="${askPlaceholder}"/>
                                 <form:errors path="question" cssClass="publish-field__error" element="p"/>
                             </div>
@@ -406,7 +401,7 @@
                                 <label for="adminReason" class="publish-field__label">
                                     <c:out value="${actionReasonLabel}"/>
                                 </label>
-                                <form:textarea path="reason" id="adminReason" cssClass="publish-field__control"
+                                <form:textarea path="reason" id="adminReason" cssClass="publish-field__control form-control"
                                                rows="3" maxlength="500" placeholder="${actionReasonPlaceholder}"/>
                                 <form:errors path="reason" cssClass="publish-field__error" element="p"/>
                             </div>

@@ -293,6 +293,14 @@ public class AdminController {
     public ModelAndView reportDetail(@PathVariable("reportId") final Long reportId,
                                      @ModelAttribute("resolveReportForm") final ResolveReportForm form,
                                      @ModelAttribute("askProviderForm") final AskProviderForm askForm) {
+        return buildReportDetailView(reportId);
+    }
+
+    // Builds the report-detail model (report + reported product preview + action history + resolution
+    // options). Shared by the GET handler and by the POST handlers when validation fails, so that on a
+    // validation error we re-render the page (preserving the BindingResult and the admin's typed text)
+    // instead of redirecting — a redirect drops the BindingResult, leaving the form silently unchanged.
+    private ModelAndView buildReportDetailView(final Long reportId) {
         final Report report = reportService.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
         final Long productId = report.getProduct() != null ? report.getProduct().getId() : null;
@@ -334,8 +342,11 @@ public class AdminController {
                                       @ModelAttribute("loggedUser") final User loggedUser,
                                       final RedirectAttributes ra) {
         if (br.hasErrors()) {
-            ra.addFlashAttribute("reportResolveValidationError", true);
-            return new ModelAndView("redirect:/admin/reports/" + reportId);
+            // Re-render the page so <form:errors path="reason"/> shows and the typed text survives.
+            // The sibling "ask provider" form must be present too, since both sections render together.
+            final ModelAndView mav = buildReportDetailView(reportId);
+            mav.addObject("askProviderForm", new AskProviderForm());
+            return mav;
         }
         // ConflictException ("already resolved") propagates to GlobalExceptionHandler → 409 / error/400.
         // Two admins resolving the same report at once is rare; surfacing a real HTTP status is fine.
@@ -372,8 +383,11 @@ public class AdminController {
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                     final RedirectAttributes ra) {
         if (br.hasErrors()) {
-            ra.addFlashAttribute("askProviderValidationError", true);
-            return new ModelAndView("redirect:/admin/reports/" + reportId);
+            // Re-render the page so <form:errors path="question"/> shows and the typed text survives.
+            // The sibling "resolve" form must be present too, since both sections render together.
+            final ModelAndView mav = buildReportDetailView(reportId);
+            mav.addObject("resolveReportForm", new ResolveReportForm());
+            return mav;
         }
         reportService.askProviderForInfo(loggedUser.getId(), reportId, form.getQuestion());
         ra.addFlashAttribute("adminQuestionSentReportId", reportId);
@@ -386,6 +400,13 @@ public class AdminController {
     public ModelAndView reportsByProduct(@PathVariable("productId") final Long productId,
                                          @ModelAttribute("bulkResolveReportsForm") final BulkResolveReportsForm form,
                                          @RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
+        return buildReportsByProductView(productId, page);
+    }
+
+    // Shared by the GET handler and by the bulk-resolve POST when validation fails, so an invalid
+    // submission re-renders the page (keeping the BindingResult + typed text) instead of redirecting,
+    // which would drop the field errors and the admin's input.
+    private ModelAndView buildReportsByProductView(final Long productId, final int page) {
         final Product product = productService.getProductById(productId);
         final ProductReportSummary summary = reportService.getProductReportSummary(productId);
         final Page<Report> reportsPage = reportService.findByProductIdPaginated(productId, page);
@@ -406,8 +427,8 @@ public class AdminController {
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                     final RedirectAttributes ra) {
         if (br.hasErrors()) {
-            ra.addFlashAttribute("bulkResolveValidationError", true);
-            return new ModelAndView("redirect:/admin/reports/by-product/" + productId);
+            // Re-render so the inline <form:errors> show and the typed reason + checkbox state survive.
+            return buildReportsByProductView(productId, 1);
         }
         final BulkResolutionResult result = reportService.bulkResolveProductReports(
                 loggedUser.getId(), productId, form.getResolution(), form.getReason());

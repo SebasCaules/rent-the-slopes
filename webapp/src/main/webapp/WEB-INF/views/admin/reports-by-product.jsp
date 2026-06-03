@@ -42,11 +42,6 @@
                         arguments="${bulkResolvedCount},${bulkResolvedResolutionLbl}"/>
     </span>
 </c:if>
-<c:if test="${not empty bulkResolveValidationError}">
-    <span class="d-none rts-flash" data-type="warning">
-        <spring:message code="admin.reports.byProduct.flash.validationError"/>
-    </span>
-</c:if>
 
 <section class="section-secondary">
     <div class="container">
@@ -167,7 +162,7 @@
                                     <label for="bulkReasonField" class="publish-field__label">
                                         <c:out value="${lblBulkReasonLabel}"/>
                                     </label>
-                                    <form:textarea path="reason" id="bulkReasonField" cssClass="publish-field__control"
+                                    <form:textarea path="reason" id="bulkReasonField" cssClass="publish-field__control form-control"
                                                    rows="3" maxlength="500"/>
                                     <form:errors path="reason" cssClass="publish-field__error" element="p"/>
                                 </div>

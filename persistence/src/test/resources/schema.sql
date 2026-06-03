@@ -262,8 +262,7 @@ CREATE TABLE IF NOT EXISTS reports (
         'NO_ACTION', 'PRODUCT_PAUSED', 'PRODUCT_DELETED', 'USER_DEACTIVATED'
     )),
     CONSTRAINT chk_reports_response_requires_question
-        CHECK (provider_response IS NULL OR admin_question IS NOT NULL),
-    CONSTRAINT reports_product_reporter_unique UNIQUE (product_id, reporter_user_id)
+        CHECK (provider_response IS NULL OR admin_question IS NOT NULL)
 );
 
 CREATE TABLE IF NOT EXISTS product_views (

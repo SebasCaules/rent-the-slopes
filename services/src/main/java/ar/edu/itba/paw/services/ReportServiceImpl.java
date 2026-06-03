@@ -87,6 +87,8 @@ public class ReportServiceImpl implements ReportService {
                     reporterUserId, productId);
             throw new ForbiddenException("Cannot report your own product");
         }
+        // A user may report the same product multiple times (no per-user limit). The DB UNIQUE that
+        // previously forbade duplicates was dropped in V46 — see that migration for the rationale.
         final String normalizedComments = normalizeComments(comments);
         final Report created = reportDao.create(productId, reporterUserId, reason, normalizedComments);
         LOGGER.info("Report submitted reportId={} productId={} reporterUserId={} reason={}",

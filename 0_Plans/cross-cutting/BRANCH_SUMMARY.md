@@ -1,8 +1,15 @@
 # Branch Summary — `hibernate` vs `main`
 
-> Generated: 2026-05-16  
-> Branch: `hibernate`  
+> Generated: 2026-05-16
+> Branch: `hibernate`
 > Scope: 135 files changed, ~11 400 insertions, ~4 800 deletions
+
+> ⚠️ **Snapshot histórico (2026-05-16) — no es el estado actual.** Documento de punto-en-el-tiempo
+> del merge de la branch `hibernate`. Varios detalles ya evolucionaron y **no** deben tomarse como
+> verdad presente: los `*JdbcDao` legacy ya no existen (no quedan `@Deprecated`, fueron eliminados);
+> `Product.images` hoy es `@Transient` hidratado por el service (no `@ManyToMany`); `User.role` es un
+> único `UserRole` vía `@Convert` (no `Set<UserRole>`). Para el estado verificado de la migración ver
+> [`../audits/ad-hoc/hibernate-jpa-migration-audit.md`](../audits/ad-hoc/hibernate-jpa-migration-audit.md).
 
 ---
 

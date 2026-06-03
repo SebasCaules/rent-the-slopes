@@ -2,6 +2,10 @@
 **Source:** code-level (no URL crawl)  •  **Analyzed:** 2026-06-02  •  **Analyst:** Lyra Vasquez
 **Scope:** all 28 files in `webapp/src/main/webapp/css/`, all 49 `.tag` files, all referenced JSP views, `WebConfig.java`, `head.jsp`, `web.xml`.
 
+> **Estado (2026-06-03):** los **3 críticos ya están resueltos** — **C-01** (cache busting: `VersionResourceResolver` + `resourceChain` en `WebConfig.addResourceHandlers`), **C-02** (`modal.tag` ahora cierra el `<p>` con `</p>`) y **A-03** (`styles.css` borrado, sin imports) — vía
+> [`../../cross-cutting/fix-static-asset-cache-busting.md`](../../cross-cutting/fix-static-asset-cache-busting.md).
+> **Quedan ABIERTOS** (backlog de deuda de diseño): **C-03** (dos sistemas de modal legacy vs Bootstrap), **C-04** (orden de carga CSS no determinístico), **A-01** (100+ `rgba`/HEX hardcoded fuera de `colors.css`), **A-02** + **M-06** (escala de z-index inexistente; `calendar.tag:293,310` aún setea `z-index` por JS), **A-04** (Bootstrap CDN sin SRI/preconnect), **A-05** (patrón "dos pasadas" en `base.css`/`modals.css`), y **M-01..M-05** + nice-to-haves. Movido del root del repo a `audits/ad-hoc/` (era huérfano).
+
 ---
 
 ## 0. Executive summary

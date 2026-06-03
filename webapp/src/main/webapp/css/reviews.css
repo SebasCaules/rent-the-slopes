@@ -876,6 +876,14 @@
     color: rgba(148, 163, 184, 0.45);
 }
 
+/* specificity 0,4,0 / 0,5,0 — beats the default dark override above (0,3,0) */
+:root[data-theme="dark"] .review-input-stars__label:hover,
+:root[data-theme="dark"] .review-input-stars__label:hover ~ .review-input-stars__label,
+:root[data-theme="dark"] .review-input-stars__radio:checked ~ .review-input-stars__label {
+    color: #fbbf24;
+    filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.5));
+}
+
 :root[data-theme="dark"] .review-card-form__textarea {
     background: #0f1a2e;
     border-color: rgba(255, 255, 255, 0.10);

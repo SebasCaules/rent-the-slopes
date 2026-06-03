@@ -32,8 +32,8 @@
             Array.prototype.forEach.call(readout.children, function (span) {
                 span.hidden = true;
             });
-            var key = rating == null ? 'data-default' : ('data-readout-' + rating);
-            var target = readout.querySelector('[' + key + ']');
+            if (rating == null) return;
+            var target = readout.querySelector('[data-readout-' + rating + ']');
             if (target) target.hidden = false;
         }
 

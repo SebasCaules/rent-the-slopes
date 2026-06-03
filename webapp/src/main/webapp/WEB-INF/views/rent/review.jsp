@@ -116,7 +116,6 @@
                         </div>
                     </div>
                     <span class="review-constellation__readout" data-rating-readout>
-                        <span data-default><c:out value="${ratingPrompt}"/></span>
                         <span data-readout-1 hidden><c:out value="${rating1Label}"/></span>
                         <span data-readout-2 hidden><c:out value="${rating2Label}"/></span>
                         <span data-readout-3 hidden><c:out value="${rating3Label}"/></span>

@@ -13,6 +13,9 @@
     <spring:message code="rent.review.title" var="pageTitle"/>
     <c:url var="reviewsCssUrl" value="/css/reviews.css"/>
     <link rel="stylesheet" href="${reviewsCssUrl}"/>
+    <%-- publish.css owns .publish-upload* / .publish-field* used by <paw:image-upload> --%>
+    <c:url var="publishCssUrl" value="/css/publish.css"/>
+    <link rel="stylesheet" href="${publishCssUrl}"/>
     <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
 </head>
 <body class="page-bg">

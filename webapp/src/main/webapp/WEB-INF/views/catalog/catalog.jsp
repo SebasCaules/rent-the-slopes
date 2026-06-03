@@ -39,8 +39,8 @@
                     <c:if test="${not empty criteria.query}">
                         <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />
                     </c:if>
-                    <input type="hidden" name="orderBy"   id="hidden-orderBy"   value="${currentOrderBy}" />
-                    <input type="hidden" name="direction" id="hidden-direction" value="${currentDirection}" />
+                    <input type="hidden" name="orderBy"   id="hidden-orderBy"   value="${fn:escapeXml(currentOrderBy)}" />
+                    <input type="hidden" name="direction" id="hidden-direction" value="${fn:escapeXml(currentDirection)}" />
 
                     <spring:message code="filter.label.location"  var="filterLabelLocation"/>
                     <spring:message code="filter.label.category"  var="filterLabelCategory"/>
@@ -198,9 +198,9 @@
                     <spring:message code="filter.minRating.any"    var="filterMinRatingAny"/>
                     <spring:message code="filter.minRating.suffix" var="filterMinRatingSuffix"/>
                     <paw:filter-section title="${filterLabelMinRating}" sectionId="minRating" expanded="${not empty currentMinRating}">
-                        <input type="hidden" name="minRating" id="hidden-minRating" value="${currentMinRating}" />
+                        <input type="hidden" name="minRating" id="hidden-minRating" value="${fn:escapeXml(currentMinRating)}" />
                         <div class="rating-filter" id="rating-filter"
-                             data-value="${currentMinRating}"
+                             data-value="${fn:escapeXml(currentMinRating)}"
                              data-any-label="${fn:escapeXml(filterMinRatingAny)}"
                              data-suffix-label="${fn:escapeXml(filterMinRatingSuffix)}"
                              aria-label="${fn:escapeXml(filterLabelMinRating)}">

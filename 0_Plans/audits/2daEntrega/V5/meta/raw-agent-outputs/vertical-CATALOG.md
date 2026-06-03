@@ -21,8 +21,8 @@ Hallazgos secos por ID:
 - `A-CAT-A-01` ALTA — `findByCriteria` count/ids divergence en el borde de `price_to` (`>` vs `>=`).
 - `A-CAT-A-02` ALTA — `searchCatalog` exclusion por `NoPriceForRentRangeException` corrompe `totalCount` y paginación (genera "ghost pages" inconsistentes).
 - `M-CAT-M-01` MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf). **RESUELTO.**
-- `M-CAT-M-02` MEDIA — `Page.getTotalPages()` devuelve `1` cuando `totalCount == 0` (rompe semántica del clamp y del badge "1 producto encontrado" del JSP).
-- `M-CAT-M-03` MEDIA — `<input value="${currentOrderBy}">` y `${currentDirection}` sin `<c:out>`; `value="${currentMinRating}"` y `data-value` sin escape.
+- `M-CAT-M-02` MEDIA — `Page.getTotalPages()` devuelve `1` cuando `totalCount == 0`. **RESUELTO (no es defecto — convención intencional).**
+- `M-CAT-M-03` MEDIA — `<input value="${currentOrderBy}">` y `${currentDirection}` sin escape; `value="${currentMinRating}"` y `data-value` sin escape. **RESUELTO.**
 - `M-CAT-M-04` MEDIA — `c:url` con `<c:param name="dateFrom" value="${criteria.dateFrom}"/>` confía en `LocalDate.toString()` (locale-stable, OK), pero el modelo además expone `${criteria.dateFrom}` en `<input ... value="<c:out value='${criteria.dateFrom}'/>"/>` — duplicado, formato sensible a `Locale` y conversión EL.
 - `M-CAT-M-05` MEDIA — `LandingController.landing()` usa `@RequestMapping(value="/", method=RequestMethod.GET)` en vez de `@GetMapping("/")` (convención + alineamiento con findings TP1).
 - `M-CAT-M-06` MEDIA — `currentOrderBy`/`currentDirection` hardcodean defaults (`TITLE.ASC`) en el controller; cuando el usuario explícitamente pasa `orderBy=...` inválido el controller cae a `null` y la vista usa el default, pero el query string del `<paw:pagination>` NO emite `orderBy` cuando `criteria.orderBy` es null → al paginar se pierde el "sort por defecto" implícito si la BD lo cambia.
@@ -146,7 +146,16 @@ Además, `Page.getTotalPages()` (`models/Page.java:24`) devuelve **1** cuando `t
 
 ---
 
-### M-CAT-M-02 — MEDIA — `Page.getTotalPages()` devuelve 1 con `totalCount == 0`
+### M-CAT-M-02 — MEDIA — `Page.getTotalPages()` devuelve 1 con `totalCount == 0` (Resuelto — no es defecto)
+
+> **RESUELTO (won't-fix por diseño).** Se descartó el fix propuesto (`totalCount == 0 ? 0 : ...`). La convención del proyecto es **"0 resultados ⇒ 1 página vacía"**, y es deliberada y consistente en todo el codebase: el propio clamp del DAO (`ProductJpaDao.findByCriteria:300`, introducido por M-CAT-M-01) computa `final int lastPage = total == 0 ? 1 : ...`. Cambiar `Page.getTotalPages()` a devolver `0` rompería esa consistencia (el modelo diría 0 páginas mientras el clamp del DAO sigue asumiendo 1), que es lo contrario de lo que el finding buscaba.
+>
+> Revisado el impacto real que listaba el finding y **ninguno es un bug**:
+> 1. El JSP `<c:if test="${page.totalPages gt 1}">` (catalog.jsp:326, y los ~14 callers vía `pagination.tag`) oculta la paginación igual con `1` que con `0` → OK.
+> 2. El "doble `searchCatalog`" del controller ya no existe: M-CAT-M-01 movió el clamp al DAO, que es self-contained y no consulta `getTotalPages()`.
+> 3. El único caller Java restante, `HistoryController:38`, con `getTotalPages()==1` para historial vacío hace `pageNumber(=1) > 1 → false` → **no** re-fetchea. Un re-fetch solo ocurre si alguien pide explícitamente `?page=5` sobre un historial vacío, y ahí re-fetchear la página 1 es el clamp correcto documentado en `docs/pagination-and-search.md` ("Page out of range → clamp to nearest valid page"), no un defecto.
+>
+> Conclusión: el valor `1` no rompe ninguna semántica observable; "0 páginas" sería una mejora cosmética que introduce una inconsistencia con el clamp del DAO. No se toca código.
 
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Page.java:24`
 
@@ -154,18 +163,11 @@ Además, `Page.getTotalPages()` (`models/Page.java:24`) devuelve **1** cuando `t
 public int getTotalPages() { return totalCount == 0 ? 1 : (int) Math.ceil((double) totalCount / pageSize); }
 ```
 
-Cuando no hay resultados (`totalCount == 0`):
-- `totalPages = 1` (semánticamente erróneo: hay 0 páginas, no 1).
-- El JSP `<c:if test="${page.totalPages gt 1}">` (catalog.jsp:326) oculta la paginación → OK.
-- Pero el controller clamp `if (pageNumber > resultPage.getTotalPages())` queda saturado: con `pageNumber=5` y `totalCount=0`, entra y vuelve a llamar a `searchCatalog` con `pageNumber=1` (innecesario).
-
-**Severidad MEDIA** (semántica del modelo).
-
-**Fix:** `getTotalPages()` → `totalCount == 0 ? 0 : ...`; ajustar callers que asumen `>=1`.
-
 ---
 
-### M-CAT-M-03 — MEDIA — Valores de modelo escritos como EL crudo en atributos HTML (sin `<c:out>`)
+### M-CAT-M-03 — MEDIA — Valores de modelo escritos como EL crudo en atributos HTML (sin escape) (Resuelto)
+
+> **RESUELTO.** Los 4 sitios (`orderBy`/`direction` hidden inputs, `minRating` hidden input y el `data-value` del `rating-filter`) ahora escapan con `${fn:escapeXml(...)}`. Se eligió `fn:escapeXml` en vez de `<c:out>` para alinearse con la convención local del archivo: las demás values de atributo en `catalog.jsp` ya usan `fn:escapeXml` (líneas 40, 204-206) — `fn:escapeXml` escapa las mismas entidades HTML que `<c:out>` (`< > " ' &`) y evita el `value="<c:out .../>"` anidado, más ruidoso dentro de un atributo. Aunque los valores son enum-slugs controlados / un `Double` validado (no input directo de usuario), se escapan igual por la regla "todo valor que va a un atributo HTML se escapa" — era finding nominal nuestro de TP1.
 
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:42-43, 201, 203`
 

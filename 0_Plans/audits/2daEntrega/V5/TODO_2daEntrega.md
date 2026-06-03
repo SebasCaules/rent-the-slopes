@@ -4,7 +4,7 @@
 > **Caso:** `paw-2026a-10` · branch `main` · commit `d005ce61`
 > **Fecha:** 2026-06-03
 > **Metodología:** doble pasada paralela — **9 agentes verticales** (por feature, de raíz a punta) + **8 agentes horizontales** (por capa, cross-feature), deduplicación cruzada y **re-validación contra el código** de cada hallazgo (anti-alucinación). Inventario: **326 `.java`** · **42 JSP** + **50 `.tag`** · **25 CSS** + **10 JS** · **45 migraciones Flyway** · `schema.sql` + `populator.sql` (HSQLDB) · 15 tests de persistencia + 17 de servicios.
-> **Veredicto:** sistema **funcional y maduro** — la mayoría de los 65 hallazgos consolidados de V1→V4 están **realmente cerrados** (verificado en código, no asumido). Esta pasada confirma esos cierres, **rechequea los pendientes** y descubre hallazgos que las pasadas anteriores no cachearon. **35 hallazgos vivos: 0 CRÍTICOS · 4 ALTOS · 16 MEDIOS · 15 BAJOS**, + 9 observaciones/descartes. Los ALTOS son **nuevos** (no estaban en V1→V4): un IDOR de copia de imágenes en `replicateProduct`, session fixation en el auto-login manual, corrupción de `totalCount` en el catálogo con filtro de fechas, y una migración Flyway editada post-apply. Ninguno bloquea el flujo principal hoy; los cuatro tienen fix acotado. **`mvn clean test` → BUILD SUCCESS.**
+> **Veredicto:** sistema **funcional y maduro** — la mayoría de los 65 hallazgos consolidados de V1→V4 están **realmente cerrados** (verificado en código, no asumido). Esta pasada confirma esos cierres, **rechequea los pendientes** y descubre hallazgos que las pasadas anteriores no cachearon. **34 hallazgos vivos: 0 CRÍTICOS · 3 ALTOS · 16 MEDIOS · 15 BAJOS**, + 10 observaciones/descartes. Los ALTOS son **nuevos** (no estaban en V1→V4): un IDOR de copia de imágenes en `replicateProduct`, session fixation en el auto-login manual, y corrupción de `totalCount` en el catálogo con filtro de fechas. Ninguno bloquea el flujo principal hoy; los tres tienen fix acotado. **`mvn clean test` → BUILD SUCCESS.** (Nota de rechequeo: el cuarto "ALTO" de la pasada inicial —"migración Flyway editada post-apply", B1— se **reclasificó a observación cerrada**: `WebConfig.flyway()` ya llama `flyway.repair()` en cada arranque (`WebConfig.java:127`, commit `1480b0c3`), que neutraliza el checksum mismatch automáticamente; el `V41` actual ya contiene los `ALTER TABLE products`. Ver §B/B1.)
 
 ---
 
@@ -45,8 +45,8 @@ paw-2026a-10/
 │   │   ├── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java">ImageJpaDao.java</a>                             ❌ A3 (grantAccess loop INSERT)
 │   │   └── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductImagesJpaDao.java">ProductImagesJpaDao.java</a>                     ❌ A3 (addImages/setOrder loop INSERT)
 │   └── resources/db/migration/
-│       ├── <a href="../../../../persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql">V41__...sql</a>                                  ❌ B1 (editada post-apply → checksum)
-│       └── <a href="../../../../persistence/src/main/resources/db/migration/V45__add_review_images.sql">V45__add_review_images.sql</a>                   ⚠️ B1 (parche IF NOT EXISTS lo documenta)
+│       ├── <a href="../../../../persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql">V41__...sql</a>                                  ✅ B1 CERRADO (ya contiene los ALTER TABLE products)
+│       └── <a href="../../../../persistence/src/main/resources/db/migration/V45__add_review_images.sql">V45__add_review_images.sql</a>                   ✅ B1 CERRADO (flyway.repair() en WebConfig:127 neutraliza el checksum)
 ├── service-contracts/src/main/java/.../dto/
 │   └── <a href="../../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/DoughnutSlice.java">DoughnutSlice.java</a>                               ⚠️ campo label muerto (siempre null)
 ├── services/src/main/java/.../services/
@@ -85,18 +85,18 @@ paw-2026a-10/
 | **S1** | ALTA | Seguridad | `replicateProduct` copia bytes de cualquier `imageId` sin verificar pertenencia al source (usa `findById`, no `findViewableById`) | `ProductServiceImpl.java:848-852` | NUEVO |
 | **S2** | ALTA | Seguridad | `autoLogin` manual no rota el session id → session fixation | `AuthSupport.java:44-58` | NUEVO |
 | **A1** | ALTA | Paginación | Filtro de precio por rango de fechas aplicado en Java tras paginar en SQL → `totalCount` corrupto | `ProductServiceImpl.java:686-703` | NUEVO |
-| **B1** | ALTA | Build/Migr. | `V41` editada después de aplicada → checksum mismatch de Flyway en ambientes ya migrados | `V41__...sql` / `V45__...sql:1` | NUEVO |
+| ~~**B1**~~ | **CERRADO** | Build/Migr. | ~~`V41` editada post-apply → checksum mismatch~~ — **ya remediado**: `WebConfig.flyway()` llama `flyway.repair()` en cada arranque (commit `1480b0c3`); el `V41` actual ya contiene los `ALTER TABLE products` | `WebConfig.java:127` | reclasif. V5 |
 | **L1** | MEDIA | Layering | `BlockJpaDao` consulta la tabla `rents` en 3 métodos (una tabla → un DAO) | `BlockJpaDao.java:37-72` | NUEVO |
 | **L2** | MEDIA | Layering | `services` depende de `spring-web` por un solo `HtmlUtils.htmlEscape` | `services/pom.xml:91-93`, `EmailServiceImpl.java:22` | prev-V5 L1 |
 | **L3** | MEDIA | Layering | `DashboardController` ensambla `rentService`+`reviewService` en cada GET | `DashboardController.java` | NUEVO |
 | **L4** | MEDIA | Layering | `quote` hace `try/catch` de `NoPriceForRentRangeException` (excepción de negocio en controller) | `ProductController.java:122-127` | NUEVO |
 | **L5** | MEDIA | Layering | `extractProductId` parsea el URI a mano con `split("/")` | `ProductControllerAdvice.java` | NUEVO |
 | **L6** | MEDIA | Layering | `ForbiddenException` para self-action (favoritear/reportar lo propio) en service | `FavoriteServiceImpl.java:36`, `ReportServiceImpl.java:85` | NUEVO |
-| **C1** | MEDIA | Seguridad | `@PreAuthorize("...#id")` sin `@P` en 26 anotaciones/9 controllers; sin `-parameters` | 9 controllers | prev-V5 S1 |
+| **C1** | MEDIA | Seguridad | `@PreAuthorize("...#param")` sin `@P` en 25 anotaciones con `#param` (27 `@PreAuthorize` totales) en 10 clases del paquete controller; sin `-parameters` | 10 clases controller | prev-V5 S1 |
 | **M1** | MEDIA | Modelo/Perf | `updateProduct` recibe `ProductStatus` siempre re-leído → param muerto + `getProductDetail` caro | `ProductServiceImpl.java`, `EditProductController` | NUEVO |
 | **M2** | MEDIA | Dominio | `createManualBlock` no chequea solapamiento con rents activos ni otras pausas | `BlockServiceImpl.java:72-81` | NUEVO |
 | **M3** | MEDIA | Atomicidad | `createRent` re-chequea overlap sin lock/UNIQUE → TOCTOU residual bajo READ_COMMITTED | `RentServiceImpl.java` | parcial M-06 |
-| **M4** | MEDIA | Modelo | `Rent`/`Product` mutan estado con setters genéricos (sin métodos de intención) | `Rent.java`, `Product.java:168-169` | NUEVO |
+| **M4** | MEDIA | Modelo | `Product` muta estado con setters genéricos (`setStatus`/`setStatusBeforeReview`) sin métodos de intención (`Rent` **no** expone setters — transiciona vía DAO, no aplica) | `Product.java:168-169` | NUEVO |
 | **A3** | MEDIA | Persistencia | `grantAccess(Collection)` + `ProductImagesJpaDao.addImages/setOrder` = INSERT individual en loop (N+1) | `ImageJpaDao.java:68-76` | prev A-17 |
 | **T1** | MEDIA | Testing | `AdminActionServiceImpl` (4 ramas de validación) sin `AdminActionServiceImplTest` | `services/src/test/...` | NUEVO |
 | **T2** | MEDIA | Testing | ~40 writes JPA sin `em.flush()` antes del assert (creates mitigados por IDENTITY; riesgo en update/delete) | `RentJpaDaoTest`, `BlockJpaDaoTest`, … | prev B-10 (ampliado) |
@@ -110,7 +110,7 @@ paw-2026a-10/
 | **C2** | BAJA | Código | `ProductServiceImpl` inyecta `userService` y nunca lo usa | `ProductServiceImpl.java:67,82` | NUEVO |
 | **C3** | BAJA | Código | `RentJdbcDaoTest.java` es un stub de 4 líneas sin clase ni `@Test` (`RentJdbcDao` no existe) | `RentJdbcDaoTest.java` | NUEVO |
 | **C4** | BAJA | Build | `<url>http://www.example.com</url>` + `FIXME` en los 6 poms hijos | `*/pom.xml` | NUEVO |
-| **M5** | BAJA | Dominio | `RentStatus.RETURN_LATE` huérfano (sin transición que lo emita) + `expireRent` sin caller | `RentServiceImpl.java` | NUEVO |
+| **M5** | BAJA | Dominio | `RentStatus.RETURN_LATE` huérfano (sin transición que lo emita) + `expireRent` sin caller productivo (solo tests lo ejercitan) | `RentServiceImpl.java` | NUEVO |
 | **M6** | BAJA | i18n/Modelo | `admin.action.target-type.*` (de `getMessageCode`) no existe en ningún bundle; el método no se usa hoy | `AdminActionTargetType.java:19-21` | residual M-33 |
 | **M7** | BAJA | Modelo | `User.setRole` setter extra fuera de los 3 justificados de M-13 | `User.java:349-352` | residual M-13 |
 | **I2** | BAJA | i18n | `validation.reviewForm.reviewImages` (parent) falta en `_en` y `_fr` | `messages_en/fr.properties` | NUEVO |
@@ -235,30 +235,38 @@ return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
 
 ---
 
-## B1 — `V41` editada después de aplicada → checksum mismatch de Flyway
+## B1 — colisión de número V41 / checksum mismatch de Flyway — **CERRADO (ya remediado)**
 
-**Severidad:** ALTA · **Estado:** ⬜ pendiente
-**Localización:** [`V41__product_availability_and_delivery_spots.sql:1-4`](../../../../persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql) · [`V45__add_review_images.sql:1`](../../../../persistence/src/main/resources/db/migration/V45__add_review_images.sql)
+**Severidad:** ~~ALTA~~ → **CERRADO / observación** · **Estado:** ✅ ya remediado
+**Localización:** [`WebConfig.java:120-128`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java) · [`V41__product_availability_and_delivery_spots.sql`](../../../../persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql) · [`V45__add_review_images.sql`](../../../../persistence/src/main/resources/db/migration/V45__add_review_images.sql)
 
-**Problema:** El propio header de `V45` lo documenta textualmente: `-- V41 quedó aplicada sin los ALTER TABLE de products (migración editada post-apply).` Editar una migración **ya aplicada** cambia su checksum: en cualquier ambiente donde se aplicó la `V41` original, el próximo `flyway:migrate` (o el arranque de la app si corre migraciones) **falla por checksum mismatch** hasta correr `flyway repair`. Instalaciones nuevas funcionan (V41 nueva + V45 con `ADD COLUMN IF NOT EXISTS` son idempotentes), pero el ambiente ya migrado queda roto. Es exactamente la disciplina de inmutabilidad de migraciones que la cátedra revisa.
+**Corrección de la pasada inicial (anti-alucinación):** la pasada original reportó esto como ALTA pendiente — "V41 editada post-apply → checksum mismatch". El rechequeo contra el código a `d005ce61` lo **desmiente** en dos puntos:
 
-**Código actual:**
+1. **El root-cause estaba mal caracterizado.** El git muestra que NO hubo edición del cuerpo de `V41` ya aplicada, sino una **colisión de número de versión**: existían dos migraciones `V41` (`V41__add_review_images.sql` y `V41__product_availability_and_delivery_spots.sql`). El commit `1480b0c3` (`fix: replace broken V41 migration with V45, call flyway.repair()`) resolvió la colisión renumerando review_images a `V45` y agregando un `flyway.repair()`. El `V41` actual **sí contiene** los `ALTER TABLE products ADD COLUMN availability_from/to` (verificado en el archivo); la premisa "V41 quedó sin los ALTER TABLE" es el comentario histórico de `V45`, no el estado vigente.
+
+2. **El fix recomendado ya está cableado.** B1 recomendaba `mvn flyway:repair`. Pero `WebConfig.flyway()` **ya llama `flyway.repair()` en cada arranque**, antes de migrar, así que cualquier checksum mismatch se auto-corrige en boot — el error que B1 pinta como ALTA **no puede ocurrir en runtime**.
+
+**Código actual (la remediación ya presente):**
+```java
+// WebConfig.java:120-128
+@Bean
+public Flyway flyway(final DataSource ds) {
+    final Flyway flyway = Flyway.configure()...
+    flyway.repair();   // ← re-sincroniza checksums en cada arranque
+    return flyway;
+}
+```
 ```sql
--- V45__add_review_images.sql:1-3
--- V41 quedó aplicada sin los ALTER TABLE de products (migración editada post-apply).
-ALTER TABLE products ADD COLUMN IF NOT EXISTS availability_from TIME;   -- parche reactivo
+-- V45__add_review_images.sql — patch idempotente (red de seguridad)
+ALTER TABLE products ADD COLUMN IF NOT EXISTS availability_from TIME;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS availability_to   TIME;
 ```
 
-**Fix propuesto:** no volver a editar migraciones aplicadas. Para el ambiente afectado: `mvn flyway:repair` (re-sincroniza checksums) y dejar el `ADD COLUMN IF NOT EXISTS` de V45 como red de seguridad. Documentar la convención en `docs/setup.md` (las migraciones son inmutables una vez en `flyway_schema_history`).
+**Observación residual (no es ALTA):** que `flyway.repair()` corra **incondicionalmente en cada boot** es en sí un olor (enmascara migraciones rotas en vez de fallar fuerte). Si se quiere endurecer, restringir el `repair()` a entornos no productivos o quitarlo una vez confirmado que `flyway_schema_history` está sano. Eso sí sería un finding accionable; el checksum mismatch original **no lo es** hoy.
 
-**Archivos a modificar:** ninguno de código; acción operativa + nota en [`docs/setup.md`](../../../../docs/setup.md).
+**Archivos a modificar:** ninguno (ya remediado). Opcional: documentar en `docs/setup.md` la inmutabilidad de migraciones + el porqué del `repair()`.
 
-**Justificación:**
-- **`docs/setup.md` §Database** — *"Every Flyway migration that changes database structure or constraints must also update schema.sql"*; corolario: las migraciones son artefactos inmutables.
-- **`docs/anti-patterns.md`** — Flyway/`schema.sql` como detalle del DAO; editar una migración aplicada rompe la cadena de checksums.
-
-→ Sin plan de código (operativo). Verificar paridad `schema.sql` ↔ V45 (review_images) en el rechequeo de T2.
+→ Sin plan. Mantener paridad `schema.sql` ↔ V45 (review_images) en el rechequeo de T2.
 
 ---
 
@@ -364,16 +372,18 @@ public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockT
 
 ---
 
-## M4 — `Rent`/`Product` mutan estado con setters genéricos (sin métodos de intención)
+## M4 — `Product` muta estado con setters genéricos (sin métodos de intención)
 
 **Severidad:** MEDIA · **Estado:** ⬜ pendiente
-**Localización:** [`Rent.java`](../../../../models/src/main/java/ar/edu/itba/paw/models/Rent.java) · [`Product.java:168-169`](../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java)
+**Localización:** [`Product.java:168-169`](../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java)
 
-**Problema:** M-12 (Report) y M-13 (User) migraron a métodos de dominio con intención. `Rent` (máquina de estados central) y `Product` (`setStatus`/`setStatusBeforeReview`) siguen exponiendo setters genéricos para transiciones. La superficie de mutación de la máquina de estados de rent debería expresarse con verbos de dominio (`approve()`, `reject()`, `markReturned()`), como se hizo en `Report`.
+**Corrección de la pasada inicial:** la pasada original agrupó `Rent` y `Product` como "mutan estado con setters genéricos". El rechequeo lo desmiente para `Rent`: **`Rent.java` no expone ningún setter** (solo constructor + `getStatus()`, líneas 72/77/89); sus transiciones de estado se hacen vía **bulk update del DAO** (`RentJpaDao`), no a través de un setter de la entidad — no hay nada que migrar a "métodos de intención" a nivel entidad. La crítica solo aplica a `Product`.
+
+**Problema (solo `Product`):** M-12 (Report) y M-13 (User) migraron a métodos de dominio con intención. `Product` aún expone `setStatus`/`setStatusBeforeReview` genéricos (`Product.java:168-169`). Para consistencia con `Report`/`User`, sus transiciones de publicación (pausar, reactivar, `UNDER_REVIEW`…) podrían expresarse con verbos de dominio en vez de un `setStatus` crudo.
 
 **Justificación:**
 - **`docs/architecture.md` §Coding Style (Models)** — la superficie de mutación se mantiene en la capa de servicio y, donde aplica, con métodos de intención (patrón ya aplicado en `Report`/`User`).
-- Consistencia con M-12/M-13 ya cerrados.
+- Consistencia con M-12/M-13 ya cerrados (aplica a `Product`; `Rent` ya no tiene setters).
 
 ---
 
@@ -404,10 +414,10 @@ public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockT
 ## §C — FUERA DE LO CORRIENTE (anomalías)
 
 - **C3 — `RentJdbcDaoTest.java` es un fantasma:** 4 líneas (`package` + comentario que redirige a `RentJpaDaoTest`), sin `class`, sin `@Test`, sin `import`. `RentJdbcDao.java` **no existe** en `src/main` (solo `RentJpaDao`). No compila como test ni rompe el build, pero es un archivo `*Test.java` muerto que ensucia el árbol. Acción: `git rm`. (Confirmado por H2-B01 y H7.)
-- **B1 — migración editada post-apply** (ver §B) — anomalía de proceso documentada en el propio `V45`.
+- **B1 — checksum mismatch de Flyway — CERRADO** (ver §B): NO fue una edición post-apply sino una colisión de número `V41` ya resuelta (commit `1480b0c3` → review_images renumerado a `V45`); `WebConfig.flyway()` llama `flyway.repair()` en cada boot, así que no es un finding vivo. La única observación residual es que ese `repair()` corra incondicionalmente en producción.
 - **C2 — inyección muerta:** `ProductServiceImpl` declara e inyecta `userService` y nunca lo usa.
 - **C4 — scaffolding sucio:** los 6 poms hijos conservan `<url>http://www.example.com</url>` + un `FIXME` del arquetipo Maven.
-- **M5 — estados huérfanos del ciclo de rent:** `RentStatus.RETURN_LATE` no es emitido por ninguna transición y `expireRent` no tiene caller (dead code). Corrobora la auditoría ad-hoc `rent-lifecycle-backend-audit.md`.
+- **M5 — estados huérfanos del ciclo de rent:** `RentStatus.RETURN_LATE` no es emitido por ninguna transición (solo aparece en `computeProgressBar`/badge/categorización, nunca se *setea*) y `expireRent` **no tiene caller productivo** — solo lo ejercitan tests (`RentServiceImplTest.java:634,649,658`), no hay wiring de producción. Corrobora la auditoría ad-hoc `rent-lifecycle-backend-audit.md`.
 - **M6 — contrato i18n muerto:** `AdminActionTargetType.getMessageCode()` apunta a `admin.action.target-type.{USER,PRODUCT,REPORT}`, keys que **no existen en ningún bundle**; la UI usa otras keys (`admin.actions.target.{user,product,report}`, sí presentes), así que `getMessageCode()` nunca se invoca. O se agregan las keys o se elimina el método.
 - **Mezcla `IDENTITY`/`BIGSERIAL`** entre migraciones (V27 `GENERATED BY DEFAULT AS IDENTITY` vs V41 `BIGSERIAL`) — ambas válidas en Postgres, pero inconsistencia de estilo (observación).
 - **`Page.getTotalPages()` devuelve 1 con `totalCount=0`** — borde que puede mostrar "página 1 de 1" en un listado vacío (observación).

@@ -943,40 +943,6 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(1, rentTotal.getSegments().size());
     }
 
-    @Test
-    public void testSearchCatalogWhenDateFilterActiveAndProductHasNoPriceExcludesIt() {
-        // 1. Arrange — 2 products: one has a default price, the other has no overlapping prices.
-        final Long productWithPriceId    = PRODUCT_ID;
-        final Long productWithoutPriceId = OTHER_USER_ID; // any other id distinct from PRODUCT_ID
-        final LocalDate dateFrom = LocalDate.of(2026, 6, 1);
-        final LocalDate dateTo   = LocalDate.of(2026, 6, 3);
-        final Product shellWithPrice    = buildShell(productWithPriceId);
-        final Product shellWithoutPrice = buildShell(productWithoutPriceId);
-        final Price defaultPrice = new Price(shellWithPrice, BigDecimal.valueOf(100), Currency.ARS,
-                LocalDate.of(2020, 1, 1), null);
-        final CatalogCriteria input = CatalogCriteria.builder()
-                .pageNumber(1)
-                .dateFrom(dateFrom)
-                .dateTo(dateTo)
-                .build();
-        final Page<Product> daoPage = new Page<>(
-                List.of(shellWithPrice, shellWithoutPrice), 1, CatalogCriteria.PAGE_SIZE, 2L);
-        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
-        Mockito.when(productImageService.findByProductIds(List.of(productWithPriceId, productWithoutPriceId)))
-                .thenReturn(Collections.emptyMap());
-        Mockito.when(priceService.findOverlappingPricesByProductIds(
-                        List.of(productWithPriceId, productWithoutPriceId), dateFrom, dateTo))
-                .thenReturn(Map.of(productWithPriceId, List.of(defaultPrice)));
-
-        // 2. Exercise
-        final Page<CatalogItem> result = productService.searchCatalog(input);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getContent().size());
-        Assertions.assertEquals(productWithPriceId, result.getContent().get(0).getProduct().getId());
-        Assertions.assertEquals(1L, result.getTotalCount());
-    }
-
     // ===== getAllProductsPaginated =====
 
     @Test

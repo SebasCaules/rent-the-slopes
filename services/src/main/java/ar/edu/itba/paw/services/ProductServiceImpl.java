@@ -740,24 +740,23 @@ public class ProductServiceImpl implements ProductService {
         final Map<Long, List<Price>> overlappingByProduct =
                 priceService.findOverlappingPricesByProductIds(ids, dateFrom, dateTo);
 
+        // Domain invariant: every product always has a default price (price_from in the past,
+        // price_to = NULL) that covers any future-or-present range, and the catalog date filter is
+        // @FutureOrPresentDate. computeRentPriceFromPrices therefore always finds a covering price
+        // here, so we keep totalCount exactly as the DAO reported it. Decrementing it per-page would
+        // make totalCount/totalPages drift between pages of the same search (ghost/empty pages). A
+        // genuine NoPriceForRentRangeException would signal a data bug and is allowed to surface.
         final List<CatalogItem> items = new ArrayList<>();
-        int excluded = 0;
         for (final Product p : partialPage.getContent()) {
             final List<Price> prices = overlappingByProduct.getOrDefault(p.getId(), Collections.emptyList());
-            try {
-                final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
-                items.add(new CatalogItem(
-                        rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
-                        rentTotal));
-            } catch (final NoPriceForRentRangeException e) {
-                LOGGER.warn("Excluding product from catalog: no price for range productId={} from={} to={}",
-                        p.getId(), dateFrom, dateTo);
-                excluded++;
-            }
+            final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
+            items.add(new CatalogItem(
+                    rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
+                    rentTotal));
         }
         hydrateRatings(items.stream().map(CatalogItem::getProduct).collect(Collectors.toList()));
         return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
-                partialPage.getTotalCount() - excluded);
+                partialPage.getTotalCount());
     }
 
     @Override

@@ -24,6 +24,14 @@ public interface ProductDao { // Azu
 
     Optional<Product> findById(Long productId);
 
+    /**
+     * Loads a product acquiring a pessimistic write lock (SELECT ... FOR UPDATE) on its row.
+     * Used to serialize concurrent booking creations for the same product, closing the
+     * check-then-act race in {@code RentService.createRent} (the product row always exists, so
+     * the lock works even for the first booking when no overlapping rents exist yet).
+     */
+    Optional<Product> findByIdForUpdate(Long productId);
+
     List<Product> findByProvider(Long providerId);
 
     Page<Product> findByProvider(Long providerId, int pageNumber, int pageSize);

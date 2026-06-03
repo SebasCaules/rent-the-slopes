@@ -863,7 +863,7 @@
                         <div class="d-flex align-items-center w-100">
                             <div class="date-range-connector__line"></div>
                             <span class="badge bg-light text-muted rounded-pill px-2 py-1 mx-1 date-range-connector__badge">
-                                <c:out value="${view.totalDays}"/>d
+                                <spring:message code="manage.totalDays.badge" arguments="${view.totalDays}"/>
                             </span>
                             <div class="date-range-connector__line"></div>
                         </div>

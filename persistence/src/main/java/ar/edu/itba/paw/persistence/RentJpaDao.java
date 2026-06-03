@@ -135,6 +135,16 @@ public class RentJpaDao implements RentDao {
     }
 
     @Override
+    public List<Rent> findRentsByStatusAndBlockToBefore(final RentStatus status, final LocalDate date) {
+        return em.createQuery(
+                "FROM Rent r WHERE r.status = :status AND r.block.blockTo < :date ORDER BY r.id",
+                Rent.class)
+                .setParameter("status", status)
+                .setParameter("date", date)
+                .getResultList();
+    }
+
+    @Override
     public List<Rent> findRentsByStatusesAndBlockFrom(final List<RentStatus> statuses, final LocalDate blockFrom) {
         return em.createQuery(
                 "FROM Rent r WHERE r.status IN :statuses AND r.block.blockFrom = :blockFrom",

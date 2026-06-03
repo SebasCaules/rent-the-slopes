@@ -136,6 +136,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_disambiguate-expired-rent-status.md](rents/plan_disambiguate-expired-rent-status.md) | Refactor | Desambiguar `RentStatus.EXPIRED` (caducada vs. completada) en manage |
 | [plan_rent-controller-preauthorize-cleanup.md](rents/plan_rent-controller-preauthorize-cleanup.md) | Refactor | Quitar checks de ownership en controller que duplican `@PreAuthorize` |
 | [plan_fix-wb8-rent-response-form.md](rents/plan_fix-wb8-rent-response-form.md) | Bug Fix | `@RequestParam boolean accepted` → `@Valid RentResponseForm` para accept/reject |
+| [fix-rents-audit-v5-findings.md](rents/fix-rents-audit-v5-findings.md) | Bug Fix | Audit V5 RENTS: lock pesimista anti doble-reserva en `createRent` (M-R7); job `RETURN_PENDING→RETURN_LATE` + mail (C-R10); XSS `data-*` (V-R12); dead code + i18n + tests |
 
 ---
 

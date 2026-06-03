@@ -27,6 +27,9 @@ import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -39,6 +42,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 @ExtendWith(MockitoExtension.class)
 public class RentServiceImplTest {
@@ -138,7 +143,7 @@ public class RentServiceImplTest {
         Mockito.when(created.getProduct()).thenReturn(product);
         Mockito.when(created.getRenter()).thenReturn(renter);
         // C-01: createRent now resolves the product up front to validate ACTIVE status + provider enabled.
-        Mockito.when(productService.getProductById(1L)).thenReturn(product);
+        Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenReturn(new RentPriceResult(BigDecimal.valueOf(500), Currency.ARS));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
@@ -164,7 +169,7 @@ public class RentServiceImplTest {
         final Product product = productWithProvider(1L, 2L);
         final Long renterId = 3L;
         // C-01: createRent now resolves the product before computing price.
-        Mockito.when(productService.getProductById(1L)).thenReturn(product);
+        Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenThrow(new NoPriceForRentRangeException(1L, startDate, endDate));
 
@@ -185,7 +190,7 @@ public class RentServiceImplTest {
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
-        Mockito.when(productService.getProductById(1L)).thenReturn(product);
+        Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.ConflictException.class,
@@ -203,7 +208,7 @@ public class RentServiceImplTest {
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
                 Gender.UNISEX, Category.SKIS, ProductStatus.PAUSED,
                 Collections.emptyList(), null, null, Collections.emptyList());
-        Mockito.when(productService.getProductById(1L)).thenReturn(pausedProduct);
+        Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(pausedProduct);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.ConflictException.class,
@@ -218,7 +223,7 @@ public class RentServiceImplTest {
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
         final Product product = productWithProvider(1L, 2L);
-        Mockito.when(productService.getProductById(1L)).thenReturn(product);
+        Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
         Mockito.when(rentDao.hasConflictingRent(1L, startDate, endDate)).thenReturn(true);
 
         // 2. Exercise & 3. Assert
@@ -1077,6 +1082,125 @@ public class RentServiceImplTest {
         Assertions.assertEquals(0, result.getAutoExpired());
         Assertions.assertEquals(0, result.getRemindersSent());
         Assertions.assertEquals(1, result.getReturnRemindersSent());
+    }
+
+    @Test
+    public void testSendUpcomingRentRemindersWhenOverdueReturnPendingExistsReturnsOneReturnLate() {
+        // 1. Arrange — a RETURN_PENDING rent whose block_to is already past; the other three steps
+        // (auto-expire, pickup reminder, return reminder) match nothing. The overdue rent must be
+        // transitioned to RETURN_LATE and counted.
+        final long rentId = 9L;
+        final long providerId = 100L;
+        final Product product = productWithProvider(5L, providerId);
+        final User renterUser = User.withCredentials(30L, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
+        final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
+        final Rent thin = Mockito.mock(Rent.class);
+        Mockito.when(thin.getId()).thenReturn(rentId);
+        final Rent assembled = Mockito.mock(Rent.class);
+        Mockito.when(assembled.getProduct()).thenReturn(product);
+        Mockito.when(assembled.getRenter()).thenReturn(renterUser);
+        Mockito.when(assembled.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
+        Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
+                Mockito.any(LocalDate.class), Mockito.eq(false)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findRentsByStatusAndBlockTo(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
+                Mockito.any(LocalDate.class), Mockito.eq(false)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findRentsByStatusAndBlockToBefore(Mockito.eq(RentStatus.RETURN_PENDING),
+                Mockito.any(LocalDate.class)))
+                .thenReturn(List.of(thin));
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
+        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+
+        // 2. Exercise
+        final RentReminderSummary result = rentService.sendUpcomingRentReminders();
+
+        // 3. Assert
+        Assertions.assertEquals(0, result.getAutoExpired());
+        Assertions.assertEquals(0, result.getRemindersSent());
+        Assertions.assertEquals(0, result.getReturnRemindersSent());
+        Assertions.assertEquals(1, result.getReturnLate());
+    }
+
+    @Test
+    public void testSendUpcomingRentRemindersIsIdempotentAcrossRuns() {
+        // 1. Arrange — the same pickup-reminder rent matches on the FIRST run; on the SECOND run the
+        // finder returns empty (modeling that markReminderSent flipped reminder_sent=TRUE in the DB,
+        // so the rent no longer matches). This proves the job never reminds the same rent twice —
+        // the idempotency property that prevents the infinite-mail bug (correcciones-cohorte §4.1 #9).
+        final long rentId = 2L;
+        final long providerId = 100L;
+        final Product product = productWithProvider(5L, providerId);
+        final User renterUser = User.withCredentials(30L, "[NAME]", "[SURNAME]", "renter@example.com", "[PASS]", null);
+        final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
+        final Rent thin = Mockito.mock(Rent.class);
+        Mockito.when(thin.getId()).thenReturn(rentId);
+        final Rent assembled = Mockito.mock(Rent.class);
+        Mockito.when(assembled.getProduct()).thenReturn(product);
+        Mockito.when(assembled.getRenter()).thenReturn(renterUser);
+        Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
+                Mockito.any(LocalDate.class), Mockito.eq(false)))
+                .thenReturn(List.of(thin))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findRentsByStatusAndBlockTo(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
+                Mockito.any(LocalDate.class), Mockito.eq(false)))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
+        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+
+        // 2. Exercise
+        final RentReminderSummary firstRun = rentService.sendUpcomingRentReminders();
+        final RentReminderSummary secondRun = rentService.sendUpcomingRentReminders();
+
+        // 3. Assert
+        Assertions.assertEquals(1, firstRun.getRemindersSent());
+        Assertions.assertEquals(0, secondRun.getRemindersSent());
+    }
+
+    // ===== state machine: invalid source states throw InvalidRentStateException =====
+
+    private static final long MATRIX_RENT_ID = 1L;
+
+    private static Stream<Arguments> invalidStateTransitions() {
+        return Stream.of(
+                Arguments.of("rejectRent from APPROVED", RentStatus.APPROVED,
+                        (Consumer<RentServiceImpl>) s -> s.rejectRent(MATRIX_RENT_ID)),
+                Arguments.of("rejectRent from RETURNED", RentStatus.RETURNED,
+                        (Consumer<RentServiceImpl>) s -> s.rejectRent(MATRIX_RENT_ID)),
+                Arguments.of("acceptPayment from PENDING", RentStatus.PENDING,
+                        (Consumer<RentServiceImpl>) s -> s.acceptPayment(MATRIX_RENT_ID)),
+                Arguments.of("acceptPayment from PAYMENT_ACCEPTED", RentStatus.PAYMENT_ACCEPTED,
+                        (Consumer<RentServiceImpl>) s -> s.acceptPayment(MATRIX_RENT_ID)),
+                Arguments.of("cancelPayment from APPROVED", RentStatus.APPROVED,
+                        (Consumer<RentServiceImpl>) s -> s.cancelPayment(MATRIX_RENT_ID)),
+                Arguments.of("expirePayment from PAYMENT_ACCEPTED", RentStatus.PAYMENT_ACCEPTED,
+                        (Consumer<RentServiceImpl>) s -> s.expirePayment(MATRIX_RENT_ID)),
+                Arguments.of("expireRent from PENDING", RentStatus.PENDING,
+                        (Consumer<RentServiceImpl>) s -> s.expireRent(MATRIX_RENT_ID)),
+                Arguments.of("expireRent from RETURNED", RentStatus.RETURNED,
+                        (Consumer<RentServiceImpl>) s -> s.expireRent(MATRIX_RENT_ID)),
+                Arguments.of("confirmReturn from PAYMENT_ACCEPTED", RentStatus.PAYMENT_ACCEPTED,
+                        (Consumer<RentServiceImpl>) s -> s.confirmReturn(MATRIX_RENT_ID)),
+                Arguments.of("confirmReturn from PENDING", RentStatus.PENDING,
+                        (Consumer<RentServiceImpl>) s -> s.confirmReturn(MATRIX_RENT_ID))
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidStateTransitions")
+    public void testTransitionWhenSourceStateIsInvalidThrowsInvalidRentStateException(
+            final String label, final RentStatus currentStatus, final Consumer<RentServiceImpl> action) {
+        // 1. Arrange — the rent under {rentId} is in a state from which the attempted transition is illegal.
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getStatus()).thenReturn(currentStatus);
+        Mockito.when(rentDao.findById(MATRIX_RENT_ID)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidRentStateException.class, () -> action.accept(rentService));
     }
 
     // ===== initiateReturn =====

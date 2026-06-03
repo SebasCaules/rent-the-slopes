@@ -24,7 +24,10 @@
 <spring:message code="${emptyTitleCode}"   var="emptyTitle"/>
 <spring:message code="${emptyMessageCode}" var="emptyMessage"/>
 <spring:message code="dashboard.subtitle.${role}" var="subtitle"/>
-<spring:message code="dashboard.counter.filtered" var="counterFiltered" arguments="${shownCount},${totalCount}" />
+<%-- El sustantivo se pluraliza con su propia clave choice (arg único = Number, ChoiceFormat funciona)
+     y se inyecta como {2}; pasarlo dentro de una lista por coma lo degradaría a String y rompería el choice. --%>
+<spring:message code="dashboard.counter.noun"     var="counterNoun"     arguments="${totalCount}" />
+<spring:message code="dashboard.counter.filtered" var="counterFiltered" arguments="${shownCount},${totalCount},${counterNoun}" />
 <spring:message code="dashboard.row.empty"        var="rowEmpty" />
 
 <c:set var="hasAnyRents"  value="${totalCount > 0}" />

@@ -62,12 +62,12 @@
                     <spring:message code="manage.sending"                var="manageSending"/>
                     <spring:message code="manage.confirm.reset"          var="manageConfirmReset"/>
                     <span id="manage-i18n" class="visually-hidden"
-                          data-accept-msg="${confirmAcceptMsg}"
-                          data-reject-msg="${confirmRejectMsg}"
-                          data-accept-cta="${ctaAccept}"
-                          data-reject-cta="${ctaReject}"
-                          data-sending="${manageSending}"
-                          data-reset="${manageConfirmReset}"></span>
+                          data-accept-msg="${fn:escapeXml(confirmAcceptMsg)}"
+                          data-reject-msg="${fn:escapeXml(confirmRejectMsg)}"
+                          data-accept-cta="${fn:escapeXml(ctaAccept)}"
+                          data-reject-cta="${fn:escapeXml(ctaReject)}"
+                          data-sending="${fn:escapeXml(manageSending)}"
+                          data-reset="${fn:escapeXml(manageConfirmReset)}"></span>
                     <paw:button id="btn-rechazar"
                                 text="${rejectText}"
                                 variant="danger-soft"
@@ -122,8 +122,8 @@
                     <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
                     <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
                     <span id="manage-cancel-i18n" class="visually-hidden"
-                          data-msg="${confirmCancelMsg}"
-                          data-cta="${ctaCancel}"></span>
+                          data-msg="${fn:escapeXml(confirmCancelMsg)}"
+                          data-cta="${fn:escapeXml(ctaCancel)}"></span>
                     <paw:button id="btn-cancel"
                                 text="${cancelText}"
                                 variant="danger-soft"
@@ -198,7 +198,7 @@
                         <spring:message code="manage.provider.proof.pdf.zoomOut" var="proofZoomOut"/>
                         <div class="payment-proof-pdf-embed rounded-3 border is-hidden"
                              data-payment-proof-pdf="true"
-                             data-proof-url="${proofUrl}"
+                             data-proof-url="${fn:escapeXml(proofUrl)}"
                              data-proof-label="${fn:escapeXml(proofLabel)}">
                             <div class="payment-proof-pdf-embed__bar">
                                 <div class="payment-proof-pdf-embed__zoom">
@@ -235,10 +235,10 @@
                     <spring:message code="manage.confirm.acceptPayment.message" var="confirmAcceptPaymentMsg"/>
                     <spring:message code="manage.confirm.acceptPayment.cta"     var="ctaAcceptPayment"/>
                     <span id="manage-payment-i18n" class="visually-hidden"
-                          data-cancel-msg="${confirmCancelPaymentMsg}"
-                          data-cancel-cta="${ctaCancelPayment}"
-                          data-accept-msg="${confirmAcceptPaymentMsg}"
-                          data-accept-cta="${ctaAcceptPayment}"></span>
+                          data-cancel-msg="${fn:escapeXml(confirmCancelPaymentMsg)}"
+                          data-cancel-cta="${fn:escapeXml(ctaCancelPayment)}"
+                          data-accept-msg="${fn:escapeXml(confirmAcceptPaymentMsg)}"
+                          data-accept-cta="${fn:escapeXml(ctaAcceptPayment)}"></span>
                     <paw:button id="btn-cancel-payment"
                                 text="${cancelPaymentText}"
                                 variant="danger-soft"
@@ -273,7 +273,7 @@
                 <spring:message code="manage.confirm.confirmReturn.message" var="confirmReturnMsg"/>
                 <spring:message code="manage.confirm.confirmReturn.cta"     var="ctaConfirmReturn"/>
                 <span id="manage-confirm-return-i18n" class="visually-hidden"
-                      data-msg="${confirmReturnMsg}" data-cta="${ctaConfirmReturn}"></span>
+                      data-msg="${fn:escapeXml(confirmReturnMsg)}" data-cta="${fn:escapeXml(ctaConfirmReturn)}"></span>
                 <div class="d-flex justify-content-center gap-3">
                     <paw:button id="btn-confirm-return"
                                 text="${confirmReturnText}"
@@ -401,8 +401,8 @@
                 <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
                 <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
                 <span id="manage-cancel-i18n" class="visually-hidden"
-                      data-msg="${confirmCancelMsg}"
-                      data-cta="${ctaCancel}"></span>
+                      data-msg="${fn:escapeXml(confirmCancelMsg)}"
+                      data-cta="${fn:escapeXml(ctaCancel)}"></span>
                 <c:choose>
                     <c:when test="${not empty providerCbu}">
                         <c:url var="initiatePaymentUrl" value="/rents/${rentId}/initiate-payment"/>
@@ -468,8 +468,8 @@
                         <spring:message code="manage.confirm.markPaidExternal.message" var="markPaidConfirmMsg"/>
                         <spring:message code="manage.confirm.markPaidExternal.cta"     var="markPaidConfirmCta"/>
                         <span id="manage-mark-paid-i18n" class="visually-hidden"
-                              data-msg="${markPaidConfirmMsg}"
-                              data-cta="${markPaidConfirmCta}"></span>
+                              data-msg="${fn:escapeXml(markPaidConfirmMsg)}"
+                              data-cta="${fn:escapeXml(markPaidConfirmCta)}"></span>
                         <form id="mark-paid-external-form" method="post" action="${initiatePaymentCashUrl}">
                             <input type="hidden" name="paymentMethod" value="CASH"/>
                         </form>
@@ -542,7 +542,7 @@
                 <spring:message code="manage.confirm.initiateReturn.message" var="confirmInitiateReturnMsg"/>
                 <spring:message code="manage.confirm.initiateReturn.cta"     var="ctaInitiateReturn"/>
                 <span id="manage-initiate-return-i18n" class="visually-hidden"
-                      data-msg="${confirmInitiateReturnMsg}" data-cta="${ctaInitiateReturn}"></span>
+                      data-msg="${fn:escapeXml(confirmInitiateReturnMsg)}" data-cta="${fn:escapeXml(ctaInitiateReturn)}"></span>
                 <div class="d-flex justify-content-center gap-3 mt-3">
                     <c:choose>
                         <c:when test="${canInitiateReturn eq true}">

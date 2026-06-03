@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.enums.Size;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import java.time.LocalDateTime;
@@ -67,6 +68,13 @@ public class ProductJpaDao implements ProductDao {
     @Override
     public Optional<Product> findById(final Long productId) {
         return Optional.ofNullable(em.find(Product.class, productId));
+    }
+
+    @Override
+    public Optional<Product> findByIdForUpdate(final Long productId) {
+        // PESSIMISTIC_WRITE -> SELECT ... FOR UPDATE on the product row, serializing concurrent
+        // booking creations for the same product (HSQLDB and PostgreSQL both support it).
+        return Optional.ofNullable(em.find(Product.class, productId, LockModeType.PESSIMISTIC_WRITE));
     }
 
     @Override

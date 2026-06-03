@@ -67,7 +67,7 @@ public final class RentData {
                 rent.getBlock() != null ? rent.getBlock().getBlockFrom() : null,
                 blockTo,
                 rent.getTotalPrice(),
-                rent.getCurrency() != null ? rent.getCurrency() : Currency.ARS,
+                rent.getCurrency(),
                 isFinished);
     }
 

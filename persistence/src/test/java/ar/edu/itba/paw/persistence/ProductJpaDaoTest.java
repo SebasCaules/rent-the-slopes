@@ -259,6 +259,32 @@ public class ProductJpaDaoTest {
         Assertions.assertFalse(result.isPresent());
     }
 
+    @Test
+    public void testFindByIdForUpdateWhenExistsReturnsProduct() {
+        // 1. Arrange
+        final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Product> result = productDao.findByIdForUpdate(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(productId, result.get().getId());
+        Assertions.assertEquals(POPULATOR_ACTIVE_PRODUCT_TITLE, result.get().getTitle());
+    }
+
+    @Test
+    public void testFindByIdForUpdateWhenNotExistsReturnsEmptyOptional() {
+        // 1. Arrange
+        final Long productId = NON_EXISTENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Product> result = productDao.findByIdForUpdate(productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
     // NOTE: the per-product rating/count is no longer a @Formula on Product — it moved to a single bulk
     // aggregation in ReviewDao.findRatingSummariesByProductIds (see ReviewJpaDaoTest). productDao.findById
     // therefore no longer loads a rating, so the former "findByIdLoadsRatingAndCount" tests live there now.

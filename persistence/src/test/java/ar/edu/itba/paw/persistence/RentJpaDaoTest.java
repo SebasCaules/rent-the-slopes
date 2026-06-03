@@ -299,6 +299,36 @@ public class RentJpaDaoTest {
     }
 
     @Test
+    public void testFindRentsByStatusAndBlockToBeforeWhenOverdueRentsExistReturnsOnlyPastBlocks() {
+        // 1. Arrange — PENDING rents in populator: #1 (block 1, block_to 2025-01-31), #5 & #6
+        // (block 3, block_to 2025-04-07) are overdue; #16 (block 9, block_to 2026-07-07) is in the
+        // future. With cutoff 2026-01-01 the finder must return ONLY the past-block ones, ordered by id.
+        final RentStatus status = RentStatus.PENDING;
+        final LocalDate cutoff = LocalDate.of(2026, 1, 1);
+        final List<Long> expectedRentIds = List.of(1L, 5L, 6L);
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusAndBlockToBefore(status, cutoff);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
+    public void testFindRentsByStatusAndBlockToBeforeWhenNoneMatchReturnsEmptyList() {
+        // 1. Arrange — no RETURN_PENDING rents exist in the populator, so nothing can be overdue.
+        final RentStatus status = RentStatus.RETURN_PENDING;
+        final LocalDate cutoff = LocalDate.of(2026, 1, 1);
+        final List<Long> expectedRentIds = List.of();
+
+        // 2. Exercise
+        final List<Rent> result = rentDao.findRentsByStatusAndBlockToBefore(status, cutoff);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.stream().map(Rent::getId).toList());
+    }
+
+    @Test
     public void testMarkReturnReminderSentSetsReturnReminderFlag() {
         // 1. Arrange — rent #13 starts with return_reminder_sent=false (no UPDATE in populator).
         final Long rentId = RETURN_REMINDER_MATCH_RENT_ID;

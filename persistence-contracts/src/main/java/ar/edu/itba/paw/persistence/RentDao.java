@@ -72,6 +72,12 @@ public interface RentDao { // Jose
      *  the flag in the same transaction as the send (see {@link #markReturnReminderSent(Long)}). */
     List<Rent> findRentsByStatusAndBlockTo(final RentStatus status, final LocalDate blockTo, final boolean returnReminderSent);
 
+    /** Returns rents in the given status whose block_to is strictly before {@code date} (i.e. the
+     *  return is already overdue). Used by the daily cron to mark RETURN_PENDING rents whose return
+     *  date has passed as RETURN_LATE. Idempotent by construction: the transition out of the status
+     *  removes the row from this filter on the next tick, so no extra flag is needed. */
+    List<Rent> findRentsByStatusAndBlockToBefore(final RentStatus status, final LocalDate date);
+
     /** Sets {@code return_reminder_sent = TRUE} on the given rent. Mirrors {@link #markReminderSent(Long)}
      *  but for the return-reminder side: a rent that already received its pickup reminder still needs
      *  the return reminder, so the flags are independent. Must be called inside the same transaction

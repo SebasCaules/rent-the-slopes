@@ -111,6 +111,16 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
+    public Product getProductByIdForUpdate(final Long productId) {
+        // Returns the managed entity holding a pessimistic write lock. Callers (createRent) only
+        // read status + provider off it; no price/image hydration is needed here, and the lock is
+        // what matters — it serializes concurrent bookings for the same product until commit.
+        return productDao.findByIdForUpdate(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public java.util.Optional<Product> findById(final Long productId) {
         return productDao.findById(productId).map(shell -> {

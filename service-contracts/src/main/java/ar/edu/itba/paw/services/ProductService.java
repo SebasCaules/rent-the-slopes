@@ -32,6 +32,13 @@ public interface ProductService {
     Product getProductById(Long productId);
 
     /**
+     * Like {@link #getProductById(Long)} but acquires a pessimistic write lock on the product row.
+     * Callers that create bookings use this to serialize concurrent requests for the same product
+     * and close the check-then-act double-booking race. Must run inside a write transaction.
+     */
+    Product getProductByIdForUpdate(Long productId);
+
+    /**
      * Non-throwing variant of {@link #getProductById(Long)}: returns an empty optional when the
      * product does not exist. Used by admin views that defensively render details for products
      * which may have been deleted between the report being filed and the page being rendered.

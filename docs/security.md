@@ -99,11 +99,10 @@ Verifying the role is **not enough**. If a user can access a resource that belon
 All per-resource access control uses **`@PreAuthorize` on the controller method**, backed by access-handler beans in `webapp.auth` (`ProductAccessHandler`, `ReportAccessHandler`, `RentAccessHandler`). Method security is enabled by `@EnableMethodSecurity(prePostEnabled = true)` on `WebAuthConfig`.
 
 ```java
-// Controller — declarative; the path variable is annotated with @P so the SpEL #id
-// resolves regardless of the compiler's -parameters flag (Spring Security 5.8).
+// Controller — declarative.
 @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
 @RequestMapping(value = "/products/{id}/edit", method = RequestMethod.GET)
-public ModelAndView editForm(@P("id") @PathVariable("id") final Long id) {
+public ModelAndView editForm(@PathVariable("id") final Long id) {
     final Product product = productService.getProductDetail(id);   // load only — no userId, no ownership check
     ...
 }

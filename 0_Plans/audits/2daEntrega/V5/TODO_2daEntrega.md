@@ -92,7 +92,7 @@ paw-2026a-10/
 | **L4** | MEDIA | Layering | `quote` hace `try/catch` de `NoPriceForRentRangeException` (excepción de negocio en controller) | `ProductController.java:122-127` | NUEVO |
 | **L5** | MEDIA | Layering | `extractProductId` parsea el URI a mano con `split("/")` | `ProductControllerAdvice.java` | NUEVO |
 | **L6** | MEDIA | Layering | `ForbiddenException` para self-action (favoritear/reportar lo propio) en service | `FavoriteServiceImpl.java:36`, `ReportServiceImpl.java:85` | NUEVO |
-| **C1** | MEDIA | Seguridad | `@PreAuthorize("...#param")` sin `@P` en 25 anotaciones con `#param` (27 `@PreAuthorize` totales) en 10 clases del paquete controller; sin `-parameters` | 10 clases controller | prev-V5 S1 |
+| ~~**C1**~~ | **CERRADO** | Seguridad | ~~`@P` ausente~~ — **descartado**: compilador usa `-g` (LocalVariableTable) por default; `DefaultParameterNameDiscoverer` resuelve `#id` sin `-parameters`. Confirmado funcionando. Sin acción. | 10 clases controller | prev-V5 S1 |
 | **M1** | MEDIA | Modelo/Perf | `updateProduct` recibe `ProductStatus` siempre re-leído → param muerto + `getProductDetail` caro | `ProductServiceImpl.java`, `EditProductController` | NUEVO |
 | **M2** | MEDIA | Dominio | `createManualBlock` no chequea solapamiento con rents activos ni otras pausas | `BlockServiceImpl.java:72-81` | NUEVO |
 | **M3** | MEDIA | Atomicidad | `createRent` re-chequea overlap sin lock/UNIQUE → TOCTOU residual bajo READ_COMMITTED | `RentServiceImpl.java` | parcial M-06 |
@@ -473,7 +473,7 @@ Confirmados cerrados leyendo el código (no asumidos). Refuerza que esta V5 **va
 | Propuesto por | Severidad inicial | Razón del descarte / observación |
 |---|---|---|
 | **T-01** `LocationServiceImplTest` `thenAnswer`+`ReflectionTestUtils.setField` | ALTA (H7) | **Descartado como "verify encubierto".** Re-leído (`:97-114`,`:133-145`): el `thenAnswer` **simula** que el DAO asigna el `id` al persistir, y el test asserta el **valor de retorno** del service (comportamiento), NO captura args para assertarlos. No es el patrón nominal `AtomicReference+doAnswer` (captura externa de args). Sugerencia menor (BAJA): construir el `Location` esperado y `thenReturn`-earlo en vez de mutar el arg por reflexión. |
-| **C1 `#id` "se rompe"** | ALTA (prev-V5 S1, H4-P1) | **Recalibrado a MEDIA.** `maven-compiler` por default compila con `-g` (LocalVariableTable) → `DefaultParameterNameDiscoverer` resuelve `#id`. Funciona hoy; `@P` es hardening recomendado por `docs/security.md`, no un bug activo. |
+| **C1 `#id` sin `@P`** | ALTA (prev-V5 S1, H4-P1) | **Descartado.** `maven-compiler` por default compila con `-g` (LocalVariableTable) → `DefaultParameterNameDiscoverer` resuelve `#id`. Funciona y la app lo confirma. No requiere `@P`. |
 | **M-H3-03** `services` → `persistence` compile | MEDIA (H3) | **Falso positivo** (ya en ESTADO A-08): el scope es `runtime` vía `<dependencyManagement>` del padre. |
 | **`DateRangeValidator` rechaza rangos de 1 día** | BAJA (RENTS) | Observación: verificar si una reserva de un solo día es válida en el dominio; si lo es, `isBefore` debería ser `!isAfter`. |
 | **`Image.getBytes().clone()` aloca 10 MB/request** | BAJA (PRODUCT-MGMT) | Observación de performance; el clone es copia defensiva legítima. |
@@ -518,7 +518,7 @@ mvn clean test  → BUILD SUCCESS (exit 0)
 | Querés… | Mirá… |
 |---|---|
 | Estado vivo consolidado V1→V4 | [`../ESTADO.md`](../ESTADO.md) |
-| Planes ALTA de esta pasada | [`alta/`](alta/) — `plan_3_S1.md`, `plan_4_A1.md` (+ `plan_1_S1.md`/`plan_2_L1.md` recalibrados a MEDIA, ver §D) |
+| Planes ALTA de esta pasada | [`alta/`](alta/) — `plan_3_S1.md`, `plan_4_A1.md` (+ `plan_2_L1.md` recalibrado a MEDIA, ver §D; `plan_1_S1.md` descartado — C1 cerrado) |
 | Outputs crudos de los 17 agentes | [`meta/raw-agent-outputs/`](meta/raw-agent-outputs/) |
 | V5 previa (pisada) | [`meta/_prev-v5/`](meta/_prev-v5/) |
 | Formato canónico de auditoría | [`../../AUDIT_GUIDE.md`](../../AUDIT_GUIDE.md) |

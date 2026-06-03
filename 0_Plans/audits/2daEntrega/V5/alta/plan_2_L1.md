@@ -1,5 +1,7 @@
 # [L1] `spring-web` en `services/pom.xml` (layer leak, reincidente B6 TP2) — ALTA
 
+> **⚠️ Recalibrado en la pasada V5 (que pisa esta) → hallazgo `L2`, severidad MEDIA.** Sigue vigente y el fix es válido, pero es un smell de frontera suave (un solo `HtmlUtils.htmlEscape`), no el reincidente exacto B6 (que era `spring-web` en *contracts/interfaces*; acá es el módulo `services` impl). Ver `../TODO_2daEntrega.md` §D / §Apéndice A.
+
 > Auditor: General Audit V5. Severidad: **ALTA**. Tiempo estimado: 30–45 min.
 > Dependencias: ninguna.
 

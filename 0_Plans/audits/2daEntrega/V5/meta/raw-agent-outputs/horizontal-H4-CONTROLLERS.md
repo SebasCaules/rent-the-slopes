@@ -1,87 +1,73 @@
-# H4 — CONTROLLERS / WEBAPP-JAVA (Forensic Audit)
+# H4-CONTROLLERS · Horizontal Audit (V5)
 
-Branch: `main` · Commit: `caafdf0` · Scope: `webapp/src/main/java/ar/edu/itba/paw/webapp/` (controllers + advices + auth + config + interceptor + form + validation + dto + util + exception)
+**Scope:** `webapp/src/main/java/ar/edu/itba/paw/webapp/` — 33 controllers + 2 controller advices, 1 global handler, 8 auth beans, 2 config classes, 1 interceptor, 36 forms, 24 validators, 4 dtos, 2 utils, 4 validation groups.
 
-Auditor: forensic agent. Reglas:
-- archivo:LÍNEA EXACTA (Read antes de afirmar).
-- Justificación con `docs/<archivo>.md` / `PAW_Directives.md`.
-- CRÍTICA solo con vector real.
-- NO CSRF disabled (Apéndice A).
-- NO `webapp/src/main/resources/application.properties` (excluido del scope por regla skill §6).
+**Branch / Commit:** `main` / `d005ce61`
+**Total LOC scanned:** 3531 LOC controllers + ~2k LOC auth/forms/validators/config.
 
 ---
 
 ## RESUMEN EJECUTIVO
 
-| Severidad | Cantidad | Foco principal |
-|---|---|---|
-| Crítica (S) | 0 | — |
-| Alta (A) | 4 | `@PreAuthorize` SpEL sin `@P("id")` (pattern), `FavoritesController` con `@PathVariable` sin nombre + state-mutation en GET-like (ver hallazgo), `Form` con `RentResponseForm.accepted` puede revolver pero ya migrado; FK params en handlers |
-| Media (M) | 6 | Try/catch en controllers, lógica en controllers JSP-format strings, `JsonUtils` fallback silente, controllers transformando datos, `@RequestParam` sin nombre, `DateRangeDto` inner class en controller |
-| Baja (B) | 7 | Comentarios obsoletos, `RentFilterTab` slugs en español (mezcla de idiomas), magic numbers en config helper, `Locale.ROOT` micro-issue, `WebConfig.@ComponentScan` redundante con `WebAuthConfig`, etc. |
-| Verificación (V) | 3 | Reincidencias TP1 (verificado limpio): `@RequestMapping` sin `method=`, ownership en services, scriptlets |
-| Apéndice A | 1 | CSRF disabled (NO contar — out of scope) |
+| ID | Sev | Categoría | Archivo:línea | Estado |
+|---|---|---|---|---|
+| C-H4-01 | ALTO | Acoplamiento controller↔dominio | `ProductControllerAdvice.java:32-40` | OPEN |
+| C-H4-02 | ALTO | Lógica de negocio en controller (orquestación de N+1 / decisión de dominio) | `MyListingsController.java:78-99` · `AdminController.java:236-256, 295-326` | OPEN |
+| C-H4-03 | ALTO | Try-catch de excepción de negocio en controller | `ProductController.java:122-127` | OPEN |
+| C-H4-04 | ALTO | `@PreAuthorize` SpEL `#id` sin `@P` y sin flag `-parameters` | 14 controllers, ~25 endpoints | RIESGO (verificar) |
+| C-H4-05 | ALTO | `accessDeniedPage` duplica `@ExceptionHandler(AccessDeniedException)` | `WebAuthConfig.java:121` + `GlobalExceptionHandler.java:105-110` | OPEN |
+| M-H4-06 | MEDIO | `@PathVariable` sin nombre explícito (TP1 reincidente) | `FavoritesController.java:45, 56` | OPEN (B-06) |
+| M-H4-07 | MEDIO | `@RequestParam` sin nombre explícito | `ProductController.java:70` | OPEN |
+| M-H4-08 | MEDIO | Mensajes hardcodeados en `GlobalExceptionHandler` (logs, no vista) | `GlobalExceptionHandler.java:67, 94, 101…` | INFO (no van a UI) |
+| M-H4-09 | MEDIO | Lógica de presentación duplicada/N+1 mitigado en controller | `AdminController.listReports:236-256` | OPEN |
+| M-H4-10 | MEDIO | Self-route service-call repetida (`hasActiveRents`) | `ProfileController.java:203, 247` | OPEN |
+| M-H4-11 | MEDIO | DTO con lógica de presentación en controller | `ProductAvailabilityController.DateRangeDto` (inner) :82-96 | OPEN |
+| M-H4-12 | MEDIO | Acceso a `getProductDetail`/`getProductById` desde view-render path | `RentRequestController.java:117-122, 136-141, 171-173` | OPEN |
+| M-H4-13 | MEDIO | `IllegalStateException` para invariante de dominio en super-class | `BaseProductFormController.java:28-30` | OPEN |
+| M-H4-14 | MEDIO | Logger en `WARN` por flujo de UX (Forbidden) | `ProductAccessHandler.java:31, 36` ×4 handlers | INFO |
+| B-H4-15 | BAJO | Validator no `@Component` (sin DI) — funciona pero atípico | `PasswordsMatchValidator.java` (sin `@Component`) | OPEN |
+| B-H4-16 | BAJO | `@ControllerAdvice` global sin scope (`GlobalExceptionHandler`) | `GlobalExceptionHandler.java:35` | INFO |
+| B-H4-17 | BAJO | Hardcoded inner class `DateRangeDto` con `name=null` mágico | `ProductAvailabilityController.java:78` | OPEN |
+| B-H4-18 | BAJO | `@PreAuthorize` falta en `MyListingsReportsController.listAwaiting` | `MyListingsReportsController.java:43-53` | OPEN (defensa profunda) |
+| B-H4-19 | BAJO | `parseEnumOrNull` y `parseSlugs` duplicados cross-controller | `AdminController:429` · `CatalogController:353,363` · `MyListingsController:103-124` | OPEN |
+| B-H4-20 | BAJO | Mensaje hardcoded en `ImageProcessingException` (form) | `PublishProductForm.java:214` | OPEN |
+| B-H4-21 | BAJO | `LOGGER` en exception handler con stacktrace pero status `500` no diferencia dominio vs infra | `GlobalExceptionHandler.handle500:180-185` | OPEN |
+| I-H4-22 | INFO | `CurrentUserAdvice` recarga el user por id en cada request (potencial N+1 en panel admin con muchos requests) | `CurrentUserAdvice.java:47` | INFO |
+| I-H4-23 | INFO | `replaceHistorySuccessHandler` inline HTML+JS en `WebAuthConfig` | `WebAuthConfig.java:149-176` | INFO |
 
 ---
 
-## PARTE A — HALLAZGOS INDIVIDUALES
+## DETALLE DE HALLAZGOS
 
-### A-CTRL-01 — `@PreAuthorize` SpEL usa `#xxxId` sin `@P("xxxId")` (PATTERN, ALTA)
+### C-H4-01 — ALTO · `ProductControllerAdvice` parsea path manualmente
 
-**Archivo·línea:** 22+ ocurrencias cross-controllers. Ejemplos:
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:86` — `@PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #id)")` sobre `@PathVariable("id") final Long id` (línea 88). Sin `@P("id")`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/EditProductController.java:35,43,76` — `@PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")` sobre `@PathVariable("id") final Long id`. Sin `@P("id")`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PausesController.java:45,54,68` — `@PreAuthorize("@productAccessHandler.isOwner(authentication, #productId)")` sin `@P`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductAvailabilityController.java:44` — sin `@P`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductStatisticsController.java:25` — sin `@P`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ReplicateProductController.java:30,38` — sin `@P`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/MyListingsProductReportsController.java:49` — sin `@P`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/MyListingsReportsController.java:55,67` — sin `@P`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java:53,77,91,107,124,151,158,166,173,180` — 10× sin `@P("rentId")`.
+**Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductControllerAdvice.java:32-40`
+```
+private static String extractProductId(final String uri) {
+    final String[] parts = uri.split("/");
+    for (int i = 0; i < parts.length - 1; i++) {
+        if ("products".equals(parts[i])) {
+            return parts[i + 1];
+        }
+    }
+    return "";
+}
+```
+**Diagnóstico:** El advice extrae el `productId` parseando manualmente la URI. Rompe ante cambios de rutas, no respeta context-path/encoding, y produce `"redirect:/products/"` (URL inválida) si no encuentra. Debería resolverse via `HandlerMethod` o `RequestAttributes` (URI template variables ya están en `HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE`).
+**Fuente:** `docs/anti-patterns.md` (Lógica de negocio en controllers — incluye parsing manual de path).
 
-`grep -rn "@P(" webapp/src/main/java/ar/edu/itba/paw/webapp/controller/` devolvió cero ocurrencias.
+### C-H4-02 — ALTO · Lógica de orquestación de dominio en `MyListingsController` y `AdminController`
 
-**Justificación canónica:**
-- `docs/security.md`: el bloque que muestra el patrón canónico documenta literalmente:
-  > "Controller — declarative; the path variable is annotated with @P so the SpEL #id resolves regardless of the compiler's -parameters flag (Spring Security 5.8)."
-  con el ejemplo `@PreAuthorize(...) public ModelAndView editForm(@P("id") @PathVariable("id") final Long id) { ... }`.
-- `docs/guidelines.md` § Code Style Guidelines › `@PathVariable` / `@RequestParam` — name your parameters: el rationale análogo aplica acá: NO depender del flag `-parameters` para que Spring resuelva nombres en runtime; siempre declarar el nombre explícitamente.
+**`MyListingsController.java:78-99`** filtra publications ACTIVE en Java, computa staleProductIds, computa selectedSlugs en `LinkedHashSet`s. La decisión "qué publicaciones merecen el badge stale" sale como una composición service+stream en el controller — debería ser una sola llamada `productService.findMyListingsWithStaleFlag(...)`.
 
-**Vector:** sin `@P("id")` el SpEL `#id` (en `@rentAccessHandler.canCreateRent(authentication, #id)`) depende de que el JAR esté compilado con `-parameters`. El POM padre del proyecto no lo declara (verificable con `grep -rn 'parameters' webapp/pom.xml pom.xml` — no aparece), así que la resolución se basa en metadata default de Spring (que en Spring Security 5.8+ avisa que sin `@P` el binding por nombre puede caer al índice del argumento). Si el orden de argumentos cambia, el match silenciosamente apunta a otra variable.
+**`AdminController.listReports:236-256`** y `reportDetail:295-326` agregan datos cross-DAO (`coverImageByProductId`, `profilePictureByUserId`, `reportActions`, `productActions`, `userActions`) directamente desde 3-4 services. Es **ensamblar resultado de múltiples services** = error grave TP1 (docs/domain-and-layering.md `Controllers`).
+**Fix:** introducir DTOs `ReportListView` / `ReportDetailView` armados por `ReportService`.
+**Fuente:** `docs/correcciones-cohorte.md §2.1` ("Lógica de negocio en controllers"), `docs/domain-and-layering.md`.
 
-**Severidad:** ALTA. Documentado explícitamente como obligatorio en `docs/security.md`. PATRÓN ≥3 archivos (22 ocurrencias en 9 archivos). Cero defensas en el proyecto.
+### C-H4-03 — ALTO · Try-catch de `NoPriceForRentRangeException` en `ProductController.quote`
 
-**Fix:** agregar `@P("nombre")` a cada `@PathVariable` que aparezca en una SpEL de `@PreAuthorize`. Importar `org.springframework.security.access.method.P;`.
-
----
-
-### A-CTRL-02 — `@PathVariable` sin nombre explícito en `FavoritesController` (ALTA, reincidencia TP1)
-
-**Archivo·línea:**
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java:45` — `addFavorite(@PathVariable final Long productId, ...)`.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java:56` — `removeFavorite(@PathVariable final Long productId, ...)`.
-
-**Justificación canónica:**
-- `docs/guidelines.md` § Code Style Guidelines › `@PathVariable` / `@RequestParam` — name your parameters:
-  > `// WRONG — relies on -parameters compilation flag`
-  > `public ModelAndView m(@PathVariable Long id) { ... }`
-  > `// RIGHT — robust, no compile-flag dependency`
-  > `public ModelAndView m(@PathVariable("id") final Long id) { ... }`
-- `docs/anti-patterns.md` § Severidad: error grave › `@PathVariable` sin nombre explícito — listado como reincidente del TP1.
-- `docs/correcciones-cohorte.md` § 3.2 "`@PathVariable` sin nombre explícito" — grupo 7 marcado en TP1.
-
-**Vector:** depende de `-parameters` durante compilación; sin esa flag (no garantizada por el POM) Spring no puede mapear `productId` y la resolución cae a fallback (orden posicional o reflection). Reincidencia explícita TP1 = doble penalización.
-
-**Severidad:** ALTA (cátedra-graded como "error grave" + reincidente TP1).
-
-**Fix:** `@PathVariable("productId") final Long productId`.
-
----
-
-### A-CTRL-03 — `try/catch` de excepción de negocio en `ProductController.quote` (ALTA)
-
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:115-121`
-```java
+**`ProductController.java:122-127`:**
+```
 try {
     final RentPriceResult result = productService.computeRentPrice(id, from, to);
     return ResponseEntity.ok(QuoteResponse.from(result));
@@ -89,357 +75,213 @@ try {
     return ResponseEntity.unprocessableEntity().build();
 }
 ```
+**Diagnóstico:** Controller maneja excepción de negocio. `GlobalExceptionHandler:91-96` ya mapea `NoPriceForRentRangeException → 409` para flujos JSP. Para el endpoint JSON `/quote` necesita 422; agregar un `@ExceptionHandler` por-controller (`ProductControllerAdvice` o nuevo `QuoteControllerAdvice`) que distinga por `Accept` o por `@ResponseBody`. Hoy duplica intención (handler para JSP vs catch para JSON) y el método queda con un branch que viola la regla TP1 §3 "no try-catch de excepciones de negocio en controllers".
+**Fuente:** `docs/guidelines.md` (Error Handling).
 
-**Justificación canónica:**
-- `docs/guidelines.md` § Error Handling:
-  > "Controllers must not use try-catch for business errors. All exceptions must be handled via: @ControllerAdvice, centralized exception handlers. Services throw domain exceptions. Controllers do not handle them directly."
-- `docs/anti-patterns.md` § Checklist negativo: "No hay try-catch de excepciones de negocio en controllers."
-- `GlobalExceptionHandler.java:90-95` YA tiene handler para `NoPriceForRentRangeException` que devuelve `error/400` con status 409. El catch acá lo intercepta antes de que llegue al advice, así que es lógica duplicada Y diferente (422 vs 409).
+### C-H4-04 — ALTO · `@PreAuthorize` con SpEL `#id` sin `@P` y sin `-parameters`
 
-**Vector:** la inconsistencia HTTP (422 vs 409) entre el catch y el advice indica que el flow JSON de `/quote` necesitaba 422; pero la forma correcta es agregar un advice específico (ej. `ProductControllerAdvice` o un `@ExceptionHandler` local que devuelva `ResponseEntity.unprocessableEntity()`), NO try/catch inline. El doc es explícito: "Controllers do not handle them directly."
+**Evidencia:** `pom.xml` no configura `maven-compiler-plugin` ni `<parameters>true</parameters>`. JDK 21 + `<maven.compiler.release>21</maven.compiler.release>`. `grep -rn '@P\b'` en `webapp/src/main/java/` → **0 ocurrencias**.
+**Endpoints afectados:** todos los `@PreAuthorize("@xxxAccessHandler.foo(authentication, #rentId/#id/#productId/#reportId)")`. Inventario rápido:
+- `ProductController.java:99` (`#id`)
+- `EditProductController.java:36, 46, 82` (`#id`)
+- `ReplicateProductController.java:31, 41` (`#id`)
+- `ProductStatisticsController.java:25` (`#id`)
+- `ProductAvailabilityController.java:44` (`#id`)
+- `PausesController.java:45, 54, 68` (`#productId`)
+- `MyListingsProductReportsController.java:49` (`#productId`)
+- `MyListingsReportsController.java:55, 67` (`#reportId`)
+- `RentRequestController.java:62, 90, 108, 128, 147, 164, 191, 198, 206, 213, 220` (`#rentId`)
+- Plus `WebAuthConfig.java:31` `@EnableMethodSecurity(prePostEnabled = true)`
 
-**Severidad:** ALTA (doc lo califica de "must not"; finding nominal del Grupo 10 TP1: "No hay try-catch de excepciones de negocio en controllers").
+**Diagnóstico:** Spring Security 5.8 normalmente resuelve `#paramName` via `LocalVariableTableParameterNameDiscoverer` (lee debug info, requiere `<debug>true</debug>` o sin optimizar). `maven-compiler-plugin` por defecto compila con `<debug>true</debug>`, **así que probablemente funciona en local**, pero la cohorte TP1 lo marcó como "robust always" requiere `@P("id")` explícito o `-parameters`. Riesgo si algún build futuro setea `<debug>false</debug>` o `<parameters>false</parameters>` → todos los `@PreAuthorize` empezarían a tirar `SpelEvaluationException` y dar 403 silencioso.
+**Fix:** agregar `<parameters>true</parameters>` al `maven-compiler-plugin` (config global) o decorar cada `@PathVariable` con `@P("id")`.
+**Fuente:** `docs/security.md` (Ownership — declarativo), `docs/correcciones-cohorte.md §2.1` ("nota explícita Spring Security 5.8").
 
-**Fix:** agregar `@ExceptionHandler(NoPriceForRentRangeException.class)` en un `ProductControllerAdvice` (o `GlobalExceptionHandler`) que devuelva `ResponseEntity.unprocessableEntity().build()` para los endpoints JSON. Quitar el try/catch del método `quote()`.
+### C-H4-05 — ALTO · `accessDeniedPage` + `@ExceptionHandler(AccessDeniedException)` colisionan
 
----
+**`WebAuthConfig.java:121`:** `.accessDeniedPage("/error/403")` envía 302 → `/error/403`.
+**`GlobalExceptionHandler.java:105-110`:** maneja `AccessDeniedException` y devuelve `error/403` con status 403.
+**`ProductControllerAdvice.java:16-22`:** ALSO maneja `AccessDeniedException` para producto-detalle (flash + redirect).
 
-### A-CTRL-04 — `try/catch` de excepción de negocio en `RentRequestController.initiatePayment` (ALTA)
+**Diagnóstico:** El handler local del advice de Product gana sobre el global, OK; pero la combinación `accessDeniedPage` + global handler significa que para un `@PreAuthorize` denegado fuera del producto, Spring Security envía un redirect a `/error/403` mientras GlobalExceptionHandler hubiera querido renderizar la vista directamente. Resultado: doble redirect; el browser ve `302 → /error/403`. Tampoco respeta `RedirectAttributes`. Ver doc cátedra: "elegir UNO de los dos canales".
+**Fix:** quitar `.accessDeniedPage("/error/403")`. El `@ExceptionHandler(AccessDeniedException)` del GlobalExceptionHandler ya cubre la regla (devuelve la vista directamente con 403).
+**Fuente:** `docs/security.md` ("ACL — donde vive cada regla" — pick one per endpoint).
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java:143-149`
-```java
-private static byte[] readBytes(final InitiatePaymentForm form) {
-    try {
-        return form.getPaymentProof().getBytes();
-    } catch (final IOException e) {
-        throw new UncheckedIOException("Failed to read payment proof bytes", e);
-    }
-}
-```
+### M-H4-06 — MEDIO · `@PathVariable` sin nombre explícito (TP1 §B-06 reincidente)
 
-**Justificación canónica:**
-- `docs/guidelines.md` § Excecption handling — pick the specific exception type: "Wrapping risky calls only to log and rethrow is noise. Either: Add context by wrapping in a domain exception with a useful message; or Let the exception propagate and let the `GlobalExceptionHandler` (or async `try/catch` for `@Async`) deal with it."
-- El `UncheckedIOException` se relanza pero no hay mapper específico en `GlobalExceptionHandler` para él — cae al catch-all `RuntimeException → 500`.
+**`FavoritesController.java:45`** `public String addFavorite(@PathVariable final Long productId, …)`
+**`FavoritesController.java:56`** `public String removeFavorite(@PathVariable final Long productId, …)`
 
-**Vector:** un fallo de lectura de bytes del upload no es semánticamente un 500. Lo correcto es propagar `MultipartException` (que `GlobalExceptionHandler:84` mapea a 413) o convertirlo en una excepción de dominio. El try/catch adentro del helper solo oculta IO sin agregar contexto útil.
+**Diagnóstico:** Confirmado: **únicas dos** ocurrencias en todo el proyecto. Resto usa `@PathVariable("id")` correctamente. Misma raíz que C-H4-04: sin `-parameters`, Spring usa debug info. La cohorte lo marca como "siempre nombre explícito".
+**Fix trivial:** agregar `("productId")`.
+**Fuente:** `docs/anti-patterns.md` (`@PathVariable` sin nombre explícito), `audits/2daEntrega/ESTADO.md` B-06.
 
-**Severidad:** ALTA (no es business exception en sí, pero acopla controller con manejo de IO que pertenece al service; ver "Controllers must only orchestrate" en `docs/domain-and-layering.md`).
+### M-H4-07 — MEDIO · `@RequestParam` sin nombre explícito
 
-**Fix:** mover `readBytes(MultipartFile)` a `RentService.initiatePayment` para que el controller no haga IO, o lanzar una excepción de dominio mapeada por `GlobalExceptionHandler`.
+**`ProductController.java:70`:** `@RequestParam(required = false) final String rentSent`. Único caso de `@RequestParam` sin `value=`/explicit name en webapp/controller. Mismo riesgo que M-H4-06.
 
----
+### M-H4-08 — MEDIO · `GlobalExceptionHandler` LOGGER.warn con mensajes hardcoded (no UI)
 
-### M-CTRL-05 — `try/catch` en `AdminController` y `FavoritesController` (MEDIA)
+**`GlobalExceptionHandler.java:67, 94, 101, 108, 115, 122, 129, 136, 143, 150, 157, 164, 171, 183`.**
+**Diagnóstico:** El cohort-doc finding ("mensajes hardcoded en GlobalExceptionHandler") apunta a textos que terminan en la UI (no a logs). Acá los mensajes son sólo para SLF4J — no se envían al cliente. Las vistas (`error/403`, `error/404`, etc.) sí usan `<spring:message>`. **NO es finding cátedra**, pero documentado para evitar confusión con la transcripción del TP2 grupo 7/10.
+**Status:** INFO.
 
-**Archivo·línea:**
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminController.java:431` — dentro de `parseEnumOrNull(...)`: try/catch `IllegalArgumentException` para validar parámetro de filtro. Helper privado estático, no de negocio. NO es violación: es validación de un `@RequestParam` (filtro opcional). Listado como verificación.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java:70-91` — `safeRedirect` try/catch `IllegalArgumentException` de `URI.create()`. Validación defensiva del header `Referer`. Acceptable per `docs/pagination-and-search.md` ("clamp instead of crash" — same spirit).
+### M-H4-09 — MEDIO · `listReports` arma `coverImageByProductId` + `profilePictureByUserId` desde 2 services para evitar N+1
 
-**Justificación:** ambos son try/catch de **input parsing**, no de business exception, así que NO violan `docs/guidelines.md` § Error Handling. Pero el patrón es señal de que cada controller reinventa parseo defensivo.
+**`AdminController.java:236-256`:** controller orquesta 3 services (`reportService`, `productImageService`, `userService`) y mapea ids para evitar N+1. Es lógica de presentación + decisión de qué columnas pre-cargar, debería estar en un `ReportListView` armado por `ReportService` (que ya lo hace para `RepeatedReportsView:279-290` — ¡buen patrón!). Replicar.
 
-**Severidad:** MEDIA. Estilo: el parsing podría vivir en un util compartido (`AuthSupport.sanitizeInternalUrl` ya existe).
+### M-H4-10 — MEDIO · `rentService.hasActiveRents` llamado dos veces
 
-**Fix:** consolidar `safeRedirect` en `AuthSupport` (ya tiene `sanitizeInternalUrl` con la misma intención). El parseo de enum query-param también podría vivir en un util.
+**`ProfileController.java:203` (handler de deactivate) y `247` (render del danger zone).** Ambos llaman `rentService.hasActiveRents(loggedUser.getId())`. En el flujo POST→render-form-on-error son 2 queries innecesarias.
+**Fix:** cachear en el método handler como `final boolean hasActiveRents` y pasarlo al render.
 
----
+### M-H4-11 — MEDIO · DTO inline con lógica + nullable en `ProductAvailabilityController`
 
-### M-CTRL-06 — Lógica de orquestación pesada en `CatalogController.catalog` (MEDIA)
+**`ProductAvailabilityController.java:82-96` `DateRangeDto`:** clase estática inline con 3 strings, `renter` puede ser `null` (caso pause). Es DTO con semántica condicional. Debería vivir bajo `webapp/dto/` y separar dos tipos: `RentedDateRangeDto` y `PausedDateRangeDto`.
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java:99-200` — el handler:
-- parsea ≥7 listas de slugs en enums (líneas 116-123),
-- valida half-star multiples de minRating con cálculo aritmético inline (líneas 124-130),
-- materializa errores de BindingResult en lista nueva (137-156),
-- resuelve location-slugs → ids → slug Set (158-162),
-- decide cuándo re-querear al service por clamping (170-176).
+### M-H4-12 — MEDIO · `RentRequestController` ejecuta `buildRentManageView` 4× en cada path error
 
-**Justificación canónica:**
-- `docs/domain-and-layering.md` § Controllers:
-  > "Controllers must only orchestrate the HTTP flow: receive request parameters or validated forms; call services; choose the view or redirect; add already-computed data to the model."
-- `docs/correcciones-cohorte.md` § 2.1: nominal del Grupo 10 TP1 — `CatalogController.parseCategoryFilters` señalado explícitamente como business logic en controller. Verificar que **NO REAPARECE** — actualmente la lógica fue movida a `productService.buildCategorySizeFilters(categories, extractSizeFilters(allParams))` (línea 132-133). ✅ Eso está bien.
+**`RentRequestController.java:117, 137, 172`** — cada `BindingResult.hasErrors()` path llama `rentService.buildRentManageView(rentId, loggedUser.getId())` para repintar. Esto es OK semánticamente pero significa que el path-error rinde 2× lo mismo si hay reintento (un POST inválido + GET subsiguiente). No es bug, sólo coste.
 
-**Sin embargo:**
-- `extractSizeFilters` (línea 240) sigue en el controller — extrae sizes del MultiValueMap con prefix matching. Es parseo de query-params, así que el controller es el dueño legítimo (el SIZE_PREFIX = "size." es un detalle HTTP-layer). Aceptable.
-- La validación `minRating % 0.5 == 0` (línea 124-130) es validación de input — pertenece a `@ValidMinRating` o a un método de service `productService.normalizeMinRating(...)`. Hoy mezcla controller con regla "minRating debe ser múltiplo de 0.5".
-- El re-query con clamping (170-176) podría vivir en el service: `searchCatalog(criteria)` debería ya clampar internamente.
+### M-H4-13 — MEDIO · `IllegalStateException` para invariante de modelo en `BaseProductFormController`
 
-**Severidad:** MEDIA. No es la magnitud del finding TP1 (parseCategoryFilters fue migrado), pero la regla "half-star multiples within [0.5, 5.0]" es business logic. Reincidencia parcial.
+**`BaseProductFormController.java:28-30`:** lanza `IllegalStateException` si `product.getDefaultPrice() == null`. La domain-invariant dice "todo product tiene price". Si se viola, el response es 500 sin contexto. Mejor `UnexpectedDomainStateException` mapeado a 500 con log de severidad ERROR (similar a `EmailTemplateLoadException`).
 
-**Fix:** mover la normalización de `minRating` a `productService.normalizeMinRating(Double raw)` y el clamping de página al service (que ya recibe `criteria`).
+### M-H4-14 — MEDIO · `LOGGER.warn` en handlers de acceso (`*AccessHandler`)
 
----
+Los handlers loguean `WARN` ante cada `false`. Si un user no autenticado o sin permisos navega a `/products/X/edit`, se loguean 2 WARNs (`isOwner` + `canCreateRent` chain). Reducir a `DEBUG` salvo casos sospechosos (provider intentando rentar propio producto, etc.).
 
-### M-CTRL-07 — `RentRequestController.toReviewView` formatea fechas en el controller (MEDIA)
+### B-H4-15 — BAJO · `PasswordsMatchValidator` sin `@Component`
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java:32` define `private static final DateTimeFormatter REVIEW_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy")`; `RentRequestController.java:69-75` usa el formatter para construir `ReviewView` en el controller. Mismo patrón en `ProductController.java:42` (`REVIEW_DATE_FORMATTER`) y `RentRequestController` pasa el formatter a `reviewService.getReviewViewsByProduct(id, reviewPage, REVIEW_DATE_FORMATTER)` (línea 82) — el service recibe el formato del controller.
+**`PasswordsMatchValidator.java:9`:** clase sin `@Component`. Otros validators sí lo tienen. Funciona porque no inyecta nada y Spring instancia validadores via `LocalValidatorFactoryBean`. No es bug.
 
-**Justificación canónica:**
-- `docs/domain-and-layering.md` § Views (JSP) & JavaScript: "they are only responsible for: rendering data already computed by the server; simple UI transformations (formatting, ...)" — esto sugiere que el formateo es responsabilidad de la **vista**.
-- `docs/anti-patterns.md` § Severidad estilo: "Modelos del dominio con fechas formateadas como `String` — el formateo es responsabilidad de la vista, no del modelo."
+### B-H4-16 — BAJO · `GlobalExceptionHandler` global sin scope
 
-**Severidad:** MEDIA. El formato lo construye el controller y lo inyecta al model como String, en lugar de pasar `LocalDate` y dejar que el JSP haga `<fmt:formatDate>` o un custom tag. Inyectar el formatter al service es un acoplamiento extra.
+**`GlobalExceptionHandler.java:35`:** `@ControllerAdvice` sin `basePackages`. Captura excepciones de TODO el classpath (incluido async, scheduled, etc.). Aceptable y deliberado, pero contrasta con `CurrentUserAdvice` que sí scopea a `ar.edu.itba.paw.webapp.controller`.
 
-**Fix:** pasar `LocalDate` (no string) al view; el JSP formatea con `<fmt:formatDate value="${rv.createdAt}" pattern="dd/MM/yyyy"/>` o un tag `<paw:date>`.
+### B-H4-18 — BAJO · `MyListingsReportsController.listAwaiting` sin `@PreAuthorize`
 
----
+**`MyListingsReportsController.java:43-53`:** lista reports del provider. La seguridad fluye por `loggedUser.getId()` en el service. Funciona, pero defensa en profundidad sugiere también un `@PreAuthorize("isAuthenticated()")` para que un futuro change en `WebAuthConfig` no exponga el endpoint.
 
-### M-CTRL-08 — `ProductAvailabilityController` mapea entidades a DTO con transformación complejas (MEDIA)
+### B-H4-19 — BAJO · `parseEnumOrNull` / `parseSlugs` duplicado
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductAvailabilityController.java:64-71`:
-```java
-private List<DateRangeDto> toRanges(final List<Rent> rents) {
-    return rents.stream()
-            .map(r -> new DateRangeDto(
-                    r.getBlock().getBlockFrom().format(ISO_DATE),
-                    r.getBlock().getBlockTo().format(ISO_DATE),
-                    r.getRenter().getName() + " " + r.getRenter().getSurname()))
-            .collect(Collectors.toList());
-}
-```
+`AdminController.java:429-436` · `CatalogController.java:353-366` · `MyListingsController.java:103-124`. Mismo helper repetido. Extraer a `webapp/util/EnumParse.java`.
 
-**Justificación canónica:**
-- `docs/domain-and-layering.md` § Controllers:
-  > "Controllers must not perform complex data transformations. They must not: filter collections; sort domain data; deduplicate entities; resolve conflicts. These transformations belong to the service layer."
-- `docs/domain-and-layering.md` § DTOs / View Models:
-  > "DTOs and view models are data carriers only. DTOs must be fully ready to be consumed by the view. All computations must be done before constructing the DTO."
+### B-H4-20 — BAJO · `PublishProductForm.extractImages` lanza `ImageProcessingException("Ocurrio un error...")`
 
-El controller:
-1. Convierte `LocalDate → String` via DateTimeFormatter (presentación).
-2. Concatena `name + " " + surname` (es decisión de presentación que ya hubo TP1 sobre privacidad — exponer nombre completo del renter en el calendario público).
-3. Define `DateRangeDto` como inner class del controller.
+**`PublishProductForm.java:214`:** mensaje hardcoded en español ("Ocurrió un error al procesar las imagenes, intenta de nuevo."). Si la excepción se renderiza en alguna vista (no encontré handler específico), va sin i18n. Mover el mensaje a `messages.properties` y resolverlo desde el handler.
 
-**Severidad:** MEDIA. La concatenación `name + " " + surname` es una decisión que debería decidirse en el service (privacidad: ¿se muestra siempre nombre completo? ¿se debe truncar?). Mover la transformación al service o crear un `RentRangeView` en `services/dto`.
+### B-H4-21 — BAJO · `handle500` y `handleInternalDomainError` agrupan sin diferenciar origen
 
-**Fix:** el service expone `findActiveByProduct(id)` → `List<RentRangeView>` ya con `from`, `to`, `renterDisplayName` resueltos. El DTO `DateRangeDto` se mueve a `services/dto` o el controller solo lo envuelve sin lógica.
+`GlobalExceptionHandler:168-173` mapea `EmailTemplateLoadException` y `UnexpectedRentStateException` (dominio) al mismo `error/500`. Difícil de distinguir en logs si convergen. Aceptable.
+
+### I-H4-22 — INFO · `CurrentUserAdvice.loggedUser` recarga el usuario cada request
+
+**`CurrentUserAdvice.java:47`:** `userService.findById(authUser.getUserId()).orElse(authUser.getUser())`. Cada request HTTP hace una query a `users`. Aceptable mientras esté en `@Transactional(readOnly=true)` del service. Si se cachea (`@Cacheable` o atributo de sesión) hay que cuidar la consistencia de `isVerified` / `role`.
+
+### I-H4-23 — INFO · `replaceHistorySuccessHandler` inline HTML
+
+`WebAuthConfig.java:149-176` escribe `<!DOCTYPE…>` con JS inline para sustituir `/login` en el history del browser. Funciona y está bien comentado (`AuthSupport.sanitizeInternalUrl` previene XSS). Aceptable pero conceptualmente raro tener HTML+JS dentro de un `@Configuration`.
 
 ---
 
-### M-CTRL-09 — `AdminController` orquestación pesada con stream-mapping de IDs en handler (MEDIA)
+## PATRONES (≥3 archivos)
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminController.java:112-127` (`buildUsersView`), `:182-186` (`listProducts`), `:259-277` (`productIdsOf`/`reporterIdsOf` helpers).
+### P1 · `@PreAuthorize` con `#id` sin `@P` (C-H4-04)
+**~25 endpoints** en 14 controllers. Detalle en C-H4-04.
 
-```java
-final List<Long> userIds = usersPage.getContent().stream()
-        .map(User::getId)
-        .collect(Collectors.toList());
-final Map<Long, Long> profilePictureByUserId = userService.findProfilePictureIdsByUserIds(userIds);
-```
+### P2 · `@RequestMapping(value=…, method=RequestMethod.X)` en lugar de `@GetMapping`/`@PostMapping`
+Inventario rápido — controllers que aún usan `@RequestMapping(method=)` en handlers (TP1 verifica el `method=`, no que se use shortcut):
+- `ProfileController.java` (10× endpoints `@RequestMapping(method=...)`)
+- `PublishProductController.java` (2×)
+- `PasswordResetController.java` (3×)
+- `AdminLocationController.java` (5×)
+- `RequestLocationController.java` (2×)
+- `LandingController.java` (1×)
+- `ProductAvailabilityController.java` (1×)
+- `ProductStatisticsController.java` (1×)
+- `MyListingsReportsController.java` (3×)
+- `MyListingsProductReportsController.java` (1×)
+- (todos ya declaran `method=` → cumplen reincidencia A-02 fixed)
 
-**Justificación canónica:**
-- `docs/domain-and-layering.md` § Controllers: "They must not: filter collections; sort domain data; deduplicate entities".
-- Extraer una lista de IDs de una lista de entidades para hacer un segundo lookup es una mini-coreografía que cuenta como "complex data transformations".
+**Diagnóstico:** No es finding cátedra (mientras `method=` esté presente), pero la inconsistencia con `@GetMapping`/`@PostMapping` de los otros controllers (LoginController, ImageController, ErrorController, FavoritesController, HistoryController, etc.) hace que el corrector pueda señalar code-style. **Recomendación menor:** unificar todos a `@GetMapping`/`@PostMapping`.
 
-**Severidad:** MEDIA. Es un patrón común para evitar N+1, pero el orquestador debería ser el service: `userService.findUsersWithProfilePicturesPaginated(query, page)` devuelve un wrapper. Hoy el controller decide el "1+1" pattern.
+### P3 · DTO/View ensamblado en controller (no en service)
+- `AdminController.java:236-256` (`listReports` + `coverImageByProductId` + `profilePictureByUserId`)
+- `AdminController.java:295-326` (`reportDetail` + `reportActions` + `productActions` + `userActions`)
+- `MyListingsController.java:78-99` (filtrar ACTIVE + `staleProductIds` + slugs)
+- `MyListingsProductReportsController.java:60-71` (`actionsByReportId` ordenado)
+- `DashboardController.java:39-44` (`reviewableRentIds` + `view`)
 
-**Fix:** introducir un service method que devuelva la view completa (`UserListView` con `users + profilePicByUserId + adminUserIds`).
+**Fix uniforme:** crear DTO `XxxListView` / `XxxDetailView` armado por el service. El proyecto YA tiene precedente bueno (`RepeatedReportsView`, `RentDashboardView`).
 
----
+### P4 · Helpers de parsing duplicados (B-H4-19)
+3 controllers re-implementan `parseSlugs` / `parseEnumOrNull`. Extraer.
 
-### M-CTRL-10 — `JsonUtils.writeOrFallback` swallow-and-log silencioso de excepción (MEDIA)
+### P5 · Method-level `@ModelAttribute` factories (≥4 archivos — buen patrón)
+- `ProfileController.java:46-84` (8 factories)
+- `ProductController.java:139-152` (3 factories)
+- `RentRequestController.java:47-60` (3 factories)
+- `LoginController` y demás usan parámetro-level
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/util/JsonUtils.java:21-29`. Usado desde:
-- `ProductController.java:148` → `blockedDatesJson`
-- `PausesController.java:91,92`
-- `ProductAvailabilityController.java:53,54`
-- `PublicationFormOptionsHelper.java:45`
-
-**Justificación canónica:**
-- `docs/logging.md` § Do not catch-and-log just to rethrow (extendido): catch + log + fallback es ruido cuando el caller no puede actuar sobre el fallback. Acá el fallback es `"[]"` o `"{}"` que el JSP usa para inicializar JS — el JS asume datos válidos.
-- `docs/anti-patterns.md`: el catch-all + fallback silente para JSON es señal de que el servicio puede fallar silenciosamente y el front nunca se entera.
-
-**Severidad:** MEDIA. El comentario del propio archivo reconoce: "structurally unreachable for our usage" — entonces el catch existe defensivamente sin un fallback semántico real. Si Jackson falla, el calendario muestra "no hay reservas" en vez de avisar al provider.
-
-**Fix:** dejar que `JsonProcessingException` propague hasta `GlobalExceptionHandler` (mapea a `RuntimeException → 500`). Esto convierte un edge silente en un fallo visible. O al menos rendering del JSP debe leer una flag y mostrar un error al usuario, no `"[]"`.
-
----
-
-### B-CTRL-11 — `RentFilterTab` slugs mezclan idiomas (BAJA)
-
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/dto/RentFilterTab.java:6-9` — slugs en español: `"activas"`, `"finalizadas"`, `"caducadas"`, `"rechazadas"`. El resto del proyecto usa slugs en inglés (ver `CatalogOrderBy.tryFromSlug`, `ProductStatus.getSlug`, `Category::tryFromSlug`).
-
-**Justificación canónica:**
-- `docs/guidelines.md` § Naming conventions: "Pick one language for identifiers (Spanish or English) and stick to it. Mixing them in the same interface is a graded error."
-- `docs/anti-patterns.md` § Mezcla inglés/español en nombres — grupo 4 TP1 explícitamente marcado por `buscarConFiltros` + `findByEmail`.
-
-**Severidad:** BAJA. Los slugs aparecen en URL pública (`/dashboard/my-rents?filter=activas`), así que cambiarlos es breaking change UX, pero el doc lo marca como "graded error" para nuevos commits. Documentar la decisión o renombrar a `active`/`finished`/`expired`/`rejected`.
-
-**Fix:** documentar la decisión (slugs en español = decisión consciente) en `docs/anti-patterns.md` o renombrar.
+Aceptable y consistente.
 
 ---
 
-### B-CTRL-12 — Magic numbers en `PublicationFormOptionsHelper.buildPublishFormConfigJson` (BAJA)
+## RECHEQUEO OBLIGATORIO
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/util/PublicationFormOptionsHelper.java:38-39`:
-```java
-config.put("maxMb", 10);
-config.put("maxFiles", 7);
-```
-
-Estos valores duplican `ValidProductImages.maxFiles() default 7` (`webapp/src/main/java/ar/edu/itba/paw/webapp/validation/annotations/ValidProductImages.java`:25) y el límite de 10 MB del `multipartResolver` (`WebConfig.java:84`).
-
-**Justificación canónica:**
-- `docs/guidelines.md` § Magic Strings & Magic Numbers: "Use enums (...) for controlled vocabularies and `private static final` constants for everything else."
-- `docs/forms-and-validation.md` § File upload — two layers of size limits: la documentación marca que estos límites están en dos capas (Spring + validator) — agregar un tercer punto (JS config) sin extraer la constante es invitación a desync.
-
-**Severidad:** BAJA. Tres lugares mantienen el mismo número manualmente — si la cátedra pide subir el límite, hay tres lugares a actualizar.
-
-**Fix:** centralizar `MAX_PRODUCT_IMAGE_FILES = 7` y `MAX_FILE_MB = 10` como `private static final` constantes a nivel `PublicationFormOptionsHelper` (o en un `UploadLimits` util). El `ValidProductImages.maxFiles()` default y el `multipartResolver` lo siguen leyendo de la misma fuente vía `@Value("${...}")`.
+| Item | Estado | Evidencia |
+|---|---|---|
+| **B-06** `@PathVariable` sin nombre en `FavoritesController` (addFavorite ~:45, removeFavorite ~:56) | **PRESENT** | `FavoritesController.java:45, 56` — `@PathVariable final Long productId` (sin `("productId")`). Confirmado por grep: únicas 2 ocurrencias en todo `webapp/controller/`. |
+| **M-05** clamp `page>totalPages` en HistoryController + CatalogController (no 500 en `?page=999`) | **FIXED ambos** | `HistoryController.java:36-40` clamp explícito; `CatalogController.java:185-197` clamp explícito + comentario inline. Ambos re-piden la última página y devuelven contenido en lugar de 500. |
+| **A-02** `ErrorController` usa `@GetMapping` (no `@RequestMapping` sin `method=`) | **FIXED** | `ErrorController.java:12, 18, 24` todos con `@GetMapping("/error/403\|404\|500")` + `@ResponseStatus`. |
+| **Lógica de dominio en controllers (reinc TP1)** | | |
+| · `DashboardController` (orquesta rent+review) | **PARCIAL** | `DashboardController.java:39-44`: `reviewableRentIds = reviewService.findReviewableRentIds(userId, view.getRents())` — la regla "qué rent es reviewable" YA está en `ReviewService` (correcto), pero el controller orquesta dos services (`rentService.buildRenterDashboardView` + `reviewService.findReviewableRentIds`). Es una composición ligera; ideal sería que `rentService.buildRenterDashboardView` reciba un flag o que `RentDashboardView` traiga `reviewableRentIds` precomputados. **Score:** mejor que TP1, no perfecto. |
+| · `buildFilterQueryString` / `parseCategoryFilters` en `CatalogController` | **FIXED** | `parseCategoryFilters` ya **no existe** en el controller. `productService.buildCategorySizeFilters(categories, extractSizeFilters(allParams))` (`CatalogController.java:139-140`) — la regla está en el service. `extractSizeFilters` queda en controller pero es presentación pura (param-name → `Map`), no decide. **No hay `buildFilterQueryString`** — la búsqueda usa `<form method="get">` con hidden inputs (fix correcto). |
+| · `detectContentType` en `ImageController` | **FIXED** | `ImageController.java:39` — `imageService.detectContentType(bytes)`. Migrado al service. |
+| **GlobalExceptionHandler: mensajes hardcoded vs MessageSource (corrector B TP2)** | **N/A** | Los strings hardcodeados son **logs SLF4J** (`LOGGER.warn(...)`), no contenido enviado a vista. Las vistas `error/403`, `404`, `400`, `413`, `500`, `auth/reset-password-invalid`, `auth/verify-email-invalid`, `auth/admin-invite-invalid` SÍ usan `<spring:message>`. **No hay finding cátedra acá.** |
+| **`@PreAuthorize` backing handlers con `@P` para SpEL `#id`** | **MISSING (RIESGO)** | `grep '@P\b' webapp/src/main/java/` → 0 hits. No hay `<parameters>true</parameters>` en pom (verificado por `grep -n "maven-compiler\|<parameters>" pom.xml` → vacío). **Funciona en local** porque `maven-compiler-plugin` por defecto compila con `<debug>true</debug>` y Spring 5.8 lee `LocalVariableTableParameterNameDiscoverer`, pero **debería ser explícito** (`@P("id")` o `-parameters`). Cátedra TP1 dejó nota explícita. |
 
 ---
 
-### B-CTRL-13 — `WebConfig.@ComponentScan` lista paquetes que `WebAuthConfig` también escanea (BAJA)
+## VERIFICACIONES POSITIVAS (no findings)
 
-**Archivo·línea:**
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java:55-57` — `@ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.webapp.auth", "ar.edu.itba.paw.webapp.util", "ar.edu.itba.paw.webapp.validation.validators", "ar.edu.itba.paw.webapp.interceptor", "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})`
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java:36` — `@ComponentScan("ar.edu.itba.paw.webapp.auth")`
-
-**Justificación:** `ar.edu.itba.paw.webapp.auth` está escaneado por ambos. Spring tolera el doble scan (idempotente para componentes), pero es redundante y dificulta razonamiento sobre qué config posee cada bean.
-
-**Severidad:** BAJA. Estilo. La idea original era separar concerns; el doble scan rompe esa intención.
-
-**Fix:** sacar `ar.edu.itba.paw.webapp.auth` del `@ComponentScan` de `WebConfig` (queda solo en `WebAuthConfig`).
-
----
-
-### B-CTRL-14 — Comentario obsoleto/confuso sobre Hibernate en `WebConfig.entityManagerFactory` (BAJA)
-
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java:196-198`
-```java
-// SQL visibility is controlled via logback (logger `org.hibernate.SQL`). Enabled in
-// `logback-test.xml` (dev) and disabled in `logback.xml` (prod) — avoids writing
-// SQL to stdout/catalina.out and prevents `show_sql=true` from leaking into prod.
-```
-
-No es un finding per se — el comentario es correcto pero asume conocimiento de Logback que no todo el equipo va a tener. No critico.
-
-**Severidad:** BAJA (informativo).
+- `CurrentUserAdvice` correcto: `@ControllerAdvice(basePackages = "ar.edu.itba.paw.webapp.controller")`, `loggedUser` resuelto vía `SecurityContextHolder` UNA sola vez (única excepción tolerada por `docs/security.md`). Controllers consumen via `@ModelAttribute("loggedUser") final User loggedUser`.
+- `BindingResult` **inmediatamente** tras `@Valid` en TODOS los 25+ handlers (verificado por grep).
+- PRG aplicado consistentemente: error → return view; éxito POST → `new ModelAndView("redirect:/...")`.
+- `WebAuthConfig` orden de matchers correcto: public matchers ANTES de `/admin/**` ANTES de `anyRequest().hasAnyRole("USER","ADMIN")`.
+- `formLogin.usernameParameter("email").passwordParameter("password")` declarados explícitamente.
+- `rememberMeKey` externalizada vía `@Value("${rememberme.key}")` + assertion ≥32 chars en constructor (excelente).
+- Logout no manual — manejado por Spring Security (`.logout(...)`).
+- Auth beans con `@Component` (no `@Service`): `LoginFailureHandler`, `AuthenticationFacade`, `RentAccessHandler`, `ProductAccessHandler`, `UserDetailsService`, `ReportAccessHandler` — todos correctos (`docs/anti-patterns.md` "Stereotype incorrecto" no aplica).
+- `web.xml` sin `CharacterEncodingFilter` duplicado (declarado UNA vez en `web.xml:47-58`; no hay bean redundante en `WebConfig`).
+- `multipartResolver` definido en `WebConfig.java:87-95` con límites explícitos (10MB/file, 30MB total) + `MultipartFilter` declarado en `web.xml:85-96` ANTES de Spring Security (correcto comment inline).
+- Validators (`NewUserValidator`, `ExistingProductIdValidator`) inyectan **services** vía `@Autowired UserService/ProductService` — no DAOs (correcto).
+- `PasswordsMatchValidator` desacoplado del form concreto via reflexión (`BeanWrapperImpl` + `password()/confirmPassword()` annotation params) — fix de TP1 finding "validator acoplado a form específico" aplicado correctamente.
+- `WebSecurityCustomizer` ignora `/css/**`, `/js/**`, `/assets/**`, `/favicon.ico` — correcto para no procesar estáticos en filter chain.
+- `@PreAuthorize` SIEMPRE en controllers, NUNCA en services (verificado por grep) — cumple `docs/security.md`.
+- IDs en path / filtros en query: `/admin/users/{userId}/promote`, `/products/{id}/edit`, `/catalog?location=...&page=N` — convención respetada.
 
 ---
 
-### B-CTRL-15 — `AdminController.parseEnumOrNull` usa `Locale.ROOT` que es correcto pero parece magic (BAJA)
+## RESUMEN
 
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminController.java:429-436` — `value.toUpperCase(Locale.ROOT)`. Correcto (evita Turkish-i issue para `valueOf`). No findings.
+**Total findings:** 23 (5 ALTOS · 9 MEDIOS · 7 BAJOS · 2 INFO).
 
-**Severidad:** BAJA (verificación positiva).
+**TP1 reincidentes vivos:**
+- B-06 (`@PathVariable` sin nombre, 2 endpoints en FavoritesController).
+- C-H4-02 (lógica de orquestación en controller, AdminController + MyListingsController).
 
----
+**TP1 fixed correctamente:** A-02, `parseCategoryFilters`, `buildFilterQueryString`, `detectContentType`, `M-05` clamp, ownership via `@PreAuthorize` declarativo, rememberMe key externalizada, validators desacoplados, BindingResult inmediatamente tras @Valid, locale handling en mails.
 
-### B-CTRL-16 — `ProductController` y `RentRequestController` definen `DateTimeFormatter` con pattern hardcoded (BAJA)
+**Nuevos riesgos altos no documentados antes:**
+- `@PreAuthorize` SpEL sin `@P`/`-parameters` (silencioso, depende de debug-info).
+- `accessDeniedPage` + `@ExceptionHandler(AccessDeniedException)` doble canal de 403.
+- Try-catch de business exception en `ProductController.quote` (impedancia JSP vs JSON).
 
-**Archivo·línea:**
-- `ProductController.java:42` — `DateTimeFormatter.ofPattern("dd/MM/yyyy")`
-- `RentRequestController.java:32` — `DateTimeFormatter.ofPattern("dd/MM/yyyy")`
-- `ProductAvailabilityController.java:26` — `DateTimeFormatter.ISO_LOCAL_DATE` (OK porque ISO).
-
-**Justificación:** los dos primeros duplican el pattern. El formato visible es decisión de UX, debería vivir en una constante compartida (o ser i18n por locale).
-
-**Severidad:** BAJA (estilo).
-
-**Fix:** mover a `WebConfig` o a un `DateTimeFormats` util.
-
----
-
-### B-CTRL-17 — `RentResponseForm` tiene un campo `Boolean` que requiere boxed null-check defensivo (BAJA)
-
-**Archivo·línea:** `webapp/src/main/java/ar/edu/itba/paw/webapp/form/RentResponseForm.java:7-11` — `@NotNull private Boolean accepted;`. El controller `RentRequestController.java:118` documenta: "@NotNull on form.accepted guarantees non-null here.". Boxed Boolean es correcto porque el `@NotNull` distingue "no enviado" de `false`.
-
-**Severidad:** BAJA (correcto — no es finding, es verificación positiva del fix A-RENT-01 TP1 finding citado).
-
----
-
-## VERIFICACIONES (V) — Reincidencias TP1 confirmadas LIMPIAS
-
-### V-CTRL-V1 — `@RequestMapping` sin `method=` (TP1 finding nominal) — LIMPIO ✅
-
-`grep -rn "@RequestMapping" webapp/src/main/java/ar/edu/itba/paw/webapp/controller/` devolvió 25+ ocurrencias, todas con `method = RequestMethod.*` o son class-level `@RequestMapping("/admin")` sin `method=` (legítimo: solo declara el prefix).
-
-**Verificado:** A-02 del V4 ESTÁ cerrado. Los handlers `MyListingsReportsController.java:43`, `MyListingsProductReportsController.java:50`, `AdminLocationController.java:43`, `LandingController.java:20`, etc. todos declaran `method=`. La reincidencia TP1 no apareció.
-
-### V-CTRL-V2 — `SecurityContextHolder` fuera de `webapp.auth` / `CurrentUserAdvice` — LIMPIO ✅
-
-`grep -rn "SecurityContextHolder" webapp/src/main/java/ar/edu/itba/paw/webapp/controller/` devolvió SOLO:
-- `CurrentUserAdvice.java:13,38` (autorizado por `docs/security.md`).
-
-`grep -rn "@AuthenticationPrincipal" webapp/src/main/java/ar/edu/itba/paw/webapp/controller/` devolvió **cero**.
-
-Todos los controllers usan `@ModelAttribute("loggedUser") final User loggedUser`. ✅
-
-### V-CTRL-V3 — Scriptlets, `@PreAuthorize` en services — verificación cross-capa
-
-`grep -rn "@PreAuthorize" services/src/main/java/` está fuera del scope de este horizontal, pero ver vertical-AUTH para verificación específica.
-
----
-
-## PARTE B — PATRONES TRANSVERSALES (≥3 archivos)
-
-### P-CTRL-A — `@PreAuthorize(...#xxxId)` sin `@P("xxxId")` (PATTERN AMPLIO, ALTA)
-
-Ver A-CTRL-01. **9 archivos** afectados (`EditProductController`, `PausesController`, `ProductAvailabilityController`, `ProductStatisticsController`, `ReplicateProductController`, `MyListingsProductReportsController`, `MyListingsReportsController`, `RentRequestController`, `ProductController`). 22+ `@PreAuthorize`. Cero `@P`. Documentado explícitamente en `docs/security.md` como obligatorio para Spring Security 5.8+.
-
-### P-CTRL-B — Controllers crean estructuras "1+1 query" manualmente con `.stream().map(::getId)` (PATTERN MEDIA)
-
-Archivos:
-- `AdminController.java:116-119` (userIds → profilePicture map)
-- `AdminController.java:182-186` (providerIds map)
-- `AdminController.java:259-277` (productIdsOf/reporterIdsOf helpers)
-- `MyListingsProductReportsController.java:61-71` (reportIds → actions map)
-- `HistoryController.java:42-44` (productIds → currentPrices map)
-
-Patrón aceptable para evitar N+1, pero el orquestador es el controller. Como `docs/domain-and-layering.md` exige "Controllers must only orchestrate", la versión canónica sería que cada service devuelva una view-model completa que el controller solo wrapea. Hoy el controller decide qué relaciones hidratar y en qué orden.
-
-### P-CTRL-C — Formateo de `LocalDate` con `DateTimeFormatter` en controller (PATTERN BAJA)
-
-Archivos:
-- `ProductController.java:42`
-- `RentRequestController.java:32`
-- `ProductAvailabilityController.java:26`
-
-Ver M-CTRL-07 y B-CTRL-16.
-
-### P-CTRL-D — Helpers privados `parseEnumOrNull` / `parseSlugs` duplicados en múltiples controllers (PATTERN BAJA)
-
-Archivos:
-- `CatalogController.java:250-263` — `parseSlugs<E>` + `parseEnum<E>`.
-- `MyListingsController.java:88-109` — `parseSlugs<E>`.
-- `AdminController.java:429-436` — `parseEnumOrNull<E extends Enum<E>>`.
-
-DRY violation: tres versiones del mismo helper genérico. Lugar correcto: un util en `webapp.util` (existe `JsonUtils`, faltaría `QueryParamUtils`).
-
-**Severidad:** BAJA (estilo / DRY).
-
----
-
-## APÉNDICE A — Findings excluidos por reglas del skill
-
-### CSRF disabled
-`webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java:140` — `.csrf(AbstractHttpConfigurer::disable)`. **EXCLUIDO** por regla skill §5 (no reportar `WebAuthConfig.csrf(...disable)`).
-
-### `application.properties`
-`webapp/src/main/resources/application.properties` — **EXCLUIDO** por regla skill §6 (no auditar).
-
----
-
-## RESUMEN FINAL
-
-**0 críticos**, **4 altos**, **6 medios**, **7 bajos**, **3 verificaciones limpias**, **1 apéndice (out of scope)**.
-
-**Top 3 a fixear:**
-1. **A-CTRL-01** — agregar `@P("id")` / `@P("xxxId")` a cada `@PathVariable` referenciado por `@PreAuthorize`. 22 ocurrencias en 9 archivos. PATRÓN cross-controller. Documentado explícitamente en `docs/security.md`.
-2. **A-CTRL-02** — `FavoritesController.java:45,56` agregar `@PathVariable("productId")`. Reincidencia TP1 confirmada = doble penalización si reaparece en TP2.
-3. **A-CTRL-03** — quitar `try/catch (NoPriceForRentRangeException)` de `ProductController.quote`. Mover a `@ExceptionHandler` en `ProductControllerAdvice` o `GlobalExceptionHandler` con `ResponseEntity.unprocessableEntity()`.
-
-**Patrones que necesitan refactor estructural (no urgentes pero cumulativos):**
-- Controllers como orquestadores 1+1 query con `.stream().map(::getId)` → mover al service como view-model.
-- `parseSlugs` / `parseEnumOrNull` duplicado en 3 controllers → util compartido.
-- `DateTimeFormatter` hardcoded duplicado en 2 controllers → constante compartida o i18n.
-
-**Verificaciones positivas (no reincidieron):**
-- TP1 nominal `@RequestMapping` sin `method=` → todos los handlers declaran method.
-- TP1 nominal `parseCategoryFilters` en `CatalogController` → migrado a `productService.buildCategorySizeFilters`.
-- `SecurityContextHolder` fuera de `webapp.auth` / `CurrentUserAdvice` → cero ocurrencias en controllers.
-- `@AuthenticationPrincipal` → cero ocurrencias.
-- Validators inyectan **servicios**, nunca DAOs (verificado en los 6 validators con DI).
-- Todos los date fields en forms tienen `@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)`.
-- Ningún form reusa entidades de modelo (`User`/`Product`).
-- `BindingResult` aparece SIEMPRE inmediatamente después de `@Valid` (verificado en 24 handlers POST).
-- PRG pattern respetado: éxito → `redirect:`, error → view (verificado en todos los POSTs).
-- `WebAuthConfig` matchers: públicos primero, `anyRequest()` al final ✅; `@EnableMethodSecurity(prePostEnabled=true)` presente ✅; `rememberMeKey` externalizado vía `@Value("${rememberme.key}")` con length-check >= 32 ✅; `formLogin().usernameParameter("email")` ✅; `accessDeniedPage("/error/403")` ✅; POST `/logout` lo maneja Spring Security (no hay controller manual).
+**Patrones que cruzan ≥3 archivos:**
+- P1 SpEL sin @P (25 endpoints).
+- P2 `@RequestMapping(method=...)` vs `@GetMapping`/`@PostMapping` (inconsistencia estilística cross-controller).
+- P3 DTO/View ensamblado en controller en lugar del service (5 controllers).
+- P4 helpers de parsing duplicados.
+- P5 method-level `@ModelAttribute` factories (buen patrón, ≥4 archivos).

@@ -1,614 +1,150 @@
-# Auditoría forense vertical — PRODUCT-MGMT
+# Vertical Audit — PRODUCT MANAGEMENT
 
-Branch: `main`, commit `caafdf0`.
-Scope: publish / edit / replicate / detail / images / availability / pauses / statistics.
+Auditor: forensic single-agent pass (vertical slice).
+Repo: `paw-2026a-10` · branch `main` · commit `d005ce61`.
+Scope: publish / edit / replicate / image / detail+quote stack (controllers → forms/validators → services → DAOs → JPA model → JSPs/tags/JS).
 
----
-
-## HALLAZGO V-01 — `detail.jsp` referencia `${product.*}` pero el controller publica el modelo como `publication`
-Severidad: ALTA
-Archivo: `webapp/src/main/webapp/WEB-INF/views/products/detail.jsp:12`
-Código actual:
-```jsp
-<c:set var="metaDescription" value="${product.title} — ${product.description}"/>
-<%@ include file="/WEB-INF/views/layout/head.jsp" %>
-```
-Problema: `ProductController.productDetail` (línea 77) agrega el producto al modelo como `publication`, no como `product`. En consecuencia `${product.title}` y `${product.description}` resuelven a vacío y `metaDescription` queda siempre como `" — "`. El `<meta name="description">` que renderiza `head.jsp` se sirve roto en cada página de detalle — bug funcional + SEO break, además de inconsistencia con el resto del JSP (que sí usa `publication`).
-Fix propuesto:
-```jsp
-<c:set var="metaDescription" value="${publication.title} — ${publication.description}"/>
-<%@ include file="/WEB-INF/views/layout/head.jsp" %>
-```
-Justificación:
-- `docs/views-and-jsp.md` — "Vistas y JSP": los modelos publicados por el controller son la única fuente de truth en el JSP; usar un atributo inexistente es bug silencioso.
-- `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:77` — `mav.addObject("publication", product);` (jamás `"product"`).
+Prefijos: S(eguridad) · L(ógica) · A(rquitectura) · M(odelo) · V(istas) · T(ests) · B(ase de datos) · C(onfig) · I(dioma/i18n).
 
 ---
 
-## HALLAZGO V-02 — `BaseProductFormController.buildFormFromProduct` tira `IllegalStateException` para representar un estado inválido del dominio
-Severidad: MEDIA
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/BaseProductFormController.java:25-29`
-Código actual:
-```java
-protected EditProductForm buildFormFromProduct(final Product product) {
-    final Price defaultPrice = product.getDefaultPrice();
-    if (defaultPrice == null) {
-        throw new IllegalStateException("Product " + product.getId() + " has no default price");
-    }
-    ...
-}
-```
-Problema:
-1. `IllegalStateException` cae al catch-all `Exception` del `GlobalExceptionHandler` → 500 con `error/500`. La cátedra exige que las excepciones sean dominio-específicas, no genéricas.
-2. El doc `docs/domain-and-layering.md` declara como invariante "Every Product always has a current Price". Esa rama defensiva no debería existir — si existe, debería ser una excepción de dominio (`ResourceNotFoundException` o una nueva específica).
-3. El controller (`EditProductController.editForm`, `ReplicateProductController.replicateForm`) no captura la excepción ni la documenta — depende del catch genérico de `GlobalExceptionHandler`.
-Fix propuesto:
-```java
-protected EditProductForm buildFormFromProduct(final Product product) {
-    final Price defaultPrice = product.getDefaultPrice();
-    if (defaultPrice == null) {
-        // Domain invariant violation: every product has a default price.
-        // Treat as "no longer editable" → 404.
-        throw new ResourceNotFoundException("Product " + product.getId() + " has no default price");
-    }
-    ...
-}
-```
-Justificación:
-- `docs/architecture.md` (sección `GlobalExceptionHandler`): `ResourceNotFoundException` → 404, `Exception` (catch-all) → 500. Una violación de invariante no debe terminar como 500.
-- `docs/domain-and-layering.md` (Domain Invariants): "Every Product always has a current Price" — todo lo que viole eso no es estado normal.
+## Resumen ejecutivo
+
+Stack de Product Management con **buena higiene general** post-V4: ownership migrado a `@PreAuthorize` declarativo (`ProductAccessHandler`), magic bytes ya viven en `ImageService.detectContentType` (reincidencia TP1 cerrada), `validateSizeForCategory` correctamente en service, validators custom completos para precios especiales / availability / delivery spots, paginación 1+1 (`findByProvider` / `findByCriteria`), `@Transactional` correcto en todo método mutador del service, sin scriptlets de código en JSPs, sin `<style>` inline, sin `SecurityContextHolder` en services ni controllers de este vertical.
+
+Pendientes reales para entrega: **1 ALTA** (replicate no valida que las imágenes "kept" pertenezcan al producto fuente — IDOR de imágenes que el dueño puede explotar para clonar fotos ajenas en su propio listing), **3 MEDIAS** (XSS defensivo en `${img.id}` dentro de JSON inline en edit/replicate JSP, accept MIME mismatch (form acepta `image/png,image/jpeg` pero el validador permite también `image/jpg`), código muerto / overload redundante `Product.updateProduct` con parámetro `status` que el caller siempre vuelve a leer), **6 BAJAS** (RowMapper/build wart, comentarios obsoletos, etc.).
+
+Reincidencias TP1 verificadas resueltas: A-01 (magic bytes en service), A-11 (ownership @PreAuthorize), M-34 (raw EL JSON), C-01 (provider.enabled guard en detail).
 
 ---
 
-## HALLAZGO V-03 — `ProductServiceImpl.replicateProduct` re-lee el shell en lugar de delegar al método ya cargado
-Severidad: BAJA
-Archivo: `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:706-732`
-Código actual:
-```java
-public Product replicateProduct(...) {
-    final Long providerId = productDao.findById(sourceProductId)
-            .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
-            .getProviderId();
-    final List<byte[]> keptBytes = new ArrayList<>();
-    if (sourceImageIds != null) {
-        for (final Long imageId : sourceImageIds) {
-            imageService.findById(imageId).ifPresent(img -> keptBytes.add(img.getBytes()));
-        }
-    }
-    ...
-}
-```
-Problema:
-1. Loop `findById` por cada imageId — patrón N+1 explícito. El doc cohorte (`docs/correcciones-cohorte.md` §3.1 #5) marca esto como **error conceptual grave** que reincidió desde TP1 a TP2. Cuando hay 7 imágenes esta función dispara 7 selects extra al re-leer cada imagen con sus bytes.
-2. `replicateProduct` re-resuelve `providerId` con un `productDao.findById` que duplica el find del controller (que ya hizo `getProductDetail` para construir el form). No es bug en sí, pero la combinación con (1) eleva la cantidad de queries en un flow ya pesado.
-Fix propuesto:
-```java
-public Product replicateProduct(...) {
-    final Long providerId = productDao.findById(sourceProductId)
-            .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
-            .getProviderId();
+## Hallazgos
 
-    final List<byte[]> keptBytes;
-    if (sourceImageIds != null && !sourceImageIds.isEmpty()) {
-        final Map<Long, byte[]> bytesById = imageService.findBytesByIds(sourceImageIds); // new bulk
-        keptBytes = sourceImageIds.stream()
-                .map(bytesById::get)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-    } else {
-        keptBytes = new ArrayList<>();
-    }
-    ...
-}
-```
-Justificación:
-- `docs/guidelines.md` (Data Access & Performance): "Avoid N+1 query patterns. Do not fetch entities in a loop calling the DAO multiple times".
-- `docs/correcciones-cohorte.md` §3.1 #5: "N+1 queries / JOINs en Java" — error conceptual grave + reincidencia doble si aparece en TP2.
+### A-PMG-01 — Replicate no verifica que `existingImageOrder[]` pertenezca al producto fuente — **ALTA**
 
----
+- **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:847-852` (impl) · `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ReplicateProductController.java:43-71` (controller) · `webapp/src/main/java/ar/edu/itba/paw/webapp/form/EditProductForm.java:18-23` (form field).
+- **Patrón:** El form de réplica acepta una lista arbitraria de `existingImageOrder[]` (IDs `Long`). El controller la pasa tal cual a `productService.replicateProduct(...)`. En el service, el loop `for (final Long imageId : sourceImageIds) { imageService.findById(imageId).ifPresent(img -> keptBytes.add(img.getBytes())); }` materializa los bytes de **cualquier** `Image` que exista en la BD, sin chequear `productImageDao.getImageIdsByProductId(sourceProductId).contains(imageId)`.
+- **Impacto:** un proveedor con permiso sobre el source `S` (gateado por `@PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")`) puede inyectar IDs de imágenes que pertenecen a productos de **otros** proveedores; el resultado es un producto nuevo, propiedad del atacante, con fotos clonadas de listings ajenos. Las fotos públicas ya son visibles vía `/images/{id}` (permitAll) — el daño real es **suplantación / abuso de marca** (clonado de catálogo, no exfiltración pura). Si el ID corresponde a una imagen **protegida** (`isProtected=true`), `imageService.findById` (vs `findViewableById`) **NO** chequea el flag, así que los bytes protegidos también se copian — bypass de la ACL de `ImageService.findViewableById`.
+- **Fuente normativa:** `docs/security.md` ("Ownership — declarative at the web boundary" + "Per-resource access control uses @PreAuthorize... backed by access-handler beans"); `docs/correcciones-cohorte.md §3.1 #2` ("Validación de ownership manual en controllers — Grupos 1, 3, 5, 8, 9, 10, 11"); `docs/anti-patterns.md` ("Validación de ownership manual en controllers").
+- **Fix sugerido:** en `ProductServiceImpl.replicateProduct`, antes del loop, llamar `productImageService.getImageIdsByProductId(sourceProductId)` y filtrar `sourceImageIds.retainAll(validIds)`. Validador opcional `@ValidExistingImageOrderForSource` que reciba el sourceId + lista y rechace IDs ajenos al producto.
 
-## HALLAZGO V-04 — `ImageServiceImplTest` testea métodos passthrough sin lógica (deleteById, deleteByIds, hasAccess, findByProductId/Ids, addImages cuando OK)
-Severidad: MEDIA
-Archivo: `services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java:172-188`
-Código actual:
-```java
-@Test
-public void testDeleteByIdPropagatesDaoFailureReturnsException() {
-    Mockito.doThrow(new IllegalStateException("db unavailable")).when(imageDao).deleteById(99L);
-    Assertions.assertThrows(IllegalStateException.class, () -> imageService.deleteById(99L));
-}
+### M-PMG-02 — `${img.id}` raw EL dentro de `<script type="application/json">` en edit/replicate — **MEDIA**
 
-@Test
-public void testDeleteByIdsPropagatesDaoFailureReturnsException() {
-    final List<Long> ids = Arrays.asList(10L, 20L);
-    Mockito.doThrow(new IllegalStateException("db unavailable")).when(imageDao).deleteByIds(ids);
-    Assertions.assertThrows(IllegalStateException.class, () -> imageService.deleteByIds(ids));
-}
-```
-Problema: `ImageServiceImpl.deleteById` y `deleteByIds` son passthroughs (sólo loggean y delegan). Probar que "una excepción del mock se propaga" es testear que la JVM funciona, no comportamiento. Lo mismo aplica para `ProductImageServiceImplTest.testFindByProductIdReturnsDaoResult` y `testFindByProductIdsReturnsDaoResult`. `docs/testing.md` (sección "What to test in services") es explícito:
-> "Test services **only when they have business logic**. If a service method is a passthrough to a DAO, do not write a service test — write the DAO test instead."
-Fix propuesto: eliminar los tests, o si los métodos tienen invariantes (ej. short-circuit en null/empty), testear ese comportamiento de filtrado, no la propagación de excepciones.
-Justificación:
-- `docs/testing.md` — "What to test in services" + "Anti-patterns the cátedra has called out": "tests sin asserts útiles".
-- `docs/correcciones-cohorte.md` §2.1 (nuestra TP1): "Tests del service que solo validan `Assertions.assertDoesNotThrow(...)` sin validar el comportamiento prometido" — la variante `assertThrows(IllegalStateException, ...)` sobre un passthrough cae en la misma trampa.
+- **Archivo:** `webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp:60` · `webapp/src/main/webapp/WEB-INF/views/replicate/replicateProduct.jsp:60`.
+- **Patrón:** `<script id="edit-image-data" type="application/json">[<c:forEach var="img" items="${publication.images}" varStatus="s">${img.id}<c:if test="${!s.last}">,</c:if></c:forEach>]</script>`. `img.id` es `Long` controlado por la app (siempre numérico), por lo que **no es XSS explotable hoy**, pero rompe la regla "todo EL en cuerpo HTML / `<script>` va envuelto en `<c:out>`" que es exactamente la que dejaron pendiente como defensa en profundidad para `M-34` (ya marcado y arreglado en `detail.jsp`/`availability.jsp`).
+- **Fuente normativa:** `docs/views-and-jsp.md` ("XSS — `<c:out>` obligatorio: Imprimir `${user.name}` o `${product.description}` directo permite a un atacante inyectar `<script>...`. **Todo** valor que provenga de la DB o del usuario debe imprimirse con `<c:out>`."); `0_Plans/audits/2daEntrega/ESTADO.md` línea 76 (M-34 cerrado con la misma técnica).
+- **Fix sugerido:** mismo patrón que M-34 — `<c:set var="imgIds"><c:forEach ...>"<c:out value='${img.id}'/>"...</c:forEach></c:set>` o, mejor, pasar el array por `data-image-ids="<c:out value='...'/>"` y parsearlo desde el JS en lugar de inyectarlo crudo.
 
----
+### M-PMG-03 — `ProductImagesValidator` acepta `image/jpg` pero el `<input accept>` solo acepta `image/png,image/jpeg` — **MEDIA**
 
-## HALLAZGO V-05 — `ProductImageServiceImpl.syncImages` no verifica ownership del `existingImageOrder` recibido (el provider puede inyectar IDs de imágenes ajenas)
-Severidad: ALTA
-Archivo: `services/src/main/java/ar/edu/itba/paw/services/ProductImageServiceImpl.java:41-67`
-Código actual:
-```java
-@Transactional
-public List<Long> syncImages(final Long productId, final List<Long> existingOrder, final List<byte[]> newImageBytes) {
-    final List<Long> current = productImageDao.getImageIdsByProductId(productId);
-    final Set<Long> keepIds = existingOrder == null ? Set.of() : Set.copyOf(existingOrder);
-    final List<Long> toDelete = current.stream()
-            .filter(id -> !keepIds.contains(id))
-            .collect(Collectors.toList());
+- **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ProductImagesValidator.java:43-45` (acepta `image/png` · `image/jpeg` · `image/jpg`) vs `webapp/src/main/webapp/WEB-INF/tags/image-upload.tag:20` (`safeAccept` default `"image/png,image/jpeg"`).
+- **Patrón:** divergencia de contrato entre validador server-side y el `<input accept>` del cliente. El validator es más permisivo (tres MIME types) que el `accept`. El MIME `image/jpg` no es un tipo oficial; aceptarlo solo le da overhead al validador sin que el usuario lo pueda llegar a generar desde el formulario normal — solo se dispara con un POST construido a mano. No es bug per se, es una **divergencia de surface area** que sugiere que el autor del validator no se acordaba que `image/jpg` no es un MIME canónico (los .jpg los envían los browsers como `image/jpeg`).
+- **Fuente normativa:** `docs/forms-and-validation.md` ("Si una constraint es enforced por un form validator, el service asume que el input ya es válido y no re-checkea") — la inconsistencia genera dos contratos para el "mismo" rule.
+- **Fix sugerido:** alinear: el validator acepta solo `image/png` y `image/jpeg`; quitar el alias `image/jpg`. Además, ya que la validación por magic bytes vive en `ImageService.detectContentType` y `Spring Security` setea `X-Content-Type-Options: nosniff`, lo correcto es validar el MIME **leyendo los magic bytes** en el validator (reusar `ImageService.detectContentType`) y no confiar en el `getContentType()` del `MultipartFile` (que es controlable por el atacante en el `Content-Type` del part).
 
-    if (!toDelete.isEmpty()) {
-        productImageDao.removeFromProduct(productId, toDelete);
-    }
-    if (existingOrder != null && !existingOrder.isEmpty()) {
-        productImageDao.setOrder(productId, existingOrder);
-    }
-    ...
-}
-```
-Problema: El parámetro `existingOrder` viene crudo desde el form (`EditProductForm.existingImageOrder`). El service no verifica que cada `imageId` en `existingOrder` pertenece efectivamente a `productId`. `setOrder` ejecuta:
-```sql
-UPDATE product_images SET position = :pos WHERE product_id = :productId AND image_id = :imageId
-```
-Si el provider envía `[imageId-de-otro-producto]`, la query no afecta filas (el `WHERE` filtra), por lo que no se reordena nada — pero **no falla**, así que la operación se reporta exitosa silenciosamente. Más grave: si el form viene con un set parcial (omite IDs propios), esos IDs caen en `toDelete` y son borrados de `product_images` + `images`. Eso es comportamiento esperado y está OK, pero la falta de validación cruzada hace difícil distinguir un input malicioso de uno legítimo. La consecuencia visible es: el provider puede **agregar IDs ajenos al form** y el service procesa la lista sin marcar la divergencia.
-Fix propuesto:
-```java
-@Transactional
-public List<Long> syncImages(final Long productId, final List<Long> existingOrder, final List<byte[]> newImageBytes) {
-    final List<Long> current = productImageDao.getImageIdsByProductId(productId);
-    final Set<Long> currentSet = Set.copyOf(current);
-    if (existingOrder != null) {
-        for (final Long id : existingOrder) {
-            if (!currentSet.contains(id)) {
-                LOGGER.warn("syncImages rejected: imageId={} not in productId={}", id, productId);
-                throw new ForbiddenException("image " + id + " does not belong to product " + productId);
-            }
-        }
-    }
-    ...
-}
-```
-Justificación:
-- `docs/security.md` ("Ownership — declarative at the web boundary"): "Services may answer ownership *queries* but must not throw `ForbiddenException` as the primary gate" — pero la pertenencia row-level (imageId → productId) no es ownership-de-actor sino consistencia del payload. La cátedra penaliza la falta de validación de payloads cruzados (`docs/correcciones-cohorte.md` §3.1 #2 "ownership manual" y §4.1.11 "validación de ownership manual").
-- `docs/correcciones-cohorte.md` §3.1 #2: "Validación de ownership manual en controllers" — la otra cara: validar pertenencia cruzada en service es la solución correcta.
+### M-PMG-04 — `ProductService.updateProduct` recibe parámetro `status` que el caller siempre re-lee del DB — **MEDIA**
+
+- **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/EditProductController.java:71` (`product.getStatus()`) · `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:313` (parámetro `final ProductStatus status`) · `:325` (`productDao.updateProduct(... status)`).
+- **Patrón:** el formulario de edición **no expone el campo `status`** (es `UpdateProductStatusForm`, otro endpoint distinto: `POST /products/{id}/status`). El controller hace `productService.getProductDetail(id)` solo para extraer `product.getStatus()` y volver a pasarlo sin cambio. Resultado: cada `UPDATE Product p SET ... p.status = :status WHERE p.id = :id` reescribe el mismo valor de status. El status real lo cambia `updateStatus(...)` aparte. El parámetro es **muerto**: borrarlo del contrato del service + DAO y dejar que el UPDATE no toque `status`. Bonus: ahora el controller no necesita el `getProductDetail` carísimo para una sola lectura.
+- **Fuente normativa:** `docs/architecture.md` (Single Source of Truth: "Every business rule must have a single authoritative implementation"); `docs/anti-patterns.md` (controllers que cargan agregados innecesarios).
+- **Fix sugerido:** sacar `ProductStatus status` del signature de `ProductService.updateProduct` y de `ProductDao.updateProduct`. El JPQL pasa a `UPDATE Product p SET p.title=..., p.location=..., p.condition=..., p.size=..., p.brand=..., p.gender=..., p.category=...,p.description=... WHERE p.id = :id`. El `getProductDetail` del controller queda solo si necesita `defaultPrice`/`specials` para el reconcile (`updateProduct` ya lo vuelve a cargar internamente, así que también es eliminable).
+
+### V-PMG-05 — `image-gallery.tag` y `image-carousel.tag` interpolan `${image.id}` directo dentro de JS — **BAJA**
+
+- **Archivo:** `webapp/src/main/webapp/WEB-INF/tags/image-gallery.tag:18` (`onclick="showImage(${image.id})"`) · `webapp/src/main/webapp/WEB-INF/tags/image-carousel.tag:69` (`var carouselImages = [<c:forEach ...><c:out value="${image.id}"/>...]`).
+- **Patrón:** `image-carousel.tag:69` ya usa `<c:out>` (correcto). `image-gallery.tag:18` inyecta `${image.id}` crudo en el atributo `onclick=` (handler JS). El valor es numérico (`Long` desde JPA), pero por la misma regla de defensa en profundidad de M-34/M-PMG-02 debería ser `<c:out value='${image.id}'/>` o, mejor, migrar a `data-image-id="..."` + listener delegado.
+- **Fuente normativa:** `docs/views-and-jsp.md` ("XSS — `<c:out>` obligatorio").
+- **Fix sugerido:** reemplazar `onclick="showImage(${image.id})"` por `data-image-id="<c:out value='${image.id}'/>"` y vincular el listener desde el JS del carousel (ya tiene scope global `showImage`). Coherente con la estrategia del enhancer en el resto del proyecto (`data-*` + delegated listener).
+
+### A-PMG-06 — `imageService.findById` se usa como bypass de `findViewableById` para extraer bytes en `replicateProduct` — **BAJA** (degradado de A-PMG-01)
+
+- **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:850`.
+- **Patrón:** `imageService.findById(imageId).ifPresent(img -> keptBytes.add(img.getBytes()))` lee bytes sin pasar por la ACL de `findViewableById` (que es el método con el guard `protected` + grants). Mientras A-PMG-01 esté abierto, este es el vector. Si se aplica el fix de A-PMG-01 (filtrar por ids del source product), este finding cae solo porque las imágenes del source son por contracto siempre lecturables por el owner del source (que `@PreAuthorize` ya validó).
+- **Fuente normativa:** `docs/security.md` ("Per-resource access control uses... access-handler beans").
+- **Fix sugerido:** ver A-PMG-01.
+
+### A-PMG-07 — `productService.getProductDetail(id)` en `ReplicateProductController.submitReplicate` para descartar — **BAJA**
+
+- **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ReplicateProductController.java:47`.
+- **Patrón:** `final Product source = productService.getProductDetail(id);` se calcula incluso cuando `errors.hasErrors()` es falso. Si hay errores el `source` se usa para re-renderizar (correcto); cuando NO hay errores, el `source` queda sin usar y se llama `replicateProduct(id, ...)` que internamente vuelve a leer `productDao.findById(sourceProductId)`. Doble lectura del agregado en el happy path.
+- **Fuente normativa:** `docs/guidelines.md` ("Data Access & Performance — fetch all required data in a single query").
+- **Fix sugerido:** mover la carga adentro del `if (errors.hasErrors())` (igual que ya hace `EditProductController.saveEdit`, que también podría mejorar).
+
+### M-PMG-08 — `Product.updateProduct` reload final `return getProductById(productId)` despierta rating subqueries — **BAJA**
+
+- **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:383`.
+- **Patrón:** `updateProduct` retorna `getProductById(productId)` que dispara hydration completo (`getEffectivePricesMap` + `findByProductId` imágenes + `findActiveByProductId` delivery spots + `hydrateRating`). El único caller (`EditProductController.saveEdit`) descarta el return — redirige a `/my-listings`. Mismo patrón ya señalado y corregido en `createProduct` (líneas 299-304 con comentario justificándolo) y `updateStatus` (`:411-415`).
+- **Fuente normativa:** patrón ya internalizado en este mismo archivo (`createProduct` lo justifica explícitamente).
+- **Fix sugerido:** cambiar `updateProduct` a `void` (o devolver el shell ya cargado en `managed`) sin re-llamar `getProductById`.
+
+### V-PMG-09 — `<img alt="${i18nSize}">` y atributos i18n bien resueltos, pero `c:out` faltante en `${effectiveAvailabilityFrom} – ${effectiveAvailabilityTo}` — **BAJA**
+
+- **Archivo:** `webapp/src/main/webapp/WEB-INF/views/products/detail.jsp:353`.
+- **Patrón:** `<paw:product-attribute label="${availLabel}" value="${effectiveAvailabilityFrom} – ${effectiveAvailabilityTo}" .../>`. El `value` lo pasa el controller pre-formateado (`PICKUP_TIME_FORMATTER`, siempre 5 chars `HH:mm`), y el tag `product-attribute.tag:35` lo termina envolviendo en `<c:out value="${value}"/>` (correcto). Defendido. Listo como BAJA solo por la misma defensa en profundidad: cuando se inicializan strings que se concatenan con un literal y se pasan a otro tag, sumar `<c:out>` en el call site evita que en el futuro alguien cambie el tag para imprimir crudo.
+- **Fuente normativa:** `docs/views-and-jsp.md` ("XSS — `<c:out>` obligatorio").
+- **Fix sugerido:** opcional. Si se prefiere, formatear en JSP con `<fmt:formatDate>` y pasar el value pre-concatenado por `<c:out>`.
+
+### M-PMG-10 — `Image.getBytes()` clona el array en cada lectura — **BAJA** (rendimiento)
+
+- **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Image.java:40`.
+- **Patrón:** `public byte[] getBytes() { return bytes == null ? null : bytes.clone(); }`. Defensive copy correcto desde la perspectiva de inmutabilidad. Pero ese `bytes.clone()` se dispara una vez por request en `ImageController.getImage` (líneas 38-43) — dobla el costo en memoria de toda transferencia de imagen y se hace inmediatamente antes de `parseMediaType` que vuelve a leer headers. Bytes son inmutables a nivel JPA (no se reescriben), así que es defensa contra mutación que en la práctica no ocurre. En blob de 10 MB es ~10 MB de alloc/GC innecesario por request.
+- **Fuente normativa:** `docs/guidelines.md` (performance / N+1).
+- **Fix sugerido:** dejar el getter raw (`return bytes;`) y, si preocupa, exponer `getBytesCopy()` como helper opcional. Documentar que `bytes` es inmutable por convención.
+
+### B-PMG-11 — `product_views` UNIQUE constraint nuevo (V36) vs `ProductViewDao.save` sin upsert — referencia a M-01 — informativo
+
+- **Archivo:** `persistence/src/main/resources/db/migration/V36__product_views_user_product_unique.sql`.
+- **Estado:** ya marcado en `ESTADO.md` como M-01 (cerrado), pero el comentario menciona "⚠️ **deploy:** si prod ya tiene filas dup, V36 falla al correr Flyway → dedupar prod antes". No es bug nuevo, recordatorio de operational pre-flight.
+
+### I-PMG-12 — `aria-label` y `title` en `image-carousel.tag` resueltos con `<spring:message>` — **OK**, no es bug
+
+Cita defensiva: `image-carousel.tag` líneas 12-16 usan `<spring:message ... var="...">` y luego `aria-label="${carouselPrevLabel}"`. Correcto. Lo mismo en `product-images-section.tag` y `image-upload.tag`. **Aprobado**.
+
+### V-PMG-13 — Filtración de info: cuando `getProductDetailAndRecordView` retorna 404 por `provider.disabled` (C-01 fix), `GlobalExceptionHandler.handleResourceNotFound` renderiza `error/404`; **OK**
+
+Cita defensiva: `ProductServiceImpl.getProductDetailAndRecordView:165-170` lanza `ResourceNotFoundException` si el provider está deshabilitado. No leakea "el producto existe pero el provider está moderado". **Aprobado** (cumple "C-01" del ESTADO).
+
+### T-PMG-14 — `ProductServiceImplTest` ya migrado: sin `AtomicReference + doAnswer` y sin `Mockito.verify` — **OK**
+
+Cita defensiva: el ESTADO.md (M-27) confirma que se removieron los 5 stubs-trampa `lenient().thenThrow(...)` y los `AtomicReference + doAnswer`. **No vuelve a aparecer en este vertical**. Aprobado.
 
 ---
 
-## HALLAZGO V-06 — `ProductController.productDetail` está fuera de `@PreAuthorize` y no aplica chequeo de ownership-de-tier (admin viendo borrado) ni control de acceso al detalle
-Severidad: BAJA
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:66-84`
-Código actual:
-```java
-@GetMapping("/products/{id}")
-public ModelAndView productDetail(@PathVariable("id") final Long id,
-                                  @ModelAttribute("rentForm") final RentForm rentForm,
-                                  @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                  @RequestParam(required = false) final String rentSent,
-                                  @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
-    final Product product = productService.getProductDetailAndRecordView(
-            id, loggedUser != null ? loggedUser.getId() : null);
-    ...
-}
-```
-Problema: el detalle es un endpoint público (matcher en `WebAuthConfig`), y el filtro C-01 (provider disabled → 404) está en service (línea 122-127). Eso está OK. Pero `getProductDetailAndRecordView` **no excluye productos `DELETED`** (sólo proveedores disabled). Un producto con `status = DELETED` sigue siendo accesible vía URL directa — los tests de catálogo lo esconden, pero `/products/{id}` lo muestra. Si un usuario tiene la URL guardada (favoritos, link compartido), puede ver el producto eliminado.
-Fix propuesto: agregar al inicio de `getProductDetailAndRecordView` un check similar:
-```java
-if (product.getStatus() == ProductStatus.DELETED) {
-    LOGGER.warn("Public product detail rejected productId={} reason=deleted", productId);
-    throw new ResourceNotFoundException("Product not found: " + productId);
-}
-```
-Justificación:
-- `docs/pagination-and-search.md` ("Catalog visibility — only `ACTIVE` products"): el invariante de visibilidad es que `DELETED` no aparece — `productDetail` lo viola.
-- `docs/domain-and-layering.md` (Domain Invariants): el DAO de catálogo filtra `status = 'ACTIVE'`. Si la regla es "deleted = no listed", el detalle público debe respetarla.
+## Lo que está bien (defensivo, para no marcarlo como falso negativo)
 
-Observación: este finding es BAJA porque el detalle aún tiene ACL: el owner puede ver su producto eliminado, ADMIN también — pero **cualquier user random** con la URL también lo puede ver. Confirmar la política con el equipo antes de remediar.
+- **Ownership 100% declarativa:** `EditProductController` y `ReplicateProductController` usan `@PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")` con `@P("id")` (no required en este código pero el `-parameters` flag resuelve el `#id`). Service `ProductServiceImpl` no tira `ForbiddenException` en ningún método de mutación; solo `ImageService.findViewableById` lo tira para el ACL por-fila de `protected` (justificado y documentado).
+- **`validateSizeForCategory` en service, validator lo invoca** (`ProductSizeForCategoryValidator:35`). Patrón correcto.
+- **`detectContentType` (magic bytes) en `ImageService`** (`ImageServiceImpl:135-166`) — reincidencia TP1 (A-01) cerrada. El controller solo orquesta.
+- **`@Transactional` correcto:** todas las mutaciones del service llevan `@Transactional` (sin flags); lecturas llevan `@Transactional(readOnly=true)`. Cumple `docs/architecture.md`.
+- **Paginación 1+1:** `ProductJpaDao.findByProvider` (líneas 84-143) y `findByCriteria` (líneas 284-309) hacen primero query de IDs paginados y luego `JOIN FETCH p.provider/p.location WHERE p.id IN :ids` (`loadProducts`, líneas 311-325). Sin N+1.
+- **Rating hydration en batch** (`hydrateRatings`, líneas 780-792) reemplaza las correlated `@Formula` subqueries — fix correcto al patrón "EAGER + @Formula = catástrofe" señalado en TP2.
+- **LIKE escape:** `findByProvider` (líneas 119-128) y `findByCriteria` (líneas 394-401) escapan `%`, `_`, `\` y agregan `ESCAPE '\'`. Sin reincidencia del bug de demo TP1.
+- **JSP sin scriptlets de código:** los únicos `<%...%>` son `<%--...--%>` (comentarios JSP). Sin `<style>` inline. `<c:url>` usado en TODOS los recursos estáticos. `<c:out>` y `<spring:message>` envuelven todo texto visible.
+- **`product-attribute.tag`/`product-attributes-grid.tag`/`product-attribute-total.tag` defensivos:** todo input al tag pasa por `<c:out>` antes de imprimirse.
+- **Validators desacoplados del form específico:** `ValidAvailabilityRangeValidator` opera contra la interfaz `HasAvailabilityRange`, `UniqueDeliverySpotsValidator` contra `HasDeliverySpots`. Cumple `docs/forms-and-validation.md` (decoupling).
+- **`@PathVariable("id")`** declarado con nombre explícito en todos los endpoints de este vertical. Sin reincidencia del finding TP1.
 
 ---
 
-## HALLAZGO V-07 — `Image.bytes` con `@NotNull` JSR-303 mezcla validation con persistence (modelo expone constraint de validación)
-Severidad: BAJA
-Archivo: `models/src/main/java/ar/edu/itba/paw/models/Image.java:10,20-22`
-Código actual:
-```java
-import javax.validation.constraints.NotNull;
+## Cross-ref con ESTADO.md (pendientes ya conocidos que tocan este vertical)
 
-@Column(nullable = false)
-@NotNull
-private byte[] bytes;
-```
-Problema: `models` está importando `javax.validation.constraints.NotNull`. El módulo `models` (per `docs/guidelines.md` Layer Boundaries) sólo debe importar JDK y Hibernate/JPA. JSR-303 (bean validation) pertenece al boundary `webapp` (forms). La anotación `@NotNull` acá no se evalúa nunca — Hibernate respeta `@Column(nullable = false)` y la pega contra la DB; `@NotNull` JSR-303 se usaría sólo si en algún punto el modelo fuera tratado como una form-bean, lo cual la cátedra prohíbe.
-Fix propuesto:
-```java
-@Column(nullable = false)
-private byte[] bytes;
-```
-(eliminar el import y la anotación)
-Justificación:
-- `docs/guidelines.md` (Layer Boundaries): `models` permite "JDK only (`java.time.*`, `java.util.*`)" — `javax.validation` no está en esa lista.
-- `docs/forms-and-validation.md` ("Where to validate"): "All input validation belongs in **Form classes**" — no en entidades del dominio.
+- ☑ **A-01** (magic bytes en `ImageController`) — re-confirmado cerrado.
+- ☑ **A-11** (`@PreAuthorize` en services) — re-confirmado cerrado.
+- ☑ **A-14** (`product_images` doble propietario) — re-confirmado cerrado (Product.images es `@Transient`, ProductImagesJpaDao único writer).
+- ☑ **M-34** (raw EL en JSON inline en `detail.jsp`) — re-confirmado cerrado en `detail.jsp`; pero **M-PMG-02 y V-PMG-05 expanden el alcance**: `editProduct.jsp:60`, `replicateProduct.jsp:60` e `image-gallery.tag:18` quedaron afuera del fix original.
+- ☑ **M-27/M-28** (`Mockito.verify` encubierto + `assertDoesNotThrow`) — re-confirmado cerrado.
+- ☑ **C-01** (provider.enabled filter) — re-confirmado en `getProductDetailAndRecordView`.
 
 ---
 
-## HALLAZGO V-08 — `ProductController.blockedDates` devuelve `BlockedDateRange` directamente del service como JSON (DTO acoplada al model)
-Severidad: BAJA
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:100-104`
-Código actual:
-```java
-@GetMapping(value = "/products/{id}/blocked-dates", produces = MediaType.APPLICATION_JSON_VALUE)
-@ResponseBody
-public List<BlockedDateRange> blockedDates(@PathVariable("id") final Long id) {
-    return blockService.getBlockedDateRanges(id);
-}
-```
-Problema: el endpoint expone una clase del paquete `models` (`BlockedDateRange`) directamente como contrato JSON. Cualquier cambio interno del modelo rompe el contrato HTTP. La capa web debería tener su DTO de respuesta (paralelo a `QuoteResponse` para `/quote`).
-Fix propuesto: definir `BlockedDateRangeResponse` en `webapp/dto/` y mapear `BlockedDateRange → BlockedDateRangeResponse` en el controller.
-Justificación:
-- `docs/domain-and-layering.md` ("DTOs / View Models"): "DTOs and view models are data carriers only. DTOs must be fully ready to be consumed by the view." Exponer un modelo del dominio como contrato JSON conflict-úa con la separación.
-- Observación: el riesgo es bajo porque `BlockedDateRange` ya es pobre estructuralmente, pero el patrón se replica.
+## Resumen compacto (severidades)
 
----
+| Severidad | Count | IDs |
+|---|---|---|
+| CRÍTICA | 0 | — |
+| ALTA | 1 | A-PMG-01 |
+| MEDIA | 3 | M-PMG-02, M-PMG-03, M-PMG-04 |
+| BAJA | 6 | V-PMG-05, A-PMG-06, A-PMG-07, M-PMG-08, V-PMG-09, M-PMG-10 |
+| Informativo / OK | 4 | B-PMG-11, I-PMG-12, V-PMG-13, T-PMG-14 |
 
-## HALLAZGO V-09 — `ImageController.getImage` no controla rango/CT `application/pdf` saliendo via endpoint público de imágenes
-Severidad: MEDIA
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ImageController.java:39-49`
-Código actual:
-```java
-final MediaType contentType = MediaType.parseMediaType(imageService.detectContentType(bytes));
-final HttpHeaders headers = new HttpHeaders();
-headers.setContentType(contentType);
-...
-if (MIME_PDF.equals(contentType.toString())) {
-    headers.add(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"comprobante.pdf\"");
-}
-```
-Problema: `ImageService.detectContentType` puede devolver `application/pdf` (línea 162) o `application/octet-stream` (línea 165). El endpoint `/images/{id}` está mapeado como `permitAll()` en `WebAuthConfig` (estático). Si alguien sube via la API de upload un PDF protegido y el flag `protected` no impide la descarga del PDF al renderizar (porque el control se hace via `findViewableById`, OK) — el problema real es que el endpoint **siempre** sirve PDF con `Content-Disposition: inline` etiquetado como `comprobante.pdf`. Un atacante que conoce un imageId puede pedir cualquier blob y forzar interpretación PDF. No es CVE crítico (el `Content-Type` está correctamente sniffeado), pero:
-1. Si el blob es realmente una imagen pero el sniff detecta PDF por colisión de magic bytes (improbable pero…), el nav abre PDF.
-2. El filename hardcodeado `comprobante.pdf` rompe i18n y semántica — si la imagen no es un comprobante, el nombre miente.
-Fix propuesto:
-```java
-if (MIME_PDF.equals(contentType.toString())) {
-    headers.add(HttpHeaders.CONTENT_DISPOSITION,
-            "inline; filename=\"file-" + image.getId() + ".pdf\"");
-}
-```
-o mejor, eliminar el branch PDF si imágenes nunca son PDF, o registrar un mediatype-determined filename.
-Justificación:
-- `docs/guidelines.md` (Code Style — magic strings): "comprobante.pdf" es un magic string que asume contexto.
-- `docs/views-and-jsp.md` (i18n): textos visibles al usuario (filename de download) deberían ir por MessageSource si fueran negociables.
-
----
-
-## HALLAZGO V-10 — `PriceServiceImpl.getPriceBundle` ejecuta lógica de dedup/precedencia de specials en stream complejo
-Severidad: BAJA
-Archivo: `services/src/main/java/ar/edu/itba/paw/services/PriceServiceImpl.java:70-91`
-Código actual:
-```java
-final List<Price> specials = new ArrayList<>(all.stream()
-        .filter(Price::isSpecial)
-        .collect(Collectors.toMap(
-                p -> p.getPriceFrom().toString() + "|" + p.getPriceTo().toString(),
-                p -> p,
-                (a, b) -> {
-                    if (a.getInsertedAt() == null) return b;
-                    if (b.getInsertedAt() == null) return a;
-                    return a.getInsertedAt().isAfter(b.getInsertedAt()) ? a : b;
-                }
-        )).values());
-```
-Problema:
-1. La key usa `priceFrom.toString() + "|" + priceTo.toString()` — magic separator + serialization a String para evitar tuples. Si en el futuro alguna fecha tiene formato distinto, el dedup rompe en silencio.
-2. La regla de precedencia (latest `insertedAt`) está duplicada respecto de `Price.EFFECTIVE_ORDER`; ambas existen y pueden divergir.
-3. El doc `docs/correcciones-cohorte.md` §3.1 #2 "Lógica de negocio en JSP" no aplica, pero el spírit aplica acá: la "Single Source of Truth" del orden de specials está repartida.
-Fix propuesto: usar `Price.EFFECTIVE_ORDER` como BinaryOperator y reemplazar la key concatenada por un record / Map.Entry:
-```java
-record SpecialKey(LocalDate from, LocalDate to) {}
-final List<Price> specials = new ArrayList<>(all.stream()
-        .filter(Price::isSpecial)
-        .collect(Collectors.toMap(
-                p -> new SpecialKey(p.getPriceFrom(), p.getPriceTo()),
-                p -> p,
-                BinaryOperator.maxBy(Price.EFFECTIVE_ORDER)
-        )).values());
-```
-Justificación:
-- `docs/domain-and-layering.md` (Single Source of Truth): "Every business rule must have a single authoritative implementation." `Price.EFFECTIVE_ORDER` es la fuente — replicarla a mano viola la regla.
-- `docs/guidelines.md` (Magic strings & numbers): el separador `"|"` es magic string.
-
----
-
-## HALLAZGO V-11 — `ProductViewServiceImpl.recordView` tiene race entre `findByUserAndProduct` y `save` que la UNIQUE V36 deja como exception swallow silencioso
-Severidad: MEDIA
-Archivo: `services/src/main/java/ar/edu/itba/paw/services/ProductViewServiceImpl.java:37-69`
-Código actual:
-```java
-@Async
-@Transactional(propagation = Propagation.REQUIRES_NEW)
-@Override
-public Boolean recordView(final Long productId, final Long providerId, final Long viewerUserId) {
-    try {
-        ...
-        final Optional<ProductView> existing = productViewDao.findByUserAndProduct(viewerUserId, productId);
-        if (existing.isPresent()) {
-            productViewDao.touch(existing.get(), now);
-            ...
-        } else {
-            productViewDao.save(productId, viewerUserId, now);
-            ...
-        }
-        return true;
-    } catch (final RuntimeException e) {
-        LOGGER.error("Failed to record product view productId={} userId={}", productId, viewerUserId, e);
-        return false;
-    }
-}
-```
-Problema: V36 (`product_views_user_product_unique` UNIQUE(user_id, product_id)) fue agregada para corregir M-01. Pero el patrón `find-then-save` sigue siendo racy: dos requests concurrentes hacen `findByUserAndProduct → Optional.empty → save`, y el segundo `save` viola la UNIQUE. El catch atrapa `RuntimeException`, lo loggea como ERROR (cuando es una race normal) y devuelve `false`. Resultado: la vista del segundo request **se pierde**, no se incrementa el `viewCount`, y se logea un falso ERROR. El bug funcional original (duplicate rows) está cerrado por la UNIQUE, pero la mecánica de tracking sigue mal: bajo concurrencia se subcontabilizan vistas.
-Fix propuesto: usar SQL upsert nativo o `MERGE` para hacer atómico el insert-or-touch:
-```sql
-INSERT INTO product_views (product_id, user_id, last_viewed_at, view_count)
-VALUES (?, ?, ?, 1)
-ON CONFLICT (user_id, product_id)
-DO UPDATE SET last_viewed_at = EXCLUDED.last_viewed_at,
-              view_count = product_views.view_count + 1;
-```
-(HSQLDB tiene `MERGE` análogo; expresarlo en el DAO con native query). Catchear `DataIntegrityViolationException` específicamente en lugar de `RuntimeException` para no enmascarar otros bugs.
-Justificación:
-- `persistence/src/main/resources/db/migration/V36__product_views_user_product_unique.sql:1-4` indica que M-01 existía por esto.
-- `docs/anti-patterns.md` ("Cron job sin flag idempotente que reenvía la misma notificación"): el patrón análogo en cron — find + write sin atomicidad — la cátedra ya lo marcó como error conceptual grave para grupo 2 corrector B.
-- `docs/logging.md` ("ERROR — Unexpected failures with stack trace"): loggear ERROR para race conditions esperadas es ruido y enmascara fallos reales.
-
----
-
-## HALLAZGO V-12 — `ProductJpaDao.AVG_RATING_SUBQUERY` se construye por string concat y se reusa en SQL native — riesgo bajo de inyección si se modifica el escaping mal en el futuro
-Severidad: BAJA (observación / hardening)
-Archivo: `persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java:41-44, 396-398`
-Código actual:
-```java
-private static final String AVG_RATING_SUBQUERY =
-        "(SELECT COALESCE(AVG(rv.rating * 1.0), 0)"
-        + "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id"
-        + "  WHERE rt.product_id = p.id)";
-...
-if (criteria.getMinRating() != null) {
-    where.append(" AND ").append(AVG_RATING_SUBQUERY).append(" >= ?");
-    params.add(criteria.getMinRating().doubleValue());
-}
-```
-Problema: la subquery está como string-constant, OK. Pero se replica de forma textual entre `Product.@Formula` (Product.java:96-99) y este DAO. Cualquier cambio en una versión y no en la otra produce un divergence — específicamente: `Product.@Formula` usa `id` sin qualifier, este DAO usa `p.id` (correcto para el contexto FROM `products p`). Mientras los contextos son distintos, ambos son fuente única del cómputo de rating — `docs/domain-and-layering.md` (Single Source of Truth) recomienda una sola implementación.
-Fix propuesto: mover ambas a una única constante SQL pública en `Product` o un helper, comentando claramente el qualifier.
-Justificación:
-- `docs/domain-and-layering.md` ("Single Source of Truth"): la regla de cómputo del rating tiene dos implementaciones SQL idénticas. Si una migra a una nueva tabla `review_summary`, la otra queda stale.
-
----
-
-## HALLAZGO V-13 — `ProductSizeForCategoryValidator` inyecta `ProductService` por field (`@Autowired`) en lugar de constructor injection
-Severidad: BAJA
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ProductSizeForCategoryValidator.java:17-20`
-Código actual:
-```java
-@Component
-public class ProductSizeForCategoryValidator implements ConstraintValidator<ProductSizeForCategory, PublishProductForm> {
-
-    @Autowired
-    private ProductService productService;
-```
-Problema: `docs/architecture.md` (Coding Style — Dependency Injection): "Constructor injection is preferred; field injection via `@Autowired` is also used." La opción canónica del equipo es constructor. Mismo issue en `ExistingProductIdValidator.java:14-15`. La cátedra no lo marca como grave, pero es inconsistencia con `EmailServiceImpl`, `ProductServiceImpl` y demás services que sí usan constructor.
-Fix propuesto:
-```java
-@Component
-public class ProductSizeForCategoryValidator implements ConstraintValidator<ProductSizeForCategory, PublishProductForm> {
-
-    private final ProductService productService;
-
-    @Autowired
-    public ProductSizeForCategoryValidator(final ProductService productService) {
-        this.productService = productService;
-    }
-    ...
-}
-```
-Justificación:
-- `docs/architecture.md` (Coding Style): "Constructor injection is preferred".
-
----
-
-## HALLAZGO V-14 — Reescritura del campo `images` del shell vía `Product(...)` + `setRatingSummary` reinicializa una instancia inmutable cada vez (no es bug pero genera carga de GC)
-Severidad: BAJA (observación)
-Archivo: `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:678-693`
-Código actual:
-```java
-private static Product rebuild(final Product shell, final List<Image> images, ...) {
-    final Product rebuilt = new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
-            shell.getDescription(), shell.getLocation(), shell.getCondition(),
-            shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
-            shell.getStatus(), images, effectivePrice, defaultPrice, effectiveSpecialPrices);
-    rebuilt.setRatingSummary(shell.getRating(), shell.getRatingCount());
-    return rebuilt;
-}
-```
-Problema: para cada producto cargado (incluso en catálogo paginado de 12 productos), se construye un `new Product(...)` y luego se setea `setRatingSummary`. `setRatingSummary` muta una entity Hibernate-managed (después de detacharla, OK), pero los métodos hubieran sido más limpios via setter genéricos en `Product` (setImages, setEffectivePrice, setDefaultPrice, setEffectiveSpecialPrices) en lugar de un constructor de 14 argumentos. El doc `docs/correcciones-cohorte.md` §2.1 marcó "Modelos del dominio mutables / con setters" como BAJA — pero acá la inmutabilidad ya está rota por `setStatus`, `setStatusBeforeReview`, `setRatingSummary`. El constructor monstruoso es la cicatriz del approach original.
-Fix propuesto: agregar setters paquete-privados o públicos para `images`, `effectivePrice`, `defaultPrice`, `effectiveSpecialPrices`, dejar el constructor por defecto / mínimo, y reemplazar `rebuild(...)` por:
-```java
-private static Product enrichShell(final Product shell, final List<Image> images, final Price effective, ...) {
-    shell.setImages(images);
-    shell.setEffectivePrice(effective);
-    ...
-    return shell;
-}
-```
-Justificación:
-- `docs/architecture.md` (Coding Style — Models): "Public-API immutability is no longer a strict rule: setters are added where the service layer needs to mutate the entity, including hydrating `@Transient` derived fields". La política ya cambió — el code no se actualizó al nuevo paradigma.
-
----
-
-## HALLAZGO V-15 — `EditProductForm` extiende `PublishProductForm` y hereda `@RequiredNewImages(groups = PublishGroup.class)`, generando un binding raro en el grupo EditGroup
-Severidad: BAJA (observación)
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/form/EditProductForm.java:11-14`
-Código actual:
-```java
-@AtLeastOneImage(groups = EditGroup.class)
-@NoOverlappingSpecialPrices(groups = EditGroup.class)
-@NoSpecialMatchingDefault(groups = EditGroup.class)
-public class EditProductForm extends PublishProductForm {
-```
-Problema: `PublishProductForm` ya tiene `@NoOverlappingSpecialPrices` y `@NoSpecialMatchingDefault` (sin `groups`, o sea `Default`). `EditGroup extends Default`, así que los constraints heredados se evalúan **dos veces** al validar `EditProductForm` con grupo `EditGroup` — una con `groups = {}` (cubre Default → EditGroup), y otra con `groups = {EditGroup.class}` (explicit). El validador es idempotente, así que no hay bug funcional, pero hay validación redundante en cada submit de edit/replicate. Más sutil: el constraint `@RequiredNewImages(groups = PublishGroup.class)` heredado no se activa para `EditGroup` (correcto), porque ahí está la asimetría que justifica `@AtLeastOneImage` en EditProductForm.
-Fix propuesto: quitar las anotaciones redundantes en EditProductForm:
-```java
-@AtLeastOneImage(groups = EditGroup.class)
-public class EditProductForm extends PublishProductForm {
-```
-Justificación:
-- `docs/forms-and-validation.md` ("Cross-field validation"): "When a constraint spans more than one field, declare the annotation at **class level** on the form" — duplicarlas en la subclase produce ejecuciones redundantes y dificulta el debugging de violations.
-
----
-
-## HALLAZGO V-16 — `PublishProductController.publishProduct` GET y POST no inyectan `@ModelAttribute("loggedUser")` con `binding = false` cuando vienen de form anidados (potencial confusión de scope al re-render)
-Severidad: BAJA (observación menor)
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PublishProductController.java:50-64`
-Código actual:
-```java
-@RequestMapping(value = "/publish", method = RequestMethod.POST)
-public ModelAndView createProduct(@Validated(PublishGroup.class) @ModelAttribute("publishForm") final PublishProductForm form,
-                                  final BindingResult errors,
-                                  @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                  final RedirectAttributes redirectAttrs) {
-    final Set<PublishPrerequisite> missing = userService.getMissingPublishPrerequisites(loggedUser);
-    ...
-    if (errors.hasErrors()) {
-        final ModelAndView mav = publishView();
-        mav.addObject("publishForm", form);
-        mav.addObject("missingPublishPrerequisites", missing);
-        return mav;
-    }
-    ...
-}
-```
-Problema (observación): el `BindingResult` está inmediatamente después del `@Validated @ModelAttribute("publishForm")`, perfecto. Pero `publishView()` re-llama el helper que arma `formOptionsHelper.addFormOptions`. En el flujo de error, el form se mantiene en el model — pero `formOptionsHelper.buildPublishFormConfigJson(true, true)` mete `requirePhotos=true`. En un re-render por errores de validación (no de imágenes), el JS de front sigue tratando el form como "requiere fotos nuevas", lo cual es lo correcto para publish. Verificar que `EditProductController.editView` pasa `false, false` (sí lo hace en línea 102-103). Esto es OK, lo dejo como observación de superficie.
-Fix propuesto: ninguno — sólo confirmar la asimetría con un comentario en el helper.
-Justificación: análisis defensivo, no graded.
-
----
-
-## HALLAZGO V-17 — `ProductImagesJpaDao.addImages` usa SELECT MAX(position) + INSERT en bucle sin lock — riesgo en concurrencia con `position` duplicado
-Severidad: MEDIA
-Archivo: `persistence/src/main/java/ar/edu/itba/paw/persistence/ProductImagesJpaDao.java:28-43`
-Código actual:
-```java
-public void addImages(final Long productId, final List<Image> images) {
-    if (images == null || images.isEmpty()) return;
-    final Number maxPos = (Number) em.createNativeQuery(
-            "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = :productId")
-            .setParameter("productId", productId)
-            .getSingleResult();
-    int pos = maxPos.intValue() + 1;
-    for (final Image image : images) {
-        em.createNativeQuery(
-                "INSERT INTO product_images (product_id, image_id, position) VALUES (:productId, :imageId, :pos)")
-                .setParameter("productId", productId)
-                .setParameter("imageId", image.getId())
-                .setParameter("pos", pos++)
-                .executeUpdate();
-    }
-}
-```
-Problema:
-1. **N inserts en lugar de batch**: cada imagen es una query separada. Para 7 imágenes son 7 round-trips.
-2. **Race**: dos requests concurrentes de `addImages` para el mismo `productId` leen el mismo `MAX(position)` antes de que el otro inserte, y terminan con dos filas en la misma position. La tabla `product_images` no tiene UNIQUE (product_id, position) en migrations (V1+) — verificable con `head -20 V*.sql`. Para `addImages` en edit/replicate la concurrencia real es baja (sólo el provider edita), pero la falla es silenciosa.
-3. **N+1**: el bucle es un anti-pattern reconocido (`docs/correcciones-cohorte.md` §3.1 #5).
-Fix propuesto: bulk insert via lista de valores + lock pesimista en SELECT:
-```java
-// Single SELECT with FOR UPDATE if PostgreSQL; or wrap in advisory lock per productId
-final Number maxPos = (Number) em.createNativeQuery(
-        "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = :productId FOR UPDATE")
-        .setParameter("productId", productId)
-        .getSingleResult();
-// Build batch insert
-final StringBuilder sb = new StringBuilder("INSERT INTO product_images (product_id, image_id, position) VALUES ");
-final List<Object> params = new ArrayList<>();
-for (int i = 0; i < images.size(); i++) {
-    if (i > 0) sb.append(",");
-    sb.append("(?, ?, ?)");
-    params.add(productId);
-    params.add(images.get(i).getId());
-    params.add(maxPos.intValue() + 1 + i);
-}
-final Query q = em.createNativeQuery(sb.toString());
-for (int i = 0; i < params.size(); i++) q.setParameter(i + 1, params.get(i));
-q.executeUpdate();
-```
-Justificación:
-- `docs/guidelines.md` ("Data Access & Performance — Avoid N+1").
-- `docs/correcciones-cohorte.md` §4.1 (TP2 — modelo 1+1 / atomicidad): la cátedra penaliza "ciclos llamando múltiples veces al DAO" en updates.
-
----
-
-## OBSERVACIONES (justificación canónica más débil)
-
-### OBS V-A — `availability.jsp` interpola fechas crudas en `data-rent-from`/`data-rent-to`
-Archivo: `webapp/src/main/webapp/WEB-INF/views/products/availability.jsp:91-92`
-Código:
-```jsp
-data-rent-from="${rent.block.blockFrom}"
-data-rent-to="${rent.block.blockTo}">
-```
-Razón observación: las fechas son controladas (LocalDate ISO format), pero el comentario superior del propio JSP indica que envuelve EL crudo con `<c:out>` "as defensive habit" para casos similares. Es inconsistencia con el mismo file (líneas 101, 103 que sí usan `<c:out>`).
-
-### OBS V-B — `ProductController.productDetail` no valida que `reviewPage >= 1`
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java:67-71`
-Razón observación: `?page=-1` o `?page=999` se pasa sin clamping al service. `docs/pagination-and-search.md` exige clamping manual de GET params. No verificado si `reviewService.getReviewViewsByProduct` clamea internamente. Si no clamea, es **MEDIA**; si clamea, OBS.
-
-### OBS V-C — `EditProductForm.existingImageOrder` no tiene `@NotNull` ni `@Size(min)`, depende de `@AtLeastOneImage`
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/form/EditProductForm.java:16-17`
-Razón observación: `@AtLeastOneImage` cubre el caso "ni existentes ni nuevas", pero un POST con `existingImageOrder=[]` y `productImages=[]` se interpreta como "borrar todas" sólo si pasa el validator. Es defendible — pero un `@Size(min=1)` defensivo no estaría de más.
-
-### OBS V-D — `PublishProductForm.SpecialPrice` no `@FutureOrPresentDate` en `priceFrom`
-Archivo: `webapp/src/main/java/ar/edu/itba/paw/webapp/form/PublishProductForm.java:82-88`
-Razón observación: una special-price con `priceFrom = 2020-01-01` es legalmente parte del passado pero no tiene sentido funcional. No hay regla canónica en `docs/` que diga "specials no pueden ser pasadas", pero la cátedra penaliza fechas inválidas en otros forms.
-
-### OBS V-E — `Image` con `byte[]` field y `@Entity` sin `@Lob` — Hibernate puede no manejar correctamente blobs grandes en algunos dialectos
-Archivo: `models/src/main/java/ar/edu/itba/paw/models/Image.java:20-22`
-Razón observación: `@Column(nullable = false) private byte[] bytes` sin `@Lob` puede degradarse a BYTEA implícito en PostgreSQL pero a VARBINARY en HSQLDB. Para imágenes grandes (≤10MB) puede funcionar OK pero no es portable. `docs/setup.md` indica HSQLDB usa `sql.syntax_pgs=true`, lo cual ayuda — pero no hay anotación explícita.
-
----
-
-## RESUMEN
-
-| Categoría | Conteo |
-|---|---|
-| **Total hallazgos** | 17 |
-| **CRÍTICA** | 0 |
-| **ALTA** | 2 (V-01, V-05) |
-| **MEDIA** | 5 (V-02, V-04, V-09, V-11, V-17) |
-| **BAJA** | 10 (V-03, V-06, V-07, V-08, V-10, V-12, V-13, V-14, V-15, V-16) |
-| **Observaciones** | 5 (V-A..V-E) |
-
-| Tipo | Aparición |
-|---|---|
-| ✅ Limpios (cero hallazgos) | Validators (`@ProductSizeForCategory` semánticamente OK), `ProductAccessHandler`, `Price.EFFECTIVE_ORDER` (SSOT bien definido), `ProductStatisticsServiceImpl` (testeable sin verify), `Product.@Formula` (rating sin N+1), V36 cierra M-01 race con UNIQUE, tests sin `Mockito.verify`/spy/AtomicReference, services sin `@PreAuthorize`, JSPs sin scriptlets / inline `<style>` / `System.out`, modelos sin EAGER, DAOs sin `@Transactional`, controllers respetan `BindingResult` post-`@Valid`, `@PathVariable("id")` con nombres explícitos, `@DateTimeFormat` ISO en fechas. |
-| ❌ Con issues | V-01 (model-attribute mismatch), V-02 (IllegalStateException sobre invariante), V-03 (N+1 en replicate), V-04 (tests passthrough), V-05 (no validación de pertenencia de imageIds), V-08 (modelo expuesto como JSON), V-09 (Content-Disposition magic), V-11 (race en recordView), V-13 (field injection), V-15 (constraints duplicados), V-17 (N inserts + race). |
-| ⚠️ Con observaciones | V-A (XSS borderline), V-B (clamping de reviewPage), V-C (defensa en existingImageOrder), V-D (specials sin future), V-E (Image bytes sin `@Lob`). |
-
-### Prioridades para fix
-
-1. **V-01** (ALTA) — fix de 1 línea en `detail.jsp:12`, bug SEO en producción.
-2. **V-05** (ALTA) — validación de pertenencia de `imageId → productId` en `syncImages` para evitar payloads inconsistentes.
-3. **V-11** (MEDIA) — refactor a SQL upsert para cerrar la race de `recordView` que V36 sólo enmascaró.
-4. **V-17** (MEDIA) — batch insert + lock en `addImages` (carga GC + race entre subidas concurrentes).
-5. **V-02** (MEDIA) — convertir `IllegalStateException` a `ResourceNotFoundException` o similar de dominio.
-
-### Notas de cobertura no encontrada
-
-- No se encontraron CRÍTICAS (vector explotable real / pérdida de datos / crash demostrable).
-- Apéndice A (CSRF) no aplica — ningún finding se justifica por CSRF.
-- `application.properties` no fue leído (per directivas).
+Total: **10 hallazgos accionables** (1 alta, 3 medias, 6 bajas).

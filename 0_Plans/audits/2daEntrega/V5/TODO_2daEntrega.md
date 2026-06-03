@@ -1,350 +1,298 @@
-# DICTAMEN FORENSE — AUDITORÍA GENERAL PAW Rent The Slopes (2daEntrega V5)
+# DICTAMEN FORENSE — AUDITORÍA GENERAL PAW Rent The Slopes (2daEntrega · V5)
 
-> **Auditor:** General Audit (vertical + horizontal)
-> **Caso:** `paw-2026a-10` · branch `main` · commit `caafdf0`
-> **Fecha:** 2026-06-01
-> **Metodología:** doble pasada paralela — 8 agentes verticales por feature + 8 agentes horizontales por capa, con deduplicación y validación cruzada (cada hallazgo releído contra el código real y justificado contra `docs/*.md` / wiki / `PAW_Directives.md`).
-> **Veredicto:** Sistema **funcional y en buen estado de entrega**. Cero críticos. Las trampas TP2 graves (cascada EAGER, paginación in-memory, `@PreAuthorize` en services, `LocaleContextHolder` en mails, `Mockito.verify` directo, XSS) **no se reproducen**. Quedan **2 ALTOS** (autorización frágil por `@P` ausente; `spring-web` filtrado en `services` — reincidente B6 TP2), **24 MEDIOS** (robustez transaccional, layering de presentación, hygiene de modelo/CSS/tests) y **10 BAJOS**. Total: **36 hallazgos** (0 CRÍTICOS · 2 ALTOS · 24 MEDIOS · 10 BAJOS).
+> **Auditor:** General Audit (vertical + horizontal) — pasada que **pisa** la V5 previa
+> **Caso:** `paw-2026a-10` · branch `main` · commit `d005ce61`
+> **Fecha:** 2026-06-03
+> **Metodología:** doble pasada paralela — **9 agentes verticales** (por feature, de raíz a punta) + **8 agentes horizontales** (por capa, cross-feature), deduplicación cruzada y **re-validación contra el código** de cada hallazgo (anti-alucinación). Inventario: **326 `.java`** · **42 JSP** + **50 `.tag`** · **25 CSS** + **10 JS** · **45 migraciones Flyway** · `schema.sql` + `populator.sql` (HSQLDB) · 15 tests de persistencia + 17 de servicios.
+> **Veredicto:** sistema **funcional y maduro** — la mayoría de los 65 hallazgos consolidados de V1→V4 están **realmente cerrados** (verificado en código, no asumido). Esta pasada confirma esos cierres, **rechequea los pendientes** y descubre hallazgos que las pasadas anteriores no cachearon. **35 hallazgos vivos: 0 CRÍTICOS · 4 ALTOS · 16 MEDIOS · 15 BAJOS**, + 9 observaciones/descartes. Los ALTOS son **nuevos** (no estaban en V1→V4): un IDOR de copia de imágenes en `replicateProduct`, session fixation en el auto-login manual, corrupción de `totalCount` en el catálogo con filtro de fechas, y una migración Flyway editada post-apply. Ninguno bloquea el flujo principal hoy; los cuatro tienen fix acotado. **`mvn clean test` → BUILD SUCCESS.**
 
 ---
 
 ## CONTEXTO
 
-Auditoría **completamente nueva** sobre el estado actual del código en `caafdf0`. Las pasadas previas (V1–V4, consolidadas en [`../ESTADO.md`](../ESTADO.md)) se usaron **solo como referencia de formato y de findings-zona** (qué fix se decía cerrado), nunca como contenido — el código se reauditó de cero.
+Auditoría **completamente nueva** sobre el estado actual del código. Las pasadas V1–V4 (consolidadas en [`../ESTADO.md`](../ESTADO.md)) y la V5 previa (preservada en [`meta/_prev-v5/`](meta/_prev-v5/)) se usaron **solo como referencia de qué rechequear**, nunca como fuente de hallazgos: cada item se re-derivó leyendo el código a `d005ce61`.
 
-**Metodología en dos pasadas:**
+Esta pasada sirve a los **cuatro ángulos** pedidos:
+1. **§A — Errores ya corregidos** (verificados en código).
+2. **§B — Hallazgos nuevos / no cacheados** (foco principal — tabla y secciones detalladas).
+3. **§C — Fuera de lo corriente** (anomalías, dead code, configs raras, mismatches).
+4. **§D — Hallazgos de auditorías anteriores aún SIN corregir** (rechequeo real, no copia de ESTADO.md).
 
-1. **VERTICAL (8 agentes)** — un agente por feature, de raíz a punta (modelo → DAO → service → controller → JSP/tags → forms → validators → tests): `AUTH`, `CATALOG`, `PRODUCT-MGMT`, `RENTS`, `REVIEWS`, `MODERATION`, `PROFILE-FAVS`, `STATS-AUX`, `PAUSES-AVAIL`.
-2. **HORIZONTAL (8 agentes)** — un agente por capa atravesando todas las features: `H1-MODELS`, `H2-PERSISTENCE`, `H3-SERVICES`, `H4-CONTROLLERS`, `H5-VIEWS`, `H6-INFRA`, `H7-TESTING`, `H8-I18N`.
+Metodología por hallazgo: el agente lo propuso con `archivo:línea` → el orquestador **releyó el rango** y la **fuente canónica** (`docs/*.md`, `PAW_Directives.md`, wiki) antes de incluirlo. Lo que no se pudo confirmar quedó como observación (Apéndice A). **Reglas duras aplicadas:** CSRF disabled NO es hallazgo (decisión del equipo); `application.properties` fuera de scope.
 
-Los outputs crudos de los 16 agentes están en [`meta/raw-agent-outputs/`](meta/raw-agent-outputs/) (auditar la auditoría).
-
-**Inventario revisado:** 299 `.java` · 41 JSP + 47 tags · 26 CSS · 6 JS · 7 POMs · 37 migraciones Flyway (V1–V37) · `schema.sql` HSQLDB · 4 bundles i18n.
-
-**Búsquedas dirigidas (evidencia, no sustituto del Read):** `@PreAuthorize`/`@P(`, `@Transactional` en DAOs, `SecurityContextHolder`/`LocaleContextHolder` en services, `Mockito.verify`/`spy`/`AtomicReference`, `<%` scriptlets, `style=`/`!important`/hex en CSS, `spring-boot-*`, `LIKE` escape, `EAGER`, `.setRole/.setEnabled`, paridad de keys i18n key-a-key.
-
-**Validación anti-alucinación:** cada hallazgo ALTA/MEDIA fue releído en el archivo:línea citado antes de incluirse. Se descartaron a [Apéndice A](#apéndice-a--hallazgos-descartados-durante-la-validación) 2 findings falsos (un agente afirmó que no existe `UserJpaDaoTest` — sí existe; otro reportó "drift de keys i18n" refutado por el diff key-a-key que dio paridad perfecta).
+Raw outputs de los 17 agentes: [`meta/raw-agent-outputs/`](meta/raw-agent-outputs/) (`vertical-*.md`, `horizontal-*.md`).
 
 ---
 
-## TREE del proyecto
+## TREE (condensado — solo módulos y archivos con hallazgo `❌` / observación `⚠️`)
+
+> Los archivos no listados fueron revisados y están limpios (`✅`) o solo tienen cosméticos menores. El detalle por archivo está en cada `meta/raw-agent-outputs/*.md`.
 
 <pre>
 paw-2026a-10/
-├── <a href="../../../../pom.xml">pom.xml</a>                                                       ✅ versiones/scopes centralizados; sin spring-boot
-│   └── (hijos)                                                          ❌ B3 (plugin versions duplicadas ×6)
+├── <a href="../../../../pom.xml">pom.xml</a>                                              ⚠️ plugins sin versión en pluginManagement (C2,B6)
+├── <a href="../../../../services/pom.xml">services/pom.xml</a>                                     ❌ L2 (spring-web), C4 (url placeholder)
+├── <a href="../../../../webapp/pom.xml">webapp/pom.xml</a>                                       ❌ B3 (jetty &lt;path&gt; + version hardcodeada)
 ├── models/src/main/java/.../models/
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/User.java">User.java</a>                                                ❌ M1 (setRole/setEnabled/setInvitedAsAdmin sin callers)
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java">Product.java</a>                                             ❌ M1 (setStatus libre), L2 (@Formula rating dup)
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/BlockedDateRange.java">BlockedDateRange.java</a>                                    ❌ M2 (fechas como String)
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/ReviewView.java">ReviewView.java</a>                                          ❌ M2 (createdAtFormatted String + formatter al service)
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/SpecialPriceView.java">SpecialPriceView.java</a>                                    ❌ M2 (dead code + String)
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Image.java">Image.java</a>                                               ⚠️ M3 (getBytes() sin copia defensiva)
-│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Page.java">Page.java</a>                                                ⚠️ M3 (getContent() mutable)
-│   └── enums/                                                           ✅ todos LAZY-safe, getMessageCode; sin java.sql/Optional/EAGER
-├── persistence/src/main/java/.../persistence/
-│   ├── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java">ProductJpaDao.java</a>                                       ❌ L2 (AVG_RATING dup); ✅ 1+1, LIKE escape, EXISTS provider
-│   ├── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java">ImageJpaDao.java</a>                                         ❌ A3 (grantAccess N+1 write)
-│   ├── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductImagesJpaDao.java">ProductImagesJpaDao.java</a>                                 ❌ A3 (addImages/setOrder N+1 write)
-│   ├── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJpaDao.java">RentJpaDao.java</a>                                          ⚠️ A7 (countRepeatRenters .size())
-│   └── (resto JpaDao)                                                   ✅ cero @Transactional, LAZY, 1+1, Page metadata
-├── persistence/src/main/resources/db/migration/                        ✅ V1–V37 (V27 sintaxis HSQLDB-style: BAJA, ver B-04 ESTADO)
-├── persistence/src/test/
-│   ├── (write tests)                                                    ❌ T1 (em.flush() faltante ×~8)
-│   ├── <a href="../../../../persistence/src/test/java/ar/edu/itba/paw/persistence/RentJdbcDaoTest.java">RentJdbcDaoTest.java</a>                                     ❌ C3 (zombi, 4 líneas)
-│   └── resources/{schema.sql, populator.sql, test.sql}                  ❌ T6 (test.sql huérfano/stale)
-├── services/
-│   ├── <a href="../../../../services/pom.xml">pom.xml</a>                                                  ❌ L1 (spring-web — layer leak)
-│   └── src/main/java/.../services/
-│       ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java">RentServiceImpl.java</a>                                 ❌ A1 (@Async en tx), L4 (computeProgressBar), A6 (rango 1 día)
-│       ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java">EmailServiceImpl.java</a>                                ❌ S2 (PII en log de subject); ✅ @Async try/catch, recipient locale
-│       ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ProductImageServiceImpl.java">ProductImageServiceImpl.java</a>                         ❌ S3 (syncImages sin validar ownership de imageId)
-│       ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ProductViewServiceImpl.java">ProductViewServiceImpl.java</a>                          ⚠️ A5 (find-then-save race; mitigado por UNIQUE V36)
-│       └── (resto)                                                      ✅ @Transactional correcto, 1:1 DAO, sin @PreAuthorize/SCH
-├── services/src/test/                                                   ❌ T2 (argThat=verify encubierto), T4 (passthrough tests), T5 (BlockService gap)
+│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Rent.java">Rent.java</a>                                        ❌ M4 (sin métodos de intención de estado)
+│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java">Product.java</a>                                     ❌ M4 (setStatus/setStatusBeforeReview genéricos)
+│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/User.java">User.java</a>                                        ⚠️ M7 (setRole extra; 4 setters vs 3 justificados)
+│   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Page.java">Page.java</a>                                        ⚠️ getTotalPages()=1 con totalCount=0
+│   └── enums/<a href="../../../../models/src/main/java/ar/edu/itba/paw/models/enums/AdminActionTargetType.java">AdminActionTargetType.java</a>                ⚠️ M6 (getMessageCode sin keys, no usado)
+├── persistence/src/main/
+│   ├── java/.../persistence/
+│   │   ├── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJpaDao.java">BlockJpaDao.java</a>                             ❌ L1 (consulta tabla rents en 3 métodos)
+│   │   ├── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java">ImageJpaDao.java</a>                             ❌ A3 (grantAccess loop INSERT)
+│   │   └── <a href="../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductImagesJpaDao.java">ProductImagesJpaDao.java</a>                     ❌ A3 (addImages/setOrder loop INSERT)
+│   └── resources/db/migration/
+│       ├── <a href="../../../../persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql">V41__...sql</a>                                  ❌ B1 (editada post-apply → checksum)
+│       └── <a href="../../../../persistence/src/main/resources/db/migration/V45__add_review_images.sql">V45__add_review_images.sql</a>                   ⚠️ B1 (parche IF NOT EXISTS lo documenta)
+├── service-contracts/src/main/java/.../dto/
+│   └── <a href="../../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/DoughnutSlice.java">DoughnutSlice.java</a>                               ⚠️ campo label muerto (siempre null)
+├── services/src/main/java/.../services/
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java">ProductServiceImpl.java</a>                          ❌ S1 (replicate IDOR), A1 (totalCount), M1, C2
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java">BlockServiceImpl.java</a>                            ❌ M2 (createManualBlock sin overlap)
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java">RentServiceImpl.java</a>                             ❌ M3 (TOCTOU), M5 (expireRent muerto)
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/FavoriteServiceImpl.java">FavoriteServiceImpl.java</a>                         ❌ L6 (ForbiddenException self-action)
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java">ReportServiceImpl.java</a>                           ❌ L6 (ForbiddenException self-action)
+│   └── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java">EmailServiceImpl.java</a>                            ❌ L2 (HtmlUtils → spring-web)
 ├── webapp/src/main/java/.../webapp/
-│   ├── config/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java">WebConfig.java</a>                                    ❌ B1 (Jackson sin declarar), C4 (scan auth dup + PasswordEncoder)
-│   ├── config/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java">WebAuthConfig.java</a>                                ✅ matchers ok, rememberMe @Value, @EnableMethodSecurity
-│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java">ProductController.java</a>                        ❌ S1 (@P ausente), A4 (try/catch quote)
-│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java">RentRequestController.java</a>                    ❌ S1 (@P ×10), A4 (initiatePayment), L3 (toReviewView)
-│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java">FavoritesController.java</a>                      ❌ C1 (@PathVariable sin nombre — reinc. B-06)
-│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java">DashboardController.java</a>                      ❌ L3 (computeTabCounts)
-│   ├── controller/{Edit,Pauses,ProductAvailability,ProductStatistics,Replicate,MyListings*}  ❌ S1 (@P ausente)
-│   └── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductControllerAdvice.java">ProductControllerAdvice.java</a>                  ❌ C2 (handleReviewError dead)
+│   ├── auth/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/auth/AuthSupport.java">AuthSupport.java</a>                            ❌ S2 (autoLogin sin rotar session id)
+│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java">ProductController.java</a>               ❌ L4 (try-catch business exc. en quote)
+│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductControllerAdvice.java">ProductControllerAdvice.java</a>         ❌ L5 (extractProductId parsea URI a mano)
+│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java">DashboardController.java</a>             ❌ L3 (ensambla 2 services en el controller)
+│   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java">FavoritesController.java</a>             ❌ B2 (@PathVariable sin nombre)
+│   └── controller/(9 controllers con @PreAuthorize)                  ⚠️ C1 (#id sin @P; funciona vía debug info)
 ├── webapp/src/main/webapp/WEB-INF/views/
-│   └── products/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/products/detail.jsp">detail.jsp</a>                                       ❌ A2 (${product.*} → meta rota)
-├── webapp/src/main/webapp/WEB-INF/tags/
-│   ├── <a href="../../../../webapp/src/main/webapp/WEB-INF/tags/h1.tag">h1.tag</a> / h2 / h3 / h4 / <a href="../../../../webapp/src/main/webapp/WEB-INF/tags/p.tag">p.tag</a>                                  ❌ V2 (operador EL `+=`)
-│   ├── <a href="../../../../webapp/src/main/webapp/WEB-INF/tags/rent-card.tag">rent-card.tag</a>                                            ❌ V4 (<form> crudo, no <form:form>)
-│   └── (resto)                                                          ✅ <c:out>, <c:url>, <spring:message>, <sec:authorize>; sin scriptlets/style inline
-├── webapp/src/main/webapp/WEB-INF/views/layout/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/layout/head.jsp">head.jsp</a>            ❌ V5 (&lt;link&gt; CSS roto)
-├── webapp/src/main/webapp/css/                                          ❌ V1 (688 hex fuera de colors.css ×17 archivos)
-├── webapp/src/main/webapp/assets/js/<a href="../../../../webapp/src/main/webapp/assets/js/calendar-shared.js">calendar-shared.js</a>           ❌ V3 (effectivePriceAt = business logic)
-├── webapp/src/main/resources/i18n/                                      ⚠️ I1 (~30 keys huérfanas); ✅ paridad es/en/fr perfecta
-├── webapp/src/main/resources/logback*.xml                              ❌ B4 (logback-test.xml en src/main)
-└── <a href="../../../../.gitignore">.gitignore</a>                                                       ❌ B2 (falta *.iml/bin/out/.vscode)
+│   ├── edit/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp">editProduct.jsp</a>                            ❌ V1 (raw EL ${img.id} en JSON inline)
+│   ├── replicate/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/replicate/replicateProduct.jsp">replicateProduct.jsp</a>                  ❌ V1 (idem)
+│   ├── pauses/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/pauses/manage.jsp">manage.jsp</a>                              ⚠️ V2 (LocalDate ISO en vez de dd/MM)
+│   └── admin/*.jsp, my-listings/*.jsp                                ⚠️ I1 (16 sitios fn:substring de LocalDateTime)
+├── webapp/src/main/webapp/css/<a href="../../../../webapp/src/main/webapp/css/typography.css">typography.css</a>                  ⚠️ V3 (clases .text-color-cyan-* muertas)
+├── webapp/src/main/resources/i18n/                                   ⚠️ I2 (key reviewImages en en/fr), I3 (~143 orphans)
+└── persistence/src/test/java/.../
+    ├── <a href="../../../../persistence/src/test/java/ar/edu/itba/paw/persistence/RentJpaDaoTest.java">RentJpaDaoTest.java</a> (+5 más)                       ❌ T2 (writes sin em.flush — sistémico)
+    ├── <a href="../../../../persistence/src/test/java/ar/edu/itba/paw/persistence/RentJdbcDaoTest.java">RentJdbcDaoTest.java</a>                              ⚠️ C3 (stub muerto de 4 líneas, sin clase)
+    └── services/.../<i>(falta AdminActionServiceImplTest)</i>          ❌ T1 (service con lógica sin test)
 </pre>
 
 ---
 
 ## TABLA DE HALLAZGOS
 
-| ID | Severidad | Área | Descripción corta | Archivo:línea |
-|----|-----------|------|-------------------|---------------|
-| **S1** | **ALTA** | Seguridad | `@PreAuthorize(...#id)` sin `@P("id")` en 9 controllers (26 anotaciones) | `RentRequestController.java:53` (+8 archivos) |
-| **L1** | **ALTA** | Layering | `spring-web` declarado en `services/pom.xml` (layer leak, reinc. B6 TP2) | `services/pom.xml:90-93` |
-| S2 | MEDIA | Seguridad | PII (nombre+apellido del renter) logueada en el `subject` del mail | `EmailServiceImpl.java:1383,1387` |
-| S3 | MEDIA | Seguridad | `syncImages` no valida pertenencia `imageId → productId` | `ProductImageServiceImpl.java:41-67` |
-| A1 | MEDIA | Atomicidad | Mail `@Async` disparado dentro de `@Transactional` sin `afterCommit` (28 sitios) | `RentServiceImpl.java:132` (+27) |
-| A2 | MEDIA | Robustez | `detail.jsp` usa `${product.*}` pero el modelo expone `publication` → meta rota | `detail.jsp:12` |
-| A3 | MEDIA | Performance | N+1 writes: INSERT/UPDATE en loop | `ImageJpaDao.java:67`, `ProductImagesJpaDao.java:28,103` |
-| A4 | MEDIA | Atomicidad | `try/catch` de excepción de negocio en controller | `ProductController.java:115`, `RentRequestController.java:143` |
-| A5 | MEDIA | Atomicidad | `recordView` find-then-save race (mitigado por UNIQUE V36; ERROR log en race normal) | `ProductViewServiceImpl.java:37-69` |
-| A6 | MEDIA | Robustez | `DateRange`/`DateRangeValidator` rechaza un rango de un solo día | `DateRangeValidator.java:19` |
-| L2 | MEDIA | Layering | SQL de rating duplicado entre `Product.@Formula` y `ProductJpaDao` | `Product.java:96`, `ProductJpaDao.java:41` |
-| L3 | MEDIA | Layering | Transformación de presentación en controllers (4 sitios) | `DashboardController.java:88`, `RentRequestController.java:69` |
-| L4 | MEDIA | Layering | `computeProgressBar` (CSS modifiers de UI) vive en el service | `RentServiceImpl.java:649-694` |
-| M1 | MEDIA | Modelo | Setters sensibles sin callers (`setRole/setEnabled/setInvitedAsAdmin`, `setStatus`) | `User.java:335-338`, `Product.java:150` |
-| M2 | MEDIA | Modelo | Modelos con fechas formateadas como `String` (+ `DateTimeFormatter` al service) | `BlockedDateRange.java:6`, `ReviewView.java:8` |
-| V1 | MEDIA | Vista/CSS | 688 colores HEX hardcodeados fuera de `colors.css` (viola `design-system.md`) | `css/` (17 archivos) |
-| V2 | MEDIA | Vista | Operador EL `+=` (inexistente) en tags de tipografía | `h1.tag:12`, `p.tag:13` (+3) |
-| V3 | MEDIA | Vista/JS | `effectivePriceAt` (qué precio aplica) implementado en JS | `calendar-shared.js:116` |
-| V4 | MEDIA | Vista | `rent-card.tag` postea con `<form>` crudo en vez de `<form:form>` | `rent-card.tag:170-179` |
-| V5 | MEDIA | Vista | `<link>` Bootstrap CSS roto (markup `...>` + sin SRI) | `head.jsp:38` |
-| T1 | MEDIA | Testing | `em.flush()` faltante antes de `JdbcTestUtils` en ~8 tests JPA de write | `RentJpaDaoTest.java:115` (+7) |
-| T2 | MEDIA | Testing | `Mockito.verify` encubierto vía `argThat` / `thenAnswer+setField` | `RentServiceImplTest.java:1166`, `LocationServiceImplTest.java:97` |
-| T4 | MEDIA | Testing | Tests de métodos passthrough (no business logic) | `BlockServiceImplTest`, `ImageServiceImplTest` (+2) |
-| T5 | MEDIA | Testing | Coverage gap: `createManualBlock`/`deleteManualBlock` sin tests | `BlockServiceImplTest.java` |
-| B1 | MEDIA | Build | `ObjectMapper`/Jackson usado en `WebConfig` sin declarar en POM | `WebConfig.java:161` |
-| B3 | MEDIA | Build | `<pluginManagement>` con versiones duplicadas idénticas en 6 POMs hijos | `models/pom.xml:50` (+5) |
-| B4 | MEDIA | Build | `logback-test.xml` en `src/main/resources` (mitigado por `packagingExcludes`) | `webapp/src/main/resources/logback-test.xml` |
-| C1 | BAJA | Calidad | `@PathVariable` sin nombre en `FavoritesController` (reinc. B-06 V4) | `FavoritesController.java:45,56` |
-| C2 | BAJA | Calidad | Dead code: `handleReviewError` advice fantasma + `findEligibleRentForReview` (4 capas) | `ProductControllerAdvice.java:24`, `ReviewService.java:29` |
-| C3 | BAJA | Calidad | `RentJdbcDaoTest` zombi (4 líneas, 0 `@Test`) | `RentJdbcDaoTest.java` |
-| C4 | BAJA | Config | `@ComponentScan` de `WebConfig` solapa `webapp.auth` + `PasswordEncoder` fuera de `WebAuthConfig` | `WebConfig.java:55,156` |
-| M3 | BAJA | Modelo | `Image.getBytes()` / `Page.getContent()` sin copia defensiva | `Image.java:40`, `Page.java:17` |
-| A7 | BAJA | Performance | `countRepeatRenters` cuenta en memoria con `.size()` en vez de `COUNT(*)` | `RentJpaDao.java:413` |
-| B2 | BAJA | Build | `.gitignore` incompleto (`*.iml`, `bin/`, `out/`, `.vscode/`, `webapp/logs/`) | `.gitignore` |
-| I1 | BAJA | i18n | ~30 keys i18n huérfanas (definidas y nunca usadas) | `messages*.properties` |
-| T6 | BAJA | Testing | `test.sql` huérfano/stale (no referenciado por `TestConfiguration`) | `persistence/src/test/resources/test.sql` |
-| B5 | BAJA | Build | Versiones obsoletas: `PostgreSQL92Dialect`, SLF4J 1.7.5, Logback 1.1.2, `logback-ext-spring` | `WebConfig.java:195`, `pom.xml:31` |
+| ID | Sev | Área | Descripción corta | Archivo:línea | Origen |
+|----|-----|------|-------------------|---------------|--------|
+| **S1** | ALTA | Seguridad | `replicateProduct` copia bytes de cualquier `imageId` sin verificar pertenencia al source (usa `findById`, no `findViewableById`) | `ProductServiceImpl.java:848-852` | NUEVO |
+| **S2** | ALTA | Seguridad | `autoLogin` manual no rota el session id → session fixation | `AuthSupport.java:44-58` | NUEVO |
+| **A1** | ALTA | Paginación | Filtro de precio por rango de fechas aplicado en Java tras paginar en SQL → `totalCount` corrupto | `ProductServiceImpl.java:686-703` | NUEVO |
+| **B1** | ALTA | Build/Migr. | `V41` editada después de aplicada → checksum mismatch de Flyway en ambientes ya migrados | `V41__...sql` / `V45__...sql:1` | NUEVO |
+| **L1** | MEDIA | Layering | `BlockJpaDao` consulta la tabla `rents` en 3 métodos (una tabla → un DAO) | `BlockJpaDao.java:37-72` | NUEVO |
+| **L2** | MEDIA | Layering | `services` depende de `spring-web` por un solo `HtmlUtils.htmlEscape` | `services/pom.xml:91-93`, `EmailServiceImpl.java:22` | prev-V5 L1 |
+| **L3** | MEDIA | Layering | `DashboardController` ensambla `rentService`+`reviewService` en cada GET | `DashboardController.java` | NUEVO |
+| **L4** | MEDIA | Layering | `quote` hace `try/catch` de `NoPriceForRentRangeException` (excepción de negocio en controller) | `ProductController.java:122-127` | NUEVO |
+| **L5** | MEDIA | Layering | `extractProductId` parsea el URI a mano con `split("/")` | `ProductControllerAdvice.java` | NUEVO |
+| **L6** | MEDIA | Layering | `ForbiddenException` para self-action (favoritear/reportar lo propio) en service | `FavoriteServiceImpl.java:36`, `ReportServiceImpl.java:85` | NUEVO |
+| **C1** | MEDIA | Seguridad | `@PreAuthorize("...#id")` sin `@P` en 26 anotaciones/9 controllers; sin `-parameters` | 9 controllers | prev-V5 S1 |
+| **M1** | MEDIA | Modelo/Perf | `updateProduct` recibe `ProductStatus` siempre re-leído → param muerto + `getProductDetail` caro | `ProductServiceImpl.java`, `EditProductController` | NUEVO |
+| **M2** | MEDIA | Dominio | `createManualBlock` no chequea solapamiento con rents activos ni otras pausas | `BlockServiceImpl.java:72-81` | NUEVO |
+| **M3** | MEDIA | Atomicidad | `createRent` re-chequea overlap sin lock/UNIQUE → TOCTOU residual bajo READ_COMMITTED | `RentServiceImpl.java` | parcial M-06 |
+| **M4** | MEDIA | Modelo | `Rent`/`Product` mutan estado con setters genéricos (sin métodos de intención) | `Rent.java`, `Product.java:168-169` | NUEVO |
+| **A3** | MEDIA | Persistencia | `grantAccess(Collection)` + `ProductImagesJpaDao.addImages/setOrder` = INSERT individual en loop (N+1) | `ImageJpaDao.java:68-76` | prev A-17 |
+| **T1** | MEDIA | Testing | `AdminActionServiceImpl` (4 ramas de validación) sin `AdminActionServiceImplTest` | `services/src/test/...` | NUEVO |
+| **T2** | MEDIA | Testing | ~40 writes JPA sin `em.flush()` antes del assert (creates mitigados por IDENTITY; riesgo en update/delete) | `RentJpaDaoTest`, `BlockJpaDaoTest`, … | prev B-10 (ampliado) |
+| **V1** | MEDIA | Vista/XSS | M-34 incompleto: raw EL `${img.id}` en `<script type="application/json">` | `editProduct.jsp:60`, `replicateProduct.jsp:60` | parcial M-34 |
+| **I1** | MEDIA | i18n/Vista | 16 sitios formatean `LocalDateTime` con `fn:substring+fn:replace` (DTOs `*View` exponen `String`) | admin/*, my-listings/* | extiende M-05 |
+| **B2** | BAJA | Build/Estilo | `@PathVariable` sin nombre en `addFavorite`/`removeFavorite` | `FavoritesController.java:45,56` | prev B-06 |
+| **B3** | BAJA | Build | Jetty `<path>8080</path>` inválido + versión del plugin hardcodeada | `webapp/pom.xml:223,217` | prev B-11 |
+| **B4** | BAJA | Build/Estilo | `final` inconsistente en params de interfaces DAO | `RentDao`/`UserDao` | prev B-07b |
+| **B5** | BAJA | Testing | `Mockito.lenient()` ×10 como default (solo Price/ProductServiceImplTest) | `PriceServiceImplTest`, `ProductServiceImplTest` | prev B-12 |
+| **B6** | BAJA | Logging | `logback.xml` con path `logs/` relativo sin `LOG_DIR`, sin `totalSizeCap` | `logback.xml:16,26` | NUEVO |
+| **C2** | BAJA | Código | `ProductServiceImpl` inyecta `userService` y nunca lo usa | `ProductServiceImpl.java:67,82` | NUEVO |
+| **C3** | BAJA | Código | `RentJdbcDaoTest.java` es un stub de 4 líneas sin clase ni `@Test` (`RentJdbcDao` no existe) | `RentJdbcDaoTest.java` | NUEVO |
+| **C4** | BAJA | Build | `<url>http://www.example.com</url>` + `FIXME` en los 6 poms hijos | `*/pom.xml` | NUEVO |
+| **M5** | BAJA | Dominio | `RentStatus.RETURN_LATE` huérfano (sin transición que lo emita) + `expireRent` sin caller | `RentServiceImpl.java` | NUEVO |
+| **M6** | BAJA | i18n/Modelo | `admin.action.target-type.*` (de `getMessageCode`) no existe en ningún bundle; el método no se usa hoy | `AdminActionTargetType.java:19-21` | residual M-33 |
+| **M7** | BAJA | Modelo | `User.setRole` setter extra fuera de los 3 justificados de M-13 | `User.java:349-352` | residual M-13 |
+| **I2** | BAJA | i18n | `validation.reviewForm.reviewImages` (parent) falta en `_en` y `_fr` | `messages_en/fr.properties` | NUEVO |
+| **I3** | BAJA | i18n | ~143 keys huérfanas en el bundle default | `messages.properties` | NUEVO |
+| **V2** | BAJA | Vista | `pauses/manage.jsp` imprime `LocalDate` con `<c:out>` → ISO en vez de `dd/MM/yyyy` | `pauses/manage.jsp:66-67` | NUEVO |
+| **V3** | BAJA | CSS | Clases `.text-color-cyan-*` muertas (grep = 0) | `typography.css:46-52,145-151` | residual B-08 |
 
 ---
 
-## S1 — `@PreAuthorize(...#id)` sin `@P("id")` en 9 controllers
+## §B — HALLAZGOS NUEVOS (detalle)
 
-**Severidad:** ALTA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (26 anotaciones en 9 archivos)
+## S1 — `replicateProduct` copia bytes de imágenes ajenas por ID sin scoping al producto fuente
 
-**Localización:**
-- [`RentRequestController.java:53,77,91,107,124,151,158,166,173,180`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java) — 10×
-- [`EditProductController.java:35,43,76`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/EditProductController.java), [`PausesController.java:45,54,68`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PausesController.java), [`ReplicateProductController.java:30,38`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ReplicateProductController.java), [`MyListingsProductReportsController.java:49`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/MyListingsProductReportsController.java), [`MyListingsReportsController.java:55,67`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/MyListingsReportsController.java), [`ProductAvailabilityController.java:44`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductAvailabilityController.java), [`ProductStatisticsController.java:25`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductStatisticsController.java), [`ProductController.java:86`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java)
+**Severidad:** ALTA · **Estado:** ⬜ pendiente
+**Localización:** [`ProductServiceImpl.java:835-867`](../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java)
 
-**Problema:** Verificado por grep: **0 ocurrencias de `@P(` en todo el paquete `controller`**, contra 26 `@PreAuthorize` cuya SpEL referencia `#id`/`#productId`/`#rentId`. Ejemplo (`ProductController.java:86-88`):
+**Problema:** El controller protege la **réplica del producto fuente** con `@PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")`, pero el service nunca valida que los `sourceImageIds` (lista del form) **pertenezcan** a `sourceProductId`. Itera cada id por `imageService.findById(imageId)` (no `findViewableById`, que respeta el flag `protected` + `image_access` de V16) y copia los bytes a un producto nuevo del atacante. Un usuario autenticado puede así clonar a su propio producto la imagen de **otro usuario** —incluida una imagen access-controlled— pasando IDs arbitrarios en `existingImageOrder[]`. Es un IDOR de exposición de datos: los IDs de imagen son `BIGINT` secuenciales servidos en `/images/{id}`. El impacto real depende de cuántas imágenes estén efectivamente `protected`, pero el control de autorización falta por completo.
 
+**Código actual:**
 ```java
-@PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #id)")
-@PostMapping("/products/{id}/rent")
-public ModelAndView rentProduct(@PathVariable("id") final Long id, ...)
-```
-
-El binding de `#id` en la SpEL depende de que el bytecode preserve el nombre del parámetro (`-parameters`), flag que **no está declarado** en ningún POM. Spring Security 5.8 introdujo `@P` precisamente para no depender de eso. Sin `@P`, si Spring no resuelve el nombre, la SpEL falla en evaluación — y un fallo de evaluación de `@PreAuthorize` típicamente cierra el acceso (403 espurio) pero, según el `MethodSecurityExpressionHandler` y el orden de argumentos, puede degradar a binding posicional incorrecto. Hoy la app funciona (con la metadata de debug por defecto), por lo que es un riesgo **latente de robustez de la capa de autorización**, no un agujero activo — pero `docs/security.md` lo documenta como obligatorio y la corrección es mecánica.
-
-**Fix propuesto:**
-```java
-import org.springframework.security.access.method.P;
-
-@PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #id)")
-@PostMapping("/products/{id}/rent")
-public ModelAndView rentProduct(@P("id") @PathVariable("id") final Long id, ...)
-```
-
-**Archivos a modificar:** los 9 controllers listados — agregar `@P("<nombre>")` a cada `@PathVariable` referenciado por una SpEL de `@PreAuthorize`. Plan detallado en [`alta/plan_1_S1.md`](alta/plan_1_S1.md).
-
-**Justificación:**
-- **docs/security.md** (Ownership — declarative at the web boundary) — el ejemplo canónico es literal: *"the path variable is annotated with `@P` so the SpEL `#id` resolves regardless of the compiler's `-parameters` flag (Spring Security 5.8)"* con `public ModelAndView editForm(@P("id") @PathVariable("id") final Long id)`.
-- **docs/guidelines.md** (`@PathVariable` / `@RequestParam` — name your parameters) — el mismo principio: nunca depender del flag `-parameters` para resolución por nombre en runtime.
-
----
-
-## L1 — `spring-web` declarado en `services/pom.xml` (layer leak, reincidente B6 TP2)
-
-**Severidad:** ALTA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`services/pom.xml:90-93`](../../../../services/pom.xml) — único uso: [`EmailServiceImpl.java:22`](../../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java)
-
-**Problema:** El módulo `services` declara `spring-web` (capa webapp) en su POM. Verificado: el único símbolo usado es `org.springframework.web.util.HtmlUtils` (`EmailServiceImpl.java:22`), para escapar HTML en los cuerpos de mail. `docs/guidelines.md` (Layer Boundaries) lista explícitamente que `services` **debe NOT importar** la capa web; sólo puede usar `spring-context` + `spring-tx`. La cátedra marcó este patrón como **reincidente** TP1→TP2 (grupo B6 corrector B: *"`spring-web` en módulo de interfaces"*).
-
-```xml
-<dependency>
-  <groupId>org.springframework</groupId>
-  <artifactId>spring-web</artifactId>
-</dependency>
-```
-
-El impacto funcional es bajo (un solo helper de escaping, fácilmente reemplazable), pero es una violación de frontera de capa documentada y reincidente — exactamente el tipo de finding que el corrector busca activamente.
-
-**Fix propuesto:** Reemplazar `HtmlUtils.htmlEscape(...)` por un escaper local en `services` (o `org.apache.commons.text.StringEscapeUtils` si ya está disponible transitivo) y eliminar la dependencia `spring-web` de `services/pom.xml`.
-
-```java
-// services: escaper local mínimo (sin dependencia webapp)
-private static String escapeHtml(final String s) {
-    if (s == null) return "";
-    return s.replace("&", "&amp;").replace("<", "&lt;")
-            .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
+// :844-852
+final Long providerId = productDao.findById(sourceProductId)
+        .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
+        .getProviderId();
+final List<byte[]> keptBytes = new ArrayList<>();
+if (sourceImageIds != null) {
+    for (final Long imageId : sourceImageIds) {
+        imageService.findById(imageId).ifPresent(img -> keptBytes.add(img.getBytes())); // ← sin scoping
+    }
 }
 ```
 
-**Archivos a modificar:** [`services/pom.xml`](../../../../services/pom.xml), [`EmailServiceImpl.java`](../../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java). Plan detallado en [`alta/plan_2_L1.md`](alta/plan_2_L1.md).
-
-**Justificación:**
-- **docs/guidelines.md** (Layer Boundaries) — *"`services` ... Must NOT import: webapp templates; `webapp.controller`; persistence implementations"*; `spring-web` es la capa de la webapp.
-- **docs/correcciones-cohorte.md §4.2** (Reincidencias TP1→TP2) — *"`spring-web` en módulo de interfaces — B6"*. Reincidencia = penalización doble.
-- **docs/setup.md** (Dependencies — Spring 5) — cada módulo usa el módulo Spring que corresponde a su capa.
-
----
-
-## S2 — PII (nombre + apellido) logueada en el `subject` del mail
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`EmailServiceImpl.java:1383,1387`](../../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java) (subject construido en `:211`)
-
-**Problema:** Verificado: `email.rent-request.subject=Nueva reserva - {0}` y el subject se arma con `cleanDisplayName + " " + cleanRenterSurname` (`EmailServiceImpl.java:211`). El helper `send` loguea el subject ya formateado:
-
+**Fix propuesto:** filtrar contra las imágenes del propio source product:
 ```java
-LOGGER.info("Email sent to={} subject={}", cleanTo, cleanSubject);          // :1383
-LOGGER.error("Failed to send mail to={} subject={}", cleanTo, cleanSubject, e); // :1387
-```
-
-Resultado: cada mail de reserva escribe `subject=Nueva reserva - Ana Pérez` en el log → **nombre y apellido del renter** quedan en el archivo. `docs/logging.md` lista nombre/apellido como **PII prohibida**. Aplica también a `email.rent-decision.subject.accepted/rejected` (`{0}` = nombre).
-
-**Fix propuesto:** Loguear la **clave del mensaje** en vez del subject resuelto.
-```java
-// el helper send(...) recibe además messageKey y lo loguea
-LOGGER.info("Email sent to={} messageKey={}", cleanTo, messageKey);
-```
-
-**Justificación:**
-- **docs/logging.md** (What NEVER to log — PII) — *"The following must never appear in any log message: User name, surname, address, CBU, ..."*.
-- **docs/anti-patterns.md** (Checklist negativo) — *"No hay PII en logs (sin nombres, apellidos, ...)"*.
-
----
-
-## S3 — `syncImages` no valida pertenencia `imageId → productId`
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`ProductImageServiceImpl.java:41-67`](../../../../services/src/main/java/ar/edu/itba/paw/services/ProductImageServiceImpl.java)
-
-**Problema:** `syncImages(productId, existingOrder, newImageBytes)` recibe `existingOrder` desde `EditProductForm.existingImageOrder` sin validar que cada `imageId` pertenezca al `productId`. `setOrder` ejecuta `UPDATE ... WHERE product_id = :productId AND image_id = :imageId`, que filtra IDs ajenos **silenciosamente** (no falla, pero tampoco aplica), de modo que un payload manipulado reporta éxito sin efecto. La operación de ownership la cubre `@PreAuthorize` en el controller (el provider es dueño del producto), pero el contenido del payload (qué imágenes) no se valida contra el producto.
-
-**Fix propuesto:** Rechazar IDs que no pertenezcan al producto antes de reordenar.
-```java
-final Set<Long> owned = new HashSet<>(productImageDao.getImageIdsByProductId(productId));
-if (existingOrder != null && !owned.containsAll(existingOrder)) {
-    throw new ForbiddenException("image does not belong to product " + productId);
+final Set<Long> ownImageIds = new HashSet<>(productImageService.getImageIdsByProductId(sourceProductId));
+for (final Long imageId : sourceImageIds) {
+    if (!ownImageIds.contains(imageId)) continue;          // ignora ids ajenos
+    imageService.findById(imageId).ifPresent(img -> keptBytes.add(img.getBytes()));
 }
 ```
 
+**Archivos a modificar:** [`ProductServiceImpl.java`](../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java) `replicateProduct`.
+
 **Justificación:**
-- **docs/security.md** (Ownership) — consistencia de payloads cruzados; el web layer autoriza el recurso pero el service debe rechazar referencias internas ajenas.
-- **docs/correcciones-cohorte.md §3.1 #2** — validación de ownership es finding transversal.
+- **`docs/security.md` §Ownership** — *"If a user can access a resource that belongs to another user, that's a security bug even if the role is correct."* La réplica chequea ownership del producto fuente pero no de las imágenes referenciadas.
+- **`docs/security.md` §404 vs 403 disclosure** + `ImageService.findViewableById` (introducido en A-11) es justamente el método que aplica el ACL de imágenes; usar `findById` lo bypasea.
+- **`docs/anti-patterns.md` §Validación de ownership** — la decisión de acceso a un recurso por ID debe verificarse; acá un id de otro dueño entra sin chequeo.
+
+→ Plan: [`alta/plan_3_S1.md`](alta/plan_3_S1.md).
 
 ---
 
-## A1 — Mail `@Async` disparado dentro de `@Transactional` sin `afterCommit` (28 sitios)
+## S2 — `autoLogin` no rota el session id (session fixation)
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (≥28 call-sites en 8 services)
+**Severidad:** ALTA · **Estado:** ⬜ pendiente
+**Localización:** [`AuthSupport.java:44-58`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/auth/AuthSupport.java)
 
-**Localización (representativos):** [`RentServiceImpl.java:132`](../../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java) (`createRent`), `:254,262,297,313,321,342,350`; [`ProductServiceImpl.java:349,367,385,414,443`](../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java); [`ReportServiceImpl.java:100,295,445`](../../../../services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java); [`UserServiceImpl.java:368,495`](../../../../services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java); [`LocationServiceImpl.java:81,103`](../../../../services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java); [`EmailVerificationServiceImpl.java:61`](../../../../services/src/main/java/ar/edu/itba/paw/services/EmailVerificationServiceImpl.java); [`PasswordResetServiceImpl.java:58`](../../../../services/src/main/java/ar/edu/itba/paw/services/PasswordResetServiceImpl.java).
+**Problema:** El auto-login manual tras registro/verificación crea un `SecurityContext` y lo asocia a la **sesión existente** (`request.getSession().setAttribute(SPRING_SECURITY_CONTEXT_KEY, …)`) **sin invalidar ni rotar el id de sesión**. El `formLogin` normal de Spring Security aplica `SessionFixationProtection` (`changeSessionId`) automáticamente; este camino lo saltea. Si un atacante fija un `JSESSIONID` en el browser de la víctima antes de que ésta se registre/verifique, conserva una sesión válida ya autenticada tras el auto-login → session fixation.
 
-**Problema:** El método está dentro de `@Transactional`, escribe al DAO y dispara `emailService.sendXxx(...)` (que es `@Async`) **antes del commit**. El thread async puede ejecutar el SMTP antes de que el caller commitee; si la transacción hace rollback (validador posterior, FK, lock timeout, fallo de flush), el mail ya salió describiendo un estado que no persistió. Verificado en `createRent` (`@Transactional` línea 95, `sendRentRequest` última sentencia antes del `return`):
-
+**Código actual:**
 ```java
-final Rent created = rentDao.createRent(...);
-LOGGER.info("Rent created id={} ...", created.getId(), ...);
-emailService.sendRentRequest(buildEmailPayload(created.getId()));   // :132 — async, pre-commit
-return created;
+// :48-56
+final UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+final Authentication auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+final SecurityContext context = SecurityContextHolder.createEmptyContext();
+context.setAuthentication(auth);
+SecurityContextHolder.setContext(context);
+request.getSession().setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 ```
 
-La ventana de fallo es estrecha (el envío es la última operación), pero el patrón es homogéneo en 8 services. El único sitio que mitiga el riesgo de reenvío es el cron (`RentServiceImpl:413-417`, `markReminderSent` antes del async — M-07 V4).
-
-> **Nota de calibración:** la trampa TP2 que la cátedra gradúa explícitamente es *"`@Async` accediendo a relaciones lazy sin materializar"* (`LazyInitializationException`), no la carrera commit/SMTP. Por eso este finding queda **MEDIA** (robustez / inconsistencia latente), no ALTA — aunque es el patrón más extendido del audit.
-
-**Fix propuesto:** Envolver el disparo en un hook post-commit; construir el payload **antes** del hook.
+**Fix propuesto:** rotar el id de sesión antes de asociar el contexto (Servlet 3.1+, el proyecto está en Servlet 4.0):
 ```java
-final RentEmailPayload payload = buildEmailPayload(created);  // construir con la entidad ya en mano
-TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-    @Override public void afterCommit() { emailService.sendRentRequest(payload); }
-});
+request.getSession();              // asegura sesión
+request.changeSessionId();         // rota el JSESSIONID — invalida el fijado
+request.getSession().setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 ```
 
+**Archivos a modificar:** [`AuthSupport.java`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/auth/AuthSupport.java).
+
 **Justificación:**
-- **docs/architecture.md** (`@Async` and ThreadLocal pitfalls / Transaction management) — *"`@Transactional` does not propagate the active transaction to the async thread"*.
-- **docs/anti-patterns.md §4.1** (trampas TP2) — `@Async` no comparte el contexto transaccional del caller.
+- **`docs/security.md` §Spring Security** — el equipo usa la API moderna de Spring Security; la protección de session fixation es parte del contrato que el `formLogin` aplica y este atajo omite.
+- **wiki `concepts/spring-security.md`** — sección de manejo de sesión / autenticación programática.
+
+→ Fix de 1 línea; documentado en el plan global. Sin plan separado (trivial).
 
 ---
 
-## A2 — `detail.jsp` usa `${product.*}` pero el modelo expone `publication`
+## A1 — `searchCatalog` corrompe `totalCount` al filtrar precio-por-fechas en Java tras paginar en SQL
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
+**Severidad:** ALTA · **Estado:** ⬜ pendiente
+**Localización:** [`ProductServiceImpl.java:686-703`](../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java)
 
-**Localización:** [`detail.jsp:12`](../../../../webapp/src/main/webapp/WEB-INF/views/products/detail.jsp) vs [`ProductController.java:77`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java)
+**Problema:** Con filtro de rango de fechas activo, el método trae la **página ya paginada en SQL**, y recién ahí excluye en Java los productos sin precio para el rango (`catch NoPriceForRentRangeException`, `excluded++`). Devuelve `new Page<>(items, …, partialPage.getTotalCount() - excluded)`. Dos problemas encadenados:
+1. **`totalCount` inconsistente:** `getTotalCount()` es el total **global** (todas las páginas), pero `excluded` cuenta solo las exclusiones de **la página actual**. `totalCount - excluded` mezcla escalas → `totalPages` mal calculado, conteo mostrado erróneo, y páginas que pueden quedar vacías.
+2. **Filtrado en memoria post-paginación:** la disponibilidad de precio para el rango se decide en Java sobre la página, no en SQL. `docs/pagination-and-search.md` lo marca explícitamente como anti-patrón.
 
-**Problema:** Verificado: el controller publica el producto como `"publication"` (`mav.addObject("publication", product)`), nunca como `"product"`. El JSP usa `${publication.*}` 40 veces, pero la línea 12 quedó con `${product.*}`:
-
-```jsp
-<c:set var="metaDescription" value="${product.title} — ${product.description}"/>
+**Código actual:**
+```java
+// :686-703
+int excluded = 0;
+for (final Product p : partialPage.getContent()) {
+    try {
+        final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
+        items.add(new CatalogItem(rebuild(p, ...), rentTotal));
+    } catch (final NoPriceForRentRangeException e) {
+        excluded++;                                    // ← solo de esta página
+    }
+}
+return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
+        partialPage.getTotalCount() - excluded);       // ← total global − excluidos locales
 ```
 
-Como `${product.title}` y `${product.description}` resuelven a vacío, `metaDescription` queda `" — "`. Y como `" — "` **no está vacío**, el fallback de `head.jsp:23-24` (`<c:if test="${empty metaDescription}">`) no aplica, así que cada página de detalle sirve `<meta name="description" content=" — ">`. Bug funcional de SEO/meta en todas las páginas de producto.
+**Fix propuesto:** empujar el predicado "tiene precio para [from,to]" al `WHERE` de `ProductJpaDao` (subquery correlacionado sobre `prices` cubriendo el rango), de modo que `COUNT` y la página salgan consistentes de SQL. Mientras tanto, **no** restar `excluded` del total global (genera un número peor que el sin filtrar).
 
-**Fix propuesto:**
-```jsp
-<c:set var="metaDescription" value="${publication.title} — ${publication.description}"/>
-```
+**Archivos a modificar:** [`ProductServiceImpl.java`](../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java), [`ProductJpaDao.java`](../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java).
 
 **Justificación:**
-- **docs/views-and-jsp.md** — el JSP consume lo que el controller publica en el modelo; un atributo inexistente es bug silencioso.
-- **docs/domain-and-layering.md** (Single Source of Truth) — el resto del JSP usa `publication`; la línea 12 es una divergencia.
+- **`docs/pagination-and-search.md` §Anti-patterns** — *"Listing all 1000 records and filtering in Java instead of in SQL"* y *"Pagination metadata… JSPs need totalPages"* exacto y consistente.
+- **`docs/guidelines.md` §Data Access & Performance** — *"Prefer fetching all required data in a single query… returning fully usable data."*
+
+→ Plan: [`alta/plan_4_A1.md`](alta/plan_4_A1.md).
 
 ---
 
-## A3 — N+1 writes: INSERT/UPDATE en loop
+## B1 — `V41` editada después de aplicada → checksum mismatch de Flyway
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (3 métodos en 2 DAOs)
+**Severidad:** ALTA · **Estado:** ⬜ pendiente
+**Localización:** [`V41__product_availability_and_delivery_spots.sql:1-4`](../../../../persistence/src/main/resources/db/migration/V41__product_availability_and_delivery_spots.sql) · [`V45__add_review_images.sql:1`](../../../../persistence/src/main/resources/db/migration/V45__add_review_images.sql)
 
-**Localización:** [`ImageJpaDao.java:67-76`](../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java) (`grantAccess`), [`ProductImagesJpaDao.java:28-43`](../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductImagesJpaDao.java) (`addImages`), `:103-114` (`setOrder`)
+**Problema:** El propio header de `V45` lo documenta textualmente: `-- V41 quedó aplicada sin los ALTER TABLE de products (migración editada post-apply).` Editar una migración **ya aplicada** cambia su checksum: en cualquier ambiente donde se aplicó la `V41` original, el próximo `flyway:migrate` (o el arranque de la app si corre migraciones) **falla por checksum mismatch** hasta correr `flyway repair`. Instalaciones nuevas funcionan (V41 nueva + V45 con `ADD COLUMN IF NOT EXISTS` son idempotentes), pero el ambiente ya migrado queda roto. Es exactamente la disciplina de inmutabilidad de migraciones que la cátedra revisa.
 
-**Problema:** Los tres métodos reciben una colección y ejecutan un `INSERT`/`UPDATE` por iteración. `grantAccess` con 100 usuarios = 100 INSERTs; `addImages` con 7 imágenes = 7 round-trips. Es el patrón N+1-write que `docs/guidelines.md` y `docs/anti-patterns.md` marcan. (El N de `grantAccess` hoy es ~1-2 usuarios — finding A-17 V4 ya recomendó diferirlo; `addImages` es más relevante.)
+**Código actual:**
+```sql
+-- V45__add_review_images.sql:1-3
+-- V41 quedó aplicada sin los ALTER TABLE de products (migración editada post-apply).
+ALTER TABLE products ADD COLUMN IF NOT EXISTS availability_from TIME;   -- parche reactivo
+ALTER TABLE products ADD COLUMN IF NOT EXISTS availability_to   TIME;
+```
 
-**Fix propuesto:** Bulk INSERT (`VALUES (...),(...),...`) o batch JDBC; para `setOrder`, un único `UPDATE ... SET position = CASE image_id WHEN ... END`.
+**Fix propuesto:** no volver a editar migraciones aplicadas. Para el ambiente afectado: `mvn flyway:repair` (re-sincroniza checksums) y dejar el `ADD COLUMN IF NOT EXISTS` de V45 como red de seguridad. Documentar la convención en `docs/setup.md` (las migraciones son inmutables una vez en `flyway_schema_history`).
+
+**Archivos a modificar:** ninguno de código; acción operativa + nota en [`docs/setup.md`](../../../../docs/setup.md).
 
 **Justificación:**
-- **docs/guidelines.md** (Data Access & Performance) — *"Avoid N+1 query patterns. Do not: fetch entities in a loop calling the DAO multiple times"*.
-- **docs/anti-patterns.md §2** — N+1 queries (error grave).
+- **`docs/setup.md` §Database** — *"Every Flyway migration that changes database structure or constraints must also update schema.sql"*; corolario: las migraciones son artefactos inmutables.
+- **`docs/anti-patterns.md`** — Flyway/`schema.sql` como detalle del DAO; editar una migración aplicada rompe la cadena de checksums.
+
+→ Sin plan de código (operativo). Verificar paridad `schema.sql` ↔ V45 (review_images) en el rechequeo de T2.
 
 ---
 
-## A4 — `try/catch` de excepción de negocio en controllers
+## L1 — `BlockJpaDao` consulta la tabla `rents` en 3 métodos
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
+**Severidad:** MEDIA · **Estado:** ⬜ pendiente
+**Localización:** [`BlockJpaDao.java:37-72`](../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJpaDao.java)
 
-**Localización:** [`ProductController.java:115-121`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java) (`quote`), [`RentRequestController.java:143-149`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java) (`readBytes`)
+**Problema:** `getBlocksByProduct` es en realidad una query sobre `Rent` (`SELECT r.block FROM Rent r WHERE … AND r.status IN :statuses`), y `findPauseBlocksByProduct`/`findManualByProduct` referencian `Rent` en subqueries `NOT EXISTS`/`NOT IN`. El DAO de `Block` razona sobre el ciclo de vida de `Rent` (qué estados "ocupan" un block), lógica que pertenece a `RentDao`. Corroborado por 3 agentes (PERSISTENCE L-01, RENTS L-R20, PAUSES L-PAUSE-11).
 
-**Problema:** `ProductController.quote` captura `NoPriceForRentRangeException` y devuelve 422, pero `GlobalExceptionHandler` ya mapea esa excepción (a 409). El catch inline duplica el manejo, **con un status distinto** (422 vs 409). `RentRequestController.readBytes` envuelve `IOException` en `UncheckedIOException` que cae al catch-all `RuntimeException → 500`. `docs/guidelines.md` es explícito: los controllers no manejan excepciones de negocio.
+**Código actual:**
+```java
+// :49-61 getBlocksByProduct
+return em.createQuery(
+    "SELECT r.block FROM Rent r WHERE r.block.product.id = :productId AND r.status IN :statuses", Block.class)
+    .setParameter("statuses", List.of(PENDING, APPROVED, PAYMENT_PENDING, PAYMENT_ACCEPTED))...
+```
 
+**Fix propuesto:** mover las queries que parten de `Rent` a `RentDao` (`findActiveBlocksByProduct`) y que `BlockServiceImpl`/`BlockJpaDao` lean sus propios blocks; `BlockService` orquesta vía `RentService` si necesita ambos.
+
+**Justificación:**
+- **`docs/guidelines.md` §Layer Boundaries** — *"Each table has exactly one DAO."*
+- **`docs/anti-patterns.md`** — *"Una tabla modificada por más de un DAO… ensucia los tests, viola SRP."* (acá es lectura, severidad MEDIA).
+
+---
+
+## L4 — `quote` hace `try/catch` de una excepción de negocio en el controller
+
+**Severidad:** MEDIA · **Estado:** ⬜ pendiente
+**Localización:** [`ProductController.java:122-127`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java)
+
+**Problema:** El endpoint JSON `GET /products/{id}/quote` envuelve `productService.computeRentPrice` en `try { … } catch (NoPriceForRentRangeException e) { return unprocessableEntity() }`. `docs/guidelines.md` prohíbe el try-catch de excepciones de negocio en controllers. Es un caso con matiz: es un endpoint JSON y el `GlobalExceptionHandler` mapea esa excepción a `error/400` (HTML, vía M-04), que sería incorrecto para un caller AJAX. Pero el patrón que el corrector busca (`try/catch` de excepción de dominio en controller) está presente y fue finding nominal del TP1.
+
+**Código actual:**
 ```java
 try {
     final RentPriceResult result = productService.computeRentPrice(id, from, to);
@@ -354,413 +302,213 @@ try {
 }
 ```
 
-**Fix propuesto:** Mover el manejo a un `@ExceptionHandler` (en `ProductControllerAdvice` o `GlobalExceptionHandler`) que devuelva `ResponseEntity.unprocessableEntity()`; mover la lectura de bytes del upload al service.
+**Fix propuesto:** un `@ExceptionHandler(NoPriceForRentRangeException.class)` **local al controller** que devuelva `ResponseEntity.unprocessableEntity().build()` para los endpoints JSON, sacando el try-catch del método.
 
 **Justificación:**
-- **docs/guidelines.md** (Error Handling) — *"Controllers must not use try-catch for business errors. All exceptions must be handled via @ControllerAdvice"*.
-- **docs/anti-patterns.md** (Checklist negativo) — *"No hay try-catch de excepciones de negocio en controllers"*.
+- **`docs/guidelines.md` §Error Handling** — *"Controllers must not use try-catch for business errors. All exceptions must be handled via @ControllerAdvice / centralized exception handlers."*
+- **`docs/correcciones-cohorte.md` §2.1** — try-catch de excepciones de negocio en controllers = error conceptual grave (TP1).
 
 ---
 
-## A5 — `recordView` find-then-save race (mitigado por UNIQUE V36)
+## L6 — `ForbiddenException` para self-action en services (favoritear/reportar lo propio)
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
+**Severidad:** MEDIA · **Estado:** ⬜ pendiente
+**Localización:** [`FavoriteServiceImpl.java:35-39`](../../../../services/src/main/java/ar/edu/itba/paw/services/FavoriteServiceImpl.java) · [`ReportServiceImpl.java:~85`](../../../../services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java)
 
-**Localización:** [`ProductViewServiceImpl.java:37-69`](../../../../services/src/main/java/ar/edu/itba/paw/services/ProductViewServiceImpl.java)
+**Problema:** Ambos services lanzan `ForbiddenException` cuando el usuario actúa sobre su propio recurso (favoritear/reportar un producto propio). A diferencia del ownership clásico (acceder a recurso ajeno), esto es una **regla de negocio de self-action**, no una decisión de ACL — pero usar `ForbiddenException` (403) la disfraza de autorización. `docs/security.md` pide que las decisiones de autorización vivan en la capa web; una regla "no podés reportar lo tuyo" encaja mejor como `ConflictException` (409) o excepción de dominio dedicada. **Matiz:** NO es el IDOR reincidente del TP1 (no hay acceso a recurso ajeno); es una elección semántica de excepción. Por eso MEDIA, no ALTA.
 
-**Problema:** Dos requests concurrentes pueden hacer `findByUserAndProduct → empty → save`; el segundo `save` viola la UNIQUE `(user_id, product_id)` de V36, cae en el `catch (RuntimeException)`, **loguea ERROR** (falso positivo de error para una race esperada) y retorna `false`. La integridad está protegida por la constraint, pero la vista se sub-contabiliza y se ensucia el log de errores.
-
-**Fix propuesto:** Upsert atómico (`INSERT ... ON CONFLICT (user_id, product_id) DO UPDATE` en Postgres / `MERGE` en HSQLDB) y catchear `DataIntegrityViolationException` específica a nivel `DEBUG`, no `ERROR`.
+**Fix propuesto:** reemplazar `ForbiddenException` por una excepción de dominio (`ConflictException` o `SelfActionNotAllowedException`) mapeada a 409 en `GlobalExceptionHandler`. El resto de los services (`ProductServiceImpl.adminForce*`, `RentServiceImpl.cancelRent`) ya exponen ownership como **query** booleana, correcto.
 
 **Justificación:**
-- **docs/logging.md** (Log levels) — `ERROR` es para fallos inesperados, no para una colisión de constraint esperada bajo concurrencia.
-- **docs/anti-patterns.md §4.1 #9** — patrón análogo (cron sin flag idempotente) penalizado.
+- **`docs/security.md` §Exception convention** — `ForbiddenException` = 403 para acceso a recurso ajeno; una self-action rechazada no es eso.
+- **`docs/correcciones-cohorte.md` §4.1 #11** — la autorización declarativa vive en la web; el service expone hechos, no decide ACL.
 
 ---
 
-## A6 — `DateRange`/`DateRangeValidator` rechaza un rango de un solo día
+## M2 — `createManualBlock` no valida solapamiento con rents activos ni otras pausas
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
+**Severidad:** MEDIA · **Estado:** ⬜ pendiente
+**Localización:** [`BlockServiceImpl.java:70-81`](../../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java)
 
-**Localización:** [`DateRangeValidator.java:19`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/DateRangeValidator.java)
+**Problema:** La única validación es `blockFrom.isBefore(LocalDate.now())`. Un proveedor puede crear una pausa manual sobre fechas que ya tienen una reserva `APPROVED`/`PAYMENT_ACCEPTED`, generando blocks superpuestos y un estado inconsistente del calendario (fechas a la vez reservadas y "pausadas").
 
-**Problema:** El validador usa `from.isBefore(to)` (estricto), que rechaza `from == to`. Pero `RentServiceImpl.computeTotalDays` es **inclusivo** (`+1`, "May 1→3 = 3 días"), así que un alquiler/pausa de un solo día es válido por dominio pero el form lo rechaza. Inconsistencia entre la regla de validación y la de cómputo. (También aplica a `PauseForm`.)
-
-**Fix propuesto:** `!from.isAfter(to)` (permite mismo día), o documentar explícitamente el requisito de ≥2 días si fuese intencional.
-
-**Justificación:**
-- **docs/forms-and-validation.md** — la semántica del rango debe ser explícita y consistente con la del service.
-- **docs/domain-and-layering.md** (Single Source of Truth) — la definición de "rango válido" no puede diferir entre validador y service.
-
----
-
-## L2 — SQL de rating duplicado entre `Product.@Formula` y `ProductJpaDao`
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`Product.java:96-99`](../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java) (`@Formula`) y [`ProductJpaDao.java:41-44,343,396`](../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java) (`AVG_RATING_SUBQUERY`)
-
-**Problema:** La misma expresión SQL "promedio de reviews del producto" vive duplicada en el `@Formula` del modelo y en el subquery del DAO (usado para sort/filtro `minRating`). Si cambia el criterio (excluir spam, ponderar antigüedad), hay que tocar dos lugares que pueden divergir en silencio. Es el mismo tipo de finding que la cátedra nos marcó en TP1 (el `RowMapper` de `Review` que reconstruía `User` duplicando `UserJdbcDao`).
-
-**Fix propuesto:** Extraer la expresión a una constante SQL compartida, o resolver el sort/filtro reutilizando el campo `@Formula` desde JPQL.
-
-**Justificación:**
-- **docs/domain-and-layering.md** (Single Source of Truth) — *"Every business rule must have a single authoritative implementation"*.
-- **docs/correcciones-cohorte.md §2.1** (Grupo 10 TP1, Persistencia) — finding nominal de duplicación SQL entre capas.
-
----
-
-## L3 — Transformación de presentación en controllers
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (4 sitios)
-
-**Localización:** [`DashboardController.java:88-94`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java) (`computeTabCounts`), [`RentRequestController.java:69-75`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java) (`toReviewView` + formatter al service), [`ProductAvailabilityController.java:64-71`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductAvailabilityController.java) (`toRanges` con `name+surname`), [`CatalogController.java:124-130`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java) (normalización `minRating % 0.5`)
-
-**Problema:** Cuatro controllers hacen transformaciones que pertenecen al service: `computeTabCounts` mapea `Map<EnumA,Long> → Map<String,Long>` (idéntico en forma al finding nominal TP1 `computeReviewableRentIds`); `toReviewView` formatea fechas e inyecta un `DateTimeFormatter` al `ReviewService`; `toRanges` concatena `name + " " + surname` (decisión de presentación con matiz de privacidad); `CatalogController` normaliza `minRating` (regla "múltiplo de 0.5"). `docs/domain-and-layering.md` prohíbe transformaciones complejas y lógica en controllers.
-
-> El finding nominal grave TP1 (`CatalogController.parseCategoryFilters`) **sí está migrado** a `productService.buildCategorySizeFilters` (verificado) — esto es deuda residual de menor magnitud, pero `computeTabCounts` es reincidencia-zona del patrón nominal.
-
-**Fix propuesto:** Mover cada transformación al service / a un view-model (`RentDashboardView.getTabCountsBySlug()`, `ReviewView` con `LocalDate` formateado en JSP, `RentRangeView` con `renterDisplayName` resuelto en service, `productService.normalizeMinRating`).
-
-**Justificación:**
-- **docs/domain-and-layering.md** (Controllers) — *"Controllers must not perform complex data transformations: filter collections; sort domain data; deduplicate"*.
-- **docs/correcciones-cohorte.md §2.1** — `DashboardController.computeReviewableRentIds` y `CatalogController.parseCategoryFilters` fueron findings nominales del Grupo 10.
-
----
-
-## L4 — `computeProgressBar` (CSS modifiers de UI) en `RentServiceImpl`
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`RentServiceImpl.java:649-694`](../../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java)
-
-**Problema:** `computeProgressBar(RentStatus)` decide los CSS modifiers (`"future"`, `"active"`, `"done"`, `"error"`) de cada nodo/conector del progress bar, consumidos directamente como clases CSS en `manage.jsp:235`. Es decisión puramente de presentación viviendo en el service.
-
-**Fix propuesto:** Mover a un método del DTO `RentManageView` o a `RentStatus.getProgressView()` (la lógica de qué etapa está activa es del dominio; los nombres de clase CSS son de la vista — el enum puede exponer el estado y el tag derivar la clase).
-
-**Justificación:**
-- **docs/domain-and-layering.md** (Services / DTOs) — el service no debe emitir tokens de presentación (clases CSS).
-
----
-
-## M1 — Setters sensibles sin callers (`setRole/setEnabled/setInvitedAsAdmin`, `setStatus`)
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`User.java:335-338`](../../../../models/src/main/java/ar/edu/itba/paw/models/User.java), [`Product.java:150-151`](../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java)
-
-**Problema:** Verificado por grep: **cero callers en producción** de `setRole`, `setEnabled`, `setInvitedAsAdmin` (los cambios legítimos pasan por `changeRole`, `deactivate`/`reactivate`, `acceptAdminInvite`). Son dead code, y como `User` usa field-access de Hibernate, persisten al flush — un `loggedUser.setRole(ADMIN)` desde cualquier capa escalaría privilegios. No hay vector activo (no se llaman), pero son un footgun latente que el plan `plan_user-domain-methods-m3.md` (M-13 V4) buscaba eliminar; quedaron sin migrar. `Product.setStatus`/`setStatusBeforeReview` igual: permiten saltear la state machine.
-
+**Código actual:**
 ```java
-public void setCbu(final String cbu) { this.cbu = cbu; }            // tiene callers de test (justificado)
-public void setEnabled(final boolean enabled) { this.enabled = enabled; }       // 0 callers
-public void setInvitedAsAdmin(final boolean invitedAsAdmin) { ... }             // 0 callers
-public void setRole(final UserRole role) { this.role = role; }                  // 0 callers — vector latente
+// :72-80
+public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockTo, final Long productId) {
+    if (blockFrom.isBefore(LocalDate.now())) { throw new InvalidBlockDateException(blockFrom); }
+    final Block block = blockDao.createBlock(blockFrom, blockTo, productId);
+    ...
+}
 ```
 
-**Fix propuesto:** Eliminar `setRole`/`setEnabled`/`setInvitedAsAdmin` (el Builder cubre los fixtures de test); reemplazar `Product.setStatus`/`setStatusBeforeReview` por métodos intencionales (`activate`/`pause`/`delete`/`enterReview`/`exitReview`).
+**Fix propuesto:** antes de persistir, consultar las fechas ocupadas (rents activos + pausas existentes) y rechazar con excepción de dominio si hay solape.
 
 **Justificación:**
-- **docs/architecture.md** (Coding Style — Models) — *"The mutation surface should stay in the service layer"*.
-- **docs/security.md** — autorización declarativa; un `setRole` libre rompe el ACL.
+- **`docs/domain-and-layering.md` §Services** — toda regla de negocio (rangos de fechas, conflictos) vive en el service.
+- **`docs/anti-patterns.md`** — estados de dominio inconsistentes posibles.
 
 ---
 
-## M2 — Modelos con fechas formateadas como `String`
+## M3 — TOCTOU residual en `createRent` (re-check sin lock/UNIQUE)
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (3 modelos)
+**Severidad:** MEDIA · **Estado:** ⬜ pendiente
+**Localización:** [`RentServiceImpl.java`](../../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java) (`createRent`)
 
-**Localización:** [`BlockedDateRange.java:6-7`](../../../../models/src/main/java/ar/edu/itba/paw/models/BlockedDateRange.java), [`ReviewView.java:8`](../../../../models/src/main/java/ar/edu/itba/paw/models/ReviewView.java), [`SpecialPriceView.java:5-7`](../../../../models/src/main/java/ar/edu/itba/paw/models/SpecialPriceView.java)
+**Problema:** ESTADO M-06 agregó un re-check de overlap **dentro** de la tx (`rentDao.hasConflictingRent` → `ConflictException`). Pero bajo aislamiento `READ_COMMITTED` (default Postgres) dos requests concurrentes pueden ambos pasar el `hasConflictingRent` (ninguno ve el INSERT no committeado del otro) e insertar ambos → double-booking. El re-check reduce la ventana pero no la cierra sin un `UNIQUE`/exclusion constraint sobre el rango o un `SELECT … FOR UPDATE`. M-06 mitigó, no resolvió.
 
-**Problema:** Tres modelos guardan fechas (y un monto) ya formateadas como `String`. `docs/views-and-jsp.md` lo cita textualmente como anti-pattern. El síntoma sistémico: `ReviewService.getReviewViewsByProduct` se ve obligado a recibir un `DateTimeFormatter` como parámetro (contaminando el contrato del service con presentación), y `SpecialPriceView` es además **dead code** (cero consumidores).
-
-**Fix propuesto:** Cambiar los campos a `LocalDate`/`LocalDateTime`/`BigDecimal`; eliminar el `DateTimeFormatter` de la firma de `ReviewService`; formatear en JSP (`<fmt:formatDate>`); borrar `SpecialPriceView`.
+**Fix propuesto:** o bien un constraint de exclusión en la BD (Postgres `EXCLUDE USING gist` sobre el rango del block), o lock pesimista del producto/block en la tx. Para un proyecto de baja concurrencia, documentar el límite si no se implementa.
 
 **Justificación:**
-- **docs/views-and-jsp.md** (Antipatterns) — *"Modelos del dominio con fechas formateadas como `String` — el formateo es responsabilidad de la vista, no del modelo"*.
-- **docs/domain-and-layering.md** (Views) — el formateo de fechas pertenece a la vista.
+- **`docs/anti-patterns.md` §TP2 — Cron/idempotencia y race conditions**; **`docs/architecture.md` §Transaction management**.
 
 ---
 
-## V1 — 688 colores HEX hardcodeados fuera de `colors.css`
+## M4 — `Rent`/`Product` mutan estado con setters genéricos (sin métodos de intención)
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (17 archivos CSS, 688 ocurrencias)
+**Severidad:** MEDIA · **Estado:** ⬜ pendiente
+**Localización:** [`Rent.java`](../../../../models/src/main/java/ar/edu/itba/paw/models/Rent.java) · [`Product.java:168-169`](../../../../models/src/main/java/ar/edu/itba/paw/models/Product.java)
 
-**Localización:** [`webapp/src/main/webapp/css/`](../../../../webapp/src/main/webapp/css/) — peores: `badges.css`, `dashboard.css` (incl. bloque dark-mode), `reviews.css`, `cards.css`, `publish.css`, `buttons.css`, `typography.css:12`, `calendar.css:116,172,186,220`.
-
-**Problema:** Verificado: 688 literales `#rrggbb` en 17 archivos CSS distintos de `colors.css`. `docs/design-system.md §2` es explícito (verificado, línea 25): *"Todos los tokens viven en `colors.css` ... **Nunca** hardcodear valores HEX en otros archivos — usar la variable"*. Los hex hardcodeados rompen el dark mode (las celdas afectadas no recambian con `:root[data-theme="dark"]`).
-
-**Fix propuesto:** Reemplazar cada literal por el token semántico de `colors.css` (`var(--color-...)`). Es un sweep mecánico; priorizar los bloques dentro de selectores de dark-mode.
+**Problema:** M-12 (Report) y M-13 (User) migraron a métodos de dominio con intención. `Rent` (máquina de estados central) y `Product` (`setStatus`/`setStatusBeforeReview`) siguen exponiendo setters genéricos para transiciones. La superficie de mutación de la máquina de estados de rent debería expresarse con verbos de dominio (`approve()`, `reject()`, `markReturned()`), como se hizo en `Report`.
 
 **Justificación:**
-- **docs/design-system.md §2** — regla explícita del proyecto (688 violaciones).
-- **docs/guidelines.md** (CSS Guidelines) — separación de concerns; consistencia del tema.
+- **`docs/architecture.md` §Coding Style (Models)** — la superficie de mutación se mantiene en la capa de servicio y, donde aplica, con métodos de intención (patrón ya aplicado en `Report`/`User`).
+- Consistencia con M-12/M-13 ya cerrados.
 
 ---
 
-## V2 — Operador EL `+=` (inexistente) en tags de tipografía
+## T1 — `AdminActionServiceImpl` (lógica de validación) sin test
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (5 tags)
+**Severidad:** MEDIA · **Estado:** ⬜ pendiente
+**Localización:** falta `services/src/test/java/.../AdminActionServiceImplTest.java` (impl: [`AdminActionServiceImpl.java`](../../../../services/src/main/java/ar/edu/itba/paw/services/AdminActionServiceImpl.java))
 
-**Localización:** [`h1.tag:12,13`](../../../../webapp/src/main/webapp/WEB-INF/tags/h1.tag), `h2.tag:10`, `h3.tag:12`, `h4.tag:10`, [`p.tag:13`](../../../../webapp/src/main/webapp/WEB-INF/tags/p.tag)
+**Problema:** `AdminActionServiceImpl.log(...)` tiene 4 ramas de validación + escritura + log, pero no existe test de servicio que lo cubra. `docs/testing.md` exige testear services con lógica (happy + unhappy), y la cátedra marca la falta de cobertura como error conceptual.
 
-**Problema:** Verificado:
-```jsp
-<c:set var="colorClass" value="${not empty c ? 'text-color-' += c : ''}" />
-```
-EL **no tiene operador `+=`** (sólo `+` aritmético). La expresión no produce la concatenación esperada → `colorClass` queda mal formado y la clase de color probablemente no se aplica. Es reincidencia interna (ya señalado en `ui-ux/fix-ui-improvements.md`).
-
-**Fix propuesto:** Concatenar con `fn:` o composición de strings EL válida:
-```jsp
-<c:set var="colorClass" value="${not empty c ? 'text-color-'.concat(c) : ''}" />
-```
-(o construir la clase con `<c:choose>` / `fn:`).
+**Fix propuesto:** `AdminActionServiceImplTest` con Mockito sobre `AdminActionDao`: happy path + un test por rama de validación (`assertThrows`).
 
 **Justificación:**
-- **docs/views-and-jsp.md** (EL quick reference) — operadores válidos de EL; `+=` no existe.
+- **`docs/testing.md` §What to test in services / Required test coverage** — *"Test services only when they have business logic… one test per business rule that can reject the input."*
 
 ---
 
-## V3 — `effectivePriceAt` (qué precio aplica) implementado en JS
+## L3 / L5 / M1 / V1 / I1 (resumen — MEDIA)
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`calendar-shared.js:116-122`](../../../../webapp/src/main/webapp/assets/js/calendar-shared.js)
-
-**Problema:** Verificado: la función decide qué precio (especial vs default) aplica en una fecha — regla de negocio que el server ya resuelve en `ProductServiceImpl.computeRentPrice`. Está duplicada en JS. Atenuante: el total real cobrado lo computa `GET /products/{id}/quote` server-side; el JS solo pinta el label de la celda del calendario. Pero es lógica de dominio duplicada en la vista, reincidencia-zona del finding de precios TP1.
-
-**Fix propuesto:** El server entrega el precio ya resuelto por fecha (DTO `{from, to, amount}`); el JS sólo hace lookup.
-
-**Justificación:**
-- **docs/domain-and-layering.md** (Views & JavaScript) — *"They must NOT: decide which price applies; apply fallback rules"*.
-- **docs/anti-patterns.md §3.1 #1** — lógica de negocio en vistas (error conceptual grave); reincidente.
+- **L3** — `DashboardController` llama `rentService` + `reviewService` para ensamblar el dashboard en cada GET. La regla de dominio (reviewable) ya está en `ReviewService` (correcto), pero el **ensamblado** de múltiples services debe orquestarse en el service. *Justif.: `docs/anti-patterns.md` — "llamar a múltiples services para ensamblar un resultado (mover la orquestación al service)".*
+- **L5** — `ProductControllerAdvice.extractProductId` parsea el URI con `split("/")` para sacar el id. Lógica frágil de presentación/ruteo en un advice. *Justif.: `docs/domain-and-layering.md` §Controllers — "Controllers must not perform complex data transformations."*
+- **M1** — `updateProduct` recibe `ProductStatus status` que el controller **siempre** re-lee de la BD (`product.getStatus()`), forzando un `getProductDetail` caro en `saveEdit` solo para extraerlo. Param muerto. *Justif.: `docs/guidelines.md` §Data Access & Performance; `docs/anti-patterns.md` §código muerto.*
+- **V1** — M-34 quedó incompleto: `${img.id}` crudo dentro de `<script type="application/json">` en `editProduct.jsp:60` y `replicateProduct.jsp:60` (`detail.jsp`/`availability.jsp` ya migraron a `data-*`+`JSON.parse`). Es `Long` (sin vector real) pero incumple la regla. *Justif.: `docs/views-and-jsp.md` §XSS.*
+- **I1** — 16 sitios en `admin/*` y `my-listings/*` formatean `LocalDateTime` con `fn:replace(fn:substring(x,0,16),'T',' ')` porque los DTOs `*View` exponen `String` pre-formateado. Extiende el plan M-05 (que solo cubrió `ReviewView`). *Justif.: `docs/views-and-jsp.md` §Antipatterns — "Modelos/DTOs con fechas formateadas como String — el formateo es de la vista".*
 
 ---
 
-## V4 — `rent-card.tag` postea con `<form>` crudo en vez de `<form:form>`
+## §C — FUERA DE LO CORRIENTE (anomalías)
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`rent-card.tag:170-179`](../../../../webapp/src/main/webapp/WEB-INF/tags/rent-card.tag)
-
-**Problema:** Verificado: el respond de provider usa `<form action=...>` HTML crudo con `<input type="hidden" name="accepted" value="false"/>`, mientras el controller recibe `@Valid @ModelAttribute("rentResponseForm") RentResponseForm`. No usa `<form:form modelAttribute="rentResponseForm">`. (Justificación NO-CSRF: la convención del proyecto para forms validados es `<form:form>` + `<form:errors>`; ver plan WB-8 `0_Plans/rents/plan_fix-wb8-rent-response-form.md`.) El impacto real es bajo porque `accepted` es un hidden con valor fijo (no hay input de usuario que pueda fallar validación), pero rompe la convención y no inicializa el form via `@ModelAttribute`.
-
-**Fix propuesto:** Migrar a `<form:form modelAttribute="rentResponseForm">` con `<form:hidden path="accepted"/>` y agregar `@ModelAttribute("rentResponseForm")` factory en el controller (ya existe el plan WB-8).
-
-**Justificación:**
-- **docs/forms-and-validation.md** (Controller-side rules) — forms validados usan la Spring form taglib + `BindingResult`.
+- **C3 — `RentJdbcDaoTest.java` es un fantasma:** 4 líneas (`package` + comentario que redirige a `RentJpaDaoTest`), sin `class`, sin `@Test`, sin `import`. `RentJdbcDao.java` **no existe** en `src/main` (solo `RentJpaDao`). No compila como test ni rompe el build, pero es un archivo `*Test.java` muerto que ensucia el árbol. Acción: `git rm`. (Confirmado por H2-B01 y H7.)
+- **B1 — migración editada post-apply** (ver §B) — anomalía de proceso documentada en el propio `V45`.
+- **C2 — inyección muerta:** `ProductServiceImpl` declara e inyecta `userService` y nunca lo usa.
+- **C4 — scaffolding sucio:** los 6 poms hijos conservan `<url>http://www.example.com</url>` + un `FIXME` del arquetipo Maven.
+- **M5 — estados huérfanos del ciclo de rent:** `RentStatus.RETURN_LATE` no es emitido por ninguna transición y `expireRent` no tiene caller (dead code). Corrobora la auditoría ad-hoc `rent-lifecycle-backend-audit.md`.
+- **M6 — contrato i18n muerto:** `AdminActionTargetType.getMessageCode()` apunta a `admin.action.target-type.{USER,PRODUCT,REPORT}`, keys que **no existen en ningún bundle**; la UI usa otras keys (`admin.actions.target.{user,product,report}`, sí presentes), así que `getMessageCode()` nunca se invoca. O se agregan las keys o se elimina el método.
+- **Mezcla `IDENTITY`/`BIGSERIAL`** entre migraciones (V27 `GENERATED BY DEFAULT AS IDENTITY` vs V41 `BIGSERIAL`) — ambas válidas en Postgres, pero inconsistencia de estilo (observación).
+- **`Page.getTotalPages()` devuelve 1 con `totalCount=0`** — borde que puede mostrar "página 1 de 1" en un listado vacío (observación).
 
 ---
 
-## V5 — `<link>` Bootstrap CSS roto en `head.jsp`
+## §D — HALLAZGOS DE AUDITORÍAS ANTERIORES AÚN SIN CORREGIR (rechequeo real vs código)
 
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
+> Verificado leyendo el código a `d005ce61`, no copiado de ESTADO.md. ESTADO.md marcaba varios como ☑ "Pendiente rechequeo"; acá el veredicto real.
 
-**Localización:** [`head.jsp:38`](../../../../webapp/src/main/webapp/WEB-INF/views/layout/head.jsp)
-
-**Problema:** El `<link rel="stylesheet" ...bootstrap.min.css ...>` tiene un `...` literal sobrante en el markup y perdió los atributos `integrity`/`crossorigin` (SRI) que el `<script>` hermano (línea 40) sí tiene. Afecta las 41 páginas. (SRI es defensa-en-profundidad; el `...` es markup mal formado.)
-
-**Fix propuesto:** Reparar el `<link>` con su `integrity`/`crossorigin` correctos (espejo del `<script>`).
-
-**Justificación:**
-- **docs/views-and-jsp.md** — markup correcto y consistente; el `<script>` ya usa SRI.
-
----
-
-## T1 — `em.flush()` faltante antes de `JdbcTestUtils` en tests JPA de write
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (~8 test classes)
-
-**Localización:** [`RentJpaDaoTest.java:115`](../../../../persistence/src/test/java/ar/edu/itba/paw/persistence/RentJpaDaoTest.java), `BlockJpaDaoTest`, `PriceJpaDaoTest`, `ProductJpaDaoTest`, `FavoriteJpaDaoTest`, `ImageJpaDaoTest`, `ProductImagesJpaDaoTest`, `ProductViewJpaDaoTest`. (Los que **sí** flushean — positivo: `AdminActionJpaDaoTest`, `LocationJpaDaoTest`, `ReportJpaDaoTest`.)
-
-**Problema:** Los tests de write hacen `dao.createX(...)` seguido de `JdbcTestUtils.countRowsInTableWhere(...)` sin `em.flush()`. Hoy no produce falso positivo porque `em.persist` con `GenerationType.IDENTITY` fuerza el INSERT inmediato, pero para mutaciones por dirty-checking (sin flush) el cambio queda en el first-level cache y `JdbcTestUtils` leería estado viejo. La trampa TP2 (`docs/correcciones-cohorte.md §4.1 #8`) existe para no depender de ese detalle.
-
-**Fix propuesto:** `em.flush();` antes de cada assert de `JdbcTestUtils` que sigue a una mutación.
-
-**Justificación:**
-- **docs/testing.md** (Schema parity / Hibernate) y **docs/correcciones-cohorte.md §4.1 #8** — *"Tests de Hibernate sin `em.flush()` antes del assert"* (grupo 5 corrector B).
-
----
-
-## T2 — `Mockito.verify` encubierto vía `argThat` / `thenAnswer+setField`
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (3 test classes)
-
-**Localización:** [`RentServiceImplTest.java:1166`](../../../../services/src/test/java/ar/edu/itba/paw/services/RentServiceImplTest.java), [`ProductServiceImplTest.java:691,725`](../../../../services/src/test/java/ar/edu/itba/paw/services/ProductServiceImplTest.java) (`argThat` que valida los args forwardeados), [`LocationServiceImplTest.java:97,133`](../../../../services/src/test/java/ar/edu/itba/paw/services/LocationServiceImplTest.java) (`thenAnswer` + `ReflectionTestUtils.setField` para mutar el arg).
-
-**Problema:** `argThat` condicional sobre los argumentos pasados al mock (el propio comentario en `ProductServiceImplTest` lo admite: *"argThat enforces the service forwarded the trimmed query"*) valida **implementación** (qué args se forwardearon), no comportamiento observable — es `Mockito.verify` encubierto. `thenAnswer + setField` muta el argumento por reflection, variante del `AtomicReference + doAnswer` que la cátedra ya nos marcó nominalmente en TP1. Reincidencia.
-
-**Fix propuesto:** Reemplazar por mocks planos (`thenReturn(valorEsperado)`) y assertar el **valor de retorno** del service.
-
-**Justificación:**
-- **docs/testing.md** (Why no `Mockito.verify` / `Mockito.spy`) — validar comportamiento, no implementación.
-- **docs/correcciones-cohorte.md §2.1** — `AtomicReference + doAnswer` fue finding nominal del Grupo 10 TP1.
-
----
-
-## T4 — Tests de métodos passthrough
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN
-
-**Localización:** [`BlockServiceImplTest.java`](../../../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) (`createBlock`/`findById`/`getBlocksByProduct`), [`ImageServiceImplTest.java:172`](../../../../services/src/test/java/ar/edu/itba/paw/services/ImageServiceImplTest.java) (`deleteById`/`deleteByIds`), `ProductImageServiceImplTest` (`findByProductId(s)`), `LocationServiceImplTest:272` (`findFeatured`).
-
-**Problema:** Varios tests ejercitan métodos que son passthroughs triviales al DAO (sólo loguean y delegan). `docs/testing.md` dice que esos no deben testearse a nivel service — duplica el test del DAO y, en los casos de `deleteById`, probar "una excepción del mock se propaga" testea la JVM, no comportamiento.
-
-**Fix propuesto:** Eliminar los tests passthrough; concentrar la cobertura de service en métodos con lógica.
-
-**Justificación:**
-- **docs/testing.md** (What to test in services) — *"If a service method is a passthrough to a DAO, do not write a service test"*.
-
----
-
-## T5 — Coverage gap: `createManualBlock`/`deleteManualBlock` sin tests
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`BlockServiceImplTest.java`](../../../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) vs [`BlockServiceImpl.java:72-94`](../../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java)
-
-**Problema:** Los 5 tests existentes cubren passthroughs (ver T4), pero los 3 métodos con lógica real quedan sin tests: `createManualBlock` (rechaza fecha pasada → `InvalidBlockDateException`), `deleteManualBlock` (ownership/integridad → `ResourceNotFoundException` ×2), `getBlockedDateRanges` (fusión de 2 colecciones). Cero `assertThrows` en el archivo.
-
-**Fix propuesto:** Agregar ≥5 tests (happy + unhappy de `createManualBlock`/`deleteManualBlock`).
-
-**Justificación:**
-- **docs/testing.md** (Required test coverage) — cada método mutador con happy path + un test por business rule rejection.
-
----
-
-## B1 — `ObjectMapper`/Jackson usado en `WebConfig` sin declarar en POM
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`WebConfig.java:49,161-163`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java)
-
-**Problema:** `@Bean ObjectMapper` + `import com.fasterxml.jackson.databind.ObjectMapper` pero ningún POM declara `jackson-databind` explícitamente — entra sólo como transitiva. Si una dependencia upstream deja de traerlo, la app falla en startup. (= finding B-05 V4, aún abierto.)
-
-**Fix propuesto:** Agregar `<jackson.version>` al `<properties>` del POM padre + entry en `<dependencyManagement>` + referencia en `webapp/pom.xml`.
-
-**Justificación:**
-- **docs/setup.md** (Dependency Management) — toda dependencia usada se declara explícitamente (versión en el padre, referencia en el hijo).
-
----
-
-## B3 — `<pluginManagement>` duplicado en 6 POMs hijos
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-**Tipo:** PATRÓN (6 POMs)
-
-**Localización:** [`models/pom.xml:50-89`](../../../../models/pom.xml), `persistence-contracts/pom.xml:26-67`, `persistence/pom.xml:93-135`, `service-contracts/pom.xml:26-68`, `services/pom.xml:117-159`, `webapp/pom.xml:173-217`
-
-**Problema:** El mismo bloque de 9 plugin versions (`maven-clean/resources/compiler/jar/install/deploy/site/...`) está duplicado idéntico en 6 POMs (~480 LOC). El root sólo gestiona `maven-surefire-plugin`. Mismo principio DRY que las dependency versions (que la cátedra penalizó como grave en TP1).
-
-**Fix propuesto:** Mover el `<pluginManagement>` entero al `<build>` del POM padre; eliminar de los hijos.
-
-**Justificación:**
-- **docs/setup.md** (Dependency Management) — centralización en el padre; aplica también a `<pluginManagement>`.
-- **docs/anti-patterns.md** (Severidad: error grave) — versiones en poms hijos.
-
----
-
-## B4 — `logback-test.xml` en `src/main/resources`
-
-**Severidad:** MEDIA
-**Estado:** ⬜ pendiente
-
-**Localización:** [`webapp/src/main/resources/logback-test.xml`](../../../../webapp/src/main/resources/logback-test.xml) + [`webapp/pom.xml:163-172`](../../../../webapp/pom.xml) (`<packagingExcludes>`)
-
-**Problema:** El dev config (con `org.hibernate.SQL=DEBUG` + `org.hibernate.orm.jdbc.bind=TRACE` — SQL y parámetros en claro) vive en `src/main/resources`, no en `src/test/resources`. Logback prefiere `logback-test.xml` sobre `logback.xml` si lo encuentra en el classpath. La **única** defensa contra que entre al WAR de prod es la regla `<packagingExcludes>**/logback-test.xml</packagingExcludes>` por nombre exacto. Está mitigado hoy, pero un rename del archivo rompería el exclude silenciosamente y filtraría DEBUG/TRACE a prod (la cátedra gradúa "logging DEBUG en prod" como grave).
-
-**Fix propuesto:** Renombrar a `logback-dev.xml` y referenciarlo explícito en `mvn jetty:run` (`-Dlogback.configurationFile=logback-dev.xml`), o moverlo a `src/test/resources/` — así nunca depende del exclude por nombre.
-
-**Justificación:**
-- **docs/logging.md** (Dev vs prod Logback configs) — la exclusión vía `maven-war-plugin` evita que el DEBUG config filtre a prod; el riesgo de regresión por rename es real.
-- **docs/anti-patterns.md** — loguear a DEBUG/INFO en prod (error conceptual grave).
-
----
-
-## Hallazgos BAJA
-
-Cada uno con 1 referencia canónica; detalle compacto.
-
-- **C1 — `@PathVariable` sin nombre en `FavoritesController`** ([`:45,56`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java)). `addFavorite`/`removeFavorite` usan `@PathVariable final Long productId` sin `("productId")`. Reincidente B-06 V4 (aún abierto). **docs/guidelines.md** (`@PathVariable` — name your parameters). Fix: `@PathVariable("productId")`.
-- **C2 — Dead code en advice + service.** [`ProductControllerAdvice.handleReviewError`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductControllerAdvice.java) está scoped a `ProductController`, pero el flujo de review vive en `RentRequestController` → nunca dispara. [`findEligibleRentForReview`](../../../../service-contracts/src/main/java/ar/edu/itba/paw/services/ReviewService.java) está declarado en 4 capas (contract+impl+DAO contract+DAO) sin un solo caller. **docs/guidelines.md** (Repository hygiene). Fix: eliminar ambos.
-- **C3 — `RentJdbcDaoTest` zombi.** Verificado: 4 líneas, 0 `@Test`; reemplazado por `RentJpaDaoTest`. **docs/anti-patterns.md** (archivos basura / tests comentados). Fix: borrar.
-- **C4 — `@ComponentScan` solapado + `PasswordEncoder` mal ubicado.** [`WebConfig.java:55`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java) escanea `webapp.auth` que `WebAuthConfig.java:36` ya cubre; `PasswordEncoder` (`:156`) es auth y debería vivir en `WebAuthConfig`. **docs/architecture.md** (Configuration). Fix: quitar `webapp.auth` del scan de `WebConfig`; mover `passwordEncoder` a `WebAuthConfig`.
-- **M3 — `Image.getBytes()` / `Page.getContent()` sin copia defensiva.** [`Image.java:40`](../../../../models/src/main/java/ar/edu/itba/paw/models/Image.java) retorna el `byte[]` interno; [`Page.java:17`](../../../../models/src/main/java/ar/edu/itba/paw/models/Page.java) retorna la lista mutable. `User.getFavorites()`/`Product.getImages()` ya usan `Collections.unmodifiableList`. **docs/anti-patterns.md** (Listas mutables entre capas). Fix: `bytes.clone()` / `List.copyOf`.
-- **A7 — `countRepeatRenters` cuenta en memoria.** [`RentJpaDao.java:413`](../../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJpaDao.java) trae los renter-IDs y hace `.size()` en Java en vez de `COUNT(*)` de un subquery. **docs/anti-patterns.md §4.1 #5**. Fix: `COUNT(*)` envolviendo el `GROUP BY ... HAVING`.
-- **B2 — `.gitignore` incompleto.** Falta `*.iml`, `bin/`, `out/`, `.vscode/`, `webapp/logs/`. **docs/guidelines.md** (Repository hygiene). (= B-02 V4.) Fix: agregar entries.
-- **I1 — ~30 keys i18n huérfanas.** `footer.howToPublish.*`, `adminInvite.accept.*`, `admin.products.{delete,pause}.*`, etc., definidas en los 3 bundles pero nunca consumidas (confirmado tras descartar ~266 falsos positivos de keys resueltas dinámicamente / Bean-Validation). **docs/views-and-jsp.md** (i18n). Fix: barrido en los 3 bundles a la vez (preservar paridad).
-- **T6 — `test.sql` huérfano/stale.** [`persistence/src/test/resources/test.sql`](../../../../persistence/src/test/resources/test.sql) no es referenciado por `TestConfiguration` (que sólo carga `schema.sql`+`populator.sql`) y divergió del schema actual. **docs/testing.md** (Persistence tests). Fix: eliminar.
-- **B5 — Versiones obsoletas.** `PostgreSQL92Dialect` ([`WebConfig.java:195`](../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebConfig.java)), SLF4J 1.7.5 + Logback 1.1.2 ([`pom.xml:31-32`](../../../../pom.xml)), `logback-ext-spring` 0.1.1 (2014, para Spring 3.x). **docs/setup.md** (versiones en el padre — deuda, no error). Fix: subir a `PostgreSQL10Dialect`, SLF4J 1.7.36, Logback 1.2.13; verificar si `logback-ext-spring` se usa.
-
----
-
-## Apéndice A — Hallazgos descartados durante la validación
-
-| ID propuesto | Agente | Severidad inicial | Razón del descarte |
+| ID previo | Estado real | Evidencia | Mapea a |
 |---|---|---|---|
-| H2 A-08 | H2-PERSISTENCE | MEDIA | **Falso positivo.** Afirmó *"no existe `UserJpaDaoTest`"*; el inventario y `ls` confirman que `UserJpaDaoTest.java`, `ReportJpaDaoTest.java`, `ReviewJpaDaoTest.java`, `RentJpaDaoTest.java` **sí existen**. El propio agente dudó en su output (líneas 310-312). |
-| H6-07 | H6-INFRA | MEDIA | **Refutado por evidencia más fuerte.** Reportó "drift de keys i18n" basándose sólo en conteo de líneas (1966/1977/2001). H8-I18N hizo el **diff key-a-key real**: paridad perfecta (1574 keys idénticas en los 3 bundles, 0 faltantes). El delta de líneas son comentarios/blancos. |
-| CSRF disabled | H4, varios | — | Excluido por skill rule §5: `WebAuthConfig.csrf(...disable)` es decisión consciente del equipo; `${_csrf.*}` en JSPs no es dead code. |
-| `application.properties` | H6, varios | — | Excluido por skill rule §6: fuera de scope (contiene credenciales reales). Sí se reportó lo inferible del Java (B1 Jackson). |
-| "Observaciones positivas" H6 (~25) | H6-INFRA | — | El propio agente las marcó como ⚠️ no-findings (BOM correcto, `@DependsOn(flyway)`, `additivity=false`, `commons-fileupload` ya migrado, etc.). No son hallazgos. |
-| H6-43 severidad ALTA "MultipartFile en services" | H6-INFRA | ALTA | **Matizado, no descartado.** El leak de `spring-web` es real (→ L1) pero el uso es `HtmlUtils` (escaping), no `MultipartFile`/`HttpServletRequest`. Se mantiene como L1 ALTA por la frontera de capa + reincidencia B6, con la precisión del uso real. |
+| **A-17** (N+1 `grantAccess`) | **VIVO** | `ImageJpaDao.java:68-76` sigue siendo loop INSERT; + `ProductImagesJpaDao.addImages/setOrder` igual | **A3** |
+| **B-06** (`@PathVariable` sin nombre) | **VIVO** | `FavoritesController.java:45,56` — únicas 2 del módulo | **B2** |
+| **B-11** (Jetty `<path>8080`) | **VIVO** | `webapp/pom.xml:223` | **B3** |
+| **B-07b** (`final` en interfaces DAO) | **VIVO** (parcial) | mezcla interna en `RentDao`/`UserDao` | **B4** |
+| **B-10** (creates JPA sin `em.flush`) | **VIVO** (ampliado) | ~40 writes en 6 test classes; creates mitigados por IDENTITY, riesgo en update/delete | **T2** |
+| **B-12** (`Mockito.lenient` ×10) | **VIVO** (acotado) | solo `PriceServiceImplTest`+`ProductServiceImplTest`; **NO** en Report/Image/ProductImage (esos ya limpios) | **B5** |
+| **prev-V5 S1** (`@P` ausente) | **VIVO** (recalibrado a MEDIA) | 0 `@P`, sin `-parameters`; funciona vía debug info `-g` por default | **C1** |
+| **prev-V5 L1** (`spring-web` en services) | **VIVO** (recalibrado a MEDIA) | `services/pom.xml:91-93`, `EmailServiceImpl.java:22` (`HtmlUtils`) | **L2** |
+| **M-34** (raw EL en JSON inline) | **VIVO** (parcial) | `editProduct.jsp:60`+`replicateProduct.jsp:60` (detail/availability ya migrados) | **V1** |
+| **M-05** (DTO temporal types) | **VIVO** (parcial) | aplicado a `ReviewView`; 16 sitios admin/my-listings siguen con `String`+`fn:substring` | **I1** |
+| **M-33** (keys `target-type`) | **VIVO** (inocuo) | keys faltan pero `getMessageCode` no se usa | **M6** |
+| **M-13** (setters de `User`) | **VIVO** (residual) | `setRole` extra fuera de los 3 justificados | **M7** |
+| **B-08** (hex/clase CSS muerta) | **VIVO** (residual CSS) | `.text-color-cyan-*` muertas en `typography.css` | **V3** |
+| **B-02** `.gitignore` | **CERRADO** | cubre `*.iml`/`.vscode/`/`bin/`/`out/`; `git ls-files` limpio | — |
+| **B-03** AGENTS.md | **FALSO POSITIVO** | `AGENTS.md` no existe | — |
+| **B-05** Jackson sin declarar | **CERRADO** | `webapp/pom.xml:92-100` lo declara | — |
+| **B-04** V27 IDENTITY | **NO ES BUG** | ISO válido en PG y HSQLDB-pgs | — |
+
+---
+
+## §A — ERRORES YA CORREGIDOS (verificados en código)
+
+Confirmados cerrados leyendo el código (no asumidos). Refuerza que esta V5 **valida** los cierres de V1→V4:
+
+**Seguridad / Layering / Ownership**
+- `A-01` magic-bytes → `ImageService.detectContentType`; `A-02` `ErrorController` `@GetMapping`+`@ResponseStatus`; `A-11`/`@PreAuthorize` ownership 100% declarativa vía `ProductAccessHandler`/`ReportAccessHandler`/`RentAccessHandler`; **cero `@PreAuthorize`/`SecurityContextHolder`/`LocaleContextHolder` en services** (solo en `CurrentUserAdvice`/`webapp.auth`); `C-01` catálogo filtra `provider.enabled`; `parseCategoryFilters`/`buildFilterQueryString`/`detectContentType` migrados fuera de los controllers.
+
+**Persistencia / Hibernate**
+- `A-15`/`M-15` los 5 `*JdbcDao` + `ImageJdbcDao` **borrados** (cero `*Jdbc*.java` vivos); paginación **1+1** sistemática (12 métodos); `LIKE` con `ESCAPE` de `%`/`_`/`\`; `@ManyToOne(LAZY)` + `@Enumerated(STRING)` universal; `M-31` `Price.EFFECTIVE_ORDER` con tiebreaker `getId` + sin fallback peligroso; `M-11` `User.deactivatedBy` `@ManyToOne(LAZY)`; review_images modelo 1+1 anti-N+1.
+
+**Services / Modelo**
+- `M-09` `getCurrentEffectivePrices`; `M-10` excepciones en `service-contracts`; `M-18` `LocationDao.findFeatured` en SQL; `M-19` `LocaleUtils` (1 sola constante `DEFAULT_LOCALE`); `M-12` `Report` con métodos de intención; `M-13` `User` con 18 métodos de dominio; `M-14` sin `now()` en ctores; `A-05`/`A-13` `EmailServiceImpl` `@Async` con `try/catch`+`LOGGER.error` (los 29 métodos) y locale del **destinatario**; Review pre-check transaccional + `catch(DataIntegrityViolation)` → 409.
+
+**Vistas / i18n / Testing**
+- `M-21` `lang` dinámico **41/41**; `M-22` search-bar preserva sort+fechas+minRating; `M-24` JS i18n vía config; `M-25` pluralización `choice` (sin ICU); `M-26` admin message-code validado; `M-16` sin ES hardcodeado en stats; `M-27` sin stubs-trampa; `M-28` sin `assertDoesNotThrow` como contrato; `M-29` read tests solo `populator`; `M-30` sin tests comentados; `B-09` sin duplicadas en `_fr`; `B-13` `messages_es` vacío canónico; cero `Mockito.verify/spy`, cero JUnit3/4.
+
+---
+
+## Apéndice A — Hallazgos descartados / observaciones (no entraron como hallazgo)
+
+| Propuesto por | Severidad inicial | Razón del descarte / observación |
+|---|---|---|
+| **T-01** `LocationServiceImplTest` `thenAnswer`+`ReflectionTestUtils.setField` | ALTA (H7) | **Descartado como "verify encubierto".** Re-leído (`:97-114`,`:133-145`): el `thenAnswer` **simula** que el DAO asigna el `id` al persistir, y el test asserta el **valor de retorno** del service (comportamiento), NO captura args para assertarlos. No es el patrón nominal `AtomicReference+doAnswer` (captura externa de args). Sugerencia menor (BAJA): construir el `Location` esperado y `thenReturn`-earlo en vez de mutar el arg por reflexión. |
+| **C1 `#id` "se rompe"** | ALTA (prev-V5 S1, H4-P1) | **Recalibrado a MEDIA.** `maven-compiler` por default compila con `-g` (LocalVariableTable) → `DefaultParameterNameDiscoverer` resuelve `#id`. Funciona hoy; `@P` es hardening recomendado por `docs/security.md`, no un bug activo. |
+| **M-H3-03** `services` → `persistence` compile | MEDIA (H3) | **Falso positivo** (ya en ESTADO A-08): el scope es `runtime` vía `<dependencyManagement>` del padre. |
+| **`DateRangeValidator` rechaza rangos de 1 día** | BAJA (RENTS) | Observación: verificar si una reserva de un solo día es válida en el dominio; si lo es, `isBefore` debería ser `!isAfter`. |
+| **`Image.getBytes().clone()` aloca 10 MB/request** | BAJA (PRODUCT-MGMT) | Observación de performance; el clone es copia defensiva legítima. |
+| **CSRF disabled** | — | Excluido por **regla §5** (decisión del equipo). |
+| **`application.properties`** | — | Excluido por **regla §6** (fuera de scope). |
+| **B-02 / B-03 / B-05 / B-04** | — | Stale / falso positivo (ver §D); listados solo para cerrarlos en ESTADO.md. |
 
 ---
 
 ## Apéndice B — Verificación de build
 
 ```text
-mvn clean compile → (no ejecutado en esta pasada — auditoría estática)
-mvn test          → (no ejecutado en esta pasada)
+mvn clean test  → BUILD SUCCESS (exit 0)
+                  todos los tests verdes (15 clases de persistencia + 17 de servicios)
+                  los stack-traces en el log son de tests unhappy-path que ejercitan
+                  excepciones a propósito (p.ej. EmailServiceImpl "Email not sent (invalid input)").
 ```
 
-> El estado vivo `../ESTADO.md` reporta `mvn test` verde (338 persistencia + 344 servicios) al cierre de V4. Esta auditoría es estática sobre `caafdf0` (working tree limpio); ningún hallazgo introduce cambios. Se recomienda correr `mvn clean test` antes de aplicar fixes para fijar la línea base.
+> Ningún hallazgo de esta V5 produce failures hoy. **T2** son *falsos-OK potenciales* (los creates pasan por la generación IDENTITY que fuerza el INSERT antes del assert), no failures — por eso es deuda de robustez, no un test roto.
 
 ---
 
-## Apéndice C — Glosario de referencias
+## Apéndice C — Glosario de referencias canónicas usadas
 
 - **`CLAUDE.md`** — instrucciones top-level del repo.
-- **`docs/architecture.md`** — citado en S1(implícito), A1, L4, M1, B1, C4.
-- **`docs/security.md`** — citado en S1, S3, M1.
-- **`docs/guidelines.md`** — citado en L1, A3, A4, V1, C1, M3, B5.
-- **`docs/domain-and-layering.md`** — citado en A2, A6, L2, L3, L4, M2, V3.
-- **`docs/forms-and-validation.md`** — citado en A6, V4.
-- **`docs/views-and-jsp.md`** — citado en A2, M2, V2, V5, I1.
-- **`docs/logging.md`** — citado en S2, A5, B4.
-- **`docs/testing.md`** — citado en T1, T2, T4, T5, T6.
-- **`docs/setup.md`** — citado en L1, B1, B3, B5.
-- **`docs/design-system.md`** — citado en V1 (§2: tokens en `colors.css`, nunca HEX literal).
-- **`docs/anti-patterns.md`** — citado en A1, A3, A4, A5, A7, V3, M3, B2, B3, B4, C3.
-- **`docs/correcciones-cohorte.md`** — citado en L1 (§4.2 reinc. B6), L2/L3 (§2.1 Grupo 10), S2, T1 (§4.1 #8), T2 (§2.1), V3.
-- **`PAW_Directives.md`** — `~/Desktop/ITBA/26-1C/PAW/paw-2026a-10/PAW_Directives.md`.
-- **Wiki:** `~/Desktop/ITBA/26-1C/PAW/PAW_Obsidian/wiki/` — `concepts/spring-security.md`, `concepts/hibernate-jpa.md`, `concepts/testing-practices.md`, `analyses/errores-comunes-tp1.md`, `sources/correcciones-segunda-entrega.md`.
+- [`docs/security.md`](../../../../docs/security.md) — citado en S1, S2, L6, C1.
+- [`docs/guidelines.md`](../../../../docs/guidelines.md) — citado en A1, L1, L4, M1, B4.
+- [`docs/pagination-and-search.md`](../../../../docs/pagination-and-search.md) — citado en A1.
+- [`docs/domain-and-layering.md`](../../../../docs/domain-and-layering.md) — citado en L3, L5, M2.
+- [`docs/architecture.md`](../../../../docs/architecture.md) — citado en M3, M4.
+- [`docs/testing.md`](../../../../docs/testing.md) — citado en T1, T2.
+- [`docs/views-and-jsp.md`](../../../../docs/views-and-jsp.md) — citado en V1, V2, I1.
+- [`docs/setup.md`](../../../../docs/setup.md) — citado en B1, T2 (paridad schema).
+- [`docs/anti-patterns.md`](../../../../docs/anti-patterns.md) — citado en L1, L3, L6, M1, M2, M3.
+- [`docs/correcciones-cohorte.md`](../../../../docs/correcciones-cohorte.md) — citado en L4, L6.
+- **Wiki:** `~/Desktop/ITBA/26-1C/PAW/PAW_Obsidian/wiki/` — `concepts/spring-security.md` (S2), `concepts/hibernate-jpa.md` (A3, L1), `analyses/errores-comunes-tp1.md`.
 
 ---
 
-*Outputs crudos de los 16 agentes en [`meta/raw-agent-outputs/`](meta/raw-agent-outputs/). Planes individuales de los ALTOS en [`alta/`](alta/).*
+## Navegación
+
+| Querés… | Mirá… |
+|---|---|
+| Estado vivo consolidado V1→V4 | [`../ESTADO.md`](../ESTADO.md) |
+| Planes ALTA de esta pasada | [`alta/`](alta/) — `plan_3_S1.md`, `plan_4_A1.md` (+ `plan_1_S1.md`/`plan_2_L1.md` recalibrados a MEDIA, ver §D) |
+| Outputs crudos de los 17 agentes | [`meta/raw-agent-outputs/`](meta/raw-agent-outputs/) |
+| V5 previa (pisada) | [`meta/_prev-v5/`](meta/_prev-v5/) |
+| Formato canónico de auditoría | [`../../AUDIT_GUIDE.md`](../../AUDIT_GUIDE.md) |

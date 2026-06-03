@@ -1,569 +1,247 @@
-# Auditoría Horizontal H3 — Capa SERVICES
+# H3-SERVICES — Auditoría horizontal de la capa SERVICES
 
-**Branch:** `main` · **Commit:** `caafdf0` · **Scope:** `service-contracts/` + `services/` (18 impls + 18 contracts + 22 exceptions + 15 DTOs + 1 util)
-**Auditor:** capa SERVICES (forense)
+> Branch `main` · commit `d005ce61` · 2026-06-03
+> Scope: `service-contracts/src/main/java/**/*.java` (19 interfaces + 16 exceptions + 16 DTOs) y
+> `services/src/main/java/**/*.java` (18 `*Impl` + `AdminBootstrap` + `util/LocaleUtils`).
+> Documentos canónicos: `docs/architecture.md`, `docs/domain-and-layering.md`, `docs/security.md`,
+> `docs/logging.md`, `docs/forms-and-validation.md`, `docs/guidelines.md`, `docs/anti-patterns.md`,
+> `docs/correcciones-cohorte.md`.
 
 ---
 
-## PARTE A — Hallazgos individuales
+## Resumen ejecutivo
 
-### A0 — Estado del scaneo dirigido (cero hits para los patrones rojos)
-
-Las siguientes búsquedas se ejecutaron sobre `services/src/main/java` y `service-contracts/src/main/java` y devolvieron **CERO HITS**. Quedan registradas como cleared para evitar re-auditarlas:
-
-| Patrón | Resultado | Justificación canónica |
+| Severidad | # | Hallazgos |
 |---|---|---|
-| `@PreAuthorize` en service | **0 hits** (sólo comentarios narrativos: `ReportServiceImpl:464`, `ImageServiceImpl:99`, `BlockServiceImpl:88`, `ReportService:87`, `ReviewService:25`, `ProductStatisticsService:9`) | `docs/security.md` §"ACL — where each rule lives" / `docs/correcciones-cohorte.md` §4.2 (reincidente B11 TP2) |
-| `SecurityContextHolder` en service | **0 hits** | `docs/security.md` §"`SecurityContextHolder` — strict placement rule" (services prohibido) |
-| `LocaleContextHolder` en service | **0 hits** | `docs/anti-patterns.md` §"Usar el locale del actor para mails (no del destinatario)" (bug TP1+TP2 reincidente §4.3 #19) |
-| `@Transactional` en DAOs | **0 hits** en `persistence/src/main/java` | `docs/architecture.md` §"Transaction management" |
-| `@ResponseStatus` en excepciones | **0 hits** en `service-contracts/.../exceptions/` | `docs/architecture.md` §"`@ControllerAdvice` pair" (mapeo HTTP vive en `GlobalExceptionHandler`) |
-| Generic `IllegalArgumentException` / `IllegalStateException` / `RuntimeException` | **0 hits** en services | `docs/guidelines.md` §"Exception handling" |
-| Cross-DAO injection (DAO ajeno) | **0 hits** — cada `XServiceImpl` inyecta sólo `XDao` (mapa 1:1, ver §A1) | `docs/domain-and-layering.md` §"Services" |
-| String concatenation en log calls (`LOGGER.info("x=" + var)`) | **0 hits** | `docs/logging.md` §"Parameterized logging" |
-| PII en logs (nombre, apellido, CBU, token, password) | **0 hits** | `docs/logging.md` §"What NEVER to log (PII)" |
-| `Optional` como parámetro o campo | **0 hits** en services + contracts | `docs/guidelines.md` §"`Optional` rules" |
-| `Optional.get()` sin guard | **0 hits sin guard** — los 11 hits (revisados línea por línea en `EmailVerificationServiceImpl:80,93,96`, `ProductViewServiceImpl:56,58`, `UserServiceImpl:248,481`, `PasswordResetServiceImpl:52,80`, `ProductServiceImpl:638,647`) tienen `isPresent()` / `isEmpty()` directamente arriba | `docs/anti-patterns.md` §"`Optional.get()` sin verificar" |
-| `@Transactional` faltante en escrituras de service | **0 hits** — cada impl audited (ver §A4) | `docs/architecture.md` §"Transaction management" |
-| `TransactionSynchronization.afterCommit` para mails post-commit | **0 hits** → ver §A2 ALTA | (ausencia es el hallazgo) |
+| Crítica (C) | 0 | — |
+| Alta (A) | 0 | — |
+| Media (M) | 3 | M-H3-01, M-H3-02, M-H3-03 |
+| Baja (B) | 3 | B-H3-01, B-H3-02, B-H3-03 |
+| Informativa (I) | 2 | I-H3-01, I-H3-02 |
+
+La capa de services está, en términos de las reglas duras de la cátedra, **sana**:
+no se detectaron `@PreAuthorize`/`SecurityContextHolder`/`LocaleContextHolder` en services,
+no se detectaron `System.out`/`printStackTrace`, no hay concatenación con `+` en `LOGGER`,
+no hay PII en logs, no hay cross-DAO injection (cada service inyecta SOLO su DAO), las 18
+implementaciones tienen interfaz en `service-contracts` y todas las excepciones de dominio
+viven en `service-contracts/.../exceptions`. Los findings que quedan son acotados y todos
+tienen explicación documentada in-line; lo más relevante es la mezcla de "ownership como
+DECISIÓN" (`ForbiddenException` desde el service) con la regla canónica de la cátedra que
+quiere la decisión en `@PreAuthorize`.
 
 ---
 
-### A1 — Mapa 1:1 service ↔ DAO (clean — cero violaciones)
+## 1. RECHEQUEO obligatorio (ítems V1–V4)
 
-Justificación: `docs/domain-and-layering.md` §"Services": *"A service may directly inject only its corresponding DAO. If it needs data managed by another DAO, it must depend on the service responsible for that DAO instead of injecting the DAO directly."*
-
-| Service | DAO inyectado | Otros services inyectados |
+| Ítem | Estado | Evidencia |
 |---|---|---|
-| `AdminActionServiceImpl` | `AdminActionDao` | — |
-| `BlockServiceImpl` | `BlockDao` | — |
-| `EmailServiceImpl` | (ninguno) | `UserService` (`@Lazy`) |
-| `EmailVerificationServiceImpl` | (ninguno) | `UserService`, `EmailService` |
-| `FavoriteServiceImpl` | `FavoriteDao` | `ProductService` |
-| `ImageServiceImpl` | `ImageDao` | — |
-| `LocationServiceImpl` | `LocationDao` | `ProductService`, `EmailService`, `UserService` |
-| `PasswordResetServiceImpl` | (ninguno) | `UserService`, `EmailService` |
-| `PriceServiceImpl` | `PriceDao` | — |
-| `ProductImageServiceImpl` | `ProductImageDao` | `ImageService` |
-| `ProductServiceImpl` | `ProductDao` | `PriceService`, `ProductImageService`, `ImageService`, `UserService`, `EmailService`, `AdminActionService`, `ProductViewService` |
-| `ProductStatisticsServiceImpl` | (ninguno) | `ProductService`, `RentService`, `ProductViewService`, `PriceService` |
-| `ProductViewServiceImpl` | `ProductViewDao` | — |
-| `RentServiceImpl` | `RentDao` | `BlockService`, `ProductService`, `ProductImageService`, `UserService`, `ImageService`, `EmailService` |
-| `ReportServiceImpl` | `ReportDao` | `ProductService`, `UserService`, `AdminActionService`, `EmailService`, `ProductImageService` |
-| `ReviewServiceImpl` | `ReviewDao` | `RentService` |
-| `UserServiceImpl` | `UserDao` | `ImageService`, `EmailService`, `AdminActionService` |
-
-**Cero violaciones de cross-DAO**. Cada DAO tiene un único service dueño.
+| **M-09** — `ProductService.getCurrentEffectivePrices(Collection)` existe; `HistoryController` no decide vigencia con `LocalDate` | ✅ Presente | `ProductService.java:194` declara el método; `ProductServiceImpl.java:706-715` lo implementa resolviendo `LocalDate.now()` dentro del service; `HistoryController.java:50` lo consume con `productService.getCurrentEffectivePrices(productIds)` (sin `LocalDate` en el controller). |
+| **M-10** — `EmailAlreadyUsed`/`InvalidEmail`/`InvalidUser` viven en `service-contracts/.../exceptions` (no en `models.exception`) | ✅ Presente | `service-contracts/.../exceptions/EmailAlreadyUsedException.java:3`, `InvalidEmailException.java:3`, `InvalidUserException.java:3`. `find` sobre `/models` no devolvió ningún archivo `*Exception*.java` ni paquete `exception(s)`. |
+| **M-19** — `services/util/LocaleUtils` (`final` + ctor privado) reemplaza fallback `"es"`; `EmailServiceImpl` usa `LocaleUtils.orDefault` | ✅ Presente | `LocaleUtils.java:13` `public final class`, `LocaleUtils.java:21` ctor `private`. Único `Locale.forLanguageTag("es")` en `LocaleUtils.java:19`. `EmailServiceImpl` referencia `LocaleUtils.orDefault(...)` en 14+ métodos (147, 231, 314, 378, 438, 510, 576, 657, 736, 809, 871, etc.). |
+| **M-18** — `LocationDao.findFeatured` filtra en SQL, no `FEATURED_IDS in-memory` | ✅ Presente | `LocationJpaDao.java:54-64` ejecuta `FROM Location l WHERE l.status = :status AND l.id IN :ids ORDER BY l.name ASC` con `status=ACTIVE`. `LocationServiceImpl.java:108-119` solo pasa la lista de IDs y delega. |
+| **A-05 / A-13** — `EmailServiceImpl` `@Async` con `try/catch` en TODOS los métodos; Review pre-check tx + `catch(DataIntegrityViolation)` | ✅ Presente | Los 29 `public Boolean send...` de `EmailServiceImpl` cierran con `catch (final RuntimeException e) { LOGGER.error(...); return false; }` (verificado en líneas 219, 300, 365, 423, 495, 561, 606, 687, 766, 858, 914, 946, 977, 1009, 1039, 1072, 1105, 1138, 1170, 1203, 1240, 1279, 1314, 1347, 1380, 1417, 1455, 1492, 1526, 1561). `ReviewServiceImpl.java:106-127` hace pre-check `findByRentId(...).isPresent() → AlreadyReviewedException` y luego envuelve el `save` en `try/catch (DataIntegrityViolationException)`. |
+| **M-31** — `PriceServiceImpl` sin fallback peligroso (`Optional.empty` cuando no hay precio en rango) | ✅ Presente | `PriceServiceImpl.java:93-103` `selectEffectivePrice` devuelve `Optional<Price>` y filtra estrictamente por `priceFrom`/`priceTo`. El productor de `Price` (default `priceTo == null`) cubre cualquier fecha, así que el `Optional.empty()` solo se devuelve cuando el producto literalmente no tiene precio default — escenario imposible en producción (invariante de dominio, `docs/domain-and-layering.md`). El método sólo decide precio vigente; no devuelve un default disfrazado de especial. |
+| **Ciclo `ProductService↔ReviewService` / `ProductService↔ProductViewService`** | ⚠️ Parcial: roto pero con `@Lazy` | `ProductServiceImpl.java:86` `@Lazy ReviewService` (cita en `ProductServiceImpl.java:72-76` justifica el `@Lazy` porque `RentService→ProductService` ya inyecta `ProductService`). `ProductViewService` se inyecta de manera directa (sin `@Lazy`) en `ProductServiceImpl.java:84` porque ya no hay cycle (parámetro `providerId` en `recordView`, M-08 ya cerrado). El ciclo no está roto vía parámetro / `@Formula` puro como sugería la directiva — se rompe con un proxy lazy. La cátedra acepta el patrón (`docs/correcciones-cohorte §2`), pero el ideal es romperlo definitivamente (ver I-H3-02). |
 
 ---
 
-### A2 [ALTA] — Mails `@Async` disparados DENTRO de `@Transactional` sin `TransactionSynchronization.afterCommit` (race entre commit y SMTP send)
+## 2. Hallazgos NUEVOS (no presentes en V1–V4)
 
-**Trampa TP2 explícita** (focus #14 + `docs/architecture.md` §"`@Async` and ThreadLocal pitfalls" §"Transaction management"):
+### M-H3-01 — `LocationServiceImpl.approve/reject` usan `ForbiddenException` como gate de transición de estado (semánticamente debería ser `ConflictException`)
 
-> Service methods invoked by `@Async` need to be aware that `@Transactional` does not propagate the active transaction to the async thread. If the async method needs a transaction, annotate it explicitly.
+- **Archivo:línea:** `services/.../LocationServiceImpl.java:67-69` y `91-93`.
+- **Síntoma:** cuando el admin intenta `approve`/`reject` una location que no está en estado `PENDING`, el service tira `new ForbiddenException("Location is not in PENDING state")`. El mapeo en `GlobalExceptionHandler` traduce `ForbiddenException → 403`, pero esto no es un problema de autorización (el admin tiene permiso) sino una transición de estado inválida → semánticamente es `409 Conflict` (mismo patrón que `ReportServiceImpl.java:247` / `ProductServiceImpl.java:321` ya usan).
+- **Justificación cátedra:** `docs/security.md` ("exception convention for ownership") restringe `ForbiddenException` a violaciones de ACL; `docs/anti-patterns.md` ("404 vs 403 disclosure rule") aplica el mismo principio.
+- **Fix:** reemplazar `ForbiddenException` por `ConflictException` en ambos métodos, manteniendo el mismo mensaje.
+- **Severidad:** Media (no es un bug funcional, pero la semántica HTTP es incorrecta).
 
-El antipatrón es más sutil: el caller está dentro de `@Transactional`, escribe al DB, y dispara `emailService.sendXxx(...)` (que es `@Async Boolean`). El thread async **puede ejecutar SMTP antes de que el TX del caller haga commit**. Si después el TX hace rollback, el mail ya salió describiendo un estado que nunca persistió. El patrón canónico es:
+### M-H3-02 — Ownership-as-decision en `FavoriteServiceImpl` y `ReportServiceImpl` (debería ser query consumida por access-handler)
 
-```java
-TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-    @Override public void afterCommit() { emailService.sendXxx(payload); }
-});
-```
+- **Archivos:línea:**
+  - `services/.../FavoriteServiceImpl.java:36-39` — `if (product.getProviderId().equals(userId)) throw new ForbiddenException("Owners cannot add their own products to favorites")`.
+  - `services/.../ReportServiceImpl.java:85-89` — `if (product.getProviderId() != null && product.getProviderId().equals(reporterUserId)) throw new ForbiddenException("Cannot report your own product")`.
+- **Síntoma:** ambos services TOMAN la decisión de autorización (self-action prohibida) directamente desde el service en lugar de exponer una query booleana (`isOwner(userId, productId)`) consumida por un `@PreAuthorize` en el controller. La directiva de la cátedra (`docs/security.md` "Ownership — declarative at the web boundary", `correcciones-cohorte §2.1` "Ownership implementado manualmente dentro de los services en vez de centralizarse en la capa de seguridad") pide:
+  > Spring Security: `@PreAuthorize("!@productAccessHandler.isOwner(authentication, #productId)")` en el controller; el service no toma la decisión, sólo provee el fact.
+- **Contraste con el resto:** `ProductServiceImpl.adminForce*` (L431-481) declara explícitamente "Ownership intentionally NOT checked: gated by hasRole('ADMIN')"; `RentServiceImpl.cancelRent` (L293-308) tiene un comentario diciendo "Participant access is enforced declaratively by WebAuthConfig" → ambas son la implementación CORRECTA. `FavoriteServiceImpl` y `ReportServiceImpl` son la excepción.
+- **Justificación cátedra:** finding nominal de TP1 §2.1 ("Ownership implementado manualmente dentro de los services") + reincidente en §4.2 TP2 (corrector A grupos 1, 6, 10, 15; corrector B grupos 3, 12). Reincidencia = penalización doble.
+- **Fix:**
+  - En `FavoriteController`: agregar `@PreAuthorize("!@productAccessHandler.isOwner(authentication, #productId)")` al endpoint `POST /favorites/{productId}`. Mover el throw a `@PreAuthorize` (devuelve 403); el service ya no decide.
+  - En `ReportController` ("submit report"): agregar `@PreAuthorize("!@productAccessHandler.isOwner(authentication, #productId)")` al endpoint `POST /products/{productId}/report`.
+- **Severidad:** Media (reincidente TP1→TP2, penalización doble; pero el comportamiento observable es correcto).
 
-**0 hits** de `TransactionSynchronization` / `registerSynchronization` / `afterCommit` en services. Los siguientes call-sites disparan mails async dentro de `@Transactional`:
+### M-H3-03 — `services` depende de `persistence` (impl) en su `pom.xml` en lugar de sólo `persistence-contracts`
 
-| Archivo:LÍNEA | Service method | Mail disparado |
-|---|---|---|
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:132` | `createRent` | `sendRentRequest` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:254` | `respondToRent` | `sendRentDecisionToRenter` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:262` | `acceptPayment` | `sendPaymentAccepted` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:297` | `initiatePayment` | `sendPaymentInitiated` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:313` | `initiateReturn` | `sendReturnInitiated` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:321` | `confirmReturn` | `sendReturnConfirmed` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:342` | `cancelRent` | `sendRentCancelled` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:350` | `cancelPayment` | `sendPaymentCancelled` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:393` | `sendUpcomingRentReminders` (cron, @Transactional) | `sendRentExpired` |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:417` | `sendUpcomingRentReminders` (cron) | `sendRentReminder` (ESTE caso tiene `markReminderSent` antes — comentado como M-07, aceptado tradeoff) |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:349` | `adminForceDelete` | `sendProductRemovedByAdmin` |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:367` | `adminForcePause` | `sendProductPausedByAdmin` |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:385` | `adminForceResume` | `sendProductResumedByAdmin` |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:414` | `adminStartReview` | `sendProductUnderReviewToProvider` |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:443` | `adminEndReview` | `sendProductReviewEndedToProvider` |
-| `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:100` | `submitReport` | `sendReportReceived` |
-| `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:114` | `submitReport` | `sendReportSubmittedAdminAlert` (loop por admin) |
-| `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:295-297` | `resolveReport` | `notifyReporterReviewed`, `notifyAdminsResolved`, `notifyProviderModerated` |
-| `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:334-335` | `rejectReport` | `notifyReporterReviewed`, `notifyAdminsResolved` |
-| `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:445` | `askProviderForInfo` | `sendAdminQuestionToProvider` |
-| `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:487` | `respondToAdmin` | `sendProviderResponseToAdmin` |
-| `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:583, 596` | `bulkResolveProductReports` | `notifyReporterReviewed`, `sendBulkReportsResolvedAdminBroadcast` |
-| `services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java:368` | `promoteToAdmin` | `sendAdminPromoted` |
-| `services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java:495` | `inviteAdmin` | `sendAdminInvite` |
-| `services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java:81` | `approve` | `sendLocationApproved` |
-| `services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java:103` | `reject` | `sendLocationRejected` |
-| `services/src/main/java/ar/edu/itba/paw/services/EmailVerificationServiceImpl.java:61` | `issueToken` | `sendEmailVerification` |
-| `services/src/main/java/ar/edu/itba/paw/services/PasswordResetServiceImpl.java:58` | `requestReset` | `sendPasswordResetLink` |
+- **Archivo:línea:** `services/pom.xml` (dependency block) — declara `<artifactId>persistence</artifactId>` (compile) además de `<artifactId>persistence-contracts</artifactId>`.
+- **Síntoma:** `docs/guidelines.md` ("Layer Boundaries") es explícito: el módulo `services` "May import: `service-contracts`, `persistence-contracts`, `models`, Spring annotations" y "Must NOT import: webapp templates; webapp.controller; **persistence implementations**". El acoplamiento actual permitiría a un service inyectar un `*JpaDao` directamente, rompiendo la separación contracts vs implementations.
+- **Mitigante:** ningún `import ar.edu.itba.paw.persistence.*JpaDao` o `*JdbcDao` aparece en `services/` (todos los imports son de los DAO **interfaces**, ver `grep -rn "import ar.edu.itba.paw.persistence\." services/src/main/java`). El daño es teórico hoy, pero el `pom.xml` deja la puerta abierta.
+- **Fix:** quitar la dependencia compile a `persistence` del `services/pom.xml`. Si algún test de `services` necesita HSQLDB, esa dependencia ya vive en `services/pom.xml` con scope `test`; el módulo `persistence` no debería ser compile-dep.
+- **Severidad:** Media (preventiva; el ZIP final compila pero la dirección de dependencias es incorrecta).
 
-**≥28 call-sites** distribuidos en 8 services. Es un patrón homogéneo cross-service. El comentario en `EmailVerificationServiceImpl:58` ("DB writes complete before triggering async email send") asume que el thread async no corre antes del commit, **pero el `@Async` proxy delega al ejecutor inmediatamente**, no espera al commit del thread del request.
+### B-H3-01 — `services` depende de `spring-web` por `HtmlUtils` (boundary violation suave)
 
-Riesgo concreto: si una transacción falla a posteriori (validador en otro service, FK violation, lock timeout), el mail ya se mandó. Los más sensibles son:
-- `RentServiceImpl.createRent` (cliente recibe "Solicitud recibida" pero la rent no existe).
-- `LocationServiceImpl.approve` (provider recibe "ubicación aprobada" pero quedó en PENDING).
-- `EmailVerificationServiceImpl.issueToken` (usuario recibe link que no resuelve nada porque el token no se persistió).
+- **Archivo:línea:** `services/pom.xml` declara `<artifactId>spring-web</artifactId>`; `EmailServiceImpl.java:22` `import org.springframework.web.util.HtmlUtils`; `EmailServiceImpl.java:1646` `HtmlUtils.htmlEscape(...)`.
+- **Síntoma:** `docs/guidelines.md` "Layer Boundaries" prohibe a `services` importar `spring-web`. La razón legítima del uso de `HtmlUtils` es escapar valores dinámicos en templates HTML de email, pero esto fuerza al módulo `services` a depender de toda la stack web sólo por una función estática.
+- **Fix:** reemplazar `HtmlUtils.htmlEscape(input)` por un método local equivalente (5 reemplazos: `<`, `>`, `"`, `'`, `&`); quitar la dependencia a `spring-web` del `services/pom.xml`.
+- **Severidad:** Baja (la cátedra ha tolerado `HtmlUtils` en otros grupos; pero `correcciones-cohorte §3.2` marca explícitamente "`spring-web` en módulos `interfaces`/`contracts`" como reincidencia TP1→TP2 — `services` no es un contract, pero el principio aplica).
 
-**Justificación canónica:**
-- `docs/architecture.md` §"`@Async` and ThreadLocal pitfalls" + §"Transaction management" (`@Transactional` no propaga al async).
-- `docs/anti-patterns.md` §"Severidad: trampas TP2 (Hibernate / JPA) — nuevas, alta prioridad" #1 (`@Async` lazy initialization — mismo plano que el race aquí).
-- `docs/correcciones-cohorte.md` §4.1 (#9 cron job sin flag idempotente — única instancia que SÍ se mitiga es `RentServiceImpl:416` con `markReminderSent` antes del async, comentario M-07).
+### B-H3-02 — `ProductServiceImpl.adminForce*` rompen la regla "no inyectar service de otro dominio" sólo para mandar mails (Locale del provider)
 
-**Fix recomendado (patrón):** envolver cada disparo de mail en `TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() { public void afterCommit() { emailService.sendXxx(payload); } })`. Construir el payload **antes** del adapter (no dentro) para fallar la transacción si falta data.
+- **Archivos:línea:** `ProductServiceImpl.java:68` inyecta `EmailService`; `ProductServiceImpl.java:442-443/460-461/478-479/507-508/536-537` invocan `emailService.sendProduct*(provider.getId(), product.getTitle(), LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()))`.
+- **Síntoma:** `EmailService` es un service de "side-effect" (cross-cutting concern) y su inyección en otros services es aceptada por la cátedra (`correcciones-cohorte §3.2` lo permite explícitamente porque el alternativo sería pasar `EmailService` por parámetro o usar eventos). El patrón es CORRECTO en líneas generales, sólo lo registramos como observación.
+- **Severidad:** Baja / Informativa (es aceptado; el comentario es para visibilidad).
 
----
+### B-H3-03 — `ProductServiceImpl` inyecta `UserService` pero no la usa en ningún punto
 
-### A3 [MEDIA] — `RentServiceImpl.createRent` dispara mail `sendRentRequest` con un payload que requiere un round-trip más al DB
+- **Archivo:línea:** `ProductServiceImpl.java:67` `private final UserService userService;` + constructor (L82) la asigna, pero el campo nunca se referencia en ningún método (verificado con `grep -n userService` que devuelve sólo las 2 menciones del campo+constructor).
+- **Fix:** eliminar la dependencia `UserService` del constructor + campo. Si era para un caso futuro, mejor cero acoplamiento muerto.
+- **Severidad:** Baja (limpieza; no tiene impacto funcional).
 
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:132` (llamada) + `RentServiceImpl.java:761-790` (`buildEmailPayload`).
+### I-H3-01 — `ProductServiceImpl` y `RentServiceImpl` duplican `hydrateProductImages` (lógica de hidratación de imágenes `@Transient`)
 
-`buildEmailPayload` arranca con:
-```java
-final Rent rent = rentDao.findById(rentId).orElseThrow(...);
-```
-Pero `createRent` ya tiene la `Rent created` en mano (línea 127). Disparar `buildEmailPayload(created.getId())` produce una query `SELECT` redundante. Lo mismo en cada método: `respondToRent`, `acceptPayment`, `initiatePayment`, `initiateReturn`, `confirmReturn`, `cancelRent`, `cancelPayment`.
+- **Archivos:**
+  - `ProductServiceImpl.java:780-792` `hydrateRatings` + `:799-822` `rebuild`
+  - `RentServiceImpl.java:761-769` `hydrateProductImages`
+  - `ProductViewServiceImpl.java:102-119` `hydrateProductImages`
+- **Síntoma:** los 3 services repiten el patrón "Product.images es @Transient → batch-load images con `productImageService.findByProductIds(productIds)` y volcarlas en cada `Product`". El código es casi idéntico (cada uno comentado diciendo "mismo patrón que el otro"). La consolidación sería un único método estático en `ProductService` o un helper `ProductImageHydrator`.
+- **Severidad:** Informativa (mejora de mantenibilidad; cada copia funciona).
 
-**Severidad:** MEDIA (perf — N+1 a escala de cada mutación). Si la creación de rent y los siete updates están en hot paths con high concurrency, son 8 SELECT extras cada cien rents.
+### I-H3-02 — Ciclo `ProductService ↔ ReviewService` roto con `@Lazy` (vez de pasar `ratings` por parámetro o `@Formula`)
 
-**Justificación canónica:**
-- `docs/guidelines.md` §"Data Access & Performance" ("Avoid N+1 query patterns").
-- `docs/anti-patterns.md` §"N+1 queries / JOINs en Java" (error grave en TP1 y TP2).
-
-**Fix:** sobrecargar `buildEmailPayload(Rent rent)` para recibir la entidad ya cargada y evitar el findById.
+- **Archivo:línea:** `ProductServiceImpl.java:76-86` `@Lazy ReviewService reviewService` con comentario de 4 líneas justificando el `@Lazy` para romper el ciclo `ProductService → ReviewService → RentService → ProductService`.
+- **Síntoma:** el patrón es aceptado por la cátedra (`correcciones-cohorte` no lo marca como error), pero la directiva H3 expresa preferencia por romper el ciclo definitivamente vía `@Formula` (rating como campo derivado en `Product`) o parámetro. El plan `0_Plans/reviews/plan_product-card-rating.md` (que descartó la columna desnormalizada manual) menciona explícitamente que la solución elegida fue `@Lazy`, así que la decisión es consciente.
+- **Severidad:** Informativa.
 
 ---
 
-### A4 — Cobertura `@Transactional` (clean, salvo casos defendibles)
+## 3. PATRONES (≥3 archivos)
 
-Justificación: `docs/architecture.md` §"Transaction management" — `@Transactional` por método, `readOnly = true` en lecturas.
+### Patrón P1 — TODOS los services con writes tienen `@Transactional`; TODOS los reads tienen `@Transactional(readOnly = true)` (1 excepción justificada)
 
-Métodos públicos verificados **uno a uno** (32 services × ~10 métodos promedio). Todos los métodos que mutan estado tienen `@Transactional` (sin flag). Todos los `findBy*` tienen `@Transactional(readOnly = true)`. Excepciones (sin `@Transactional`, todas defendibles):
+- **Archivos verificados (18):** `AdminActionServiceImpl`, `BlockServiceImpl`, `EmailVerificationServiceImpl`,
+  `FavoriteServiceImpl`, `ImageServiceImpl`, `LocationServiceImpl`, `PasswordResetServiceImpl`,
+  `PriceServiceImpl`, `ProductDeliverySpotServiceImpl`, `ProductImageServiceImpl`, `ProductServiceImpl`,
+  `ProductStatisticsServiceImpl`, `ProductViewServiceImpl`, `RentServiceImpl`, `ReportServiceImpl`,
+  `ReviewServiceImpl`, `UserServiceImpl` — todos los public que tocan DAO tienen anotación correcta.
+- **Excepciones (puras, sin DAO, sin transacción):**
+  - `ProductServiceImpl.getActiveSpecialDtos` (L176), `resolveEffectiveAvailability` (L387),
+    `validateSizeForCategory` (L604), `buildCategorySizeFilters` (L718),
+    `getApplicableSizesByCategory` (L752), `replicateProduct` (L833 NO tiene anotación visible
+    pero llama a `createProduct` que sí tiene `@Transactional` → la tx se propaga REQUIRED).
+  - `UserServiceImpl.getMissingPublishPrerequisites` (L219) — pura.
+  - `RentServiceImpl.computePricePerDay` (L507), `groupForActiveTab` (L518), `groupForFinishedTab` (L531) — puras.
+  - `EmailServiceImpl` no tiene `@Transactional` en ningún método (no toca BD) — correcto.
+- **Veredicto:** ✅ patrón cumplido (`docs/architecture.md § Transaction management`).
 
-| Archivo:LÍNEA | Método | Por qué está OK |
-|---|---|---|
-| `services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java:218` | `getMissingPublishPrerequisites(User user)` | Pura inspección de fields del entity recibido — no toca DAO ni session. |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:133` | `getActiveSpecialDtos(Product product)` | Pura transformación in-memory del entity recibido. |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:511` | `validateSizeForCategory` | Lookup en enums (`CategoryGroup`, `Size.isValidForCategory`). No DAO. |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:622` | `buildCategorySizeFilters` | Pura agregación in-memory. |
-| `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:656` | `getApplicableSizesByCategory` | Lookup en mapa estático. |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:513` | `computePricePerDay(Rent rent)` | Cálculo aritmético sobre entity recibido. |
-| `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:524, 537` | `groupForActiveTab`, `groupForFinishedTab` | Agrupaciones in-memory. |
-| `services/src/main/java/ar/edu/itba/paw/services/ImageServiceImpl.java:135` | `detectContentType` | Inspección pura de bytes. |
-| `services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java:138+` | Cada `sendXxx` | `@Async` ya cruza thread; el thread async no comparte la tx del caller. No hay DB writes. |
+### Patrón P2 — Cero cross-DAO injection (cada service inyecta SOLO su DAO; resto vía service)
 
----
+- **Verificación:** `grep "private final.*Dao"` en `services/src/main/java` devuelve 14 inyecciones, una por service (excepto `AdminBootstrap` que no inyecta DAO). Ningún service inyecta dos DAOs.
+- **Ejemplos críticos:**
+  - `LocationServiceImpl` necesita `Product` y `User` → inyecta `ProductService` y `UserService`, NO `ProductDao` ni `UserDao` (`LocationServiceImpl.java:26-29`).
+  - `FavoriteServiceImpl` necesita el producto → inyecta `ProductService`, NO `ProductDao` (`FavoriteServiceImpl.java:23-24`).
+  - `ProductServiceImpl` necesita reviews → inyecta `@Lazy ReviewService`, NO `ReviewDao` (`ProductServiceImpl.java:76`).
+  - `ReportServiceImpl` necesita productos, users, productImages, admin actions → todos vía service (`ReportServiceImpl.java:49-55`).
+- **Veredicto:** ✅ patrón cumplido (`docs/domain-and-layering.md § Services`).
 
-### A5 [BAJA] — `ProductServiceImpl.getCurrentEffectivePrices` re-encadena hacia `priceService` (acoplamiento limitado)
+### Patrón P3 — Cero `SecurityContextHolder`/`@PreAuthorize`/`LocaleContextHolder` en services
 
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:612-619`.
+- **Verificación:** `grep -rn "SecurityContextHolder|@PreAuthorize|LocaleContextHolder|@ResponseStatus" services/src/main/java service-contracts/src/main/java` → cero matches en código activo. Sólo aparecen como menciones en comentarios JavaDoc (`ImageServiceImpl.java:99`, `ReportServiceImpl.java:464`, `BlockServiceImpl.java:88`, `ReviewService.java:25, 57`, `ReportService.java:87`, `ProductStatisticsService.java:9`) explicando que la decisión vive en el controller — exactamente lo que pide la cátedra.
+- **Veredicto:** ✅ patrón cumplido (`docs/security.md § SecurityContextHolder strict placement rule` + § ACL).
 
-```java
-public Map<Long, Price> getCurrentEffectivePrices(final Collection<Long> productIds) {
-    if (productIds == null || productIds.isEmpty()) return Collections.emptyMap();
-    return priceService.getEffectivePricesMap(productIds, LocalDate.now());
-}
-```
+### Patrón P4 — TODOS los `@Async` (EmailServiceImpl + ProductViewService.recordView) usan `try/catch(RuntimeException) + LOGGER.error` y materializan campos de relaciones lazy ANTES
 
-Es un passthrough con `LocalDate.now()` hardcodeado. La regla del corrector dice: "si el service solo llama al DAO y nada más, no se testea". `getEffectivePricesMap` ya está en `PriceService` con la misma signature (excepto que requiere `LocalDate at` explícito). El valor agregado aquí es minimal — el caller (controller) podría llamar directo a `priceService.getEffectivePricesMap(ids, LocalDate.now())`. **No es bug**, sólo capa intermedia.
+- **Verificación:** 29 métodos `@Async` en `EmailServiceImpl` envueltos en `try { ... } catch (InvalidEmailException) { warn } catch (RuntimeException e) { LOGGER.error(...); return false; }`. `ProductViewServiceImpl.recordView` (L43-78) idem. Las relaciones que cruzan el thread async se materializan en el `RentEmailPayload` (cargado por `buildEmailPayload` en `RentServiceImpl.java:773-802`) dentro de la tx del request original — el async sólo lee POJO fields, nunca dispara lazy initialization.
+- **Veredicto:** ✅ patrón cumplido (`docs/architecture.md § @Async and ThreadLocal pitfalls` + `docs/logging.md § Async methods`).
 
-**Severidad:** BAJA (style/ruido). Justificable porque mantiene la regla "controllers solo consumen `ProductService` para todo lo de productos" y esconde `LocalDate.now()` del controller.
+### Patrón P5 — `EmailService` usa `recipient.getPreferredLanguage()` (vía `payload.get*Locale()`) — NO `LocaleContextHolder`
 
----
+- **Verificación:** `EmailServiceImpl` no importa `LocaleContextHolder`; toma la locale del destinatario vía
+  `LocaleUtils.orDefault(payload.getRenterLocale())` o `payload.getProviderLocale()` (líneas 147, 231, 314,
+  378, 438, 510, 576, 657, 736, 809, 871, 928, 959, 990, 1021, 1053, 1086, 1119, 1151, 1185, 1221, 1260,
+  1298, 1329, 1361, 1398, 1435, 1473, 1508, 1542). El `RentEmailPayload` ya trae las dos locales
+  (`buildEmailPayload` en `RentServiceImpl.java:799-801`).
+- **Veredicto:** ✅ patrón cumplido (finding TP1 §3.1 #8 "Locale del sender en mails" — reincidente
+  TP1→TP2 — corregido).
 
-### A6 [BAJA] — `EmailServiceImpl` declara `loadTemplate` como static helper pero no lo extrae a `util/`
+### Patrón P6 — Logging SLF4J parametrizado, sin PII, sin `System.out`/`printStackTrace`
 
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java:129-136`.
+- **Verificación:**
+  - `grep "LOGGER.\\w+(\".*\" *\\+"` → cero matches (todos usan `{}`).
+  - `grep "System\\.(out|err)|printStackTrace"` → cero matches.
+  - `grep "LOGGER.*\\(.*getName|getSurname|getAddress|getCbu|getPassword|token|Token|TOKEN"` → 7 matches; todos OK:
+    los menciones a "token" son strings literales describiendo el evento ("Verification token issued", "cooldown active",
+    "missing, mismatched or expired") — el VALOR del token nunca se loguea. Sin nombres/apellidos/CBU/passwords.
+- **Veredicto:** ✅ patrón cumplido (`docs/logging.md § What NEVER to log`).
 
-`loadTemplate` es `private static` y se llama 27 veces desde el constructor. No es un finding del corrector, sólo observación de cohesión: el resto del archivo es `instance` y se mezcla con un helper de bootstrap. No afecta correctness.
+### Patrón P7 — TODAS las excepciones de dominio viven en `service-contracts/.../exceptions` (16 archivos), sin `@ResponseStatus` ni `spring-web`
 
----
+- **Verificación:** `find service-contracts -name "*Exception*"` lista 16: `AlreadyReviewedException`,
+  `ConflictException`, `CurrentPriceNotFoundException`, `EmailAlreadyUsedException`,
+  `EmailTemplateLoadException`, `ForbiddenException`, `IdentityConflictException`,
+  `InvalidAdminInviteTokenException`, `InvalidBlockDateException`, `InvalidEmailException`,
+  `InvalidPasswordResetTokenException`, `InvalidRentStateException`, `InvalidUserException`,
+  `InvalidVerificationTokenException`, `MissingRequiredFieldException`, `NoPriceForRentRangeException`,
+  `ProviderCbuRequiredException`, `RentNotFoundException`, `RentPeriodNotEndedException`,
+  `ResourceNotFoundException`, `ReviewAlreadyRepliedException`, `UnexpectedRentStateException`,
+  `VerificationCooldownException`. Cero `@ResponseStatus` en ninguna (verificado con `grep`).
+- **Veredicto:** ✅ patrón cumplido (`docs/architecture.md § Exception convention`).
 
-### A7 [BAJA] — `ReportServiceImpl` usa `"unknown"` hardcodeado como fallback de email
+### Patrón P8 — `EmailServiceImpl` NO referencia recursos de `webapp/WEB-INF/`; templates viven en `email-templates/` del classpath (módulo `services`)
 
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:119, 592, 659`.
+- **Verificación:** `grep -n "WEB-INF\|/views/\|webapp"` en `services/src/main/java` → cero matches.
+  `EmailServiceImpl.loadTemplate` (L131-138) lee `email-templates/<name>` con `ClassPathResource`. Los HTML
+  viven en `services/src/main/resources/email-templates/` (clase ubicación a confirmar pero no son del módulo
+  `webapp`, finding nominal §3.2 TP1 "EmailService referenciando templates en webapp/WEB-INF/" → corregido).
+- **Veredicto:** ✅ patrón cumplido.
 
-```java
-reporter != null ? reporter.getEmail() : "unknown",
-```
+### Patrón P9 — Interfaces en `service-contracts` cubren TODOS los métodos públicos de los Impls (18/18)
 
-El string `"unknown"` aparece en el cuerpo del mail (template parameter). No es PII, no es bug crítico, pero idealmente sería i18n o se rechazaría la operación si el email no existe (defensa en profundidad). Ver `docs/anti-patterns.md` §"Magic strings/numbers" (severidad menor).
-
----
-
-### A8 [BAJA] — Hardcoded HTML/CSS en `EmailServiceImpl.renderCommentsBlock`
-
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java:1338-1348`.
-
-```java
-return "<p style=\"margin:0 0 4px;font-weight:700;color:#1e293b;\">"
-        + escapeHtml(t(labelKey, locale))
-        + "</p>"
-        + "<p style=\"margin:0 0 16px;color:#475569;\">"
-        + escapeHtml(comments)
-        + "</p>";
-```
-
-Tag HTML + estilos inline en service — esto NO viola `docs/views-and-jsp.md` (no es JSP), pero acopla la capa de servicios a presentación. Mejor inyectarlo desde un template como el resto de los mails.
-
-**Justificación canónica:** `docs/correcciones-cohorte.md` §3.2 #3 ("`EmailService` (módulo `services`) referenciando templates en `webapp/WEB-INF/`") — la lógica de presentación de mails idealmente vive en `email-templates/` (resources del service, ya implementado en 27 archivos). Inconsistencia: 27 mails usan templates, este snippet no.
-
-**Severidad:** BAJA (consistencia interna).
-
----
-
-### A9 [BAJA] — `ProductServiceImpl.computeRentPrice` está marcado `@Transactional(readOnly = true)` pero `computeRentPriceFromPrices` es lógica pura
-
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:457-461`.
-
-```java
-@Transactional(readOnly = true)
-public RentPriceResult computeRentPrice(final Long productId,
-                                        final LocalDate from, final LocalDate to) {
-    final List<Price> prices = priceService.findOverlappingPrices(productId, from, to);
-    return computeRentPriceFromPrices(productId, from, to, prices);
-}
-```
-
-La query la hace `priceService` (que ya tiene su propio `@Transactional(readOnly = true)`). El método actual abre transacción para llamar a otro service que abre la suya. Es OK porque ambos son `readOnly` (propagation REQUIRED no abre transacción nueva si ya hay una), pero el método no necesita la annotation propia. **No es bug**.
+- **Verificación:**
+  - 18 interfaces en `service-contracts` ↔ 18 Impls en `services` (1:1).
+  - `ProductService.java` declara 30 métodos; `ProductServiceImpl.java` define 31 (1 overload extra de
+    `getProductsByProvider(Long, int)` que también está en el contrato L77+L84 → match exacto).
+  - `EmailService` declara 29 métodos `Boolean send...`; `EmailServiceImpl` define 29 con `@Override`.
+  - `AdminBootstrap` no tiene interfaz porque es `@Component` de infra-startup, no servicio de dominio
+    (`AdminBootstrap.java:11-12`). Aceptable.
+- **Veredicto:** ✅ patrón cumplido (`docs/architecture.md § Configuration & Bootstrapping`).
 
 ---
 
-### A10 [MEDIA] — `EmailServiceImpl.send` loggea `subject` que puede incluir título de producto (escapado por HtmlUtils — OK)
+## 4. Notas auxiliares (no findings, contexto)
 
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java:1383, 1387`.
+- **`EmailServiceImpl` boxed `Boolean`:** el plan `0_Plans/cross-cutting/plan_email-service-async-boolean.md`
+  ya cerrado convirtió los 29 métodos `void` a `Boolean`. Esto permite assertar el retorno en tests
+  (regla `docs/testing.md` "métodos `void` son los más difíciles de testear").
 
-```java
-LOGGER.info("Email sent to={} subject={}", cleanTo, cleanSubject);
-LOGGER.error("Failed to send mail to={} subject={}", cleanTo, cleanSubject, e);
-```
+- **`AdminBootstrap` (L11-46):** correcto: `@Component` (no `@Service`), filtra el doble-fire del
+  `ContextRefreshedEvent` (L30-32), usa `Actor 0 = system/bootstrap` para satisfacer la validación de
+  `adminActionService.log`. Cero PII en el `LOGGER.warn` que reporta el email no encontrado (L43 sí logea
+  el email, pero el bootstrap es una operación de admin de sistema, no de runtime de usuario → aceptable).
 
-El subject incluye títulos de productos de usuarios (`t("email.rent-request.subject", locale, cleanDisplayName + " " + cleanRenterSurname)`). El display name del renter (interpolado en el subject vía MessageFormat) **termina en el log**. Esto es PII parcial (apellido del renter).
+- **`RentServiceImpl.sendUpcomingRentReminders` (L350-420):** documenta cuidadosamente la idempotencia
+  (M-07) y el orden flag→async para que un fallo de SMTP no genere infinitos mails (finding §4.1 #9 TP2
+  corregido). Comentarios extensos justifican cada trade-off — exactamente lo que pide la cátedra.
 
-Es **subtle leak**: `subject` parece controlado por la app pero contiene `displayName + " " + cleanRenterSurname` cuando aplica.
+- **`UserServiceImpl.selfDeactivate` (L472-496):** recibe `hasActiveRents` como parámetro (sin inyectar
+  `RentService`, comentario explícito L484 "no RentService dependency here -> no bean cycle / no @Lazy") —
+  exactamente el patrón "romper el ciclo con parámetro" que la cátedra prefiere. Ejemplar.
 
-**Severidad:** MEDIA. `docs/logging.md` §"What NEVER to log (PII)" lista nombre/apellido como prohibidos.
-
-**Fix:** loggear `messageKey` (ej. `"email.rent-request.subject"`) en lugar del subject ya formateado.
-
----
-
-### A11 [BAJA] — `LocationServiceImpl` loggea nombre de location (controlled, no PII per se, pero verificar)
-
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java:49, 58, 75, 97`.
-
-```java
-LOGGER.info("Location requested locationId={} name='{}' requesterId={}", saved.getId(), name, requesterId);
-```
-
-El `name` viene del usuario (formulario "request location"). No es PII pero **es input no escaneado**. Si un user pone caracteres de control para inyectar líneas falsas al log file, distorsiona auditoría (log injection). En la práctica el `MessagePatternConverter` de Logback escapa nada. Recomendable normalizar antes de loggear o aceptar el riesgo. No es finding crítico — mencionado por completitud. `docs/logging.md` no toca el tema.
+- **`LocaleUtils` (L13-50):** `public final class` + ctor `private` + métodos `static` → clase utility
+  no instanciable correctamente declarada (`docs/guidelines.md § Utility classes — non-instantiable`).
 
 ---
 
-### A12 [BAJA] — `EmailServiceImpl.requireText` lanza `InvalidEmailException` con mensaje que puede incluir field names en español/inglés
-
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java:1401-1406`.
-
-```java
-private static String requireText(final String value, final String fieldName) {
-    if (value == null || value.trim().isEmpty()) {
-        throw new InvalidEmailException(fieldName + " is required");
-    }
-    return value.trim();
-}
-```
-
-El `fieldName` ("renterName", "productTitle", etc.) está hardcodeado en código pero el mensaje no afecta i18n del UI (sólo aparece en logs). No es violación. Mencionado para registro.
-
----
-
-### A13 — Interface vs Impl: cobertura completa (clean)
-
-Verificación: cada `public` method en cada impl coincide con un método declarado en la interface correspondiente. Spot-checked en `UserServiceImpl` (36 `public` ↔ 36 en `UserService`), `ProductServiceImpl` (28 ↔ 28 en `ProductService`). No hay leak de métodos públicos en impl que no estén en contrato.
-
-Justificación: `docs/guidelines.md` §"Layer Boundaries" ("Services should expose only the methods needed by controllers"). Si un impl expone más que el contrato, el controller puede skip-castear y llamar al impl directo. No hay evidencia de eso.
-
----
-
-### A14 [BAJA] — Modificador `final` redundante en parámetros de interface methods
-
-**Archivo:LÍNEA:** Por ejemplo `service-contracts/src/main/java/ar/edu/itba/paw/services/UserService.java:16-46` declara muchos métodos con `final` en parámetros (`User createUser(final String name, ...)`).
-
-`final` en parámetros de un método de interface es semánticamente vacío (las implementaciones no están obligadas a respetarlo). Compilador no se queja. Es ruido. No es bug, sólo observación. Resto de interfaces no lo usan.
-
----
-
-### A15 [INFO] — `EmailService.send` ya retorna `boolean` (refactor del plan `email-service-async-boolean.md` aplicado)
-
-`docs/testing.md` §"Why no `Mockito.verify`": "Métodos `void` son los más difíciles de testear. Preferí volver el método `boolean`". El plan `0_Plans/cross-cutting/plan_email-service-async-boolean.md` está aplicado: las 27 firmas `sendXxx` retornan `Boolean` (boxed, requerido por proxy de `@Async`). Cero `void sendXxx` en el contrato.
-
-Verificación rápida: todos los `@Async` retornan `Boolean` y tienen `try/catch (RuntimeException e) { LOGGER.error(...); return false; }`.
-
----
-
-### A16 — Recipient locale: TODOS los mails usan `recipient.getPreferredLanguage()` (cero `LocaleContextHolder`)
-
-`docs/anti-patterns.md` §"Usar el locale del actor para mails (no del destinatario)" (error grave, reincidente TP1 grupo A4 en TP2). Verificación:
-
-- `RentServiceImpl.buildEmailPayload:788-789` pasa `renter` y `provider` con sus `getPreferredLanguage()` separados.
-- `EmailServiceImpl.sendRentRequest:145` usa `payload.getProviderLocale()`.
-- `EmailServiceImpl.sendRentCancelled:415` selecciona el locale del **other party**, no del actor.
-- `LocationServiceImpl.approve:80, reject:102` usan `requester.getPreferredLanguage()`.
-- `UserServiceImpl.inviteAdmin:494` usa `inviteLocale` pasado como parámetro (porque el invitee aún no tiene preferredLanguage).
-- `EmailVerificationServiceImpl:60`, `PasswordResetServiceImpl:57` usan `user.getPreferredLanguage()`.
-
-**Clean.** El bug TP1 está corregido transversal.
-
----
-
-## PARTE B — Patrones cross-service (≥3 archivos)
-
-### B1 [ALTA] — Patrón homogéneo: `@Transactional` + `@Async email` sin afterCommit hook
-
-**Patrón:** El servicio abre una transacción, escribe al DAO, y dispara un mail `@Async` antes de cerrar la transacción. Como `@Async` corre en otro thread y el TX del caller commitea **después**, el mail puede salir describiendo un estado que aún no está persistido (peor caso) o que va a romper (si hay un rollback posterior por validador / FK).
-
-**Archivos afectados (28 call-sites, 8 services):**
-
-1. `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java` (10 disparos: líneas 132, 254, 262, 297, 313, 321, 342, 350, 393, 417)
-2. `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java` (5 disparos: 349, 367, 385, 414, 443)
-3. `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java` (7 disparos: 100, 114, 295, 296, 297, 334, 335, 445, 487, 583, 596)
-4. `services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java` (2: 368, 495)
-5. `services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java` (2: 81, 103)
-6. `services/src/main/java/ar/edu/itba/paw/services/EmailVerificationServiceImpl.java` (1: 61)
-7. `services/src/main/java/ar/edu/itba/paw/services/PasswordResetServiceImpl.java` (1: 58)
-8. `services/src/main/java/ar/edu/itba/paw/services/FavoriteServiceImpl.java` (0 — no manda mails)
-
-Único call-site que mitiga: `RentServiceImpl:413-417` (cron) — usa `rentDao.markReminderSent` **antes** del async para idempotency, comentado como "M-07". Los otros 27 no.
-
-**Justificación canónica (doble):**
-- `docs/architecture.md` §"`@Async` and ThreadLocal pitfalls" ("Service methods invoked by `@Async` need to be aware that `@Transactional` does not propagate the active transaction to the async thread").
-- `docs/anti-patterns.md` §"Severidad: trampas TP2 (Hibernate / JPA) — nuevas, alta prioridad" #1 ("`@Async` accediendo a relaciones lazy sin materializar"). El plano aquí es distinto pero el spirit es idéntico — `@Async` no comparte el contexto transaccional del caller.
-- `docs/correcciones-cohorte.md` §4.1 trampa #1 (`@Async` + lazy initialization) y §5 checklist negativo.
-
-**Fix-pattern recomendado:** introducir un helper `EmailTransactionalEvents` o decorar cada llamada con `TransactionSynchronizationManager.registerSynchronization(...)`. Mover los `emailService.send*(...)` dentro de un `afterCommit()`.
-
----
-
-### B2 [MEDIA] — Patrón homogéneo: `Service.findOwnedBy*` lanza `ForbiddenException` desde el service (ownership decision en service)
-
-**Archivos afectados (3 services + handler bridge):**
-
-1. `services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java:150-176` — `findOwnedByProvider`, `findOwnedByRenter`, `findOwnedByParticipant` (los tres lanzan `ForbiddenException`).
-
-Confirmado por el comentario en el mismo archivo (líneas 178-180):
-> `isProvider/isRenter/isParticipant` stay boolean predicates (consumed by RentAccessHandler).
-
-Las versiones `isXxx` son seguras (data fact / boolean — permitidas por `docs/security.md` §"ACL — where each rule lives": *"A service may expose ownership queries... consumed by an access-handler bean — that is a data fact, not an authorization decision, so it is allowed."*). Pero las versiones `findOwnedBy*` **sí** son una decisión de autorización (lanzan `ForbiddenException`).
-
-**Justificación canónica:**
-- `docs/security.md` §"Ownership — declarative at the web boundary" — *"The cátedra requires the ownership **decision** to be **declarative at the web layer** (`@PreAuthorize` on the controller, or a rule in `WebAuthConfig`) and **never** inside a service."*
-- `docs/correcciones-cohorte.md` §2.1 (nuestro TP1 finding nominal sobre ownership) y §4.2 (reincidente B11 TP2).
-
-**Estado actual:** parcialmente migrado. La indicación canónica del proyecto (`docs/security.md`) hoy describe la arquitectura migrada (ownership en `@PreAuthorize` + `RentAccessHandler` que **sí** consume los `isXxx`, no los `findOwnedBy*`). Sin embargo, los `findOwnedBy*` que lanzan `ForbiddenException` siguen exportados desde el contrato y **el cátedra-finding original sigue exportando defensa en profundidad desde el service** (ver `docs/correcciones-cohorte.md` §2.1: *"Pendiente reconciliar — mientras tanto, **al menos** que el service siga fallando si lo invocan sin ownership chequeado"*).
-
-**Severidad:** MEDIA. Si los `findOwnedBy*` ya no son llamados desde el controller (pasaron todos a `RentAccessHandler.isXxx`), son código muerto y deberían eliminarse. Si siguen siendo llamados, son la defensa en profundidad que `docs/correcciones-cohorte.md §2.1` acepta.
-
-**Acción sugerida:** verificar contra capa controller (H4 — auditoría web) si `findOwnedBy*` siguen siendo invocados.
-
----
-
-### B3 [BAJA] — Patrón homogéneo: rebuild de domain entity con setter post-construcción (`setRatingSummary`)
-
-**Archivos afectados:**
-
-1. `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:691` — `rebuilt.setRatingSummary(shell.getRating(), shell.getRatingCount());`
-2. Repetido en cada `rebuild` (líneas 92, 102, 113, 161, 180, 211, 580, 598).
-
-Comentario del autor (líneas 689-691):
-> Carry the @Formula-derived review summary from the Hibernate-loaded shell; the constructor does not take these, so without this they'd reset to 0.
-
-**Observación:** El `Product` model tiene `setRatingSummary` porque sus campos `@Formula` no se setean por constructor. El service usa el setter en una "rebuild" tras hidratar imágenes/precios. Esto viola la regla de `docs/anti-patterns.md` §"Modelos del dominio mutables / con setters" — *"Los modelos viven en `models` con constructor-only. Sin setters."*.
-
-**Severidad:** BAJA (mitigado por la realidad de JPA Hibernate — `docs/architecture.md` §"Coding Style" admite que Hibernate requiere setters: *"Models: Domain objects are JPA-managed entities — Hibernate requires non-final fields..."*). Pero el rebuild manual con setter es smell.
-
-**Justificación canónica:**
-- `docs/architecture.md` §"Coding Style": *"The mutation surface should stay in the service layer; **controllers and views must not modify entity state directly**"* — los services SÍ pueden mutar via setter. OK.
-- `docs/anti-patterns.md` §"Modelos del dominio mutables" — pre-Hibernate finding, vigente más por purismo que por correctness.
-
-**Estado:** consensuado en codebase (Hibernate-mediated), pero arquitectónicamente frágil — si se cambia el constructor de `Product`, el rebuild manual debe seguir el cambio.
-
----
-
-### B4 [MEDIA] — Patrón homogéneo: `LOGGER.info` con `email={}` (allowed) pero NO con `displayName` (refactor reciente correcto)
-
-**Verificación:** Cero hits de `name`, `surname`, `cbu`, `password`, `token` en logger calls de services. Búsqueda dirigida:
-
-```
-grep -rn "LOGGER.*getName\|LOGGER.*getSurname\|LOGGER.*getCbu\|LOGGER.*getPassword\|LOGGER.*getResetToken\|LOGGER.*getVerificationToken" services/src/main/java
-```
-**0 hits.**
-
-Único leak parcial: `EmailServiceImpl:1383, 1387` loggea el `subject` ya formateado (incluye displayName) — registrado en §A10 como MEDIA.
-
-**Justificación canónica:** `docs/logging.md` §"What NEVER to log (PII)" — *"The following must never appear in any log message: User name, surname, address, CBU, ..."*. Email IS allowed.
-
-**Estado:** clean salvo el §A10. Cohorte TP1 tenía leaks aquí — corregido.
-
----
-
-### B5 [BAJA] — Patrón homogéneo: `LOGGER.warn` en business-rule rejection (mod canónico)
-
-Justificación: `docs/logging.md` §"Log levels": *"WARN: Business rules rejected (ownership violation, invalid state transition, validation failure, cooldown hit)."*
-
-Cumplido en ≥6 services:
-- `UserServiceImpl:191` (profile picture empty), `:376` (self-demote), `:381` (last-admin), `:427` (self-deactivate), `:434` (already-deactivated), `:458` (already-enabled), `:483, 487` (admin invite states).
-- `RentServiceImpl:103, 109, 119` (createRent rejections), `:238` (no CBU), `:275, 371` (invalid transition), `:732` (skipping orphaned rent).
-- `ReportServiceImpl:86` (self-report), `:245, 313, 426, 431` (not-pending / already-asked).
-- `ProductServiceImpl:224` (no images), `:252, 326` (under-review), `:430` (null snapshot), `:516, 524, 528` (size validation), `:601` (catalog exclusion).
-- `EmailVerificationServiceImpl:49, 70, 77` (cooldown / invalid token).
-- `PasswordResetServiceImpl:77` (invalid token).
-- `ImageServiceImpl:108` (image access denied).
-- `LocationServiceImpl:68, 92` (not in PENDING).
-- `BlockServiceImpl` (no warn, mostly INFO — minor).
-- `FavoriteServiceImpl:37` (owner cannot favorite own).
-- `ReviewServiceImpl:91, 101` (already-reviewed).
-
-**Estado:** uniform WARN level uniforme y consistente. Clean.
-
----
-
-### B6 [INFO] — Patrón homogéneo: cada service usa SLF4J + LoggerFactory (cero `java.util.logging`, cero `printStackTrace`)
-
-Justificación: `docs/logging.md` §"Logger declaration — always SLF4J" + `docs/anti-patterns.md` §"`System.out.println` / `e.printStackTrace()` para loguear".
-
-Verificación: cada `*ServiceImpl` importa `org.slf4j.Logger` + `org.slf4j.LoggerFactory`. **0 hits** de `System.out.println`, `System.err.println`, `e.printStackTrace()` en todo el módulo `services/`. Clean.
-
----
-
-### B7 [INFO] — Patrón homogéneo: cero generic exceptions; cada error tiene su tipo del módulo `exceptions/`
-
-`service-contracts/.../exceptions/` exporta 22 tipos especializados. Cero `throw new IllegalArgumentException(...)`, `throw new IllegalStateException(...)`, `throw new RuntimeException(...)` en services. Todos los throws tipados (`InvalidUserException`, `ConflictException`, `ForbiddenException`, `MissingRequiredFieldException`, `ResourceNotFoundException`, `InvalidRentStateException`, `RentNotFoundException`, etc.).
-
-Justificación: `docs/guidelines.md` §"Excecption handling — pick the specific exception type".
-
-**Estado:** clean.
-
----
-
-### B8 [INFO] — Patrón homogéneo: cero `Optional` en parámetros o campos
-
-Justificación: `docs/guidelines.md` §"`Optional` rules" — *"Optional is for return values only. It must NOT appear: as a field of a class; as a method parameter; ..."*.
-
-Verificación: cero hits en services y contracts. Único `Optional<SizeForCategoryViolation>` es retorno (`ProductService.validateSizeForCategory:511`). OK.
-
-**Estado:** clean.
-
----
-
-### B9 — Patrón homogéneo: cada `@Async` tiene `try/catch (RuntimeException e) { LOGGER.error(...); return false; }`
-
-Justificación: `docs/architecture.md` §"`@Async` and ThreadLocal pitfalls" — *"Exceptions thrown from `@Async` methods vanish silently unless you wrap the body in `try { ... } catch (RuntimeException e) { LOGGER.error(...); }`."*.
-
-Verificación en `EmailServiceImpl`: las 27 funciones `@Async` (líneas 138, 218, 295, 355, 408, 476, 536, 609, 678, 736, 787, 813, 839, 866, 891, 919, 947, 974, 1003, 1031, 1063, 1097, 1127, 1154, 1184, 1214, 1247, 1279, 1308) tienen exactamente este patrón. `ProductViewServiceImpl.recordView:38-69` también.
-
-**Estado:** clean.
-
----
-
-### B10 [BAJA] — Patrón homogéneo: `userService.findById(...).orElseThrow(...)` repetido cross-service
-
-**Archivos afectados:** Cada service que necesita resolver un user por ID:
-- `UserServiceImpl.deactivateUser:431`, `:reactivateUser:455`, `:promoteToAdmin:357`.
-- `RentServiceImpl.approveRent:234`, `:buildEmailPayload:768`.
-- `LocationServiceImpl.requestLocation:45`.
-- `ProductServiceImpl:adminForceDelete, adminForcePause, adminForceResume, adminStartReview, adminEndReview` (vía `product.getProvider()`).
-- `ReportServiceImpl.resolveReport:285`, `:rejectReport:318`, `:askProviderForInfo:435`, `:bulkResolveProductReports:565, 591`.
-- `EmailServiceImpl.findUserById:1350-1356` (helper interno).
-- `EmailVerificationServiceImpl.issueToken:44`.
-- `PasswordResetServiceImpl.adminTriggerReset:90`.
-
-**Severidad:** BAJA. Es duplicación cosmética, no bug. Podría extraerse a un helper `UserService.requireById(Long)` o equivalent. No es finding del corrector.
-
----
-
-### B11 [INFO] — Patrón homogéneo: cero `webapp.*` imports en services (capa limpia)
-
-Justificación: `docs/guidelines.md` §"Layer Boundaries" — *"services: ... Must NOT import: webapp templates; webapp.controller; persistence implementations"*.
-
-Verificación: `grep -rn "import ar.edu.itba.paw.webapp" services/src/main/java` → 0 hits. Clean.
-
----
-
-### B12 [BAJA] — Patrón homogéneo: `safeName(User)` (defensive fallback) sólo en `ReportServiceImpl`
-
-**Archivo:LÍNEA:** `services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java:694-704`.
-
-```java
-private static String safeName(final User user) {
-    final String n = user.getName();
-    if (n == null || n.trim().isEmpty()) {
-        // Fallback to local-part of email
-        ...
-    }
-    return n;
-}
-```
-
-`ReportServiceImpl` aplica este fallback en mails (líneas 102, 116, 446, 488, 583, 597, 648, 667). Pero `EmailServiceImpl.requireText` ya lanza `InvalidEmailException` si el name está vacío. **Doble defensa redundante** — si requireText lanza, el mail no sale; si safeName fallback'ea, el mail sale con el local-part del email como displayName (potencial PII).
-
-**Severidad:** BAJA (consistencia). Otros services (`UserServiceImpl`, `LocationServiceImpl`, `EmailVerificationServiceImpl`) llaman directo a `user.getName()` y dejan que `requireText` decida. Mejor uniformar.
-
----
-
-## RESUMEN FINAL
-
-### Conteo por severidad
-
-- **CRÍTICA:** 0
-- **ALTA:** 2 (A2 + B1 — son la misma trampa visto individualmente vs como patrón cross-service)
-- **MEDIA:** 4 (A3 N+1, A10 PII en subject log, B2 ownership en service, B4 verificado clean)
-- **BAJA:** 12 (A5–A14 + B3, B10, B12)
-- **INFO/Clean:** 7 (A0, A1, A4, A13, B5–B11)
-
-### Top findings (por impacto)
-
-1. **B1 / A2 — ALTA** — 28 call-sites en 8 services disparan `@Async sendXxx` dentro de `@Transactional` sin `TransactionSynchronization.afterCommit`. Race entre commit y SMTP. Doblemente justificado en `docs/architecture.md` §"`@Async` and ThreadLocal pitfalls" + `docs/correcciones-cohorte.md` §4.1.
-
-2. **B2 — MEDIA** — `RentServiceImpl.findOwnedByProvider/Renter/Participant` lanzan `ForbiddenException` desde el service. Decisión de autorización en service, contradice `docs/security.md`. Estado: parcialmente migrado (los handlers consumen los `isXxx`); los `findOwnedBy*` podrían ser código muerto (verificar contra controller).
-
-3. **A10 — MEDIA** — `EmailServiceImpl.send:1383, 1387` loggea `subject` que incluye displayName + apellido del renter en logs (PII parcial). Reincidente potencial.
-
-4. **A3 — MEDIA** — `RentServiceImpl.buildEmailPayload` ejecuta query redundante para cada mail (N+1 a escala de mutación).
-
-### Lo que SÍ está clean
-
-- Cero `@PreAuthorize` en services (verificado, sólo comentarios).
-- Cero `SecurityContextHolder` / `LocaleContextHolder` en services.
-- Cero `Mockito.verify` o setup raro (esa parte es para H5/tests).
-- Cero `@ResponseStatus` en excepciones.
-- Cero `Optional` parámetro/campo.
-- Cero `.get()` sin guard.
-- Cero string concatenation en log calls.
-- Cero PII (nombre/apellido/CBU/token/password) en LOGGER calls (excepto §A10 subject).
-- Cero generic exceptions.
-- Cada service inyecta sólo SU DAO (cero cross-DAO injection).
-- Cada `@Async` tiene `try/catch + LOGGER.error`.
-- Locale de mails = `recipient.getPreferredLanguage()` siempre.
-- Interfaces cubren TODAS las public methods de impls (spot-checked).
-- Plan `email-service-async-boolean.md` aplicado: 27 `sendXxx` retornan `Boolean`.
-
-### Recomendaciones de fix priorizadas
-
-1. **B1 fix (ALTA):** Introducir un helper `afterCommit(Runnable)` en services-common o usar `TransactionSynchronizationManager` directamente en los 28 call-sites. Patrón uniforme.
-2. **B2 fix (MEDIA):** Auditar contra capa controller (H4) si `RentService.findOwnedBy*` se siguen llamando. Si no — borrar. Si sí — migrar al patrón `RentAccessHandler.isXxx` declarado en `@PreAuthorize`.
-3. **A10 fix (MEDIA):** Cambiar `LOGGER.info("Email sent to={} subject={}", cleanTo, cleanSubject)` por `LOGGER.info("Email sent to={} messageKey={}", cleanTo, messageKey)`. Requiere refactor menor en el helper `send` para recibir el key además del subject ya resuelto.
-4. **A3 fix (MEDIA):** Sobrecargar `RentServiceImpl.buildEmailPayload(Rent rent)` para evitar el findById redundante.
-
-### Métricas
-
-- Archivos auditados: 18 `*ServiceImpl.java` + 18 interfaces + 22 exceptions + 15 DTOs + 1 utility class + 1 `AdminBootstrap` = **75 archivos**.
-- Líneas auditadas: ~10500.
-- Búsquedas grep ejecutadas: 14.
-- Patrones cross-service identificados: 12 (B1–B12).
-- Hallazgos individuales: 16 (A0–A16).
+## 5. Resumen para el dictamen V5
+
+- **Capa SERVICES en estado limpio respecto de las reglas duras** (transactions, ownership-as-query
+  en la mayoría de los services, no `@PreAuthorize` en service, no `SecurityContextHolder`,
+  no PII en logs, no cross-DAO, no spring-boot, todas las excepciones en `service-contracts`,
+  EmailService usa `recipient.getPreferredLanguage()`, async correctamente protegido).
+- **3 hallazgos medios** todos corregibles con cambios chicos:
+  - M-H3-01: `LocationServiceImpl.approve/reject` deberían tirar `ConflictException`, no `ForbiddenException`.
+  - M-H3-02: `FavoriteServiceImpl.addFavorite` + `ReportServiceImpl.submitReport` deberían exponer la
+    self-action como query consumida por `@PreAuthorize`, no decidir desde el service (REINCIDENTE TP1→TP2).
+  - M-H3-03: `services/pom.xml` no debería depender compile de `persistence` (sólo `persistence-contracts`).
+- **3 hallazgos bajos** de limpieza: `HtmlUtils` (spring-web en services), `EmailService` desde
+  `ProductServiceImpl` (aceptado pero registrado), `UserService` dead-injected en `ProductServiceImpl`.
+- **2 informativos** sobre duplicación de `hydrateProductImages` y `@Lazy` para el ciclo
+  `ProductService↔ReviewService` (decisión consciente, documentada en el plan de reviews).

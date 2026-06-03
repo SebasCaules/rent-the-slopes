@@ -1,5 +1,7 @@
 # [S1] `@PreAuthorize(...#id)` sin `@P("id")` en 9 controllers — ALTA
 
+> **⚠️ Recalibrado en la pasada V5 (que pisa esta) → hallazgo `C1`, severidad MEDIA.** El fix sigue siendo válido y recomendado, pero NO es un bug activo: `maven-compiler` compila con `-g` (LocalVariableTable) por default, así que `DefaultParameterNameDiscoverer` resuelve `#id` hoy. `@P` es hardening (`docs/security.md`). Ver `../TODO_2daEntrega.md` §Apéndice A.
+
 > Auditor: General Audit V5. Severidad: **ALTA**. Tiempo estimado: 1–1.5 h.
 > Dependencias: ninguna.
 

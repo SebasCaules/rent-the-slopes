@@ -984,7 +984,11 @@
 </c:if>
 
 <spring:message code="carousel.close" var="reviewLightboxCloseLabel"/>
+<spring:message code="carousel.prev"  var="reviewLightboxPrevLabel"/>
+<spring:message code="carousel.next"  var="reviewLightboxNextLabel"/>
 <span id="review-lightbox-close-label" hidden><c:out value="${reviewLightboxCloseLabel}"/></span>
+<span id="review-lightbox-prev-label"  hidden><c:out value="${reviewLightboxPrevLabel}"/></span>
+<span id="review-lightbox-next-label"  hidden><c:out value="${reviewLightboxNextLabel}"/></span>
 <c:url var="reviewPhotosJsUrl" value="/assets/js/review-photos.js"/>
 <script src="${reviewPhotosJsUrl}"></script>
 <paw:footer></paw:footer>

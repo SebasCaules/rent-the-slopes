@@ -20,14 +20,19 @@
         closeBtn.setAttribute('aria-label',
             closeLabelEl ? closeLabelEl.textContent.trim() : 'Close');
 
+        var prevLabelEl = document.getElementById('review-lightbox-prev-label');
+        var nextLabelEl = document.getElementById('review-lightbox-next-label');
+
         prevBtn = document.createElement('button');
         prevBtn.className = 'lightbox__arrow lightbox__arrow--prev';
-        prevBtn.setAttribute('aria-label', 'Previous');
+        prevBtn.setAttribute('aria-label',
+            prevLabelEl ? prevLabelEl.textContent.trim() : 'Previous');
         prevBtn.innerHTML = '<i class="bi bi-chevron-left" aria-hidden="true"></i>';
 
         nextBtn = document.createElement('button');
         nextBtn.className = 'lightbox__arrow lightbox__arrow--next';
-        nextBtn.setAttribute('aria-label', 'Next');
+        nextBtn.setAttribute('aria-label',
+            nextLabelEl ? nextLabelEl.textContent.trim() : 'Next');
         nextBtn.innerHTML = '<i class="bi bi-chevron-right" aria-hidden="true"></i>';
 
         imgEl = document.createElement('img');

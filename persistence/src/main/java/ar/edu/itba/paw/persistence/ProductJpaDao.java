@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.enums.Size;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
 import java.time.LocalDateTime;
@@ -67,6 +68,13 @@ public class ProductJpaDao implements ProductDao {
     @Override
     public Optional<Product> findById(final Long productId) {
         return Optional.ofNullable(em.find(Product.class, productId));
+    }
+
+    @Override
+    public Optional<Product> findByIdForUpdate(final Long productId) {
+        // PESSIMISTIC_WRITE -> SELECT ... FOR UPDATE on the product row, serializing concurrent
+        // booking creations for the same product (HSQLDB and PostgreSQL both support it).
+        return Optional.ofNullable(em.find(Product.class, productId, LockModeType.PESSIMISTIC_WRITE));
     }
 
     @Override
@@ -292,20 +300,28 @@ public class ProductJpaDao implements ProductDao {
         }
         final long total = ((Number) countQuery.getSingleResult()).longValue();
 
+        // Clamp an out-of-range page to the last available page in a single pass: the count is
+        // already known, so the offset can be fixed here before the ids query runs, instead of the
+        // caller re-running the whole search (count + ids + hydrate) a second time. The lower bound
+        // (page >= 1) is already normalized by the service.
+        final int pageSize = criteria.getPageSize();
+        final int lastPage = total == 0 ? 1 : (int) Math.ceil((double) total / pageSize);
+        final int pageNumber = Math.min(criteria.getPageNumber(), lastPage);
+
         final Query idsQuery = em.createNativeQuery(
                 "SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN +
                 buildPriceJoinIfNeeded(criteria) + where + buildOrderClause(criteria));
         for (int i = 0; i < whereParams.size(); i++) {
             idsQuery.setParameter(i + 1, whereParams.get(i));
         }
-        idsQuery.setFirstResult((criteria.getPageNumber() - 1) * criteria.getPageSize());
-        idsQuery.setMaxResults(criteria.getPageSize());
+        idsQuery.setFirstResult((pageNumber - 1) * pageSize);
+        idsQuery.setMaxResults(pageSize);
 
         @SuppressWarnings("unchecked")
         final List<Number> rawIds = idsQuery.getResultList();
         final List<Long> ids = toIds(rawIds);
 
-        return new Page<>(loadProducts(ids), criteria.getPageNumber(), criteria.getPageSize(), total);
+        return new Page<>(loadProducts(ids), pageNumber, pageSize, total);
     }
 
     private List<Product> loadProducts(final List<Long> ids) {
@@ -331,7 +347,7 @@ public class ProductJpaDao implements ProductDao {
     private static String buildPricesJoinForCount(final CatalogCriteria criteria) {
         if (criteria.getCurrencies().isEmpty()) return "";
         return " INNER JOIN prices pr ON pr.product_id = p.id"
-                + " AND pr.price_from <= CURRENT_DATE AND (pr.price_to IS NULL OR pr.price_to > CURRENT_DATE)";
+                + " AND pr.price_from <= CURRENT_DATE AND (pr.price_to IS NULL OR pr.price_to >= CURRENT_DATE)";
     }
 
     private static String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {

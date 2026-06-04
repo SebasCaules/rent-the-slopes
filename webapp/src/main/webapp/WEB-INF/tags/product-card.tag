@@ -34,7 +34,7 @@
 
 <c:set var="resolvedId" value="${publication.id}" />
 <c:set var="resolvedTitle" value="${publication.title}" />
-<c:set var="resolvedLocation" value="${publication.location.displayName}" />
+<c:set var="resolvedLocation" value="${publication.location.name}" />
 <spring:message code="enum.condition.${publication.condition.slug}" var="resolvedCondition"/>
 <c:set var="resolvedConditionCode" value="${publication.condition.name()}" />
 <spring:message code="enum.category.${publication.category.slug}" var="resolvedCategory"/>

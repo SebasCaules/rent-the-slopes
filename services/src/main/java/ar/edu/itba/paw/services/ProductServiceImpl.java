@@ -111,6 +111,16 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
+    public Product getProductByIdForUpdate(final Long productId) {
+        // Returns the managed entity holding a pessimistic write lock. Callers (createRent) only
+        // read status + provider off it; no price/image hydration is needed here, and the lock is
+        // what matters — it serializes concurrent bookings for the same product until commit.
+        return productDao.findByIdForUpdate(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public java.util.Optional<Product> findById(final Long productId) {
         return productDao.findById(productId).map(shell -> {
@@ -265,6 +275,36 @@ public class ProductServiceImpl implements ProductService {
                 .collect(Collectors.toList());
         hydrateRatings(products);
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
+    }
+
+    // Statuses a provider can filter by from the my-listings panel.
+    // DELETED is intentionally excluded — it is hidden from the panel entirely (DAO enforces this too).
+    private static final List<ProductStatus> PROVIDER_FILTERABLE_STATUSES =
+            List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED);
+
+    @Override
+    public List<ProductStatus> getProviderFilterableStatuses() {
+        return PROVIDER_FILTERABLE_STATUSES;
+    }
+
+    @Override
+    public List<ProductStatus> parseProviderStatusFilters(final List<String> slugs) {
+        if (slugs == null || slugs.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final List<ProductStatus> result = new ArrayList<>();
+        for (final String slug : slugs) {
+            if (slug == null || slug.isBlank()) {
+                continue;
+            }
+            for (final ProductStatus s : PROVIDER_FILTERABLE_STATUSES) {
+                if (s.getSlug().equalsIgnoreCase(slug)) {
+                    result.add(s);
+                    break;
+                }
+            }
+        }
+        return result;
     }
 
     @Override
@@ -700,24 +740,23 @@ public class ProductServiceImpl implements ProductService {
         final Map<Long, List<Price>> overlappingByProduct =
                 priceService.findOverlappingPricesByProductIds(ids, dateFrom, dateTo);
 
+        // Domain invariant: every product always has a default price (price_from in the past,
+        // price_to = NULL) that covers any future-or-present range, and the catalog date filter is
+        // @FutureOrPresentDate. computeRentPriceFromPrices therefore always finds a covering price
+        // here, so we keep totalCount exactly as the DAO reported it. Decrementing it per-page would
+        // make totalCount/totalPages drift between pages of the same search (ghost/empty pages). A
+        // genuine NoPriceForRentRangeException would signal a data bug and is allowed to surface.
         final List<CatalogItem> items = new ArrayList<>();
-        int excluded = 0;
         for (final Product p : partialPage.getContent()) {
             final List<Price> prices = overlappingByProduct.getOrDefault(p.getId(), Collections.emptyList());
-            try {
-                final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
-                items.add(new CatalogItem(
-                        rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
-                        rentTotal));
-            } catch (final NoPriceForRentRangeException e) {
-                LOGGER.warn("Excluding product from catalog: no price for range productId={} from={} to={}",
-                        p.getId(), dateFrom, dateTo);
-                excluded++;
-            }
+            final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
+            items.add(new CatalogItem(
+                    rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
+                    rentTotal));
         }
         hydrateRatings(items.stream().map(CatalogItem::getProduct).collect(Collectors.toList()));
         return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
-                partialPage.getTotalCount() - excluded);
+                partialPage.getTotalCount());
     }
 
     @Override

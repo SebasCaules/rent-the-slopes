@@ -361,7 +361,7 @@
             </c:url>
             <paw:pagination currentPage="${usersPage.pageNumber}"
                             totalPages="${usersPage.totalPages}"
-                            baseUrl="${adminUsersUrl}?"/>
+                            baseUrl="${adminUsersUrl}"/>
         </c:if>
 
     </div>

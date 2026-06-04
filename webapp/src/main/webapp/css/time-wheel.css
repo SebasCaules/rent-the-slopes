@@ -1,0 +1,336 @@
+/* ============================================================
+   TIME WHEEL — shared slot-machine time picker
+   ------------------------------------------------------------
+   Used by the profile availability inline form (selects mode) and
+   the product publish/edit/replicate forms (time-input mode).
+   The active/editing affordances are gated by `.tw-editing` on the
+   wheel element itself (toggled by /assets/js/time-wheel.js), so the
+   component works both inside an inline-edit form and standalone.
+   ============================================================ */
+
+/* ===== TIME RANGE (from → to) ===== */
+.profile-time-range {
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.profile-time-range__group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.profile-time-range__caption {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-text-subtle);
+    font-weight: 700;
+}
+
+.profile-time-range__divider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* Match the group gap so the reserved (hidden) caption pushes the arrow
+       region down by the same offset as the wheel, keeping it aligned. */
+    gap: 0.4rem;
+    align-self: stretch;
+}
+
+.profile-time-range__divider .profile-time-range__caption {
+    visibility: hidden;
+}
+
+.profile-time-range__arrow {
+    font-size: 1.1rem;
+    color: var(--color-text-subtle);
+    line-height: 1;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    background: var(--color-surface-muted);
+    /* Center the chip vertically within the wheel region (below the caption). */
+    margin-block: auto;
+}
+
+/* ===== TIME WHEEL — DRUMS ===== */
+.profile-time-wheel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.55rem;
+    border-radius: 1.1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    transition: border-color 190ms ease, box-shadow 190ms ease, background 190ms ease;
+}
+
+.profile-time-wheel.tw-editing {
+    border-color: var(--color-accent-border);
+    background: var(--color-accent-soft);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.profile-tw-drum {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+}
+
+/* AM/PM drum es 2 valores: face más angosto, no necesita el ancho de números. */
+.profile-tw-drum--period .profile-tw-drum__face {
+    width: 3.25rem;
+}
+
+/* Botones arriba/abajo: invisibles fuera de edición. Más grandes para tap-target. */
+.profile-tw-drum__btn {
+    width: 2.5rem;
+    height: 1.75rem;
+    border: none;
+    background: transparent;
+    color: var(--color-text-subtle);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 190ms ease, color 150ms ease, background 150ms ease, transform 120ms ease;
+    line-height: 1;
+}
+
+.profile-time-wheel.tw-editing .profile-tw-drum__btn {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.profile-tw-drum__btn:hover {
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.profile-tw-drum__btn:active {
+    transform: scale(0.92);
+}
+
+.profile-tw-drum__btn:focus-visible {
+    outline: none;
+    color: var(--color-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+/* Cara del drum — slot machine */
+.profile-tw-drum__face {
+    width: 4.25rem;
+    height: 5.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.85rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    overflow: hidden;
+    cursor: default;
+    touch-action: none;
+    transition: border-color 190ms ease, box-shadow 190ms ease, background 190ms ease;
+    /* Soft top/bottom fade so the ghost values feel like they're rolling off
+       the drum, matching the slot-machine metaphor. */
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        color-mix(in srgb, black 20%, transparent) 10%,
+        black 28%,
+        black 72%,
+        color-mix(in srgb, black 20%, transparent) 90%,
+        transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        color-mix(in srgb, black 20%, transparent) 10%,
+        black 28%,
+        black 72%,
+        color-mix(in srgb, black 20%, transparent) 90%,
+        transparent 100%
+    );
+}
+
+.profile-time-wheel.tw-editing .profile-tw-drum__face {
+    border-color: var(--color-accent-border);
+    background:
+        linear-gradient(
+            to bottom,
+            transparent calc(50% - 1.15rem),
+            color-mix(in srgb, var(--color-accent) 12%, transparent) calc(50% - 1.15rem),
+            color-mix(in srgb, var(--color-accent) 12%, transparent) calc(50% + 1.15rem),
+            transparent calc(50% + 1.15rem)
+        ),
+        var(--color-surface);
+    cursor: grab;
+}
+
+.profile-tw-drum__face.is-dragging {
+    cursor: grabbing;
+}
+
+/* Valores fantasma (prev / next) — siempre tinta neutra; la opacity diferencia
+   por modo (más visibles en edit, etéreos en display). */
+.profile-tw-drum__ghost {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--color-text-subtle);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    user-select: none;
+    line-height: 1;
+    min-height: 1em;
+    opacity: 0.45;
+    transition: opacity 190ms ease;
+}
+
+.profile-time-wheel.tw-editing .profile-tw-drum__ghost {
+    opacity: 0.8;
+}
+
+/* Valor central — en edición, vira al accent para señalar selección activa. */
+.profile-tw-drum__val {
+    display: block;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    user-select: none;
+    text-align: center;
+    transition: color 190ms ease;
+}
+
+.profile-time-wheel.tw-editing .profile-tw-drum__val {
+    color: var(--color-accent);
+}
+
+.profile-tw-drum__val--null {
+    color: var(--color-text-subtle);
+    font-size: 1.15rem;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+/* Strip — la tira completa se desliza como una rueda física */
+.profile-tw-drum__strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    will-change: transform;
+}
+
+.profile-tw-drum__strip.anim-up {
+    animation: stripRollUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.profile-tw-drum__strip.anim-down {
+    animation: stripRollDown 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stripRollUp {
+    from { transform: translateY(1.9rem); }
+    to   { transform: translateY(0); }
+}
+
+@keyframes stripRollDown {
+    from { transform: translateY(-1.9rem); }
+    to   { transform: translateY(0); }
+}
+
+/* Separador — discreto, no compite con los valores. */
+.profile-time-wheel__separator {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--color-text-subtle);
+    flex-shrink: 0;
+    user-select: none;
+    margin-bottom: 0.15rem;
+}
+
+/* ===== Clear / inherit control (product forms — optional availability) ===== */
+.time-wheel-group__clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.85rem;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: 9999px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease, background 150ms ease, transform 120ms ease;
+}
+
+.time-wheel-group__clear:hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent-border);
+    background: var(--color-accent-soft);
+}
+
+.time-wheel-group__clear:active {
+    transform: scale(0.98);
+}
+
+.time-wheel-group__clear:focus-visible {
+    outline: none;
+    border-color: var(--color-accent-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+/* ===== Responsive: mobile stack ===== */
+@media (max-width: 575.98px) {
+    .profile-time-range {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.85rem;
+    }
+
+    .profile-time-range__group {
+        align-items: flex-start;
+    }
+
+    /* En mobile la flecha From→To es ruido visual; el caption + stack vertical
+       ya dejan claro el orden de los dos campos. */
+    .profile-time-range__divider {
+        display: none;
+    }
+
+    .profile-time-wheel {
+        align-self: flex-start;
+    }
+}
+
+/* Hidden bound field (selects in profile, <input type="time"> in product). */
+.profile-tw-select {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    border: none;
+}

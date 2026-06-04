@@ -30,9 +30,6 @@
 <spring:message code="profile.action.edit" var="actionEdit" />
 <spring:message code="profile.action.cancel" var="actionCancel" />
 <spring:message code="profile.action.confirm" var="actionConfirm" />
-<spring:message code="profile.availability.drag.hour" var="dragHour" />
-<spring:message code="profile.availability.drag.minute" var="dragMinute" />
-<spring:message code="profile.availability.drag.period" var="dragPeriod" />
 <spring:message code="confirm.close" var="confirmClose" />
 
 <!DOCTYPE html>
@@ -255,46 +252,7 @@
 
                             <div class="profile-time-range__group">
                                 <span class="profile-time-range__caption"><c:out value="${availabilityFromLabel}" /></span>
-                                <div class="profile-time-wheel" data-time-wheel data-wheel-id="from" data-has-time="${hasAvailability}">
-
-                                    <div class="profile-tw-drum" data-drum="hour">
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--up" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-up"></i></button>
-                                        <div class="profile-tw-drum__face" title="${dragHour}">
-                                            <div class="profile-tw-drum__strip">
-                                                <span class="profile-tw-drum__ghost" data-ghost="prev"></span>
-                                                <span class="profile-tw-drum__val"></span>
-                                                <span class="profile-tw-drum__ghost" data-ghost="next"></span>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--down" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-down"></i></button>
-                                    </div>
-
-                                    <span class="profile-time-wheel__separator">:</span>
-
-                                    <div class="profile-tw-drum" data-drum="minute">
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--up" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-up"></i></button>
-                                        <div class="profile-tw-drum__face" title="${dragMinute}">
-                                            <div class="profile-tw-drum__strip">
-                                                <span class="profile-tw-drum__ghost" data-ghost="prev"></span>
-                                                <span class="profile-tw-drum__val"></span>
-                                                <span class="profile-tw-drum__ghost" data-ghost="next"></span>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--down" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-down"></i></button>
-                                    </div>
-
-                                    <div class="profile-tw-drum profile-tw-drum--period" data-drum="period">
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--up" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-up"></i></button>
-                                        <div class="profile-tw-drum__face" title="${dragPeriod}">
-                                            <div class="profile-tw-drum__strip">
-                                                <span class="profile-tw-drum__ghost" data-ghost="prev"></span>
-                                                <span class="profile-tw-drum__val"></span>
-                                                <span class="profile-tw-drum__ghost" data-ghost="next"></span>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--down" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-down"></i></button>
-                                    </div>
-
+                                <paw:time-wheel wheelId="from" mode="selects" hasTime="${hasAvailability}">
                                     <form:select path="periodFrom" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="period">
                                         <form:option value="AM">AM</form:option>
                                         <form:option value="PM">PM</form:option>
@@ -310,7 +268,7 @@
                                             <form:option value="${m}">${mm}</form:option>
                                         </c:forEach>
                                     </form:select>
-                                </div>
+                                </paw:time-wheel>
                             </div>
 
                             <div class="profile-time-range__divider" aria-hidden="true">
@@ -320,46 +278,7 @@
 
                             <div class="profile-time-range__group">
                                 <span class="profile-time-range__caption"><c:out value="${availabilityToLabel}" /></span>
-                                <div class="profile-time-wheel" data-time-wheel data-wheel-id="to" data-has-time="${hasAvailability}">
-
-                                    <div class="profile-tw-drum" data-drum="hour">
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--up" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-up"></i></button>
-                                        <div class="profile-tw-drum__face" title="${dragHour}">
-                                            <div class="profile-tw-drum__strip">
-                                                <span class="profile-tw-drum__ghost" data-ghost="prev"></span>
-                                                <span class="profile-tw-drum__val"></span>
-                                                <span class="profile-tw-drum__ghost" data-ghost="next"></span>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--down" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-down"></i></button>
-                                    </div>
-
-                                    <span class="profile-time-wheel__separator">:</span>
-
-                                    <div class="profile-tw-drum" data-drum="minute">
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--up" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-up"></i></button>
-                                        <div class="profile-tw-drum__face" title="${dragMinute}">
-                                            <div class="profile-tw-drum__strip">
-                                                <span class="profile-tw-drum__ghost" data-ghost="prev"></span>
-                                                <span class="profile-tw-drum__val"></span>
-                                                <span class="profile-tw-drum__ghost" data-ghost="next"></span>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--down" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-down"></i></button>
-                                    </div>
-
-                                    <div class="profile-tw-drum profile-tw-drum--period" data-drum="period">
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--up" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-up"></i></button>
-                                        <div class="profile-tw-drum__face" title="${dragPeriod}">
-                                            <div class="profile-tw-drum__strip">
-                                                <span class="profile-tw-drum__ghost" data-ghost="prev"></span>
-                                                <span class="profile-tw-drum__val"></span>
-                                                <span class="profile-tw-drum__ghost" data-ghost="next"></span>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="profile-tw-drum__btn profile-tw-drum__btn--down" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-down"></i></button>
-                                    </div>
-
+                                <paw:time-wheel wheelId="to" mode="selects" hasTime="${hasAvailability}">
                                     <form:select path="periodTo" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="period">
                                         <form:option value="AM">AM</form:option>
                                         <form:option value="PM">PM</form:option>
@@ -375,7 +294,7 @@
                                             <form:option value="${m}">${mm}</form:option>
                                         </c:forEach>
                                     </form:select>
-                                </div>
+                                </paw:time-wheel>
                             </div>
                         </div>
 
@@ -667,220 +586,6 @@
         </c:if>
     }());
 
-    // ===== TIME WHEEL DRUMS =====
-    (function () {
-        var allWheels = Array.prototype.slice.call(document.querySelectorAll('[data-time-wheel]'));
-        if (!allWheels.length) return;
-
-        function pad(n) { return String(n).padStart(2, '0'); }
-
-        function readSelects(wheelEl) {
-            return {
-                h: parseInt(wheelEl.querySelector('[data-wheel-field="hour"]').value, 10),
-                m: parseInt(wheelEl.querySelector('[data-wheel-field="minute"]').value, 10),
-                p: wheelEl.querySelector('[data-wheel-field="period"]').value
-            };
-        }
-
-        function toMinutes(h12, m, p) {
-            var h = h12 % 12;
-            if (p === 'PM') h += 12;
-            return h * 60 + m;
-        }
-
-        function pairedWheel(wheelEl) {
-            var id = wheelEl.dataset.wheelId;
-            if (id !== 'from' && id !== 'to') return null;
-            var otherId = id === 'from' ? 'to' : 'from';
-            return document.querySelector('[data-time-wheel][data-wheel-id="' + otherId + '"]');
-        }
-
-        // Compute the candidate state of the wheel after stepping `field` by `dir`.
-        // Hour wraps 12-hour-clock style (period flips at the 11/12 boundary).
-        // Minute is bounded. Period is bounded.
-        function computeCandidate(wheelEl, field, dir) {
-            var s = readSelects(wheelEl);
-            if (field === 'period') {
-                if (s.p === 'AM' && dir > 0) return { h: s.h, m: s.m, p: 'PM' };
-                if (s.p === 'PM' && dir < 0) return { h: s.h, m: s.m, p: 'AM' };
-                return null;
-            }
-            if (field === 'hour') {
-                var h24 = (s.h % 12) + (s.p === 'PM' ? 12 : 0);
-                var newH24 = ((h24 + dir) % 24 + 24) % 24;
-                var h12 = (newH24 % 12 === 0) ? 12 : (newH24 % 12);
-                var p = newH24 < 12 ? 'AM' : 'PM';
-                return { h: h12, m: s.m, p: p };
-            }
-            if (field === 'minute') {
-                var nm = s.m + dir;
-                if (nm < 0 || nm > 59) return null;
-                return { h: s.h, m: nm, p: s.p };
-            }
-            return null;
-        }
-
-        function constraintOk(wheelEl, candidate) {
-            var other = pairedWheel(wheelEl);
-            if (!other) return true;
-            var candMin = toMinutes(candidate.h, candidate.m, candidate.p);
-            var o = readSelects(other);
-            var otherMin = toMinutes(o.h, o.m, o.p);
-            return wheelEl.dataset.wheelId === 'from' ? candMin < otherMin : candMin > otherMin;
-        }
-
-        function applyState(wheelEl, state) {
-            wheelEl.querySelector('[data-wheel-field="hour"]').value = state.h;
-            wheelEl.querySelector('[data-wheel-field="minute"]').value = state.m;
-            wheelEl.querySelector('[data-wheel-field="period"]').value = state.p;
-        }
-
-        function initWheel(wheelEl) {
-            var hasTime = wheelEl.dataset.hasTime === 'true';
-            var originalHasTime = hasTime;
-
-            var selectH = wheelEl.querySelector('[data-wheel-field="hour"]');
-            var selectM = wheelEl.querySelector('[data-wheel-field="minute"]');
-            var selectP = wheelEl.querySelector('[data-wheel-field="period"]');
-            var inlineForm = wheelEl.closest('[data-inline-form]');
-
-            var savedH, savedM, savedP;
-            var DRAG_PX = 18;
-
-            function renderDrum(field) {
-                var drum = wheelEl.querySelector('[data-drum="' + field + '"]');
-                if (!drum) return;
-                var valEl  = drum.querySelector('.profile-tw-drum__val');
-                var prevEl = drum.querySelector('[data-ghost="prev"]');
-                var nextEl = drum.querySelector('[data-ghost="next"]');
-                if (!valEl) return;
-
-                if (field === 'period') {
-                    var cur = selectP.value;
-                    valEl.textContent = cur;
-                    valEl.classList.remove('profile-tw-drum__val--null');
-                    var prevC = computeCandidate(wheelEl, 'period', -1);
-                    var nextC = computeCandidate(wheelEl, 'period', 1);
-                    if (prevEl) prevEl.textContent = (prevC && constraintOk(wheelEl, prevC)) ? prevC.p : '';
-                    if (nextEl) nextEl.textContent = (nextC && constraintOk(wheelEl, nextC)) ? nextC.p : '';
-                    return;
-                }
-
-                var isNull = !hasTime;
-                var sel = field === 'hour' ? selectH : selectM;
-                var curVal = isNull ? null : parseInt(sel.value, 10);
-                var curTxt = isNull ? '--' : (field === 'minute' ? pad(curVal) : String(curVal));
-                valEl.textContent = curTxt;
-                valEl.classList.toggle('profile-tw-drum__val--null', isNull);
-                if (isNull) {
-                    if (prevEl) prevEl.textContent = '';
-                    if (nextEl) nextEl.textContent = '';
-                    return;
-                }
-                var prevC2 = computeCandidate(wheelEl, field, -1);
-                var nextC2 = computeCandidate(wheelEl, field, 1);
-                var prevOk = prevC2 && constraintOk(wheelEl, prevC2);
-                var nextOk = nextC2 && constraintOk(wheelEl, nextC2);
-                if (prevEl) prevEl.textContent = prevOk ? (field === 'minute' ? pad(prevC2.m) : String(prevC2.h)) : '';
-                if (nextEl) nextEl.textContent = nextOk ? (field === 'minute' ? pad(nextC2.m) : String(nextC2.h)) : '';
-            }
-
-            function animateDrum(field, dir) {
-                if (dir === 0) return;
-                var drum = wheelEl.querySelector('[data-drum="' + field + '"]');
-                if (!drum) return;
-                var strip = drum.querySelector('.profile-tw-drum__strip');
-                if (!strip) return;
-                strip.classList.remove('anim-up', 'anim-down');
-                void strip.offsetWidth;
-                strip.classList.add(dir > 0 ? 'anim-up' : 'anim-down');
-            }
-
-            function renderAll() {
-                renderDrum('hour');
-                renderDrum('minute');
-                renderDrum('period');
-            }
-
-            wheelEl.__rerender = renderAll;
-
-            function step(field, dir) {
-                var cand = computeCandidate(wheelEl, field, dir);
-                if (!cand) return;
-                if (!constraintOk(wheelEl, cand)) return;
-                applyState(wheelEl, cand);
-                hasTime = true;
-                renderAll();
-                animateDrum(field, dir);
-                if (field === 'hour') animateDrum('period', dir);
-                var other = pairedWheel(wheelEl);
-                if (other && other.__rerender) other.__rerender();
-            }
-
-            ['hour', 'minute', 'period'].forEach(function (field) {
-                var drum = wheelEl.querySelector('[data-drum="' + field + '"]');
-                if (!drum) return;
-                var face = drum.querySelector('.profile-tw-drum__face');
-                var dragState = null;
-
-                drum.querySelector('.profile-tw-drum__btn--up').addEventListener('click', function () { step(field, 1); });
-                drum.querySelector('.profile-tw-drum__btn--down').addEventListener('click', function () { step(field, -1); });
-
-                face.addEventListener('pointerdown', function (e) {
-                    if (!inlineForm || !inlineForm.classList.contains('is-editing')) return;
-                    e.preventDefault();
-                    dragState = { lastY: e.clientY, accum: 0 };
-                    face.setPointerCapture(e.pointerId);
-                    face.classList.add('is-dragging');
-                });
-
-                face.addEventListener('pointermove', function (e) {
-                    if (!dragState) return;
-                    var dy = e.clientY - dragState.lastY;
-                    dragState.lastY = e.clientY;
-                    dragState.accum += dy;
-                    while (dragState.accum >= DRAG_PX)  { step(field, -1); dragState.accum -= DRAG_PX; }
-                    while (dragState.accum <= -DRAG_PX) { step(field,  1); dragState.accum += DRAG_PX; }
-                });
-
-                ['pointerup', 'pointercancel'].forEach(function (evt) {
-                    face.addEventListener(evt, function () {
-                        dragState = null;
-                        face.classList.remove('is-dragging');
-                    });
-                });
-            });
-
-            if (inlineForm) {
-                var editBtn   = inlineForm.querySelector('[data-inline-action="edit"]');
-                var cancelBtn = inlineForm.querySelector('[data-inline-action="cancel"]');
-                if (editBtn) {
-                    editBtn.addEventListener('click', function () {
-                        savedH = selectH.value;
-                        savedM = selectM.value;
-                        savedP = selectP ? selectP.value : 'AM';
-                    });
-                }
-                if (cancelBtn) {
-                    cancelBtn.addEventListener('click', function () {
-                        hasTime = originalHasTime;
-                        if (savedH !== undefined) selectH.value = savedH;
-                        if (savedM !== undefined) selectM.value = savedM;
-                        if (savedP !== undefined && selectP) selectP.value = savedP;
-                        setTimeout(function () {
-                            renderAll();
-                            var other = pairedWheel(wheelEl);
-                            if (other && other.__rerender) other.__rerender();
-                        }, 0);
-                    });
-                }
-            }
-
-            renderAll();
-        }
-
-        allWheels.forEach(initWheel);
-    }());
 </script>
 
 <paw:footer></paw:footer>

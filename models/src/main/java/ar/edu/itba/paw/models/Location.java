@@ -44,6 +44,9 @@ public class Location {
     @Column(unique = true)
     private String slug;
 
+    @Column(nullable = false)
+    private boolean featured;
+
     protected Location() {}
 
     public Location(final String name, final String countryRegion, final String slug,
@@ -66,12 +69,12 @@ public class Location {
 
     public Long getId() { return id; }
     public String getName() { return name; }
-    public String getDisplayName() { return name; }
     public String getCountryRegion() { return countryRegion; }
     public LocationStatus getStatus() { return status; }
     public User getRequester() { return requester; }
     public LocalDateTime getRequestedAt() { return requestedAt; }
     public String getSlug() { return slug; }
+    public boolean isFeatured() { return featured; }
 
     /** Admin approves a pending request: it becomes ACTIVE and receives its catalog slug. */
     public void approve(final String slug) {

@@ -103,8 +103,12 @@ public class RentServiceImpl implements RentService{
     public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
         // C-01: reject rents for unrentable products (paused / under review / deleted)
         // or whose provider was disabled by an admin (soft-deactivation).
-        // ResourceNotFoundException (404) is thrown by getProductById if the product is missing.
-        final Product product = productService.getProductById(productId);
+        // M-R7: load with a pessimistic write lock on the product row. This serializes concurrent
+        // createRent calls for the SAME product, so the hasConflictingRent re-check below cannot be
+        // raced into a double-booking (the product row always exists, so the lock works even for the
+        // first booking when there are no overlapping rents to lock).
+        // ResourceNotFoundException (404) is thrown if the product is missing.
+        final Product product = productService.getProductByIdForUpdate(productId);
         if (product.getStatus() != ProductStatus.ACTIVE) {
             LOGGER.warn("Rent creation rejected productId={} renterId={} reason=product-not-active status={}",
                     productId, renterId, product.getStatus());
@@ -414,9 +418,29 @@ public class RentServiceImpl implements RentService{
             }
         }
 
-        LOGGER.info("Daily rent reminders job finished target={} autoExpired={} remindersSent={} returnRemindersSent={}",
-                target, expired, reminders, returnReminders);
-        return new RentReminderSummary(expired, reminders, returnReminders);
+        // Paso 4 — marcar como RETURN_LATE las devoluciones vencidas. Una reserva en RETURN_PENDING
+        // (el renter ya inició la devolución) cuyo block_to quedó en el pasado (< hoy) está atrasada.
+        // La transición RETURN_PENDING -> RETURN_LATE saca la fila del filtro `status = RETURN_PENDING`,
+        // así que el paso es idempotente por construcción (igual que el auto-expire del Paso 1) y NO
+        // necesita flag ni migración. Mismo patrón "build payload -> transition -> @Async" de los Pasos
+        // 2/3: el payload se materializa ANTES (puede tirar sincrónicamente para un rent malformado, y
+        // entonces NO transicionamos), y el envío es fire-and-forget (su fallo SMTP no surge en el catch).
+        int returnLate = 0;
+        final LocalDate today = LocalDate.now();
+        for (final Rent rent : rentDao.findRentsByStatusAndBlockToBefore(RentStatus.RETURN_PENDING, today)) {
+            try {
+                final RentEmailPayload payload = buildEmailPayload(rent.getId());
+                transition(rent.getId(), RentStatus.RETURN_PENDING, RentStatus.RETURN_LATE);
+                emailService.sendReturnLate(payload);
+                returnLate++;
+            } catch (final RuntimeException e) {
+                LOGGER.error("Failed to mark rent {} as RETURN_LATE", rent.getId(), e);
+            }
+        }
+
+        LOGGER.info("Daily rent reminders job finished target={} autoExpired={} remindersSent={} returnRemindersSent={} returnLate={}",
+                target, expired, reminders, returnReminders, returnLate);
+        return new RentReminderSummary(expired, reminders, returnReminders, returnLate);
     }
 
     private static RentStatus expiredStateFor(final RentStatus current) {

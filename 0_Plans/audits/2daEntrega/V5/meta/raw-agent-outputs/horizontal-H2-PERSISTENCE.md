@@ -11,7 +11,8 @@
 | Severidad | # | Lista |
 |---|---|---|
 | Crítico | 1 | I-01 |
-| Alto    | 4 | L-01, M-01, M-02, B-01 |
+| Alto    | 3 | L-01, M-02, B-01 |
+| ~~Alto (resuelto)~~ | ~~1~~ | ~~M-01~~ |
 | Medio   | 7 | A-01, M-03, M-04, A-02, M-05, T-01, B-02 |
 | Bajo    | 3 | B-03, B-04, I-02 |
 | Total   | 15 | |
@@ -45,7 +46,7 @@ Veredicto general: la capa de persistencia está madura — paginación 1+1 sist
 - **Fix sugerido:** mover los tres reads a `RentDao` (devolviendo `List<Block>` o un proyecto de IDs) y dejar `BlockDao` con `findById`, `createBlock`, `findManualByProduct` reescrito solo contra `blocks` con un flag o columna que distinga pause vs rent-backed (alternativa: agregar `rent_id NULLABLE` a `blocks` y filtrar `WHERE rent_id IS NULL`).
 - **Severidad:** Alta — cátedra-graded reincidente (TP1→TP2 mismo patrón en otros grupos).
 
-#### M-01 (ALTO) — Loop `INSERT` en `ImageJpaDao.grantAccess(Collection)` (RECHEQUEO A-17 — PRESENTE)
+#### M-01 (ALTO) — Loop `INSERT` en `ImageJpaDao.grantAccess(Collection)` (RECHEQUEO A-17 — **RESUELTO**)
 - **Evidencia:** `persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java:68-76`:
   ```java
   public void grantAccess(final Long imageId, final Collection<Long> userIds) {

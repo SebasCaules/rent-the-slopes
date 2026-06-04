@@ -24,8 +24,11 @@ public class RentForm implements DateRange {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
 
-    // No es necesario validar que la fecha de fin no sea en el pasado, ya que la validación de rango se encarga de eso.
+    // @ValidDateRange ya garantiza startDate < endDate y startDate es @FutureOrPresentDate, así que
+    // endDate nunca podría quedar en el pasado. @FutureOrPresentDate acá es defensa en profundidad:
+    // deja endDate válido por sí mismo aunque alguien afloje la validación de rango en el futuro.
     @NotNull
+    @FutureOrPresentDate
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 

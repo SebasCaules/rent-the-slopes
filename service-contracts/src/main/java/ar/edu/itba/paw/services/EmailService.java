@@ -48,6 +48,13 @@ public interface EmailService {
      */
     Boolean sendReturnReminder(RentEmailPayload payload);
 
+    /**
+     * Overdue-return notice dispatched to both renter and provider when a rent's return date has
+     * passed and it is still pending return (transitioned to RETURN_LATE by the daily cron). Mirrors
+     * {@link #sendReturnReminder(RentEmailPayload)} but signals the return is already late.
+     */
+    Boolean sendReturnLate(RentEmailPayload payload);
+
     Boolean sendRentExpired(RentEmailPayload payload);
 
     Boolean sendEmailVerification(String toEmail, String name, String verifyUrl, Locale locale, int ttlHours);

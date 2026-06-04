@@ -24,6 +24,14 @@ public interface ProductDao { // Azu
 
     Optional<Product> findById(Long productId);
 
+    /**
+     * Loads a product acquiring a pessimistic write lock (SELECT ... FOR UPDATE) on its row.
+     * Used to serialize concurrent booking creations for the same product, closing the
+     * check-then-act race in {@code RentService.createRent} (the product row always exists, so
+     * the lock works even for the first booking when no overlapping rents exist yet).
+     */
+    Optional<Product> findByIdForUpdate(Long productId);
+
     List<Product> findByProvider(Long providerId);
 
     Page<Product> findByProvider(Long providerId, int pageNumber, int pageSize);
@@ -92,5 +100,12 @@ public interface ProductDao { // Azu
      */
     Set<Long> findProductIdsCreatedBefore(Collection<Long> productIds, LocalDateTime cutoff);
 
+    /**
+     * Paginated catalog search. An out-of-range page number is clamped to the last available page
+     * in a single pass (the count is known before the page is fetched), so the returned
+     * {@link Page#getPageNumber()} may differ from {@code criteria.getPageNumber()}. This avoids the
+     * caller having to re-run the whole search to clamp, and renders the last page instead of an
+     * empty page for crafted/stale {@code ?page=N} URLs (docs/pagination-and-search.md).
+     */
     Page<Product> findByCriteria(CatalogCriteria criteria);
 }

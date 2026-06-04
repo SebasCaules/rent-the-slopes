@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
+import ar.edu.itba.paw.webapp.util.RefererResolver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -16,7 +17,6 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
-import java.net.URI;
 import java.util.List;
 
 @Controller
@@ -42,52 +42,24 @@ public class FavoritesController {
     }
 
     @RequestMapping(value = "/favorites/{productId}/add", method = RequestMethod.POST)
-    public String addFavorite(@PathVariable final Long productId,
-                              @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                              @RequestHeader(value = "Referer", required = false) final String referer,
-                              final HttpServletRequest request,
-                              final RedirectAttributes ra) {
+    public ModelAndView addFavorite(@PathVariable("productId") final Long productId,
+                                    @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                    @RequestHeader(value = "Referer", required = false) final String referer,
+                                    final HttpServletRequest request,
+                                    final RedirectAttributes ra) {
         favoriteService.addFavorite(loggedUser.getId(), productId);
         ra.addFlashAttribute("favoriteAdded", true);
-        return "redirect:" + safeRedirect(referer, request, "/products/" + productId);
+        return new ModelAndView("redirect:" + RefererResolver.resolve(referer, request, "/products/" + productId));
     }
 
     @RequestMapping(value = "/favorites/{productId}/remove", method = RequestMethod.POST)
-    public String removeFavorite(@PathVariable final Long productId,
-                                 @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                 @RequestHeader(value = "Referer", required = false) final String referer,
-                                 final HttpServletRequest request,
-                                 final RedirectAttributes ra) {
+    public ModelAndView removeFavorite(@PathVariable("productId") final Long productId,
+                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                       @RequestHeader(value = "Referer", required = false) final String referer,
+                                       final HttpServletRequest request,
+                                       final RedirectAttributes ra) {
         favoriteService.removeFavorite(loggedUser.getId(), productId);
         ra.addFlashAttribute("favoriteRemoved", true);
-        return "redirect:" + safeRedirect(referer, request, "/favorites");
-    }
-
-    private String safeRedirect(final String referer, final HttpServletRequest request, final String fallback) {
-        if (referer == null) {
-            return fallback;
-        }
-        try {
-            final URI uri = URI.create(referer);
-            if (uri.getHost() != null && !uri.getHost().equalsIgnoreCase(request.getServerName())) {
-                return fallback;
-            }
-            String path = uri.getPath();
-            if (path == null || !path.startsWith("/")) {
-                return fallback;
-            }
-            // Strip context path: Spring's "redirect:" already prepends it, so leaving the
-            // full absolute path here would duplicate it (e.g. /paw-2026a-10/paw-2026a-10/...).
-            final String contextPath = request.getContextPath();
-            if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
-                path = path.substring(contextPath.length());
-                if (path.isEmpty()) {
-                    path = "/";
-                }
-            }
-            return path + (uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "");
-        } catch (final IllegalArgumentException e) {
-            return fallback;
-        }
+        return new ModelAndView("redirect:" + RefererResolver.resolve(referer, request, "/favorites"));
     }
 }

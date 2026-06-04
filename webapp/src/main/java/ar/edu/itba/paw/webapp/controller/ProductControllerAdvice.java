@@ -5,10 +5,12 @@ import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.Map;
 
 @ControllerAdvice(assignableTypes = ProductController.class)
 public class ProductControllerAdvice {
@@ -18,7 +20,7 @@ public class ProductControllerAdvice {
                                            final HttpServletRequest request,
                                            final RedirectAttributes ra) {
         ra.addFlashAttribute("selfProviderError", true);
-        return new ModelAndView("redirect:/products/" + extractProductId(request.getRequestURI()));
+        return new ModelAndView("redirect:/products/" + extractProductId(request));
     }
 
     @ExceptionHandler({ForbiddenException.class, InvalidRentStateException.class})
@@ -26,16 +28,13 @@ public class ProductControllerAdvice {
                                           final HttpServletRequest request,
                                           final RedirectAttributes ra) {
         ra.addFlashAttribute("reviewError", true);
-        return new ModelAndView("redirect:/products/" + extractProductId(request.getRequestURI()));
+        return new ModelAndView("redirect:/products/" + extractProductId(request));
     }
 
-    private static String extractProductId(final String uri) {
-        final String[] parts = uri.split("/");
-        for (int i = 0; i < parts.length - 1; i++) {
-            if ("products".equals(parts[i])) {
-                return parts[i + 1];
-            }
-        }
-        return "";
+    @SuppressWarnings("unchecked")
+    private static String extractProductId(final HttpServletRequest request) {
+        final Map<String, String> vars = (Map<String, String>)
+                request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
+        return (vars != null && vars.containsKey("id")) ? vars.get("id") : "";
     }
 }

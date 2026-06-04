@@ -727,6 +727,87 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
+    public Boolean sendReturnLate(final RentEmailPayload payload) {
+        final Long rentId = payload.getRentId();
+        try {
+            final User renter = payload.getRenter();
+            final User provider = payload.getProvider();
+
+            // Locale del DESTINATARIO (correcciones-cohorte §3.1 #8). El payload ya trae
+            // renter/provider materializados desde buildEmailPayload; nunca tocar lazy desde @Async.
+            final Locale renterLocale = LocaleUtils.orDefault(payload.getRenterLocale());
+            final Locale providerLocale = LocaleUtils.orDefault(payload.getProviderLocale());
+
+            final String cleanRenterEmail   = requireText(renter.getEmail(),   "renterEmail");
+            final String cleanRenterName    = requireText(renter.getName(),    "renterName");
+            final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
+            final String cleanProviderName  = requireText(provider.getName(),  "providerName");
+            final String cleanProductTitle  = requireText(payload.getProductTitle(), "productTitle");
+            final String cleanDateFrom      = requireText(payload.getDateFrom(),     "dateFrom");
+            final String cleanDateTo        = requireText(payload.getDateTo(),       "dateTo");
+            final long   totalDays          = payload.getTotalDays();
+            validateDateFormat(cleanDateFrom, "dateFrom");
+            validateDateFormat(cleanDateTo,   "dateTo");
+            final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
+            final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
+            final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
+
+            final boolean renterNotified = sendReturnLateTo(cleanRenterEmail, cleanRenterName, "renter", renterLocale,
+                    cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
+                    cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
+            final boolean providerNotified = sendReturnLateTo(cleanProviderEmail, cleanProviderName, "provider", providerLocale,
+                    cleanProductTitle, cleanDateFrom, cleanDateTo, totalDays,
+                    cleanPricePerDay, cleanTotalPrice, cleanManageUrl);
+            // A dual-recipient notification is only "sent" if BOTH parties were notified.
+            return renterNotified && providerNotified;
+        } catch (final InvalidEmailException e) {
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
+        } catch (final RuntimeException e) {
+            LOGGER.error("Failed to send return-late email rentId={}", rentId, e);
+            return false;
+        }
+    }
+
+    private boolean sendReturnLateTo(final String toEmail, final String recipientName, final String role,
+                                     final Locale locale, final String productTitle,
+                                     final String dateFrom, final String dateTo, final long totalDays,
+                                     final String pricePerDay, final String totalPrice, final String manageUrl) {
+        final String introKey = "renter".equals(role)
+                ? "email.return-late.intro.renter"
+                : "email.return-late.intro.provider";
+
+        final String introRaw = tStatic(introKey, locale)
+                .replace("{NOMBRE}", escapeHtml(recipientName));
+
+        // Reuses the return-reminder HTML skeleton (same product/period/total + CTA layout); only the
+        // i18n strings differ, signalling that the return is already overdue.
+        final String body = returnReminderTemplate
+                .replace("{T_LANG}",         locale.getLanguage())
+                .replace("{T_PREHEADER}",    tStatic("email.return-late.preheader", locale))
+                .replace("{T_TITLE}",        tStatic("email.return-late.title", locale))
+                .replace("{T_INTRO}",        introRaw)
+                .replace("{T_LABEL_PRODUCT}", tStatic("email.label.product", locale))
+                .replace("{T_LABEL_PERIOD}", tStatic("email.label.period", locale))
+                .replace("{T_LABEL_TOTAL}",  tStatic("email.label.total", locale))
+                .replace("{T_DAYS}",         tStatic("email.label.days", locale))
+                .replace("{T_PER_DAY}",      tStatic("email.label.per-day", locale))
+                .replace("{T_CTA}",          tStatic("email.return-late.cta", locale))
+                .replace("{T_FOOTER}",       tStatic("email.return-late.footer", locale))
+                .replace("{NOMBRE}",        escapeHtml(recipientName))
+                .replace("{PRODUCT_TITLE}", escapeHtml(productTitle))
+                .replace("{DATE_FROM}",     escapeHtml(dateFrom))
+                .replace("{DATE_TO}",       escapeHtml(dateTo))
+                .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
+                .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
+                .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
+                .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
+
+        return send(toEmail, t("email.return-late.subject", locale, productTitle), body);
+    }
+
+    @Async
+    @Override
     public Boolean sendRentExpired(final RentEmailPayload payload) {
         final Long rentId = payload.getRentId();
         try {

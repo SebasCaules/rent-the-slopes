@@ -259,6 +259,32 @@ public class ProductJpaDaoTest {
         Assertions.assertFalse(result.isPresent());
     }
 
+    @Test
+    public void testFindByIdForUpdateWhenExistsReturnsProduct() {
+        // 1. Arrange
+        final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Product> result = productDao.findByIdForUpdate(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(productId, result.get().getId());
+        Assertions.assertEquals(POPULATOR_ACTIVE_PRODUCT_TITLE, result.get().getTitle());
+    }
+
+    @Test
+    public void testFindByIdForUpdateWhenNotExistsReturnsEmptyOptional() {
+        // 1. Arrange
+        final Long productId = NON_EXISTENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final Optional<Product> result = productDao.findByIdForUpdate(productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
     // NOTE: the per-product rating/count is no longer a @Formula on Product — it moved to a single bulk
     // aggregation in ReviewDao.findRatingSummariesByProductIds (see ReviewJpaDaoTest). productDao.findById
     // therefore no longer loads a rating, so the former "findByIdLoadsRatingAndCount" tests live there now.
@@ -1365,9 +1391,13 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent() {
-        // 1. Arrange
+    public void testFindByCriteriaPaginationPageBeyondTotalClampsToLastPage() {
+        // 1. Arrange — 13 active products / page size 2 -> last page is 7 with a single item
+        // (the title-ascending last product). An out-of-range page clamps to it instead of
+        // rendering an empty page, per docs/pagination-and-search.md.
         final int pageNumber = 100;
+        final int lastPageNumber = 7;
+        final List<Long> expectedProductIds = List.of(ALPHA_LAST_ID);
         final CatalogCriteria criteria = CatalogCriteria.builder()
                 .pageNumber(pageNumber)
                 .pageSize(PAGE_SIZE)
@@ -1378,7 +1408,9 @@ public class ProductJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
     }
 
     @Test

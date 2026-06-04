@@ -130,7 +130,7 @@
                                         <c:out value="${p.title}"/>
                                     </a>
                                     <spring:message code="enum.category.${p.category.slug}" var="adminCatText"/>
-                                    <small><c:out value="${adminCatText}"/> &middot; <c:out value="${p.location.displayName}"/></small>
+                                    <small><c:out value="${adminCatText}"/> &middot; <c:out value="${p.location.name}"/></small>
                                 </td>
                                 <td class="admin-table__cell-provider">
                                     <c:choose>
@@ -185,7 +185,7 @@
             <c:url var="adminProductsUrl" value="/admin/products"/>
             <paw:pagination currentPage="${productsPage.pageNumber}"
                             totalPages="${productsPage.totalPages}"
-                            baseUrl="${adminProductsUrl}?"/>
+                            baseUrl="${adminProductsUrl}"/>
         </c:if>
 
     </div>

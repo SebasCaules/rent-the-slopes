@@ -16,6 +16,9 @@
 <c:url var="paginationCssUrl"  value="/css/pagination.css" />
 <c:url var="footerCssUrl"      value="/css/footer.css" />
 <c:url var="inlineReplCssUrl"  value="/css/inline-replacements.css" />
+<c:url var="toastCssUrl"       value="/css/toast.css" />
+<c:url var="timeWheelCssUrl"   value="/css/time-wheel.css" />
+<c:url var="timeWheelJsUrl"    value="/assets/js/time-wheel.js" />
 <c:url var="faviconUrl"        value="/assets/favicon.ico" />
 
 <meta charset="UTF-8">
@@ -53,6 +56,9 @@
 <link rel="stylesheet" href="${paginationCssUrl}" />
 <link rel="stylesheet" href="${footerCssUrl}" />
 <link rel="stylesheet" href="${inlineReplCssUrl}" />
+<link rel="stylesheet" href="${toastCssUrl}" />
+<link rel="stylesheet" href="${timeWheelCssUrl}" />
+<script src="${timeWheelJsUrl}" defer></script>
 <link rel="icon" href="${faviconUrl}">
 <script defer>
     (function () {
@@ -82,8 +88,18 @@
     (function () {
         /* Toast system */
         window.showFlashToast = function (msg, type) {
+            if (!msg) return;
+            /* The container normally lives in footer.tag, but some pages
+               (e.g. the auth screens) render without a footer. Create it on
+               demand so toasts work app-wide regardless of layout. */
             var container = document.getElementById('rts-toast-container');
-            if (!container || !msg) return;
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'rts-toast-container';
+                container.setAttribute('aria-live', 'polite');
+                container.setAttribute('aria-atomic', 'false');
+                document.body.appendChild(container);
+            }
             var icons = {
                 success: 'bi-check-circle-fill',
                 info:    'bi-info-circle-fill',

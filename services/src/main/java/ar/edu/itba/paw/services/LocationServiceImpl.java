@@ -105,8 +105,6 @@ public class LocationServiceImpl implements LocationService {
         return location;
     }
 
-    private static final List<Long> FEATURED_LOCATION_IDS = List.of(1L, 2L, 3L, 4L);
-
     @Override
     @Transactional(readOnly = true)
     public List<Location> findAllActive() {
@@ -116,7 +114,7 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional(readOnly = true)
     public List<Location> findFeatured() {
-        return locationDao.findFeatured(FEATURED_LOCATION_IDS);
+        return locationDao.findFeatured();
     }
 
     @Override

@@ -31,15 +31,22 @@ public class ProductImagesJpaDao implements ProductImageDao {
                 "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = :productId")
                 .setParameter("productId", productId)
                 .getSingleResult();
-        int pos = maxPos.intValue() + 1;
-        for (final Image image : images) {
-            em.createNativeQuery(
-                    "INSERT INTO product_images (product_id, image_id, position) VALUES (:productId, :imageId, :pos)")
-                    .setParameter("productId", productId)
-                    .setParameter("imageId", image.getId())
-                    .setParameter("pos", pos++)
-                    .executeUpdate();
+        final int startPos = maxPos.intValue() + 1;
+
+        final StringBuilder sb = new StringBuilder(
+                "INSERT INTO product_images (product_id, image_id, position) VALUES ");
+        for (int i = 0; i < images.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append("(?,?,?)");
         }
+        final Query q = em.createNativeQuery(sb.toString());
+        int paramIdx = 1;
+        for (int i = 0; i < images.size(); i++) {
+            q.setParameter(paramIdx++, productId);
+            q.setParameter(paramIdx++, images.get(i).getId());
+            q.setParameter(paramIdx++, startPos + i);
+        }
+        q.executeUpdate();
     }
 
     @Override
@@ -105,14 +112,20 @@ public class ProductImagesJpaDao implements ProductImageDao {
     @Override
     public void setOrder(final Long productId, final List<Long> orderedImageIds) {
         if (orderedImageIds == null || orderedImageIds.isEmpty()) return;
-        int pos = 1;
-        for (final Long imageId : orderedImageIds) {
-            em.createNativeQuery(
-                    "UPDATE product_images SET position = :pos WHERE product_id = :productId AND image_id = :imageId")
-                    .setParameter("pos", pos++)
-                    .setParameter("productId", productId)
-                    .setParameter("imageId", imageId)
-                    .executeUpdate();
+
+        final StringBuilder sb = new StringBuilder("UPDATE product_images SET position = CASE image_id ");
+        for (int i = 0; i < orderedImageIds.size(); i++) {
+            sb.append("WHEN ? THEN ").append(i + 1).append(' ');
         }
+        sb.append("END WHERE product_id = ? AND image_id IN (");
+        sb.append(placeholders(orderedImageIds.size()));
+        sb.append(')');
+
+        final Query q = em.createNativeQuery(sb.toString());
+        int paramIdx = 1;
+        for (final Long id : orderedImageIds) q.setParameter(paramIdx++, id);
+        q.setParameter(paramIdx++, productId);
+        for (final Long id : orderedImageIds) q.setParameter(paramIdx++, id);
+        q.executeUpdate();
     }
 }

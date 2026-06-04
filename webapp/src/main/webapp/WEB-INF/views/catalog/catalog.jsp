@@ -39,8 +39,8 @@
                     <c:if test="${not empty criteria.query}">
                         <input type="hidden" name="search" value="${fn:escapeXml(criteria.query)}" />
                     </c:if>
-                    <input type="hidden" name="orderBy"   id="hidden-orderBy"   value="${currentOrderBy}" />
-                    <input type="hidden" name="direction" id="hidden-direction" value="${currentDirection}" />
+                    <input type="hidden" name="orderBy"   id="hidden-orderBy"   value="${fn:escapeXml(currentOrderBy)}" />
+                    <input type="hidden" name="direction" id="hidden-direction" value="${fn:escapeXml(currentDirection)}" />
 
                     <spring:message code="filter.label.location"  var="filterLabelLocation"/>
                     <spring:message code="filter.label.category"  var="filterLabelCategory"/>
@@ -76,8 +76,8 @@
                                 id="catalog-date-range"
                                 startName="dateFrom"
                                 endName="dateTo"
-                                startValue="${criteria.dateFrom}"
-                                endValue="${criteria.dateTo}" />
+                                startValue="${fn:escapeXml(criteria.dateFrom)}"
+                                endValue="${fn:escapeXml(criteria.dateTo)}" />
                         <c:if test="${not empty dateRangeErrors}">
                             <c:forEach var="dateRangeError" items="${dateRangeErrors}">
                                 <p class="formError"><c:out value="${dateRangeError}"/></p>
@@ -198,9 +198,9 @@
                     <spring:message code="filter.minRating.any"    var="filterMinRatingAny"/>
                     <spring:message code="filter.minRating.suffix" var="filterMinRatingSuffix"/>
                     <paw:filter-section title="${filterLabelMinRating}" sectionId="minRating" expanded="${not empty currentMinRating}">
-                        <input type="hidden" name="minRating" id="hidden-minRating" value="${currentMinRating}" />
+                        <input type="hidden" name="minRating" id="hidden-minRating" value="${fn:escapeXml(currentMinRating)}" />
                         <div class="rating-filter" id="rating-filter"
-                             data-value="${currentMinRating}"
+                             data-value="${fn:escapeXml(currentMinRating)}"
                              data-any-label="${fn:escapeXml(filterMinRatingAny)}"
                              data-suffix-label="${fn:escapeXml(filterMinRatingSuffix)}"
                              aria-label="${fn:escapeXml(filterLabelMinRating)}">
@@ -324,11 +324,8 @@
     </c:choose>
 
             <c:if test="${page.totalPages gt 1}">
-                <%-- Pagination URL built with <c:url>+<c:param> so every value is properly
-                     URL-encoded. The sentinel _=1 param guarantees a leading '?' so the
-                     pagination tag can safely append "&page=N". --%>
+                <%-- Pagination URL built with <c:url>+<c:param> so every value is properly URL-encoded. --%>
                 <c:url var="paginationBaseUrl" value="/catalog">
-                    <c:param name="_" value="1" />
                     <c:forEach var="slug" items="${selectedLocationSlugs}">
                         <c:param name="location" value="${slug}" />
                     </c:forEach>
@@ -355,17 +352,13 @@
                     <c:if test="${not empty criteria.query}">
                         <c:param name="search" value="${criteria.query}" />
                     </c:if>
-                    <c:if test="${not empty criteria.orderBy}">
-                        <c:param name="orderBy" value="${criteria.orderBy.slug}" />
-                    </c:if>
-                    <c:if test="${not empty criteria.direction}">
-                        <c:param name="direction" value="${criteria.direction.slug}" />
-                    </c:if>
+                    <c:param name="orderBy"   value="${currentOrderBy}" />
+                    <c:param name="direction" value="${currentDirection}" />
                     <c:if test="${not empty criteria.dateFrom}">
-                        <c:param name="dateFrom" value="${criteria.dateFrom}" />
+                        <c:param name="dateFrom" value="${fn:escapeXml(criteria.dateFrom)}" />
                     </c:if>
                     <c:if test="${not empty criteria.dateTo}">
-                        <c:param name="dateTo" value="${criteria.dateTo}" />
+                        <c:param name="dateTo" value="${fn:escapeXml(criteria.dateTo)}" />
                     </c:if>
                     <c:if test="${not empty currentMinRating}">
                         <c:param name="minRating" value="${currentMinRating}" />

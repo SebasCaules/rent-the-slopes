@@ -260,56 +260,25 @@ public class LocationJpaDaoTest {
     }
 
     // ---------------------------------------------------------------------
-    // findFeatured — filters by status = ACTIVE and id IN (:ids) in SQL, ordered by name ASC
+    // findFeatured — filters by featured = TRUE AND status = ACTIVE, ordered by name ASC
     // ---------------------------------------------------------------------
 
     @Test
-    public void testFindFeaturedWhenIdsAreActiveReturnsThemOrderedByNameAsc() {
-        // 1. Arrange — request ids 1..4 (all ACTIVE). Alphabetical: Bariloche(1), Mendoza(3),
-        // San Martín(2), Ushuaia(4).
-        final List<Long> featuredIds = List.of(POPULATOR_BARILOCHE_ID,
-                POPULATOR_SAN_MARTIN_ID,
-                POPULATOR_MENDOZA_ID,
-                POPULATOR_USHUAIA_ID);
+    public void testFindFeaturedReturnsFeaturedActiveLocationsOrderedByNameAsc() {
+        // 1. Arrange — populator has ids 1-4 ACTIVE+featured, ids 5-6 non-featured.
+        // Alphabetical order of the 4 ACTIVE ones: Bariloche(1), Mendoza(3), San Martín(2), Ushuaia(4).
         final List<Long> expectedIds = List.of(POPULATOR_BARILOCHE_ID,
                 POPULATOR_MENDOZA_ID,
                 POPULATOR_SAN_MARTIN_ID,
                 POPULATOR_USHUAIA_ID);
 
         // 2. Exercise
-        final List<Location> result = locationDao.findFeatured(featuredIds);
+        final List<Location> result = locationDao.findFeatured();
 
         // 3. Assert
         Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
     }
 
-    @Test
-    public void testFindFeaturedExcludesNonActiveAndNonRequestedIds() {
-        // 1. Arrange — request a featured ACTIVE id (Bariloche=1), a non-ACTIVE id whose id is in the
-        // set (Cerro Catedral=5 is PENDING) and a non-existent id; only the ACTIVE one is returned.
-        final List<Long> featuredIds = List.of(POPULATOR_BARILOCHE_ID,
-                POPULATOR_PENDING_ID,
-                NON_EXISTENT_LOCATION_ID);
-        final List<Long> expectedIds = List.of(POPULATOR_BARILOCHE_ID);
-
-        // 2. Exercise
-        final List<Location> result = locationDao.findFeatured(featuredIds);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
-    }
-
-    @Test
-    public void testFindFeaturedWhenNoIdsMatchReturnsEmptyList() {
-        // 1. Arrange — only a non-existent id is requested.
-        final List<Long> featuredIds = List.of(NON_EXISTENT_LOCATION_ID);
-
-        // 2. Exercise
-        final List<Location> result = locationDao.findFeatured(featuredIds);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
-    }
 
     // ---------------------------------------------------------------------
     // existsByStatus

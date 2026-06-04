@@ -27,12 +27,6 @@ import java.util.stream.Collectors;
 @Controller
 public class MyListingsController {
 
-    // Statuses the provider can filter by from the my-listings panel.
-    // DELETED is intentionally excluded — it is hidden from the panel entirely
-    // (the DAO also enforces this server-side regardless of what the client sends).
-    private static final List<ProductStatus> FILTERABLE_STATUSES =
-            List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED);
-
     private final ProductService productService;
     private final ReportService reportService;
     private final RentService rentService;
@@ -47,7 +41,7 @@ public class MyListingsController {
 
     @ModelAttribute("filterableStatuses")
     public List<ProductStatus> filterableStatuses() {
-        return FILTERABLE_STATUSES;
+        return productService.getProviderFilterableStatuses();
     }
 
     @ModelAttribute("categories")
@@ -63,10 +57,12 @@ public class MyListingsController {
             @RequestParam(value = "search",   required = false) final String search,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
 
-        final List<ProductStatus> statuses = parseSlugs(statusSlugs, MyListingsController::tryParseStatusForFilter);
+        final List<ProductStatus> statuses = productService.parseProviderStatusFilters(statusSlugs);
         final List<Category>      categories = parseSlugs(categorySlugs, Category::tryFromSlug);
 
         // Service normalizes the query (trim + null-on-empty) and clamps the page number.
+        // Two independent services: products (main listing) and reports (pending-response badge).
+        // They are orthogonal concerns; no MyListingsService wrapper is warranted.
         final Page<Product> page = productService.getProductsByProvider(
                 loggedUser.getId(), statuses, categories, search, pageNumber);
         final List<Product> publications = page.getContent();
@@ -94,22 +90,10 @@ public class MyListingsController {
         mav.addObject("reportsAwaitingCount", reportsAwaitingCount);
         mav.addObject("selectedStatusSlugs",   selectedStatusSlugs);
         mav.addObject("selectedCategorySlugs", selectedCategorySlugs);
-        mav.addObject("searchQuery",           search == null ? "" : search.trim());
+        mav.addObject("searchQuery",           search != null ? search : "");
         mav.addObject("staleProductIds",       staleProductIds);
         mav.addObject("staleCount",            (long) staleProductIds.size());
         return mav;
-    }
-
-    private static Optional<ProductStatus> tryParseStatusForFilter(final String slug) {
-        // Defence-in-depth: even if a client crafts ?status=deleted manually, the DAO still
-        // excludes DELETED, but we also drop it here so it never reaches the WHERE IN clause.
-        if (slug == null) return Optional.empty();
-        for (final ProductStatus s : FILTERABLE_STATUSES) {
-            if (s.getSlug().equalsIgnoreCase(slug)) {
-                return Optional.of(s);
-            }
-        }
-        return Optional.empty();
     }
 
     private static <E> List<E> parseSlugs(final List<String> slugs,

@@ -80,7 +80,7 @@
                 <paw:pagination
                         currentPage="${page.pageNumber}"
                         totalPages="${page.totalPages}"
-                        baseUrl="${baseUrl}?" />
+                        baseUrl="${baseUrl}" />
             </c:otherwise>
         </c:choose>
     </div>

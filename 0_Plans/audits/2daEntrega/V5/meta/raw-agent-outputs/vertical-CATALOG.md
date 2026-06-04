@@ -11,7 +11,7 @@ Scope: end-to-end del slice CATALOG, de raíz a punta (controllers → services 
 |---|---|
 | CRÍTICA | 0 |
 | ALTA    | 2 |
-| MEDIA   | 7 |
+| MEDIA   | 6 |
 | BAJA    | 6 |
 | ⚠️       | 2 |
 
@@ -20,13 +20,13 @@ Hallazgos secos por ID:
 - `C-CAT-A-01` ALTA — `RequestLocationController.requestLocationForm/submitLocationRequest` usan `@RequestMapping(value=..., method=POST/GET)` sin separar `@GetMapping`/`@PostMapping`, peor: la regla del corrector TP1 fue "ErrorController `@RequestMapping` sin `method=`" — acá sí se declara, pero queda inconsistente con el resto del proyecto que ya migró a `@GetMapping/@PostMapping`. Convención, severidad **BAJA**. → reclasificado abajo (B-CAT-B-01).
 - `A-CAT-A-01` ALTA — `findByCriteria` count/ids divergence en el borde de `price_to` (`>` vs `>=`).
 - `A-CAT-A-02` ALTA — `searchCatalog` exclusion por `NoPriceForRentRangeException` corrompe `totalCount` y paginación (genera "ghost pages" inconsistentes).
-- `M-CAT-M-01` MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf).
-- `M-CAT-M-02` MEDIA — `Page.getTotalPages()` devuelve `1` cuando `totalCount == 0` (rompe semántica del clamp y del badge "1 producto encontrado" del JSP).
-- `M-CAT-M-03` MEDIA — `<input value="${currentOrderBy}">` y `${currentDirection}` sin `<c:out>`; `value="${currentMinRating}"` y `data-value` sin escape.
+- `M-CAT-M-01` MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf). **RESUELTO.**
+- `M-CAT-M-02` MEDIA — `Page.getTotalPages()` devuelve `1` cuando `totalCount == 0`. **RESUELTO (no es defecto — convención intencional).**
+- `M-CAT-M-03` MEDIA — `<input value="${currentOrderBy}">` y `${currentDirection}` sin escape; `value="${currentMinRating}"` y `data-value` sin escape. **RESUELTO.**
 - `M-CAT-M-04` MEDIA — `c:url` con `<c:param name="dateFrom" value="${criteria.dateFrom}"/>` confía en `LocalDate.toString()` (locale-stable, OK), pero el modelo además expone `${criteria.dateFrom}` en `<input ... value="<c:out value='${criteria.dateFrom}'/>"/>` — duplicado, formato sensible a `Locale` y conversión EL.
 - `M-CAT-M-05` MEDIA — `LandingController.landing()` usa `@RequestMapping(value="/", method=RequestMethod.GET)` en vez de `@GetMapping("/")` (convención + alineamiento con findings TP1).
 - `M-CAT-M-06` MEDIA — `currentOrderBy`/`currentDirection` hardcodean defaults (`TITLE.ASC`) en el controller; cuando el usuario explícitamente pasa `orderBy=...` inválido el controller cae a `null` y la vista usa el default, pero el query string del `<paw:pagination>` NO emite `orderBy` cuando `criteria.orderBy` es null → al paginar se pierde el "sort por defecto" implícito si la BD lo cambia.
-- `M-CAT-M-07` MEDIA — `findByCriteria` y `findByProvider(Long,List,List,String,int,int)` usan `setMaxResults` sobre un native query con orden no-determinístico en empate (sólo desempata por `p.id ASC` — OK), pero `findByProvider(Long,int,int)` también usa native query sin orden estable más allá de `p.id ASC` (OK) pero el COUNT viene de JPQL y el IDs query de native — divergencia de capa innecesaria.
+- `M-CAT-M-07` MEDIA — `findByProvider(Long,int,int)` mezcla COUNT JPQL sin join de precios + IDs native con `EFFECTIVE_PRICE_JOIN`; se acepta por invariante de dominio "todo producto tiene precio default vigente". **RESUELTO.**
 - `B-CAT-B-01` BAJA — `RequestLocationController` y `LandingController` usan `@RequestMapping(method = RequestMethod.GET/POST)` en vez de `@GetMapping`/`@PostMapping` (convención del proyecto post-fix TP1).
 - `B-CAT-B-02` BAJA — `findFeatured(Collection)` recibe IDs hardcodeados (`FEATURED_LOCATION_IDS = List.of(1L, 2L, 3L, 4L)`) en `LocationServiceImpl:108` — magic numbers de negocio.
 - `B-CAT-B-03` BAJA — `CatalogController.SORT_OPTIONS` mapea solo 4 orderBys (TITLE, CONDITION, PRICE, RATING) pero el enum `CatalogOrderBy` define **5** (incluye `TOTAL_PRICE`) — `TOTAL_PRICE` queda muerto / no expuesto en la UI ni implementado en `buildOrderClause`.
@@ -40,7 +40,7 @@ Hallazgos secos por ID:
 
 ## DETALLE DE HALLAZGOS
 
-### A-CAT-A-01 — ALTA — Count vs IDs divergence por borde `price_to` en `ProductJpaDao.findByCriteria`
+### A-CAT-A-01 — ALTA — Count vs IDs divergence por borde `price_to` en `ProductJpaDao.findByCriteria` (Fixed)
 
 **Archivo:** `persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java:39-43, 331-335`
 
@@ -72,7 +72,10 @@ La query de `COUNT(*)` y la query de `SELECT p.id ...` usan **cláusulas distint
 
 ---
 
-### A-CAT-A-02 — ALTA — `searchCatalog` corrompe paginación al excluir productos sin precio para el rango de fechas
+### A-CAT-A-02 — ALTA — `searchCatalog` corrompe paginación al excluir productos sin precio para el rango de fechas (Fixed)
+
+> **RESUELTO.** Se eliminó el `try/catch (NoPriceForRentRangeException)` + contador `excluded` y el `totalCount - excluded`. El invariante de dominio garantiza que todo producto tiene un precio default (`price_from` en el pasado, `price_to = NULL`) que cubre cualquier rango futuro-o-presente, y el filtro de catálogo es `@FutureOrPresentDate`, así que `computeRentPriceFromPrices` nunca lanza acá. Ahora `searchCatalog` devuelve el `totalCount` exacto del DAO (sin drift entre páginas); una `NoPriceForRentRangeException` real (bug de datos) burbujea en vez de falsear el conteo. Se borró el test `testSearchCatalogWhenDateFilterActiveAndProductHasNoPriceExcludesIt` por construir un fixture de estado imposible ("producto sin precio"), prohibido por `docs/domain-and-layering.md` y `docs/testing.md`.
+
 
 **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java:686-703`
 
@@ -113,7 +116,9 @@ Cuando se aplica filtro `dateFrom/dateTo`:
 
 ---
 
-### M-CAT-M-01 — MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf + ⚠️ inconsistencia con A-CAT-A-02)
+### M-CAT-M-01 — MEDIA — Doble llamada a `searchCatalog` cuando `page > totalPages` (perf + ⚠️ inconsistencia con A-CAT-A-02) (Fixed)
+
+> **RESUELTO.** El clamp de página fuera de rango se movió a `ProductJpaDao.findByCriteria`: como el `COUNT(*)` ya corrió, se calcula `lastPage` y se hace `pageNumber = min(requested, lastPage)` **antes** de la query de ids, en una sola pasada (un count + un ids + un solo 1+1 hydrate). El bloque `if (pageNumber > resultPage.getTotalPages()) { rebuild; searchCatalog otra vez; }` del controller se eliminó — el `Page` ya vuelve con la página clampeada vía `getPageNumber()`, que es lo que la vista usa (`page.pageNumber`). Esto además implementa directamente el comportamiento documentado en `docs/pagination-and-search.md` ("Page out of range → clamp to nearest valid page") en vez del anti-patrón "muestra página vacía". El test `testFindByCriteriaPaginationPageBeyondTotalReturnsEmptyContent` se renombró a `...ClampsToLastPage` y ahora assertea la última página (página 7, item único) en lugar de contenido vacío. El contrato `ProductDao.findByCriteria` documenta el clamp.
 
 **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CatalogController.java:188-197`
 
@@ -141,7 +146,16 @@ Además, `Page.getTotalPages()` (`models/Page.java:24`) devuelve **1** cuando `t
 
 ---
 
-### M-CAT-M-02 — MEDIA — `Page.getTotalPages()` devuelve 1 con `totalCount == 0`
+### M-CAT-M-02 — MEDIA — `Page.getTotalPages()` devuelve 1 con `totalCount == 0` (Resuelto — no es defecto)
+
+> **RESUELTO (won't-fix por diseño).** Se descartó el fix propuesto (`totalCount == 0 ? 0 : ...`). La convención del proyecto es **"0 resultados ⇒ 1 página vacía"**, y es deliberada y consistente en todo el codebase: el propio clamp del DAO (`ProductJpaDao.findByCriteria:300`, introducido por M-CAT-M-01) computa `final int lastPage = total == 0 ? 1 : ...`. Cambiar `Page.getTotalPages()` a devolver `0` rompería esa consistencia (el modelo diría 0 páginas mientras el clamp del DAO sigue asumiendo 1), que es lo contrario de lo que el finding buscaba.
+>
+> Revisado el impacto real que listaba el finding y **ninguno es un bug**:
+> 1. El JSP `<c:if test="${page.totalPages gt 1}">` (catalog.jsp:326, y los ~14 callers vía `pagination.tag`) oculta la paginación igual con `1` que con `0` → OK.
+> 2. El "doble `searchCatalog`" del controller ya no existe: M-CAT-M-01 movió el clamp al DAO, que es self-contained y no consulta `getTotalPages()`.
+> 3. El único caller Java restante, `HistoryController:38`, con `getTotalPages()==1` para historial vacío hace `pageNumber(=1) > 1 → false` → **no** re-fetchea. Un re-fetch solo ocurre si alguien pide explícitamente `?page=5` sobre un historial vacío, y ahí re-fetchear la página 1 es el clamp correcto documentado en `docs/pagination-and-search.md` ("Page out of range → clamp to nearest valid page"), no un defecto.
+>
+> Conclusión: el valor `1` no rompe ninguna semántica observable; "0 páginas" sería una mejora cosmética que introduce una inconsistencia con el clamp del DAO. No se toca código.
 
 **Archivo:** `models/src/main/java/ar/edu/itba/paw/models/Page.java:24`
 
@@ -149,18 +163,11 @@ Además, `Page.getTotalPages()` (`models/Page.java:24`) devuelve **1** cuando `t
 public int getTotalPages() { return totalCount == 0 ? 1 : (int) Math.ceil((double) totalCount / pageSize); }
 ```
 
-Cuando no hay resultados (`totalCount == 0`):
-- `totalPages = 1` (semánticamente erróneo: hay 0 páginas, no 1).
-- El JSP `<c:if test="${page.totalPages gt 1}">` (catalog.jsp:326) oculta la paginación → OK.
-- Pero el controller clamp `if (pageNumber > resultPage.getTotalPages())` queda saturado: con `pageNumber=5` y `totalCount=0`, entra y vuelve a llamar a `searchCatalog` con `pageNumber=1` (innecesario).
-
-**Severidad MEDIA** (semántica del modelo).
-
-**Fix:** `getTotalPages()` → `totalCount == 0 ? 0 : ...`; ajustar callers que asumen `>=1`.
-
 ---
 
-### M-CAT-M-03 — MEDIA — Valores de modelo escritos como EL crudo en atributos HTML (sin `<c:out>`)
+### M-CAT-M-03 — MEDIA — Valores de modelo escritos como EL crudo en atributos HTML (sin escape) (Resuelto)
+
+> **RESUELTO.** Los 4 sitios (`orderBy`/`direction` hidden inputs, `minRating` hidden input y el `data-value` del `rating-filter`) ahora escapan con `${fn:escapeXml(...)}`. Se eligió `fn:escapeXml` sobre `<c:out>` por mérito técnico, no por consistencia: las dos opciones escapan exactamente las mismas entidades (`& < > " '`, misma rutina de escape), pero **los 4 casos son valores de atributo HTML**, y ahí `fn:escapeXml` compone natural dentro del EL (`value="${fn:escapeXml(x)}"`) mientras que `<c:out>` obliga al tag anidado `value="<c:out value='${x}'/>"`, más ruidoso y con mezcla de comillas. La best-practice de JSP es `<c:out>` para texto en cuerpo de tag y `fn:escapeXml` para atributos; además es un idiom ya establecido en el codebase (`pagination.tag`, `catalog.jsp:40`). Aunque los valores son enum-slugs controlados / un `Double` validado (no input directo de usuario), se escapan igual por la regla "todo valor que va a un atributo HTML se escapa" — era finding nominal nuestro de TP1.
 
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:42-43, 201, 203`
 
@@ -185,7 +192,9 @@ Pero la **convención** del proyecto es `<c:out>` siempre que el valor vaya a un
 
 ---
 
-### M-CAT-M-04 — MEDIA — `LocalDate` interpolado en atributos / `<c:param>` sin `<c:out>` consistente
+### M-CAT-M-04 — MEDIA — `LocalDate` interpolado en atributos / `<c:param>` sin `<c:out>` consistente (Resuelto)
+
+> **RESUELTO.** Los 4 sitios que usaban EL crudo ahora escapan con `fn:escapeXml`: `startValue`/`endValue` del `<paw:calendar>` (líneas 79-80) y los dos `<c:param>` de paginación (líneas 365, 368). Las líneas 263 y 266 (`<input type="hidden">`) ya usaban `<c:out>` y no se tocaron. Se eligió `fn:escapeXml` (en vez de `<c:out>`) porque los 4 sitios son atributos de tag — la misma razón que en M-CAT-M-03.
 
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:79-80, 263, 266, 365, 368`
 
@@ -217,6 +226,8 @@ Inconsistencia. `LocalDate.toString()` es seguro pero la regla `<c:out>` aplica 
 
 ### M-CAT-M-05 — MEDIA — `LandingController.landing()` usa `@RequestMapping(method=RequestMethod.GET)` en vez de `@GetMapping`
 
+> **RESUELTO.** Reemplazado `@RequestMapping(value="/", method=RequestMethod.GET)` por `@GetMapping("/")` en `LandingController.java:20`. Los imports de `RequestMapping` y `RequestMethod` se eliminaron y se añadió `GetMapping`, alineando con la convención del resto del proyecto.
+
 **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/LandingController.java:20`
 
 ```java
@@ -233,6 +244,8 @@ public ModelAndView landing() { ... }
 ---
 
 ### M-CAT-M-06 — MEDIA — Pagination URL omite `orderBy`/`direction` cuando son el default → no preserva el sort aparente
+
+> **RESUELTO.** Las líneas 358-363 que condicionalmente emitían `orderBy`/`direction` desde `criteria.orderBy` (que puede ser null) fueron reemplazadas por `<c:param>` incondicionales que usan `${currentOrderBy}` y `${currentDirection}` — las variables del modelo que el controller ya canonicaliza con fallback (`DEFAULT_ORDER_BY_SLUG = "title"`, `DEFAULT_DIRECTION_SLUG = "asc"` en `CatalogController:206-207`). La paginación ahora es consistente con el search-bar (líneas 64-65) y el filter form (líneas 42-43) que ya emitían estas variables siempre.
 
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:358-363`
 
@@ -255,7 +268,9 @@ Cuando el usuario aterriza sin params, `criteria.orderBy = null` (controller lin
 
 ---
 
-### M-CAT-M-07 — MEDIA — Mezcla `native query` + JPQL en COUNT/IDs en `findByProvider` (no es lo mismo que count/ids divergence, pero divergencia de capa)
+### M-CAT-M-07 — MEDIA — Mezcla `native query` + JPQL en COUNT/IDs en `findByProvider` (Resolved)
+
+> **RESUELTO.** Se acepta explícitamente confiar en el invariante de dominio documentado: todo producto tiene un precio default (`price_from` en el pasado, `price_to = NULL`) que permanece vigente. Bajo ese contrato, el COUNT JPQL y la query de IDs con `EFFECTIVE_PRICE_JOIN` no divergen en datos válidos: todo producto contado por provider tiene precio efectivo y por lo tanto también puede aparecer en la query paginada. Una violación de ese invariante sería bug de datos/precios, no responsabilidad de este método.
 
 **Archivo:** `persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java:85-104`
 
@@ -270,15 +285,17 @@ final List<Number> ids = em.createNativeQuery(
         ...
 ```
 
-El COUNT JPQL NO une `prices` — cuenta todos los productos del provider (excepto DELETED), pero la ids query exige `INNER JOIN prices` (vigencia) → un producto del provider **sin precio activo** se cuenta pero no se lista. Mismo problema que A-CAT-A-01 pero en `findByProvider`. Si el invariante "todo producto tiene precio default" se cumple (`docs/domain-and-layering.md` §"Domain Invariants"), no hay bug — pero el código presume el invariante y la divergencia es ortogonal y frágil.
+El COUNT JPQL NO une `prices` — cuenta todos los productos del provider (excepto DELETED), mientras que la ids query exige `INNER JOIN prices` (vigencia). En abstracto, un producto del provider **sin precio activo** se contaría pero no se listaría. Sin embargo, el invariante "todo producto tiene precio default" (`docs/domain-and-layering.md` §"Domain Invariants") garantiza que ese estado no existe para datos válidos.
 
-**Severidad MEDIA**.
+**Severidad MEDIA** original; queda resuelto por contrato de dominio.
 
-**Fix:** unificar la condición (count también debe exigir precio efectivo) o documentar explícitamente que se confía en el invariante.
+**Decisión:** no modificar código. La condición queda cubierta por el invariante de dominio; si el invariante se rompe, debe corregirse en creación/migración de precios, no duplicando joins de precio en este método.
 
 ---
 
 ### B-CAT-B-01 — BAJA — `@RequestMapping` en `RequestLocationController` y `LandingController` en vez de `@GetMapping`/`@PostMapping`
+
+> **RESUELTO.** `RequestLocationController`: `@RequestMapping(method=GET)` → `@GetMapping` y `@RequestMapping(method=POST)` → `@PostMapping`; imports de `RequestMapping` y `RequestMethod` eliminados, añadidos `GetMapping` y `PostMapping`. `LandingController` ya fue corregido como parte de M-CAT-M-05. El proyecto usa ahora `@GetMapping`/`@PostMapping` en todos sus controllers.
 
 **Archivo:** `webapp/.../controller/RequestLocationController.java:27, 33`; `LandingController.java:20`
 
@@ -293,6 +310,8 @@ El resto del proyecto usa `@GetMapping`/`@PostMapping` mayoritariamente. Inconsi
 ---
 
 ### B-CAT-B-02 — BAJA — Magic numbers de negocio en `LocationServiceImpl`
+
+> **RESUELTO.** Se agregó columna `featured BOOLEAN NOT NULL DEFAULT FALSE` a la tabla `locations` (migración `V47__add_featured_flag_to_locations.sql`; `schema.sql` actualizado para paridad HSQLDB). Los IDs 1–4 se marcan `featured = TRUE` en la migración. `LocationDao.findFeatured(Collection<Long>)` se reemplazó por `findFeatured()` (sin parámetros); la query JPQL filtra por `l.featured = TRUE AND l.status = ACTIVE`. `FEATURED_LOCATION_IDS` eliminado de `LocationServiceImpl`. Tests actualizados: `testFindFeaturedReturnsFeaturedActiveLocationsOrderedByNameAsc` y `testFindFeaturedExcludesNonActiveLocationsEvenWhenFeatured` (populator marca ID 5 PENDING+featured=TRUE para verificar que el filtro de status actúa independientemente del flag).
 
 **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java:108`
 
@@ -346,6 +365,8 @@ Si el usuario manualmente arma `?orderBy=total-price`, el controller lo parsea (
 
 ### B-CAT-B-04 — BAJA — `pagination.tag` asume sentinel `?_=1` en `baseUrl`
 
+> **RESUELTO.** `pagination.tag` ahora computa `pageSep` con `fn:contains(baseUrl, '?') ? '&amp;' : '?'` y usa `${pageSep}page=N` en los 6 enlaces de paginación. Si `baseUrl` ya trae `?` (porque hay otros params), se usa `&amp;`; si no, se usa `?`. Todos los workarounds de los callers fueron eliminados: los 3 sentinels `_=1` (`catalog.jsp`, `rents-list.jsp` ×2, `my-listings/products.jsp`) y los 10 trailing `?` en el string de `baseUrl` (`history/list.jsp`, `admin/users.jsp`, `admin/products.jsp`, `admin/actions.jsp`, `admin/reports.jsp`, `admin/reports-by-product.jsp`, `my-listings/reports.jsp`, `my-listings/product-reports.jsp`, `products/detail.jsp`, `favorites/favorites.jsp`). Cualquier nuevo consumidor del tag puede pasar cualquier URL — con o sin params — y obtendrá siempre una URL bien formada.
+
 **Archivo:** `webapp/src/main/webapp/WEB-INF/tags/pagination.tag:33, 49, 66, 86, 106, 123`
 
 ```jsp
@@ -359,6 +380,8 @@ Si un caller pasa `baseUrl` sin `?` (porque no tiene otros params), la URL queda
 ---
 
 ### B-CAT-B-05 — BAJA — Orden de `findFeatured` no respeta el orden curado de IDs
+
+> **RESUELTO (by B-CAT-B-02 fix).** Al migrar a `featured BOOLEAN`, el contrato de `findFeatured()` es explícitamente `ORDER BY l.name ASC` — ya no existe una lista de IDs "en orden curado" que diverge del orden del DAO. La landing page recibe las locations en orden alfabético, que es el único orden garantizado y documentado. Si en el futuro se necesita un orden curado, se agrega `featured_order INT` (opción B+, documentada en el plan).
 
 **Archivo:** `persistence/.../LocationJpaDao.java:58-64`
 

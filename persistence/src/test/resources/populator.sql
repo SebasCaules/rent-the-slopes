@@ -34,13 +34,13 @@ UPDATE users SET invited_as_admin = TRUE, admin_invite_token = 'admin-invite-exp
 -- Deactivation source: the only preexisting disabled user (12) was banned by an admin.
 UPDATE users SET deactivation_source = 'ADMIN', deactivated_at = '2025-01-01 12:00:00' WHERE id = 12;
 
-INSERT INTO locations (id, name, country_region, status, requester_id, requested_at, slug) VALUES
-    (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE',   NULL, '2025-01-01 10:00:00', 'bariloche'),
-    (2, 'San Martín de los Andes', 'Neuquén, Argentina',          'ACTIVE',   NULL, '2025-01-01 10:00:00', 'san-martin'),
-    (3, 'Mendoza',                 'Mendoza, Argentina',          'ACTIVE',   NULL, '2025-01-01 10:00:00', 'mendoza'),
-    (4, 'Ushuaia',                 'Tierra del Fuego, Argentina', 'ACTIVE',   NULL, '2025-01-01 10:00:00', 'ushuaia'),
-    (5, 'Cerro Catedral',          'Río Negro, Argentina',        'PENDING',  2,    '2025-02-01 10:00:00', NULL),
-    (6, 'Las Leñas',               'Mendoza, Argentina',          'REJECTED', 3,    '2025-03-01 10:00:00', NULL);
+INSERT INTO locations (id, name, country_region, status, requester_id, requested_at, slug, featured) VALUES
+    (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE',   NULL, '2025-01-01 10:00:00', 'bariloche',      TRUE),
+    (2, 'San Martín de los Andes', 'Neuquén, Argentina',          'ACTIVE',   NULL, '2025-01-01 10:00:00', 'san-martin',     TRUE),
+    (3, 'Mendoza',                 'Mendoza, Argentina',          'ACTIVE',   NULL, '2025-01-01 10:00:00', 'mendoza',        TRUE),
+    (4, 'Ushuaia',                 'Tierra del Fuego, Argentina', 'ACTIVE',   NULL, '2025-01-01 10:00:00', 'ushuaia',        TRUE),
+    (5, 'Cerro Catedral',          'Río Negro, Argentina',        'PENDING',  2,    '2025-02-01 10:00:00', 'cerro-catedral', FALSE),
+    (6, 'Las Leñas',               'Mendoza, Argentina',          'REJECTED', 3,    '2025-03-01 10:00:00', 'las-lenas',      FALSE);
 
 -- created_at: publication timestamp (PAW20-218 stale-publication guard). All fixtures are published
 -- "long ago" ('2020-01-01') so they are eligible to be flagged stale, EXCEPT product 35 which is a

@@ -14,12 +14,12 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 | Bloque | Pendientes | Estado |
 |---|---|---|
-| [§1 ALTOS](#1-altos-pendientes) | 1 | ☐ |
+| [§1 ALTOS](#1-altos-pendientes) | 0 | ☑ |
 | [§2 MEDIOS](#2-medios-pendientes) | 0 | ☑ |
 | [§3 BAJOS](#3-bajos-pendientes) | 9 | ☐ |
 | [§4 Cerrados](#4-cerrados-registro) | 17 (registro) | ☑ |
 
-**Total pendiente: 10 fixes** (0 crítico · 1 alto · 0 medios · 9 bajos). **Todos los MEDIOS cerrados.** Prioridad: §1 → §2 (priorizar reincidentes TP1) → §3.
+**Total pendiente: 9 fixes** (0 crítico · 0 altos · 0 medios · 9 bajos). **Todos los CRÍTICOS, ALTOS y MEDIOS cerrados.** Prioridad: §3.
 
 ---
 
@@ -28,12 +28,12 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☐ | ID | Descripción | Archivo:línea | Plan / Detalle | Fuente | Reinc. |
 |---|----|-------------|---------------|----------------|--------|--------|
 | ☑ | A-15 | 5 `*JdbcDao` zombi (archivos enteros comentados, ~786 líneas dead code) | `Product/Rent/Review/Price/FavoriteJdbcDao.java` | [archive V4 #C1](archive/V4_TODO_2daEntrega.md#C1) | V3+V4 | — |
-| ☐ | A-17 | N+1 en `ImageJpaDao.grantAccess(Collection)` — INSERT individual en loop | `ImageJpaDao.java:68-72` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☑ | A-17 | N+1 en `ImageJpaDao.grantAccess(Collection)` — INSERT individual en loop | `ImageJpaDao.java:108-120` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
 
 ### Notas de los altos pendientes (verificado contra código + cátedra)
 
 - **A-15 — VERIFICADO seguro.** Los 5 archivos están totalmente comentados (`// public class ...`) y tienen reemplazo JPA activo. **OJO:** `ImageJdbcDao` NO está en esta lista — está activo (`@Repository` real); ese es otro finding ([M-15](#2-medios-pendientes)). Borrar los 5 es trivial y seguro.
-- **A-17 — recomendación: diferir.** El N real es ~1-2 users (se llama una vez desde `ImageServiceImpl`) y el propio código tiene `// TODO: once User is a Hibernate entity, replace grantAccess... native queries`. Batchear ahora agrega SQL nativo que se descarta al migrar `User`. Bajo impacto real.
+- **A-17 — RESUELTO.** Loop de INSERTs individuales reemplazado por un único INSERT con múltiples pares `VALUES (:imageId, :userId0), (:imageId, :userId1), ...` usando placeholders indexados dinámicos. Single query sin importar el tamaño del colección.
 
 ---
 
@@ -72,7 +72,7 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☑ | M-30 | **Ya estaba resuelto**: el test comentado (`testGetStatisticsWhenViewerIsNotOwnerThrowsForbidden`) se eliminó en commit `26aa7dc2` (refactor `@PreAuthorize` services→controllers). El comportamiento que testeaba ya no existe por diseño (ownership declarativo en el controller); reinstaurarlo reintroduciría el anti-patrón (Forbidden en service). Sin acción correcta. **Verificado** | `ProductStatisticsServiceImplTest.java` | [archive V4 #T6](archive/V4_TODO_2daEntrega.md#T6) | V3+V4 | — |
 | ☑ | M-31 | **Reincidente cerrado.** Causa raíz: `Price.EFFECTIVE_ORDER` empataba cuando dos precios compartían `isSpecial`+`insertedAt` (mismo `NOW()` de la TX de publicación) → `.max()` elegía por orden de inserción ("el especial pisa el default"). + fallback peligroso `orElse(prices.get(size-1))` en `selectEffectivePrice` devolvía un especial fuera de rango. Fix en la única fuente de verdad (el comparator): tiebreaker determinístico `.thenComparing(getId)` (`isSpecial` como primary key ya hace ganar al especial estructuralmente); removido el fallback (ahora `Optional.empty`, el invariante de dominio garantiza default siempre cubre). +2 tests persistencia (date in/out of special range) +2 service (incl. caso `insertedAt` idéntico). SQL de `PriceJpaDao` ya era date-correct (no tocado). **Pendiente rechequeo** | `Price.java` + `PriceServiceImpl` + tests | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | **Sí** |
 | ☑ | M-32 | `findOwnedBy{Provider,Renter,Participant}`: `Optional<Rent>` → `Rent` (throw `RentNotFoundException`/`ForbiddenException`), consistente con el patrón `orElseThrow`. Sin call-sites en controllers (solo predicados internos `isProvider/isRenter/isParticipant`, envueltos try/catch → false, preservando no-info-leak). +6 tests reescritos +3 not-found. **Pendiente rechequeo** | `RentServiceImpl` + `RentService` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
-| ☑ | M-33 | `AdminActionTargetType`: +`getDisplayName()` (fallback EN) + `HasMessageCode` realineado a `admin.action.target-type.<NAME>` (espejo de `AdminActionType`). No existe `HasDisplayName` en el proyecto — el contrato real de enums es `HasMessageCode` (i18n). ⚠️ cabo menor: las 3 keys `admin.action.target-type.{USER,PRODUCT,REPORT}` aún NO están en `messages*.properties` (nada llama `getMessageCode()` hoy → sin regresión; agregar en el pase i18n del rechequeo). Solo el enum tocado. **Pendiente rechequeo** | `models/enums/AdminActionTargetType.java` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☑ | M-33 | **Reabierto y resuelto al revés (decisión Azu, V5 M-12):** `getDisplayName()` era un error — se eliminó de `AdminActionTargetType` (enum queda solo con `getMessageCode()` + `@Override`, constantes desnudas) y de `Location` (entidad: las 4 vistas usan `${location.name}` directo, dato de BD → NO se i18n-iza). Se agregaron las 3 keys `admin.action.target-type.{USER,PRODUCT,REPORT}` en `messages`/`_en`/`_fr` (cierra el cabo menor). Docs `architecture.md`/`guidelines.md` realineados a la convención `HasMessageCode`; `getDisplayName()` ahora explícitamente prohibido. Plan: `cross-cutting/plan_eliminate-enum-getdisplayname.md` | `models/enums/AdminActionTargetType.java`, `Location.java`, 4 vistas, i18n×3, docs×2 | [V5 H1-MODELS M-12](V5/meta/raw-agent-outputs/horizontal-H1-MODELS.md) | V5 | — |
 | ☑ | M-34 | Raw EL en el literal JSON reemplazado por capturas `<c:out>`-escapadas en `detail.jsp` + `availability.jsp` (defense-in-depth; output byte-idéntico para `LocalDate`/`BigDecimal`). NO se usó round-trip `data-*`+`dataset` porque el JSON lo consumen tags compartidos (`paw:calendar`/`availability-calendar`/`modal`) en render server-side, no JS inline — esos tags ya lo escapan con `fn:escapeXml` a `data-*`. Brackets vía `loop.first/last` + fallback `[]`. Solo 2 JSPs. **Pendiente rechequeo** | `detail.jsp`, `availability.jsp` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3+V4 | — |
 
 ---

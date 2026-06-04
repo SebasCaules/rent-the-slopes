@@ -88,7 +88,8 @@ public class RentJpaDaoTest {
     private static final Long STATS_PRODUCT_BLOCK_ID = 3L;
     // product 25: one PAYMENT_ACCEPTED rent (renter 4, block 6) — no repeat renters
     private static final Long STATS_PRODUCT_NO_REPEAT_ID = 25L;
-    private static final BigDecimal STATS_EXPECTED_REVENUE = new BigDecimal("300.00");
+    // 5 FINISHED rents (3 PAYMENT_ACCEPTED + 2 RETURNED) on product 16, all 100.00 → 500.00
+    private static final BigDecimal STATS_EXPECTED_REVENUE = new BigDecimal("500.00");
     private static final YearMonth STATS_EXPECTED_MONTH = YearMonth.of(2025, 4);
     private static final double STATS_EXPECTED_AVG_DURATION = 7.0;
     private static final Long POPULATOR_BLOCK_ID = 1L;

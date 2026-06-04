@@ -91,19 +91,19 @@ public interface RentDao { // Jose
     /** Counts per RentStatus for a product. Every RentStatus has an entry (0 when none). */
     Map<RentStatus, Long> countByStatusForProduct(Long productId);
 
-    /** SUM(total_price) of PAYMENT_ACCEPTED rents for a product. Returns ZERO when none. */
+    /** SUM(total_price) of FINISHED rents (PAYMENT_ACCEPTED + RETURNED) for a product. Returns ZERO when none. */
     BigDecimal sumRevenueByProduct(Long productId);
 
-    /** Monthly SUM(total_price) for PAYMENT_ACCEPTED rents where block_to >= since. */
+    /** Monthly SUM(total_price) for FINISHED rents where block_to >= since. */
     Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(Long productId, LocalDate since);
 
-    /** Distinct YearMonth values of block_to for PAYMENT_ACCEPTED rents. */
+    /** Distinct YearMonth values of block_to for FINISHED rents (PAYMENT_ACCEPTED + RETURNED). */
     Set<YearMonth> findMonthsWithCompletedRents(Long productId);
 
-    /** AVG(block_to - block_from + 1) in days for PAYMENT_ACCEPTED rents. */
+    /** AVG(block_to - block_from + 1) in days for FINISHED rents (PAYMENT_ACCEPTED + RETURNED). */
     Optional<Double> avgRentDurationDaysByProduct(Long productId);
 
-    /** Number of distinct renters with >= 2 PAYMENT_ACCEPTED rents on this product. */
+    /** Number of distinct renters with >= 2 FINISHED rents (PAYMENT_ACCEPTED + RETURNED) on this product. */
     long countRepeatRenters(Long productId);
 
     /**

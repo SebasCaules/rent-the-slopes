@@ -18,13 +18,6 @@ public interface PriceService {
 
     List<Price> findOverlappingPrices(Long productId, LocalDate startDate, LocalDate endDate);
 
-    /**
-     * Batch variant for catalog total computation: returns overlapping prices grouped by productId.
-     * Product ids with no overlapping prices are omitted from the result map.
-     */
-    Map<Long, List<Price>> findOverlappingPricesByProductIds(
-            Collection<Long> productIds, LocalDate startDate, LocalDate endDate);
-
     Map<Long, Price> getEffectivePricesMap(Collection<Long> productIds, LocalDate at);
 
     ProductPriceBundle getPriceBundle(Long productId);

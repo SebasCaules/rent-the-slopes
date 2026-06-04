@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Repository
@@ -77,34 +76,6 @@ public class PriceJpaDao implements PriceDao {
                 .setParameter("startDate", startDate)
                 .setParameter("endDate", endDate)
                 .getResultList();
-    }
-
-    /*
-    Busca todos los precios que “se cruzan” con un rango de fechas para varios productos y los agrupa por productId
-        Si productIds es null o está vacío, devuelve un mapa vacío.
-        Consulta todos los Price cuyos product.id estén dentro de productIds.
-        Filtra solo los precios que solapan el rango [startDate, endDate]:
-                1. priceFrom <= endDate
-                2. y priceTo es null o priceTo >= startDate
-        Ordena los resultados por insertedAt ASC.
-        Finalmente devuelve un Map<Long, List<Price>> donde la clave es el id del producto y el valor es la lista de precios encontrados para ese producto.
-    */
-    @Override
-    public Map<Long, List<Price>> findOverlappingPricesByProductIds(
-            final Collection<Long> productIds, final LocalDate startDate, final LocalDate endDate) {
-        if (productIds == null || productIds.isEmpty()) return Collections.emptyMap();
-
-        final List<Price> prices = em.createQuery(
-                        "FROM Price p WHERE p.product.id IN :productIds " +
-                                "AND p.priceFrom <= :endDate " +
-                                "AND (p.priceTo IS NULL OR p.priceTo >= :startDate) " +
-                                "ORDER BY p.insertedAt ASC", Price.class)
-                .setParameter("productIds", productIds)
-                .setParameter("startDate", startDate)
-                .setParameter("endDate", endDate)
-                .getResultList();
-
-        return prices.stream().collect(Collectors.groupingBy(Price::getProductId));
     }
 
 }

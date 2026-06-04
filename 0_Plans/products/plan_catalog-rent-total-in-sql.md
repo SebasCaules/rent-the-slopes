@@ -71,7 +71,7 @@ ROW_NUMBER() OVER (
 |---|---|---|
 | **`ProductDao` / `ProductJpaDao`** | `findByCriteria` (página de productos, ya joinea `prices` para filtros/sort PRICE) | **+ método nuevo** que calcula el `rentTotal` por producto en SQL (CTE días × precios). Sigue siendo **solo lectura** sobre `prices`. |
 | **`ProductServiceImpl.searchCatalog`** | loop Java con `computeRentPriceFromPrices` | rama date-active: llama al método nuevo del DAO y arma `CatalogItem` con `RentPriceResult(total, currency)`. Sin loop de cómputo. |
-| **`PriceService` / `PriceDao`** | `findOverlappingPricesByProductIds` (único consumidor: `searchCatalog`) | queda **sin uso en producción** (sigue habiendo tests). Decisión de borrarlo: checkpoint opcional final, no bloqueante. |
+| **`PriceService` / `PriceDao`** | `findOverlappingPricesByProductIds` (único consumidor: `searchCatalog`) | **eliminado** (Checkpoint 6) — quedó sin uso en producción. `findOverlappingPrices` (single) se mantiene para `computeRentPrice`/quote. |
 | **`computeRentPriceFromPrices`** | usado por `searchCatalog` **y** `computeRentPrice` (quote, single product) | se mantiene **intacto** — sigue siendo la fuente para el endpoint `/quote` (single product, necesita `segments`). El refactor NO lo toca. |
 
 ### Tensión de capas (anticipar finding de la cátedra)
@@ -300,11 +300,11 @@ diseño (§4). El enfoque inline-VALUES queda como fallback documentado si la ex
 ### Checkpoint 5 — Verificación funcional (manual / opcional)
 - `cd webapp && mvn jetty:run`, abrir catálogo con `?dateFrom=...&dateTo=...`, confirmar que las cards muestran el mismo total/moneda que antes del refactor (comparar contra `main`).
 
-### Checkpoint 6 — Limpieza (opcional, no bloqueante)
-- `findOverlappingPricesByProductIds` quedó sin uso en producción. Decidir:
-  - **(a)** borrarlo de `PriceService` + `PriceServiceImpl` + `PriceDao` + `PriceJpaDao` + sus tests, o
-  - **(b)** dejarlo (lo reusa el sort futuro si se prefiere otra estrategia).
-- Recomendación: **(b) dejarlo por ahora** — minimiza blast radius y el plan del sort puede decidir. Si se borra, hacerlo en commit separado.
+### Checkpoint 6 — Limpieza ✅ HECHO (opción (a) — borrado)
+- `findOverlappingPricesByProductIds` (variante bulk) eliminada de `PriceService`, `PriceServiceImpl`, `PriceDao` y `PriceJpaDao` — quedó sin uso en producción tras el Checkpoint 4. La variante single `findOverlappingPrices` se mantiene (la usa `computeRentPrice`/quote).
+- Borrados sus 2 tests en `PriceJpaDaoTest` (`...WhenSomeOverlapReturnsGroupedMap`, `...WhenNoneExistReturnsEmptyMap`) + constante huérfana `NON_EXISTENT_PRODUCT_ID` e imports `Map`/`Collection` ahora sin uso. (El service no tenía test propio — era passthrough.)
+- Imports `Map` huérfanos limpiados también en `PriceDao` y `PriceJpaDao`.
+- `mvn test` verde: persistence 376 (−2 por los tests borrados), services 391, **BUILD SUCCESS**. Cero referencias residuales al método.
 
 ---
 

@@ -20,9 +20,7 @@ import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 @Rollback
 @Transactional
@@ -33,7 +31,6 @@ public class PriceJpaDaoTest {
     private static final String PRICES_TABLE = "prices";
 
     private static final Long POPULATOR_PRODUCT_ID = 1L;
-    private static final Long NON_EXISTENT_PRODUCT_ID = 999L;
     private static final Long POPULATOR_PRODUCT_MIXED_PRICES_ID = 17L;
     private static final Long POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID = 22L;
 
@@ -193,52 +190,6 @@ public class PriceJpaDaoTest {
 
         // 3. Assert
         assertPriceListEquals(expectedPrices, result);
-    }
-
-    @Test
-    public void testFindOverlappingPricesByProductIdsWhenSomeOverlapReturnsGroupedMap() {
-        // 1. Arrange — product 17 has only the default overlapping; product 22 has default + current special.
-        final Long productId17 = POPULATOR_PRODUCT_MIXED_PRICES_ID;
-        final Long productId22 = POPULATOR_PRODUCT_OVERLAPPING_PRICES_ID;
-        final Collection<Long> productIds = List.of(productId17, productId22);
-        final LocalDate startDate = LocalDate.of(2026, 5, 15);
-        final LocalDate endDate = LocalDate.of(2026, 5, 20);
-        final Product product17 = productRef(productId17);
-        final Product product22 = productRef(productId22);
-        final List<Price> expectedFor17 = List.of(
-                new Price(product17, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null)
-        );
-        final List<Price> expectedFor22 = List.of(
-                new Price(product22, BigDecimal.valueOf(50), Currency.ARS,
-                        POPULATOR_DEFAULT_FROM, null),
-                new Price(product22, BigDecimal.valueOf(80), Currency.ARS,
-                        POPULATOR_CURRENT_SPECIAL_FROM, POPULATOR_CURRENT_SPECIAL_TO)
-        );
-
-        // 2. Exercise
-        final Map<Long, List<Price>> result = priceDao.findOverlappingPricesByProductIds(
-                productIds, startDate, endDate);
-
-        // 3. Assert
-        Assertions.assertEquals(2, result.size());
-        assertPriceListEquals(expectedFor17, result.get(productId17));
-        assertPriceListEquals(expectedFor22, result.get(productId22));
-    }
-
-    @Test
-    public void testFindOverlappingPricesByProductIdsWhenNoneExistReturnsEmptyMap() {
-        // 1. Arrange
-        final Collection<Long> productIds = List.of(NON_EXISTENT_PRODUCT_ID);
-        final LocalDate startDate = LocalDate.of(2026, 5, 15);
-        final LocalDate endDate = LocalDate.of(2026, 5, 20);
-
-        // 2. Exercise
-        final Map<Long, List<Price>> result = priceDao.findOverlappingPricesByProductIds(
-                productIds, startDate, endDate);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test

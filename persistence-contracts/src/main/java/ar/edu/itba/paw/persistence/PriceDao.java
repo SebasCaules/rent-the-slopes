@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 
 public interface PriceDao { // Magui
 
@@ -18,11 +17,4 @@ public interface PriceDao { // Magui
     List<Price> findAllCurrentPrices(Long productId);
 
     List<Price> findOverlappingPrices(Long productId, LocalDate startDate, LocalDate endDate);
-
-    /**
-     * Batch variant: for each productId, returns its overlapping prices in [startDate, endDate].
-     * Product ids with no overlapping prices are omitted from the result map.
-     */
-    Map<Long, List<Price>> findOverlappingPricesByProductIds(
-            Collection<Long> productIds, LocalDate startDate, LocalDate endDate);
 }

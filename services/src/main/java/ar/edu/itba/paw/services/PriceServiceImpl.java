@@ -52,13 +52,6 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<Long, List<Price>> findOverlappingPricesByProductIds(
-            final Collection<Long> productIds, final LocalDate startDate, final LocalDate endDate) {
-        return priceDao.findOverlappingPricesByProductIds(productIds, startDate, endDate);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Map<Long, Price> getEffectivePricesMap(final Collection<Long> productIds, final LocalDate at) {
         if (productIds == null || productIds.isEmpty()) return Collections.emptyMap();
         return priceDao.findEffectiveByProductIds(productIds, at).stream()

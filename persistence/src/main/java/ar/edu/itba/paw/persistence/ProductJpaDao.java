@@ -353,7 +353,10 @@ public class ProductJpaDao implements ProductDao {
 
         final String sql =
                 "WITH days AS ("
-                + "  SELECT generate_series(CAST(:from AS date), CAST(:to AS date), INTERVAL '1 day')::date AS day"
+                // CAST(... AS date), not the ::date shorthand: Hibernate's native-query parser reads the
+                // second colon of `::` as the start of a named parameter and leaves a stray ':' in the SQL,
+                // which PostgreSQL rejects with "syntax error at or near ':'".
+                + "  SELECT CAST(generate_series(CAST(:from AS date), CAST(:to AS date), INTERVAL '1 day') AS date) AS day"
                 + "),"
                 + "ranked AS ("
                 + "  SELECT p.id AS product_id, pr.amount, pr.currency,"

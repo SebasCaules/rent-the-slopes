@@ -61,6 +61,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_migracion-block-product-ref.md](persistence/plan_migracion-block-product-ref.md) | Refactor | `Long productId` → `Product product` en `Block` y todas las capas |
 | [plan_migracion-product-images-hibernate.md](persistence/plan_migracion-product-images-hibernate.md) | Refactor | `ProductImagesJdbcDao` → `ProductImagesJpaDao`; join table con `position` via native SQL; `em.flush()` en writes |
 | [plan_image-bytes-lazy.md](persistence/plan_image-bytes-lazy.md) | Refactor | `findByProductId` id-only para no materializar BLOBs al hidratar `Product`; bytes solo en `ImageController`. Sin schema |
+| [fix-m02-product-images-jpa-dao-batch.md](persistence/fix-m02-product-images-jpa-dao-batch.md) | Bug Fix | M-02 audit H2: `addImages` y `setOrder` en loop → batch INSERT multi-valores + UPDATE CASE WHEN (una query cada uno) |
 
 ---
 
@@ -169,6 +170,15 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_availability-time-range.md](users/plan_availability-time-range.md) | Feature | `availabilityTime` → rango `from/to` con validación cross-field |
 | [plan_pagination-user-views.md](users/plan_pagination-user-views.md) | Feature | Paginación server-side para `my-listings`, `favorites`, `my-rents`, `my-products-rents` |
 | [plan_user-domain-methods-m3.md](users/plan_user-domain-methods-m3.md) | Refactor | Reducir mutación de `User`: 13 setters → 8 métodos de dominio (M3 audit V4) |
+
+---
+
+## `locations/` — Locations
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_add-location.md](locations/plan_add-location.md) | Feature | Alta de locations por admin y solicitud por usuario |
+| [fix-b-cat-b06-requester-lazy-load.md](locations/fix-b-cat-b06-requester-lazy-load.md) | Bug Fix | B-CAT-B-06: `approve`/`reject` usan `findByIdWithRequester` (JOIN FETCH) para evitar lazy load implícito de `requester` |
 
 ---
 

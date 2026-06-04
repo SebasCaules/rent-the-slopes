@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import javax.persistence.Query;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -107,12 +108,18 @@ public class ImageJpaDao implements ImageDao {
     @Override
     public void grantAccess(final Long imageId, final Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) return;
-        for (final Long userId : userIds) {
-            em.createNativeQuery("INSERT INTO image_access (image_id, user_id) VALUES (:imageId, :userId)")
-                    .setParameter("imageId", imageId)
-                    .setParameter("userId", userId)
-                    .executeUpdate();
+        final List<Long> idList = new ArrayList<>(userIds);
+        final StringBuilder sql = new StringBuilder("INSERT INTO image_access (image_id, user_id) VALUES ");
+        for (int i = 0; i < idList.size(); i++) {
+            if (i > 0) sql.append(", ");
+            sql.append("(:imageId, :userId").append(i).append(")");
         }
+        final Query query = em.createNativeQuery(sql.toString());
+        query.setParameter("imageId", imageId);
+        for (int i = 0; i < idList.size(); i++) {
+            query.setParameter("userId" + i, idList.get(i));
+        }
+        query.executeUpdate();
     }
 
     @Override

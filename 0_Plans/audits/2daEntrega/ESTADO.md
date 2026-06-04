@@ -14,12 +14,12 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 | Bloque | Pendientes | Estado |
 |---|---|---|
-| [§1 ALTOS](#1-altos-pendientes) | 1 | ☐ |
+| [§1 ALTOS](#1-altos-pendientes) | 0 | ☑ |
 | [§2 MEDIOS](#2-medios-pendientes) | 0 | ☑ |
 | [§3 BAJOS](#3-bajos-pendientes) | 9 | ☐ |
 | [§4 Cerrados](#4-cerrados-registro) | 17 (registro) | ☑ |
 
-**Total pendiente: 10 fixes** (0 crítico · 1 alto · 0 medios · 9 bajos). **Todos los MEDIOS cerrados.** Prioridad: §1 → §2 (priorizar reincidentes TP1) → §3.
+**Total pendiente: 9 fixes** (0 crítico · 0 altos · 0 medios · 9 bajos). **Todos los CRÍTICOS, ALTOS y MEDIOS cerrados.** Prioridad: §3.
 
 ---
 
@@ -28,12 +28,12 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☐ | ID | Descripción | Archivo:línea | Plan / Detalle | Fuente | Reinc. |
 |---|----|-------------|---------------|----------------|--------|--------|
 | ☑ | A-15 | 5 `*JdbcDao` zombi (archivos enteros comentados, ~786 líneas dead code) | `Product/Rent/Review/Price/FavoriteJdbcDao.java` | [archive V4 #C1](archive/V4_TODO_2daEntrega.md#C1) | V3+V4 | — |
-| ☐ | A-17 | N+1 en `ImageJpaDao.grantAccess(Collection)` — INSERT individual en loop | `ImageJpaDao.java:68-72` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☑ | A-17 | N+1 en `ImageJpaDao.grantAccess(Collection)` — INSERT individual en loop | `ImageJpaDao.java:108-120` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
 
 ### Notas de los altos pendientes (verificado contra código + cátedra)
 
 - **A-15 — VERIFICADO seguro.** Los 5 archivos están totalmente comentados (`// public class ...`) y tienen reemplazo JPA activo. **OJO:** `ImageJdbcDao` NO está en esta lista — está activo (`@Repository` real); ese es otro finding ([M-15](#2-medios-pendientes)). Borrar los 5 es trivial y seguro.
-- **A-17 — recomendación: diferir.** El N real es ~1-2 users (se llama una vez desde `ImageServiceImpl`) y el propio código tiene `// TODO: once User is a Hibernate entity, replace grantAccess... native queries`. Batchear ahora agrega SQL nativo que se descarta al migrar `User`. Bajo impacto real.
+- **A-17 — RESUELTO.** Loop de INSERTs individuales reemplazado por un único INSERT con múltiples pares `VALUES (:imageId, :userId0), (:imageId, :userId1), ...` usando placeholders indexados dinámicos. Single query sin importar el tamaño del colección.
 
 ---
 

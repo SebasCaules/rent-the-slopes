@@ -226,6 +226,8 @@ Inconsistencia. `LocalDate.toString()` es seguro pero la regla `<c:out>` aplica 
 
 ### M-CAT-M-05 — MEDIA — `LandingController.landing()` usa `@RequestMapping(method=RequestMethod.GET)` en vez de `@GetMapping`
 
+> **RESUELTO.** Reemplazado `@RequestMapping(value="/", method=RequestMethod.GET)` por `@GetMapping("/")` en `LandingController.java:20`. Los imports de `RequestMapping` y `RequestMethod` se eliminaron y se añadió `GetMapping`, alineando con la convención del resto del proyecto.
+
 **Archivo:** `webapp/src/main/java/ar/edu/itba/paw/webapp/controller/LandingController.java:20`
 
 ```java

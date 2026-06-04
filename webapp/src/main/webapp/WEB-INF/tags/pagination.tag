@@ -13,6 +13,7 @@
     <%-- Sliding-window bounds (always inside [2, totalPages-1]) --%>
     <c:set var="winStart" value="${currentPage - 1 lt 2            ? 2            : currentPage - 1}" />
     <c:set var="winEnd"   value="${currentPage + 1 gt totalPages-1 ? totalPages-1 : currentPage + 1}" />
+    <c:set var="pageSep"  value="${fn:contains(baseUrl, '?') ? '&amp;' : '?'}" />
 
     <spring:message code="pagination.nav.aria"  var="paginationNavAria"/>
     <spring:message code="pagination.prev.aria" var="paginationPrevAria"/>
@@ -30,7 +31,7 @@
                 </c:when>
                 <c:otherwise>
                     <li class="page-item">
-                        <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${currentPage - 1}" aria-label="${paginationPrevAria}">&laquo;</a>
+                        <a class="page-link" href="${fn:escapeXml(baseUrl)}${pageSep}page=${currentPage - 1}" aria-label="${paginationPrevAria}">&laquo;</a>
                     </li>
                 </c:otherwise>
             </c:choose>
@@ -46,7 +47,7 @@
                                     <span class="page-link" aria-current="page"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${i}"><c:out value="${i}" /></a>
+                                    <a class="page-link" href="${fn:escapeXml(baseUrl)}${pageSep}page=${i}"><c:out value="${i}" /></a>
                                 </c:otherwise>
                             </c:choose>
                         </li>
@@ -63,7 +64,7 @@
                                 <span class="page-link" aria-current="page">1</span>
                             </c:when>
                             <c:otherwise>
-                                <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=1">1</a>
+                                <a class="page-link" href="${fn:escapeXml(baseUrl)}${pageSep}page=1">1</a>
                             </c:otherwise>
                         </c:choose>
                     </li>
@@ -83,7 +84,7 @@
                                     <span class="page-link" aria-current="page"><c:out value="${i}" /></span>
                                 </c:when>
                                 <c:otherwise>
-                                    <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${i}"><c:out value="${i}" /></a>
+                                    <a class="page-link" href="${fn:escapeXml(baseUrl)}${pageSep}page=${i}"><c:out value="${i}" /></a>
                                 </c:otherwise>
                             </c:choose>
                         </li>
@@ -103,7 +104,7 @@
                                 <span class="page-link" aria-current="page"><c:out value="${totalPages}" /></span>
                             </c:when>
                             <c:otherwise>
-                                <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${totalPages}"><c:out value="${totalPages}" /></a>
+                                <a class="page-link" href="${fn:escapeXml(baseUrl)}${pageSep}page=${totalPages}"><c:out value="${totalPages}" /></a>
                             </c:otherwise>
                         </c:choose>
                     </li>
@@ -120,7 +121,7 @@
                 </c:when>
                 <c:otherwise>
                     <li class="page-item">
-                        <a class="page-link" href="${fn:escapeXml(baseUrl)}&amp;page=${currentPage + 1}" aria-label="${paginationNextAria}">&raquo;</a>
+                        <a class="page-link" href="${fn:escapeXml(baseUrl)}${pageSep}page=${currentPage + 1}" aria-label="${paginationNextAria}">&raquo;</a>
                     </li>
                 </c:otherwise>
             </c:choose>

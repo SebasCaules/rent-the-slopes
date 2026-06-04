@@ -422,7 +422,7 @@
                 <paw:pagination
                     currentPage="${reviews.pageNumber}"
                     totalPages="${reviews.totalPages}"
-                    baseUrl="${reviewPaginationBase}?" />
+                    baseUrl="${reviewPaginationBase}" />
             </c:otherwise>
         </c:choose>
 

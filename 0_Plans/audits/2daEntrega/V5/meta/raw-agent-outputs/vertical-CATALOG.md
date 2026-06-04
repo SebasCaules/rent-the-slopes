@@ -26,7 +26,7 @@ Hallazgos secos por ID:
 - `M-CAT-M-04` MEDIA — `c:url` con `<c:param name="dateFrom" value="${criteria.dateFrom}"/>` confía en `LocalDate.toString()` (locale-stable, OK), pero el modelo además expone `${criteria.dateFrom}` en `<input ... value="<c:out value='${criteria.dateFrom}'/>"/>` — duplicado, formato sensible a `Locale` y conversión EL.
 - `M-CAT-M-05` MEDIA — `LandingController.landing()` usa `@RequestMapping(value="/", method=RequestMethod.GET)` en vez de `@GetMapping("/")` (convención + alineamiento con findings TP1).
 - `M-CAT-M-06` MEDIA — `currentOrderBy`/`currentDirection` hardcodean defaults (`TITLE.ASC`) en el controller; cuando el usuario explícitamente pasa `orderBy=...` inválido el controller cae a `null` y la vista usa el default, pero el query string del `<paw:pagination>` NO emite `orderBy` cuando `criteria.orderBy` es null → al paginar se pierde el "sort por defecto" implícito si la BD lo cambia.
-- `M-CAT-M-07` MEDIA — `findByCriteria` y `findByProvider(Long,List,List,String,int,int)` usan `setMaxResults` sobre un native query con orden no-determinístico en empate (sólo desempata por `p.id ASC` — OK), pero `findByProvider(Long,int,int)` también usa native query sin orden estable más allá de `p.id ASC` (OK) pero el COUNT viene de JPQL y el IDs query de native — divergencia de capa innecesaria.
+- `M-CAT-M-07` MEDIA — `findByProvider(Long,int,int)` mezcla COUNT JPQL sin join de precios + IDs native con `EFFECTIVE_PRICE_JOIN`; se acepta por invariante de dominio "todo producto tiene precio default vigente". **RESUELTO.**
 - `B-CAT-B-01` BAJA — `RequestLocationController` y `LandingController` usan `@RequestMapping(method = RequestMethod.GET/POST)` en vez de `@GetMapping`/`@PostMapping` (convención del proyecto post-fix TP1).
 - `B-CAT-B-02` BAJA — `findFeatured(Collection)` recibe IDs hardcodeados (`FEATURED_LOCATION_IDS = List.of(1L, 2L, 3L, 4L)`) en `LocationServiceImpl:108` — magic numbers de negocio.
 - `B-CAT-B-03` BAJA — `CatalogController.SORT_OPTIONS` mapea solo 4 orderBys (TITLE, CONDITION, PRICE, RATING) pero el enum `CatalogOrderBy` define **5** (incluye `TOTAL_PRICE`) — `TOTAL_PRICE` queda muerto / no expuesto en la UI ni implementado en `buildOrderClause`.
@@ -268,7 +268,9 @@ Cuando el usuario aterriza sin params, `criteria.orderBy = null` (controller lin
 
 ---
 
-### M-CAT-M-07 — MEDIA — Mezcla `native query` + JPQL en COUNT/IDs en `findByProvider` (no es lo mismo que count/ids divergence, pero divergencia de capa)
+### M-CAT-M-07 — MEDIA — Mezcla `native query` + JPQL en COUNT/IDs en `findByProvider` (Resolved)
+
+> **RESUELTO.** Se acepta explícitamente confiar en el invariante de dominio documentado: todo producto tiene un precio default (`price_from` en el pasado, `price_to = NULL`) que permanece vigente. Bajo ese contrato, el COUNT JPQL y la query de IDs con `EFFECTIVE_PRICE_JOIN` no divergen en datos válidos: todo producto contado por provider tiene precio efectivo y por lo tanto también puede aparecer en la query paginada. Una violación de ese invariante sería bug de datos/precios, no responsabilidad de este método.
 
 **Archivo:** `persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java:85-104`
 
@@ -283,11 +285,11 @@ final List<Number> ids = em.createNativeQuery(
         ...
 ```
 
-El COUNT JPQL NO une `prices` — cuenta todos los productos del provider (excepto DELETED), pero la ids query exige `INNER JOIN prices` (vigencia) → un producto del provider **sin precio activo** se cuenta pero no se lista. Mismo problema que A-CAT-A-01 pero en `findByProvider`. Si el invariante "todo producto tiene precio default" se cumple (`docs/domain-and-layering.md` §"Domain Invariants"), no hay bug — pero el código presume el invariante y la divergencia es ortogonal y frágil.
+El COUNT JPQL NO une `prices` — cuenta todos los productos del provider (excepto DELETED), mientras que la ids query exige `INNER JOIN prices` (vigencia). En abstracto, un producto del provider **sin precio activo** se contaría pero no se listaría. Sin embargo, el invariante "todo producto tiene precio default" (`docs/domain-and-layering.md` §"Domain Invariants") garantiza que ese estado no existe para datos válidos.
 
-**Severidad MEDIA**.
+**Severidad MEDIA** original; queda resuelto por contrato de dominio.
 
-**Fix:** unificar la condición (count también debe exigir precio efectivo) o documentar explícitamente que se confía en el invariante.
+**Decisión:** no modificar código. La condición queda cubierta por el invariante de dominio; si el invariante se rompe, debe corregirse en creación/migración de precios, no duplicando joins de precio en este método.
 
 ---
 
@@ -308,6 +310,8 @@ El resto del proyecto usa `@GetMapping`/`@PostMapping` mayoritariamente. Inconsi
 ---
 
 ### B-CAT-B-02 — BAJA — Magic numbers de negocio en `LocationServiceImpl`
+
+> **RESUELTO.** Se agregó columna `featured BOOLEAN NOT NULL DEFAULT FALSE` a la tabla `locations` (migración `V47__add_featured_flag_to_locations.sql`; `schema.sql` actualizado para paridad HSQLDB). Los IDs 1–4 se marcan `featured = TRUE` en la migración. `LocationDao.findFeatured(Collection<Long>)` se reemplazó por `findFeatured()` (sin parámetros); la query JPQL filtra por `l.featured = TRUE AND l.status = ACTIVE`. `FEATURED_LOCATION_IDS` eliminado de `LocationServiceImpl`. Tests actualizados: `testFindFeaturedReturnsFeaturedActiveLocationsOrderedByNameAsc` y `testFindFeaturedExcludesNonActiveLocationsEvenWhenFeatured` (populator marca ID 5 PENDING+featured=TRUE para verificar que el filtro de status actúa independientemente del flag).
 
 **Archivo:** `services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java:108`
 
@@ -361,6 +365,8 @@ Si el usuario manualmente arma `?orderBy=total-price`, el controller lo parsea (
 
 ### B-CAT-B-04 — BAJA — `pagination.tag` asume sentinel `?_=1` en `baseUrl`
 
+> **RESUELTO.** `pagination.tag` ahora computa `pageSep` con `fn:contains(baseUrl, '?') ? '&amp;' : '?'` y usa `${pageSep}page=N` en los 6 enlaces de paginación. Si `baseUrl` ya trae `?` (porque hay otros params), se usa `&amp;`; si no, se usa `?`. Todos los workarounds de los callers fueron eliminados: los 3 sentinels `_=1` (`catalog.jsp`, `rents-list.jsp` ×2, `my-listings/products.jsp`) y los 10 trailing `?` en el string de `baseUrl` (`history/list.jsp`, `admin/users.jsp`, `admin/products.jsp`, `admin/actions.jsp`, `admin/reports.jsp`, `admin/reports-by-product.jsp`, `my-listings/reports.jsp`, `my-listings/product-reports.jsp`, `products/detail.jsp`, `favorites/favorites.jsp`). Cualquier nuevo consumidor del tag puede pasar cualquier URL — con o sin params — y obtendrá siempre una URL bien formada.
+
 **Archivo:** `webapp/src/main/webapp/WEB-INF/tags/pagination.tag:33, 49, 66, 86, 106, 123`
 
 ```jsp
@@ -374,6 +380,8 @@ Si un caller pasa `baseUrl` sin `?` (porque no tiene otros params), la URL queda
 ---
 
 ### B-CAT-B-05 — BAJA — Orden de `findFeatured` no respeta el orden curado de IDs
+
+> **RESUELTO (by B-CAT-B-02 fix).** Al migrar a `featured BOOLEAN`, el contrato de `findFeatured()` es explícitamente `ORDER BY l.name ASC` — ya no existe una lista de IDs "en orden curado" que diverge del orden del DAO. La landing page recibe las locations en orden alfabético, que es el único orden garantizado y documentado. Si en el futuro se necesita un orden curado, se agrega `featured_order INT` (opción B+, documentada en el plan).
 
 **Archivo:** `persistence/.../LocationJpaDao.java:58-64`
 

@@ -112,7 +112,6 @@
                         <%-- Activas no se pagina (suele caber); Finalizadas sí. --%>
                         <c:if test="${isFinalizadasTab and page.totalPages > 1}">
                             <c:url var="paginationBaseUrl" value="${baseHref}">
-                                <c:param name="_" value="1" />
                                 <c:if test="${not empty selectedTab}">
                                     <c:param name="filter" value="${selectedTab}" />
                                 </c:if>
@@ -142,7 +141,6 @@
                                 </div>
 
                                 <c:url var="paginationBaseUrl" value="${baseHref}">
-                                    <c:param name="_" value="1" />
                                     <c:if test="${not empty selectedTab}">
                                         <c:param name="filter" value="${selectedTab}" />
                                     </c:if>

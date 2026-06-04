@@ -324,11 +324,8 @@
     </c:choose>
 
             <c:if test="${page.totalPages gt 1}">
-                <%-- Pagination URL built with <c:url>+<c:param> so every value is properly
-                     URL-encoded. The sentinel _=1 param guarantees a leading '?' so the
-                     pagination tag can safely append "&page=N". --%>
+                <%-- Pagination URL built with <c:url>+<c:param> so every value is properly URL-encoded. --%>
                 <c:url var="paginationBaseUrl" value="/catalog">
-                    <c:param name="_" value="1" />
                     <c:forEach var="slug" items="${selectedLocationSlugs}">
                         <c:param name="location" value="${slug}" />
                     </c:forEach>

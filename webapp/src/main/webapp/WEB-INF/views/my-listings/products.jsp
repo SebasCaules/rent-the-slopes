@@ -220,11 +220,8 @@
 
                         <c:if test="${page.totalPages gt 1}">
                             <%-- Build the pagination base URL via <c:url> so slug values and the
-                                 search query are properly encoded — no manual StringBuilder/URLEncoder
-                                 needed. The sentinel _=1 param guarantees a leading '?' even when no
-                                 filters are active (the pagination tag appends &page=N). --%>
+                                 search query are properly encoded. --%>
                             <c:url var="paginationBaseUrl" value="/my-listings">
-                                <c:param name="_" value="1" />
                                 <c:forEach var="s" items="${selectedStatusSlugs}">
                                     <c:param name="status"   value="${s}" />
                                 </c:forEach>

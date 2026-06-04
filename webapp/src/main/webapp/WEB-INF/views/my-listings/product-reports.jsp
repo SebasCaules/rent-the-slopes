@@ -209,7 +209,7 @@
                             <paw:pagination
                                     currentPage="${page.pageNumber}"
                                     totalPages="${page.totalPages}"
-                                    baseUrl="${paginationBaseUrl}?"/>
+                                    baseUrl="${paginationBaseUrl}"/>
                         </c:if>
                     </c:otherwise>
                 </c:choose>

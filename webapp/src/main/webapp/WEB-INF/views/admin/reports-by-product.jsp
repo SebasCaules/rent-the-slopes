@@ -242,7 +242,7 @@
                             <paw:pagination
                                     currentPage="${reportsPage.pageNumber}"
                                     totalPages="${reportsPage.totalPages}"
-                                    baseUrl="${paginationBaseUrl}?"/>
+                                    baseUrl="${paginationBaseUrl}"/>
                         </c:otherwise>
                     </c:choose>
                 </div>

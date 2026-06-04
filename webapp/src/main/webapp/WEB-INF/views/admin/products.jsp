@@ -185,7 +185,7 @@
             <c:url var="adminProductsUrl" value="/admin/products"/>
             <paw:pagination currentPage="${productsPage.pageNumber}"
                             totalPages="${productsPage.totalPages}"
-                            baseUrl="${adminProductsUrl}?"/>
+                            baseUrl="${adminProductsUrl}"/>
         </c:if>
 
     </div>

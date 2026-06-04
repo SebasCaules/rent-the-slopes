@@ -265,7 +265,7 @@ public class LocationJpaDaoTest {
 
     @Test
     public void testFindFeaturedReturnsFeaturedActiveLocationsOrderedByNameAsc() {
-        // 1. Arrange — populator has ids 1-4 ACTIVE+featured and id 5 PENDING+featured.
+        // 1. Arrange — populator has ids 1-4 ACTIVE+featured, ids 5-6 non-featured.
         // Alphabetical order of the 4 ACTIVE ones: Bariloche(1), Mendoza(3), San Martín(2), Ushuaia(4).
         final List<Long> expectedIds = List.of(POPULATOR_BARILOCHE_ID,
                 POPULATOR_MENDOZA_ID,

@@ -60,7 +60,7 @@
                 <paw:pagination
                         currentPage="${page.pageNumber}"
                         totalPages="${page.totalPages}"
-                        baseUrl="${favoritesUrl}?" />
+                        baseUrl="${favoritesUrl}" />
             </c:otherwise>
         </c:choose>
 

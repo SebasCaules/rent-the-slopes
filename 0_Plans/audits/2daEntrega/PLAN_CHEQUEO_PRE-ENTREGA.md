@@ -1,56 +1,73 @@
 # Plan de Chequeo Profundo SELLADO — Pre-entrega 2da Entrega (TP2)
 
-> **Objetivo único:** que el corrector **no encuentre ningún error**. Chequeo de cada esquina, en cadena verificada, con controles independientes anti-sesgo.
+> **Objetivo único:** que el corrector **no encuentre ningún error**. Chequeo de cada esquina, dividido en **secciones independientes** que se pueden correr en paralelo desde distintas cuentas de Claude Code, y una **sección final de consolidación**.
 > **Branch:** `main` · **Proyecto:** `paw-2026a-10` · **Plan:** 2026-06-04
-> **Ejecutor:** este plan se corre con **`/implementation`**. No crea features: es un **pipeline de auditoría → fix → re-verificación → sello**, ejecutado en **olas de agentes `overseer` paralelizados**.
+> **Ejecutor:** cada sección se corre con **`/implementation`**. No crea features: es un pipeline de auditoría → consolidación → fix → re-verificación → sello.
 
 ---
 
-## ⚙️ INSTRUCCIONES PARA `/implementation` (leer primero)
+## 🧭 MODO DE EJECUCIÓN (cómo se reparte)
 
-Vos sos el **orquestador**. Tu trabajo es ejecutar las olas en orden, lanzando subagentes y consolidando resultados. Reglas de orquestación:
+El plan tiene **4 secciones de descubrimiento independientes** (S1–S4) + **1 sección final** (S-FINAL).
 
-1. **Antes de todo:** leé `0_Plans/audits/2daEntrega/checkpoint/CHARTER.md` y `LEDGER.md`. Toda decisión respeta el CHARTER.
-2. **Tipo de agente:** TODOS los subagentes que lances son del tipo **`overseer`** (`subagent_type: "overseer"` en la herramienta `Agent`). Sin excepción.
-3. **Paralelización:** dentro de una ola de descubrimiento/re-verificación, lanzá **todos los agentes de esa ola en un solo mensaje** (múltiples llamadas a `Agent` en el mismo bloque) para que corran en paralelo. El harness limita la concurrencia solo; vos mandalos todos juntos.
-4. **Único escritor del LEDGER:** los agentes **devuelven** sus hallazgos como texto (formato de fila del CHARTER). **Vos** —y solo vos— escribís/actualizás `checkpoint/LEDGER.md` después de que la ola completa devolvió. Nada de escrituras concurrentes.
-5. **Gates entre olas:** una ola no arranca hasta que cerraste la anterior en el LEDGER (filas + bitácora). El pipeline es secuencial **entre** olas, paralelo **dentro** de cada ola.
-6. **Read-only en auditoría:** en las olas A y D los agentes **no tocan código** (solo leen y devuelven). Editar es exclusivo de la ola C (FIXES).
-7. **Loop de sello:** si la ola D (adversarial), E (diff) o F (gate) deja algo `REABIERTO`/❌ → volvés a la ola C. El plan no termina hasta el SELLO.
+- **Las secciones S1–S4 son 100% independientes entre sí:** cada una audita un scope distinto y escribe **su propio** archivo en `checkpoint/findings/`. No leen ni escriben el archivo de otra sección → se pueden correr **al mismo tiempo en cuentas/máquinas distintas** sin pisarse.
+- **Cada invocación de `/implementation` corre UNA sección.** Al terminarla, escribe el marcador `ESTADO: COMPLETA` en su findings file y **te pregunta si querés continuar con la siguiente sección o si la está corriendo otra cuenta.** No avanza solo.
+- **S-FINAL (consolidación) solo se corre cuando S1–S4 ya están corridas** (sus findings files, con `ESTADO: COMPLETA`, presentes en el repo). Reconcilia todo, produce la fix-list, aplica fixes, re-verifica y sella.
 
 ```
-OLA A (descubrimiento, ~11 overseer en paralelo, ciegos)
-   ├─ verticales V1..V4   ├─ horizontales H1..H3   └─ controles C1..C4
-                          │ (todos DEVUELVEN hallazgos; el orquestador escribe el LEDGER)
-                          ▼
-OLA B  RECONCILIACIÓN (orquestador: cruza V/H/C, dedup, fix-list canónica)
-                          ▼
-OLA C  FIXES (overseer por cluster; el orquestador actualiza LEDGER + ESTADO.md)
-                          ▼
-OLA D  RE-VERIFICACIÓN ADVERSARIAL (overseer en paralelo: rompen los fixes) ──REABIERTO──┐
-                          ▼                                                              │
-OLA E  RE-CHECK DEL DIFF (1 overseer sobre git diff) ──grave──────────────────────────► OLA C
-                          ▼
-OLA F  COMPUERTA (orquestador: mvn + DoD) ──❌──► OLA C
-                          └─ ✅ ─► SELLADO
+  cuenta A → /implementation S1 ─┐
+  cuenta B → /implementation S2 ─┤  (en paralelo, cada una su findings file)
+  cuenta C → /implementation S3 ─┤
+  cuenta D → /implementation S4 ─┘
+                                 ▼  (cuando los 4 findings/*.md están en el repo)
+                cualquier cuenta → /implementation S-FINAL
+                   = consolidación → fix → re-verificación adversarial → sello
 ```
 
-**Por qué esto no cae en sesgo de confirmación:** la OLA A ataca el código desde **tres ángulos distintos a la vez** (vertical por feature, horizontal por capa, focalizado por categoría) y **ningún agente ve los hallazgos de los otros** (no leen el LEDGER; lo escribe el orquestador en la OLA B). Coincidencias entre ángulos dan confianza; divergencias son la señal más alta. La OLA D **ataca los fixes** en vez de confiar en ellos.
+> Si tenés una sola cuenta: corrés S1, te pregunta, decís "sí", corre S2, etc., y al final S-FINAL. El gate "¿continúo?" es el mismo en ambos modos.
 
 ---
 
-## Plantilla de misión (la usás para cada agente `overseer` de la OLA A)
+## ⚙️ INSTRUCCIONES PARA `/implementation` (válidas para toda sección)
 
-> Sustituí `«SCOPE»` y `«FOCO»` por los de la tabla. El resto es fijo.
+Vos sos el **orquestador de la sección que te toca**. Reglas:
+
+1. **Leé primero** `0_Plans/audits/2daEntrega/checkpoint/CHARTER.md`. Toda decisión lo respeta.
+2. **Identificá tu sección** (S1, S2, S3, S4 o S-FINAL) según lo que te pidió el usuario, y ejecutá **solo esa**.
+3. **Tipo de agente:** todos los subagentes son **`overseer`** (`subagent_type: "overseer"` en la herramienta `Agent`). Sin excepción.
+4. **Paralelización:** lanzá **todos los agentes de tu sección en un solo mensaje** (varias llamadas a `Agent` en el mismo bloque) para que corran en paralelo.
+5. **Único escritor de TU findings file:** los agentes **devuelven** hallazgos como texto; **vos** escribís `checkpoint/findings/<TU-SECCIÓN>.md`. No toques el findings file de otra sección ni el `LEDGER.md` (eso es de S-FINAL).
+6. **Read-only en descubrimiento:** en S1–S4 los agentes **no modifican código** (solo leen y devuelven). Editar es exclusivo de la fase de FIXES de S-FINAL.
+7. **Marcador de fin:** al terminar tu sección, escribí al inicio de tu findings file `ESTADO: COMPLETA` + fecha. Eso es lo que S-FINAL chequea.
+8. **Gate:** terminada tu sección, **NO sigas sola**. Preguntá al usuario: *"Sección X completa. ¿Continúo con la siguiente, o la corre otra cuenta?"* y esperá respuesta.
+
+---
+
+## 📁 Artefactos
+
+| Archivo | Lo escribe | Contenido |
+|---|---|---|
+| `checkpoint/CHARTER.md` | (fijo) | Directrices invariantes — toda sección lo lee |
+| `checkpoint/findings/S1-verticales.md` | S1 | Hallazgos de las verticales V1–V4 |
+| `checkpoint/findings/S2-horizontales.md` | S2 | Hallazgos de las horizontales H1–H3 |
+| `checkpoint/findings/S3-controles.md` | S3 | Hallazgos de los controles C1–C3 |
+| `checkpoint/findings/S4-seguridad.md` | S4 | Hallazgos de seguridad C4 |
+| `checkpoint/LEDGER.md` | **S-FINAL** | Registro consolidado + estados de fix |
+
+---
+
+## 🧩 Plantilla de misión (para cada agente `overseer` de S1–S4)
+
+> El orquestador sustituye `«SCOPE»` y `«FOCO»` por los de la tabla de su sección. El resto es fijo.
 
 ```
 Sos un auditor overseer en un chequeo pre-entrega TP2 de paw-2026a-10 (branch main). MODO
-READ-ONLY: no modifiques código, solo leé y devolvé hallazgos. MODO CIEGO: NO leas
-checkpoint/LEDGER.md — auditás desde cero (control anti-sesgo).
+READ-ONLY: no modifiques código, solo leé y devolvé hallazgos. MODO CIEGO: NO leas los findings
+files de otras secciones ni el LEDGER — auditás desde cero (control anti-sesgo).
 
-Leé y aplicá al pie de la letra 0_Plans/audits/2daEntrega/checkpoint/CHARTER.md (9+1 reglas:
-cruce de fuentes docs/ + wiki PAW_Obsidian, verificación física de archivo:línea, anti-alucinación,
-intentá REFUTAR cada hallazgo antes de aceptarlo).
+Leé y aplicá al pie de la letra 0_Plans/audits/2daEntrega/checkpoint/CHARTER.md (cruce de fuentes
+docs/ + wiki PAW_Obsidian arrancando por wiki/index.md, verificación física de archivo:línea,
+anti-alucinación, intentá REFUTAR cada hallazgo antes de aceptarlo).
 
 TU SCOPE: «SCOPE».
 TU FOCO: «FOCO».
@@ -58,124 +75,163 @@ TU FOCO: «FOCO».
 No re-reportes lo ya cerrado en 0_Plans/audits/2daEntrega/ESTADO.md (salvo evidencia nueva de
 regresión). Reincidencia TP1→TP2 sube la severidad un nivel.
 
-DEVOLVÉ (no escribas el LEDGER): una lista de hallazgos, uno por línea, en este formato exacto:
+DEVOLVÉ (no escribas archivos): una lista de hallazgos, uno por línea, formato exacto:
   Sev | archivo:línea | hallazgo (1 línea) | fuente (doc/wiki §) | fix concreto | confianza
-Si tu scope está limpio, devolvé exactamente: "SIN HALLAZGOS EN <scope>" + 2-3 líneas de qué
-verificaste para respaldarlo. Sé conciso; nada de prosa de relleno.
+Si tu scope está limpio: "SIN HALLAZGOS EN <scope>" + 2-3 líneas de qué verificaste. Conciso.
 ```
-
-### OLA A — los ~11 agentes (lanzar TODOS en paralelo, en un solo mensaje)
-
-| Agente | Ángulo | «SCOPE» | «FOCO» |
-|---|---|---|---|
-| **V1** | vertical | auth + users + account-lifecycle (registro, login, reset, verificación email, admin-invite, perfil, favoritos, soft-delete) raíz→punta (model→DAO→service→controller→JSP) | reglas de negocio en controller, ownership, `@Transactional`, validación en forms vs service, tokens single-use |
-| **V2** | vertical | products + images + prices (publish/edit, catálogo, pickup overrides, delivery spots, stats, views, fluctuating prices) raíz→punta | lógica de dominio fuera del service, N+1, precio efectivo, XSS en detalle/catálogo |
-| **V3** | vertical | rents + reviews (lifecycle, dashboard, reminders/cron, review submission/reply/photos, ratings) raíz→punta | máquina de estados, idempotencia cron, `@Async`+lazy, ownership, `@Formula` rating |
-| **V4** | vertical | locations + moderation/reports + admin panel (alta location, aprobación, reports, audit log, deactivate/reactivate) raíz→punta | `@PreAuthorize` declarativo, mensajes i18n en handlers, lógica en controller |
-| **H1** | horizontal | capa de persistencia entera (todos los `*JpaDao`/`*JdbcDao`, entidades JPA, migraciones Flyway, schema.sql test) | trampas TP2: EAGER en cascada, paginación 1+1, `.size()` sobre lazy, FK como `Long` pelado, precedencia OR/AND, paridad schema, `em.flush()` en tests |
-| **H2** | horizontal | config & build (`WebConfig`/`WebAuthConfig`/`web.xml`, todos los `pom.xml`, `logback*.xml`, `GlobalExceptionHandler`, application.properties.example) | versiones en poms hijos, scopes (`provided`/`test`/`runtime`), hsqldb scope, secrets/URLs hardcodeadas, logging prod (WARN/INFO), `@RequestMapping` sin `method` |
-| **H3** | horizontal | capa de tests entera (`persistence/src/test`, `services/src/test`, `populator.sql`, `schema.sql`) | `Mockito.verify`/`spy`/`AtomicReference`+`doAnswer`, tests no unitarios, write-tests sin assert de BD, `assertDoesNotThrow` vacío, invariantes del populator, happy+unhappy |
-| **C1** | control | TODOS los JSP/tags en `webapp/.../WEB-INF` | XSS: cada `${...}` crudo en HTML fuera de `c:out`/`c:url`/`spring:message`/`form:*`/`sec:*` |
-| **C2** | control | TODO endpoint de controller que accede a recurso por ID | ownership: `@PreAuthorize` + access-handler en `webapp.auth`; marcá decisiones de ownership en service o `if` manual en controller |
-| **C3** | control | `messages*.properties` (es/en/fr) + uso en JSP | keys usadas sin definir, huérfanas, hardcodeados (incluí `alt`/`title`/`aria-label`), FR completo, `messages_es` presente |
-| **C4** | control | superficie de seguridad completa | Spring Security (orden matchers, CSRF, remember-me key externa/fuerte), file upload (tipo/tamaño/MIME), tokens (expiración/single-use), SQL/HQL injection, secrets en repo, PII en logs |
-
-> **Concurrencia:** mandá las 11 llamadas a `Agent` en el mismo bloque. El harness encola las que excedan el límite y las corre a medida que liberan slot.
 
 ---
 
-## OLA B — RECONCILIACIÓN (orquestador, sin subagentes)
+# SECCIÓN 1 — Verticales (raíz→punta por feature)
 
-Cuando los 11 devolvieron, vos hacés la convergencia:
+> **Escribe:** `checkpoint/findings/S1-verticales.md`. Lanzá los 4 agentes `overseer` en paralelo.
 
-1. **Consolidá** todos los hallazgos devueltos en `checkpoint/LEDGER.md` (filas `F<ola>-<n>`, vos como único escritor).
-2. **Cruzá los tres ángulos:** para cada hallazgo, ¿lo vieron varios (V/H/C)? Marcá `COINCIDE` (alta confianza) vs `SOLO-1-ÁNGULO` (revisar). Lo que un ángulo encontró y otro que cubría la misma zona **no** → bandera de sesgo: re-verificalo vos directo.
-3. **Re-verificá físicamente** cada `archivo:línea` (abrí el archivo) y la **fuente citada** (que la regla exista y diga eso). Lo que no se sostiene → `FALSO-POSITIVO`.
-4. **Severidad final** calibrada a cátedra (reincidencia sube un nivel).
-5. **Salida:** fix-list canónica ordenada por severidad (solo `ABIERTO`), cada ítem con fix concreto. Cerrá la bitácora con: nuevos / coincidencias / falsos-positivos / solo-1-ángulo.
+| Agente | «SCOPE» | «FOCO» |
+|---|---|---|
+| **V1** | auth + users + account-lifecycle (registro, login, reset, verificación email, admin-invite, perfil, favoritos, soft-delete) model→DAO→service→controller→JSP | reglas de negocio en controller, ownership, `@Transactional`, validación forms vs service, tokens single-use |
+| **V2** | products + images + prices (publish/edit, catálogo, pickup overrides, delivery spots, stats, views, fluctuating prices) model→…→JSP | lógica de dominio fuera del service, N+1, precio efectivo, XSS en detalle/catálogo |
+| **V3** | rents + reviews (lifecycle, dashboard, reminders/cron, review submission/reply/photos, ratings) model→…→JSP | máquina de estados, idempotencia cron, `@Async`+lazy, ownership, `@Formula` rating |
+| **V4** | locations + moderation/reports + admin panel (alta location, aprobación, reports, audit log, deactivate/reactivate) model→…→JSP | `@PreAuthorize` declarativo, mensajes i18n en handlers, lógica en controller |
 
-Si quedan **0 `ABIERTO`** → saltás la OLA C y vas directo a la D (re-verificación igual corre, como control).
+**Arrancar esta sección (pegar en la cuenta que la corre):**
+```
+/implementation Corré la SECCIÓN 1 (Verticales) de 0_Plans/audits/2daEntrega/PLAN_CHEQUEO_PRE-ENTREGA.md.
+Seguí las INSTRUCCIONES PARA /implementation: lanzá V1-V4 como agentes overseer en paralelo, consolidá
+sus hallazgos y escribí SOLO checkpoint/findings/S1-verticales.md con ESTADO: COMPLETA al final. Después preguntá.
+```
 
 ---
 
-## OLA C — FIXES (overseer por cluster)
+# SECCIÓN 2 — Horizontales (por capa, cross-feature)
 
-Agrupá los `ABIERTO` + los **9 bajos** del `ESTADO.md` en **clusters por archivos disjuntos**. Lanzá un agente `overseer` por cluster; **clusters que tocan archivos solapados van secuenciales**, los disjuntos en paralelo (con `isolation: "worktree"` si corren a la vez sobre el repo).
+> **Escribe:** `checkpoint/findings/S2-horizontales.md`. Lanzá los 3 agentes `overseer` en paralelo.
 
-**9 bajos a cerrar:** B-02 `.gitignore` (`*.iml`/`.vscode/`/`bin/`/`out/`), B-03 `AGENTS.md` vs `CLAUDE.md`, B-05 Jackson sin pom, B-06 `@PathVariable` sin nombre en `FavoritesController:45,56`, B-07 dead code `dto/TotalPriceSummary` + `final` en interfaces DAO, B-10 `em.flush()` en `RentJpaDaoTest:108`/`BlockJpaDaoTest:73`/`ImageJpaDaoTest:46`, B-11 Jetty `<path>8080>` → `<httpConnector><port>`, B-12 `Mockito.lenient()`×10.
+| Agente | «SCOPE» | «FOCO» |
+|---|---|---|
+| **H1** | capa de persistencia entera (todos los `*JpaDao`/`*JdbcDao`, entidades JPA, migraciones Flyway, schema.sql test) | trampas TP2: EAGER en cascada, paginación 1+1, `.size()` sobre lazy, FK como `Long` pelado, precedencia OR/AND, paridad schema, `em.flush()` en tests |
+| **H2** | config & build (`WebConfig`/`WebAuthConfig`/`web.xml`, todos los `pom.xml`, `logback*.xml`, `GlobalExceptionHandler`, application.properties.example) | versiones en poms hijos, scopes (`provided`/`test`/`runtime`), hsqldb scope, secrets/URLs hardcodeadas, logging prod (WARN/INFO), `@RequestMapping` sin `method` |
+| **H3** | capa de tests entera (`persistence/src/test`, `services/src/test`, `populator.sql`, `schema.sql`) | `Mockito.verify`/`spy`/`AtomicReference`+`doAnswer`, tests no unitarios, write-tests sin assert de BD, `assertDoesNotThrow` vacío, invariantes del populator, happy+unhappy |
 
-**Misión de cada agente de fix (plantilla):**
+**Arrancar esta sección:**
 ```
-Sos un overseer aplicando fixes en paw-2026a-10. Aplicá 0_Plans/audits/2daEntrega/checkpoint/
-CHARTER.md (respetá docs/ y convenciones del proyecto). Arreglá EXACTAMENTE estos hallazgos
-(no toques nada fuera de su scope): «LISTA DE FILAS DEL LEDGER». Por cada uno, dejá el código
-corregido y devolvé: fila | archivo:línea | qué cambiaste | por qué cierra el hallazgo. Si un fix
-te obliga a tocar tests/schema/i18n para no romper, hacelo y avisalo. NO declares verde el build:
-de eso se encarga el orquestador.
+/implementation Corré la SECCIÓN 2 (Horizontales) de 0_Plans/audits/2daEntrega/PLAN_CHEQUEO_PRE-ENTREGA.md.
+Lanzá H1-H3 como agentes overseer en paralelo, consolidá y escribí SOLO checkpoint/findings/S2-horizontales.md
+con ESTADO: COMPLETA. Después preguntá.
 ```
-
-Cuando los agentes devuelven: vos actualizás el LEDGER (`ABIERTO`→`ARREGLADO` con archivo del cambio), marcás `ESTADO.md` (☐→☑), y corrés `mvn clean test`. Si rojo → reasignás el fix roto.
 
 ---
 
-## OLA D — RE-VERIFICACIÓN ADVERSARIAL (overseer en paralelo)
+# SECCIÓN 3 — Controles focalizados (XSS / ownership / i18n)
 
-Cierra la cadena: el output de los fixes es el input que se rechequea. Lanzá en paralelo:
+> **Escribe:** `checkpoint/findings/S3-controles.md`. Lanzá los 3 agentes `overseer` en paralelo.
 
-- **N agentes adversariales** (uno por cluster de fixes): leen las filas `ARREGLADO` de su cluster en el LEDGER e **intentan probar que el fix está incompleto, mal hecho o introdujo otro problema**.
-- **1 agente paranoico fresco** (modo `/corrector-eyes`): pasada de cero aplicando TODOS los findings TP1+TP2 de `correcciones-cohorte.md`, por si algo se escapó a los 3 ángulos de la OLA A.
+| Agente | «SCOPE» | «FOCO» |
+|---|---|---|
+| **C1** | TODOS los JSP/tags en `webapp/.../WEB-INF` | XSS: cada `${...}` crudo en HTML fuera de `c:out`/`c:url`/`spring:message`/`form:*`/`sec:*` |
+| **C2** | TODO endpoint de controller que accede a recurso por ID | ownership: `@PreAuthorize` + access-handler en `webapp.auth`; ownership decidido en service o `if` manual en controller |
+| **C3** | `messages*.properties` (es/en/fr) + uso en JSP | keys usadas sin definir, huérfanas, hardcodeados (incluí `alt`/`title`/`aria-label`), FR completo, `messages_es` presente |
 
-**Misión adversarial (plantilla):**
+**Arrancar esta sección:**
+```
+/implementation Corré la SECCIÓN 3 (Controles) de 0_Plans/audits/2daEntrega/PLAN_CHEQUEO_PRE-ENTREGA.md.
+Lanzá C1-C3 como agentes overseer en paralelo, consolidá y escribí SOLO checkpoint/findings/S3-controles.md
+con ESTADO: COMPLETA. Después preguntá.
+```
+
+---
+
+# SECCIÓN 4 — Seguridad profunda
+
+> **Escribe:** `checkpoint/findings/S4-seguridad.md`. Lanzá 1 agente `overseer` (o 2 si querés dividir auth vs datos).
+
+| Agente | «SCOPE» | «FOCO» |
+|---|---|---|
+| **C4** | superficie de seguridad completa | Spring Security (orden matchers, CSRF, remember-me key externa/fuerte), file upload (tipo/tamaño/MIME), tokens (expiración/single-use), SQL/HQL injection, secrets en repo, PII en logs |
+
+**Arrancar esta sección:**
+```
+/implementation Corré la SECCIÓN 4 (Seguridad) de 0_Plans/audits/2daEntrega/PLAN_CHEQUEO_PRE-ENTREGA.md.
+Lanzá el agente overseer de seguridad (scope C4), consolidá y escribí SOLO checkpoint/findings/S4-seguridad.md
+con ESTADO: COMPLETA. Después preguntá.
+```
+
+---
+
+# SECCIÓN FINAL — Consolidación + Fix + Sello
+
+> **Precondición dura:** se corre **solo** cuando existen, con `ESTADO: COMPLETA`, los 4 findings files: `S1-verticales.md`, `S2-horizontales.md`, `S3-controles.md`, `S4-seguridad.md`.
+> **Escribe:** `checkpoint/LEDGER.md` + aplica fixes. Es la única sección que toca código.
+
+### Paso 0 — Verificación de precondición
+Antes de nada, chequeá que los 4 findings files existen y arrancan con `ESTADO: COMPLETA`. Si falta alguno o está incompleto → **parar** y reportar: *"Falta la SECCIÓN X (la está corriendo otra cuenta o no se pusheó). No consolido hasta tenerlas las 4."*
+
+### Paso 1 — CONSOLIDACIÓN (orquestador, sin subagentes)
+1. Leé los 4 findings files + `ESTADO.md`.
+2. Volcá todo a `checkpoint/LEDGER.md` (filas `F-xx`, vos único escritor).
+3. **Cruzá los 3 ángulos** (vertical S1 / horizontal S2 / focalizado S3+S4): por cada hallazgo, ¿lo vieron varios? → `COINCIDE` (alta confianza). ¿Solo uno cubriendo una zona que otro también cubría? → bandera de sesgo, re-verificalo vos directo.
+4. **Re-verificá físicamente** cada `archivo:línea` (abrí el archivo) y la **fuente citada**. Lo que no se sostiene → `FALSO-POSITIVO`.
+5. **Severidad final** calibrada a cátedra (reincidencia sube un nivel).
+6. **Salida:** fix-list canónica ordenada por severidad (solo `ABIERTO`), cada ítem con fix concreto. Bitácora con nuevos / coincidencias / falsos-positivos.
+7. **Gate:** preguntá al usuario *"Consolidación lista (N abiertos). ¿Aplico fixes?"*.
+
+### Paso 2 — FIXES (overseer por cluster) — tras confirmación
+Agrupá los `ABIERTO` + los **9 bajos** del `ESTADO.md` en **clusters por archivos disjuntos**. Un agente `overseer` por cluster; clusters con archivos solapados → secuenciales; disjuntos → paralelo (con `isolation: "worktree"` si corren a la vez).
+> **9 bajos:** B-02 `.gitignore` (`*.iml`/`.vscode/`/`bin/`/`out/`), B-03 `AGENTS.md` vs `CLAUDE.md`, B-05 Jackson sin pom, B-06 `@PathVariable` sin nombre en `FavoritesController:45,56`, B-07 dead code `TotalPriceSummary` + `final` en interfaces DAO, B-10 `em.flush()` en `RentJpaDaoTest:108`/`BlockJpaDaoTest:73`/`ImageJpaDaoTest:46`, B-11 Jetty `<path>8080>`→`<httpConnector><port>`, B-12 `lenient()`×10.
+
+Misión de fix (plantilla):
+```
+Sos un overseer aplicando fixes en paw-2026a-10. Aplicá checkpoint/CHARTER.md (respetá docs/ y
+convenciones). Arreglá EXACTAMENTE estos hallazgos (nada fuera de su scope): «FILAS DEL LEDGER».
+Por cada uno devolvé: fila | archivo:línea | qué cambiaste | por qué cierra el hallazgo. Si un fix
+obliga a tocar tests/schema/i18n para no romper, hacelo y avisalo. NO declares verde el build.
+```
+Cuando devuelven: actualizá LEDGER (`ABIERTO`→`ARREGLADO`), marcá `ESTADO.md` (☐→☑), corré `mvn clean test`. Rojo → reasignás. **Gate:** *"Fixes aplicados, tests verdes. ¿Re-verifico?"*.
+
+### Paso 3 — RE-VERIFICACIÓN ADVERSARIAL (overseer en paralelo) — tras confirmación
+Cierra la cadena: el output de los fixes es el input que se rechequea.
+- **N agentes adversariales** (uno por cluster): leen las filas `ARREGLADO` e **intentan probar que el fix está mal/incompleto/rompió otra cosa**. Default: mal hasta demostrar lo contrario.
+- **1 agente paranoico fresco** (estilo `/corrector-eyes`): pasada de cero con TODOS los findings TP1+TP2 de `correcciones-cohorte.md`.
+
+Misión adversarial (plantilla):
 ```
 Sos un overseer escéptico. Aplicá checkpoint/CHARTER.md. READ-ONLY. Default: el fix está MAL hasta
-que demuestres lo contrario. Para cada fila ARREGLADO de tu cluster («FILAS»): abrí el código,
-intentá refutar que el hallazgo quedó cerrado (¿sigue el patrón?, ¿se movió?, ¿el fix rompió otra
-cosa?, ¿hay tests que lo cubran?). DEVOLVÉ por fila: VERIFICADO-OK (con la evidencia) o REABIERTO
-(con archivo:línea + por qué). No escribas el LEDGER.
+demostrar lo contrario. Por cada fila ARREGLADO de tu cluster («FILAS»): abrí el código, intentá
+refutar que quedó cerrado (¿sigue el patrón?, ¿se movió?, ¿rompió otra cosa?, ¿hay test que lo cubra?).
+DEVOLVÉ por fila: VERIFICADO-OK (con evidencia) o REABIERTO (archivo:línea + por qué). No escribas archivos.
 ```
+Actualizá LEDGER: `ARREGLADO`→`RE-VERIFICADO-OK` o `→REABIERTO`; nuevos del paranoico → `ABIERTO`. **Si hay `REABIERTO`/nuevos → volvé al Paso 2.**
 
-El orquestador actualiza el LEDGER: `ARREGLADO`→`RE-VERIFICADO-OK` o `→REABIERTO`. Hallazgos nuevos del paranoico → filas `FD-xx ABIERTO`. **Si hay `REABIERTO` o nuevos `ABIERTO` → volver a la OLA C.**
+### Paso 4 — DIFF + SELLO (orquestador)
+1. 1 agente `overseer` sobre `git diff` del branch: ¿los fixes metieron XSS / lógica en controller / `Mockito.verify` / N+1 / falta `@Transactional` / ownership en service / magic strings? Lo que salga → LEDGER `ABIERTO` → Paso 2.
+2. `mvn clean compile` + `mvn clean test` verdes (rojo → Paso 2).
+3. **Definition of Done** del CHARTER: ¿toda fila `RE-VERIFICADO-OK` o `FALSO-POSITIVO`? ¿cero `ABIERTO`/`REABIERTO`/`EN-FIX`?
+4. Si sí + build verde → escribí en la bitácora del LEDGER **`SELLADO YYYY-MM-DD`** + resumen. Si no → listá bloqueantes y volvé al Paso 2.
+
+**Arrancar la sección final:**
+```
+/implementation Corré la SECCIÓN FINAL (Consolidación) de 0_Plans/audits/2daEntrega/PLAN_CHEQUEO_PRE-ENTREGA.md.
+Verificá primero que los 4 findings files (S1-S4) están con ESTADO: COMPLETA; si falta alguno, pará.
+Después consolidá en checkpoint/LEDGER.md, y seguí Paso 1→4 (con gates de confirmación) hasta el SELLO.
+```
 
 ---
 
-## OLA E — RE-CHECK DEL DIFF (1 overseer)
+## ✅ Checklist global
 
-Garantiza que los fixes no metieron errores graves nuevos.
-```
-Sos un overseer. Aplicá checkpoint/CHARTER.md. READ-ONLY. Corré `git diff` del branch y revisá
-SOLO lo modificado en esta sesión: ¿se introdujo XSS, lógica en controller, Mockito.verify, N+1,
-falta de @Transactional, ownership en service, magic strings? DEVOLVÉ hallazgos (formato de fila)
-o "DIFF LIMPIO" con qué verificaste.
-```
-El orquestador vuelca a `FE-xx`. Si hay graves → volver a la OLA C.
-
----
-
-## OLA F — COMPUERTA FINAL / SELLO (orquestador)
-
-1. `mvn clean compile` y `mvn clean test` → ambos verdes (si rojo, archivo:línea y → OLA C).
-2. Verificá la **Definition of Done** del CHARTER contra el LEDGER: ¿toda fila en `RE-VERIFICADO-OK` o `FALSO-POSITIVO`? ¿cero `ABIERTO`/`REABIERTO`/`EN-FIX`?
-3. Si sí + build verde → escribí en la bitácora del LEDGER: **`SELLADO YYYY-MM-DD`** y reportá el resumen. Si no → listá los bloqueantes y volvé a la OLA C.
+- [ ] **S1** Verticales → `findings/S1-verticales.md` `ESTADO: COMPLETA`
+- [ ] **S2** Horizontales → `findings/S2-horizontales.md` `ESTADO: COMPLETA`
+- [ ] **S3** Controles → `findings/S3-controles.md` `ESTADO: COMPLETA`
+- [ ] **S4** Seguridad → `findings/S4-seguridad.md` `ESTADO: COMPLETA`
+- [ ] **S-FINAL · P1** Consolidación → `LEDGER.md` + fix-list canónica
+- [ ] **S-FINAL · P2** Fixes + 9 bajos → `ARREGLADO` + `ESTADO.md` ☑ + tests verdes
+- [ ] **S-FINAL · P3** Adversarial + paranoico → `RE-VERIFICADO-OK` (si reabre → P2)
+- [ ] **S-FINAL · P4** Diff + `mvn` + DoD → **SELLADO**
 
 ---
 
-## Checklist de ejecución (orden estricto)
+## Por qué esto no cae en sesgo de confirmación
 
-- [ ] **Pre** Orquestador leyó CHARTER + LEDGER; `mvn clean test` baseline verde
-- [ ] **A** 11 overseer en paralelo (V1-4, H1-3, C1-4) → devuelven hallazgos
-- [ ] **B** Reconciliación → LEDGER consolidado + fix-list canónica
-- [ ] **C** Fixes por cluster (overseer) + 9 bajos → `ARREGLADO` + `ESTADO.md` ☑ + tests verdes
-- [ ] **D** Adversarial + paranoico → `RE-VERIFICADO-OK` / `REABIERTO` (si reabre → OLA C)
-- [ ] **E** Re-check del diff (overseer) → limpio (si grave → OLA C)
-- [ ] **F** Compuerta: `mvn` verde + DoD cumplida → **SELLADO** (o loop a C)
-
----
-
-## Cómo arrancarlo
-
-```
-/implementation Ejecutá 0_Plans/audits/2daEntrega/PLAN_CHEQUEO_PRE-ENTREGA.md. Seguí las
-"INSTRUCCIONES PARA /implementation": sos el orquestador, lanzás olas de agentes overseer en
-paralelo, sos el único que escribe checkpoint/LEDGER.md, y no terminás hasta el SELLO.
-Empezá por el baseline (mvn clean test) y la OLA A.
-```
+- S1–S4 atacan el código desde **tres ángulos** (vertical, horizontal, focalizado) **a ciegas** entre sí: ningún agente ve los hallazgos de otra sección. Coincidencias entre ángulos = confianza; divergencias = la señal más alta.
+- La **consolidación** obliga a justificar con evidencia por qué un ángulo vio algo que otro no — nada por inercia.
+- La **re-verificación adversarial** ataca los fixes en vez de confiar en ellos, + una pasada paranoica fresca.
+- El **CHARTER** fuerza, en toda sección: cita de fuente (docs/ + wiki), lectura física de la línea, e intento de refutación antes de aceptar un hallazgo.

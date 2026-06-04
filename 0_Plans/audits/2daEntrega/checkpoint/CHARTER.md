@@ -27,7 +27,7 @@
 
 8. **Severidad calibrada a la cátedra:** `conceptual-grave` · `grave` · `medio` · `bajo` · `falso-positivo`. **Reincidencia TP1→TP2 sube un nivel** (penalización doble — cruzar contra `correcciones-cohorte.md §2` y `§4.2`).
 
-9. **Salida del agente = hallazgos devueltos, NO escritura del LEDGER.** Los agentes `overseer` que corren en paralelo **DEVUELVEN** sus hallazgos al orquestador en el formato de fila de abajo (como texto). **El único que escribe `checkpoint/LEDGER.md` es el orquestador** (`/implementation`), después de que toda la ola devolvió — así no hay escrituras concurrentes ni filas duplicadas. Si una fila ya existe, el orquestador la **actualiza** (estado, verificado-por).
+9. **Salida del agente = hallazgos devueltos; el orquestador escribe el archivo de su sección.** Los agentes `overseer` **DEVUELVEN** sus hallazgos al orquestador de su sección (formato de fila de abajo, como texto). El orquestador de cada sección es el **único** que escribe el findings file de **esa** sección (`checkpoint/findings/<SECCIÓN>.md`) — nunca el de otra sección. **`checkpoint/LEDGER.md` lo escribe SOLO la SECCIÓN FINAL** (consolidación), leyendo todos los findings files. Así cada sección es independiente y puede correr en otra cuenta/máquina sin colisión de escrituras.
 
 10. **Read-only en descubrimiento.** Durante las olas de auditoría (A) y re-verificación (D) los agentes **no modifican código**: solo leen (`Read`/`Grep`/`Glob`/`Bash` de solo lectura) y devuelven hallazgos. Editar/escribir código es exclusivo de la ola de FIXES (C).
 

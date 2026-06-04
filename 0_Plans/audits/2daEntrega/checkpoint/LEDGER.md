@@ -1,6 +1,7 @@
-# LEDGER — Registro de hallazgos del chequeo pre-entrega TP2
+# LEDGER — Registro consolidado de hallazgos del chequeo pre-entrega TP2
 
-> Hilo de la cadena. Cada fase lee este archivo, re-verifica lo `ABIERTO` y agrega/actualiza filas.
+> **Lo escribe SOLO la SECCIÓN FINAL (consolidación)**, leyendo `checkpoint/findings/*.md`.
+> Durante el descubrimiento, cada sección escribe su propio findings file; este archivo queda vacío hasta la consolidación.
 > Formato y reglas: ver `CHARTER.md`. **No duplicar filas** — actualizar la existente.
 > Estados: `ABIERTO` · `FALSO-POSITIVO` · `EN-FIX` · `ARREGLADO` · `RE-VERIFICADO-OK` · `REABIERTO`.
 

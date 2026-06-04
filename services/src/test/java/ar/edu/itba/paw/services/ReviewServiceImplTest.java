@@ -244,24 +244,37 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testReplyToReviewWhenValidReturnsUpdatedReview() {
+    public void testReplyToReviewWhenValidReturnsReview() {
         // 1. Arrange
         final Review review = Mockito.mock(Review.class);
         Mockito.when(review.getId()).thenReturn(REVIEW_ID);
         Mockito.when(review.hasReply()).thenReturn(false);
 
-        final Review updatedReview = Mockito.mock(Review.class);
-        Mockito.when(updatedReview.getReply()).thenReturn(REPLY);
-
         Mockito.when(reviewDao.findByRentId(RENT_ID)).thenReturn(Optional.of(review));
         Mockito.when(reviewDao.addReply(Mockito.eq(REVIEW_ID), Mockito.eq(REPLY), Mockito.any()))
-               .thenReturn(updatedReview);
+               .thenReturn(true);
 
         // 2. Exercise
         final Review result = reviewService.replyToReview(RENT_ID, REPLY);
 
         // 3. Assert
-        Assertions.assertEquals(REPLY, result.getReply());
+        Assertions.assertNotNull(result);
+    }
+
+    @Test
+    public void testReplyToReviewWhenConcurrentDuplicateThrowsReviewAlreadyRepliedException() {
+        // 1. Arrange
+        final Review review = Mockito.mock(Review.class);
+        Mockito.when(review.getId()).thenReturn(REVIEW_ID);
+        Mockito.when(review.hasReply()).thenReturn(false);
+
+        Mockito.when(reviewDao.findByRentId(RENT_ID)).thenReturn(Optional.of(review));
+        Mockito.when(reviewDao.addReply(Mockito.eq(REVIEW_ID), Mockito.eq(REPLY), Mockito.any()))
+               .thenReturn(false);
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(ReviewAlreadyRepliedException.class,
+                () -> reviewService.replyToReview(RENT_ID, REPLY));
     }
 
     @Test

@@ -20,6 +20,10 @@ public interface ReviewService {
 
     Page<ReviewView> getReviewViewsByProduct(Long productId, int pageNumber);
 
+    /** Maps the review for the given rent to a {@link ReviewView} ready for rendering.
+     *  Returns empty if the rent has no review yet. */
+    Optional<ReviewView> findReviewViewByRentId(Long rentId);
+
     /**
      * Creates the review for the given rent, optionally attaching public photos. The caller being the
      * renter of the rent is enforced by {@code @PreAuthorize} on the controller, not here.

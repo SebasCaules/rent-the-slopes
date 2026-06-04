@@ -1,7 +1,5 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.models.Review;
 import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
@@ -69,22 +67,9 @@ public class RentRequestController {
         mav.addObject("view", rentService.buildRentManageView(rentId, userId));
         mav.addObject("canReview", reviewService.isEligibleForReview(userId, rentId));
         mav.addObject("reviewSent", reviewSent);
-        mav.addObject("reviewView", reviewService.findByRentId(rentId)
-                .map(RentRequestController::toReviewView)
-                .orElse(null));
+        mav.addObject("reviewView", reviewService.findReviewViewByRentId(rentId).orElse(null));
         mav.addObject("replyMaxLength", ReviewReplyForm.REPLY_MAX_LENGTH);
         return mav;
-    }
-
-    private static ReviewView toReviewView(final Review r) {
-        return new ReviewView(
-                r.getReviewer(),
-                r.getRating(),
-                r.getComment(),
-                r.getCreatedAt(),
-                r.getReply(),
-                r.getReplyCreatedAt(),
-                r.getImages().stream().map(Image::getId).toList());
     }
 
     @PreAuthorize("@rentAccessHandler.canAccessAsRenter(authentication, #rentId)")
@@ -134,8 +119,7 @@ public class RentRequestController {
         if (errors.hasErrors()) {
             final ModelAndView mav = new ModelAndView("rent/manage");
             mav.addObject("view", rentService.buildRentManageView(rentId, loggedUser.getId()));
-            mav.addObject("reviewView", reviewService.findByRentId(rentId)
-                    .map(RentRequestController::toReviewView).orElse(null));
+            mav.addObject("reviewView", reviewService.findReviewViewByRentId(rentId).orElse(null));
             mav.addObject("canReview", false);
             mav.addObject("replyMaxLength", ReviewReplyForm.REPLY_MAX_LENGTH);
             return mav;

@@ -6,9 +6,9 @@ import ar.edu.itba.paw.webapp.form.RequestLocationForm;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -24,13 +24,13 @@ public class RequestLocationController {
         this.locationService = locationService;
     }
 
-    @RequestMapping(value = "/locations/request", method = RequestMethod.GET)
+    @GetMapping("/locations/request")
     public ModelAndView requestLocationForm(
             @ModelAttribute("requestLocationForm") final RequestLocationForm form) {
         return new ModelAndView("location/requestLocation");
     }
 
-    @RequestMapping(value = "/locations/request", method = RequestMethod.POST)
+    @PostMapping("/locations/request")
     public ModelAndView submitLocationRequest(
             @Valid @ModelAttribute("requestLocationForm") final RequestLocationForm form,
             final BindingResult errors,

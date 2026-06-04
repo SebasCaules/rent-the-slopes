@@ -293,6 +293,8 @@ El COUNT JPQL NO une `prices` — cuenta todos los productos del provider (excep
 
 ### B-CAT-B-01 — BAJA — `@RequestMapping` en `RequestLocationController` y `LandingController` en vez de `@GetMapping`/`@PostMapping`
 
+> **RESUELTO.** `RequestLocationController`: `@RequestMapping(method=GET)` → `@GetMapping` y `@RequestMapping(method=POST)` → `@PostMapping`; imports de `RequestMapping` y `RequestMethod` eliminados, añadidos `GetMapping` y `PostMapping`. `LandingController` ya fue corregido como parte de M-CAT-M-05. El proyecto usa ahora `@GetMapping`/`@PostMapping` en todos sus controllers.
+
 **Archivo:** `webapp/.../controller/RequestLocationController.java:27, 33`; `LandingController.java:20`
 
 ```java

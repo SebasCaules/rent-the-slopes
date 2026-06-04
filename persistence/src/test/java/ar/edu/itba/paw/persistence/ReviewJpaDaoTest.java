@@ -254,6 +254,7 @@ public class ReviewJpaDaoTest {
 
         // 2. Exercise
         final Review result = reviewDao.save(rentId, rating, comment);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -411,6 +412,7 @@ public class ReviewJpaDaoTest {
 
         // 2. Exercise
         final Review result = reviewDao.addReply(reviewId, reply, repliedAt);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(reply, result.getReply());

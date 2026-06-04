@@ -43,14 +43,12 @@ public class ProductViewJpaDao implements ProductViewDao {
         final User user = userId != null ? em.getReference(User.class, userId) : null;
         final ProductView view = new ProductView(product, user, now);
         em.persist(view);
-        em.flush();
         return view;
     }
 
     @Override
     public void touch(final ProductView view, final LocalDateTime now) {
         view.touch(now);
-        em.flush();
     }
 
     @Override

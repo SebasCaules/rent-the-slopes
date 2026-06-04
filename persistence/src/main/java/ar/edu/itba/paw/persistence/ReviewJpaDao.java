@@ -81,7 +81,6 @@ public class ReviewJpaDao implements ReviewDao {
         final Rent rent = em.getReference(Rent.class, rentId);
         final Review review = new Review(rent, rating, comment, LocalDateTime.now());
         em.persist(review);
-        em.flush();
         return review;
     }
 
@@ -171,7 +170,6 @@ public class ReviewJpaDao implements ReviewDao {
     public Review addReply(final Long reviewId, final String reply, final LocalDateTime repliedAt) {
         final Review review = em.find(Review.class, reviewId);
         review.addReply(reply, repliedAt);
-        em.flush();
         return review;
     }
 }

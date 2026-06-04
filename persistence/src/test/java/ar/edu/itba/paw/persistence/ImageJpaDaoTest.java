@@ -13,6 +13,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +41,9 @@ public class ImageJpaDaoTest {
     @Autowired
     private DataSource dataSource;
 
+    @PersistenceContext
+    private EntityManager em;
+
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
@@ -53,6 +58,7 @@ public class ImageJpaDaoTest {
 
         // 2. Exercise
         final Image result = imageDao.createImage(bytes);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -69,6 +75,7 @@ public class ImageJpaDaoTest {
 
         // 2. Exercise
         final List<Long> newImageIds = imageDao.copyImages(sourceImageIds);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(2, newImageIds.size());

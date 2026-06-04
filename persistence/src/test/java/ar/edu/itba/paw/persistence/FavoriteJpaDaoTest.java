@@ -13,6 +13,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +32,9 @@ public class FavoriteJpaDaoTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @PersistenceContext
+    private EntityManager em;
 
     private JdbcTemplate jdbcTemplate;
 
@@ -54,6 +59,7 @@ public class FavoriteJpaDaoTest {
 
         // 2. Exercise
         favoriteDao.addFavorite(userId, productId);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
@@ -68,6 +74,7 @@ public class FavoriteJpaDaoTest {
 
         // 2. Exercise
         favoriteDao.addFavorite(userId, productId);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
@@ -82,6 +89,7 @@ public class FavoriteJpaDaoTest {
 
         // 2. Exercise
         favoriteDao.removeFavorite(userId, productId);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,
@@ -96,6 +104,7 @@ public class FavoriteJpaDaoTest {
 
         // 2. Exercise
         favoriteDao.removeFavorite(userId, productId);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USER_FAVORITES_TABLE,

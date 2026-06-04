@@ -429,6 +429,12 @@
   font-weight: 600;
   line-height: 1.2;
   border: 1px solid transparent;
+  /* A chip is an atomic pill — it must never wrap. The table cell sets
+     overflow-wrap: anywhere as a blanket guard for long emails/names, and that
+     rule is inherited here, breaking even short labels ("Admin") mid-word into
+     two lines when the column is narrow. Opt out the same way .cell-actions
+     does, so the leading icon, label and trailing affordance stay on one line. */
+  white-space: nowrap;
 }
 
 .admin-role-badge::before {

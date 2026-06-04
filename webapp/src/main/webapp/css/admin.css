@@ -185,9 +185,11 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 0.85rem;
-  /* Allow horizontal scroll at tablet widths instead of clipping wide tables. */
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  /* No nested scroll: the table never gets its own scrollbar inside the card
+     (no scroll-within-scroll). The table is width:100% and its cells wrap
+     (overflow-wrap: anywhere), so the content fits the card; below 576px the
+     generic table stacks into rows. */
+  overflow-x: visible;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--prussian-blue) 5%, transparent);
 }
 
@@ -3256,11 +3258,14 @@ a.admin-status-badge {
     border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-border));
   }
 
-  /* Skip lift when the section is the embedded product card sidebar
-     (its inner paw:product-card already lifts on hover). */
+  /* Skip lift AND shadow when the section is the embedded product card
+     sidebar: its inner paw:product-card is already a fully elevated card
+     (border + surface + shadow), so adding a shadow to the wrapping
+     section here would stack a second drop shadow on top of the card's
+     own one. Defer entirely to the inner card — no transform, no shadow. */
   .admin-report-section--product:hover {
     transform: none;
-    box-shadow: var(--shadow-card);
+    box-shadow: none;
     border-color: var(--color-border);
   }
 

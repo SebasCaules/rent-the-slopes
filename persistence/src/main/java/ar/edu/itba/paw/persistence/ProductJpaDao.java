@@ -13,12 +13,15 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.persistence.dto.RentTotalSummary;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.LockModeType;
 import javax.persistence.PersistenceContext;
 import javax.persistence.Query;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -321,6 +324,72 @@ public class ProductJpaDao implements ProductDao {
         final List<Long> ids = toIds(rawIds);
 
         return new Page<>(loadProducts(ids), pageNumber, pageSize, total);
+    }
+
+    // Per-(product, day) effective-price selection ranked with the exact Price.EFFECTIVE_ORDER precedence
+    // — special (price_to NOT NULL) over default, then most recent inserted_at, then highest id — picked
+    // via ROW_NUMBER() OVER (PARTITION BY product, day) so rn = 1 is the effective row of each day.
+    //
+    // PostgreSQL-specific by design: uses generate_series for the day range and a PARTITION BY window
+    // function, neither of which HSQLDB 2.3.1 (the test DB) supports. The cátedra granted an explicit
+    // exception to use these and to skip the HSQLDB persistence test for this method. The CTE skeleton
+    // is the basis for the future TOTAL_PRICE sort, which swaps `WHERE p.id IN (...)` for the criteria
+    // WHERE and adds `ORDER BY usd_total ... LIMIT/OFFSET`.
+    @Override
+    public Map<Long, RentTotalSummary> computeRentTotals(final Collection<Long> productIds,
+                                                         final LocalDate from, final LocalDate to) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final List<Long> ids = new ArrayList<>(productIds);
+
+        final StringBuilder idList = new StringBuilder();
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) {
+                idList.append(", ");
+            }
+            idList.append(":id").append(i);
+        }
+
+        final String sql =
+                "WITH days AS ("
+                + "  SELECT generate_series(CAST(:from AS date), CAST(:to AS date), INTERVAL '1 day')::date AS day"
+                + "),"
+                + "ranked AS ("
+                + "  SELECT p.id AS product_id, pr.amount, pr.currency,"
+                + "         ROW_NUMBER() OVER ("
+                + "             PARTITION BY p.id, d.day"
+                + "             ORDER BY CASE WHEN pr.price_to IS NOT NULL THEN 1 ELSE 0 END DESC,"
+                + "                      pr.inserted_at DESC, pr.id DESC) AS rn"
+                + "  FROM products p"
+                + "  CROSS JOIN days d"
+                + "  JOIN prices pr ON pr.product_id = p.id"
+                + "      AND pr.price_from <= d.day"
+                + "      AND (pr.price_to IS NULL OR pr.price_to >= d.day)"
+                + "  WHERE p.id IN (" + idList + ")"
+                + ")"
+                + " SELECT product_id, SUM(amount) AS total, MIN(currency) AS currency"
+                + " FROM ranked WHERE rn = 1 GROUP BY product_id";
+
+        final Query query = em.createNativeQuery(sql);
+        query.setParameter("from", from);
+        query.setParameter("to", to);
+        for (int i = 0; i < ids.size(); i++) {
+            query.setParameter("id" + i, ids.get(i));
+        }
+
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = query.getResultList();
+        final Map<Long, RentTotalSummary> result = new LinkedHashMap<>();
+        for (final Object[] row : rows) {
+            final long productId = ((Number) row[0]).longValue();
+            final BigDecimal total = (BigDecimal) row[1];
+            // currency is stored as the enum name() in a VARCHAR(3) column. By domain invariant a product
+            // has a single currency, so MIN(currency) == the first effective day's currency.
+            final Currency currency = Currency.valueOf((String) row[2]);
+            result.put(productId, new RentTotalSummary(productId, total, currency));
+        }
+        return result;
     }
 
     private List<Product> loadProducts(final List<Long> ids) {

@@ -82,67 +82,62 @@ ROW_NUMBER() OVER (
 
 ---
 
-## 4. Diseño de la query (native — días en Java + `VALUES` inline + subquery correlacionada)
+## 4. Diseño de la query (native — `generate_series` + `ROW_NUMBER() OVER (PARTITION BY …)`)
 
-> **⚠️ Cambio respecto del plan original tras el Checkpoint 0 (spike ejecutado en HSQLDB 2.3.1).**
-> El diseño con **CTE recursivo** + **`ROW_NUMBER() OVER (PARTITION BY …)`** **NO es viable** en la BD de tests:
-> - `WITH RECURSIVE days(...)` → **"General error" en runtime** (recursive CTE roto en HSQLDB 2.3.1; arreglado recién en 2.3.4+). Falla hasta un simple `SELECT COUNT(*) FROM days`.
-> - `ROW_NUMBER() OVER (PARTITION BY …)` → **`unexpected token: PARTITION`** (window functions con partición no soportadas en 2.3.1).
-> - `generate_series` → PostgreSQL-only, descartado de entrada.
->
-> El codebase ya evita window functions por esta razón: `EFFECTIVE_PRICE_JOIN` usa una **subquery correlacionada `pr.id = (SELECT … ORDER BY … LIMIT 1)`**. Adoptamos el mismo patrón.
+> **Excepción otorgada por la cátedra (2026-06-04).** El Checkpoint 0 (spike) probó que ni el CTE recursivo
+> ni las window functions con `PARTITION BY` corren en HSQLDB 2.3.1 (la BD de tests). Se consultó a los
+> profesores y **autorizaron explícitamente** usar `generate_series` + `ROW_NUMBER() OVER (PARTITION BY …)`
+> (PostgreSQL-only) **y omitir el test de persistencia** de este método. Por eso este método es PostgreSQL-only
+> a propósito y no tiene test en `ProductJpaDaoTest`. (Hallazgos del spike, como referencia histórica:
+> `WITH RECURSIVE days` → "General error" en runtime en 2.3.1; `OVER (PARTITION BY …)` → `unexpected token: PARTITION`.)
 
-### Enfoque confirmado (probado: 300 single, 300 multi-producto, 360 desempate `inserted_at`)
+### Enfoque
 
-1. **Enumerar los días del rango `[from, to]` en Java** (mera secuencia de calendario — NO es lógica de negocio) y pasarlos como tabla **inline `VALUES(...)`** de `DATE`, un parámetro por día.
-2. Para cada `(producto, día)`, elegir el precio efectivo con una **subquery correlacionada** idéntica en orden a `Price.EFFECTIVE_ORDER` (incluyendo el 3er nivel `id DESC` — ver §2).
+1. **`generate_series(from, to, INTERVAL '1 day')`** genera los días del rango en SQL.
+2. Para cada `(producto, día)`, `ROW_NUMBER() OVER (PARTITION BY p.id, d.day ORDER BY …)` rankea los precios candidatos con el orden exacto de `Price.EFFECTIVE_ORDER` (incl. 3er nivel `id DESC` — ver §2); `rn = 1` es el efectivo del día.
 3. `SUM(amount)` y `MIN(currency)` agrupando por producto.
 
 ```sql
-SELECT p.id AS product_id,
-       SUM(pr.amount) AS total,
-       MIN(pr.currency) AS currency
-FROM products p
-CROSS JOIN (VALUES (CAST(? AS DATE)), (CAST(? AS DATE)), … ) AS d(day)   -- un ? por día (Java)
-JOIN prices pr ON pr.id = (
-    SELECT p2.id FROM prices p2
-     WHERE p2.product_id = p.id
-       AND p2.price_from <= d.day
-       AND (p2.price_to IS NULL OR p2.price_to >= d.day)
-     ORDER BY CASE WHEN p2.price_to IS NOT NULL THEN 1 ELSE 0 END DESC,  -- especial > default
-              p2.inserted_at DESC,                                       -- más reciente
-              p2.id DESC                                                 -- id más alto
-     LIMIT 1)
-WHERE p.id IN (?, ?, …)                                                  -- ids de la página
-GROUP BY p.id
+WITH days AS (
+    SELECT generate_series(CAST(:from AS date), CAST(:to AS date), INTERVAL '1 day')::date AS day
+),
+ranked AS (
+    SELECT p.id AS product_id, pr.amount, pr.currency,
+           ROW_NUMBER() OVER (
+               PARTITION BY p.id, d.day
+               ORDER BY CASE WHEN pr.price_to IS NOT NULL THEN 1 ELSE 0 END DESC,  -- especial > default
+                        pr.inserted_at DESC,                                       -- más reciente
+                        pr.id DESC                                                 -- id más alto
+           ) AS rn
+    FROM products p
+    CROSS JOIN days d
+    JOIN prices pr ON pr.product_id = p.id
+                  AND pr.price_from <= d.day
+                  AND (pr.price_to IS NULL OR pr.price_to >= d.day)
+    WHERE p.id IN (:id0, :id1, …)                                                  -- ids de la página
+)
+SELECT product_id, SUM(amount) AS total, MIN(currency) AS currency
+FROM ranked WHERE rn = 1 GROUP BY product_id
 ```
 
-> **Importante (probado en spike):** la subquery correlacionada **debe** referenciar `d.day` de una tabla **inline `VALUES`** (o cualquier tabla no-recursiva). Si `d.day` viene de un CTE recursivo, HSQLDB 2.3.1 tira "General error". Por eso los días se enumeran en Java.
+### Construcción en el DAO
 
-### Forma del parámetro / construcción en el DAO
-
-- Construir el fragmento `(VALUES (CAST(? AS DATE)), …)` dinámicamente con `numDays` placeholders y bindear cada día (`java.sql.Date.valueOf(localDate)`), iterando `from..to` inclusive.
-- `p.id IN (?, …)` con un placeholder por id de la página (igual que ya se hace en otros métodos).
-- Total de parámetros = `numDays + numIds`. Acotado: el filtro de fechas del catálogo cubre duraciones de alquiler razonables (días/semanas); incluso 365 días + 12 ids está muy por debajo de cualquier límite JDBC. Si se quisiera blindar, cap del rango en el form/validador (fuera de alcance).
-- Reusar `em.createNativeQuery(...)` con parámetros **posicionales** (`?1, ?2, …`) o un helper de binding; mantener el estilo del método `findByCriteria` vecino.
+- `:from` / `:to` bindeados como `LocalDate` (Hibernate → DATE). El `::date` cast normaliza el `timestamptz` que devuelve `generate_series`.
+- `p.id IN (:id0, …)` con un placeholder por id de la página (igual que `findByCriteria` vecino) — `em.createNativeQuery` con named params.
+- La partición es por **`(p.id, d.day)`**: un precio efectivo por producto **por día**.
 
 ### Notas de equivalencia con `computeRentPriceFromPrices`
 
-- **`SUM(amount)`** sobre los días efectivos = `Σ días` del amount efectivo de cada día. En Java, `computeRentPriceFromPrices` hace `Σ segmentos (amount × días)`. Idénticos: cada día aporta el amount de su precio efectivo; sumar por segmento o día a día da el mismo número (verificado: 300 = 100×3; 360 = 120×3).
-- **Selección de precio efectivo:** la subquery correlacionada (`CASE special DESC, inserted_at DESC, id DESC LIMIT 1`) es exactamente `max(Price.EFFECTIVE_ORDER)`. El spike confirmó el desempate por `inserted_at` con el producto 20 (gana el especial insertado más tarde → 360, no 240).
-- **Moneda — `MIN(currency)`:** la regla exacta es "moneda del primer precio efectivo (día más temprano)". Por invariante de dominio, un producto activo tiene **una sola moneda** (el default la define; los especiales la heredan en `createProduct`/`updateProduct`), así que `MIN(currency) == moneda del primer día`. Dejar **un comentario** justificando el `MIN` con esta invariante.
-- **Rango de días:** enumeración `from..to` inclusive = exactamente los días de `[from, to]`, igual que los breakpoints clampeados de Java.
+- **`SUM(amount)`** sobre las filas `rn = 1` = `Σ días` del amount efectivo de cada día. En Java, `computeRentPriceFromPrices` hace `Σ segmentos (amount × días)`. Idénticos: cada día aporta el amount de su precio efectivo (300 = 100×3; 360 = 120×3).
+- **Selección de precio efectivo:** `ROW_NUMBER` con `CASE special DESC, inserted_at DESC, id DESC` y `rn = 1` es exactamente `max(Price.EFFECTIVE_ORDER)`. (El spike validó el desempate por `inserted_at` con el producto 20 → 360, no 240.)
+- **Moneda — `MIN(currency)`:** por invariante de dominio un producto activo tiene **una sola moneda**, así que `MIN(currency) == moneda del primer día efectivo`. Comentario justificándolo en el código.
+- **Rango de días:** `generate_series(from, to, …)` inclusive = exactamente los días de `[from, to]`.
 - **Predicado de solape:** `price_from <= day AND (price_to IS NULL OR price_to >= day)` = mismo filtro por día que el `.filter(...)` de Java.
-- **Sin guard de ausencia:** por invariante, todo producto en `:ids` produce ≥1 fila → una fila por producto en el resultado. No hay `NoPriceForRentRangeException`.
+- **Sin guard de ausencia:** por invariante, todo producto en `:ids` produce ≥1 fila `rn = 1` → una fila por producto. No hay `NoPriceForRentRangeException`.
 
-### Por qué ID-scoped ahora (y cómo prepara el sort)
+### Cómo prepara el sort futuro
 
-El núcleo reusable es: **inline-VALUES días × `products` × subquery correlacionada → `SUM` GROUP BY producto**. La versión ID-scoped:
-- es **testeable de forma aislada** contra el populator (pasás IDs explícitos),
-- produce **exactamente** el `total`/`currency` que hoy calcula Java (verificable 1:1),
-- usa solo construcciones que el spike ya validó en HSQLDB 2.3.1.
-
-Para el sort futuro, el mismo esqueleto se promueve: reemplazar `WHERE p.id IN (:ids)` por el `WHERE` del criteria (reusando `buildWhereClause`), envolver con `LEFT JOIN exchange_rates` para `total * COALESCE(er.rate,1.0) AS usd_total`, y `ORDER BY usd_total <dir>, p.id ASC LIMIT ? OFFSET ?`. **Eso es el otro plan, no este.** Acá dejamos el fragmento SQL (inline-VALUES + subquery correlacionada) extraído en un `private static String`/helper reutilizable.
+El esqueleto `days × products × ranked(ROW_NUMBER) → SUM GROUP BY` se promueve directo: reemplazar `WHERE p.id IN (:ids)` por el `WHERE` del criteria (reusando `buildWhereClause`), envolver con `LEFT JOIN exchange_rates` para `total * COALESCE(er.rate,1.0) AS usd_total`, y `ORDER BY usd_total <dir>, product_id ASC LIMIT ? OFFSET ?`. **Eso es el otro plan, no este.**
 
 ---
 
@@ -240,30 +235,16 @@ for (final Product p : partialPage.getContent()) {
 
 ## 7. Tests
 
-### 7.1 Persistencia — `ProductJpaDaoTest` (nuevo método `computeRentTotals`)
+### 7.1 Persistencia — `ProductJpaDaoTest` (método `computeRentTotals`)
 
-Tests unitarios contra el populator (sin mutar tablas; solo lectura). Usar IDs explícitos del populator y declarar constantes. Casos:
-
-1. **`testComputeRentTotalsWhenDefaultOnlyPriceReturnsAmountTimesDays`**
-   Producto 1 (default 100 ARS, `2020-01-01..NULL`), rango p.ej. `2026-06-01..2026-06-03` (3 días) → total `300`, currency `ARS`. (Refleja el assert del service test actual.)
-
-2. **`testComputeRentTotalsWhenSpecialCoversRangePicksSpecial`**
-   Producto 17 (default id18 @50 + especial id19 @80 `2030-01-10..2030-01-20`), rango `2030-01-10..2030-01-12` (3 días) → especial gana al default → total `240` ARS.
-
-3. **`testComputeRentTotalsWhenTwoSpecialsSameRangePicksMostRecentInsertedAt`**
-   Producto 20: especial id25 @80 (`inserted_at 2025-01-01`) y especial id26 @120 (`inserted_at 2025-06-01`), ambos `2030-01-10..2030-01-20`. Rango `2030-01-10..2030-01-20` (11 días) → gana id26 por `inserted_at` más reciente → total `1320` ARS. **Este test valida el desempate de la regla 2** (y, junto con el §2, por qué el `id DESC` debe estar).
-
-4. **`testComputeRentTotalsWhenRangeSpansSpecialAndDefaultSumsPerDay`**
-   Producto 17, rango que arranca antes del especial y entra en él (p.ej. `2030-01-08..2030-01-11`): días 8-9 default @50, días 10-11 especial @80 → total `2*50 + 2*80 = 260` ARS. Valida el `SUM` día-a-día mezclando segmentos.
-
-5. **`testComputeRentTotalsWhenMultipleIdsReturnsSummaryPerProduct`**
-   `ids = [1, 2]` (100 ARS / 50 USD), rango de N días → mapa con 2 entradas, cada una con su moneda. Valida partición por producto y que la moneda no se "filtre" entre productos.
-
-6. **(opcional) `testComputeRentTotalsWhenEmptyIdsReturnsEmptyMap`** — guard de `ids` vacío (early-return en el DAO, sin tocar la BD).
-
-Convenciones (`docs/testing.md`): AAA, constantes para IDs/tablas, comparación exacta de la colección/mapa, `final` en resultados. **No** usar otro método del DAO para preparar/verificar. Como es un read-test, **todo sale del populator** (no insertar en Arrange). Los fixtures 17/18/20/21 ya existen y cubren los escenarios — no agregar fixtures nuevos salvo que falte un rango "limpio" para el caso 1 (verificar que `2026-06-*` no choque con blocks; si choca, elegir otro rango futuro sin block).
-
-> ✅ **Checkpoint 0 ya confirmó el dialecto** (spike ejecutado): el enfoque inline-VALUES + subquery correlacionada corre en HSQLDB 2.3.1 y los casos 1/3/5 ya se validaron a mano en el spike (300, 360, multi-producto). Estos tests formalizan esa verificación contra el método real.
+> ❌ **SIN test de persistencia — exención otorgada por la cátedra.** `computeRentTotals` usa
+> `generate_series` + `ROW_NUMBER() OVER (PARTITION BY …)`, que **no corren en HSQLDB 2.3.1** (probado en
+> el Checkpoint 0). Los profesores autorizaron usar estas construcciones PostgreSQL-only **y no testear
+> este método**. Por lo tanto **no se agregan** tests en `ProductJpaDaoTest` para él.
+>
+> Verificación manual hecha durante la implementación (smoke temporal, ya removido): producto 1 = 300 ARS
+> (default ×3), producto 20 = 360 ARS (especial con `inserted_at` más reciente → valida el desempate). La
+> cobertura del comportamiento observable del catálogo queda en el **service test** (§7.2), que mockea el DAO.
 
 ### 7.2 Servicio — `ProductServiceImplTest`
 
@@ -286,24 +267,28 @@ Tests sin date filter (rama `!dateFilterActive`): **sin cambios**.
 Spike ejecutado en `ProductJpaDaoTest` (`jdbcTemplate.queryForMap`, ya removido). Resultado:
 - ❌ **CTE recursivo** (`WITH RECURSIVE days`) → "General error" en runtime (roto en HSQLDB 2.3.1).
 - ❌ **`ROW_NUMBER() OVER (PARTITION BY …)`** → `unexpected token: PARTITION` (no soportado).
-- ✅ **Días en Java → `VALUES(…)` inline + subquery correlacionada de precio efectivo + `GROUP BY` + `SUM`** → corre y da los valores correctos (300 single, 300 multi-producto con GROUP BY, 360 desempate `inserted_at` producto 20).
-**Decisión:** adoptar el enfoque inline-VALUES + subquery correlacionada de §4. El diseño original (CTE recursivo / window) queda descartado y documentado.
+- ✅ **Días en Java → `VALUES(…)` inline + subquery correlacionada** → corre en 2.3.1.
+**Decisión (revisada):** tras consultar a la cátedra, se otorgó **excepción** para usar `generate_series` +
+`ROW_NUMBER() OVER (PARTITION BY …)` (PostgreSQL-only) y **omitir el test de persistencia**. Se adopta ese
+diseño (§4). El enfoque inline-VALUES queda como fallback documentado si la excepción se revirtiera.
 
 ### Checkpoint 1 — DTO + contrato ✅ HECHO
 - Creado `RentTotalSummary` en `persistence-contracts/.../dto/`.
 - Agregada firma `computeRentTotals(...)` a `ProductDao`.
-- `ProductJpaDao` implementa un stub que tira `UnsupportedOperationException` (placeholder de Checkpoint 2) para mantener verde el resto del build.
 
-### Checkpoint 2 — Implementación en `ProductJpaDao`
-- Implementar `computeRentTotals` con el SQL de §4 (inline-VALUES días + subquery correlacionada + `GROUP BY` + `SUM`).
-- Extraer el fragmento SQL reutilizable (inline-VALUES + subquery correlacionada) a un `private static String`/helper (preparación para el sort futuro; comentar la intención).
-- Guard `ids` vacío → `Collections.emptyMap()` sin tocar la BD.
-- `mvn test -pl persistence` compila.
+### Checkpoint 2 — Implementación en `ProductJpaDao` ✅ HECHO
+- `computeRentTotals` implementado con el SQL de §4: `WITH days AS (SELECT generate_series(...)::date)`,
+  `ranked AS (... ROW_NUMBER() OVER (PARTITION BY p.id, d.day ORDER BY <EFFECTIVE_ORDER>))`,
+  `SELECT ... WHERE rn = 1 GROUP BY product_id` con `SUM(amount)`/`MIN(currency)`. Named params `:from`/`:to`
+  (`LocalDate` → DATE) y `:idN` para el `IN`. **PostgreSQL-only a propósito** (excepción de la cátedra).
+- Guard `ids` null/vacío → `Collections.emptyMap()` sin tocar la BD.
+- Verificado con smoke temporal (ya removido) — no reproducible en CI HSQLDB por la excepción. Suite
+  `persistence` 378/378 verde (nada ejercita el método en HSQLDB).
 
-### Checkpoint 3 — Tests de persistencia
-- Escribir los casos 1-6 de §7.1.
-- `mvn test -pl persistence -Dtest=ProductJpaDaoTest` verde.
-- **Verificación de equivalencia:** confirmar que los totales del SQL coinciden con lo que daba `computeRentPriceFromPrices` para los mismos fixtures/rangos (el caso 1 ya replica el `300 ARS` del service test).
+### Checkpoint 3 — Tests de persistencia ❌ OMITIDO (excepción de la cátedra)
+- No se agregan tests de `computeRentTotals` en `ProductJpaDaoTest`: usa `generate_series` + window function,
+  imposible de correr en HSQLDB 2.3.1. La cátedra eximió este método del test de persistencia.
+- La cobertura observable queda en el service test (§7.2, mockea el DAO) — Checkpoint 4.
 
 ### Checkpoint 4 — Wire en el servicio
 - Cambiar la rama date-active de `searchCatalog` (§6).
@@ -328,9 +313,9 @@ Spike ejecutado en `ProductJpaDaoTest` (`jdbcTemplate.queryForMap`, ya removido)
 |---|---|
 | `persistence-contracts/.../dto/RentTotalSummary.java` | **nuevo** DTO (`productId`, `total`, `currency`) |
 | `persistence-contracts/.../ProductDao.java` | **+** `Map<Long,RentTotalSummary> computeRentTotals(...)` |
-| `persistence/.../ProductJpaDao.java` | **impl** SQL (inline-VALUES días + subquery correlacionada); extraer fragmento a `private static String` |
+| `persistence/.../ProductJpaDao.java` | **impl** SQL `generate_series` + `ROW_NUMBER() OVER (PARTITION BY p.id, d.day)` (PostgreSQL-only, excepción cátedra) |
 | `services/.../ProductServiceImpl.java` | rama date-active de `searchCatalog` usa el DAO; import nuevo |
-| `persistence/src/test/.../ProductJpaDaoTest.java` | **+** 5-6 tests de `computeRentTotals` |
+| ~~`persistence/src/test/.../ProductJpaDaoTest.java`~~ | **sin cambios** — método eximido de test de persistencia (excepción cátedra) |
 | `services/src/test/.../ProductServiceImplTest.java` | actualizar test catálogo date-active (mock + asserts; quitar assert de segments) |
 
 **No requiere:** Flyway, `schema.sql`, cambios de contrato en `ProductService`, controller, JSP, i18n.
@@ -341,9 +326,9 @@ Spike ejecutado en `ProductJpaDaoTest` (`jdbcTemplate.queryForMap`, ya removido)
 
 | Riesgo | Mitigación |
 |---|---|
-| HSQLDB no soporta CTE recursivo / window functions | ✅ Resuelto en Checkpoint 0: descartados; se usa inline-VALUES días + subquery correlacionada (probado en 2.3.1) |
-| Cantidad de parámetros crece con el rango (`numDays + numIds`) | Acotado por duraciones de alquiler razonables; muy por debajo del límite JDBC. Cap opcional en el form (fuera de alcance) |
-| Desalineación con `Price.EFFECTIVE_ORDER` (falta `id DESC`) | §2: incluir los 3 niveles; caso de test 3 ejercita el desempate (spike confirmó 360 vía `inserted_at`) |
+| HSQLDB no soporta `generate_series` / window functions → método sin test de persistencia | Excepción explícita de la cátedra (2026-06-04). Cobertura observable vía service test (mockea el DAO). Verificación manual hecha (300/360) |
+| Query PostgreSQL-only (no portable a HSQLDB) | Aceptado: prod es PostgreSQL. El método no se ejecuta nunca en HSQLDB (ningún test lo invoca), así que la suite `persistence` sigue verde |
+| Desalineación con `Price.EFFECTIVE_ORDER` (falta `id DESC`) | §2: `ROW_NUMBER` incluye los 3 niveles; smoke confirmó 360 vía `inserted_at` |
 | Moneda incorrecta si un producto mezclara monedas | Invariante de dominio (una moneda por producto); `MIN(currency)` + comentario justificando |
 | Romper la card al perder `segments` | Verificado: card no usa segments; service test ajustado |
 | `totalCount` drift entre páginas | Sin cambios: se mantiene el `totalCount` del DAO tal cual (comentario existente) |

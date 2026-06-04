@@ -8,10 +8,13 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.persistence.dto.RentTotalSummary;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -108,4 +111,20 @@ public interface ProductDao { // Azu
      * empty page for crafted/stale {@code ?page=N} URLs (docs/pagination-and-search.md).
      */
     Page<Product> findByCriteria(CatalogCriteria criteria);
+
+    /**
+     * Computes, in SQL, the rent total per product for the inclusive date range {@code [from, to]},
+     * picking each day's effective price with the same precedence as {@code Price.EFFECTIVE_ORDER}
+     * (special over default, then most recent {@code inserted_at}, then highest {@code id}) and summing
+     * the chosen amounts across the range. Read-only over the {@code prices} table.
+     *
+     * <p>Returns one {@link RentTotalSummary} per id that has prices covering the range — by domain
+     * invariant (every product always has a covering default price), that is every id passed in. An
+     * empty/blank {@code productIds} yields an empty map without touching the DB.
+     *
+     * <p>Used to hydrate the catalog card's {@code rentTotal} when the date-range filter is active,
+     * replacing the previous "load overlapping prices + compute in Java" path. The same SQL skeleton is
+     * the basis for the future {@code CatalogOrderBy.TOTAL_PRICE} sort-before-pagination.
+     */
+    Map<Long, RentTotalSummary> computeRentTotals(Collection<Long> productIds, LocalDate from, LocalDate to);
 }

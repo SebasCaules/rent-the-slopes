@@ -20,6 +20,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.persistence.dto.RentTotalSummary;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
@@ -911,12 +912,10 @@ public class ProductServiceImplTest {
 
     @Test
     public void testSearchCatalogWhenDateFilterActiveComputesRentTotal() {
-        // 1. Arrange — 3-day range at 100 ARS/day default price → total 300 ARS.
+        // 1. Arrange — the DAO computes the rent total in SQL; the service hydrates the card from it.
         final LocalDate dateFrom = LocalDate.of(2026, 6, 1);
         final LocalDate dateTo   = LocalDate.of(2026, 6, 3);
         final Product shell = buildShell(PRODUCT_ID);
-        final Price defaultPrice = new Price(shell, BigDecimal.valueOf(100), Currency.ARS,
-                LocalDate.of(2020, 1, 1), null);
         final CatalogCriteria input = CatalogCriteria.builder()
                 .pageNumber(1)
                 .dateFrom(dateFrom)
@@ -926,9 +925,9 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Collections.emptyMap());
-        Mockito.when(priceService.findOverlappingPricesByProductIds(
-                        List.of(PRODUCT_ID), dateFrom, dateTo))
-                .thenReturn(Map.of(PRODUCT_ID, List.of(defaultPrice)));
+        Mockito.when(productDao.computeRentTotals(List.of(PRODUCT_ID), dateFrom, dateTo))
+                .thenReturn(Map.of(PRODUCT_ID,
+                        new RentTotalSummary(PRODUCT_ID, BigDecimal.valueOf(300), Currency.ARS)));
 
         // 2. Exercise
         final Page<CatalogItem> result = productService.searchCatalog(input);
@@ -940,7 +939,6 @@ public class ProductServiceImplTest {
         Assertions.assertNotNull(rentTotal);
         Assertions.assertEquals(0, BigDecimal.valueOf(300).compareTo(rentTotal.getTotal()));
         Assertions.assertEquals(Currency.ARS, rentTotal.getCurrency());
-        Assertions.assertEquals(1, rentTotal.getSegments().size());
     }
 
     // ===== getAllProductsPaginated =====

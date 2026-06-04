@@ -290,11 +290,12 @@ diseño (§4). El enfoque inline-VALUES queda como fallback documentado si la ex
   imposible de correr en HSQLDB 2.3.1. La cátedra eximió este método del test de persistencia.
 - La cobertura observable queda en el service test (§7.2, mockea el DAO) — Checkpoint 4.
 
-### Checkpoint 4 — Wire en el servicio
-- Cambiar la rama date-active de `searchCatalog` (§6).
-- Actualizar el import (`RentTotalSummary`) y dejar `computeRentPriceFromPrices`/`findOverlappingPrices` intactos.
-- Actualizar el service test (§7.2).
-- `mvn test` (todo) verde.
+### Checkpoint 4 — Wire en el servicio ✅ HECHO
+- Rama date-active de `searchCatalog` ahora llama `productDao.computeRentTotals(ids, dateFrom, dateTo)` y arma cada `CatalogItem` con `new RentPriceResult(summary.getTotal(), summary.getCurrency())` (segments vacíos; la card no los usa). Eliminado el loop con `findOverlappingPricesByProductIds` + `computeRentPriceFromPrices`.
+- Import `RentTotalSummary` agregado. `computeRentPriceFromPrices` y `findOverlappingPrices` (single) intactos para `computeRentPrice`/quote.
+- Service test `testSearchCatalogWhenDateFilterActiveComputesRentTotal` ahora mockea `productDao.computeRentTotals(...)` → `RentTotalSummary(PRODUCT_ID, 300, ARS)`; quitado el assert de `getSegments()`. Sin `Mockito.verify`.
+- `mvn test` (todo) verde: **persistence 378, services 391, BUILD SUCCESS**.
+- Nota: `priceService.findOverlappingPricesByProductIds` quedó sin uso en producción → Checkpoint 6.
 
 ### Checkpoint 5 — Verificación funcional (manual / opcional)
 - `cd webapp && mvn jetty:run`, abrir catálogo con `?dateFrom=...&dateTo=...`, confirmar que las cards muestran el mismo total/moneda que antes del refactor (comparar contra `main`).

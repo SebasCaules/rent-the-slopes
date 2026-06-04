@@ -19,6 +19,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.persistence.ProductDao;
+import ar.edu.itba.paw.persistence.dto.RentTotalSummary;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
@@ -737,19 +738,22 @@ public class ProductServiceImpl implements ProductService {
                     partialPage.getTotalCount());
         }
 
-        final Map<Long, List<Price>> overlappingByProduct =
-                priceService.findOverlappingPricesByProductIds(ids, dateFrom, dateTo);
+        // The rent total per product is now computed in SQL by the DAO (effective price per day with
+        // Price.EFFECTIVE_ORDER precedence, summed over the range) instead of loading every overlapping
+        // price and folding it in Java here. This is the stepping stone toward sorting by TOTAL_PRICE
+        // before pagination (the DAO query carries the total, so a future ORDER BY total lives there).
+        final Map<Long, RentTotalSummary> totals = productDao.computeRentTotals(ids, dateFrom, dateTo);
 
         // Domain invariant: every product always has a default price (price_from in the past,
         // price_to = NULL) that covers any future-or-present range, and the catalog date filter is
-        // @FutureOrPresentDate. computeRentPriceFromPrices therefore always finds a covering price
-        // here, so we keep totalCount exactly as the DAO reported it. Decrementing it per-page would
-        // make totalCount/totalPages drift between pages of the same search (ghost/empty pages). A
-        // genuine NoPriceForRentRangeException would signal a data bug and is allowed to surface.
+        // @FutureOrPresentDate. computeRentTotals therefore always returns a summary per product here,
+        // so we keep totalCount exactly as the DAO reported it. Decrementing it per-page would make
+        // totalCount/totalPages drift between pages of the same search (ghost/empty pages). A missing
+        // summary would signal a data bug and is allowed to surface (NPE on the impossible state).
         final List<CatalogItem> items = new ArrayList<>();
         for (final Product p : partialPage.getContent()) {
-            final List<Price> prices = overlappingByProduct.getOrDefault(p.getId(), Collections.emptyList());
-            final RentPriceResult rentTotal = computeRentPriceFromPrices(p.getId(), dateFrom, dateTo, prices);
+            final RentTotalSummary summary = totals.get(p.getId());
+            final RentPriceResult rentTotal = new RentPriceResult(summary.getTotal(), summary.getCurrency());
             items.add(new CatalogItem(
                     rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
                     rentTotal));

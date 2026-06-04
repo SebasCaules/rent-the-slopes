@@ -355,12 +355,8 @@
                     <c:if test="${not empty criteria.query}">
                         <c:param name="search" value="${criteria.query}" />
                     </c:if>
-                    <c:if test="${not empty criteria.orderBy}">
-                        <c:param name="orderBy" value="${criteria.orderBy.slug}" />
-                    </c:if>
-                    <c:if test="${not empty criteria.direction}">
-                        <c:param name="direction" value="${criteria.direction.slug}" />
-                    </c:if>
+                    <c:param name="orderBy"   value="${currentOrderBy}" />
+                    <c:param name="direction" value="${currentDirection}" />
                     <c:if test="${not empty criteria.dateFrom}">
                         <c:param name="dateFrom" value="${fn:escapeXml(criteria.dateFrom)}" />
                     </c:if>

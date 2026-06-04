@@ -245,6 +245,8 @@ public ModelAndView landing() { ... }
 
 ### M-CAT-M-06 — MEDIA — Pagination URL omite `orderBy`/`direction` cuando son el default → no preserva el sort aparente
 
+> **RESUELTO.** Las líneas 358-363 que condicionalmente emitían `orderBy`/`direction` desde `criteria.orderBy` (que puede ser null) fueron reemplazadas por `<c:param>` incondicionales que usan `${currentOrderBy}` y `${currentDirection}` — las variables del modelo que el controller ya canonicaliza con fallback (`DEFAULT_ORDER_BY_SLUG = "title"`, `DEFAULT_DIRECTION_SLUG = "asc"` en `CatalogController:206-207`). La paginación ahora es consistente con el search-bar (líneas 64-65) y el filter form (líneas 42-43) que ya emitían estas variables siempre.
+
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:358-363`
 
 ```jsp

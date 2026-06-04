@@ -102,7 +102,10 @@ Veredicto general: la capa de persistencia está madura — paginación 1+1 sist
 - **Fix:** sostener "no paginar" como contrato del método (comment explícito) o migrarlo a 1+1 si se le agrega `setFirstResult`/`setMaxResults`.
 - **Severidad:** Media — preventiva; hoy no rompe.
 
-#### A-02 (MEDIO) — `ProductJpaDao.findByCriteria` arma SQL nativo con concatenación + placeholders posicionales (riesgo de SQLi controlado, pero frágil)
+#### A-02 (MEDIO) — `ProductJpaDao.findByCriteria` arma SQL nativo con concatenación + placeholders posicionales (riesgo de SQLi controlado, pero frágil) **RESUELTO.**
+
+> **RESUELTO.**  `List<Object> whereParams` + loop posicional `for (int i ... setParameter(i+1, ...))` reemplazados por clase interna `ParamMap` con contador monotónico que genera `:p1`, `:p2`, … cada `add(value)` devuelve el placeholder listo para insertar en el SQL. Eliminada la fragilidad posicional: el nombre y el valor viajan juntos. `placeholders(count)` eliminado. Todos los 82 tests de `ProductJpaDaoTest` pasan.
+
 - **Evidencia:** `ProductJpaDao.java:284-309, 372-488` — `buildWhereClause` retorna `String` con `?` que se enumera con `for (int i ... setParameter(i+1, ...))`. La defensa contra SQLi es que **todos** los valores se pasan vía `setParameter`; no hay interpolación de strings de usuario. Sin embargo, el flujo `EFFECTIVE_PRICE_JOIN + buildPriceJoinIfNeeded + where` arma SQL sin tests dedicados a "currency + range + minRating" combinados.
 - **Fuente:** `docs/guidelines.md` (data access) + `docs/correcciones-cohorte.md` §4.1 #7 (precedencia OR/AND). Acá el `(...)` está aplicado en `appendCurrencyAndPriceClause` (línea 437) y en `appendCategoryFiltersClause` (línea 467) — pero la regla es delicada y un futuro filtro mal anidado se cuela.
 - **Fix:** cobertura específica con `ProductJpaDaoTest` para combinaciones cruzadas (locale+rating+price-range por moneda); auditar que nuevas cláusulas siempre se sumen dentro de `AND (...)`.

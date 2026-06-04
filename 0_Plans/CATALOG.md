@@ -112,7 +112,8 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_auto-deselect-sizes-on-category-deselect.md](products/plan_auto-deselect-sizes-on-category-deselect.md) | Bug Fix | Auto-deseleccionar talles al quitar categoría (evita HTTP 400) |
 | [plan_fix-wf3-product-detail-script-data.md](products/plan_fix-wf3-product-detail-script-data.md) | Bug Fix | Mover datos de strings JS a `data-*` escapados en product detail |
 | [plan_catalog-date-range-filter.md](products/plan_catalog-date-range-filter.md) | Feature | Filtro `dateFrom`/`dateTo` (excluye blocks solapados) + total estimado + sort `TOTAL_PRICE` en USD |
-| [plan_total-price-sort-sql.md](products/plan_total-price-sort-sql.md) | Refactor | Mover sort `TOTAL_PRICE` de memoria a SQL (B1 `generate_series` / B2 CTE recursivo) |
+| [plan_total-price-sort-sql.md](products/plan_total-price-sort-sql.md) | Refactor | Mover sort `TOTAL_PRICE` de memoria a SQL (B1 `generate_series` / B2 CTE recursivo). ⚠️ Borrado en `3dfe3f97` — describía el sort completo; paso previo en `plan_catalog-rent-total-in-sql` |
+| [plan_catalog-rent-total-in-sql.md](products/plan_catalog-rent-total-in-sql.md) | Refactor | Mover el cálculo de `rentTotal` (rama date-active de `searchCatalog`) a SQL en `ProductDao` (CTE recursivo días×precios, `ROW_NUMBER` por producto/día con `EFFECTIVE_ORDER` completo incl. `id DESC`). Prepara el sort `TOTAL_PRICE` sin implementarlo |
 | [plan_product-views.md](products/plan_product-views.md) | Feature | Tracking de vistas (`product_views`, upsert por user/product, skip self) + página `/my-history` |
 | [plan_scheduled-pauses.md](products/plan_scheduled-pauses.md) | Feature | Pausas programadas: `scheduled_pauses` + calendario + validación en createRent + vista de gestión |
 | [plan_provider-statistics.md](products/plan_provider-statistics.md) | Feature | Página `/products/{id}/stats` — plan maestro (ver `products/statistics/`) |

@@ -237,9 +237,9 @@ private static final class ParamMap {
 
 ## Checklist
 
-- [ ] Verificar que `PRODUCT_WITH_REVIEWS_ID` tiene precio USD activo en `populator.sql`.
-- [ ] Agregar los 3 tests de combinación.
-- [ ] Correr `mvn test -pl persistence -Dtest=ProductJpaDaoTest` → verde.
-- [ ] (Fase 2) Refactorizar a `ParamMap` en `ProductJpaDao`.
-- [ ] Correr los tests completos de persistencia → verde.
-- [ ] Registrar el plan en `0_Plans/CATALOG.md`.
+- [x] Verificar que `PRODUCT_WITH_REVIEWS_ID` tiene precio USD activo en `populator.sql`. → No tiene (ARS); los tests se diseñaron con datos existentes: test 1 demuestra resultado vacío con USD+minRating (ningún producto satisface ambos), test 2 usa ARS+dateRange, test 3 usa query+minRating.
+- [x] Agregar los 3 tests de combinación.
+- [x] Correr `mvn test -pl persistence -Dtest=ProductJpaDaoTest` → verde (82 tests, 0 fallos).
+- [x] (Fase 2) Refactorizar a `ParamMap` en `ProductJpaDao`.
+- [x] Correr los tests completos de persistencia → verde.
+- [x] Registrar el plan en `0_Plans/CATALOG.md`.

@@ -76,8 +76,8 @@
                                 id="catalog-date-range"
                                 startName="dateFrom"
                                 endName="dateTo"
-                                startValue="${criteria.dateFrom}"
-                                endValue="${criteria.dateTo}" />
+                                startValue="${fn:escapeXml(criteria.dateFrom)}"
+                                endValue="${fn:escapeXml(criteria.dateTo)}" />
                         <c:if test="${not empty dateRangeErrors}">
                             <c:forEach var="dateRangeError" items="${dateRangeErrors}">
                                 <p class="formError"><c:out value="${dateRangeError}"/></p>
@@ -362,10 +362,10 @@
                         <c:param name="direction" value="${criteria.direction.slug}" />
                     </c:if>
                     <c:if test="${not empty criteria.dateFrom}">
-                        <c:param name="dateFrom" value="${criteria.dateFrom}" />
+                        <c:param name="dateFrom" value="${fn:escapeXml(criteria.dateFrom)}" />
                     </c:if>
                     <c:if test="${not empty criteria.dateTo}">
-                        <c:param name="dateTo" value="${criteria.dateTo}" />
+                        <c:param name="dateTo" value="${fn:escapeXml(criteria.dateTo)}" />
                     </c:if>
                     <c:if test="${not empty currentMinRating}">
                         <c:param name="minRating" value="${currentMinRating}" />

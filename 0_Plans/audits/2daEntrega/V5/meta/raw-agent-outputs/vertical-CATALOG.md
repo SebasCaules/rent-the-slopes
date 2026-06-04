@@ -11,7 +11,7 @@ Scope: end-to-end del slice CATALOG, de raíz a punta (controllers → services 
 |---|---|
 | CRÍTICA | 0 |
 | ALTA    | 2 |
-| MEDIA   | 7 |
+| MEDIA   | 6 |
 | BAJA    | 6 |
 | ⚠️       | 2 |
 
@@ -167,7 +167,7 @@ public int getTotalPages() { return totalCount == 0 ? 1 : (int) Math.ceil((doubl
 
 ### M-CAT-M-03 — MEDIA — Valores de modelo escritos como EL crudo en atributos HTML (sin escape) (Resuelto)
 
-> **RESUELTO.** Los 4 sitios (`orderBy`/`direction` hidden inputs, `minRating` hidden input y el `data-value` del `rating-filter`) ahora escapan con `${fn:escapeXml(...)}`. Se eligió `fn:escapeXml` en vez de `<c:out>` para alinearse con la convención local del archivo: las demás values de atributo en `catalog.jsp` ya usan `fn:escapeXml` (líneas 40, 204-206) — `fn:escapeXml` escapa las mismas entidades HTML que `<c:out>` (`< > " ' &`) y evita el `value="<c:out .../>"` anidado, más ruidoso dentro de un atributo. Aunque los valores son enum-slugs controlados / un `Double` validado (no input directo de usuario), se escapan igual por la regla "todo valor que va a un atributo HTML se escapa" — era finding nominal nuestro de TP1.
+> **RESUELTO.** Los 4 sitios (`orderBy`/`direction` hidden inputs, `minRating` hidden input y el `data-value` del `rating-filter`) ahora escapan con `${fn:escapeXml(...)}`. Se eligió `fn:escapeXml` sobre `<c:out>` por mérito técnico, no por consistencia: las dos opciones escapan exactamente las mismas entidades (`& < > " '`, misma rutina de escape), pero **los 4 casos son valores de atributo HTML**, y ahí `fn:escapeXml` compone natural dentro del EL (`value="${fn:escapeXml(x)}"`) mientras que `<c:out>` obliga al tag anidado `value="<c:out value='${x}'/>"`, más ruidoso y con mezcla de comillas. La best-practice de JSP es `<c:out>` para texto en cuerpo de tag y `fn:escapeXml` para atributos; además es un idiom ya establecido en el codebase (`pagination.tag`, `catalog.jsp:40`). Aunque los valores son enum-slugs controlados / un `Double` validado (no input directo de usuario), se escapan igual por la regla "todo valor que va a un atributo HTML se escapa" — era finding nominal nuestro de TP1.
 
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:42-43, 201, 203`
 
@@ -192,7 +192,9 @@ Pero la **convención** del proyecto es `<c:out>` siempre que el valor vaya a un
 
 ---
 
-### M-CAT-M-04 — MEDIA — `LocalDate` interpolado en atributos / `<c:param>` sin `<c:out>` consistente
+### M-CAT-M-04 — MEDIA — `LocalDate` interpolado en atributos / `<c:param>` sin `<c:out>` consistente (Resuelto)
+
+> **RESUELTO.** Los 4 sitios que usaban EL crudo ahora escapan con `fn:escapeXml`: `startValue`/`endValue` del `<paw:calendar>` (líneas 79-80) y los dos `<c:param>` de paginación (líneas 365, 368). Las líneas 263 y 266 (`<input type="hidden">`) ya usaban `<c:out>` y no se tocaron. Se eligió `fn:escapeXml` (en vez de `<c:out>`) porque los 4 sitios son atributos de tag — la misma razón que en M-CAT-M-03.
 
 **Archivo:** `webapp/src/main/webapp/WEB-INF/views/catalog/catalog.jsp:79-80, 263, 266, 365, 368`
 

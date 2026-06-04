@@ -27,6 +27,16 @@ public class LocationJpaDao implements LocationDao {
     }
 
     @Override
+    public Optional<Location> findByIdWithRequester(final Long id) {
+        return em.createQuery(
+                        "FROM Location l LEFT JOIN FETCH l.requester WHERE l.id = :id",
+                        Location.class)
+                .setParameter("id", id)
+                .getResultList()
+                .stream().findFirst();
+    }
+
+    @Override
     public Optional<Location> findBySlug(final String slug) {
         return em.createQuery("FROM Location l WHERE l.slug = :slug", Location.class)
                 .setParameter("slug", slug)

@@ -2,7 +2,8 @@
 
 **Tipo:** Bug Fix  
 **Severidad:** BAJA  
-**Archivos tocados:** 4 (DAO interface, DAO impl, service, test)
+**Archivos tocados:** 4 (DAO interface, DAO impl, service, test)  
+**Estado:** RESUELTO
 
 ---
 

@@ -62,7 +62,7 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional
     public Location approve(final Long locationId, final Long adminId, final String slug) {
-        final Location location = locationDao.findById(locationId)
+        final Location location = locationDao.findByIdWithRequester(locationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Location not found: " + locationId));
         if (location.getStatus() != LocationStatus.PENDING) {
             LOGGER.warn("Approve rejected: location {} is not PENDING (status={})", locationId, location.getStatus());
@@ -86,7 +86,7 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional
     public Location reject(final Long locationId, final Long adminId) {
-        final Location location = locationDao.findById(locationId)
+        final Location location = locationDao.findByIdWithRequester(locationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Location not found: " + locationId));
         if (location.getStatus() != LocationStatus.PENDING) {
             LOGGER.warn("Reject rejected: location {} is not PENDING (status={})", locationId, location.getStatus());

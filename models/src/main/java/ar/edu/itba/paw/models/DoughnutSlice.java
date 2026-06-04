@@ -1,4 +1,4 @@
-package ar.edu.itba.paw.services.dto;
+package ar.edu.itba.paw.models;
 
 // Each instance represents one arc of an SVG doughnut chart.
 //
@@ -11,7 +11,7 @@ package ar.edu.itba.paw.services.dto;
 //   dashOffset = C − (sum of all preceding slices' dashLengths)
 //               (subtract C/4 to start the first slice at the top of the circle)
 //
-// Both values are pre-computed by the service so the JSP contains no arithmetic.
+// Both values are pre-computed by ProductStatistics so the JSP contains no arithmetic.
 public final class DoughnutSlice {
 
     private final String label;       // e.g. "PAYMENT_ACCEPTED"

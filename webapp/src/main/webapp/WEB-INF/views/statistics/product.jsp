@@ -124,15 +124,6 @@
                 </div>
 
                 <div class="col-6 col-md-3">
-                    <spring:message code="productStats.card.repeatRenters" var="lblRepeat"/>
-                    <paw:stat-card label="${lblRepeat}"
-                                   value="${stats.repeatRenters}"
-                                   numeric="true"
-                                   icon="bi-arrow-repeat"
-                                   explanation="${explRepeat}"/>
-                </div>
-
-                <div class="col-6 col-md-3">
                     <spring:message code="productStats.card.reviewCount" var="lblReviewCount"/>
                     <paw:stat-card label="${lblReviewCount}"
                                    value="${stats.reviewCount}"
@@ -295,7 +286,7 @@
                                     <c:set var="barH"        value="${mv.barHeightPercent * chartHeight / 100}"/>
                                     <c:set var="y"           value="${chartHeight - barH}"/>
                                     <c:set var="monthLabel"  value="${fn:substring(mv.month.month, 0, 3)} ${mv.month.year}"/>
-                                    <fmt:formatNumber value="${mv.value}" maxFractionDigits="2" minFractionDigits="2" var="monthRevenueFormatted"/>
+                                    <fmt:formatNumber value="${mv.value}" maxFractionDigits="2" minFractionDigits="2" groupingUsed="false" var="monthRevenueFormatted"/>
                                     <c:set var="tooltipValue" value="${stats.currency.symbol} ${monthRevenueFormatted}"/>
                                     <spring:message code="productStats.tooltip.month"
                                                     arguments="${monthLabel},${tooltipValue}" var="barTooltip"/>
@@ -371,6 +362,7 @@
                 </div>
 
                 <div class="col-6 col-md-4">
+                    <spring:message code="productStats.card.repeatRenters" var="lblRepeat"/>
                     <paw:stat-card label="${lblRepeat}"
                                    value="${stats.repeatRenters}"
                                    numeric="true"

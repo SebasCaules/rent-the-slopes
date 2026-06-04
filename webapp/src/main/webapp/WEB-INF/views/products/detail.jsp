@@ -177,58 +177,49 @@
 
         <div class="col-12 col-md-6">
 
-            <spring:message code="product.share.button" var="shareButtonLabel"/>
-            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                <paw:h1 text="${publication.title}" cssClass="publish-hero__title"/>
-                <div class="d-flex align-items-start gap-2 flex-shrink-0">
-                    <button type="button"
-                            class="btn btn-custom btn-outline-custom btn-sm-custom"
-                            data-bs-toggle="modal"
-                            data-bs-target="#shareProductModal"
-                            title="${shareButtonLabel}"
-                            aria-label="${shareButtonLabel}"
-                            data-no-spinner>
-                        <i class="bi bi-share" aria-hidden="true"></i>
-                    </button>
-                    <c:if test="${not empty loggedUser and not isOwner}">
-                        <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
-                        <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
-                        <c:set var="favClasses" value="btn-fav-custom" />
-                        <c:if test="${isFavorite}"><c:set var="favClasses" value="${favClasses} btn-fav-active" /></c:if>
-                        <c:if test="${favoriteAdded}"><c:set var="favClasses" value="${favClasses} btn-fav--celebrate" /></c:if>
-                        <form method="post" action="${favActionUrl}" class="btn-fav-form">
-                            <button type="submit"
-                                    class="${favClasses}"
-                                    title="${favBtnLabel}"
-                                    aria-label="${favBtnLabel}">
-                                <span class="btn-fav-glow" aria-hidden="true"></span>
-                                <span class="btn-fav-burst" aria-hidden="true">
-                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                    <i class="bi bi-heart-fill btn-fav-particle"></i>
-                                    <span class="btn-fav-spark"></span>
-                                    <span class="btn-fav-spark"></span>
-                                    <span class="btn-fav-spark"></span>
-                                    <span class="btn-fav-spark"></span>
-                                </span>
-                                <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} btn-fav-icon" aria-hidden="true"></i>
-                            </button>
-                        </form>
-                    </c:if>
-                </div>
-            </div>
+            <spring:message code="product.share.button"        var="shareButtonLabel"/>
+            <spring:message code="product.detail.report.button" var="reportButtonLabel"/>
 
-            <c:if test="${not isOwner}">
-                <spring:message code="product.detail.report.button" var="reportButtonLabel"/>
-                <div class="mb-2">
+            <paw:h1 text="${publication.title}" cssClass="publish-hero__title mb-3"/>
+
+            <%--
+                Action bar: compartir / favoritos / reportar. Los tres botones
+                comparten exactamente el mismo estilo (outline custom, tamaño sm,
+                ícono + texto) y viven juntos en esta posición, debajo del título.
+            --%>
+            <div class="product-detail__actions d-flex flex-wrap align-items-center gap-2 mb-3">
+
+                <%-- Compartir: disponible siempre; abre el modal de compartir. --%>
+                <button type="button"
+                        class="btn btn-custom btn-outline-custom btn-sm-custom product-detail__action--share"
+                        data-bs-toggle="modal"
+                        data-bs-target="#shareProductModal"
+                        data-no-spinner>
+                    <i class="bi bi-share me-1" aria-hidden="true"></i>
+                    <c:out value="${shareButtonLabel}"/>
+                </button>
+
+                <%-- Favoritos: solo usuario logueado que no sea el dueño; POST que togglea add/remove. --%>
+                <c:if test="${not empty loggedUser and not isOwner}">
+                    <c:url var="favActionUrl" value="/favorites/${publication.id}/${isFavorite ? 'remove' : 'add'}"/>
+                    <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="favBtnLabel"/>
+                    <form method="post" action="${favActionUrl}" class="d-inline-flex m-0">
+                        <button type="submit"
+                                class="btn btn-custom btn-outline-custom btn-sm-custom product-detail__action--fav"
+                                aria-pressed="${isFavorite}">
+                            <i class="bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} me-1" aria-hidden="true"></i>
+                            <c:out value="${favBtnLabel}"/>
+                        </button>
+                    </form>
+                </c:if>
+
+                <%-- Reportar: solo si no es el dueño. Logueado abre el modal;
+                     anónimo va primero al login. --%>
+                <c:if test="${not isOwner}">
                     <c:choose>
-                        <%-- Logged-in non-owner: open the report modal. --%>
                         <c:when test="${not empty loggedUser}">
                             <button type="button"
-                                    class="btn btn-custom btn-outline-custom btn-sm-custom"
+                                    class="btn btn-custom btn-outline-custom btn-sm-custom product-detail__action--report"
                                     data-bs-toggle="modal"
                                     data-bs-target="#reportProductModal"
                                     data-no-spinner>
@@ -236,18 +227,18 @@
                                 <c:out value="${reportButtonLabel}"/>
                             </button>
                         </c:when>
-                        <%-- Anonymous visitor: show the button but route to login first. --%>
                         <c:otherwise>
                             <c:url var="reportLoginUrl" value="/login"/>
                             <a href="${reportLoginUrl}"
-                               class="btn btn-custom btn-outline-custom btn-sm-custom">
+                               class="btn btn-custom btn-outline-custom btn-sm-custom product-detail__action--report">
                                 <i class="bi bi-flag me-1" aria-hidden="true"></i>
                                 <c:out value="${reportButtonLabel}"/>
                             </a>
                         </c:otherwise>
                     </c:choose>
-                </div>
-            </c:if>
+                </c:if>
+
+            </div>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <div class="product-detail__location">
@@ -649,27 +640,6 @@
 }());
 </script>
 
-<%-- Favorite button: hold the form submit briefly so the burst animation
-     plays before the page reloads. --%>
-<script>
-(function () {
-    var form = document.querySelector('.btn-fav-form');
-    if (!form) return;
-    var btn = form.querySelector('.btn-fav-custom');
-    if (!btn) return;
-
-    form.addEventListener('submit', function (e) {
-        if (btn.dataset.bursting === '1') return;
-        e.preventDefault();
-        btn.dataset.bursting = '1';
-        btn.classList.add('btn-fav--bursting');
-        // Long enough for the heart pop + particle flight, short enough to
-        // feel snappy.
-        window.setTimeout(function () { form.submit(); }, 520);
-    });
-}());
-</script>
-
 <c:if test="${publishSuccess}">
 <script>sessionStorage.setItem('fromPublishForm', '1');</script>
 </c:if>
@@ -946,22 +916,11 @@
         }
     });
 
-    function legacyCopy() {
-        var ta = document.createElement('textarea');
-        ta.value = shareUrl;
-        ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); flashCopied(); } catch (e) {}
-        document.body.removeChild(ta);
-    }
-
+    // Copy via the shared HTTP-safe helper — production is served over HTTP,
+    // where navigator.clipboard is unavailable, so this routes through the same
+    // execCommand fallback used for copying emails/CBU. See clipboard-copy.js.
     copyBtn.addEventListener('click', function () {
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(shareUrl).then(flashCopied).catch(legacyCopy);
-        } else {
-            legacyCopy();
-        }
+        window.pawCopyToClipboard(shareUrl, flashCopied);
     });
 }());
 </script>

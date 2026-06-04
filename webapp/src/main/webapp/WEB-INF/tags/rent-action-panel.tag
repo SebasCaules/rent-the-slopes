@@ -997,38 +997,19 @@
         if (delBtn) { delBtn.addEventListener("click", clearPreview); }
     }());
 
-    // --- Copy-to-clipboard (with HTTP fallback) ---
+    // --- Copy-to-clipboard (HTTP-safe via the shared window.pawCopyToClipboard) ---
     document.addEventListener("click", function (e) {
         var btn = e.target.closest(".btn-copy-email");
         if (!btn) return;
         var text = btn.dataset.email || btn.dataset.value || "";
         var icon = btn.querySelector("i");
         var originalClass = icon ? icon.className : "bi bi-clipboard";
-        function flash() {
+        window.pawCopyToClipboard(text, function () {
             if (!icon) return;
             icon.className = "bi bi-check2";
             icon.style.color = "var(--color-success)";
             setTimeout(function () { icon.className = originalClass; icon.style.color = ""; }, 1500);
-        }
-        function legacyCopy() {
-            var ta = document.createElement("textarea");
-            ta.value = text;
-            ta.setAttribute("readonly", "");
-            ta.style.position = "fixed";
-            ta.style.top = "0";
-            ta.style.left = "0";
-            ta.style.opacity = "0";
-            document.body.appendChild(ta);
-            ta.select();
-            ta.setSelectionRange(0, ta.value.length);
-            try { document.execCommand("copy"); flash(); } catch (err) { /* noop */ }
-            document.body.removeChild(ta);
-        }
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(flash).catch(legacyCopy);
-        } else {
-            legacyCopy();
-        }
+        });
     });
 
     // --- Result modal ---

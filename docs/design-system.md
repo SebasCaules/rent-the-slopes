@@ -271,6 +271,8 @@ Filosofía: suaves, rápidas, predecibles. Nada que distraiga.
 - **Focus visible:** `outline: 3px solid color-mix(in srgb, var(--rich-cerulean) 40%, white)` con `outline-offset: 2px`.
 - **Toasts:** entran desde el costado, dismiss tras 4500ms (`.rts-toast--out` triggerea fade).
 - **Spinner en submit:** auto-aplicado a cualquier `button[type=submit]` (script en `head.jsp`). Se puede opt-out con `data-no-spinner`.
+- **Copy-to-clipboard:** toda acción de "copiar" (link de compartir, email/CBU) usa el helper compartido `window.pawCopyToClipboard(text, onCopied)` (`assets/js/clipboard-copy.js`, cargado global en `head.jsp`). HTTP-safe: el deploy es HTTP y `navigator.clipboard` no existe sin secure context — el helper cae al fallback `document.execCommand`. **Nunca** llamar `navigator.clipboard` directo. Ver `docs/views-and-jsp.md`.
+- **Action bar del detalle (excepción de delight):** los botones de compartir / favoritos / reportar en `detail.jsp` tienen micro-interacciones temáticas (share = light sweep + "send", favoritos = heartbeat + corazones que flotan, reportar = bandera que flamea). Son **CSS-only** (hover / focus-visible / active / `aria-pressed`), nunca demoran la acción real, y están **scopeadas a `.product-detail__actions`** (en `buttons.css`) para no filtrarse al `.btn-outline-custom` global del resto de la app. Respetan `prefers-reduced-motion`. Es la única zona con animación decorativa permitida — replicar este patrón scopeado si se quiere delight en otra superficie, no animar la clase de botón global.
 - **Form-loading text:** botón muestra `data-loading-text` si está seteado, sino reusa el texto actual.
 
 **No** usar animaciones decorativas (bouncing, rotating, parallax). Si una transición no aporta a la usabilidad, no va.

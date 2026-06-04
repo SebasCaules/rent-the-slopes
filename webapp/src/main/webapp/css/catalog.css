@@ -94,7 +94,7 @@
   box-sizing: border-box;
   min-height: var(--catalog-control-h);
   height: var(--catalog-control-h);
-  padding: 0 2.75rem 0 1.1rem;
+  padding: 0 1.1rem;
   border: 0;
   border-radius: 9999px;
   background-color: var(--color-surface);
@@ -124,10 +124,11 @@
     0 0 0 0.18rem color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
+/* The catalog sort control hides its dropdown chevron — the pill is compact
+   enough that the indicator reads as clutter. Scoped to .catalog-sort so every
+   other dropdown that uses dropdown.tag keeps its chevron. */
 .catalog-sort .publish-select__icon {
-  right: 0.85rem;
-  width: 1.4rem;
-  height: 1.4rem;
+  display: none;
 }
 
 @media (max-width: 575.98px) {

@@ -275,7 +275,7 @@ public class LocationServiceImplTest {
         // service just returns what it gets back.
         final Location featured1 = locationWithIdAndStatus(1L, LocationStatus.ACTIVE);
         final Location featured2 = locationWithIdAndStatus(2L, LocationStatus.ACTIVE);
-        Mockito.when(locationDao.findFeatured(Mockito.anyCollection()))
+        Mockito.when(locationDao.findFeatured())
                 .thenReturn(List.of(featured1, featured2));
         final List<Long> expectedIds = List.of(1L, 2L);
 

@@ -239,8 +239,16 @@
 
     <div class="row g-4 align-items-stretch">
 
-        <!-- LEFT: Product card (sticky on desktop, igual que el stepper del medio) -->
-        <div class="col-12 col-lg-4 rent-manage__sticky-product">
+        <!-- LEFT + MIDDLE: product card and stepper share ONE sticky aside so both
+             columns are always the exact same height (the inner row stretches them
+             to match) and stick/scroll as a single unit. When they were two separate
+             sticky columns of different heights they detached from the sticky anchor
+             at different scroll points — hence the inconsistent behavior. -->
+        <div class="col-12 col-lg-6 rent-manage__sticky-aside">
+        <div class="row g-4 align-items-stretch rent-manage__aside-row">
+
+        <!-- Product card -->
+        <div class="col-12 col-lg-8 rent-manage__product-col">
             <c:if test="${not empty view.product and not empty view.currentPrice}">
                 <paw:product-card
                         publication="${view.product}"
@@ -248,8 +256,8 @@
             </c:if>
         </div>
 
-        <!-- MIDDLE: Vertical stepper (clickable navigation; sticky on desktop) -->
-        <div class="col-12 col-lg-2 d-flex rent-manage__sticky-stepper">
+        <!-- Vertical stepper (clickable navigation) -->
+        <div class="col-12 col-lg-4 d-flex rent-manage__stepper-col">
             <div class="rent-progress" role="tablist" aria-label="${fn:escapeXml(stepSelectAria)}">
 
                 <!-- Step 1: Pedido -->
@@ -403,6 +411,8 @@
 
             </div>
         </div>
+        </div><%-- /.rent-manage__aside-row --%>
+        </div><%-- /.rent-manage__sticky-aside --%>
 
         <!-- RIGHT: Detail card. One panel per step. Active step shows action panel; past steps show snapshot. -->
         <div class="col-12 col-lg-6">

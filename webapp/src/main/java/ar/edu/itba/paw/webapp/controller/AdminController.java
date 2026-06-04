@@ -366,15 +366,11 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/reports/" + reportId);
     }
 
-    @PostMapping("/reports/{reportId}/end-review")
-    public ModelAndView endReview(@PathVariable("reportId") final Long reportId,
-                                  @RequestParam("productId") final Long productId,
-                                  @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                  final RedirectAttributes ra) {
-        productService.adminEndReview(loggedUser.getId(), productId);
-        ra.addFlashAttribute("adminReviewEndedProductId", productId);
-        return new ModelAndView("redirect:/admin/reports/" + reportId);
-    }
+    // NOTE: there is intentionally no "end-review" endpoint. Once an investigation is started
+    // (product → UNDER_REVIEW), the ONLY way to close it is by resolving the report — the resolve /
+    // reject path transitions the product out of UNDER_REVIEW automatically (see ReportServiceImpl).
+    // The product service keeps adminEndReview for that internal cascade; it is not exposed as an
+    // admin action of its own.
 
     @PostMapping("/reports/{reportId}/ask")
     public ModelAndView askProvider(@PathVariable("reportId") final Long reportId,

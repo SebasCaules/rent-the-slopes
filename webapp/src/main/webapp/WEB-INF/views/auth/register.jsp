@@ -12,6 +12,7 @@
 <spring:message code="auth.register.name" var="nameLabel" />
 <spring:message code="auth.register.surname" var="surnameLabel" />
 <spring:message code="auth.register.email" var="emailLabel" />
+<spring:message code="auth.register.email.invite.locked" var="emailLockedHint" />
 <spring:message code="auth.register.password" var="passwordLabel" />
 <spring:message code="auth.register.confirmPassword" var="confirmPasswordLabel" />
 <spring:message code="auth.register.submit" var="submitLabel" />
@@ -61,8 +62,17 @@
                         <paw:text-input path="surname" id="reg-surname" label="${surnameLabel}" maxlength="${80}" />
                     </div>
 
+                    <%-- When arriving from an admin-invite link the email is fixed by the invitation
+                         (the token is what gets validated server-side), so it's shown read-only. --%>
+                    <c:set var="emailLocked" value="${not empty registerForm.adminInviteToken}" />
                     <div class="mb-1">
-                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" autocomplete="email" maxlength="${255}" />
+                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" autocomplete="email" maxlength="${255}" readonly="${emailLocked}" />
+                        <c:if test="${emailLocked}">
+                            <p class="form-text text-muted small mb-0 mt-1">
+                                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                                <c:out value="${emailLockedHint}" />
+                            </p>
+                        </c:if>
                     </div>
 
                     <div class="mb-1">

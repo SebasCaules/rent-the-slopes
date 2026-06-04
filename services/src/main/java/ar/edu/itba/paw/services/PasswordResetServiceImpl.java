@@ -50,6 +50,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return Optional.empty();
         }
         final User user = userOpt.get();
+        // R3 guard: a disabled account must not receive reset links. Mirror the unknown-email path
+        // (silent Optional.empty + INFO log) so anti-enumeration is preserved, and do not even issue
+        // the token (closes the vector where a captured link is used after a later reactivation).
+        if (!user.isEnabled()) {
+            LOGGER.info("Password reset requested for disabled account (suppressed) userId={}", user.getId());
+            return Optional.empty();
+        }
         final String token = UUID.randomUUID().toString();
         userService.setResetToken(user.getId(), token, LocalDateTime.now().plusHours(TOKEN_TTL_HOURS));
         // DB write completes before triggering async email send
@@ -93,6 +100,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 actorUserId, targetUserId);
         // Reuse the same reset flow the user would trigger via "Forgot password".
         // The user picks their own new password — admin never sees or sets it.
+        // Note: if the target is disabled, requestReset is a silent no-op (R3 guard) — no token, no
+        // mail. The admin still gets the "reset sent" flash; in practice they can read the Disabled
+        // badge in /admin/users before clicking, so this is acceptable UX.
         requestReset(target.getEmail());
         return target;
     }

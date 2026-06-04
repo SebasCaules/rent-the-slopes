@@ -321,6 +321,17 @@ public class User {
     }
 
     /**
+     * Reissues the admin-invite token cluster (token + expiration) on a stub user. Used to refresh an
+     * existing admin invite when the operator re-invites the same email — the new token invalidates the
+     * previous one (a captured old link no longer resolves). {@code invitedAsAdmin} stays true: the row
+     * is still a pending stub, only the token/expiration are refreshed.
+     */
+    public void reissueAdminInvite(final String token, final LocalDateTime expiresAt) {
+        this.adminInviteToken = token;
+        this.adminInviteExpiresAt = expiresAt;
+    }
+
+    /**
      * Soft-disables the account: records who deactivated it, why and when, and flips the enabled flag
      * off so Spring Security blocks login. {@code deactivatedBy} may be null for system-driven (self)
      * deactivations.

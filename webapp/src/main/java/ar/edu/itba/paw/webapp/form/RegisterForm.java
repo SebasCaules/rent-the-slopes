@@ -8,6 +8,7 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
 @PasswordsMatch
+@NewUser
 public class RegisterForm {
 
     @NotBlank
@@ -20,7 +21,6 @@ public class RegisterForm {
 
     @NotBlank
     @Email
-    @NewUser
     @Size(max = 255)
     private String email;
 

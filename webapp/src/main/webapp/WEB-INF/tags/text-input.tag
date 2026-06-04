@@ -14,6 +14,7 @@
 <%@ attribute name="textarea" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="required" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="readonly" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="inputCssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="step" required="false" type="java.lang.String" rtexprvalue="true" %>
@@ -134,6 +135,7 @@
                             cssErrorClass="${errorControlClass}"
                             placeholder="${safePlaceholder}"
                             disabled="${disabled eq true}"
+                            readonly="${readonly eq true}"
                             step="${step}"
                             min="${min}"
                             maxlength="${maxlength}" />
@@ -236,6 +238,7 @@
                         cssErrorClass="${errorControlClass}"
                         placeholder="${safePlaceholder}"
                         disabled="${disabled eq true}"
+                        readonly="${readonly eq true}"
                         step="${step}"
                         min="${min}"
                         maxlength="${maxlength}"

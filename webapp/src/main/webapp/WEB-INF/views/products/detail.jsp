@@ -297,6 +297,8 @@
                             label="${prodRentDates}"
                             startName="startDate"
                             endName="endDate"
+                            startValue="${rentForm.startDate}"
+                            endValue="${rentForm.endDate}"
                             placeholder="${prodRentDatesPlaceholder}"
                             blockedRanges="${blockedDatesJson}"
                             genericBlocked="${true}"

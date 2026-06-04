@@ -73,6 +73,17 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
+    public User refreshAdminInvite(final Long userId, final String inviteToken,
+                                   final LocalDateTime expiresAt) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.reissueAdminInvite(inviteToken, expiresAt);
+            em.flush();
+        }
+        return user;
+    }
+
+    @Override
     public User consumeAdminInvite(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {

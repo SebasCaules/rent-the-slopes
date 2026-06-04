@@ -59,6 +59,7 @@ public class UserJpaDaoTest {
     private static final Long POPULATOR_IMAGE_ID = 1L;
     private static final String POPULATOR_VALID_ADMIN_INVITE_TOKEN = "admin-invite-valid-populator";
     private static final String POPULATOR_VALID_ADMIN_INVITE_EMAIL = "admin-invite-valid@populator.test";
+    private static final Long POPULATOR_VALID_ADMIN_INVITE_USER_ID = 13L;
     private static final String POPULATOR_EXPIRED_ADMIN_INVITE_TOKEN = "admin-invite-expired-populator";
 
     @Autowired
@@ -847,5 +848,40 @@ public class UserJpaDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testRefreshAdminInviteWhenStubExistsUpdatesTokenAndExpiration() {
+        // 1. Arrange — populator user 13 is a pending admin-invite stub (token + expiration set)
+        final Long stubUserId = POPULATOR_VALID_ADMIN_INVITE_USER_ID;
+        final String newToken = "[REISSUED_TOKEN]";
+        final String newExpiresAtSql = "2099-01-01 10:30:00";
+        final LocalDateTime newExpiresAt = LocalDateTime.of(2099, 1, 1, 10, 30);
+
+        // 2. Exercise
+        final User result = userDao.refreshAdminInvite(stubUserId, newToken, newExpiresAt);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(newToken, result.getAdminInviteToken());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + stubUserId
+                        + " AND invited_as_admin = TRUE"
+                        + " AND admin_invite_token = " + sqlString(newToken)
+                        + " AND admin_invite_expires_at = " + sqlString(newExpiresAtSql)));
+    }
+
+    @Test
+    public void testRefreshAdminInviteWhenUserDoesNotExistReturnsNull() {
+        // 1. Arrange
+        final Long unknownUserId = 9999L;
+        final String newToken = "[REISSUED_TOKEN]";
+        final LocalDateTime newExpiresAt = LocalDateTime.of(2099, 1, 1, 10, 30);
+
+        // 2. Exercise
+        final User result = userDao.refreshAdminInvite(unknownUserId, newToken, newExpiresAt);
+
+        // 3. Assert
+        Assertions.assertNull(result);
     }
 }

@@ -199,4 +199,18 @@ public class EmailVerificationServiceImplTest {
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
     }
+
+    @Test
+    public void testResendByEmailWhenUserDisabledReturnsEmpty() {
+        // 1. Arrange — a disabled (unverified) account must not get a resend (R3 guard); no token, no mail
+        final User disabled = User.builder().id(USER_ID).name("Ana").surname("García")
+                .email("ana@test.com").password("pw").verified(false).enabled(false).build();
+        Mockito.when(userService.findByEmail("ana@test.com")).thenReturn(Optional.of(disabled));
+
+        // 2. Exercise
+        final Optional<User> result = verificationService.resendByEmail("ana@test.com");
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
 }

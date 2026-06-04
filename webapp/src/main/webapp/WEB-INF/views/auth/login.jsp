@@ -17,9 +17,13 @@
 <spring:message code="auth.login.noAccount" var="noAccountLabel" />
 <spring:message code="auth.login.register" var="registerLabel" />
 <spring:message code="auth.login.error" var="errorMsg" />
+<spring:message code="auth.login.error.heading" var="errorHeading" />
 <spring:message code="auth.login.error.unverified" var="unverifiedMsg" />
+<spring:message code="auth.login.error.unverified.heading" var="unverifiedHeading" />
 <spring:message code="auth.login.error.deactivated" var="deactivatedMsg" />
+<spring:message code="auth.login.error.deactivated.heading" var="deactivatedHeading" />
 <spring:message code="auth.login.error.banned" var="bannedMsg" />
+<spring:message code="auth.login.error.banned.heading" var="bannedHeading" />
 <spring:message code="auth.login.reactivate.cta" var="reactivateCtaLabel" />
 <spring:message code="account.reactivate.success" var="reactivateSuccessMsg" />
 <spring:message code="auth.login.loggedOut" var="loggedOutMsg" />
@@ -59,33 +63,50 @@
                 </div>
 
                 <c:if test="${param.error == 'unverified'}">
-                    <div class="publish-feedback mb-3">
-                        <c:out value="${unverifiedMsg}" />
+                    <div class="auth-alert auth-alert--warning mb-3" role="alert">
+                        <i class="bi bi-envelope-exclamation auth-alert__icon" aria-hidden="true"></i>
+                        <div class="auth-alert__body">
+                            <span class="auth-alert__title"><c:out value="${unverifiedHeading}" /></span>
+                            <span class="auth-alert__message"><c:out value="${unverifiedMsg}" /></span>
+                        </div>
                     </div>
                 </c:if>
 
                 <%-- Self-deactivated account: explain + offer the self-service reactivation CTA. --%>
                 <c:if test="${param.error == 'deactivated'}">
-                    <div class="publish-feedback mb-3">
-                        <c:out value="${deactivatedMsg}" />
-                        <c:url var="reactivateUrl" value="/account/reactivate" />
-                        <div class="mt-2">
-                            <a href="${reactivateUrl}"><c:out value="${reactivateCtaLabel}" /></a>
+                    <c:url var="reactivateUrl" value="/account/reactivate" />
+                    <div class="auth-alert auth-alert--info mb-3" role="alert">
+                        <i class="bi bi-info-circle auth-alert__icon" aria-hidden="true"></i>
+                        <div class="auth-alert__body">
+                            <span class="auth-alert__title"><c:out value="${deactivatedHeading}" /></span>
+                            <span class="auth-alert__message"><c:out value="${deactivatedMsg}" /></span>
+                            <a href="${reactivateUrl}" class="auth-alert__cta">
+                                <c:out value="${reactivateCtaLabel}" />
+                                <i class="bi bi-arrow-right auth-alert__cta-icon" aria-hidden="true"></i>
+                            </a>
                         </div>
                     </div>
                 </c:if>
 
                 <%-- Administrative ban: no self-service recovery. --%>
                 <c:if test="${param.error == 'banned'}">
-                    <div class="publish-feedback mb-3">
-                        <c:out value="${bannedMsg}" />
+                    <div class="auth-alert auth-alert--danger mb-3" role="alert">
+                        <i class="bi bi-slash-circle auth-alert__icon" aria-hidden="true"></i>
+                        <div class="auth-alert__body">
+                            <span class="auth-alert__title"><c:out value="${bannedHeading}" /></span>
+                            <span class="auth-alert__message"><c:out value="${bannedMsg}" /></span>
+                        </div>
                     </div>
                 </c:if>
 
                 <c:if test="${param.error != null && param.error != 'unverified'
                               && param.error != 'deactivated' && param.error != 'banned'}">
-                    <div class="publish-feedback mb-3">
-                        <c:out value="${errorMsg}" />
+                    <div class="auth-alert auth-alert--danger mb-3" role="alert">
+                        <i class="bi bi-exclamation-circle auth-alert__icon" aria-hidden="true"></i>
+                        <div class="auth-alert__body">
+                            <span class="auth-alert__title"><c:out value="${errorHeading}" /></span>
+                            <span class="auth-alert__message"><c:out value="${errorMsg}" /></span>
+                        </div>
                     </div>
                 </c:if>
 

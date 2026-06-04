@@ -316,6 +316,8 @@
                                 rentTotal="${item.rentTotal}"
                                 rentDays="${daysCount}"
                                 rentRangePill="${catalogDateRangePill}"
+                                dateFrom="${criteria.dateFrom}"
+                                dateTo="${criteria.dateTo}"
                                 isFavorite="${not empty favoriteProductIds and favoriteProductIds.contains(publication.id)}" />
                     </div>
                 </c:forEach>

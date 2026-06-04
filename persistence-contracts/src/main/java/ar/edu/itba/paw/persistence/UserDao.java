@@ -25,6 +25,11 @@ public interface UserDao { // Sebas
     /** Look up the pending admin-invite stub by its token; only returns if the token is still within its expiration window. */
     Optional<User> findByAdminInviteToken(String token);
 
+    /** Refreshes the admin-invite token + expiration on an existing stub user (re-invite of the same
+     *  email). The new token invalidates the previous one. Returns the updated user, or {@code null}
+     *  if no user has that id. */
+    User refreshAdminInvite(Long userId, String inviteToken, LocalDateTime expiresAt);
+
     /** Clear the admin invite token + expiration after the invite has been consumed (single-use). */
     User consumeAdminInvite(Long userId);
 

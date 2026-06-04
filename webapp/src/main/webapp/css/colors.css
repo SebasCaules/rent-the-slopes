@@ -64,6 +64,11 @@
   --color-warning:        #7a5a12;
   --color-warning-soft:   #fef3c7;
   --color-warning-border: #fcd34d;
+  --color-warning-text:   #78350f;
+  /* "Under review" status — a warm amber/gold, deliberately distinct from the
+     paler warning yellow used by PAUSED so the two never read as the same state. */
+  --color-under-review:      #d97706;
+  --color-under-review-text: #b45309;
   --color-star:           #f59e0b;
 
   /* Copper (cabin warmth) — used by provider role in conversation bubbles */
@@ -79,6 +84,12 @@
   --danger-soft-bg-dark:     #fecaca;
   --danger-soft-text-dark:   #991b1b;
   --danger-soft-border-dark: #f87171;
+
+  /* Filled success button tokens — companion to the danger-red 600/700 pair used
+     by .btn-danger-custom. Picked from the same Tailwind palette so the two
+     filled CTAs share visual weight and saturation. */
+  --success-green:      #16a34a;
+  --success-green-dark: #15803d;
 
   /* Soft button tokens — success */
   --success-soft-bg:          #ecfdf5;
@@ -187,6 +198,11 @@
   --color-warning:        #fbbf24;
   --color-warning-soft:   #2a1e08;
   --color-warning-border: #78350f;
+  --color-warning-text:   #fcd34d;
+  /* Under review — leans orange in dark mode so it stays distinct from the gold
+     warning/paused yellow on deep navy surfaces. */
+  --color-under-review:      #fb923c;
+  --color-under-review-text: #fdba74;
   --color-star:           #fbbf24;
 
   /* Copper (cabin warmth) — provider role in conversation bubbles */
@@ -202,6 +218,11 @@
   --danger-soft-bg-dark:     #4d2020;
   --danger-soft-text-dark:   #fecaca;
   --danger-soft-border-dark: #991b1b;
+
+  /* Filled success button — slightly lighter shades in dark mode so the green
+     pops against deep navy surfaces (parity with the dark-mode danger pair). */
+  --success-green:      #22c55e;
+  --success-green-dark: #16a34a;
 
   /* Soft button tokens — success */
   --success-soft-bg:          #0f2a1f;

@@ -50,7 +50,9 @@
                 </form:form>
 
                 <div class="text-center mt-3">
-                    <a href="${loginUrl}"><spring:message code="account.reactivate.backToLogin" /></a>
+                    <a href="${loginUrl}" class="auth-link-bare auth-link-bare--sm">
+                        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i><spring:message code="account.reactivate.backToLogin" />
+                    </a>
                 </div>
 
             </div>

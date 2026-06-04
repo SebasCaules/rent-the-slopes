@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,9 +37,15 @@ public class AdminBootstrap {
         }
         userService.findByEmail(bootstrapEmail).ifPresentOrElse(
                 user -> {
-                    // Actor 0 = system/bootstrap (no human admin involved).
-                    userService.promoteToAdmin(0L, user.getId());
-                    LOGGER.info("Admin bootstrap promoted userId={}", user.getId());
+                    try {
+                        // Actor 0 = system/bootstrap (no human admin involved).
+                        userService.promoteToAdmin(0L, user.getId());
+                        LOGGER.info("Admin bootstrap promoted userId={}", user.getId());
+                    } catch (final ConflictException ex) {
+                        // The bootstrap target may be disabled (admin-banned earlier). Don't crash the
+                        // context refresh — log and continue; an operator can re-enable it manually.
+                        LOGGER.warn("Admin bootstrap skipped userId={} reason={}", user.getId(), ex.getMessage());
+                    }
                 },
                 () -> LOGGER.warn("Admin bootstrap email not found in users table: {}", bootstrapEmail)
         );

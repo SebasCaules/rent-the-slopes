@@ -19,7 +19,6 @@
 <spring:message code="admin.reports.byProduct.empty.allResolved" var="lblAllResolved"/>
 <spring:message code="admin.reports.byProduct.list.title"        var="lblListTitle"/>
 <spring:message code="admin.reports.byProduct.list.empty"        var="lblListEmpty"/>
-<spring:message code="admin.reports.byProduct.row.viewDetail"    var="lblViewDetail"/>
 <spring:message code="admin.reports.byProduct.back"              var="lblBack"/>
 
 <!DOCTYPE html>
@@ -206,37 +205,16 @@
                             </p>
                         </c:when>
                         <c:otherwise>
-                            <div class="d-flex flex-column gap-2">
+                            <%-- Canonical report cards: same <paw:admin-report-item> used by the
+                                 repeated-reports modal. showProduct=false (this dashboard is already
+                                 scoped to one product). --%>
+                            <ul class="admin-report-item-list">
                                 <c:forEach var="r" items="${reportsPage.content}">
-                                    <spring:message code="report.status.${r.status}" var="rStatusLbl"/>
-                                    <spring:message code="report.reason.${r.reason}" var="rReasonLbl"/>
-                                    <c:set var="rStatusClass" value="admin-report-badge--rejected"/>
-                                    <c:if test="${r.status == 'PENDING'}"><c:set var="rStatusClass" value="admin-report-badge--pending"/></c:if>
-                                    <c:if test="${r.status == 'RESOLVED'}"><c:set var="rStatusClass" value="admin-report-badge--resolved"/></c:if>
-                                    <c:url var="rDetailUrl" value="/admin/reports/${r.id}"/>
-                                    <article class="report-row">
-                                        <div class="report-row__main">
-                                            <div class="report-row__badges">
-                                                <span class="admin-report-badge ${rStatusClass}">
-                                                    <c:out value="${rStatusLbl}"/>
-                                                </span>
-                                                <span class="admin-report-badge"><c:out value="${rReasonLbl}"/></span>
-                                            </div>
-                                            <p class="report-row__meta">
-                                                #<c:out value="${r.id}"/> · <c:out value="${r.reporter.email}"/>
-                                            </p>
-                                            <c:if test="${not empty r.comments}">
-                                                <p class="report-row__comment">
-                                                    <c:out value="${r.comments}"/>
-                                                </p>
-                                            </c:if>
-                                        </div>
-                                        <div class="report-row__cta">
-                                            <paw:button text="${lblViewDetail}" variant="secondary" size="sm" href="${rDetailUrl}"/>
-                                        </div>
-                                    </article>
+                                    <paw:admin-report-item report="${r}"
+                                                           showProduct="${false}"
+                                                           profilePictureByUserId="${profilePictureByUserId}"/>
                                 </c:forEach>
-                            </div>
+                            </ul>
 
                             <c:url var="paginationBaseUrl" value="/admin/reports/by-product/${product.id}"/>
                             <paw:pagination

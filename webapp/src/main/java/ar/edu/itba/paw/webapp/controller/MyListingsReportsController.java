@@ -4,8 +4,11 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.ReportService;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.form.ProviderResponseForm;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -32,6 +35,8 @@ import javax.validation.Valid;
 @Controller
 @RequestMapping("/my-listings/reports")
 public class MyListingsReportsController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MyListingsReportsController.class);
 
     private final ReportService reportService;
 
@@ -81,7 +86,21 @@ public class MyListingsReportsController {
             mav.addObject("report", report);
             return mav;
         }
-        reportService.respondToAdmin(reportId, form.getResponse());
+        try {
+            reportService.respondToAdmin(reportId, form.getResponse());
+        } catch (final ConflictException ex) {
+            // Recoverable race: the provider opened two tabs and submitted twice (the report already
+            // has a provider response, or its state changed). Re-render with an inline error instead
+            // of letting it fall through to the 400 error page.
+            LOGGER.warn("Provider response rejected reportId={} reason={}", reportId, ex.getMessage());
+            final Report report = reportService.findById(reportId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
+            // Bind to the response field so <form:errors path="response"/> renders it inline.
+            br.rejectValue("response", "validation.report.respond.alreadyDone");
+            final ModelAndView mav = new ModelAndView("my-listings/report-respond");
+            mav.addObject("report", report);
+            return mav;
+        }
         ra.addFlashAttribute("providerResponseSentReportId", reportId);
         return new ModelAndView("redirect:/my-listings/reports");
     }

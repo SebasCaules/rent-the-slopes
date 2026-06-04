@@ -41,6 +41,9 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Override
     @Transactional
     public User issueToken(final Long userId) {
+        // No enabled guard here: this runs right after registration with a freshly-created user
+        // (enabled=true by default). The abuse vector — resending to a disabled account — goes through
+        // resendByEmail, which carries the R3 guard.
         final User user = userService.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
@@ -90,7 +93,9 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             return Optional.empty();
         }
         final Optional<User> userOpt = userService.findByEmail(email.trim().toLowerCase(Locale.ROOT));
-        if (userOpt.isEmpty() || userOpt.get().isVerified()) {
+        if (userOpt.isEmpty() || userOpt.get().isVerified() || !userOpt.get().isEnabled()) {
+            // R3 guard: disabled accounts skip the resend silently (same neutral flash as the
+            // unknown / already-verified branches) — no token issued, no mail sent.
             return Optional.empty();
         }
         final User user = userOpt.get();

@@ -19,6 +19,8 @@
 <c:url var="toastCssUrl"       value="/css/toast.css" />
 <c:url var="timeWheelCssUrl"   value="/css/time-wheel.css" />
 <c:url var="timeWheelJsUrl"    value="/assets/js/time-wheel.js" />
+<c:url var="expandableTextCssUrl" value="/css/expandable-text.css" />
+<c:url var="expandableTextJsUrl"  value="/assets/js/expandable-text.js" />
 <c:url var="faviconUrl"        value="/assets/favicon.ico" />
 
 <meta charset="UTF-8">
@@ -59,6 +61,8 @@
 <link rel="stylesheet" href="${toastCssUrl}" />
 <link rel="stylesheet" href="${timeWheelCssUrl}" />
 <script src="${timeWheelJsUrl}" defer></script>
+<link rel="stylesheet" href="${expandableTextCssUrl}" />
+<script src="${expandableTextJsUrl}" defer></script>
 <link rel="icon" href="${faviconUrl}">
 <script defer>
     (function () {

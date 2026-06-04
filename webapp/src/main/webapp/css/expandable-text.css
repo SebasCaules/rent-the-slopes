@@ -1,0 +1,111 @@
+/* =============================================================================
+   expandable-text — reusable "read more / read less" component
+   Pairs with WEB-INF/tags/expandable-text.tag + assets/js/expandable-text.js
+
+   Tokens only (colors.css); dark-mode-ready; no HEX literals; no !important.
+   ========================================================================== */
+
+.expandable-text {
+  position: relative;
+}
+
+/* --- Clamped / expandable content -------------------------------------- */
+.expandable-text__content {
+  color: var(--color-text);
+  /* Preserve the author's line breaks while still wrapping long lines. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+
+/* Line clamping via -webkit-line-clamp (broadly supported in evergreen
+   browsers). The clamp variants set the line count; .expandable-text--expanded
+   releases the clamp below. */
+.expandable-text__content--clamp-3,
+.expandable-text__content--clamp-5 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+}
+
+.expandable-text__content--clamp-3 {
+  -webkit-line-clamp: 3;
+}
+
+.expandable-text__content--clamp-5 {
+  -webkit-line-clamp: 5;
+}
+
+/* Expanded: drop the clamp so the full text is shown. */
+.expandable-text--expanded .expandable-text__content {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+/* --- Toggle (subtle accent text-link / ghost control) ------------------- */
+.expandable-text__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding: 0.15rem 0;
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color 0.19s ease;
+}
+
+.expandable-text__toggle:hover {
+  color: var(--color-accent-hover);
+}
+
+.expandable-text__toggle:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--rich-cerulean) 40%, white);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+/* Hidden when JS determines the text does not overflow. */
+.expandable-text__toggle--hidden {
+  display: none;
+}
+
+/* --- Toggle labels: show "more" when collapsed, "less" when expanded ---- */
+.expandable-text__more-label {
+  display: inline;
+}
+
+.expandable-text__less-label {
+  display: none;
+}
+
+.expandable-text--expanded .expandable-text__more-label {
+  display: none;
+}
+
+.expandable-text--expanded .expandable-text__less-label {
+  display: inline;
+}
+
+/* --- Chevron: flips on expand ------------------------------------------ */
+.expandable-text__chevron {
+  font-size: 0.8em;
+  line-height: 1;
+  transition: transform 0.19s ease;
+}
+
+.expandable-text--expanded .expandable-text__chevron {
+  transform: rotate(180deg);
+}
+
+/* Respect users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .expandable-text__toggle,
+  .expandable-text__chevron {
+    transition: none;
+  }
+}

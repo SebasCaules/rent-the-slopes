@@ -16,6 +16,8 @@
 <spring:message code="admin.actions.column.action" var="colAction"/>
 <spring:message code="admin.actions.column.target" var="colTarget"/>
 <spring:message code="admin.actions.column.reason" var="colReason"/>
+<spring:message code="common.showMore" var="showMoreLabel"/>
+<spring:message code="common.showLess" var="showLessLabel"/>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
@@ -108,10 +110,24 @@
                                         <c:out value="${targetLbl}"/>
                                     </span>
                                 </td>
-                                <td>
+                                <td class="admin-table__cell-reason-col">
                                     <c:choose>
                                         <c:when test="${not empty a.reason}">
-                                            <c:out value="${a.reason}"/>
+                                            <%-- Admin free-text (up to 500 chars). Clamp to two lines and offer a
+                                                 "Ver más" toggle (revealed by JS only when the text is actually
+                                                 clamped) so a long reason never stretches the row. --%>
+                                            <div class="admin-reason" data-reason>
+                                                <p class="admin-reason__text"><c:out value="${a.reason}"/></p>
+                                                <button type="button"
+                                                        class="admin-reason__toggle"
+                                                        data-reason-toggle
+                                                        data-label-more="<c:out value='${showMoreLabel}'/>"
+                                                        data-label-less="<c:out value='${showLessLabel}'/>"
+                                                        aria-expanded="false">
+                                                    <span class="admin-reason__toggle-label"><c:out value="${showMoreLabel}"/></span>
+                                                    <i class="bi bi-chevron-down admin-reason__toggle-icon" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
                                         </c:when>
                                         <c:otherwise>
                                             <%-- Auto-generated actions (review started/ended, etc.) carry no admin
@@ -148,6 +164,37 @@
 
     </div>
 </section>
+
+<script>
+    /* Reason "Ver más / Ver menos": reveal the toggle only when the reason is
+       actually clamped, then expand/collapse on click. Re-checked on window load
+       so a late web-font swap can't leave a clamped reason without its toggle. */
+    (function () {
+        function init() {
+            document.querySelectorAll('[data-reason]').forEach(function (wrap) {
+                var text = wrap.querySelector('.admin-reason__text');
+                var toggle = wrap.querySelector('[data-reason-toggle]');
+                if (!text || !toggle || toggle.dataset.bound) return;
+                if (text.scrollHeight - text.clientHeight > 1) {
+                    toggle.classList.add('is-visible');
+                    toggle.dataset.bound = '1';
+                    toggle.addEventListener('click', function () {
+                        var expanded = wrap.classList.toggle('admin-reason--expanded');
+                        var labelEl = toggle.querySelector('.admin-reason__toggle-label');
+                        if (labelEl) {
+                            labelEl.textContent = expanded
+                                ? toggle.getAttribute('data-label-less')
+                                : toggle.getAttribute('data-label-more');
+                        }
+                        toggle.setAttribute('aria-expanded', String(expanded));
+                    });
+                }
+            });
+        }
+        init();
+        window.addEventListener('load', init);
+    })();
+</script>
 
 <paw:footer></paw:footer>
 </body>

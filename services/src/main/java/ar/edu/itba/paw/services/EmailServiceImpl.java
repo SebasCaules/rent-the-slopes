@@ -30,6 +30,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -137,6 +138,16 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
+    // =================================================================================
+    // R2 guard: cuentas deshabilitadas NO reciben mails.
+    // Cada método público invoca isRecipientEnabled(email) o user.isEnabled() inmediatamente
+    // después de requireText/findUserById, y aborta con WARN si el destinatario está deshabilitado.
+    // Para flows dual-recipient (rent-reminder, return-reminder, return-late, rent-expired)
+    // el guard se aplica POR DESTINATARIO en sendReminderTo/sendReturnReminderTo/sendReturnLateTo/sendExpiredTo,
+    // de modo que se suprime SOLO el lado deshabilitado y el otro sí recibe.
+    // Detalle del mapeo: 0_Plans/cross-cutting/plan_email-disabled-recipient-guard.md §1
+    // =================================================================================
+
     @Async
     @Override
     public Boolean sendRentRequest(final RentEmailPayload payload) {
@@ -144,6 +155,10 @@ public class EmailServiceImpl implements EmailService {
         try {
             final User renter = payload.getRenter();
             final User provider = payload.getProvider();
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: provider is disabled rentId={}", rentId);
+                return false;
+            }
             final Locale locale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanRenterName    = requireText(renter.getName(),    "renterName");
@@ -228,6 +243,10 @@ public class EmailServiceImpl implements EmailService {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
+            if (!renter.isEnabled()) {
+                LOGGER.warn("Email suppressed: renter is disabled rentId={}", rentId);
+                return false;
+            }
             final Locale locale = LocaleUtils.orDefault(payload.getRenterLocale());
 
             final String cleanRenterEmail  = requireText(renter.getEmail(),   "renterEmail");
@@ -311,6 +330,10 @@ public class EmailServiceImpl implements EmailService {
         try {
             final User provider = payload.getProvider();
             final User renter = payload.getRenter();
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: provider is disabled rentId={}", rentId);
+                return false;
+            }
             final Locale locale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
@@ -375,6 +398,10 @@ public class EmailServiceImpl implements EmailService {
         final Long rentId = payload.getRentId();
         try {
             final User renter = payload.getRenter();
+            if (!renter.isEnabled()) {
+                LOGGER.warn("Email suppressed: renter is disabled rentId={}", rentId);
+                return false;
+            }
             final Locale locale = LocaleUtils.orDefault(payload.getRenterLocale());
 
             final String cleanRenterEmail  = requireText(renter.getEmail(),  "renterEmail");
@@ -434,6 +461,10 @@ public class EmailServiceImpl implements EmailService {
         try {
             // Recipient = the OTHER party. If cancelled by provider, notify renter; vice versa.
             final User recipient = cancelledByProvider ? payload.getRenter() : payload.getProvider();
+            if (!recipient.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled rentId={}", rentId);
+                return false;
+            }
             final Locale recipientLocale = cancelledByProvider ? payload.getRenterLocale() : payload.getProviderLocale();
             final Locale locale = LocaleUtils.orDefault(recipientLocale);
 
@@ -521,6 +552,11 @@ public class EmailServiceImpl implements EmailService {
             final String cleanPricePerDay = requireText(payload.getPricePerDay(), "pricePerDay");
             final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
             final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
+
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: provider is disabled rentId={}", rentId);
+                return false;
+            }
 
             final String preheaderRaw = tStatic("email.payment-cancelled.preheader", locale)
                     .replace("{RENTER_NAME}", escapeHtml(cleanRenterName));
@@ -613,6 +649,10 @@ public class EmailServiceImpl implements EmailService {
                                 final Locale locale, final String productTitle,
                                 final String dateFrom, final String dateTo, final long totalDays,
                                 final String pricePerDay, final String totalPrice, final String manageUrl) {
+        // R2: gate per-recipient so a disabled side is suppressed while the other still receives.
+        if (!isRecipientEnabled(toEmail)) {
+            return false;
+        }
         final String introKey = "renter".equals(role)
                 ? "email.rent-reminder.intro.renter"
                 : "email.rent-reminder.intro.provider";
@@ -694,6 +734,10 @@ public class EmailServiceImpl implements EmailService {
                                          final Locale locale, final String productTitle,
                                          final String dateFrom, final String dateTo, final long totalDays,
                                          final String pricePerDay, final String totalPrice, final String manageUrl) {
+        // R2: gate per-recipient so a disabled side is suppressed while the other still receives.
+        if (!isRecipientEnabled(toEmail)) {
+            return false;
+        }
         final String introKey = "renter".equals(role)
                 ? "email.return-reminder.intro.renter"
                 : "email.return-reminder.intro.provider";
@@ -773,6 +817,10 @@ public class EmailServiceImpl implements EmailService {
                                      final Locale locale, final String productTitle,
                                      final String dateFrom, final String dateTo, final long totalDays,
                                      final String pricePerDay, final String totalPrice, final String manageUrl) {
+        // R2: gate per-recipient so a disabled side is suppressed while the other still receives.
+        if (!isRecipientEnabled(toEmail)) {
+            return false;
+        }
         final String introKey = "renter".equals(role)
                 ? "email.return-late.intro.renter"
                 : "email.return-late.intro.provider";
@@ -854,6 +902,10 @@ public class EmailServiceImpl implements EmailService {
                                final String productTitle,
                                final String dateFrom, final String dateTo, final long totalDays,
                                final String pricePerDay, final String totalPrice, final String manageUrl) {
+        // R2: gate per-recipient so a disabled side is suppressed while the other still receives.
+        if (!isRecipientEnabled(toEmail)) {
+            return false;
+        }
         final String introRaw = tStatic("email.rent-expired.intro", locale)
                 .replace("{NOMBRE}", escapeHtml(recipientName));
 
@@ -887,6 +939,10 @@ public class EmailServiceImpl implements EmailService {
         try {
             final User provider = payload.getProvider();
             final User renter   = payload.getRenter();
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: provider is disabled rentId={}", rentId);
+                return false;
+            }
             final Locale locale = LocaleUtils.orDefault(payload.getProviderLocale());
 
             final String cleanProviderEmail = requireText(provider.getEmail(), "providerEmail");
@@ -963,6 +1019,11 @@ public class EmailServiceImpl implements EmailService {
             final String cleanTotalPrice  = requireText(payload.getTotalPrice(),  "totalPrice");
             final String cleanManageUrl   = requireText(payload.getManageUrl(),   "manageUrl");
 
+            if (!renter.isEnabled()) {
+                LOGGER.warn("Email suppressed: renter is disabled rentId={}", rentId);
+                return false;
+            }
+
             final String introRaw = tStatic("email.return-confirmed.intro", locale)
                     .replace("{RENTER_NAME}", escapeHtml(cleanRenterName));
 
@@ -1004,6 +1065,9 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendEmailVerification(final String toEmail, final String name, final String verifyUrl, final Locale locale, final int ttlHours) {
         try {
             final String cleanTo   = requireText(toEmail,    "toEmail");
+            if (!isRecipientEnabled(cleanTo)) {
+                return false;
+            }
             final String cleanName = requireText(name,       "name");
             final String cleanUrl  = requireText(verifyUrl,  "verifyUrl");
             final Locale resolvedLocale = LocaleUtils.orDefault(locale);
@@ -1035,6 +1099,9 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendPasswordResetLink(final String toEmail, final String name, final String resetUrl, final Locale locale) {
         try {
             final String cleanTo   = requireText(toEmail,   "toEmail");
+            if (!isRecipientEnabled(cleanTo)) {
+                return false;
+            }
             final String cleanName = requireText(name,      "name");
             final String cleanUrl  = requireText(resetUrl,  "resetUrl");
             final Locale resolvedLocale = LocaleUtils.orDefault(locale);
@@ -1066,6 +1133,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendAdminPromoted(final Long userId, final Locale locale) {
         try {
             final User user = findUserById(userId, "userId");
+            if (!user.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", userId);
+                return false;
+            }
             final String cleanEmail = requireText(user.getEmail(), "email");
             final String cleanName  = requireText(user.getName(),  "name");
             final Locale resolvedLocale = LocaleUtils.orDefault(locale);
@@ -1098,6 +1169,9 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendAdminInvite(final String toEmail, final String registerUrl, final Locale locale) {
         try {
             final String cleanEmail = requireText(toEmail,     "toEmail");
+            if (!isRecipientEnabled(cleanEmail)) {
+                return false;
+            }
             final String cleanUrl   = requireText(registerUrl, "registerUrl");
             final Locale resolvedLocale = LocaleUtils.orDefault(locale);
 
@@ -1128,6 +1202,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendProductRemovedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", providerId);
+                return false;
+            }
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -1161,6 +1239,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendProductPausedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", providerId);
+                return false;
+            }
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -1194,6 +1276,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendProductResumedByAdmin(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", providerId);
+                return false;
+            }
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -1226,6 +1312,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendProductUnderReviewToProvider(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", providerId);
+                return false;
+            }
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -1260,6 +1350,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendProductReviewEndedToProvider(final Long providerId, final String productTitle, final Locale locale) {
         try {
             final User provider = findUserById(providerId, "providerId");
+            if (!provider.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", providerId);
+                return false;
+            }
             final String cleanEmail = requireText(provider.getEmail(), "providerEmail");
             final String cleanName  = requireText(provider.getName(),  "providerName");
             final String cleanTitle = requireText(productTitle,        "productTitle");
@@ -1295,6 +1389,9 @@ public class EmailServiceImpl implements EmailService {
                                             final Long reportId, final Locale locale) {
         try {
             final String cleanEmail    = requireText(providerEmail, "providerEmail");
+            if (!isRecipientEnabled(cleanEmail)) {
+                return false;
+            }
             final String cleanName     = requireText(providerName,  "providerName");
             final String cleanTitle    = requireText(productTitle,  "productTitle");
             final String cleanQuestion = requireText(adminQuestion, "adminQuestion");
@@ -1333,6 +1430,9 @@ public class EmailServiceImpl implements EmailService {
                                             final Locale locale) {
         try {
             final String cleanAdminEmail    = requireText(adminEmail,       "adminEmail");
+            if (!isRecipientEnabled(cleanAdminEmail)) {
+                return false;
+            }
             final String cleanAdminName     = requireText(adminName,        "adminName");
             final String cleanTitle         = requireText(productTitle,     "productTitle");
             final String cleanProviderEmail = requireText(providerEmail,    "providerEmail");
@@ -1372,6 +1472,9 @@ public class EmailServiceImpl implements EmailService {
                                                       final Locale locale) {
         try {
             final String cleanAdminEmail    = requireText(adminEmail,         "adminEmail");
+            if (!isRecipientEnabled(cleanAdminEmail)) {
+                return false;
+            }
             final String cleanAdminName     = requireText(adminName,          "adminName");
             final String cleanResolver      = requireText(resolverAdminEmail, "resolverAdminEmail");
             final String cleanTitle         = requireText(productTitle,       "productTitle");
@@ -1404,6 +1507,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendLocationApproved(final Long requesterId, final String locationName, final Locale locale) {
         try {
             final User requester = findUserById(requesterId, "requesterId");
+            if (!requester.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", requesterId);
+                return false;
+            }
             final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
             final String cleanName     = requireText(requester.getName(),  "requesterName");
             final String cleanLocation = requireText(locationName,         "locationName");
@@ -1436,6 +1543,10 @@ public class EmailServiceImpl implements EmailService {
     public Boolean sendLocationRejected(final Long requesterId, final String locationName, final Locale locale) {
         try {
             final User requester = findUserById(requesterId, "requesterId");
+            if (!requester.isEnabled()) {
+                LOGGER.warn("Email suppressed: recipient is disabled userId={}", requesterId);
+                return false;
+            }
             final String cleanEmail    = requireText(requester.getEmail(), "requesterEmail");
             final String cleanName     = requireText(requester.getName(),  "requesterName");
             final String cleanLocation = requireText(locationName,         "locationName");
@@ -1473,6 +1584,9 @@ public class EmailServiceImpl implements EmailService {
                                    final String reporterComments, final Locale locale) {
         try {
             final String cleanEmail   = requireText(reporterEmail, "reporterEmail");
+            if (!isRecipientEnabled(cleanEmail)) {
+                return false;
+            }
             final String cleanName    = requireText(reporterName,  "reporterName");
             final String cleanTitle   = requireText(productTitle,  "productTitle");
             final String cleanReason  = requireText(reasonLabel,   "reasonLabel");
@@ -1509,6 +1623,9 @@ public class EmailServiceImpl implements EmailService {
                                               final Locale locale) {
         try {
             final String cleanAdminEmail  = requireText(adminEmail, "adminEmail");
+            if (!isRecipientEnabled(cleanAdminEmail)) {
+                return false;
+            }
             final String cleanAdminName   = requireText(adminName,  "adminName");
             final String cleanTitle       = requireText(productTitle, "productTitle");
             final String cleanReason      = requireText(reasonLabel, "reasonLabel");
@@ -1547,6 +1664,9 @@ public class EmailServiceImpl implements EmailService {
                                                  final Locale locale) {
         try {
             final String cleanAdminEmail = requireText(adminEmail, "adminEmail");
+            if (!isRecipientEnabled(cleanAdminEmail)) {
+                return false;
+            }
             final String cleanAdminName  = requireText(adminName,  "adminName");
             final String cleanResolver   = requireText(resolverAdminEmail, "resolverAdminEmail");
             final String cleanTitle      = requireText(productTitle, "productTitle");
@@ -1583,6 +1703,9 @@ public class EmailServiceImpl implements EmailService {
                                              final Locale locale) {
         try {
             final String cleanEmail = requireText(reporterEmail, "reporterEmail");
+            if (!isRecipientEnabled(cleanEmail)) {
+                return false;
+            }
             final String cleanName  = requireText(reporterName,  "reporterName");
             final String cleanTitle = requireText(productTitle,  "productTitle");
             final String cleanStatus = requireText(statusLabel,  "statusLabel");
@@ -1617,6 +1740,9 @@ public class EmailServiceImpl implements EmailService {
                                                final Locale locale) {
         try {
             final String cleanEmail = requireText(providerEmail, "providerEmail");
+            if (!isRecipientEnabled(cleanEmail)) {
+                return false;
+            }
             final String cleanName  = requireText(providerName,  "providerName");
             final String cleanTitle = requireText(productTitle,  "productTitle");
             final String cleanResolution = requireText(resolutionLabel, "resolutionLabel");
@@ -1663,6 +1789,27 @@ public class EmailServiceImpl implements EmailService {
         }
         return userService.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + userId + " not found"));
+    }
+
+    /**
+     * R2: returns true if the recipient address can be safely emailed. False (with WARN log) if the email
+     * maps to a user with enabled=false — disabled accounts must not receive mail. Returns true if the email
+     * is NOT a known user (genuine external recipient, e.g. a brand-new admin-invite stub whose lookup runs
+     * before the row exists). Single source of truth for "don't mail disabled accounts".
+     */
+    private boolean isRecipientEnabled(final String email) {
+        if (email == null || email.isBlank()) {
+            return false;
+        }
+        final Optional<User> maybeUser = userService.findByEmail(email);
+        if (maybeUser.isEmpty()) {
+            return true;
+        }
+        if (maybeUser.get().isEnabled()) {
+            return true;
+        }
+        LOGGER.warn("Email suppressed: recipient is disabled email={}", email);
+        return false;
     }
 
     private String tStatic(final String code, final Locale locale) {

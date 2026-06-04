@@ -254,6 +254,7 @@ public class ReviewJpaDaoTest {
 
         // 2. Exercise
         final Review result = reviewDao.save(rentId, rating, comment);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -410,6 +411,8 @@ public class ReviewJpaDaoTest {
         final LocalDateTime repliedAt = LocalDateTime.of(2025, 6, 1, 10, 0);
 
         // 2. Exercise
+        final Review result = reviewDao.addReply(reviewId, reply, repliedAt);
+        em.flush();
         final boolean result = reviewDao.addReply(reviewId, reply, repliedAt);
 
         // 3. Assert

@@ -13,6 +13,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.util.Collection;
 import java.util.Collections;
@@ -43,6 +45,9 @@ public class ProductImagesJpaDaoTest {
     @Autowired
     private DataSource dataSource;
 
+    @PersistenceContext
+    private EntityManager em;
+
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
@@ -58,6 +63,7 @@ public class ProductImagesJpaDaoTest {
 
         // 2. Exercise
         productImageDao.addImages(productId, images);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
@@ -74,6 +80,7 @@ public class ProductImagesJpaDaoTest {
 
         // 2. Exercise
         productImageDao.addImages(productId, images);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(4, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
@@ -92,6 +99,7 @@ public class ProductImagesJpaDaoTest {
 
         // 2. Exercise
         productImageDao.addImages(productId, images);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
@@ -106,6 +114,7 @@ public class ProductImagesJpaDaoTest {
 
         // 2. Exercise
         productImageDao.addImages(productId, images);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(3, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
@@ -234,6 +243,7 @@ public class ProductImagesJpaDaoTest {
 
         // 2. Exercise
         productImageDao.removeFromProduct(productId, imageIds);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
@@ -252,6 +262,7 @@ public class ProductImagesJpaDaoTest {
 
         // 2. Exercise
         productImageDao.removeFromProduct(productId, imageIds);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(3, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,
@@ -278,6 +289,7 @@ public class ProductImagesJpaDaoTest {
 
         // 2. Exercise
         productImageDao.setOrder(productId, imageIds);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_IMAGES_TABLE,

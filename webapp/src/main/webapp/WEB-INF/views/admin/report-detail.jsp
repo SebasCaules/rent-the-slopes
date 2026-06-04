@@ -37,6 +37,16 @@
 <spring:message code="admin.report.detail.action.cancel"    var="actionCancel"/>
 <spring:message code="admin.report.detail.back"             var="backLabel"/>
 
+<%-- Hero (start / active / terminal) labels --%>
+<spring:message code="admin.report.detail.hero.start.title"               var="heroStartTitle"/>
+<spring:message code="admin.report.detail.action.startReview.helper"      var="heroStartText"/>
+<spring:message code="admin.report.detail.hero.active.title"              var="heroActiveTitle"/>
+<spring:message code="admin.report.detail.hero.active.text"               var="heroActiveText"/>
+<spring:message code="admin.report.detail.alreadyResolved.title"          var="heroTerminalTitle"/>
+<spring:message code="admin.report.detail.alreadyResolved.description"    var="heroTerminalText"/>
+<spring:message code="admin.report.detail.action.startReview"             var="startReviewLabel"/>
+<spring:message code="admin.report.detail.action.resolveInvestigation"    var="resolveInvestigationLabel"/>
+
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
 <head>
@@ -64,11 +74,6 @@
         <spring:message code="admin.report.detail.flash.reviewStarted" arguments="${adminReviewStartedProductId}"/>
     </span>
 </c:if>
-<c:if test="${not empty adminReviewEndedProductId}">
-    <span class="d-none rts-flash" data-type="success">
-        <spring:message code="admin.report.detail.flash.reviewEnded" arguments="${adminReviewEndedProductId}"/>
-    </span>
-</c:if>
 <c:if test="${not empty adminQuestionSentReportId}">
     <span class="d-none rts-flash" data-type="success">
         <spring:message code="admin.report.detail.flash.questionSent" arguments="${adminQuestionSentReportId}"/>
@@ -87,6 +92,57 @@
                 cssClass="admin-header"/>
 
         <paw:admin-tabs active="reports"/>
+
+        <%-- ============ HERO — start / active / terminal CTA ============ --%>
+        <c:choose>
+            <%-- START: report PENDING, product present and not yet under review --%>
+            <c:when test="${report.status == 'PENDING' and not empty report.product and report.product.status != 'UNDER_REVIEW'}">
+                <div class="report-hero report-hero--start">
+                    <div class="report-hero__icon" aria-hidden="true">
+                        <i class="bi bi-shield-exclamation"></i>
+                    </div>
+                    <div class="report-hero__content">
+                        <p class="report-hero__title"><c:out value="${heroStartTitle}"/></p>
+                        <p class="report-hero__text"><c:out value="${heroStartText}"/></p>
+                    </div>
+                    <div class="report-hero__actions">
+                        <c:url var="startReviewUrl" value="/admin/reports/${report.id}/start-review"/>
+                        <form:form action="${startReviewUrl}" method="post" novalidate="novalidate">
+                            <input type="hidden" name="productId" value="${report.product.id}"/>
+                            <paw:button text="${startReviewLabel}" variant="primary" size="md" type="submit"/>
+                        </form:form>
+                    </div>
+                </div>
+            </c:when>
+            <%-- ACTIVE: report PENDING, product currently under review (exit only via resolve) --%>
+            <c:when test="${report.status == 'PENDING' and not empty report.product and report.product.status == 'UNDER_REVIEW'}">
+                <div class="report-hero report-hero--active">
+                    <div class="report-hero__icon" aria-hidden="true">
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+                    <div class="report-hero__content">
+                        <p class="report-hero__title"><c:out value="${heroActiveTitle}"/></p>
+                        <p class="report-hero__text"><c:out value="${heroActiveText}"/></p>
+                    </div>
+                    <div class="report-hero__actions">
+                        <paw:button text="${resolveInvestigationLabel}" href="#resolve-section" variant="primary" size="md"/>
+                    </div>
+                </div>
+            </c:when>
+            <%-- TERMINAL: report already RESOLVED or REJECTED --%>
+            <c:when test="${report.status != 'PENDING'}">
+                <div class="report-hero report-hero--terminal">
+                    <div class="report-hero__icon" aria-hidden="true">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                    <div class="report-hero__content">
+                        <p class="report-hero__title"><c:out value="${heroTerminalTitle}"/></p>
+                        <p class="report-hero__text"><c:out value="${heroTerminalText}"/></p>
+                    </div>
+                </div>
+            </c:when>
+            <%-- PENDING with deleted product: no hero (cannot start review on a missing product) --%>
+        </c:choose>
 
         <%-- Pre-compute display labels --%>
         <spring:message code="report.status.${report.status}" var="statusLbl"/>
@@ -169,7 +225,21 @@
 
                     <div class="mb-3">
                         <p class="admin-report-summary__title mb-1"><c:out value="${lblReason}"/></p>
-                        <p class="admin-report-section__body mb-0"><c:out value="${reasonLbl}"/></p>
+                        <%-- Reason rendered as the same reason-chip used in the report-item cards and the
+                             by-product distribution, so the motivo reads identically everywhere. --%>
+                        <c:set var="reasonModifier" value=""/>
+                        <c:if test="${report.reason == 'INAPPROPRIATE_CONTENT'}"><c:set var="reasonModifier" value="reason-chip--inappropriate"/></c:if>
+                        <c:if test="${report.reason == 'FRAUDULENT_LISTING'}"><c:set var="reasonModifier" value="reason-chip--fraudulent"/></c:if>
+                        <c:if test="${report.reason == 'MISLEADING_INFO'}"><c:set var="reasonModifier" value="reason-chip--misleading"/></c:if>
+                        <c:if test="${report.reason == 'PROHIBITED_ITEM'}"><c:set var="reasonModifier" value="reason-chip--prohibited"/></c:if>
+                        <c:if test="${report.reason == 'SPAM_DUPLICATE'}"><c:set var="reasonModifier" value="reason-chip--spam"/></c:if>
+                        <c:if test="${report.reason == 'OTHER'}"><c:set var="reasonModifier" value="reason-chip--other"/></c:if>
+                        <p class="mb-0">
+                            <span class="reason-chip ${reasonModifier}">
+                                <span class="reason-chip__dot" aria-hidden="true"></span>
+                                <c:out value="${reasonLbl}"/>
+                            </span>
+                        </p>
                     </div>
 
                     <div>
@@ -181,7 +251,7 @@
                                 </p>
                             </c:when>
                             <c:otherwise>
-                                <p class="admin-report-section__body mb-0"><c:out value="${report.comments}"/></p>
+                                <paw:expandable-text text="${report.comments}" id="report-comments" lines="5"/>
                             </c:otherwise>
                         </c:choose>
                     </div>
@@ -212,7 +282,7 @@
                                             </span>
                                         </c:if>
                                     </div>
-                                    <p><c:out value="${report.adminQuestion}"/></p>
+                                    <paw:expandable-text text="${report.adminQuestion}" id="report-admin-question" lines="5"/>
                                 </div>
                             </div>
 
@@ -234,7 +304,7 @@
                                                     </span>
                                                 </c:if>
                                             </div>
-                                            <p><c:out value="${report.providerResponse}"/></p>
+                                            <paw:expandable-text text="${report.providerResponse}" id="report-provider-response" lines="5"/>
                                         </div>
                                     </div>
                                 </c:when>
@@ -300,65 +370,9 @@
                     </div>
                 </c:if>
 
-                <%-- ============ INTERIM REVIEW (start/end while PENDING) ============ --%>
-                <c:if test="${report.status == 'PENDING' and not empty report.product}">
-                    <div class="admin-report-section">
-                        <h2 class="admin-report-section__title">
-                            <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
-                            <spring:message code="admin.report.detail.section.review"/>
-                        </h2>
-                        <p class="text-muted small mb-3">
-                            <spring:message code="admin.report.detail.section.review.subtitle"/>
-                        </p>
-                        <c:choose>
-                            <c:when test="${report.product.status == 'UNDER_REVIEW'}">
-                                <div class="admin-callout mb-3">
-                                    <span class="admin-callout__icon" aria-hidden="true">
-                                        <i class="bi bi-shield-exclamation"></i>
-                                    </span>
-                                    <div class="admin-callout__body">
-                                        <p class="admin-callout__title">
-                                            <spring:message code="admin.report.detail.review.activeNotice.title"/>
-                                        </p>
-                                        <p class="admin-callout__text">
-                                            <spring:message code="admin.report.detail.review.activeNotice"/>
-                                        </p>
-                                    </div>
-                                </div>
-                                <c:url var="endReviewUrl" value="/admin/reports/${report.id}/end-review"/>
-                                <form:form action="${endReviewUrl}" method="post" novalidate="novalidate">
-                                    <input type="hidden" name="productId" value="${report.product.id}"/>
-                                    <div class="cta-cluster">
-                                        <spring:message code="admin.report.detail.action.endReview" var="endReviewLabel"/>
-                                        <paw:button text="${endReviewLabel}" variant="secondary" size="md" type="submit"/>
-                                        <span class="cta-cluster__helper">
-                                            <i class="bi bi-info-circle" aria-hidden="true"></i>
-                                            <spring:message code="admin.report.detail.action.endReview.helper"/>
-                                        </span>
-                                    </div>
-                                </form:form>
-                            </c:when>
-                            <c:otherwise>
-                                <c:url var="startReviewUrl" value="/admin/reports/${report.id}/start-review"/>
-                                <form:form action="${startReviewUrl}" method="post" novalidate="novalidate">
-                                    <input type="hidden" name="productId" value="${report.product.id}"/>
-                                    <div class="cta-cluster">
-                                        <spring:message code="admin.report.detail.action.startReview" var="startReviewLabel"/>
-                                        <paw:button text="${startReviewLabel}" variant="primary" size="md" type="submit"/>
-                                        <span class="cta-cluster__helper">
-                                            <i class="bi bi-info-circle" aria-hidden="true"></i>
-                                            <spring:message code="admin.report.detail.action.startReview.helper"/>
-                                        </span>
-                                    </div>
-                                </form:form>
-                            </c:otherwise>
-                        </c:choose>
-                    </div>
-                </c:if>
-
                 <%-- ============ RESOLVE ACTION (only when PENDING) ============ --%>
                 <c:if test="${report.status == 'PENDING'}">
-                    <div class="admin-report-section">
+                    <div id="resolve-section" class="admin-report-section admin-report-section--resolve">
                         <h2 class="admin-report-section__title">
                             <i class="bi bi-shield-check" aria-hidden="true"></i>
                             <c:out value="${sectionResolve}"/>

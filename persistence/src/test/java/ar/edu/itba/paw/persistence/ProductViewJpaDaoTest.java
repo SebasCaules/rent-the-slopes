@@ -14,6 +14,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -53,6 +55,9 @@ public class ProductViewJpaDaoTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @PersistenceContext
+    private EntityManager em;
 
     private JdbcTemplate jdbcTemplate;
 
@@ -100,6 +105,7 @@ public class ProductViewJpaDaoTest {
 
         // 2. Exercise
         final ProductView result = productViewDao.save(productId, userId, now);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result.getId());
@@ -119,6 +125,7 @@ public class ProductViewJpaDaoTest {
 
         // 2. Exercise
         final ProductView result = productViewDao.save(productId, null, now);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result.getId());
@@ -140,6 +147,7 @@ public class ProductViewJpaDaoTest {
 
         // 2. Exercise
         productViewDao.touch(view, now);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCT_VIEWS_TABLE,

@@ -13,6 +13,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
 import java.util.List;
@@ -31,6 +33,9 @@ public class BlockJpaDaoTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @PersistenceContext
+    private EntityManager em;
 
     private JdbcTemplate jdbcTemplate;
 
@@ -71,6 +76,7 @@ public class BlockJpaDaoTest {
 
         // 2. Exercise
         final Block result = blockDao.createBlock(blockFrom, blockTo, productId);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);

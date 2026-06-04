@@ -240,33 +240,47 @@ public class UserServiceImpl implements UserService {
                                     final String adminInviteToken) {
         final String trimmedName = name == null ? "" : name.trim();
         final String trimmedSurname = surname == null ? "" : surname.trim();
-        final Optional<User> existing = findByEmail(email);
 
+        // Admin-invite acceptance is token-authoritative: the account to promote is the one bound
+        // to the (single-use) token, never the email field. The email travels publicly in the
+        // invite link, so it is not a secret and must not decide the outcome — resolving by token
+        // closes the bug where editing the email registered a plain user and dropped the invite.
+        if (adminInviteToken != null && !adminInviteToken.isEmpty()) {
+            return acceptAdminInviteByToken(adminInviteToken, trimmedName, trimmedSurname, rawPassword);
+        }
+
+        final Optional<User> existing = findByEmail(email);
         if (existing.isEmpty()) {
             return createUser(trimmedName, trimmedSurname, email, rawPassword);
         }
 
         final User user = existing.get();
         if (user.isInvitedAsAdmin()) {
-            return acceptAdminInvite(user, trimmedName, trimmedSurname, rawPassword, adminInviteToken);
+            // An admin-invite stub can only be claimed through the invite link (which carries the
+            // token). Reaching here means the invited email was submitted with no token — reject.
+            // The @NewUser validator normally catches this first with a friendlier inline message;
+            // this is defense in depth.
+            LOGGER.warn("Admin-invite stub email submitted without token userId={}", user.getId());
+            throw new InvalidAdminInviteTokenException();
         }
         return linkExistingGuest(user, trimmedName, trimmedSurname, rawPassword, identityChoice);
     }
 
     /**
-     * Completes registration for an admin-invite stub: validates the single-use token, copies the
-     * user's name/password, marks the account verified, promotes to ADMIN, and consumes the invite.
-     * Without a valid token, anyone who knew the invited email could hijack the admin role via the
-     * public /register endpoint, so this is a hard reject.
+     * Completes registration for an admin-invite stub resolved by its single-use token: copies the
+     * user's name/password, marks the account verified, promotes to ADMIN and consumes the invite.
+     * The token is the only secret (the email is public in the invite link), so it alone identifies
+     * the account — the submitted email is irrelevant. An unknown, already-consumed or expired token
+     * is a hard reject.
      */
-    private User acceptAdminInvite(final User user, final String trimmedName, final String trimmedSurname,
-                                   final String rawPassword, final String adminInviteToken) {
-        if (adminInviteToken == null || adminInviteToken.isEmpty()
-                || !adminInviteToken.equals(user.getAdminInviteToken())
+    private User acceptAdminInviteByToken(final String adminInviteToken, final String trimmedName,
+                                          final String trimmedSurname, final String rawPassword) {
+        final User user = userDao.findByAdminInviteToken(adminInviteToken)
+                .orElseThrow(InvalidAdminInviteTokenException::new);
+        if (!user.isInvitedAsAdmin()
                 || user.getAdminInviteExpiresAt() == null
                 || !user.getAdminInviteExpiresAt().isAfter(LocalDateTime.now())) {
-            LOGGER.warn("Rejected admin-invite registration on userId={} (token missing, mismatched or expired)",
-                    user.getId());
+            LOGGER.warn("Rejected admin-invite registration userId={} (token consumed or expired)", user.getId());
             throw new InvalidAdminInviteTokenException();
         }
         completeGuestRegistration(user.getId(), trimmedName, trimmedSurname, rawPassword);
@@ -275,7 +289,7 @@ public class UserServiceImpl implements UserService {
         userDao.consumeAdminInvite(user.getId());
         final User promoted = userDao.findById(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("user " + user.getId() + " not found"));
-        LOGGER.info("Admin invite accepted via register userId={}", promoted.getId());
+        LOGGER.info("Admin invite accepted via token userId={}", promoted.getId());
         return promoted;
     }
 
@@ -357,6 +371,13 @@ public class UserServiceImpl implements UserService {
     public boolean promoteToAdmin(final Long actorUserId, final Long targetUserId) {
         final User user = userDao.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
+        // R5 guard (M-PROMO1): never promote a disabled account. Defense in depth — catches the direct
+        // POST /admin/users/{id}/promote endpoint; inviteAdmin already guards earlier with a friendlier flow.
+        if (!user.isEnabled()) {
+            LOGGER.warn("Admin action rejected actor={} action=PROMOTE target={} reason=user-disabled",
+                    actorUserId, targetUserId);
+            throw new ConflictException("Cannot promote a disabled user");
+        }
         if (user.getRole() == UserRole.ADMIN) {
             return false;
         }
@@ -537,9 +558,22 @@ public class UserServiceImpl implements UserService {
         final Optional<User> existing = userDao.findByEmail(normalizedEmail);
         if (existing.isPresent()) {
             final User user = existing.get();
+            // R5 guard (A-INV2): never invite a disabled account to admin. The mail would reach a banned
+            // user who cannot log in and the audit log entry would be misleading.
+            if (!user.isEnabled()) {
+                LOGGER.warn("Admin invite rejected actor={} target={} reason=user-disabled",
+                        actorUserId, user.getId());
+                throw new ConflictException("Cannot invite a disabled user as admin");
+            }
             if (user.getRole() == UserRole.ADMIN) {
                 LOGGER.info("Admin invite no-op (already admin) actor={} target={}", actorUserId, user.getId());
                 return AdminInviteResult.ALREADY_ADMIN;
+            }
+            // Stub re-invite (B-INV4): if this is a previously invited stub (no password yet), reissue the
+            // token + resend the mail instead of promoting through promoteToAdmin (which would corrupt the
+            // stub by setting role=ADMIN while invitedAsAdmin/adminInviteToken were still set).
+            if (user.isInvitedAsAdmin() && (user.getPassword() == null || user.getPassword().isEmpty())) {
+                return reissueAdminInviteForStub(actorUserId, user, inviteLocale);
             }
             promoteToAdmin(actorUserId, user.getId());
             LOGGER.info("Admin invite promoted existing user actor={} target={}", actorUserId, user.getId());
@@ -553,6 +587,22 @@ public class UserServiceImpl implements UserService {
         emailService.sendAdminInvite(normalizedEmail, acceptUrl, resolvedLocale);
         LOGGER.info("Admin invite created stub user actor={} invitedId={} expiresAt={}",
                 actorUserId, invited.getId(), expiresAt);
+        return AdminInviteResult.INVITED;
+    }
+
+    // Re-invite of an existing admin-invite stub (B-INV4): issue a fresh token (invalidating the old
+    // one, per D4), extend the expiration and resend the invite mail. Does NOT promote the stub — it is
+    // still a pending invite without a password.
+    private AdminInviteResult reissueAdminInviteForStub(final Long actorUserId, final User stub,
+                                                        final Locale inviteLocale) {
+        final String token = java.util.UUID.randomUUID().toString();
+        final LocalDateTime expiresAt = LocalDateTime.now().plusDays(ADMIN_INVITE_TTL_DAYS);
+        final User refreshed = userDao.refreshAdminInvite(stub.getId(), token, expiresAt);
+        final String acceptUrl = buildAdminInviteUrl(token, refreshed.getEmail());
+        final Locale resolvedLocale = inviteLocale != null ? inviteLocale : LocaleUtils.DEFAULT_LOCALE;
+        emailService.sendAdminInvite(refreshed.getEmail(), acceptUrl, resolvedLocale);
+        LOGGER.info("Admin invite reissued actor={} stubUserId={} expiresAt={}",
+                actorUserId, refreshed.getId(), expiresAt);
         return AdminInviteResult.INVITED;
     }
 

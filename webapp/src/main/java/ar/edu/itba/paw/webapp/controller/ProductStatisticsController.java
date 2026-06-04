@@ -1,7 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.ProductStatisticsService;
-import ar.edu.itba.paw.services.dto.ProductStatistics;
+import ar.edu.itba.paw.models.ProductStatistics;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;

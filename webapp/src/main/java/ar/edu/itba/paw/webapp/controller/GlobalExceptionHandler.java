@@ -9,6 +9,7 @@ import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
@@ -155,6 +156,15 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ModelAndView handleMissingRequiredField(final MissingRequiredFieldException ex) {
         LOGGER.warn("Missing required field: {}", ex.getMessage());
+        return new ModelAndView("error/400");
+    }
+
+    // Invalid user input reaching the service (e.g. a null/blank required field bypassing the form).
+    // Dedicated 400 + WARN instead of falling through to the catch-all RuntimeException → 500.
+    @ExceptionHandler(InvalidUserException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ModelAndView handleInvalidUser(final InvalidUserException ex) {
+        LOGGER.warn("Invalid user input: {}", ex.getMessage());
         return new ModelAndView("error/400");
     }
 

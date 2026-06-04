@@ -113,7 +113,7 @@ When adding a new custom validator, create the annotation under `annotations/` a
 |---|---|---|
 | `@ExistingProductId` | `ExistingProductIdValidator` | The `productId` exists in the DB (via `ProductService`) |
 | `@FutureOrPresentDate` | `FutureOrPresentDateValidator` | Date is today or in the future |
-| `@NewUser` | `NewUserValidator` | The email/username is not already registered (via `UserService`) |
+| `@NewUser` | `NewUserValidator` | The email is not already registered (via `UserService`). **Class-level** on `RegisterForm`: reads `email` + `adminInviteToken`, so when an admin-invite token is present it skips the uniqueness check (the invited email legitimately exists as a stub; the token is validated server-side). Error bound to the `email` field |
 | `@PasswordMatch` | `PasswordMatchValidator` | `password` and `confirmPassword` are equal (class-level) |
 | `@ProductSizeForCategory` | `ProductSizeForCategoryValidator` | Size is compatible with category (class-level) |
 | `@ValidProductImages` | `ProductImagesValidator` | Image count, size and MIME type for the upload |

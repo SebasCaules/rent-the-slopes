@@ -13,20 +13,22 @@
   flex-direction: column; /* G2 fix #5: step 1 arriba, step 5 abajo (orden natural) */
   align-items: stretch;
   width: 100%;
-  /* G2 fix #6: la altura se ajusta naturalmente al row stretch (col-lg-4 product card) */
+  /* La altura se ajusta al stretch de .rent-manage__aside-row: el stepper iguala el
+     alto del product card y los connectors (flex: 1 1 auto, abajo) reparten los pasos. */
   padding: 0.75rem 0.25rem;
   isolation: isolate; /* keep cloud filter/blur contained */
 }
 
-/* G2 fix #7: sticky stepper — acompaña el scroll vertical sin tapar el navbar.
-   El product card de la izquierda también se hace sticky en >=lg para que el
-   usuario siempre vea "qué producto / con quién" mientras navega los paneles
-   del flujo a la derecha. Mismo top/z-index que el stepper para que ambas
-   columnas auxiliares se anclen al unísono.
+/* Sticky aside — el product card y el stepper viven en UN solo contenedor sticky
+   (.rent-manage__sticky-aside) que acompaña el scroll vertical sin tapar el navbar.
+   Al estar ambos en el mismo wrapper, se anclan y se sueltan al unísono: no hay
+   "dos sticky de distinto alto" que se despegaban en puntos de scroll distintos.
+   El alto lo define el wrapper (align-self: flex-start = alto del contenido, no de
+   la columna de paneles), y la fila interna (.rent-manage__aside-row, stretch)
+   iguala el alto de las dos columnas auxiliares.
    Aplica solo en >=lg para no romper el layout mobile (donde se apila). */
 @media (min-width: 992px) {
-  .rent-manage__sticky-stepper,
-  .rent-manage__sticky-product {
+  .rent-manage__sticky-aside {
     position: sticky;
     top: 5.5rem; /* navbar + breathing room */
     align-self: flex-start;
@@ -1075,14 +1077,14 @@ button.rent-progress__step {
 }
 
 /* same glass treatment for the product card column wrapper (if it uses surface-card) */
-.rent-manage .col-lg-4 .surface-card,
-.rent-manage .col-lg-4 .product-card,
-.rent-manage .col-lg-4 article {
+.rent-manage__product-col .surface-card,
+.rent-manage__product-col .product-card,
+.rent-manage__product-col article {
   animation: rm-card-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
 }
 
 /* ---- STEPPER COLUMN entrance ---- */
-.rent-manage .col-lg-2 .rent-progress {
+.rent-manage__stepper-col .rent-progress {
   animation: rm-fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
 }
 
@@ -1411,10 +1413,10 @@ button.rent-progress__step {
   .rent-manage__eyebrow-mark,
   .surface-card.rent-detail,
   .rent-manage__hero,
-  .rent-manage .col-lg-4 .surface-card,
-  .rent-manage .col-lg-4 .product-card,
-  .rent-manage .col-lg-4 article,
-  .rent-manage .col-lg-2 .rent-progress {
+  .rent-manage__product-col .surface-card,
+  .rent-manage__product-col .product-card,
+  .rent-manage__product-col article,
+  .rent-manage__stepper-col .rent-progress {
     animation: none;
   }
 }

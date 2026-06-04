@@ -88,6 +88,20 @@ public class PasswordResetServiceImplTest {
     }
 
     @Test
+    public void testRequestResetWhenUserDisabledReturnsEmpty() {
+        // 1. Arrange — a disabled account must not get a reset link (R3 guard); no token, no mail
+        final User disabled = User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]")
+                .email(EMAIL).password("[HASH]").verified(true).enabled(false).build();
+        Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.of(disabled));
+
+        // 2. Exercise
+        final Optional<User> result = passwordResetService.requestReset(EMAIL);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
     public void testValidateTokenWhenValidReturnsUser() {
         // 1. Arrange
         final User user = userWithValidResetToken();

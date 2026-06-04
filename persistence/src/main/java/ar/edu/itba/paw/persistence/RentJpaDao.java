@@ -396,10 +396,10 @@ public class RentJpaDao implements RentDao {
     public BigDecimal sumRevenueByProduct(final Long productId) {
         final BigDecimal sum = em.createQuery(
                 "SELECT SUM(r.totalPrice) FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status = :status",
+                "WHERE r.product.id = :pid AND r.status IN :statuses",
                 BigDecimal.class)
                 .setParameter("pid", productId)
-                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
                 .getSingleResult();
         return sum != null ? sum : BigDecimal.ZERO;
     }
@@ -408,10 +408,10 @@ public class RentJpaDao implements RentDao {
     public Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(final Long productId, final LocalDate since) {
         final List<Object[]> rows = em.createQuery(
                 "SELECT r.block.blockTo, r.totalPrice FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status = :status AND r.block.blockTo >= :since",
+                "WHERE r.product.id = :pid AND r.status IN :statuses AND r.block.blockTo >= :since",
                 Object[].class)
                 .setParameter("pid", productId)
-                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
                 .setParameter("since", since)
                 .getResultList();
         final Map<YearMonth, BigDecimal> result = new HashMap<>();
@@ -426,10 +426,10 @@ public class RentJpaDao implements RentDao {
     public Set<YearMonth> findMonthsWithCompletedRents(final Long productId) {
         final List<LocalDate> dates = em.createQuery(
                 "SELECT r.block.blockTo FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status = :status",
+                "WHERE r.product.id = :pid AND r.status IN :statuses",
                 LocalDate.class)
                 .setParameter("pid", productId)
-                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
                 .getResultList();
         final Set<YearMonth> result = new HashSet<>();
         for (final LocalDate d : dates) result.add(YearMonth.from(d));
@@ -440,10 +440,10 @@ public class RentJpaDao implements RentDao {
     public Optional<Double> avgRentDurationDaysByProduct(final Long productId) {
         final List<Object[]> rows = em.createQuery(
                 "SELECT r.block.blockFrom, r.block.blockTo FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status = :status",
+                "WHERE r.product.id = :pid AND r.status IN :statuses",
                 Object[].class)
                 .setParameter("pid", productId)
-                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
                 .getResultList();
         if (rows.isEmpty()) return Optional.empty();
         final double avg = rows.stream()
@@ -490,21 +490,24 @@ public class RentJpaDao implements RentDao {
     public long countRepeatRenters(final Long productId) {
         return em.createQuery(
                 "SELECT r.renter.id FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status = :status " +
+                "WHERE r.product.id = :pid AND r.status IN :statuses " +
                 "GROUP BY r.renter.id HAVING COUNT(r) >= 2",
                 Long.class)
                 .setParameter("pid", productId)
-                .setParameter("status", RentStatus.PAYMENT_ACCEPTED)
+                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
                 .getResultList()
                 .size();
     }
 
     @Override
     public List<Rent> findByProduct(final Long productId, final Set<RentStatus> statuses) {
+        // Calendar query: returns ALL live rents for a product (cardinality bounded per product).
+        // Intentionally NOT paginated. Both JOIN FETCH targets (block, renter) are @ManyToOne, so no
+        // row multiplication and no HHH000104 risk — the 1+1 model is unnecessary here (no collection fetch).
         return em.createQuery(
-                "SELECT DISTINCT r FROM Rent r " +
+                "SELECT r FROM Rent r " +
                 "JOIN FETCH r.block b " +
-                "JOIN FETCH r.renter u " +
+                "JOIN FETCH r.renter " +
                 "WHERE r.product.id = :productId " +
                 "AND r.status IN :statuses " +
                 "ORDER BY b.blockFrom ASC",

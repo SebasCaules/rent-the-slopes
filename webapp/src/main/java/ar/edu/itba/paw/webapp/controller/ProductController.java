@@ -34,6 +34,7 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.validation.Valid;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Optional;
 
 @Controller
@@ -67,11 +68,14 @@ public class ProductController {
     public ModelAndView productDetail(@PathVariable("id") final Long id,
                                       @ModelAttribute("rentForm") final RentForm rentForm,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-                                      @RequestParam(required = false) final String rentSent,
+                                      @RequestParam(value = "rentSent", required = false) final String rentSent,
+                                      @RequestParam(value = "dateFrom", required = false) final String dateFrom,
+                                      @RequestParam(value = "dateTo", required = false) final String dateTo,
                                       @RequestParam(value = "page", defaultValue = "1") final int reviewPage) {
         final Product product = productService.getProductDetailAndRecordView(
                 id, loggedUser != null ? loggedUser.getId() : null);
         rentForm.setProductId(id);
+        prefillRentDates(rentForm, dateFrom, dateTo);
 
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
@@ -153,6 +157,29 @@ public class ProductController {
 
     private String blockedDatesJson(final Long productId) {
         return JsonUtils.writeArrayOrEmpty(objectMapper, blockService.getBlockedDateRanges(productId));
+    }
+
+    // Optional prefill carried over from the catalog's date-range filter. These are GET query params
+    // (not @Valid), so they are sanitized here: malformed dates are ignored and the prefill is applied
+    // only when both ends are valid ISO dates (both-or-nothing, mirroring the catalog filter) — never a 500.
+    private void prefillRentDates(final RentForm rentForm, final String dateFrom, final String dateTo) {
+        final LocalDate from = parseIsoDateOrNull(dateFrom);
+        final LocalDate to   = parseIsoDateOrNull(dateTo);
+        if (from != null && to != null) {
+            rentForm.setStartDate(from);
+            rentForm.setEndDate(to);
+        }
+    }
+
+    private static LocalDate parseIsoDateOrNull(final String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (final DateTimeParseException e) {
+            return null;
+        }
     }
 
 }

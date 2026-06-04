@@ -626,6 +626,19 @@ public class UserServiceImplTest {
     }
 
     @Test
+    public void testPromoteToAdminWhenTargetDisabledThrowsConflict() {
+        // 1. Arrange
+        final Long userId = 60L;
+        final User disabled = User.builder().id(userId).name("[NAME]").surname("[SURNAME]")
+                .email("disabled@test.com").password("[HASH]").role(UserRole.USER).enabled(false).build();
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(disabled));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> userService.promoteToAdmin(99L, userId));
+    }
+
+    @Test
     public void testDemoteFromAdminWhenSelfReturnsForbiddenException() {
         // 1. Arrange
         final Long userId = 1L;
@@ -908,6 +921,40 @@ public class UserServiceImplTest {
                 () -> userService.inviteAdmin(actorId, "   ", java.util.Locale.forLanguageTag("es")));
     }
 
+    @Test
+    public void testInviteAdminWhenTargetDisabledThrowsConflict() {
+        // 1. Arrange — a banned (disabled) account must never be invited as admin (A-INV2)
+        final Long actorId = 1L;
+        final String email = "banned@example.com";
+        final User disabled = User.builder().id(40L).name("[NAME]").surname("[SURNAME]")
+                .email(email).password("[PASS]").role(UserRole.USER).enabled(false).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(disabled));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> userService.inviteAdmin(actorId, email, java.util.Locale.forLanguageTag("es")));
+    }
+
+    @Test
+    public void testInviteAdminWhenStubExistsReissuesTokenReturnsInvited() {
+        // 1. Arrange — re-inviting an email already invited as admin (stub, no password yet) must
+        // reissue the token (B-INV4), not promote through promoteToAdmin.
+        final Long actorId = 1L;
+        final String email = "pending-admin@example.com";
+        final User stub = User.builder().id(50L).name("").surname("")
+                .email(email).password(null).role(UserRole.USER)
+                .invitedAsAdmin(true).adminInviteToken("[OLD_TOKEN]").build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+        Mockito.when(userDao.refreshAdminInvite(Mockito.eq(50L), Mockito.anyString(),
+                Mockito.any(java.time.LocalDateTime.class))).thenReturn(stub);
+
+        // 2. Exercise
+        final AdminInviteResult result = userService.inviteAdmin(actorId, email, java.util.Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertEquals(AdminInviteResult.INVITED, result);
+    }
+
     // ------ #20 admin invite hijack: registerOrLinkGuest with admin invite token ------
 
     @Test
@@ -929,25 +976,22 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testRegisterOrLinkGuestWhenAdminInviteTokenMismatchedThrowsInvalidAdminInviteToken() {
-        // 1. Arrange — attacker knows the email and guesses a wrong token.
+    public void testRegisterOrLinkGuestWhenAdminInviteTokenUnknownThrowsInvalidAdminInviteToken() {
+        // 1. Arrange — a token that matches no invite (mistyped, forged or already consumed). The
+        // acceptance is resolved by token, so an unknown token finds no stub and is rejected.
         final String email = "victim@example.com";
-        final User stub = User.builder().id(99L).name("").surname("")
-                .email(email).password(null)
-                .role(UserRole.USER).invitedAsAdmin(true)
-                .adminInviteToken("[REAL_TOKEN]")
-                .adminInviteExpiresAt(LocalDateTime.now().plusDays(1))
-                .build();
-        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+        final String unknownToken = "[WRONG_TOKEN]";
+        Mockito.when(userDao.findByAdminInviteToken(unknownToken)).thenReturn(Optional.empty());
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidAdminInviteTokenException.class,
-                () -> userService.registerOrLinkGuest("Attacker", "User", email, "[PASSWORD]", null, "[WRONG_TOKEN]"));
+                () -> userService.registerOrLinkGuest("Attacker", "User", email, "[PASSWORD]", null, unknownToken));
     }
 
     @Test
     public void testRegisterOrLinkGuestWhenAdminInviteTokenExpiredThrowsInvalidAdminInviteToken() {
-        // 1. Arrange — invitee comes back after the token expired.
+        // 1. Arrange — invitee comes back after the token expired; the token resolves the stub but
+        // its expiration is in the past.
         final String email = "invited@example.com";
         final String token = "[REAL_TOKEN]";
         final User stub = User.builder().id(99L).name("").surname("")
@@ -956,7 +1000,7 @@ public class UserServiceImplTest {
                 .adminInviteToken(token)
                 .adminInviteExpiresAt(LocalDateTime.now().minusDays(1))
                 .build();
-        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+        Mockito.when(userDao.findByAdminInviteToken(token)).thenReturn(Optional.of(stub));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidAdminInviteTokenException.class,
@@ -965,7 +1009,7 @@ public class UserServiceImplTest {
 
     @Test
     public void testRegisterOrLinkGuestWhenAdminInviteTokenIsValidPromotesToAdmin() {
-        // 1. Arrange — invitee uses the email link with the original token.
+        // 1. Arrange — invitee uses the link with the original token; the token resolves the stub.
         final String email = "invited@example.com";
         final String token = "[REAL_TOKEN]";
         final Long userId = 42L;
@@ -978,7 +1022,7 @@ public class UserServiceImplTest {
         final User promoted = User.builder().id(userId).name("[NAME]").surname("[SURNAME]")
                 .email(email).password("[HASHED]")
                 .role(UserRole.ADMIN).verified(true).build();
-        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(stub));
+        Mockito.when(userDao.findByAdminInviteToken(token)).thenReturn(Optional.of(stub));
         Mockito.when(passwordEncoder.encode("[PASSWORD]")).thenReturn("[HASHED]");
         Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(promoted));
 
@@ -988,6 +1032,38 @@ public class UserServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertEquals(userId, result.getId());
+        Assertions.assertEquals(UserRole.ADMIN, result.getRole());
+    }
+
+    @Test
+    public void testRegisterOrLinkGuestWhenAdminInviteTokenValidIgnoresTamperedEmailPromotesTokenAccount() {
+        // 1. Arrange — a DIFFERENT email is submitted than the invited one, but with the valid token.
+        // The account promoted must be the one bound to the token (the invited email), proving the
+        // submitted email is ignored — this is the fix for the edit-the-email decouple bug.
+        final String invitedEmail = "invited@example.com";
+        final String tamperedEmail = "attacker@example.com";
+        final String token = "[REAL_TOKEN]";
+        final Long userId = 42L;
+        final User stub = User.builder().id(userId).name("").surname("")
+                .email(invitedEmail).password(null)
+                .role(UserRole.USER).invitedAsAdmin(true)
+                .adminInviteToken(token)
+                .adminInviteExpiresAt(LocalDateTime.now().plusDays(1))
+                .build();
+        final User promoted = User.builder().id(userId).name("[NAME]").surname("[SURNAME]")
+                .email(invitedEmail).password("[HASHED]")
+                .role(UserRole.ADMIN).verified(true).build();
+        Mockito.when(userDao.findByAdminInviteToken(token)).thenReturn(Optional.of(stub));
+        Mockito.when(passwordEncoder.encode("[PASSWORD]")).thenReturn("[HASHED]");
+        Mockito.when(userDao.findById(userId)).thenReturn(Optional.of(promoted));
+
+        // 2. Exercise — note the tampered email passed in
+        final User result = userService.registerOrLinkGuest("[NAME]", "[SURNAME]", tamperedEmail, "[PASSWORD]", null, token);
+
+        // 3. Assert — the token's account (invited email) is the one promoted to ADMIN
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+        Assertions.assertEquals(invitedEmail, result.getEmail());
         Assertions.assertEquals(UserRole.ADMIN, result.getRole());
     }
 

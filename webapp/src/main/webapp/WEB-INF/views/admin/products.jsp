@@ -11,6 +11,8 @@
 <spring:message code="admin.products.action.pause"   var="pauseLabel"/>
 <spring:message code="admin.products.action.delete"  var="deleteLabel"/>
 <spring:message code="admin.products.action.resume"  var="resumeLabel"/>
+<spring:message code="admin.products.status.actions.aria" var="statusActionsAria"/>
+<spring:message code="admin.products.status.review.aria"  var="statusReviewAria"/>
 <spring:message code="admin.products.list.title"     var="listPanelTitle"/>
 <spring:message code="admin.products.list.subtitle"  var="listPanelSubtitle"/>
 <spring:message code="admin.panel.count.aria"        var="panelCountAria"/>
@@ -100,7 +102,6 @@
                             <th><spring:message code="admin.products.column.title"/></th>
                             <th><spring:message code="admin.products.column.provider"/></th>
                             <th><spring:message code="admin.products.column.status"/></th>
-                            <th class="admin-table__cell-actions"><spring:message code="admin.products.column.actions"/></th>
                         </tr>
                         </thead>
                         <tbody>
@@ -108,7 +109,7 @@
                             <c:set var="provider" value="${providersById[p.providerId]}"/>
                             <c:set var="firstImageId" value="${not empty p.images ? p.images[0].id : null}"/>
                             <c:url var="detailUrl" value="/products/${p.id}"/>
-                            <tr class="admin-table__row--clickable">
+                            <tr>
                                 <td class="admin-table__cell-thumb-col">
                                     <a href="${detailUrl}" class="admin-table__thumb-link" aria-label="<c:out value='${p.title}'/>">
                                         <c:choose>
@@ -143,32 +144,83 @@
                                         </c:otherwise>
                                     </c:choose>
                                 </td>
-                                <td>
-                                    <span class="admin-status-badge admin-status-badge--${p.status.slug}">
-                                        <spring:message code="enum.status.${p.status.slug}"/>
-                                    </span>
-                                </td>
-                                <td class="admin-table__cell-actions">
-                                    <c:if test="${not p.deleted}">
-                                        <c:choose>
-                                            <c:when test="${p.paused}">
-                                                <c:url var="resumeUrl" value="/admin/products/${p.id}/resume"/>
-                                                <form action="${resumeUrl}" method="post" class="admin-table__action-form">
-                                                    <paw:button text="${resumeLabel}" variant="success-soft" size="sm" type="submit"/>
-                                                </form>
-                                            </c:when>
-                                            <c:otherwise>
+                                <td class="admin-table__cell-status">
+                                    <%-- The status pill doubles as the actions trigger: clicking it opens a
+                                         dropdown with Pause/Resume + Delete (same pattern as the product
+                                         detail admin menu). DELETED is terminal → static pill, no menu.
+                                         UNDER_REVIEW is owned by the moderation flow: no pause/delete here
+                                         (resolving the report is the only way out), so the pill links to the
+                                         product's reports dashboard instead. Pause/Delete reuse the existing
+                                         confirm modals + hidden forms; Resume posts directly. --%>
+                                    <c:choose>
+                                        <c:when test="${p.deleted}">
+                                            <span class="admin-status-badge admin-status-badge--${p.status.slug}">
+                                                <spring:message code="enum.status.${p.status.slug}"/>
+                                            </span>
+                                        </c:when>
+                                        <c:when test="${p.underReview}">
+                                            <c:url var="reviewUrl" value="/admin/reports/by-product/${p.id}"/>
+                                            <a href="${reviewUrl}"
+                                               class="admin-status-badge admin-status-badge--${p.status.slug} admin-status-badge--interactive"
+                                               title="${statusReviewAria}">
+                                                <spring:message code="enum.status.${p.status.slug}"/>
+                                                <i class="bi bi-chevron-right admin-status-badge__caret" aria-hidden="true"></i>
+                                            </a>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <div class="dropdown admin-status-dropdown">
+                                                <button type="button"
+                                                        id="adminProductStatus-${p.id}"
+                                                        class="admin-status-badge admin-status-badge--${p.status.slug} admin-status-badge--interactive"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false"
+                                                        aria-haspopup="menu"
+                                                        title="${statusActionsAria}">
+                                                    <spring:message code="enum.status.${p.status.slug}"/>
+                                                    <i class="bi bi-chevron-down admin-status-badge__caret" aria-hidden="true"></i>
+                                                </button>
+                                                <ul class="dropdown-menu admin-status-menu" aria-labelledby="adminProductStatus-${p.id}">
+                                                    <c:choose>
+                                                        <c:when test="${p.paused}">
+                                                            <c:url var="resumeUrl" value="/admin/products/${p.id}/resume"/>
+                                                            <li>
+                                                                <form action="${resumeUrl}" method="post" class="m-0">
+                                                                    <button type="submit" class="dropdown-item admin-status-menu__item">
+                                                                        <i class="bi bi-play-circle text-success" aria-hidden="true"></i>
+                                                                        <span><c:out value="${resumeLabel}"/></span>
+                                                                    </button>
+                                                                </form>
+                                                            </li>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <li>
+                                                                <button type="button" class="dropdown-item admin-status-menu__item"
+                                                                        onclick="window.adminConfirmPauseProduct(${p.id})">
+                                                                    <i class="bi bi-pause-circle text-warning" aria-hidden="true"></i>
+                                                                    <span><c:out value="${pauseLabel}"/></span>
+                                                                </button>
+                                                            </li>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                    <li><hr class="dropdown-divider my-1"></li>
+                                                    <li>
+                                                        <button type="button" class="dropdown-item admin-status-menu__item admin-status-menu__item--danger"
+                                                                onclick="window.adminConfirmDeleteProduct(${p.id})">
+                                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                                            <span><c:out value="${deleteLabel}"/></span>
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                            <%-- Hidden forms submitted by the confirm modals (Pause/Delete). --%>
+                                            <c:if test="${not p.paused}">
                                                 <c:url var="pauseUrl" value="/admin/products/${p.id}/pause"/>
-                                                <form id="admin-pause-form-${p.id}" action="${pauseUrl}" method="post" class="admin-table__action-form is-hidden"></form>
-                                                <paw:button text="${pauseLabel}" variant="outline" size="sm" type="button"
-                                                            onclick="window.adminConfirmPauseProduct(${p.id})"/>
-                                            </c:otherwise>
-                                        </c:choose>
-                                        <c:url var="deleteUrl" value="/admin/products/${p.id}/delete"/>
-                                        <form id="admin-delete-form-${p.id}" action="${deleteUrl}" method="post" class="admin-table__action-form is-hidden"></form>
-                                        <paw:button text="${deleteLabel}" variant="danger-soft" size="sm" type="button"
-                                                    onclick="window.adminConfirmDeleteProduct(${p.id})"/>
-                                    </c:if>
+                                                <form id="admin-pause-form-${p.id}" action="${pauseUrl}" method="post" class="is-hidden"></form>
+                                            </c:if>
+                                            <c:url var="deleteUrl" value="/admin/products/${p.id}/delete"/>
+                                            <form id="admin-delete-form-${p.id}" action="${deleteUrl}" method="post" class="is-hidden"></form>
+                                        </c:otherwise>
+                                    </c:choose>
                                 </td>
                             </tr>
                         </c:forEach>

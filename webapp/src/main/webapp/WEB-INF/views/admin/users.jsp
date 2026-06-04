@@ -12,13 +12,14 @@
 <spring:message code="admin.users.empty.title"                 var="emptyTitle"/>
 <spring:message code="admin.users.empty.description"           var="emptyDescription"/>
 <spring:message code="admin.users.empty.searched.description"  arguments="${query}" var="emptySearchedDescription"/>
-<spring:message code="admin.users.action.demote"        var="demoteLabel"/>
 <spring:message code="admin.users.action.resetPassword" var="resetPasswordLabel"/>
 <spring:message code="admin.users.column.status"        var="statusColumnLabel"/>
 <spring:message code="admin.users.status.active"        var="statusActiveLabel"/>
 <spring:message code="admin.users.status.disabled"      var="statusDisabledLabel"/>
-<spring:message code="admin.users.action.deactivate"    var="deactivateLabel"/>
-<spring:message code="admin.users.action.reactivate"    var="reactivateLabel"/>
+<spring:message code="admin.users.role.modal.cancel"        var="roleModalCancel"/>
+<spring:message code="admin.users.role.modal.disabled.aria" var="roleDisabledAria"/>
+<spring:message code="admin.users.deactivate.modal.reason.optional" var="deactivateReasonOptional"/>
+<spring:message code="admin.users.deactivate.modal.reason.help"     var="deactivateReasonHelp"/>
 <spring:message code="admin.users.deactivate.modal.title"  var="deactivateModalTitle"/>
 <spring:message code="admin.users.deactivate.modal.reason.label"       var="deactivateReasonLabel"/>
 <spring:message code="admin.users.deactivate.modal.reason.placeholder" var="deactivateReasonPlaceholder"/>
@@ -250,7 +251,16 @@
                         <tbody>
                         <c:forEach var="u" items="${usersPage.content}">
                             <c:set var="isAdmin" value="${adminUserIds.contains(u.id)}"/>
-                            <tr>
+                            <c:set var="isSelf" value="${u.id == loggedUser.id}"/>
+                            <c:set var="rowStateClass" value=""/>
+                            <c:if test="${not u.enabled}">
+                                <c:set var="rowStateClass" value="${rowStateClass} admin-row--disabled"/>
+                            </c:if>
+                            <%-- Subtly flag the acting admin's own row so they always know which one is them. --%>
+                            <c:if test="${isSelf}">
+                                <c:set var="rowStateClass" value="${rowStateClass} admin-row--self"/>
+                            </c:if>
+                            <tr class="admin-row${rowStateClass}">
                                 <td class="admin-table__cell-id">#<c:out value="${u.id}"/></td>
                                 <td class="admin-table__cell-avatar-col">
                                     <span class="admin-user-avatar">
@@ -273,73 +283,122 @@
                                 <td class="admin-table__cell-role">
                                     <c:choose>
                                         <c:when test="${isAdmin}">
-                                            <span class="admin-role-badge admin-role-badge--admin">
-                                                <i class="bi bi-shield-fill-check" aria-hidden="true"></i>
-                                                <spring:message code="admin.users.role.admin"/>
+                                            <c:set var="roleBadgeClass" value="admin-role-badge--admin"/>
+                                            <c:set var="roleBadgeIcon" value="bi-shield-fill-check"/>
+                                            <spring:message code="admin.users.role.admin" var="roleBadgeText"/>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <c:set var="roleBadgeClass" value="admin-role-badge--user"/>
+                                            <c:set var="roleBadgeIcon" value="bi-person-fill"/>
+                                            <spring:message code="admin.users.role.user" var="roleBadgeText"/>
+                                        </c:otherwise>
+                                    </c:choose>
+                                    <%-- The role chip IS the promote/demote control. Three states share one
+                                         box (identical type + size — the only differences are the trailing
+                                         affordance glyph, the cursor and the tooltip):
+                                         · Active + not self → interactive: trailing chevron, opens the
+                                           manage-role modal on click.
+                                         · Disabled account → locked: trailing padlock; the role can't change
+                                           until the account is reactivated (promoteToAdmin rejects disabled
+                                           accounts). Tooltip explains why.
+                                         · Self (acting admin) → static: no glyph; you can't change your own
+                                           role. Tooltip explains why. --%>
+                                    <c:choose>
+                                        <c:when test="${u.enabled and u.id != loggedUser.id}">
+                                            <spring:message code="admin.users.role.manage.aria" arguments="${u.email}" var="manageRoleAria"/>
+                                            <button type="button"
+                                                    class="admin-role-badge ${roleBadgeClass} admin-role-badge--interactive"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#manageRoleModal"
+                                                    data-user-id="<c:out value='${u.id}'/>"
+                                                    data-user-email="<c:out value='${u.email}'/>"
+                                                    data-is-admin="${isAdmin}"
+                                                    title="${manageRoleAria}"
+                                                    aria-label="${manageRoleAria}">
+                                                <i class="bi ${roleBadgeIcon}" aria-hidden="true"></i>
+                                                <c:out value="${roleBadgeText}"/>
+                                                <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
+                                            </button>
+                                        </c:when>
+                                        <c:when test="${not u.enabled}">
+                                            <span class="admin-role-badge ${roleBadgeClass} admin-role-badge--locked"
+                                                  aria-disabled="true"
+                                                  title="${roleDisabledAria}">
+                                                <i class="bi ${roleBadgeIcon}" aria-hidden="true"></i>
+                                                <c:out value="${roleBadgeText}"/>
+                                                <i class="bi bi-lock-fill admin-role-badge__affordance" aria-hidden="true"></i>
                                             </span>
                                         </c:when>
                                         <c:otherwise>
-                                            <span class="admin-role-badge admin-role-badge--user">
-                                                <i class="bi bi-person-fill" aria-hidden="true"></i>
-                                                <spring:message code="admin.users.role.user"/>
+                                            <spring:message code="admin.users.role.self.aria" var="roleSelfAria"/>
+                                            <span class="admin-role-badge ${roleBadgeClass} admin-role-badge--static"
+                                                  title="${roleSelfAria}">
+                                                <i class="bi ${roleBadgeIcon}" aria-hidden="true"></i>
+                                                <c:out value="${roleBadgeText}"/>
                                             </span>
                                         </c:otherwise>
                                     </c:choose>
                                 </td>
                                 <td class="admin-table__cell-status">
+                                    <%-- The status chip IS the deactivate/reactivate control — the mirror of
+                                         the role chip. Same three-state grammar:
+                                         · Active + not self → interactive: chevron, opens the deactivate modal.
+                                         · Disabled + not self → interactive: chevron, opens the reactivate modal.
+                                         · Self → static: no glyph; you can't deactivate your own account. --%>
                                     <c:choose>
-                                        <c:when test="${u.enabled}">
-                                            <span class="admin-role-badge admin-role-badge--active">
+                                        <c:when test="${u.enabled and u.id != loggedUser.id}">
+                                            <spring:message code="admin.users.status.deactivate.aria" var="deactivateStatusAria"/>
+                                            <button type="button"
+                                                    class="admin-role-badge admin-role-badge--active admin-role-badge--interactive"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deactivateUserModal"
+                                                    data-user-id="<c:out value='${u.id}'/>"
+                                                    data-user-email="<c:out value='${u.email}'/>"
+                                                    title="${deactivateStatusAria}"
+                                                    aria-label="${deactivateStatusAria}">
                                                 <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                                                 <c:out value="${statusActiveLabel}"/>
-                                            </span>
+                                                <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
+                                            </button>
                                         </c:when>
-                                        <c:otherwise>
-                                            <span class="admin-role-badge admin-role-badge--disabled">
+                                        <c:when test="${not u.enabled and u.id != loggedUser.id}">
+                                            <spring:message code="admin.users.status.reactivate.aria" var="reactivateStatusAria"/>
+                                            <button type="button"
+                                                    class="admin-role-badge admin-role-badge--disabled admin-role-badge--interactive"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#reactivateUserModal"
+                                                    data-user-id="<c:out value='${u.id}'/>"
+                                                    data-user-email="<c:out value='${u.email}'/>"
+                                                    title="${reactivateStatusAria}"
+                                                    aria-label="${reactivateStatusAria}">
                                                 <i class="bi bi-slash-circle-fill" aria-hidden="true"></i>
                                                 <c:out value="${statusDisabledLabel}"/>
+                                                <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
+                                            </button>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <spring:message code="admin.users.status.self.aria" var="statusSelfAria"/>
+                                            <span class="admin-role-badge admin-role-badge--active admin-role-badge--static"
+                                                  title="${statusSelfAria}">
+                                                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                <c:out value="${statusActiveLabel}"/>
                                             </span>
                                         </c:otherwise>
                                     </c:choose>
                                 </td>
                                 <td class="admin-table__cell-actions">
                                     <div class="admin-table__actions">
-                                        <div class="admin-table__actions-slot admin-table__actions-slot--reset">
+                                        <%-- State changes now live in the chips: the role chip drives
+                                             promote/demote and the status chip drives deactivate/reactivate.
+                                             The actions column keeps only the utility action that is NOT a
+                                             state toggle — reset password — and only for active accounts
+                                             (disabled users can't log in, so there is nothing to reset). --%>
+                                        <c:if test="${u.enabled}">
                                             <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
                                             <form action="${resetUrl}" method="post" class="admin-table__action-form">
                                                 <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
                                             </form>
-                                        </div>
-                                        <div class="admin-table__actions-slot admin-table__actions-slot--trailing">
-                                            <c:choose>
-                                                <c:when test="${isAdmin and u.id != loggedUser.id}">
-                                                    <c:url var="demoteUrl" value="/admin/users/${u.id}/demote"/>
-                                                    <form action="${demoteUrl}" method="post" class="admin-table__action-form">
-                                                        <paw:button text="${demoteLabel}" variant="danger-soft" size="sm" type="submit"/>
-                                                    </form>
-                                                </c:when>
-                                                <c:when test="${u.id != loggedUser.id and not isAdmin}">
-                                                    <c:choose>
-                                                        <c:when test="${u.enabled}">
-                                                            <button type="button"
-                                                                    class="btn btn-custom btn-danger-soft-custom btn-sm-custom"
-                                                                    data-bs-toggle="modal"
-                                                                    data-bs-target="#deactivateUserModal"
-                                                                    data-user-id="<c:out value='${u.id}'/>"
-                                                                    data-user-email="<c:out value='${u.email}'/>">
-                                                                <c:out value="${deactivateLabel}"/>
-                                                            </button>
-                                                        </c:when>
-                                                        <c:otherwise>
-                                                            <c:url var="reactivateUrl" value="/admin/users/${u.id}/reactivate"/>
-                                                            <form action="${reactivateUrl}" method="post" class="admin-table__action-form">
-                                                                <paw:button text="${reactivateLabel}" variant="success-soft" size="sm" type="submit"/>
-                                                            </form>
-                                                        </c:otherwise>
-                                                    </c:choose>
-                                                </c:when>
-                                            </c:choose>
-                                        </div>
+                                        </c:if>
                                     </div>
                                 </td>
                             </tr>
@@ -367,34 +426,60 @@
     </div>
 </section>
 
-<%-- Deactivate user modal --%>
+<%-- Deactivate user modal — feedback-modal layout (icon + centered title + body)
+     wrapping a form. The reason field is OPTIONAL: the label says so and a small
+     helper line explains where the value goes. The email of the target user is
+     rendered inside the body as a pill so the admin always sees who they're
+     acting on. The intro is static (the email pill identifies the target), so it
+     renders directly into the body — no JS injection, which keeps apostrophes in
+     translated copy intact. --%>
+<spring:message code="admin.users.deactivate.modal.intro" var="deactivateIntroText"/>
 <div class="modal fade" id="deactivateUserModal" tabindex="-1"
      aria-labelledby="deactivateUserModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
             <form:form modelAttribute="deactivateUserForm" method="post"
                        action="" id="deactivateUserForm" cssClass="m-0" novalidate="novalidate">
                 <button type="button" class="btn-close position-absolute modal-close-corner"
                         data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
-                <div class="px-4 pt-4 pb-2">
-                    <h5 class="fw-bold mb-3" id="deactivateUserModalLabel">
+
+                <div class="px-4 pt-4 pb-0 text-center">
+                    <div class="feedback-modal__icon feedback-modal__icon--danger mb-3">
+                        <i class="bi bi-slash-circle-fill feedback-modal__icon-glyph feedback-modal__icon-glyph--danger" aria-hidden="true"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0 feedback-modal__title" id="deactivateUserModalLabel">
                         <c:out value="${deactivateModalTitle}"/>
                     </h5>
-                    <p class="text-muted small mb-3" id="deactivateUserModalIntro"></p>
-                    <div class="publish-field mb-2">
-                        <label for="deactivateReasonField" class="publish-field__label">
+                </div>
+
+                <div class="px-4 pt-3 pb-1 text-center">
+                    <p class="feedback-modal__body mb-2"><c:out value="${deactivateIntroText}"/></p>
+                    <span class="admin-modal__email" id="deactivateUserModalEmail"></span>
+                </div>
+
+                <div class="px-4 pt-3 pb-2">
+                    <div class="admin-modal__field">
+                        <label for="deactivateReasonField" class="admin-modal__label">
                             <c:out value="${deactivateReasonLabel}"/>
+                            <span class="admin-modal__label-optional">
+                                <c:out value="${deactivateReasonOptional}"/>
+                            </span>
                         </label>
                         <form:textarea path="reason"
                                        id="deactivateReasonField"
-                                       cssClass="publish-field__control"
+                                       cssClass="admin-modal__textarea"
                                        rows="3"
                                        maxlength="500"
                                        placeholder="${deactivateReasonPlaceholder}"/>
-                        <form:errors path="reason" cssClass="publish-field__error" element="p"/>
+                        <p class="admin-modal__help">
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            <c:out value="${deactivateReasonHelp}"/>
+                        </p>
+                        <form:errors path="reason" cssClass="admin-modal__error" element="p"/>
                     </div>
                 </div>
-                <div class="d-flex justify-content-end gap-2 px-4 pb-4">
+
+                <div class="d-flex justify-content-center gap-2 px-4 pb-4 pt-2">
                     <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom"
                             data-bs-dismiss="modal">
                         <c:out value="${deactivateCancelLabel}"/>
@@ -408,22 +493,209 @@
     </div>
 </div>
 
-<c:url var="deactivateBaseUrl" value="/admin/users/"/>
-<spring:message code="admin.users.deactivate.modal.intro" arguments="__USERID__" var="deactivateIntroTemplate"/>
 <script>
     (function () {
         var modal = document.getElementById('deactivateUserModal');
         if (!modal) return;
         var form = document.getElementById('deactivateUserForm');
-        var introEl = document.getElementById('deactivateUserModalIntro');
-        var baseUrl = '<c:out value="${deactivateBaseUrl}"/>';
-        var introTemplate = '<c:out value="${deactivateIntroTemplate}" escapeXml="true"/>';
+        var emailEl = document.getElementById('deactivateUserModalEmail');
+        var baseUrl = '<c:url value="/admin/users/"/>';
         modal.addEventListener('show.bs.modal', function (event) {
             var btn = event.relatedTarget;
             if (!btn) return;
             var userId = btn.getAttribute('data-user-id') || '';
+            var email = btn.getAttribute('data-user-email') || '';
             if (form) form.action = baseUrl + encodeURIComponent(userId) + '/deactivate';
-            if (introEl) introEl.textContent = introTemplate.replace('__USERID__', userId);
+            if (emailEl) emailEl.textContent = email;
+        });
+    })();
+</script>
+
+<%-- Manage admin role modal — feedback-modal layout. Two states share the
+     same shell: GRANT (cyan accent icon + "Grant admin" CTA, posts to /promote)
+     vs REVOKE (danger icon + "Remove admin" CTA, posts to /demote). The texts
+     travel as data-* attributes (c:out-escaped) so locales with apostrophes
+     survive into JS intact; the form action is built from data-base-url +
+     userId + /promote|/demote. --%>
+<spring:message code="admin.users.role.modal.grant.title"   var="roleGrantTitle"/>
+<spring:message code="admin.users.role.modal.revoke.title"  var="roleRevokeTitle"/>
+<spring:message code="admin.users.role.modal.grant.body"    var="roleGrantBody"/>
+<spring:message code="admin.users.role.modal.revoke.body"   var="roleRevokeBody"/>
+<spring:message code="admin.users.role.modal.grant.confirm" var="roleGrantConfirm"/>
+<spring:message code="admin.users.action.demote"            var="roleRevokeConfirm"/>
+<div class="modal fade" id="manageRoleModal" tabindex="-1"
+     aria-labelledby="manageRoleModalLabel" aria-hidden="true"
+     data-base-url="<c:url value='/admin/users/'/>"
+     data-grant-title="<c:out value='${roleGrantTitle}'/>"
+     data-revoke-title="<c:out value='${roleRevokeTitle}'/>"
+     data-grant-body="<c:out value='${roleGrantBody}'/>"
+     data-revoke-body="<c:out value='${roleRevokeBody}'/>"
+     data-grant-confirm="<c:out value='${roleGrantConfirm}'/>"
+     data-revoke-confirm="<c:out value='${roleRevokeConfirm}'/>">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+            <form method="post" action="" id="manageRoleForm" class="m-0">
+                <button type="button" class="btn-close position-absolute modal-close-corner"
+                        data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
+
+                <div class="px-4 pt-4 pb-0 text-center">
+                    <%-- Icon container toggles success/danger variant via JS; glyph element is
+                         swapped between bi-shield-fill-check and bi-shield-slash-fill. --%>
+                    <div class="feedback-modal__icon mb-3" id="manageRoleModalIcon">
+                        <i class="feedback-modal__icon-glyph" id="manageRoleModalGlyph" aria-hidden="true"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0 feedback-modal__title" id="manageRoleModalLabel"></h5>
+                </div>
+
+                <div class="px-4 pt-3 pb-1 text-center">
+                    <p class="feedback-modal__body mb-2" id="manageRoleModalBody"></p>
+                    <span class="admin-modal__email" id="manageRoleModalEmail"></span>
+                </div>
+
+                <div class="d-flex justify-content-center gap-2 px-4 pb-4 pt-3">
+                    <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom"
+                            data-bs-dismiss="modal">
+                        <c:out value="${roleModalCancel}"/>
+                    </button>
+                    <button type="submit" id="manageRoleConfirmBtn"
+                            class="btn btn-custom btn-md-custom"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var modal = document.getElementById('manageRoleModal');
+        if (!modal) return;
+        var form = document.getElementById('manageRoleForm');
+        var iconEl = document.getElementById('manageRoleModalIcon');
+        var glyphEl = document.getElementById('manageRoleModalGlyph');
+        var titleEl = document.getElementById('manageRoleModalLabel');
+        var bodyEl = document.getElementById('manageRoleModalBody');
+        var emailEl = document.getElementById('manageRoleModalEmail');
+        var confirmBtn = document.getElementById('manageRoleConfirmBtn');
+        var baseUrl = modal.getAttribute('data-base-url');
+        var grantTitle = modal.getAttribute('data-grant-title');
+        var revokeTitle = modal.getAttribute('data-revoke-title');
+        var grantBody = modal.getAttribute('data-grant-body');
+        var revokeBody = modal.getAttribute('data-revoke-body');
+        var grantConfirm = modal.getAttribute('data-grant-confirm');
+        var revokeConfirm = modal.getAttribute('data-revoke-confirm');
+        modal.addEventListener('show.bs.modal', function (event) {
+            var btn = event.relatedTarget;
+            if (!btn) return;
+            var userId = btn.getAttribute('data-user-id') || '';
+            var email = btn.getAttribute('data-user-email') || '';
+            var isAdmin = btn.getAttribute('data-is-admin') === 'true';
+            form.action = baseUrl + encodeURIComponent(userId) + (isAdmin ? '/demote' : '/promote');
+            if (titleEl) titleEl.textContent = isAdmin ? revokeTitle : grantTitle;
+            if (bodyEl)  bodyEl.textContent  = isAdmin ? revokeBody  : grantBody;
+            if (emailEl) emailEl.textContent = email;
+            if (iconEl) {
+                iconEl.classList.toggle('feedback-modal__icon--danger', isAdmin);
+                iconEl.classList.toggle('feedback-modal__icon--success', !isAdmin);
+            }
+            if (glyphEl) {
+                glyphEl.className = 'bi feedback-modal__icon-glyph '
+                    + (isAdmin ? 'bi-shield-slash-fill feedback-modal__icon-glyph--danger'
+                               : 'bi-shield-fill-check');
+            }
+            if (confirmBtn) {
+                confirmBtn.textContent = isAdmin ? revokeConfirm : grantConfirm;
+                /* Grant uses the page's primary accent (cyan), not green — it's a
+                   constructive primary action, consistent with reactivate. */
+                confirmBtn.classList.toggle('btn-danger-custom', isAdmin);
+                confirmBtn.classList.toggle('btn-primary-custom', !isAdmin);
+            }
+        });
+    })();
+</script>
+
+<%-- Reactivate user modal — the success-accent mirror of the deactivate modal:
+     same feedback-modal shell + email pill, no reason field. Opened from the
+     "Desactivado" status chip; the form action is built from data-user-id on
+     show. The intro renders statically (apostrophe-safe in translated copy). --%>
+<spring:message code="admin.users.reactivate.confirm.title" var="reactivateModalTitle"/>
+<spring:message code="admin.users.reactivate.confirm.confirm" var="reactivateConfirmLabel"/>
+<spring:message code="admin.users.reactivate.confirm.cancel"  var="reactivateCancelLabel"/>
+<spring:message code="admin.users.reactivate.modal.intro"     var="reactivateIntroText"/>
+<div class="modal fade" id="reactivateUserModal" tabindex="-1"
+     aria-labelledby="reactivateUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+            <form method="post" action="" id="reactivateUserForm" class="m-0">
+                <button type="button" class="btn-close position-absolute modal-close-corner"
+                        data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
+
+                <div class="px-4 pt-4 pb-0 text-center">
+                    <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
+                        <i class="bi bi-check-circle-fill feedback-modal__icon-glyph" aria-hidden="true"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0 feedback-modal__title" id="reactivateUserModalLabel">
+                        <c:out value="${reactivateModalTitle}"/>
+                    </h5>
+                </div>
+
+                <div class="px-4 pt-3 pb-1 text-center">
+                    <p class="feedback-modal__body mb-2"><c:out value="${reactivateIntroText}"/></p>
+                    <span class="admin-modal__email" id="reactivateUserModalEmail"></span>
+                </div>
+
+                <div class="d-flex justify-content-center gap-2 px-4 pb-4 pt-3">
+                    <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom"
+                            data-bs-dismiss="modal">
+                        <c:out value="${reactivateCancelLabel}"/>
+                    </button>
+                    <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom">
+                        <c:out value="${reactivateConfirmLabel}"/>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var modal = document.getElementById('reactivateUserModal');
+        if (!modal) return;
+        var form = document.getElementById('reactivateUserForm');
+        var emailEl = document.getElementById('reactivateUserModalEmail');
+        var baseUrl = '<c:url value="/admin/users/"/>';
+        modal.addEventListener('show.bs.modal', function (event) {
+            var btn = event.relatedTarget;
+            if (!btn) return;
+            var userId = btn.getAttribute('data-user-id') || '';
+            var email = btn.getAttribute('data-user-email') || '';
+            if (form) form.action = baseUrl + encodeURIComponent(userId) + '/reactivate';
+            if (emailEl) emailEl.textContent = email;
+        });
+    })();
+</script>
+
+<script>
+    /* Upgrade the native `title` on every role/status chip to a styled Bootstrap
+       tooltip so each chip explains what a click does — or why it can't be
+       clicked. Interactive chips also carry data-bs-toggle="modal"; initialising
+       the tooltip programmatically (not via data-bs-toggle="tooltip") lets both
+       behaviours live on the same element without conflicting. */
+    (function () {
+        if (!window.bootstrap || !bootstrap.Tooltip) return;
+        document.querySelectorAll('.admin-role-badge[title]').forEach(function (el) {
+            var tip = new bootstrap.Tooltip(el, {
+                container: 'body',
+                customClass: 'admin-chip-tooltip',
+                /* hover only — not focus: clicking a chip opens a modal and we
+                   don't want the hint clinging to the button afterwards. */
+                trigger: 'hover',
+                delay: { show: 350, hide: 0 },
+                offset: [0, 8]
+            });
+            /* Dismiss the instant the chip is clicked so it never overlaps the
+               opening modal. */
+            el.addEventListener('click', function () { tip.hide(); });
         });
     })();
 </script>

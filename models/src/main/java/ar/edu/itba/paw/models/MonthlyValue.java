@@ -1,4 +1,4 @@
-package ar.edu.itba.paw.services.dto;
+package ar.edu.itba.paw.models;
 
 import java.time.YearMonth;
 
@@ -6,7 +6,7 @@ public final class MonthlyValue<T> {
 
     private final YearMonth month;
     private final T value;
-    // 0..100; pre-computed by service as (value / maxValue) * 100
+    // 0..100; pre-computed by ProductStatistics as (value / maxValue) * 100
     // so the JSP can set bar height directly: style="height: ${entry.barHeightPercent}%"
     // without any arithmetic in the template
     private final int barHeightPercent;

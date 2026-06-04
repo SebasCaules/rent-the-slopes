@@ -655,9 +655,6 @@ textarea.publish-field__control {
 
 .publish-feedback {
   border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, #dc3545 22%, white);
-  background-color: color-mix(in srgb, #dc3545 7%, white);
-  color: #7a1f1f;
   padding: 0.9rem 1rem;
   font-size: 0.92rem;
   line-height: 1.45;

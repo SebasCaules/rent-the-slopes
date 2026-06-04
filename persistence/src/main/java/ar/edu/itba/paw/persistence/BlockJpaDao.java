@@ -76,7 +76,6 @@ public class BlockJpaDao implements BlockDao {
         final Block block = em.find(Block.class, blockId);
         if (block != null) {
             em.remove(block);
-            em.flush();
         }
     }
 }

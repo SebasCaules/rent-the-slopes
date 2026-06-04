@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +44,8 @@ public class ProductJpaDao implements ProductDao {
             + " AND price_from <= CURRENT_DATE AND (price_to IS NULL OR price_to >= CURRENT_DATE)"
             + " ORDER BY CASE WHEN price_to IS NOT NULL THEN 1 ELSE 0 END DESC, inserted_at DESC LIMIT 1)";
 
+    // "* 1.0" coerces SMALLINT to float — same rationale as ReviewJpaDao (JPQL_RATING_AVG local).
+    // Both must be updated together if the `rating` column type changes.
     private static final String AVG_RATING_SUBQUERY =
             "(SELECT COALESCE(AVG(rv.rating * 1.0), 0)"
             + "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id"
@@ -290,14 +293,12 @@ public class ProductJpaDao implements ProductDao {
 
     @Override
     public Page<Product> findByCriteria(final CatalogCriteria criteria) {
-        final List<Object> whereParams = new ArrayList<>();
+        final ParamMap whereParams = new ParamMap();
         final String where = buildWhereClause(criteria, whereParams);
 
         final Query countQuery = em.createNativeQuery(
                 "SELECT COUNT(*) FROM products p" + buildPricesJoinForCount(criteria) + where);
-        for (int i = 0; i < whereParams.size(); i++) {
-            countQuery.setParameter(i + 1, whereParams.get(i));
-        }
+        whereParams.bind(countQuery);
         final long total = ((Number) countQuery.getSingleResult()).longValue();
 
         // Clamp an out-of-range page to the last available page in a single pass: the count is
@@ -311,9 +312,7 @@ public class ProductJpaDao implements ProductDao {
         final Query idsQuery = em.createNativeQuery(
                 "SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN +
                 buildPriceJoinIfNeeded(criteria) + where + buildOrderClause(criteria));
-        for (int i = 0; i < whereParams.size(); i++) {
-            idsQuery.setParameter(i + 1, whereParams.get(i));
-        }
+        whereParams.bind(idsQuery);
         idsQuery.setFirstResult((pageNumber - 1) * pageSize);
         idsQuery.setMaxResults(pageSize);
 
@@ -385,26 +384,29 @@ public class ProductJpaDao implements ProductDao {
         return " ORDER BY " + expr + " " + dir + ", p.id ASC";
     }
 
-    private static String buildWhereClause(final CatalogCriteria criteria, final List<Object> params) {
-        final StringBuilder where = new StringBuilder(" WHERE p.status = ?");
-        params.add(ProductStatus.ACTIVE.name());
+    private static String buildWhereClause(final CatalogCriteria criteria, final ParamMap params) {
+        final StringBuilder where = new StringBuilder(" WHERE p.status = ");
+        where.append(params.add(ProductStatus.ACTIVE.name()));
 
         // C-01: hide products whose provider was disabled by an admin (soft-deactivation).
         // Mirrors the catalog "does not exist" semantics for moderated users.
         where.append(" AND EXISTS (SELECT 1 FROM users u WHERE u.id = p.provider_id AND u.enabled = TRUE)");
 
         if (!criteria.getLocationIds().isEmpty()) {
-            where.append(" AND p.location_id IN (").append(placeholders(criteria.getLocationIds().size())).append(")");
-            criteria.getLocationIds().forEach(params::add);
+            where.append(" AND p.location_id IN (");
+            where.append(criteria.getLocationIds().stream().map(params::add).collect(Collectors.joining(",")));
+            where.append(")");
         }
         appendCategoryFiltersClause(where, params, criteria.getCategoryFilters());
         if (!criteria.getGenders().isEmpty()) {
-            where.append(" AND p.gender IN (").append(placeholders(criteria.getGenders().size())).append(")");
-            criteria.getGenders().forEach(g -> params.add(g.name()));
+            where.append(" AND p.gender IN (");
+            where.append(criteria.getGenders().stream().map(g -> params.add(g.name())).collect(Collectors.joining(",")));
+            where.append(")");
         }
         if (!criteria.getConditions().isEmpty()) {
-            where.append(" AND p.condition IN (").append(placeholders(criteria.getConditions().size())).append(")");
-            criteria.getConditions().forEach(c -> params.add(c.name()));
+            where.append(" AND p.condition IN (");
+            where.append(criteria.getConditions().stream().map(c -> params.add(c.name())).collect(Collectors.joining(",")));
+            where.append(")");
         }
         appendCurrencyAndPriceClause(where, params, criteria.getCurrencies(), criteria.getPriceRanges());
         if (criteria.getQuery() != null && !criteria.getQuery().isBlank()) {
@@ -412,21 +414,21 @@ public class ProductJpaDao implements ProductDao {
                     .replace("\\", "\\\\")
                     .replace("%", "\\%")
                     .replace("_", "\\_");
-            where.append(" AND LOWER(p.title) LIKE LOWER(?) ESCAPE '\\'");
-            params.add("%" + escaped + "%");
+            where.append(" AND LOWER(p.title) LIKE LOWER(")
+                 .append(params.add("%" + escaped + "%"))
+                 .append(") ESCAPE '\\'");
         }
         if (criteria.getDateFrom() != null && criteria.getDateTo() != null) {
             where.append(" AND NOT EXISTS (")
                  .append("SELECT 1 FROM blocks b")
                  .append(" WHERE b.product_id = p.id")
-                 .append(" AND b.block_from <= ? AND b.block_to >= ?")
+                 .append(" AND b.block_from <= ").append(params.add(criteria.getDateTo()))
+                 .append(" AND b.block_to >= ").append(params.add(criteria.getDateFrom()))
                  .append(")");
-            params.add(criteria.getDateTo());
-            params.add(criteria.getDateFrom());
         }
         if (criteria.getMinRating() != null) {
-            where.append(" AND ").append(AVG_RATING_SUBQUERY).append(" >= ?");
-            params.add(criteria.getMinRating().doubleValue());
+            where.append(" AND ").append(AVG_RATING_SUBQUERY).append(" >= ")
+                 .append(params.add(criteria.getMinRating().doubleValue()));
         }
         return where.toString();
     }
@@ -439,15 +441,16 @@ public class ProductJpaDao implements ProductDao {
      * {@code AND ((pr.currency = ? AND pr.amount >= ? AND pr.amount <= ?) OR (pr.currency = ?))}.
      * {@code pr} resolves to the effective-price row (ids query) / the active-price join (count query).
      */
-    private static void appendCurrencyAndPriceClause(final StringBuilder where, final List<Object> params,
+    private static void appendCurrencyAndPriceClause(final StringBuilder where, final ParamMap params,
                                                      final List<Currency> currencies,
                                                      final Map<Currency, PriceRange> priceRanges) {
         if (currencies.isEmpty()) {
             return;
         }
         if (priceRanges.isEmpty()) {
-            where.append(" AND pr.currency IN (").append(placeholders(currencies.size())).append(")");
-            currencies.forEach(c -> params.add(c.name()));
+            where.append(" AND pr.currency IN (");
+            where.append(currencies.stream().map(c -> params.add(c.name())).collect(Collectors.joining(",")));
+            where.append(")");
             return;
         }
         where.append(" AND (");
@@ -457,17 +460,14 @@ public class ProductJpaDao implements ProductDao {
                 where.append(" OR ");
             }
             first = false;
-            where.append("(pr.currency = ?");
-            params.add(currency.name());
+            where.append("(pr.currency = ").append(params.add(currency.name()));
             final PriceRange range = priceRanges.get(currency);
             if (range != null) {
                 if (range.getMin().isPresent()) {
-                    where.append(" AND pr.amount >= ?");
-                    params.add(range.getMin().get());
+                    where.append(" AND pr.amount >= ").append(params.add(range.getMin().get()));
                 }
                 if (range.getMax().isPresent()) {
-                    where.append(" AND pr.amount <= ?");
-                    params.add(range.getMax().get());
+                    where.append(" AND pr.amount <= ").append(params.add(range.getMax().get()));
                 }
             }
             where.append(")");
@@ -475,7 +475,7 @@ public class ProductJpaDao implements ProductDao {
         where.append(")");
     }
 
-    private static void appendCategoryFiltersClause(final StringBuilder where, final List<Object> params,
+    private static void appendCategoryFiltersClause(final StringBuilder where, final ParamMap params,
                                                      final Map<Category, Set<Size>> categoryFilters) {
         if (categoryFilters == null || categoryFilters.isEmpty()) {
             return;
@@ -490,20 +490,29 @@ public class ProductJpaDao implements ProductDao {
             final Category category = entry.getKey();
             final Set<Size> sizes = entry.getValue();
             if (sizes == null || sizes.isEmpty()) {
-                where.append("p.category = ?");
-                params.add(category.name());
+                where.append("p.category = ").append(params.add(category.name()));
             } else {
-                where.append("(p.category = ? AND p.size IN (")
-                     .append(placeholders(sizes.size()))
-                     .append("))");
-                params.add(category.name());
-                sizes.forEach(s -> params.add(s.name()));
+                where.append("(p.category = ").append(params.add(category.name()))
+                     .append(" AND p.size IN (");
+                where.append(sizes.stream().map(s -> params.add(s.name())).collect(Collectors.joining(",")));
+                where.append("))");
             }
         }
         where.append(")");
     }
 
-    private static String placeholders(final int count) {
-        return String.join(",", Collections.nCopies(count, "?"));
+    private static final class ParamMap {
+        private final Map<String, Object> map = new LinkedHashMap<>();
+        private int counter = 1;
+
+        String add(final Object value) {
+            final String name = "p" + counter++;
+            map.put(name, value);
+            return ":" + name;
+        }
+
+        void bind(final Query query) {
+            map.forEach(query::setParameter);
+        }
     }
 }

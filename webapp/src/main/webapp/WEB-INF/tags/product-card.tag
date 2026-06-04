@@ -27,6 +27,8 @@
 <%@ attribute name="rentTotal" required="false" type="java.lang.Object" %>
 <%@ attribute name="rentDays" required="false" type="java.lang.Long" %>
 <%@ attribute name="rentRangePill" required="false" type="java.lang.String" %>
+<%@ attribute name="dateFrom" required="false" type="java.lang.String" %>
+<%@ attribute name="dateTo" required="false" type="java.lang.String" %>
 <%@ attribute name="editUrl" required="false" type="java.lang.String" %>
 <%@ attribute name="isFavorite" required="false" type="java.lang.Boolean" %>
 <%@ attribute name="noFavorite" required="false" type="java.lang.Boolean" %>
@@ -46,7 +48,12 @@
 <spring:message code="enum.gender.${publication.gender.slug}" var="resolvedGender"/>
 <spring:message code="enum.status.${publication.status.slug}" var="resolvedStatus"/>
 <c:set var="resolvedImages" value="${publication.images}" />
-<c:url var="viewUrl" value="/products/${resolvedId}" />
+<%-- Carry the catalog's active date-range filter into the detail page so the rent
+     date picker arrives pre-filled with the same range the user searched for. --%>
+<c:url var="viewUrl" value="/products/${resolvedId}">
+    <c:if test="${not empty dateFrom}"><c:param name="dateFrom" value="${dateFrom}" /></c:if>
+    <c:if test="${not empty dateTo}"><c:param name="dateTo" value="${dateTo}" /></c:if>
+</c:url>
 <c:choose>
     <c:when test="${not empty editUrl}">
         <c:set var="resolvedHref" value="${editUrl}" />

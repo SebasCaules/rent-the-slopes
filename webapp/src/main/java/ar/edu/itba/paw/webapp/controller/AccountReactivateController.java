@@ -1,7 +1,11 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.services.UserService;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.webapp.form.ReactivateAccountForm;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -21,6 +25,8 @@ import javax.validation.Valid;
  */
 @Controller
 public class AccountReactivateController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AccountReactivateController.class);
 
     private final UserService userService;
 
@@ -45,7 +51,23 @@ public class AccountReactivateController {
         if (errors.hasErrors()) {
             return new ModelAndView("auth/reactivate-account");
         }
-        userService.selfReactivate(form.getEmail(), form.getPassword());
+        try {
+            userService.selfReactivate(form.getEmail(), form.getPassword());
+        } catch (final ConflictException ex) {
+            // Race: the validator passed but the account state changed between validation and the
+            // service call (e.g. already enabled). Bind to the password field (same as the validator's
+            // credentials error) so it renders inline; generic message — do not reveal whether the
+            // account exists (anti-enumeration).
+            LOGGER.warn("Reactivation race: account state changed mid-request ({})", ex.getMessage());
+            errors.rejectValue("password", "validation.account.reactivate.credentials");
+            return new ModelAndView("auth/reactivate-account");
+        } catch (final ForbiddenException ex) {
+            // Race: the deactivation source flipped from SELF to ADMIN between validation and the
+            // service call, or the credentials no longer match. Same generic inline error.
+            LOGGER.warn("Reactivation forbidden: {}", ex.getMessage());
+            errors.rejectValue("password", "validation.account.reactivate.credentials");
+            return new ModelAndView("auth/reactivate-account");
+        }
         ra.addFlashAttribute("reactivateSuccess", true);
         return new ModelAndView("redirect:/login");
     }

@@ -73,6 +73,17 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
+    public User refreshAdminInvite(final Long userId, final String inviteToken,
+                                   final LocalDateTime expiresAt) {
+        final User user = em.find(User.class, userId);
+        if (user != null) {
+            user.reissueAdminInvite(inviteToken, expiresAt);
+            em.flush();
+        }
+        return user;
+    }
+
+    @Override
     public User consumeAdminInvite(final Long userId) {
         final User user = em.find(User.class, userId);
         if (user != null) {
@@ -198,7 +209,7 @@ public class UserJpaDao implements UserDao {
     @Override
     public User updatePassword(final Long userId, final String hashedPassword) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changePassword(hashedPassword); em.flush(); }
+        if (user != null) { user.changePassword(hashedPassword); }
         return user;
     }
 
@@ -208,28 +219,27 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.updateProfile(name, surname, hashedPassword);
-            em.flush();
         }
     }
 
     @Override
     public User updateName(final Long userId, final String name) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changeName(name); em.flush(); }
+        if (user != null) { user.changeName(name); }
         return user;
     }
 
     @Override
     public User updateSurname(final Long userId, final String surname) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changeSurname(surname); em.flush(); }
+        if (user != null) { user.changeSurname(surname); }
         return user;
     }
 
     @Override
     public User updateAddress(final Long userId, final String address) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changeAddress(address); em.flush(); }
+        if (user != null) { user.changeAddress(address); }
         return user;
     }
 
@@ -239,7 +249,6 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.changeAvailability(availabilityFrom, availabilityTo);
-            em.flush();
         }
         return user;
     }
@@ -247,21 +256,21 @@ public class UserJpaDao implements UserDao {
     @Override
     public User updateProfilePicture(final Long userId, final Image profilePicture) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changeProfilePicture(profilePicture); em.flush(); }
+        if (user != null) { user.changeProfilePicture(profilePicture); }
         return user;
     }
 
     @Override
     public User updatePreferredLanguage(final Long userId, final String bcp47Tag) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changePreferredLanguage(bcp47Tag); em.flush(); }
+        if (user != null) { user.changePreferredLanguage(bcp47Tag); }
         return user;
     }
 
     @Override
     public User updateCbu(final Long userId, final String cbu) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changeCbu(cbu); em.flush(); }
+        if (user != null) { user.changeCbu(cbu); }
         return user;
     }
 
@@ -270,7 +279,6 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.markEmailVerified();
-            em.flush();
         }
         return user;
     }
@@ -281,7 +289,6 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.assignVerificationToken(token, expiresAt, issuedAt);
-            em.flush();
         }
         return user;
     }
@@ -310,7 +317,6 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.clearVerificationToken();
-            em.flush();
         }
     }
 
@@ -319,7 +325,6 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.assignResetToken(token, expiresAt);
-            em.flush();
         }
         return user;
     }
@@ -336,7 +341,6 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.clearResetToken();
-            em.flush();
         }
         return user;
     }
@@ -344,7 +348,7 @@ public class UserJpaDao implements UserDao {
     @Override
     public void updateRole(final Long userId, final UserRole role) {
         final User user = em.find(User.class, userId);
-        if (user != null) { user.changeRole(role); em.flush(); }
+        if (user != null) { user.changeRole(role); }
     }
 
     @Override
@@ -394,7 +398,6 @@ public class UserJpaDao implements UserDao {
                         : em.getReference(User.class, deactivatedByUserId);
                 user.deactivate(deactivatedBy, deactivationReason, deactivatedAt, deactivationSource);
             }
-            em.flush();
         }
         return user;
     }

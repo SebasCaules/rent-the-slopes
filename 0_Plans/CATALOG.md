@@ -48,6 +48,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [fix-product-controller-advice-url-parsing.md](cross-cutting/fix-product-controller-advice-url-parsing.md) | Bug Fix | `ProductControllerAdvice`: reemplazar split manual de URL por `HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE` |
 | [BRANCH_SUMMARY.md](cross-cutting/BRANCH_SUMMARY.md) | Doc | Snapshot histórico (2026-05-16) del merge `hibernate` vs `main`. ⚠️ Claims desactualizados — ver [migration-audit](audits/ad-hoc/hibernate-jpa-migration-audit.md) |
 | [plan_eliminate-enum-getdisplayname.md](cross-cutting/plan_eliminate-enum-getdisplayname.md) | Refactor | M-12 (audit H1-MODELS): eliminar `getDisplayName()` de todo el código — `AdminActionTargetType` queda solo con `getMessageCode()`+i18n; `Location` usa `getName()` directo en 4 vistas |
+| [plan_email-disabled-recipient-guard.md](cross-cutting/plan_email-disabled-recipient-guard.md) | Refactor | R2 (audit admin-panel): guard global en `EmailServiceImpl` — cuentas `enabled=false` NO reciben mails. Helper `isRecipientEnabled(email)` + 33 métodos `@Async` con guard de 1 LoC; dual-recipient guard por destinatario. Cubre A-INV2 colateral |
 
 ---
 
@@ -62,7 +63,8 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_migracion-product-images-hibernate.md](persistence/plan_migracion-product-images-hibernate.md) | Refactor | `ProductImagesJdbcDao` → `ProductImagesJpaDao`; join table con `position` via native SQL; `em.flush()` en writes |
 | [plan_image-bytes-lazy.md](persistence/plan_image-bytes-lazy.md) | Refactor | `findByProductId` id-only para no materializar BLOBs al hidratar `Product`; bytes solo en `ImageController`. Sin schema |
 | [fix-m02-product-images-jpa-dao-batch.md](persistence/fix-m02-product-images-jpa-dao-batch.md) | Bug Fix | M-02 audit H2: `addImages` y `setOrder` en loop → batch INSERT multi-valores + UPDATE CASE WHEN (una query cada uno) |
-| [fix-a01-product-delivery-spot-flush.md](persistence/fix-a01-product-delivery-spot-flush.md) | Bug Fix | A-01 audit H2: `ProductDeliverySpotJpaDao.deactivate` sin `em.flush()` — mover el flush al DAO, quitar el redundante del test |
+| [fix-a01-product-delivery-spot-flush.md](persistence/fix-a01-product-delivery-spot-flush.md) | Bug Fix | A-01 audit H2: `ProductDeliverySpotJpaDao.deactivate` sin `em.flush()` — flush en test antes del assert, no en el DAO |
+| [fix-a03-em-flush-in-tests-not-daos.md](persistence/fix-a03-em-flush-in-tests-not-daos.md) | Bug Fix | Quitar los 21 `em.flush()` de 4 DAOs (UserJpaDao×16, BlockJpaDao×1, ReviewJpaDao×2, ProductViewJpaDao×2); agregar `em.flush()` en 9 test files antes de cada `JdbcTestUtils` de escritura |
 | [fix-m03-avg-rating-formula-single-source.md](persistence/fix-m03-avg-rating-formula-single-source.md) | Bug Fix | M-03 audit H2: `AVG(rating * 1.0)` duplicado en `ProductJpaDao` y `ReviewJpaDao` — extraer constante + comentario cruzado |
 | [fix-m04-rent-findbyproduct-join-fetch.md](persistence/fix-m04-rent-findbyproduct-join-fetch.md) | Bug Fix | M-04 audit H2: revisión del finding `RentJpaDao.findByProduct` — falso positivo (relaciones to-one, no colección); limpieza mínima `DISTINCT` + comentario de contrato |
 | [fix-a02-findByCriteria-cross-filter-coverage.md](persistence/fix-a02-findByCriteria-cross-filter-coverage.md) | Bug Fix | A-02 audit H2: `findByCriteria` — análisis del riesgo real (SQLi=nulo, paréntesis=correctos), 3 tests de combinación + refactor a named params para eliminar fragilidad posicional |
@@ -77,6 +79,9 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_auth-recovery-verification.md](auth/plan_auth-recovery-verification.md) | Feature | Forgot Password + verificación de email al registrarse |
 | [plan_admin-role.md](auth/plan_admin-role.md) | Feature | Rol ADMIN: `user_roles` many-to-many, `<sec:authorize>`, `/admin/**` con `hasRole("ADMIN")`, bootstrap por property |
 | [fix-auth-flow.md](auth/fix-auth-flow.md) | Bug Fix | Reparar flujo de auth post-entrega (devolución TP1) |
+| [plan_admin-invite-stub-pattern.md](auth/plan_admin-invite-stub-pattern.md) | Bug Fix | R5 (audit admin-panel): `inviteAdmin` rechaza disabled (A-INV2), re-invitación reissue token (B-INV4), `promoteToAdmin` guard (M-PROMO1), validator distingue stub admin-invite (M-INV2), normaliza `InviteAdminForm.email` (B-INV1), `AdminBootstrap` resiliente |
+| [plan_disable-token-flows-on-disabled-accounts.md](auth/plan_disable-token-flows-on-disabled-accounts.md) | Bug Fix | R3 (audit admin-panel): `PasswordResetService.requestReset` + `EmailVerificationService.resendByEmail` rechazan cuentas `enabled=false` silenciosamente (anti-enumeración intacta) |
+| [fix-admin-invite-token-authoritative.md](auth/fix-admin-invite-token-authoritative.md) | Bug Fix | Invitación admin resuelta por **token** (`findByAdminInviteToken`) y no por email editable: arregla el hijack/decouple (cambiar el mail registraba user común y perdía la invitación). Email `readonly` en el flujo de invitación + `@NewUser` pasa a class-level token-aware |
 
 ---
 
@@ -119,6 +124,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [statistics/plan_06-frontend-refactor.md](products/statistics/plan_06-frontend-refactor.md) | Refactor | Stats fase 6: charts side-by-side, i18n FR, tooltips por stat-card (draft) |
 | [statistics/plan_07-design-system-alignment.md](products/statistics/plan_07-design-system-alignment.md) | Refactor | Stats fase 7: alinear con design-system (quitar HEX/rgba, `.surface-card`, empty states, dark mode) |
 | [statistics/plan_08-recordview-layering-and-boolean.md](products/statistics/plan_08-recordview-layering-and-boolean.md) | Refactor | `recordView` → `Boolean`; `getProductDetailAndRecordView`; elimina ciclo ProductService↔ProductViewService |
+| [statistics/plan_09-statistics-domain-model.md](products/statistics/plan_09-statistics-domain-model.md) | Refactor | Mover `ProductStatistics`/`MonthlyValue`/`DoughnutSlice` de `services/dto` a `models`; el modelo deja de ser DTO y absorbe todo el cálculo (buckets, conversion, doughnut, bar charts, heatmap); el service solo orquesta y construye |
 | [plan_replicate-product.md](products/plan_replicate-product.md) | Feature | Replicar publicación: form pre-poblado que crea producto nuevo; `@PreAuthorize`; `BaseProductFormController` |
 | [fix-replicate-availability-delivery-spots.md](products/fix-replicate-availability-delivery-spots.md) | Bug Fix | La réplica perdía override de horario + delivery spots; enhebrarlos form→contrato→`createProduct` |
 | [plan_product-pickup-overrides.md](products/plan_product-pickup-overrides.md) | Feature | Override por publicación de pickup address + availability (V36); fallback en service; time-picker 12h compartido |
@@ -129,6 +135,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [product-availability-and-delivery/soft-delete/00-index.md](products/product-availability-and-delivery/soft-delete/00-index.md) | Refactor | Soft delete de delivery spots (6 sub-planes): columna `active` (V42, sin UNIQUE); DAO dedicado + `@Transient`; unicidad solo en validador |
 | [fix-replicate-image-blob-heap.md](products/fix-replicate-image-blob-heap.md) | Bug Fix | Replicar cargaba BLOBs fuente al heap (~280 MB → OOM); `copyImage` in-DB columna→columna; `createProductShell` |
 | [plan_fix-stale-publication-30day-flag.md](products/plan_fix-stale-publication-30day-flag.md) | Bug Fix | Badge "30+ días sin reservas" se dispara para publicaciones nuevas. 4 opciones; A (guard via `MIN(prices.inserted_at)`) recomendada |
+| [plan_carry-catalog-date-range-to-detail.md](products/plan_carry-catalog-date-range-to-detail.md) | Feature | El rango de fechas filtrado en el catálogo se traslada y pre-selecciona en el calendario de reserva del detalle; `product-card` lleva `dateFrom`/`dateTo` en el link, controller los pre-puebla en `rentForm` |
 
 ---
 
@@ -193,6 +200,9 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 |---|---|---|
 | [plan_admin-moderation-and-reports.md](moderation/plan_admin-moderation-and-reports.md) | Feature | Admin panel (deactivate/reactivate + audit log) + sistema de reports/moderación completo. Fase-a-fase con review gates |
 | [plan_moderation-flow-improvements.md](moderation/plan_moderation-flow-improvements.md) | Feature | 3 mejoras: pausa `UNDER_REVIEW` con snapshot, back-and-forth admin↔provider, dashboard `/admin/reports/by-product/{id}`. V31/V32/V33, +23 tests |
+| [plan_account-lifecycle-and-admin-invites.md](moderation/plan_account-lifecycle-and-admin-invites.md) | Bug Fix | Plan maestro derivado del [audit admin-panel](audits/ad-hoc/admin-panel-and-deactivation-audit.md): R1 desactivación/reactivación robusta + R2 email guard + R3 token guards + R4 stub permanente + R5 admin invite stub-row. Indexa 4 sub-planes (R1 acá, R2/R3/R5 en `cross-cutting/` y `auth/`). Excluye explicitamente A-PROD1, A-SEC1, A-AP1 |
+| [account-lifecycle/01-deactivation-ux-and-source-badge.md](moderation/account-lifecycle/01-deactivation-ux-and-source-badge.md) | Bug Fix | R1: `AccountReactivateController` envuelve `Conflict/ForbiddenException` (A-DEACT1), JSP muestra Demote+Deactivate independientes (M-USR1), badge SELF/ADMIN (M-USR2), `InvalidUserException` → 400 (M-EXH1), `MyListingsReportsController.respond` wraps Conflict (B-MOD3) |
+| [plan_report-detail-investigation-resolve-refactor.md](moderation/plan_report-detail-investigation-resolve-refactor.md) | Refactor | Vista detalle de reporte: fusiona "Iniciar investigación" (CTA prominente arriba) con "Resolver" (flujo no-gated), elimina "Levantar investigación" (end-review), contexto truncado ~5 líneas con `<paw:expandable-text>` "Ver más". 3 agentes frontend en paralelo |
 
 ---
 
@@ -208,6 +218,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_listing-pages-standardization.md](ui-ux/plan_listing-pages-standardization.md) | Refactor | `<paw:empty-state>` unificado, count subtitle alineado, `min-width` de CTAs `lg`; catalog + 7 vistas. 8 fases |
 | [plan_page-header-count-standardization.md](ui-ux/plan_page-header-count-standardization.md) | Refactor | Mover contador de resultados al `page-header` en 6 páginas; atributos `count`+`countLabel` |
 | [plan_back-link-unification.md](ui-ux/plan_back-link-unification.md) | Refactor | Unificar los 4 patrones de "Volver a…": migrar huérfano, `iconClass`, reemplazar `history.back()`, documentar matriz |
+| [plan_admin-reports-standardization.md](ui-ux/plan_admin-reports-standardization.md) | Refactor | Unificar el UI de reportes en las 3 superficies (detail / by-product / modal usuario-reportado): nuevo tag `admin-report-item` (card avatar+dl canónica), `reason-chip` como motivo único, cards de resolución alineadas, generalizar `admin-reports-modal__item*`→`admin-report-item*` |
 
 ---
 
@@ -300,6 +311,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [corrector-eyes-sprint2-DISCARDED.md](audits/ad-hoc/corrector-eyes-sprint2-DISCARDED.md) | Pasada inicial `/corrector-eyes` asumiendo Sprint 2 — descartada (entrega activa es TP1) |
 | [replicate-delete-slowness-solution.md](audits/ad-hoc/replicate-delete-slowness-solution.md) | Diagnóstico + fix de "duplicar/eliminar lentos". Duplicar cargaba BLOBs al heap (~280 MB → OOM). Fix #1 `copyImage` in-DB + Fix #2 `findByProductId` id-only |
 | [rent-lifecycle-backend-audit.md](audits/ad-hoc/rent-lifecycle-backend-audit.md) | Auditoría forense del ciclo de vida de Rent: transiciones `RentStatus`, race conditions, idempotencia del cron, estados huérfanos, gaps de tests del happy path |
+| [admin-panel-and-deactivation-audit.md](audits/ad-hoc/admin-panel-and-deactivation-audit.md) | Dictamen forense de admin panel (users + products), invitaciones a ADMIN, y soft-delete de cuentas (self + admin). 22 hallazgos: 0 crít · 5 altos · 11 medios · 6 bajos. Causa raíz: `adminForce*` sin guard de estado (rompe UNDER_REVIEW), `inviteAdmin` promueve users banned, CSRF disabled, reactivación lanza 4xx en vez de form error |
 
 ### `audits/prompts/` — Prompts reutilizables
 

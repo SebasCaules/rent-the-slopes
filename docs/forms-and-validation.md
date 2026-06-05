@@ -122,6 +122,7 @@ When adding a new custom validator, create the annotation under `annotations/` a
 | `@ReportReasonRequired` | `ReportReasonRequiredValidator` | A `ReportReason` was selected (rejects the empty placeholder) |
 | `@ValidAvailabilityRange` | `ValidAvailabilityRangeValidator` | Optional per-product availability: both ends null or both set with `from < to` (class-level, via `HasAvailabilityRange` contract; error on `availabilityFrom`) |
 | `@UniqueDeliverySpots` | `UniqueDeliverySpotsValidator` | A product's delivery spots have no duplicates (trimmed, case-insensitive). Class-level, via `HasDeliverySpots` contract; error on `deliverySpots`. Sole guarantee against two equal *active* spots — the DB has no UNIQUE (insert-always soft-delete); the submitted list is the product's full active set |
+| `@ValidPriceRange` | `PriceRangeValidator` | Catalog per-currency price filter: for each currency, `minPrice.<slug> <= maxPrice.<slug>` (a `null`/blank bound is never in conflict). Class-level on `CatalogPriceRangeForm`, via `PriceRangeBounds` contract; error bound to `maxPrice.<slug>`. The catalog is a GET endpoint, so it binds `@Valid @ModelAttribute` and surfaces the error via `priceRangeErrors` / drops the offending currency's bound (never 500) — same pattern as `@ValidDateRange` on `CatalogDateRangeForm` |
 
 When you add a new validator, append it here so future contributors know it exists.
 

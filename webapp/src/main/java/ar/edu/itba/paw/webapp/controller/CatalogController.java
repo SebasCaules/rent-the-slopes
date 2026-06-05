@@ -17,6 +17,8 @@ import ar.edu.itba.paw.services.LocationService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.webapp.form.CatalogDateRangeForm;
+import ar.edu.itba.paw.webapp.form.CatalogPriceRangeForm;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidPriceRange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +66,7 @@ public class CatalogController {
     private static final String MAX_PRICE_PREFIX = "maxPrice.";
     // Message code resolved by the catalog view (<spring:message>), mirroring how dateRangeErrors render.
     private static final String PRICE_RANGE_INVALID_NUMBER_CODE = "catalog.priceRange.invalidNumber";
+    private static final String PRICE_RANGE_MIN_GT_MAX_CODE = "catalog.priceRange.minGreaterThanMax";
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
@@ -118,6 +121,8 @@ public class CatalogController {
             @RequestParam                                             final MultiValueMap<String, String> allParams,
             @Valid @ModelAttribute("catalogDateRangeForm")            final CatalogDateRangeForm dateRangeForm,
             final BindingResult                                       dateRangeBindingResult,
+            @Valid @ModelAttribute("catalogPriceRangeForm")           final CatalogPriceRangeForm priceRangeForm,
+            final BindingResult                                       priceRangeBindingResult,
             @ModelAttribute(value = "loggedUser", binding = false)    final User loggedUser) {
 
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::tryFromSlug);
@@ -139,15 +144,27 @@ public class CatalogController {
         final Map<Category, Set<Size>> categoryFilters =
                 productService.buildCategorySizeFilters(categories, extractSizeFilters(allParams));
 
-        // Per-currency price range (minPrice.<slug>/maxPrice.<slug>). These are GET params, not @Valid:
-        // validate manually here. A range only applies to a checked currency; invalid input adds an
-        // error code (rendered by the view) and that bound/range is dropped — never a 500.
+        // Per-currency price range (minPrice.<slug>/maxPrice.<slug>), bound and validated via Bean
+        // Validation (CatalogPriceRangeForm: @Positive per amount + class-level @ValidPriceRange for
+        // min <= max). Like the date filter, an invalid entry never 500s: its message is surfaced and
+        // that currency's bound is dropped. Only selected (checked) currencies are considered; errors
+        // on unchecked currencies are ignored (their inputs are hidden in the UI).
         final Set<String> priceRangeErrorCodes = new LinkedHashSet<>();
-        final Map<Currency, PriceRange> priceRanges =
-                extractPriceRanges(allParams, currencies, priceRangeErrorCodes);
+        final Set<Currency> invalidPriceCurrencies = new LinkedHashSet<>();
+        for (final FieldError error : priceRangeBindingResult.getFieldErrors()) {
+            final Currency currency = currencyOfPriceField(error.getField());
+            if (currency == null || !currencies.contains(currency)) {
+                continue;
+            }
+            invalidPriceCurrencies.add(currency);
+            priceRangeErrorCodes.add(ValidPriceRange.class.getSimpleName().equals(error.getCode())
+                    ? PRICE_RANGE_MIN_GT_MAX_CODE : PRICE_RANGE_INVALID_NUMBER_CODE);
+        }
         if (!priceRangeErrorCodes.isEmpty()) {
             LOGGER.warn("Catalog price-range filter rejected: {}", priceRangeErrorCodes);
         }
+        final Map<Currency, PriceRange> priceRanges =
+                buildPriceRanges(priceRangeForm, currencies, invalidPriceCurrencies);
         // Raw typed values (param name -> value) for the selected currencies, used by the view to
         // pre-fill the inputs and to mirror state into the search/pagination forms. Kept verbatim so
         // an invalid entry stays visible next to its error for the user to correct.
@@ -250,29 +267,33 @@ public class CatalogController {
     }
 
     /**
-     * Reads {@code minPrice.<slug>}/{@code maxPrice.<slug>} for each selected currency. Both inputs
-     * empty → no bound for that currency. A lone bound is applied on its own. Invalid input (non-numeric
-     * or non-positive) drops that bound and adds an error code to {@code errorCodes}. A contradictory
-     * {@code min > max} range is NOT rejected — it is passed through and yields no matches for that
-     * currency. Currencies not in {@code selectedCurrencies} are ignored (the UI hides their inputs).
+     * Resolves the currency of a {@code minPrice.<slug>}/{@code maxPrice.<slug>} binding path (e.g.
+     * {@code "maxPrice.usd"} → {@code USD}), or {@code null} if the slug is unknown.
      */
-    private static Map<Currency, PriceRange> extractPriceRanges(final MultiValueMap<String, String> allParams,
-                                                                final List<Currency> selectedCurrencies,
-                                                                final Set<String> errorCodes) {
-        if (selectedCurrencies.isEmpty()) {
-            return Collections.emptyMap();
+    private static Currency currencyOfPriceField(final String field) {
+        final int dot = field.lastIndexOf('.');
+        if (dot < 0) {
+            return null;
         }
+        return Currency.tryFromSlug(field.substring(dot + 1)).orElse(null);
+    }
+
+    /**
+     * Builds the per-currency {@link PriceRange} for each selected (checked) currency from the validated
+     * form, skipping currencies whose input failed validation ({@code invalidCurrencies}). A currency with
+     * both bounds empty yields no entry. The {@code min <= max} rule is enforced upstream by
+     * {@link ValidPriceRange}, so it is not re-checked here.
+     */
+    private static Map<Currency, PriceRange> buildPriceRanges(final CatalogPriceRangeForm form,
+                                                              final List<Currency> selectedCurrencies,
+                                                              final Set<Currency> invalidCurrencies) {
         final Map<Currency, PriceRange> ranges = new LinkedHashMap<>();
         for (final Currency currency : selectedCurrencies) {
-            final String rawMin = allParams.getFirst(MIN_PRICE_PREFIX + currency.getSlug());
-            final String rawMax = allParams.getFirst(MAX_PRICE_PREFIX + currency.getSlug());
-            if (isBlank(rawMin) && isBlank(rawMax)) {
+            if (invalidCurrencies.contains(currency)) {
                 continue;
             }
-            final BigDecimal min = parsePositiveAmount(rawMin, errorCodes);
-            final BigDecimal max = parsePositiveAmount(rawMax, errorCodes);
-            // We intentionally do NOT reject min > max: a contradictory range is passed through to
-            // the DAO, which simply returns no products for that currency (empty AND condition).
+            final BigDecimal min = form.getMin(currency);
+            final BigDecimal max = form.getMax(currency);
             if (min != null || max != null) {
                 ranges.put(currency, new PriceRange(min, max));
             }
@@ -301,23 +322,6 @@ public class CatalogController {
         final String raw = allParams.getFirst(key);
         if (!isBlank(raw)) {
             inputs.put(key, raw.trim());
-        }
-    }
-
-    private static BigDecimal parsePositiveAmount(final String raw, final Set<String> errorCodes) {
-        if (isBlank(raw)) {
-            return null;
-        }
-        try {
-            final BigDecimal value = new BigDecimal(raw.trim());
-            if (value.compareTo(BigDecimal.ZERO) <= 0) {
-                errorCodes.add(PRICE_RANGE_INVALID_NUMBER_CODE);
-                return null;
-            }
-            return value;
-        } catch (final NumberFormatException e) {
-            errorCodes.add(PRICE_RANGE_INVALID_NUMBER_CODE);
-            return null;
         }
     }
 

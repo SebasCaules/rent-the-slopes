@@ -61,6 +61,9 @@ public interface EmailService {
 
     Boolean sendPasswordResetLink(String toEmail, String name, String resetUrl, Locale locale);
 
+    /** Admin-triggered variant: same reset flow but the email body makes clear an admin initiated it. */
+    Boolean sendAdminPasswordResetLink(String toEmail, String name, String resetUrl, Locale locale);
+
     /** Notifies a user that an admin promoted them to admin role. */
     Boolean sendAdminPromoted(Long userId, Locale locale);
 

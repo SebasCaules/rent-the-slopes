@@ -98,12 +98,18 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
         LOGGER.info("Admin action actor={} action=TRIGGER_PASSWORD_RESET target={}",
                 actorUserId, targetUserId);
-        // Reuse the same reset flow the user would trigger via "Forgot password".
-        // The user picks their own new password — admin never sees or sets it.
-        // Note: if the target is disabled, requestReset is a silent no-op (R3 guard) — no token, no
-        // mail. The admin still gets the "reset sent" flash; in practice they can read the Disabled
-        // badge in /admin/users before clicking, so this is acceptable UX.
-        requestReset(target.getEmail());
+        // R3 guard: disabled accounts do not receive reset links (same policy as self-triggered reset).
+        if (!target.isEnabled()) {
+            LOGGER.info("Admin password reset suppressed: target account is disabled targetUserId={}", targetUserId);
+            return target;
+        }
+        // Issue the token and send the admin-specific email (makes it clear to the user that an
+        // admin triggered this, not themselves, so they know to contact support if unexpected).
+        final String token = UUID.randomUUID().toString();
+        userService.setResetToken(target.getId(), token, LocalDateTime.now().plusHours(TOKEN_TTL_HOURS));
+        final String url = buildResetUrl(token);
+        final Locale locale = LocaleUtils.fromLanguageTag(target.getPreferredLanguage());
+        emailService.sendAdminPasswordResetLink(target.getEmail(), target.getName(), url, locale);
         return target;
     }
 

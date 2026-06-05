@@ -1129,6 +1129,38 @@ public class EmailServiceImpl implements EmailService {
 
     @Async
     @Override
+    public Boolean sendAdminPasswordResetLink(final String toEmail, final String name, final String resetUrl, final Locale locale) {
+        try {
+            final String cleanTo   = requireText(toEmail,   "toEmail");
+            if (!isRecipientEnabled(cleanTo)) {
+                return false;
+            }
+            final String cleanName = requireText(name,      "name");
+            final String cleanUrl  = requireText(resetUrl,  "resetUrl");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+
+            final String body = passwordResetTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.reset.title",          resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.reset.admin.greeting",             resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_CTA}",       escapeHtml(t("email.reset.cta",            resolvedLocale)))
+                    .replace("{T_VALIDITY}",  escapeHtml(t("email.reset.validity",       resolvedLocale)))
+                    .replace("{T_IGNORE}",    escapeHtml(t("email.reset.admin.ignore",   resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",     resolvedLocale)))
+                    .replace("{RESET_URL}",   cleanUrl);
+
+            return send(cleanTo, t("email.reset.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
+        } catch (final RuntimeException e) {
+            LOGGER.error("Failed to send admin-password-reset email recipient={}", toEmail, e);
+            return false;
+        }
+    }
+
+    @Async
+    @Override
     public Boolean sendAdminPromoted(final Long userId, final Locale locale) {
         try {
             final User user = findUserById(userId, "userId");

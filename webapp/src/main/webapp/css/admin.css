@@ -238,6 +238,10 @@
   background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
 }
 
+.admin-table tbody tr[data-href] {
+  cursor: pointer;
+}
+
 .admin-table__cell-id {
   width: 5rem;
   color: var(--color-text-subtle);

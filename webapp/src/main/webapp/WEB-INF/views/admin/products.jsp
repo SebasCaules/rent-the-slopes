@@ -109,7 +109,7 @@
                             <c:set var="provider" value="${providersById[p.providerId]}"/>
                             <c:set var="firstImageId" value="${not empty p.images ? p.images[0].id : null}"/>
                             <c:url var="detailUrl" value="/products/${p.id}"/>
-                            <tr>
+                            <tr data-href="${detailUrl}">
                                 <td class="admin-table__cell-thumb-col">
                                     <a href="${detailUrl}" class="admin-table__thumb-link" aria-label="<c:out value='${p.title}'/>">
                                         <c:choose>
@@ -307,6 +307,17 @@
         if (!pendingFormId) return;
         const form = document.getElementById(pendingFormId);
         if (form) { confirmBtn.disabled = true; form.submit(); }
+    });
+}());
+</script>
+
+<script>
+(function () {
+    document.querySelectorAll('.admin-table tbody tr[data-href]').forEach(function (row) {
+        row.addEventListener('click', function (e) {
+            if (e.target.closest('.admin-table__cell-status')) return;
+            window.location.href = row.dataset.href;
+        });
     });
 }());
 </script>

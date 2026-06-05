@@ -12,7 +12,7 @@
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
     <head>
-        <title>Rent The Slopes</title>
+        <title><spring:message code="landing.title"/> — Rent The Slopes</title>
         <%@ include file="/WEB-INF/views/layout/head.jsp" %>
         <c:url var="landingCssUrl"    value="/css/landing.css" />
         <c:url var="searchBarCssUrl"  value="/css/search-bar.css" />

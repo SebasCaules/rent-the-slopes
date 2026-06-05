@@ -362,10 +362,13 @@ public class RentServiceImpl implements RentService{
         final List<RentStatus> nonFinal = Arrays.asList(
                 RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
         int expired = 0;
-        for (final Rent rent : rentDao.findRentsByStatusesAndBlockFrom(nonFinal, target)) {
+        final List<Rent> toExpire = rentDao.findRentsByStatusesAndBlockFrom(nonFinal, target);
+        final Map<Long, User> expireProviders = providersByIdFor(toExpire);
+        for (final Rent rent : toExpire) {
             try {
+                final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, expireProviders));
                 rentDao.updateStatus(rent.getId(), expiredStateFor(rent.getStatus()));
-                emailService.sendRentExpired(buildEmailPayload(rent.getId()));
+                emailService.sendRentExpired(payload);
                 expired++;
             } catch (final RuntimeException e) {
                 LOGGER.error("Failed to auto-expire rent {}", rent.getId(), e);
@@ -385,9 +388,11 @@ public class RentServiceImpl implements RentService{
         // outcome. Build the payload (which may throw synchronously for a malformed rent) first, so a
         // bad payload does NOT flag the row and the rent is retried next tick.
         int reminders = 0;
-        for (final Rent rent : rentDao.findRentsByStatusAndBlockFrom(RentStatus.PAYMENT_ACCEPTED, target, false)) {
+        final List<Rent> dueForPickupReminder = rentDao.findRentsByStatusAndBlockFrom(RentStatus.PAYMENT_ACCEPTED, target, false);
+        final Map<Long, User> pickupProviders = providersByIdFor(dueForPickupReminder);
+        for (final Rent rent : dueForPickupReminder) {
             try {
-                final RentEmailPayload payload = buildEmailPayload(rent.getId());
+                final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, pickupProviders));
                 rentDao.markReminderSent(rent.getId());
                 emailService.sendRentReminder(payload);
                 reminders++;
@@ -407,9 +412,11 @@ public class RentServiceImpl implements RentService{
         // (initiateReturn lo exige), así que a "mañana = blockTo" la reserva todavía es
         // PAYMENT_ACCEPTED. Mismo patrón que el pickup, sin sobre-ingeniería.
         int returnReminders = 0;
-        for (final Rent rent : rentDao.findRentsByStatusAndBlockTo(RentStatus.PAYMENT_ACCEPTED, target, false)) {
+        final List<Rent> dueForReturnReminder = rentDao.findRentsByStatusAndBlockTo(RentStatus.PAYMENT_ACCEPTED, target, false);
+        final Map<Long, User> returnProviders = providersByIdFor(dueForReturnReminder);
+        for (final Rent rent : dueForReturnReminder) {
             try {
-                final RentEmailPayload payload = buildEmailPayload(rent.getId());
+                final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, returnProviders));
                 rentDao.markReturnReminderSent(rent.getId());
                 emailService.sendReturnReminder(payload);
                 returnReminders++;
@@ -427,9 +434,11 @@ public class RentServiceImpl implements RentService{
         // entonces NO transicionamos), y el envío es fire-and-forget (su fallo SMTP no surge en el catch).
         int returnLate = 0;
         final LocalDate today = LocalDate.now();
-        for (final Rent rent : rentDao.findRentsByStatusAndBlockToBefore(RentStatus.RETURN_PENDING, today)) {
+        final List<Rent> overdueReturns = rentDao.findRentsByStatusAndBlockToBefore(RentStatus.RETURN_PENDING, today);
+        final Map<Long, User> overdueProviders = providersByIdFor(overdueReturns);
+        for (final Rent rent : overdueReturns) {
             try {
-                final RentEmailPayload payload = buildEmailPayload(rent.getId());
+                final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, overdueProviders));
                 transition(rent.getId(), RentStatus.RETURN_PENDING, RentStatus.RETURN_LATE);
                 emailService.sendReturnLate(payload);
                 returnLate++;
@@ -794,15 +803,27 @@ public class RentServiceImpl implements RentService{
 
     // --- Email payload builder ---
 
+    // Single-rent path (per-action emails): loads the rent and its provider, then delegates to the
+    // core builder. The reminder cron must NOT use this in a loop — it would issue one provider
+    // lookup per rent (N+1). It batches providers up front and calls buildEmailPayload(rent, provider).
     private RentEmailPayload buildEmailPayload(final Long rentId) {
         final Rent rent = rentDao.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
         final Product product = Optional.ofNullable(rent.getProduct())
                 .orElseThrow(() -> new ResourceNotFoundException("product missing for rent " + rentId));
-        final User renter = Optional.ofNullable(rent.getRenter())
-                .orElseThrow(() -> new ResourceNotFoundException("renter missing for rent " + rentId));
         final User provider = userService.findById(product.getProviderId())
                 .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));
+        return buildEmailPayload(rent, provider);
+    }
+
+    // Core builder: assumes the rent (with its to-one relations reachable in the active session) and
+    // its provider are already resolved. Used directly by the reminder cron after a single batch load.
+    private RentEmailPayload buildEmailPayload(final Rent rent, final User provider) {
+        final Long rentId = rent.getId();
+        final Product product = Optional.ofNullable(rent.getProduct())
+                .orElseThrow(() -> new ResourceNotFoundException("product missing for rent " + rentId));
+        final User renter = Optional.ofNullable(rent.getRenter())
+                .orElseThrow(() -> new ResourceNotFoundException("renter missing for rent " + rentId));
 
         final Block block = rent.getBlock();
         // M-08 — use the single canonical day count (inclusive +1). Floor at 1 so the email never
@@ -823,6 +844,36 @@ public class RentServiceImpl implements RentService{
                 pricePerDay, totalPrice, manageUrl, renter, provider,
                 LocaleUtils.fromLanguageTag(renter.getPreferredLanguage()),
                 LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
+    }
+
+    // Batch-load every provider referenced by the given rents in a single query, keyed by id. Lets the
+    // reminder cron build N payloads without N provider lookups (avoids the N+1 the corrector flags).
+    private Map<Long, User> providersByIdFor(final List<Rent> rents) {
+        final Set<Long> providerIds = new LinkedHashSet<>();
+        for (final Rent rent : rents) {
+            final Product product = rent.getProduct();
+            if (product != null && product.getProviderId() != null) {
+                providerIds.add(product.getProviderId());
+            }
+        }
+        if (providerIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final Map<Long, User> byId = new HashMap<>();
+        for (final User provider : userService.findByIds(providerIds)) {
+            byId.put(provider.getId(), provider);
+        }
+        return byId;
+    }
+
+    private User requireProvider(final Rent rent, final Map<Long, User> providersById) {
+        final Product product = Optional.ofNullable(rent.getProduct())
+                .orElseThrow(() -> new ResourceNotFoundException("product missing for rent " + rent.getId()));
+        final User provider = providersById.get(product.getProviderId());
+        if (provider == null) {
+            throw new ResourceNotFoundException("provider missing for rent " + rent.getId());
+        }
+        return provider;
     }
 
     @Override
@@ -891,6 +942,21 @@ public class RentServiceImpl implements RentService{
     public boolean hasActiveRents(final Long userId) {
         if (userId == null) return false;
         return rentDao.hasRentsInStatuses(userId, LIVE_RENT_STATUSES);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> findStaleProductIds(final List<Product> products) {
+        if (products == null || products.isEmpty()) return Collections.emptySet();
+        // Domain rule: only ACTIVE publications are candidates for the stale alert. Paused/deleted
+        // products are never flagged. This filter belongs here, not in the controller.
+        final List<Long> activeIds = new ArrayList<>();
+        for (final Product product : products) {
+            if (product.getStatus() == ProductStatus.ACTIVE) {
+                activeIds.add(product.getId());
+            }
+        }
+        return findStaleProductIds(activeIds);
     }
 
     @Override

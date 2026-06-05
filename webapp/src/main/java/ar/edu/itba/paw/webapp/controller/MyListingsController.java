@@ -68,14 +68,11 @@ public class MyListingsController {
         final List<Product> publications = page.getContent();
         final long reportsAwaitingCount = reportService.countReportsAwaitingProviderResponse(loggedUser.getId());
 
-        // "Stale" alert: products in the current page that are ACTIVE and have no non-cancelled
-        // rent activity in the last 30 days. Computed on the displayed page only — keeps the
-        // query scoped and avoids any N+1 risk. Non-ACTIVE products are not flagged.
-        final List<Long> activeIdsOnPage = publications.stream()
-                .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
-                .map(Product::getId)
-                .collect(Collectors.toList());
-        final Set<Long> staleProductIds = rentService.findStaleProductIds(activeIdsOnPage);
+        // "Stale" alert: products in the current page that have no non-cancelled rent activity in the
+        // last 30 days. Computed on the displayed page only — keeps the query scoped. The service
+        // applies the domain rule (only ACTIVE publications are candidates); the controller just
+        // hands it the page content.
+        final Set<Long> staleProductIds = rentService.findStaleProductIds(publications);
 
         final Set<String> selectedStatusSlugs = statuses.stream()
                 .map(ProductStatus::getSlug)

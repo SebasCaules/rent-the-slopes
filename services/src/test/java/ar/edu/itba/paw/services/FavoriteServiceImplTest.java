@@ -197,10 +197,23 @@ public class FavoriteServiceImplTest {
     @Test
     public void testRemoveFavoritePropagatesDaoFailureReturnsException() {
         // 1. Arrange
+        Mockito.when(productService.existsById(10L)).thenReturn(true);
         Mockito.doThrow(new IllegalStateException("db unavailable"))
                 .when(favoriteDao).removeFavorite(1L, 10L);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(IllegalStateException.class, () -> favoriteService.removeFavorite(1L, 10L));
+    }
+
+    @Test
+    public void testRemoveFavoriteWhenProductDoesNotExistThrowsResourceNotFound() {
+        // 1. Arrange
+        final Long userId = 1L;
+        final Long missingProductId = 999L;
+        Mockito.when(productService.existsById(missingProductId)).thenReturn(false);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> favoriteService.removeFavorite(userId, missingProductId));
     }
 }

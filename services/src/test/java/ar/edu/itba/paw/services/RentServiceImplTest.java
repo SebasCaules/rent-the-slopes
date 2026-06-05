@@ -995,9 +995,8 @@ public class RentServiceImplTest {
         final Rent thin = Mockito.mock(Rent.class);
         Mockito.when(thin.getId()).thenReturn(rentId);
         Mockito.when(thin.getStatus()).thenReturn(RentStatus.PENDING);
-        final Rent assembled = Mockito.mock(Rent.class);
-        Mockito.when(assembled.getProduct()).thenReturn(product);
-        Mockito.when(assembled.getRenter()).thenReturn(renterUser);
+        Mockito.when(thin.getProduct()).thenReturn(product);
+        Mockito.when(thin.getRenter()).thenReturn(renterUser);
         Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
                 .thenReturn(List.of(thin));
         Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
@@ -1006,8 +1005,7 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findRentsByStatusAndBlockTo(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
                 Mockito.any(LocalDate.class), Mockito.eq(false)))
                 .thenReturn(Collections.emptyList());
-        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
-        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(List.of(provider));
 
         // 2. Exercise
         final RentReminderSummary result = rentService.sendUpcomingRentReminders();
@@ -1028,9 +1026,8 @@ public class RentServiceImplTest {
         final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
         final Rent thin = Mockito.mock(Rent.class);
         Mockito.when(thin.getId()).thenReturn(rentId);
-        final Rent assembled = Mockito.mock(Rent.class);
-        Mockito.when(assembled.getProduct()).thenReturn(product);
-        Mockito.when(assembled.getRenter()).thenReturn(renterUser);
+        Mockito.when(thin.getProduct()).thenReturn(product);
+        Mockito.when(thin.getRenter()).thenReturn(renterUser);
         Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
                 .thenReturn(Collections.emptyList());
         Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
@@ -1039,8 +1036,7 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findRentsByStatusAndBlockTo(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
                 Mockito.any(LocalDate.class), Mockito.eq(false)))
                 .thenReturn(Collections.emptyList());
-        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
-        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(List.of(provider));
 
         // 2. Exercise
         final RentReminderSummary result = rentService.sendUpcomingRentReminders();
@@ -1061,9 +1057,8 @@ public class RentServiceImplTest {
         final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
         final Rent thin = Mockito.mock(Rent.class);
         Mockito.when(thin.getId()).thenReturn(rentId);
-        final Rent assembled = Mockito.mock(Rent.class);
-        Mockito.when(assembled.getProduct()).thenReturn(product);
-        Mockito.when(assembled.getRenter()).thenReturn(renterUser);
+        Mockito.when(thin.getProduct()).thenReturn(product);
+        Mockito.when(thin.getRenter()).thenReturn(renterUser);
         Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
                 .thenReturn(Collections.emptyList());
         Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
@@ -1072,8 +1067,7 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findRentsByStatusAndBlockTo(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
                 Mockito.any(LocalDate.class), Mockito.eq(false)))
                 .thenReturn(List.of(thin));
-        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
-        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(List.of(provider));
 
         // 2. Exercise
         final RentReminderSummary result = rentService.sendUpcomingRentReminders();
@@ -1097,9 +1091,9 @@ public class RentServiceImplTest {
         final Rent thin = Mockito.mock(Rent.class);
         Mockito.when(thin.getId()).thenReturn(rentId);
         final Rent assembled = Mockito.mock(Rent.class);
-        Mockito.when(assembled.getProduct()).thenReturn(product);
-        Mockito.when(assembled.getRenter()).thenReturn(renterUser);
         Mockito.when(assembled.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
+        Mockito.when(thin.getProduct()).thenReturn(product);
+        Mockito.when(thin.getRenter()).thenReturn(renterUser);
         Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
                 .thenReturn(Collections.emptyList());
         Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
@@ -1112,7 +1106,7 @@ public class RentServiceImplTest {
                 Mockito.any(LocalDate.class)))
                 .thenReturn(List.of(thin));
         Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
-        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(List.of(provider));
 
         // 2. Exercise
         final RentReminderSummary result = rentService.sendUpcomingRentReminders();
@@ -1137,9 +1131,8 @@ public class RentServiceImplTest {
         final User provider = User.withCredentials(providerId, "[NAME]", "[SURNAME]", "provider@example.com", "[PASS]", null);
         final Rent thin = Mockito.mock(Rent.class);
         Mockito.when(thin.getId()).thenReturn(rentId);
-        final Rent assembled = Mockito.mock(Rent.class);
-        Mockito.when(assembled.getProduct()).thenReturn(product);
-        Mockito.when(assembled.getRenter()).thenReturn(renterUser);
+        Mockito.when(thin.getProduct()).thenReturn(product);
+        Mockito.when(thin.getRenter()).thenReturn(renterUser);
         Mockito.when(rentDao.findRentsByStatusesAndBlockFrom(Mockito.anyList(), Mockito.any(LocalDate.class)))
                 .thenReturn(Collections.emptyList());
         Mockito.when(rentDao.findRentsByStatusAndBlockFrom(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
@@ -1149,8 +1142,7 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findRentsByStatusAndBlockTo(Mockito.eq(RentStatus.PAYMENT_ACCEPTED),
                 Mockito.any(LocalDate.class), Mockito.eq(false)))
                 .thenReturn(Collections.emptyList());
-        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(assembled));
-        Mockito.when(userService.findById(providerId)).thenReturn(Optional.of(provider));
+        Mockito.when(userService.findByIds(Mockito.anyCollection())).thenReturn(List.of(provider));
 
         // 2. Exercise
         final RentReminderSummary firstRun = rentService.sendUpcomingRentReminders();
@@ -1432,6 +1424,29 @@ public class RentServiceImplTest {
 
         // 3. Assert — neither collaborator is invoked; nothing to stub.
         Assertions.assertEquals(Collections.emptySet(), result);
+    }
+
+    @Test
+    public void testFindStaleProductIdsFromProductsExcludesNonActivePublications() {
+        // 1. Arrange — an ACTIVE old publication with no recent rents (stale) plus a PAUSED one. The
+        //    domain rule (only ACTIVE publications are candidates) lives in the service: the PAUSED
+        //    product must be filtered out before the stale computation, so only id 10 is evaluated.
+        final Product active = Mockito.mock(Product.class);
+        Mockito.when(active.getStatus()).thenReturn(ProductStatus.ACTIVE);
+        Mockito.when(active.getId()).thenReturn(10L);
+        final Product paused = Mockito.mock(Product.class);
+        Mockito.when(paused.getStatus()).thenReturn(ProductStatus.PAUSED);
+        final List<Long> activeIds = List.of(10L);
+        Mockito.when(productService.findProductIdsPublishedBefore(Mockito.eq(activeIds), Mockito.any(LocalDateTime.class)))
+                .thenReturn(Set.of(10L));
+        Mockito.when(rentDao.findProductIdsWithRecentRents(Mockito.eq(activeIds), Mockito.any(LocalDate.class)))
+                .thenReturn(Collections.emptySet());
+
+        // 2. Exercise
+        final Set<Long> result = rentService.findStaleProductIds(List.of(active, paused));
+
+        // 3. Assert — only the ACTIVE publication is considered and flagged; the PAUSED one never counts.
+        Assertions.assertEquals(Set.of(10L), result);
     }
 
     // ===== hasActiveRents =====

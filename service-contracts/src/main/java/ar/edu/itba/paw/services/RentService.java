@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
@@ -144,6 +145,14 @@ public interface RentService {
      * reservations" alert per product.
      */
     Set<Long> findStaleProductIds(Collection<Long> productIds);
+
+    /**
+     * Provider-panel entry point: given the publications shown on the page, returns the ids of those
+     * that are "stale". The domain rule that only {@code ACTIVE} publications are candidates lives
+     * here (not in the controller) — paused/deleted products are never flagged. Delegates to
+     * {@link #findStaleProductIds(Collection)} with the filtered ids.
+     */
+    Set<Long> findStaleProductIds(List<Product> products);
 
     /**
      * True iff {@code userId} still has rents in flight (as renter OR provider) — i.e. any rent

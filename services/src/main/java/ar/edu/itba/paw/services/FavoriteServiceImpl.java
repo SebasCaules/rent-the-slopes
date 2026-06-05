@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.FavoriteDao;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,12 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Transactional
     @Override
     public void removeFavorite(final Long userId, final Long productId) {
+        // Lightweight existence check (status-agnostic): a bogus productId returns a coherent 404,
+        // mirroring addFavorite. Paused/deleted-but-favorited products still exist, so removal of a
+        // stale favorite keeps working — only a truly non-existent product is rejected.
+        if (!productService.existsById(productId)) {
+            throw new ResourceNotFoundException("Product not found");
+        }
         favoriteDao.removeFavorite(userId, productId);
         LOGGER.info("Favorite removed userId={} productId={}", userId, productId);
     }

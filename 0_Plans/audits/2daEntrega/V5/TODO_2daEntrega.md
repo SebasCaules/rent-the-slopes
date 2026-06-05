@@ -4,7 +4,7 @@
 > **Caso:** `paw-2026a-10` · branch `main` · commit `d005ce61`
 > **Fecha:** 2026-06-03
 > **Metodología:** doble pasada paralela — **9 agentes verticales** (por feature, de raíz a punta) + **8 agentes horizontales** (por capa, cross-feature), deduplicación cruzada y **re-validación contra el código** de cada hallazgo (anti-alucinación). Inventario: **326 `.java`** · **42 JSP** + **50 `.tag`** · **25 CSS** + **10 JS** · **45 migraciones Flyway** · `schema.sql` + `populator.sql` (HSQLDB) · 15 tests de persistencia + 17 de servicios.
-> **Veredicto:** sistema **funcional y maduro** — la mayoría de los 65 hallazgos consolidados de V1→V4 están **realmente cerrados** (verificado en código, no asumido). Esta pasada confirma esos cierres, **rechequea los pendientes** y descubre hallazgos que las pasadas anteriores no cachearon. **34 hallazgos vivos: 0 CRÍTICOS · 3 ALTOS · 16 MEDIOS · 15 BAJOS**, + 10 observaciones/descartes. Los ALTOS son **nuevos** (no estaban en V1→V4): un IDOR de copia de imágenes en `replicateProduct`, session fixation en el auto-login manual, y corrupción de `totalCount` en el catálogo con filtro de fechas. Ninguno bloquea el flujo principal hoy; los tres tienen fix acotado. **`mvn clean test` → BUILD SUCCESS.** (Nota de rechequeo: el cuarto "ALTO" de la pasada inicial —"migración Flyway editada post-apply", B1— se **reclasificó a observación cerrada**: `WebConfig.flyway()` ya llama `flyway.repair()` en cada arranque (`WebConfig.java:127`, commit `1480b0c3`), que neutraliza el checksum mismatch automáticamente; el `V41` actual ya contiene los `ALTER TABLE products`. Ver §B/B1.)
+> **Veredicto:** sistema **funcional y maduro** — la mayoría de los 65 hallazgos consolidados de V1→V4 están **realmente cerrados** (verificado en código, no asumido). Esta pasada confirma esos cierres, **rechequea los pendientes** y descubre hallazgos que las pasadas anteriores no cachearon. **34 hallazgos vivos al momento del audit; 30 activos tras aplicar los fixes del H3-SERVICES (2026-06-05): 0 CRÍTICOS · 3 ALTOS · 14 MEDIOS · 13 BAJOS**. Cerrados post-audit: L2, L6, C2, B5 (commits `c053845a`, `203ab7a2`, `79156946`, `de1c182d`) + M-H3-01 (`e4517238`, hallazgo de H3 raw no reflejado en este TODO). Los ALTOS son **nuevos** (no estaban en V1→V4): un IDOR de copia de imágenes en `replicateProduct`, session fixation en el auto-login manual, y corrupción de `totalCount` en el catálogo con filtro de fechas. Ninguno bloquea el flujo principal hoy; los tres tienen fix acotado. **`mvn clean test` → BUILD SUCCESS.** (Nota de rechequeo: el cuarto "ALTO" de la pasada inicial —"migración Flyway editada post-apply", B1— se **reclasificó a observación cerrada**: `WebConfig.flyway()` ya llama `flyway.repair()` en cada arranque (`WebConfig.java:127`, commit `1480b0c3`), que neutraliza el checksum mismatch automáticamente; el `V41` actual ya contiene los `ALTER TABLE products`. Ver §B/B1.)
 
 ---
 
@@ -31,7 +31,7 @@ Raw outputs de los 17 agentes: [`meta/raw-agent-outputs/`](meta/raw-agent-output
 <pre>
 paw-2026a-10/
 ├── <a href="../../../../pom.xml">pom.xml</a>                                              ⚠️ plugins sin versión en pluginManagement (C2,B6)
-├── <a href="../../../../services/pom.xml">services/pom.xml</a>                                     ❌ L2 (spring-web), C4 (url placeholder)
+├── <a href="../../../../services/pom.xml">services/pom.xml</a>                                     ✅ L2 CERRADO · ❌ C4 (url placeholder)
 ├── <a href="../../../../webapp/pom.xml">webapp/pom.xml</a>                                       ❌ B3 (jetty &lt;path&gt; + version hardcodeada)
 ├── models/src/main/java/.../models/
 │   ├── <a href="../../../../models/src/main/java/ar/edu/itba/paw/models/Rent.java">Rent.java</a>                                        ❌ M4 (sin métodos de intención de estado)
@@ -50,12 +50,12 @@ paw-2026a-10/
 ├── service-contracts/src/main/java/.../dto/
 │   └── <a href="../../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/DoughnutSlice.java">DoughnutSlice.java</a>                               ⚠️ campo label muerto (siempre null)
 ├── services/src/main/java/.../services/
-│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java">ProductServiceImpl.java</a>                          ❌ S1 (replicate IDOR), A1 (totalCount), M1, C2
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java">ProductServiceImpl.java</a>                          ❌ S1 (replicate IDOR), A1 (totalCount), M1 · ✅ C2 CERRADO
 │   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java">BlockServiceImpl.java</a>                            ❌ M2 (createManualBlock sin overlap)
 │   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java">RentServiceImpl.java</a>                             ❌ M3 (TOCTOU), M5 (expireRent muerto)
-│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/FavoriteServiceImpl.java">FavoriteServiceImpl.java</a>                         ❌ L6 (ForbiddenException self-action)
-│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java">ReportServiceImpl.java</a>                           ❌ L6 (ForbiddenException self-action)
-│   └── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java">EmailServiceImpl.java</a>                            ❌ L2 (HtmlUtils → spring-web)
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/FavoriteServiceImpl.java">FavoriteServiceImpl.java</a>                         ✅ L6 CERRADO (ownership → @PreAuthorize)
+│   ├── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java">ReportServiceImpl.java</a>                           ✅ L6 CERRADO (ownership → @PreAuthorize)
+│   └── <a href="../../../../services/src/main/java/ar/edu/itba/paw/services/EmailServiceImpl.java">EmailServiceImpl.java</a>                            ✅ L2 CERRADO (local escapeHtml)
 ├── webapp/src/main/java/.../webapp/
 │   ├── auth/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/auth/AuthSupport.java">AuthSupport.java</a>                            ❌ S2 (autoLogin sin rotar session id)
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java">ProductController.java</a>               ❌ L4 (try-catch business exc. en quote)
@@ -87,11 +87,11 @@ paw-2026a-10/
 | **A1** | ALTA | Paginación | Filtro de precio por rango de fechas aplicado en Java tras paginar en SQL → `totalCount` corrupto | `ProductServiceImpl.java:686-703` | NUEVO |
 | ~~**B1**~~ | **CERRADO** | Build/Migr. | ~~`V41` editada post-apply → checksum mismatch~~ — **ya remediado**: `WebConfig.flyway()` llama `flyway.repair()` en cada arranque (commit `1480b0c3`); el `V41` actual ya contiene los `ALTER TABLE products` | `WebConfig.java:127` | reclasif. V5 |
 | **L1** | MEDIA | Layering | `BlockJpaDao` consulta la tabla `rents` en 3 métodos (una tabla → un DAO) | `BlockJpaDao.java:37-72` | NUEVO |
-| **L2** | MEDIA | Layering | `services` depende de `spring-web` por un solo `HtmlUtils.htmlEscape` | `services/pom.xml:91-93`, `EmailServiceImpl.java:22` | prev-V5 L1 |
+| ~~**L2**~~ | **CERRADO** | Layering | ~~`services` depende de `spring-web` por un solo `HtmlUtils.htmlEscape`~~ — `escapeHtml` reimplementado local; `spring-web` quitado del pom | `services/pom.xml`, `EmailServiceImpl.java:1872` | prev-V5 L1 |
 | **L3** | MEDIA | Layering | `DashboardController` ensambla `rentService`+`reviewService` en cada GET | `DashboardController.java` | NUEVO |
 | **L4** | MEDIA | Layering | `quote` hace `try/catch` de `NoPriceForRentRangeException` (excepción de negocio en controller) | `ProductController.java:122-127` | NUEVO |
 | **L5** | MEDIA | Layering | `extractProductId` parsea el URI a mano con `split("/")` | `ProductControllerAdvice.java` | NUEVO |
-| **L6** | MEDIA | Layering | `ForbiddenException` para self-action (favoritear/reportar lo propio) en service | `FavoriteServiceImpl.java:36`, `ReportServiceImpl.java:85` | NUEVO |
+| ~~**L6**~~ | **CERRADO** | Layering | ~~`ForbiddenException` para self-action en service~~ — gate quitado de `FavoriteServiceImpl`+`ReportServiceImpl`; `@PreAuthorize("!@productAccessHandler.isOwner")` en `FavoritesController`+`ReportController` | commit `203ab7a2` | NUEVO |
 | ~~**C1**~~ | **CERRADO** | Seguridad | ~~`@P` ausente~~ — **descartado**: compilador usa `-g` (LocalVariableTable) por default; `DefaultParameterNameDiscoverer` resuelve `#id` sin `-parameters`. Confirmado funcionando. Sin acción. | 10 clases controller | prev-V5 S1 |
 | **M1** | MEDIA | Modelo/Perf | `updateProduct` recibe `ProductStatus` siempre re-leído → param muerto + `getProductDetail` caro | `ProductServiceImpl.java`, `EditProductController` | NUEVO |
 | **M2** | MEDIA | Dominio | `createManualBlock` no chequea solapamiento con rents activos ni otras pausas | `BlockServiceImpl.java:72-81` | NUEVO |
@@ -105,9 +105,9 @@ paw-2026a-10/
 | ~~**B2**~~ | **CERRADO** | Build/Estilo | ~~`@PathVariable` sin nombre en `addFavorite`/`removeFavorite`~~ — `@PathVariable("productId")` explícito + extraído a `RefererResolver` + retorno `ModelAndView` | `FavoritesController.java` | prev B-06 |
 | **B3** | BAJA | Build | Jetty `<path>8080</path>` inválido + versión del plugin hardcodeada | `webapp/pom.xml:223,217` | prev B-11 |
 | **B4** | BAJA | Build/Estilo | `final` inconsistente en params de interfaces DAO | `RentDao`/`UserDao` | prev B-07b |
-| **B5** | BAJA | Testing | `Mockito.lenient()` ×10 como default (solo Price/ProductServiceImplTest) | `PriceServiceImplTest`, `ProductServiceImplTest` | prev B-12 |
+| ~~**B5**~~ | **CERRADO** | Testing | ~~`Mockito.lenient()` ×10 como default~~ — eliminados de `PriceServiceImplTest` y `ProductServiceImplTest` | commit `de1c182d` | prev B-12 |
 | **B6** | BAJA | Logging | `logback.xml` con path `logs/` relativo sin `LOG_DIR`, sin `totalSizeCap` | `logback.xml:16,26` | NUEVO |
-| **C2** | BAJA | Código | `ProductServiceImpl` inyecta `userService` y nunca lo usa | `ProductServiceImpl.java:67,82` | NUEVO |
+| ~~**C2**~~ | **CERRADO** | Código | ~~`ProductServiceImpl` inyecta `userService` y nunca lo usa~~ — campo + param + asignación eliminados | commit `79156946` | NUEVO |
 | **C3** | BAJA | Código | `RentJdbcDaoTest.java` es un stub de 4 líneas sin clase ni `@Test` (`RentJdbcDao` no existe) | `RentJdbcDaoTest.java` | NUEVO |
 | **C4** | BAJA | Build | `<url>http://www.example.com</url>` + `FIXME` en los 6 poms hijos | `*/pom.xml` | NUEVO |
 | **M5** | BAJA | Dominio | `RentStatus.RETURN_LATE` huérfano (sin transición que lo emita) + `expireRent` sin caller productivo (solo tests lo ejercitan) | `RentServiceImpl.java` | NUEVO |
@@ -318,10 +318,10 @@ try {
 
 ---
 
-## L6 — `ForbiddenException` para self-action en services (favoritear/reportar lo propio)
+## ~~L6 — `ForbiddenException` para self-action en services (favoritear/reportar lo propio)~~
 
-**Severidad:** MEDIA · **Estado:** ⬜ pendiente
-**Localización:** [`FavoriteServiceImpl.java:35-39`](../../../../services/src/main/java/ar/edu/itba/paw/services/FavoriteServiceImpl.java) · [`ReportServiceImpl.java:~85`](../../../../services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java)
+**Severidad:** ~~MEDIA~~ · **Estado:** ✅ CERRADO (commit `203ab7a2`)
+**Fix aplicado:** gate de ownership quitado de `FavoriteServiceImpl` y `ReportServiceImpl`; `@PreAuthorize("!@productAccessHandler.isOwner(authentication, #productId)")` agregado en `FavoritesController.addFavorite` y `ReportController.submit`. Plan: `cross-cutting/fix-m-h3-02-ownership-preauthorize-favorite-report.md`.
 
 **Problema:** Ambos services lanzan `ForbiddenException` cuando el usuario actúa sobre su propio recurso (favoritear/reportar un producto propio). A diferencia del ownership clásico (acceder a recurso ajeno), esto es una **regla de negocio de self-action**, no una decisión de ACL — pero usar `ForbiddenException` (403) la disfraza de autorización. `docs/security.md` pide que las decisiones de autorización vivan en la capa web; una regla "no podés reportar lo tuyo" encaja mejor como `ConflictException` (409) o excepción de dominio dedicada. **Matiz:** NO es el IDOR reincidente del TP1 (no hay acceso a recurso ajeno); es una elección semántica de excepción. Por eso MEDIA, no ALTA.
 
@@ -462,6 +462,13 @@ Confirmados cerrados leyendo el código (no asumidos). Refuerza que esta V5 **va
 
 **Services / Modelo**
 - `M-09` `getCurrentEffectivePrices`; `M-10` excepciones en `service-contracts`; `M-18` `LocationDao.findFeatured` en SQL; `M-19` `LocaleUtils` (1 sola constante `DEFAULT_LOCALE`); `M-12` `Report` con métodos de intención; `M-13` `User` con 18 métodos de dominio; `M-14` sin `now()` en ctores; `A-05`/`A-13` `EmailServiceImpl` `@Async` con `try/catch`+`LOGGER.error` (los 29 métodos) y locale del **destinatario**; Review pre-check transaccional + `catch(DataIntegrityViolation)` → 409.
+
+**Services / Layering (post-audit — commit 2026-06-05)**
+- `L2` `services/pom.xml`: `spring-web` quitado; `escapeHtml` reimplementado local en `EmailServiceImpl` sin `HtmlUtils` (commit `c053845a`).
+- `L6` self-action ownership declarativa: gates quitados de `FavoriteServiceImpl`+`ReportServiceImpl`; `@PreAuthorize("!@productAccessHandler.isOwner")` en `FavoritesController.addFavorite`+`ReportController.submit` (commit `203ab7a2`).
+- `C2` `UserService` dead-injected en `ProductServiceImpl`: campo + param + asignación + import eliminados (commit `79156946`).
+- `B5` `Mockito.lenient()` ×10 eliminados de `PriceServiceImplTest`+`ProductServiceImplTest` (commit `de1c182d`).
+- `M-H3-01` (H3 raw — no en este TODO): `LocationServiceImpl.approve/reject` cambiado de `ForbiddenException` → `ConflictException` (commit `e4517238`); test actualizado (`d45a5f4d`).
 
 **Vistas / i18n / Testing**
 - `M-21` `lang` dinámico **41/41**; `M-22` search-bar preserva sort+fechas+minRating; `M-24` JS i18n vía config; `M-25` pluralización `choice` (sin ICU); `M-26` admin message-code validado; `M-16` sin ES hardcodeado en stats; `M-27` sin stubs-trampa; `M-28` sin `assertDoesNotThrow` como contrato; `M-29` read tests solo `populator`; `M-30` sin tests comentados; `B-09` sin duplicadas en `_fr`; `B-13` `messages_es` vacío canónico; cero `Mockito.verify/spy`, cero JUnit3/4.

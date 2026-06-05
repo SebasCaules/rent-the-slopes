@@ -4,7 +4,7 @@ import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.LocationStatus;
 import ar.edu.itba.paw.persistence.LocationDao;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.util.LocaleUtils;
 import org.slf4j.Logger;
@@ -66,7 +66,7 @@ public class LocationServiceImpl implements LocationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Location not found: " + locationId));
         if (location.getStatus() != LocationStatus.PENDING) {
             LOGGER.warn("Approve rejected: location {} is not PENDING (status={})", locationId, location.getStatus());
-            throw new ForbiddenException("Location is not in PENDING state");
+            throw new ConflictException("Location is not in PENDING state");
         }
         locationDao.updateStatus(locationId, LocationStatus.ACTIVE);
         locationDao.updateSlug(locationId, slug);
@@ -90,7 +90,7 @@ public class LocationServiceImpl implements LocationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Location not found: " + locationId));
         if (location.getStatus() != LocationStatus.PENDING) {
             LOGGER.warn("Reject rejected: location {} is not PENDING (status={})", locationId, location.getStatus());
-            throw new ForbiddenException("Location is not in PENDING state");
+            throw new ConflictException("Location is not in PENDING state");
         }
         locationDao.updateStatus(locationId, LocationStatus.REJECTED);
         location.reject();

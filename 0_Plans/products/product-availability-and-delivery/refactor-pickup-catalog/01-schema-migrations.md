@@ -152,6 +152,47 @@ JOIN   user_delivery_spots s ON s.user_id = p.<COLUMNA_PROVIDER_FK>;
 
 ---
 
+### Nota de diseño — soft delete: catálogo (id subrogado) vs puente (PK compuesta)
+
+Las dos tablas hacen soft delete pero se comportan distinto al "re-agregar", y eso **no es una
+inconsistencia**: es consecuencia de qué es la **identidad** de una fila en cada una.
+
+| | `user_delivery_spots` (catálogo) | `delivery_spots_per_product` (puente) |
+|---|---|---|
+| Identidad de la fila | `id` subrogado; `description` **no** es clave ni única | el par `(product_id, delivery_spot_id)` = **PK** |
+| Al "re-agregar" | **fila nueva** (`INSERT`); la vieja queda `active=false` | **reactiva** la misma fila (`active=true`); la PK impide duplicar |
+| Crecimiento | acumula inactivas con churn (no acotado) | **acotado**: a lo sumo 1 fila por par |
+
+**Aclaración importante (que la PK NO hace):** que la puente tenga PK compuesta **no la hace más rápida**.
+Hay que separar dos ejes:
+
+1. **Velocidad de la operación "agregar".** Acá el más barato es el **catálogo**, y **no por una PK** sino por
+   lo contrario: como la `description` no es clave, al agregar no se busca nada, se inserta directo
+   (`INSERT`, 1 statement, sin lookup). La **puente**, para volver a ofrecer un par, primero tiene que
+   averiguar si la fila ya existe (para reactivarla en vez de insertar) → hace un paso **de más**, no de
+   menos. O sea, si hablamos de velocidad pura, la PK compuesta juega levemente *en contra*, no a favor.
+
+   ```sql
+   -- Catálogo: "agregar" = INSERT directo, sin lookup
+   INSERT INTO user_delivery_spots (...) VALUES (...);
+
+   -- Puente: "re-ofrecer" = el servicio ya leyó las filas del producto y decide:
+   UPDATE delivery_spots_per_product SET active = true WHERE product_id = ? AND delivery_spot_id = ?;  -- reactivar
+   -- (o INSERT sólo si el par nunca existió)
+   ```
+
+2. **Lo que la PK SÍ aporta (no es velocidad):**
+   - **Identidad / correctitud:** define qué es "la misma fila". Como el par *es* la identidad, "re-ofrecer"
+     es literalmente la misma fila → se reactiva, y no puede haber duplicados.
+   - **Tamaño acotado:** al no permitir dos filas con el mismo par, la tabla no crece con las ediciones
+     (esto es **almacenamiento**, no velocidad).
+
+**Resumen:** la PK no es para velocidad; es para evitar pares duplicados (correctitud) y para acotar el tamaño
+(storage). La eficiencia en el "agregar" del catálogo viene de **no tener que buscar nada** (description no es
+clave), no de tener o no tener PK. El "más eficiente" aplica sólo al `INSERT` del catálogo.
+
+---
+
 ## 3. `V50__drop_product_availability_columns.sql`
 
 ```sql

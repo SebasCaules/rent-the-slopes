@@ -33,10 +33,18 @@ anidado con propiedades `usd/ars/eur` (no un `Map`, que requeriría `minPrice[us
   traduce los `FieldError` a codes (`ValidPriceRange` → `minGreaterThanMax`; resto → `invalidNumber`)
   filtrando por moneda seleccionada, y construye el `Map<Currency,PriceRange>` con `buildPriceRanges`
   salteando las monedas con error. Se eliminan `extractPriceRanges`/`parsePositiveAmount`.
+  `priceRangeErrors` se expone como `Map<slug, code>` (un mensaje por moneda).
 - i18n: nueva clave `catalog.priceRange.minGreaterThanMax` en `messages`/`messages_en`/`messages_fr`.
 - `docs/forms-and-validation.md` — fila nueva en el inventario de validators.
 
-JSP sin cambios: `priceRangeErrors` sigue siendo una lista de codes resueltos con `<spring:message>`.
+## Ubicación del error en la vista
+
+El mensaje se renderiza **dentro del `.currency-price-range` de cada moneda**, justo debajo del par
+de inputs (no al final de la sección). La fila min–sep–max se envolvió en `.currency-price-range__row`
+(flex) y `.currency-price-range` pasó a ser contenedor de bloque; el `<p class="formError
+currency-price-range__error">` queda debajo con `margin-top: 4px`. Así el error de una moneda no
+reflowea el layout de las otras. El JS de toggle/clear sigue operando sobre `.currency-price-range`
+(d-none) y `.currency-price-range__input` (descendientes) sin cambios.
 
 ## Nota
 

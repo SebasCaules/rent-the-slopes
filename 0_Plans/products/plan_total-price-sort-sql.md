@@ -63,7 +63,7 @@ En el dropdown de ordenamiento, la opción de precio se **intercambia dinámicam
 CatalogOrderBy effectiveCatalogOrderBy(CatalogOrderBy requested, boolean hasDateRange);
 ```
 
-- El **controller** lo llama para: (a) construir el `criteria` con el `orderBy` correcto y (b) calcular `currentOrderBy`/`sortOptions` que ve la vista (así el dropdown refleja el sort realmente aplicado).
+- El **controller** lo llama sólo para presentación: calcular `currentOrderBy`/`sortOptions` que ve la vista (así el dropdown refleja el sort realmente aplicado). El `criteria` que envía al service puede conservar el `orderBy` crudo de la URL.
 - `searchCatalog` lo aplica **internamente** también (defensa en profundidad): un caller directo del service no puede pedir `PRICE` con rango (que el DAO no puede satisfacer en una sola query) ni `TOTAL_PRICE` sin rango.
 
 > **Por qué en el service y no en el controller/enum:** en TP1 la cátedra marcó como *error conceptual grave* que `CatalogController.parseCategoryFilters` usara `Category.usesSize()`/`Size.isValidForCategory` para armar el criterio de búsqueda ("es lógica de búsqueda → va en `CatalogService`"). Poner esta regla en el controller o como helper del enum llamado desde el controller repetiría ese finding. El controller **orquesta** (llama al service); la **decisión** vive en el service. Ver `docs/correcciones-cohorte.md` §2.1 y `docs/domain-and-layering.md`.
@@ -231,14 +231,14 @@ Así la exclusión mutua queda garantizada también en la UI: nunca se muestran 
 
 **Cambios en `CatalogController`:**
 1. Reemplazar la constante estática `SORT_OPTIONS` por un builder **por estado** (§3.4): `buildSortOptions(boolean hasDateRange)` que incluye `price-*` **o** `total-price-*` según corresponda (más los fijos title/condition/rating).
-2. Calcular el `orderBy` efectivo vía el service para que la vista refleje el sort aplicado:
+2. Calcular el `orderBy` efectivo vía el service **sólo para la vista**, para que refleje el sort aplicado:
    ```java
    final boolean hasDateRange = dateFrom != null && dateTo != null;
    final CatalogOrderBy effectiveOrderBy = productService.effectiveCatalogOrderBy(orderBy, hasDateRange);
    // currentOrderBy = effectiveOrderBy != null ? effectiveOrderBy.getSlug() : DEFAULT_ORDER_BY_SLUG
    // sortOptions    = buildSortOptions(hasDateRange)
    ```
-   El `criteria` puede seguir construyéndose con el `orderBy` crudo (el service re-normaliza en `searchCatalog`), pero `currentOrderBy`/`sortOptions` deben usar el efectivo para que el `<select>` muestre la opción seleccionada correcta y consistente con las opciones disponibles.
+   El `criteria` se sigue construyendo con el `orderBy` crudo de la URL. La normalización real del criterio vive en `ProductService.searchCatalog`, que es la fuente de verdad. El controller no decide qué sort aplicar; sólo le pregunta al service cuál será el efectivo para renderizar `currentOrderBy` y el `<select>` de forma consistente.
 
 **i18n** (`messages.properties`, `_en`, `_fr`; `_es` hereda):
 ```properties

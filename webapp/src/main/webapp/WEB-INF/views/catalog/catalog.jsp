@@ -163,32 +163,36 @@
                             <c:set var="maxPriceKey" value="maxPrice.${currencyOpt.slug}" />
                             <div class="currency-price-range${currencyChecked ? '' : ' d-none'}"
                                  data-currency="${currencyOpt.slug}">
-                                <div class="currency-price-range__field">
-                                    <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
-                                    <input type="number" step="0.01" min="0.01"
-                                           class="form-control form-control-sm currency-price-range__input"
-                                           name="${minPriceKey}"
-                                           value="<c:out value='${priceRangeInputs[minPriceKey]}'/>"
-                                           placeholder="${fn:escapeXml(filterPriceRangeMin)}"
-                                           aria-label="${fn:escapeXml(filterPriceRangeMin)} ${fn:escapeXml(currText)}" />
+                                <div class="currency-price-range__row">
+                                    <div class="currency-price-range__field">
+                                        <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
+                                        <input type="number" step="0.01" min="0.01"
+                                               class="form-control form-control-sm currency-price-range__input"
+                                               name="${minPriceKey}"
+                                               value="<c:out value='${priceRangeInputs[minPriceKey]}'/>"
+                                               placeholder="${fn:escapeXml(filterPriceRangeMin)}"
+                                               aria-label="${fn:escapeXml(filterPriceRangeMin)} ${fn:escapeXml(currText)}" />
+                                    </div>
+                                    <span class="currency-price-range__sep" aria-hidden="true">–</span>
+                                    <div class="currency-price-range__field">
+                                        <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
+                                        <input type="number" step="0.01" min="0.01"
+                                               class="form-control form-control-sm currency-price-range__input"
+                                               name="${maxPriceKey}"
+                                               value="<c:out value='${priceRangeInputs[maxPriceKey]}'/>"
+                                               placeholder="${fn:escapeXml(filterPriceRangeMax)}"
+                                               aria-label="${fn:escapeXml(filterPriceRangeMax)} ${fn:escapeXml(currText)}" />
+                                    </div>
                                 </div>
-                                <span class="currency-price-range__sep" aria-hidden="true">–</span>
-                                <div class="currency-price-range__field">
-                                    <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
-                                    <input type="number" step="0.01" min="0.01"
-                                           class="form-control form-control-sm currency-price-range__input"
-                                           name="${maxPriceKey}"
-                                           value="<c:out value='${priceRangeInputs[maxPriceKey]}'/>"
-                                           placeholder="${fn:escapeXml(filterPriceRangeMax)}"
-                                           aria-label="${fn:escapeXml(filterPriceRangeMax)} ${fn:escapeXml(currText)}" />
-                                </div>
+                                <%-- Per-currency validation error, rendered right under this currency's
+                                     inputs so it never shifts the other currencies' layout. --%>
+                                <c:if test="${not empty priceRangeErrors[currencyOpt.slug]}">
+                                    <p class="formError currency-price-range__error">
+                                        <spring:message code="${priceRangeErrors[currencyOpt.slug]}"/>
+                                    </p>
+                                </c:if>
                             </div>
                         </c:forEach>
-                        <c:if test="${not empty priceRangeErrors}">
-                            <c:forEach var="priceRangeErrorCode" items="${priceRangeErrors}">
-                                <p class="formError"><spring:message code="${priceRangeErrorCode}"/></p>
-                            </c:forEach>
-                        </c:if>
                     </paw:filter-section>
 
                     <%-- Half-star rating filter. The hidden input carries the selected minimum

@@ -149,7 +149,8 @@ public class CatalogController {
         // min <= max). Like the date filter, an invalid entry never 500s: its message is surfaced and
         // that currency's bound is dropped. Only selected (checked) currencies are considered; errors
         // on unchecked currencies are ignored (their inputs are hidden in the UI).
-        final Set<String> priceRangeErrorCodes = new LinkedHashSet<>();
+        // Keyed by currency slug so the view can render each message right under that currency's inputs.
+        final Map<String, String> priceRangeErrorsByCurrency = new LinkedHashMap<>();
         final Set<Currency> invalidPriceCurrencies = new LinkedHashSet<>();
         for (final FieldError error : priceRangeBindingResult.getFieldErrors()) {
             final Currency currency = currencyOfPriceField(error.getField());
@@ -157,11 +158,16 @@ public class CatalogController {
                 continue;
             }
             invalidPriceCurrencies.add(currency);
-            priceRangeErrorCodes.add(ValidPriceRange.class.getSimpleName().equals(error.getCode())
-                    ? PRICE_RANGE_MIN_GT_MAX_CODE : PRICE_RANGE_INVALID_NUMBER_CODE);
+            final String code = ValidPriceRange.class.getSimpleName().equals(error.getCode())
+                    ? PRICE_RANGE_MIN_GT_MAX_CODE : PRICE_RANGE_INVALID_NUMBER_CODE;
+            // One message per currency; a min>max error takes precedence over a lone invalid-number one.
+            if (!priceRangeErrorsByCurrency.containsKey(currency.getSlug())
+                    || PRICE_RANGE_MIN_GT_MAX_CODE.equals(code)) {
+                priceRangeErrorsByCurrency.put(currency.getSlug(), code);
+            }
         }
-        if (!priceRangeErrorCodes.isEmpty()) {
-            LOGGER.warn("Catalog price-range filter rejected: {}", priceRangeErrorCodes);
+        if (!priceRangeErrorsByCurrency.isEmpty()) {
+            LOGGER.warn("Catalog price-range filter rejected: {}", priceRangeErrorsByCurrency);
         }
         final Map<Currency, PriceRange> priceRanges =
                 buildPriceRanges(priceRangeForm, currencies, invalidPriceCurrencies);
@@ -229,8 +235,8 @@ public class CatalogController {
         if (!dateRangeErrors.isEmpty()) {
             mav.addObject("dateRangeErrors", dateRangeErrors);
         }
-        if (!priceRangeErrorCodes.isEmpty()) {
-            mav.addObject("priceRangeErrors", new ArrayList<>(priceRangeErrorCodes));
+        if (!priceRangeErrorsByCurrency.isEmpty()) {
+            mav.addObject("priceRangeErrors", priceRangeErrorsByCurrency);
         }
         mav.addObject("priceRangeInputs", priceRangeInputs);
         return mav;

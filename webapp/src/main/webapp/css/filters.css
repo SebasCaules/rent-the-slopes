@@ -74,10 +74,19 @@
 /* ---------------- CURRENCY PRICE RANGE ---------------- */
 
 .currency-price-range {
+  margin: 0.35rem 0 0.1rem 1.6rem;
+}
+
+/* The min – sep – max inputs sit on one row; the validation error stacks below it. */
+.currency-price-range__row {
   display: flex;
   align-items: center;          /* keeps the dash vertically centered against the inputs */
   gap: 0.4rem;
-  margin: 0.35rem 0 0.1rem 1.6rem;
+}
+
+/* Error lives inside this currency's container so it never reflows the other currencies. */
+.currency-price-range .currency-price-range__error {
+  margin-top: 4px;
 }
 
 .currency-price-range__field {

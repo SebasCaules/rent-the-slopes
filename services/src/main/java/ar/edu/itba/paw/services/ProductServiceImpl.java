@@ -65,7 +65,6 @@ public class ProductServiceImpl implements ProductService {
     private final PriceService priceService;
     private final ProductImageService productImageService;
     private final ImageService imageService;
-    private final UserService userService;
     private final EmailService emailService;
     private final AdminActionService adminActionService;
     private final ProductViewService productViewService;
@@ -80,7 +79,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
                               final ProductImageService productImageService,
                               final ImageService imageService,
-                              final UserService userService, final EmailService emailService,
+                              final EmailService emailService,
                               final AdminActionService adminActionService,
                               final ProductViewService productViewService,
                               final ProductDeliverySpotService deliverySpotService,
@@ -89,7 +88,6 @@ public class ProductServiceImpl implements ProductService {
         this.priceService = priceService;
         this.productImageService = productImageService;
         this.imageService = imageService;
-        this.userService = userService;
         this.emailService = emailService;
         this.productViewService = productViewService;
         this.adminActionService = adminActionService;

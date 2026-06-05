@@ -74,9 +74,6 @@ public class ProductServiceImplTest {
     private ImageService imageService;
 
     @Mock
-    private UserService userService;
-
-    @Mock
     private EmailService emailService;
 
     @Mock

@@ -168,6 +168,30 @@ public class UserJpaDaoTest {
     }
 
     @Test
+    public void testExistsByIdWhenExistsReturnsTrue() {
+        // 1. Arrange
+        final Long userId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        final boolean result = userDao.existsById(userId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsByIdWhenNotExistsReturnsFalse() {
+        // 1. Arrange
+        final Long userId = 999L;
+
+        // 2. Exercise
+        final boolean result = userDao.existsById(userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
     public void testFindByIdsWhenSomeMatchReturnsUsers() {
         // 1. Arrange
         final List<Long> userIds = List.of(POPULATOR_VERIFIED_USER_ID, 999L, POPULATOR_UNVERIFIED_USER_ID);

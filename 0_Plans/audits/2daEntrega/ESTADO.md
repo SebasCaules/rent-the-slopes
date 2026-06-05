@@ -16,10 +16,10 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 |---|---|---|
 | [§1 ALTOS](#1-altos-pendientes) | 0 | ☑ |
 | [§2 MEDIOS](#2-medios-pendientes) | 0 | ☑ |
-| [§3 BAJOS](#3-bajos-pendientes) | 9 | ☐ |
+| [§3 BAJOS](#3-bajos-pendientes) | 8 | ☐ |
 | [§4 Cerrados](#4-cerrados-registro) | 17 (registro) | ☑ |
 
-**Total pendiente: 9 fixes** (0 crítico · 0 altos · 0 medios · 9 bajos). **Todos los CRÍTICOS, ALTOS y MEDIOS cerrados.** Prioridad: §3.
+**Total pendiente: 8 fixes** (0 crítico · 0 altos · 0 medios · 8 bajos). **Todos los CRÍTICOS, ALTOS y MEDIOS cerrados.** Prioridad: §3.
 
 ---
 
@@ -90,9 +90,9 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☐ | B-07 | `dto/TotalPriceSummary` dead code + `final` inconsistente en interfaces DAO | `persistence-contracts/` | [archive V4 #C9b](archive/V4_TODO_2daEntrega.md#C9b) | V4 | — |
 | ☑ | B-08 | Color hex `#ffffff` en atributo de tag → clase CSS muerta. `#ffffff` ya removido en `415af2dd`; residual `color="cyan-100"` (clase muerta `text-color-cyan-100`, no existe en CSS) removido de `landing.jsp:39` — el `text-white` del padre ya aplica el color, sin cambio visual | `landing.jsp:39`, `h1.tag:13` | [archive V4 #V4](archive/V4_TODO_2daEntrega.md#V4) | V4 | — |
 | ☑ | B-09 | Claves duplicadas en `messages_fr.properties` (currency + manage.confirm.reset) — removido el bloque muerto `enum.currency.*` formato `Nombre (CÓDIGO)` (ganaba el de símbolo `ARS $`/`EUR €`/`USD $`, alineado con default/`_en`) y el `manage.confirm.reset` huérfano duplicado; queda 1 def por clave | `messages_fr.properties` | [archive V4 #I5](archive/V4_TODO_2daEntrega.md#I5) | V4 | — |
-| ☐ | B-10 | Creates JPA sin `em.flush()` explícito (mitigado por IDENTITY, frágil) | `RentJpaDaoTest:108`, `BlockJpaDaoTest:73`, `ImageJpaDaoTest:46` | [archive V4 #T7](archive/V4_TODO_2daEntrega.md#T7) | V4 | — |
+| ☑ | B-10 | Creates JPA sin `em.flush()` explícito (mitigado por IDENTITY, frágil) | `RentJpaDaoTest:108`, `BlockJpaDaoTest:73`, `ImageJpaDaoTest:46` | [archive V4 #T7](archive/V4_TODO_2daEntrega.md#T7) | V4 | — |
 | ☐ | B-11 | Jetty plugin `<path>8080</path>` inválido (debe ser `<httpConnector><port>`) | `webapp/pom.xml:213` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
-| ☐ | B-12 | `Mockito.lenient()` × 10 como default (oculta stubs no usados) | `Report/ProductImage/Image/ProductServiceImplTest` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☑ | B-12 | `Mockito.lenient()` × 10 como default (oculta stubs no usados) | `Report/ProductImage/Image/ProductServiceImplTest` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
 | ☑ | B-13 | `messages_es.properties` con 1 sola key (debe estar vacío o pleno) — la única key (`confirm.close`) ya estaba en el default; vaciado a comentario que documenta la convención (locale `es` hereda del default español) | `messages_es.properties` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3+V4 | — |
 
 ---

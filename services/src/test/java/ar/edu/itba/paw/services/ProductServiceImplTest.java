@@ -113,27 +113,20 @@ public class ProductServiceImplTest {
         return new Image(id, new byte[]{id.byteValue()});
     }
 
-    // Delivery spots are hydrated on every single-product read and reconciled on create/update;
-    // stub leniently so tests not exercising them don't fail under STRICT_STUBS.
     private void mockDeliverySpots() {
-        Mockito.lenient().when(deliverySpotService.findActiveByProductId(Mockito.anyLong()))
-                .thenReturn(Collections.emptyList());
-        Mockito.lenient().when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
+        Mockito.when(deliverySpotService.findActiveByProductId(Mockito.anyLong()))
                 .thenReturn(Collections.emptyList());
     }
 
-    // The review summary is hydrated on every read path via reviewService.getRatingSummaries(ids);
-    // default to an empty map (products stay at rating 0.0 / count 0) so tests that don't assert the
-    // rating don't have to stub it. Lenient so it doesn't fail STRICT_STUBS when a read path is unused.
     private void mockRatings() {
-        Mockito.lenient().when(reviewService.getRatingSummaries(Mockito.anyCollection()))
+        Mockito.when(reviewService.getRatingSummaries(Mockito.anyCollection()))
                 .thenReturn(Collections.emptyMap());
     }
 
     private void mockAssemble(final Long productId, final Product shell,
                               final Price price, final List<Image> images) {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
-        Mockito.lenient().when(priceService.getEffectivePricesMap(
+        Mockito.when(priceService.getEffectivePricesMap(
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(price != null ? Map.of(productId, price) : Collections.emptyMap());
         Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
@@ -164,6 +157,8 @@ public class ProductServiceImplTest {
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(returnedPrice != null ? Map.of(PRODUCT_ID, returnedPrice) : Collections.emptyMap());
         mockDeliverySpots();
+        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
+                .thenReturn(Collections.emptyList());
         mockRatings();
     }
 
@@ -446,7 +441,8 @@ public class ProductServiceImplTest {
                 LocalDate.now(), null)).thenReturn(price);
         // createProduct returns the managed shell directly (it carries the generated id), so it no longer
         // re-loads the full aggregate via getProductById — only the delivery-spot reconcile is exercised.
-        mockDeliverySpots();
+        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
+                .thenReturn(Collections.emptyList());
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -522,7 +518,8 @@ public class ProductServiceImplTest {
         Mockito.when(productImageService.addImages(PRODUCT_ID, imageBytes)).thenReturn(null);
         // createProduct returns the managed shell directly (no getProductById re-load); only the
         // delivery-spot reconcile is exercised besides the create-path stubs above.
-        mockDeliverySpots();
+        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
+                .thenReturn(Collections.emptyList());
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -551,6 +548,8 @@ public class ProductServiceImplTest {
                 LocalDate.now(), null)).thenReturn(Mockito.mock(Price.class));
         Mockito.when(imageService.copyImages(sourceImageIds)).thenReturn(copiedImageIds);
         mockDeliverySpots();
+        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
+                .thenReturn(Collections.emptyList());
 
         // 2. Exercise
         final Product result = productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",

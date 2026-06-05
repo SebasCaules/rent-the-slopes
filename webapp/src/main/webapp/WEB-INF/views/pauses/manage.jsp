@@ -62,8 +62,8 @@
                         <tbody>
                             <c:forEach var="pause" items="${pauses}">
                                 <tr>
-                                    <td><c:out value="${pause.blockFrom}"/></td>
-                                    <td><c:out value="${pause.blockTo}"/></td>
+                                    <td><c:out value="${pause.blockFromDisplay}"/></td>
+                                    <td><c:out value="${pause.blockToDisplay}"/></td>
                                     <td class="text-end">
                                         <c:url var="deleteUrl" value="/products/${product.id}/pauses/${pause.id}/delete"/>
                                         <form method="post" action="${deleteUrl}" class="d-inline">

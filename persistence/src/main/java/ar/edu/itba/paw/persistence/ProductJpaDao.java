@@ -54,6 +54,44 @@ public class ProductJpaDao implements ProductDao {
             + "   FROM reviews rv INNER JOIN rents rt ON rv.rent_id = rt.id"
             + "  WHERE rt.product_id = p.id)";
 
+    // --- Shared range-total CTE fragments (single source of truth of the effective-price-per-day rule
+    // in SQL) used by BOTH computeRentTotals (display total for a given id set) and
+    // findPagedRentTotalsByCriteria (the TOTAL_PRICE sort). The effective row per (product, day) is the
+    // exact Price.EFFECTIVE_ORDER precedence: special (price_to NOT NULL) over default, then most recent
+    // inserted_at, then highest id. PostgreSQL-only (generate_series + window function), so neither path
+    // is covered by an HSQLDB persistence test (cátedra-granted exception).
+    //
+    // CTE wiring contract: the caller's WITH must define a `src(id)` CTE (the candidate products) before
+    // these, in the order  src, DAYS_CTE, RANKED_CTE, TOTALS_CTE  (each references only earlier CTEs).
+    // CAST(... AS date) — not the `::date` shorthand — because Hibernate's native-query parser reads the
+    // second colon of `::` as a named parameter and leaves a stray ':' that PostgreSQL rejects.
+    private static final String DAYS_CTE =
+            "days AS ("
+            + "  SELECT CAST(generate_series(CAST(:from AS date), CAST(:to AS date), INTERVAL '1 day') AS date) AS day"
+            + ")";
+
+    private static final String RANKED_CTE =
+            "ranked AS ("
+            + "  SELECT s.id AS product_id, pr.amount, pr.currency,"
+            + "         ROW_NUMBER() OVER ("
+            + "             PARTITION BY s.id, d.day"
+            + "             ORDER BY CASE WHEN pr.price_to IS NOT NULL THEN 1 ELSE 0 END DESC,"
+            + "                      pr.inserted_at DESC, pr.id DESC) AS rn"
+            + "  FROM src s"
+            + "  CROSS JOIN days d"
+            + "  JOIN prices pr ON pr.product_id = s.id"
+            + "      AND pr.price_from <= d.day"
+            + "      AND (pr.price_to IS NULL OR pr.price_to >= d.day)"
+            + ")";
+
+    // currency is stored as the enum name() in a VARCHAR(3) column. By domain invariant a product has a
+    // single currency, so MIN(currency) == the currency of every effective day.
+    private static final String TOTALS_CTE =
+            "totals AS ("
+            + "  SELECT product_id, SUM(amount) AS total, MIN(currency) AS currency"
+            + "  FROM ranked WHERE rn = 1 GROUP BY product_id"
+            + ")";
+
     @Override
     public Product createProduct(final Long providerId, final String title, final String description,
                                  final Long locationId,
@@ -92,7 +130,7 @@ public class ProductJpaDao implements ProductDao {
                 .setParameter("pid", providerId)
                 .setParameter("deleted", ProductStatus.DELETED.name())
                 .getResultList();
-        return loadProducts(toIds(ids));
+        return findByIdsOrdered(toIds(ids));
     }
 
     @Override
@@ -114,7 +152,7 @@ public class ProductJpaDao implements ProductDao {
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        return new Page<>(loadProducts(toIds(ids)), pageNumber, pageSize, total);
+        return new Page<>(findByIdsOrdered(toIds(ids)), pageNumber, pageSize, total);
     }
 
     @Override
@@ -153,7 +191,7 @@ public class ProductJpaDao implements ProductDao {
         idsQuery.setMaxResults(pageSize);
         final List<Long> ids = idsQuery.getResultList();
 
-        return new Page<>(loadProducts(ids), pageNumber, pageSize, total);
+        return new Page<>(findByIdsOrdered(ids), pageNumber, pageSize, total);
     }
 
     private static void applyProviderParams(final javax.persistence.TypedQuery<?> q,
@@ -187,7 +225,7 @@ public class ProductJpaDao implements ProductDao {
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        return new Page<>(loadProducts(toIds(ids)), pageNumber, pageSize, total);
+        return new Page<>(findByIdsOrdered(toIds(ids)), pageNumber, pageSize, total);
     }
 
     @Override
@@ -323,18 +361,14 @@ public class ProductJpaDao implements ProductDao {
         final List<Number> rawIds = idsQuery.getResultList();
         final List<Long> ids = toIds(rawIds);
 
-        return new Page<>(loadProducts(ids), pageNumber, pageSize, total);
+        return new Page<>(findByIdsOrdered(ids), pageNumber, pageSize, total);
     }
 
-    // Per-(product, day) effective-price selection ranked with the exact Price.EFFECTIVE_ORDER precedence
-    // — special (price_to NOT NULL) over default, then most recent inserted_at, then highest id — picked
-    // via ROW_NUMBER() OVER (PARTITION BY product, day) so rn = 1 is the effective row of each day.
-    //
-    // PostgreSQL-specific by design: uses generate_series for the day range and a PARTITION BY window
-    // function, neither of which HSQLDB 2.3.1 (the test DB) supports. The cátedra granted an explicit
-    // exception to use these and to skip the HSQLDB persistence test for this method. The CTE skeleton
-    // is the basis for the future TOTAL_PRICE sort, which swaps `WHERE p.id IN (...)` for the criteria
-    // WHERE and adds `ORDER BY usd_total ... LIMIT/OFFSET`.
+    // Range total for a GIVEN id set, used to hydrate the catalog card's rentTotal when the date filter
+    // is active but the sort is NOT by total (title/condition/rating). The per-(product, day) effective
+    // price uses the shared DAYS/RANKED/TOTALS CTEs (Price.EFFECTIVE_ORDER precedence). For the
+    // TOTAL_PRICE sort, where the total also drives the ordering, see findPagedRentTotalsByCriteria —
+    // both share the same CTE fragments. PostgreSQL-only (see the fragment comment); no HSQLDB test.
     @Override
     public Map<Long, RentTotalSummary> computeRentTotals(final Collection<Long> productIds,
                                                          final LocalDate from, final LocalDate to) {
@@ -351,28 +385,13 @@ public class ProductJpaDao implements ProductDao {
             idList.append(":id").append(i);
         }
 
+        // src = the given id set; the shared CTEs (days/ranked/totals) sum the effective price per day.
         final String sql =
-                "WITH days AS ("
-                // CAST(... AS date), not the ::date shorthand: Hibernate's native-query parser reads the
-                // second colon of `::` as the start of a named parameter and leaves a stray ':' in the SQL,
-                // which PostgreSQL rejects with "syntax error at or near ':'".
-                + "  SELECT CAST(generate_series(CAST(:from AS date), CAST(:to AS date), INTERVAL '1 day') AS date) AS day"
-                + "),"
-                + "ranked AS ("
-                + "  SELECT p.id AS product_id, pr.amount, pr.currency,"
-                + "         ROW_NUMBER() OVER ("
-                + "             PARTITION BY p.id, d.day"
-                + "             ORDER BY CASE WHEN pr.price_to IS NOT NULL THEN 1 ELSE 0 END DESC,"
-                + "                      pr.inserted_at DESC, pr.id DESC) AS rn"
-                + "  FROM products p"
-                + "  CROSS JOIN days d"
-                + "  JOIN prices pr ON pr.product_id = p.id"
-                + "      AND pr.price_from <= d.day"
-                + "      AND (pr.price_to IS NULL OR pr.price_to >= d.day)"
-                + "  WHERE p.id IN (" + idList + ")"
-                + ")"
-                + " SELECT product_id, SUM(amount) AS total, MIN(currency) AS currency"
-                + " FROM ranked WHERE rn = 1 GROUP BY product_id";
+                "WITH src AS (SELECT id FROM products WHERE id IN (" + idList + ")),"
+                + DAYS_CTE + ","
+                + RANKED_CTE + ","
+                + TOTALS_CTE
+                + " SELECT product_id, total, currency FROM totals";
 
         final Query query = em.createNativeQuery(sql);
         query.setParameter("from", from);
@@ -395,10 +414,69 @@ public class ProductJpaDao implements ProductDao {
         return result;
     }
 
-    private List<Product> loadProducts(final List<Long> ids) {
-        if (ids.isEmpty()) return Collections.emptyList();
+    // TOTAL_PRICE sort: orders the catalog by the range total and, in the SAME query, returns each page
+    // product's total in its own currency so the caller hydrates the card without a second total query.
+    // `filtered` (the criteria-matched products) feeds the shared CTEs as `src`; cross-currency ordering
+    // uses the USD-normalized total (total * exchange rate), mirroring the PRICE sort. Membership and
+    // totalCount match findByCriteria (same WHERE / same count join) — only the ordering differs.
+    // PostgreSQL-only (generate_series + window function); no HSQLDB persistence test (cátedra exception).
+    @Override
+    public Page<RentTotalSummary> findPagedRentTotalsByCriteria(final CatalogCriteria criteria) {
+        final ParamMap whereParams = new ParamMap();
+        final String where = buildWhereClause(criteria, whereParams);
+
+        // Same count + clamp as findByCriteria: membership is identical (TOTAL_PRICE only reorders).
+        final Query countQuery = em.createNativeQuery(
+                "SELECT COUNT(*) FROM products p" + buildPricesJoinForCount(criteria) + where);
+        whereParams.bind(countQuery);
+        final long total = ((Number) countQuery.getSingleResult()).longValue();
+
+        final int pageSize = criteria.getPageSize();
+        final int lastPage = total == 0 ? 1 : (int) Math.ceil((double) total / pageSize);
+        final int pageNumber = Math.min(criteria.getPageNumber(), lastPage);
+
+        if (total == 0) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
+        }
+
+        final OrderDirection direction = criteria.getDirection() != null ? criteria.getDirection() : OrderDirection.ASC;
+        // src = the criteria-filtered products (EFFECTIVE_PRICE_JOIN keeps currency/price filters meaning
+        // the same as every other sort); the total is summed only to drive the ORDER BY + display.
+        final String sql =
+                "WITH src AS (SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN + where + "),"
+                + DAYS_CTE + ","
+                + RANKED_CTE + ","
+                + TOTALS_CTE
+                + " SELECT t.product_id, t.total, t.currency"
+                + " FROM totals t"
+                + " LEFT JOIN exchange_rates er ON er.from_currency = t.currency AND er.to_currency = 'USD'"
+                + " ORDER BY t.total * COALESCE(er.rate, 1.0) " + direction.name() + ", t.product_id ASC";
+
+        final Query pageQuery = em.createNativeQuery(sql);
+        whereParams.bind(pageQuery);
+        pageQuery.setParameter("from", criteria.getDateFrom());
+        pageQuery.setParameter("to", criteria.getDateTo());
+        pageQuery.setFirstResult((pageNumber - 1) * pageSize);
+        pageQuery.setMaxResults(pageSize);
+
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = pageQuery.getResultList();
+        final List<RentTotalSummary> content = new ArrayList<>(rows.size());
+        for (final Object[] row : rows) {
+            final long productId = ((Number) row[0]).longValue();
+            final BigDecimal rowTotal = (BigDecimal) row[1];
+            final Currency currency = Currency.valueOf((String) row[2]);
+            content.add(new RentTotalSummary(productId, rowTotal, currency));
+        }
+        return new Page<>(content, pageNumber, pageSize, total);
+    }
+
+    @Override
+    public List<Product> findByIdsOrdered(final List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return Collections.emptyList();
         // 1+1 pagination: hydrate provider and location in a single JOIN FETCH so catalog
         // renderers (cards listing provider name / city) don't trigger N+1 lazy loads.
+        // Returns the products in the exact order of `ids` (the caller's pre-computed ordering).
         final List<Product> products = em.createQuery(
                 "FROM Product p " +
                 "JOIN FETCH p.provider " +

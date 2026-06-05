@@ -1,7 +1,7 @@
 # Plan — Sort `TOTAL_PRICE` en el catálogo (en SQL)
 
 > **Tipo:** Feature / Refactor · **Tópico:** `products/`
-> **Estado:** Planificado — **NO implementado todavía**.
+> **Estado:** **Fase 1 implementada** (DAO) · Fases 2 (service) y 3 (controller/vista) pendientes.
 > **Precede:** `plan_catalog-rent-total-in-sql.md` (ya implementado: `ProductDao.computeRentTotals` calcula el total por rango en SQL).
 > **Supera a:** `analysis_total-price-sort-approaches.md` — ese análisis recomendaba la Opción A (sort en memoria); el código ya tomó el camino SQL (Opción B). El comentario en `ProductJpaDao.computeRentTotals` (líneas 329-337) declara explícitamente que su CTE es el esqueleto de este sort. El análisis quedó **desactualizado** y se conserva sólo como registro histórico.
 
@@ -155,7 +155,7 @@ Así la exclusión mutua queda garantizada también en la UI: nunca se muestran 
 
 > Cada fase **compila** y deja **todos los tests en verde**. El orden es bottom-up (persistencia → servicio → web) para que cada capa tenga su soporte antes de cablearse.
 
-### Fase 1 — DAO: ordenar por total del rango en una sola query (módulo `persistence`)
+### Fase 1 — DAO: ordenar por total del rango en una sola query (módulo `persistence`) ✅ IMPLEMENTADA
 
 **Cambios en `persistence-contracts/ProductDao`:**
 1. Agregar `Page<RentTotalSummary> findPagedRentTotalsByCriteria(CatalogCriteria criteria)`.

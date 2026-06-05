@@ -93,6 +93,17 @@ public interface ProductDao { // Azu
     List<Product> findByIds(Collection<Long> productIds);
 
     /**
+     * Loads the products for {@code ids} hydrating {@code provider} and {@code location} in a single
+     * {@code JOIN FETCH} and returning them in the <b>exact order</b> of the input list. Unlike
+     * {@link #findByIds(Collection)} (which returns rows in DB order and does not fetch relations),
+     * this is the catalog hydration path: it preserves a pre-computed ordering (e.g. the
+     * {@code TOTAL_PRICE} sort) and avoids N+1 lazy loads when cards render provider/location.
+     *
+     * @return empty list if {@code ids} is null/empty.
+     */
+    List<Product> findByIdsOrdered(List<Long> ids);
+
+    /**
      * Returns the subset of {@code productIds} whose {@code created_at} is strictly before
      * {@code cutoff}. Used by the my-listings "no recent reservations" alert: a product can only be
      * flagged stale once it has been published for more than 30 days, so the stale guard intersects
@@ -127,4 +138,22 @@ public interface ProductDao { // Azu
      * the basis for the future {@code CatalogOrderBy.TOTAL_PRICE} sort-before-pagination.
      */
     Map<Long, RentTotalSummary> computeRentTotals(Collection<Long> productIds, LocalDate from, LocalDate to);
+
+    /**
+     * Catalog search ordered by the <b>rent total over the inclusive range {@code [dateFrom, dateTo]}</b>
+     * (the {@code CatalogOrderBy.TOTAL_PRICE} sort). The range total per product is summed in SQL with the
+     * same effective-price precedence as {@link #computeRentTotals} and ordered across currencies by its
+     * USD-normalized value; the page rows carry the total in the product's own currency so the caller can
+     * hydrate the card without recomputing it (a single query orders <i>and</i> yields the display total).
+     *
+     * <p>Requires a complete date range ({@code criteria.getDateFrom()/getDateTo()} non-null) — the caller
+     * (service) only routes {@code TOTAL_PRICE} here when the range is active. Membership (filters, the
+     * {@code NOT EXISTS blocks} availability test) and {@code totalCount} are identical to
+     * {@link #findByCriteria}; only the ordering differs. The out-of-range page number is clamped to the
+     * last available page in the same single pass as {@link #findByCriteria}.
+     *
+     * <p>PostgreSQL-specific (uses {@code generate_series} and a window function), like
+     * {@link #computeRentTotals}.
+     */
+    Page<RentTotalSummary> findPagedRentTotalsByCriteria(CatalogCriteria criteria);
 }

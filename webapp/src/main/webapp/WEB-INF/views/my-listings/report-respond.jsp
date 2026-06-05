@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="fn"    uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
@@ -59,7 +60,7 @@
                                     </span>
                                     <c:if test="${report.adminQuestionAt != null}">
                                         <span class="conversation-bubble__timestamp">
-                                            <c:out value="${report.adminQuestionAtDisplay}"/>
+                                            <c:out value="${pawfn:fmtDateTime(report.adminQuestionAt)}"/>
                                         </span>
                                     </c:if>
                                 </div>

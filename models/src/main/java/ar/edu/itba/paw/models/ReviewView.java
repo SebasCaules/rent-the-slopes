@@ -36,6 +36,4 @@ public final class ReviewView {
     public String getReply()                     { return reply; }
     public LocalDateTime getReplyCreatedAt()     { return replyCreatedAt; }
     public List<Long> getImageIds()              { return imageIds; }
-    public String getCreatedAtDisplay()          { return DisplayFormat.fmtDate(createdAt); }
-    public String getReplyCreatedAtDisplay()     { return DisplayFormat.fmtDate(replyCreatedAt); }
 }

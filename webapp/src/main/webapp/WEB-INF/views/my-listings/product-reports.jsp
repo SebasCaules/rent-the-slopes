@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
@@ -75,7 +76,7 @@
                                 <c:if test="${r.status == 'PENDING'}"><c:set var="rStatusClass" value="admin-report-badge--pending"/></c:if>
                                 <c:if test="${r.status == 'RESOLVED'}"><c:set var="rStatusClass" value="admin-report-badge--resolved"/></c:if>
 
-                                <c:set var="createdDisplay" value="${r.createdAtDisplay}"/>
+                                <c:set var="createdDisplay" value="${pawfn:fmtDateTime(r.createdAt)}"/>
 
                                 <article class="admin-report-section">
                                     <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -104,7 +105,7 @@
                                                         </span>
                                                         <c:if test="${r.adminQuestionAt != null}">
                                                             <span class="conversation-bubble__timestamp">
-                                                                <c:out value="${r.adminQuestionAtDisplay}"/>
+                                                                <c:out value="${pawfn:fmtDateTime(r.adminQuestionAt)}"/>
                                                             </span>
                                                         </c:if>
                                                     </div>
@@ -124,7 +125,7 @@
                                                                 </span>
                                                                 <c:if test="${r.providerResponseAt != null}">
                                                                     <span class="conversation-bubble__timestamp">
-                                                                        <c:out value="${r.providerResponseAtDisplay}"/>
+                                                                        <c:out value="${pawfn:fmtDateTime(r.providerResponseAt)}"/>
                                                                     </span>
                                                                 </c:if>
                                                             </div>
@@ -160,7 +161,7 @@
                                             </li>
 
                                             <c:if test="${not empty r.adminQuestion}">
-                                                <c:set var="aqDisplay" value="${r.adminQuestionAtDisplay}"/>
+                                                <c:set var="aqDisplay" value="${pawfn:fmtDateTime(r.adminQuestionAt)}"/>
                                                 <li class="admin-timeline__item">
                                                     <span class="admin-timeline__dot" aria-hidden="true"></span>
                                                     <span class="admin-timeline__action"><c:out value="${prEvtAdminQuestion}"/></span>
@@ -169,7 +170,7 @@
                                             </c:if>
 
                                             <c:if test="${not empty r.providerResponse}">
-                                                <c:set var="prDisplay" value="${r.providerResponseAtDisplay}"/>
+                                                <c:set var="prDisplay" value="${pawfn:fmtDateTime(r.providerResponseAt)}"/>
                                                 <li class="admin-timeline__item">
                                                     <span class="admin-timeline__dot" aria-hidden="true"></span>
                                                     <span class="admin-timeline__action"><c:out value="${prEvtProviderResponse}"/></span>
@@ -179,7 +180,7 @@
 
                                             <c:forEach var="a" items="${actions}">
                                                 <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                                <c:set var="actDisplay" value="${a.createdAtDisplay}"/>
+                                                <c:set var="actDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
                                                 <c:set var="itemClass" value=""/>
                                                 <c:if test="${a.actionType == 'REPORT_RESOLVED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
                                                 <c:if test="${a.actionType == 'REPORT_REJECTED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>

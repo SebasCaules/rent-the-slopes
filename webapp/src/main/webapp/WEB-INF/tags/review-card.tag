@@ -2,11 +2,12 @@
 <%@ attribute name="review"   required="true"  type="java.lang.Object" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
-<c:set var="rcCreatedAtText"      value="${review.createdAtDisplay}"/>
-<c:set var="rcReplyCreatedAtText" value="${review.replyCreatedAtDisplay}"/>
+<c:set var="rcCreatedAtText"      value="${pawfn:fmtDate(review.createdAt)}"/>
+<c:set var="rcReplyCreatedAtText" value="${pawfn:fmtDate(review.replyCreatedAt)}"/>
 
 <spring:message code="reviews.photo.alt"
                 arguments="${review.reviewer.name}" var="rcPhotoAlt"/>

@@ -1,5 +1,6 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
 <%--
@@ -38,7 +39,7 @@
 <c:if test="${report.reason == 'SPAM_DUPLICATE'}"><c:set var="reportItemReasonModifier" value="reason-chip--spam"/></c:if>
 <c:if test="${report.reason == 'OTHER'}"><c:set var="reportItemReasonModifier" value="reason-chip--other"/></c:if>
 
-<c:set var="reportItemCreated" value="${report.createdAtDisplay}"/>
+<c:set var="reportItemCreated" value="${pawfn:fmtDateTime(report.createdAt)}"/>
 
 <li class="admin-report-item">
     <div class="admin-report-item__head">

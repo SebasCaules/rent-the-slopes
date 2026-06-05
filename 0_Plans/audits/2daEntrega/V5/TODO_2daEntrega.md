@@ -4,7 +4,7 @@
 > **Caso:** `paw-2026a-10` · branch `main` · commit `d005ce61`
 > **Fecha:** 2026-06-03
 > **Metodología:** doble pasada paralela — **9 agentes verticales** (por feature, de raíz a punta) + **8 agentes horizontales** (por capa, cross-feature), deduplicación cruzada y **re-validación contra el código** de cada hallazgo (anti-alucinación). Inventario: **326 `.java`** · **42 JSP** + **50 `.tag`** · **25 CSS** + **10 JS** · **45 migraciones Flyway** · `schema.sql` + `populator.sql` (HSQLDB) · 15 tests de persistencia + 17 de servicios.
-> **Veredicto:** sistema **funcional y maduro** — la mayoría de los 65 hallazgos consolidados de V1→V4 están **realmente cerrados** (verificado en código, no asumido). Esta pasada confirma esos cierres, **rechequea los pendientes** y descubre hallazgos que las pasadas anteriores no cachearon. **34 hallazgos vivos al momento del audit; 30 activos tras aplicar los fixes del H3-SERVICES (2026-06-05): 0 CRÍTICOS · 3 ALTOS · 14 MEDIOS · 13 BAJOS**. Cerrados post-audit: L2, L6, C2, B5 (commits `c053845a`, `203ab7a2`, `79156946`, `de1c182d`) + M-H3-01 (`e4517238`, hallazgo de H3 raw no reflejado en este TODO). Los ALTOS son **nuevos** (no estaban en V1→V4): un IDOR de copia de imágenes en `replicateProduct`, session fixation en el auto-login manual, y corrupción de `totalCount` en el catálogo con filtro de fechas. Ninguno bloquea el flujo principal hoy; los tres tienen fix acotado. **`mvn clean test` → BUILD SUCCESS.** (Nota de rechequeo: el cuarto "ALTO" de la pasada inicial —"migración Flyway editada post-apply", B1— se **reclasificó a observación cerrada**: `WebConfig.flyway()` ya llama `flyway.repair()` en cada arranque (`WebConfig.java:127`, commit `1480b0c3`), que neutraliza el checksum mismatch automáticamente; el `V41` actual ya contiene los `ALTER TABLE products`. Ver §B/B1.)
+> **Veredicto:** sistema **funcional y maduro** — la mayoría de los 65 hallazgos consolidados de V1→V4 están **realmente cerrados** (verificado en código, no asumido). Esta pasada confirma esos cierres, **rechequea los pendientes** y descubre hallazgos que las pasadas anteriores no cachearon. **34 hallazgos vivos al momento del audit; 26 activos tras los fixes del H3-SERVICES + capa VIEWS (2026-06-05): 0 CRÍTICOS · 3 ALTOS · 12 MEDIOS · 11 BAJOS**. Cerrados post-audit: L2, L6, C2, B5 (commits `c053845a`, `203ab7a2`, `79156946`, `de1c182d`) + M-H3-01 (`e4517238`, hallazgo de H3 raw no reflejado en este TODO) + **V1, I1, V2, V3** (capa VIEWS; commits `f471e9c6`, `5b68993b`, `438cf1f3`, `9968e2ed`). Los ALTOS son **nuevos** (no estaban en V1→V4): un IDOR de copia de imágenes en `replicateProduct`, session fixation en el auto-login manual, y corrupción de `totalCount` en el catálogo con filtro de fechas. Ninguno bloquea el flujo principal hoy; los tres tienen fix acotado. **`mvn clean test` → BUILD SUCCESS.** (Nota de rechequeo: el cuarto "ALTO" de la pasada inicial —"migración Flyway editada post-apply", B1— se **reclasificó a observación cerrada**: `WebConfig.flyway()` ya llama `flyway.repair()` en cada arranque (`WebConfig.java:127`, commit `1480b0c3`), que neutraliza el checksum mismatch automáticamente; el `V41` actual ya contiene los `ALTER TABLE products`. Ver §B/B1.)
 
 ---
 
@@ -64,11 +64,11 @@ paw-2026a-10/
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java">FavoritesController.java</a>             ✅ B2 CERRADO
 │   └── controller/(9 controllers con @PreAuthorize)                  ⚠️ C1 (#id sin @P; funciona vía debug info)
 ├── webapp/src/main/webapp/WEB-INF/views/
-│   ├── edit/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp">editProduct.jsp</a>                            ❌ V1 (raw EL ${img.id} en JSON inline)
-│   ├── replicate/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/replicate/replicateProduct.jsp">replicateProduct.jsp</a>                  ❌ V1 (idem)
-│   ├── pauses/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/pauses/manage.jsp">manage.jsp</a>                              ⚠️ V2 (LocalDate ISO en vez de dd/MM)
-│   └── admin/*.jsp, my-listings/*.jsp                                ⚠️ I1 (16 sitios fn:substring de LocalDateTime)
-├── webapp/src/main/webapp/css/<a href="../../../../webapp/src/main/webapp/css/typography.css">typography.css</a>                  ⚠️ V3 (clases .text-color-cyan-* muertas)
+│   ├── edit/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp">editProduct.jsp</a>                            ✅ V1 CERRADO (data-image-ids)
+│   ├── replicate/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/replicate/replicateProduct.jsp">replicateProduct.jsp</a>                  ✅ V1 CERRADO (idem)
+│   ├── pauses/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/pauses/manage.jsp">manage.jsp</a>                              ✅ V2 CERRADO (getBlockFromDisplay)
+│   └── admin/*.jsp, my-listings/*.jsp                                ✅ I1 CERRADO (getXDisplay vía DisplayFormat)
+├── webapp/src/main/webapp/css/<a href="../../../../webapp/src/main/webapp/css/typography.css">typography.css</a>                  ✅ V3 CERRADO (reglas cyan-* borradas)
 ├── webapp/src/main/resources/i18n/                                   ⚠️ I2 (key reviewImages en en/fr), I3 (~143 orphans)
 └── persistence/src/test/java/.../
     ├── <a href="../../../../persistence/src/test/java/ar/edu/itba/paw/persistence/RentJpaDaoTest.java">RentJpaDaoTest.java</a> (+5 más)                       ❌ T2 (writes sin em.flush — sistémico)
@@ -100,8 +100,8 @@ paw-2026a-10/
 | **A3** | MEDIA | Persistencia | `grantAccess(Collection)` + `ProductImagesJpaDao.addImages/setOrder` = INSERT individual en loop (N+1) | `ImageJpaDao.java:68-76` | prev A-17 |
 | **T1** | MEDIA | Testing | `AdminActionServiceImpl` (4 ramas de validación) sin `AdminActionServiceImplTest` | `services/src/test/...` | NUEVO |
 | **T2** | MEDIA | Testing | ~40 writes JPA sin `em.flush()` antes del assert (creates mitigados por IDENTITY; riesgo en update/delete) | `RentJpaDaoTest`, `BlockJpaDaoTest`, … | prev B-10 (ampliado) |
-| **V1** | MEDIA | Vista/XSS | M-34 incompleto: raw EL `${img.id}` en `<script type="application/json">` | `editProduct.jsp:60`, `replicateProduct.jsp:60` | parcial M-34 |
-| **I1** | MEDIA | i18n/Vista | 16 sitios formatean `LocalDateTime` con `fn:substring+fn:replace` (DTOs `*View` exponen `String`) | admin/*, my-listings/* | extiende M-05 |
+| ~~**V1**~~ | **CERRADO** | Vista/XSS | ~~raw EL `${img.id}` en `<script type="application/json">`~~ — JSON de ids serializado en `PublicationFormOptionsHelper`, pasado al modelo y emitido en `data-image-ids` (escapado); `edit-images.js` lee `gallery.dataset.imageIds` con `JSON.parse`. `<script type="application/json">` eliminado de ambos JSP | commits `f471e9c6` | parcial M-34 |
+| ~~**I1**~~ | **CERRADO** | i18n/Vista | ~~~18 sitios formatean `LocalDateTime` con `fn:substring+fn:replace`~~ — función EL `pawfn:fmtDateTime`/`fmtDate` (`webapp.util.DisplayFormat` + `paw-functions.tld`) sobre el getter temporal crudo; JSP/tags usan `${pawfn:fmtDateTime(x.createdAt)}`. Substrings de iniciales de email intactos | commits `5b68993b` → reubicado a `webapp` | extiende M-05 |
 | ~~**B2**~~ | **CERRADO** | Build/Estilo | ~~`@PathVariable` sin nombre en `addFavorite`/`removeFavorite`~~ — `@PathVariable("productId")` explícito + extraído a `RefererResolver` + retorno `ModelAndView` | `FavoritesController.java` | prev B-06 |
 | **B3** | BAJA | Build | Jetty `<path>8080</path>` inválido + versión del plugin hardcodeada | `webapp/pom.xml:223,217` | prev B-11 |
 | **B4** | BAJA | Build/Estilo | `final` inconsistente en params de interfaces DAO | `RentDao`/`UserDao` | prev B-07b |
@@ -115,8 +115,8 @@ paw-2026a-10/
 | ~~**M7**~~ | **CERRADO** | Modelo | ~~`User.setRole` setter extra fuera de los 3 justificados de M-13~~ — eliminados los 4 setters (`setRole`, `setEnabled`, `setInvitedAsAdmin`, `setCbu`); `RentServiceImplTest` migrado a `User.builder().cbu(...)` | `User.java` | residual M-13 |
 | **I2** | BAJA | i18n | `validation.reviewForm.reviewImages` (parent) falta en `_en` y `_fr` | `messages_en/fr.properties` | NUEVO |
 | **I3** | BAJA | i18n | ~143 keys huérfanas en el bundle default | `messages.properties` | NUEVO |
-| **V2** | BAJA | Vista | `pauses/manage.jsp` imprime `LocalDate` con `<c:out>` → ISO en vez de `dd/MM/yyyy` | `pauses/manage.jsp:66-67` | NUEVO |
-| **V3** | BAJA | CSS | Clases `.text-color-cyan-*` muertas (grep = 0) | `typography.css:46-52,145-151` | residual B-08 |
+| ~~**V2**~~ | **CERRADO** | Vista | ~~`pauses/manage.jsp` imprime `LocalDate` ISO~~ — JSP usa `${pawfn:fmtDate(pause.blockFrom)}` → `dd/MM/yyyy` (misma función EL de I1; `Block` solo expone el getter `LocalDate` crudo) | commit `438cf1f3` → reubicado a `webapp` | NUEVO |
+| ~~**V3**~~ | **CERRADO** | CSS | ~~Clases `.text-color-cyan-*` muertas~~ — las 4 reglas eliminadas de `typography.css` | commit `9968e2ed` | residual B-08 |
 
 ---
 
@@ -406,8 +406,8 @@ public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockT
 - **L3** — `DashboardController` llama `rentService` + `reviewService` para ensamblar el dashboard en cada GET. La regla de dominio (reviewable) ya está en `ReviewService` (correcto), pero el **ensamblado** de múltiples services debe orquestarse en el service. *Justif.: `docs/anti-patterns.md` — "llamar a múltiples services para ensamblar un resultado (mover la orquestación al service)".*
 - **L5** — `ProductControllerAdvice.extractProductId` parsea el URI con `split("/")` para sacar el id. Lógica frágil de presentación/ruteo en un advice. *Justif.: `docs/domain-and-layering.md` §Controllers — "Controllers must not perform complex data transformations."*
 - **M1** — `updateProduct` recibe `ProductStatus status` que el controller **siempre** re-lee de la BD (`product.getStatus()`), forzando un `getProductDetail` caro en `saveEdit` solo para extraerlo. Param muerto. *Justif.: `docs/guidelines.md` §Data Access & Performance; `docs/anti-patterns.md` §código muerto.*
-- **V1** — M-34 quedó incompleto: `${img.id}` crudo dentro de `<script type="application/json">` en `editProduct.jsp:60` y `replicateProduct.jsp:60` (`detail.jsp`/`availability.jsp` ya migraron a `data-*`+`JSON.parse`). Es `Long` (sin vector real) pero incumple la regla. *Justif.: `docs/views-and-jsp.md` §XSS.*
-- **I1** — 16 sitios en `admin/*` y `my-listings/*` formatean `LocalDateTime` con `fn:replace(fn:substring(x,0,16),'T',' ')` porque los DTOs `*View` exponen `String` pre-formateado. Extiende el plan M-05 (que solo cubrió `ReviewView`). *Justif.: `docs/views-and-jsp.md` §Antipatterns — "Modelos/DTOs con fechas formateadas como String — el formateo es de la vista".*
+- **V1** — ✅ **CERRADO** (`f471e9c6`). `${img.id}` crudo dentro de `<script type="application/json">` reemplazado: `PublicationFormOptionsHelper` serializa los ids a JSON, el controller lo pasa al modelo y el JSP lo emite en `data-image-ids` (escapado); `edit-images.js` lee `gallery.dataset.imageIds`. `<script type="application/json">` eliminado de `editProduct.jsp` + `replicateProduct.jsp`. *Justif.: `docs/views-and-jsp.md` §XSS.*
+- **I1** — ✅ **CERRADO** (`5b68993b`, formateo reubicado a `webapp`). Los ~18 sitios de `admin/*` y `my-listings/*` ya no usan `fn:replace(fn:substring(...))`: función EL `pawfn:fmtDateTime`/`fmtDate` respaldada por `webapp.util.DisplayFormat` (`final` + ctor privado, toma `TemporalAccessor`) + `WEB-INF/paw-functions.tld`. El JSP formatea sobre el getter temporal crudo: `${pawfn:fmtDateTime(report.createdAt)}`. Los modelos/DTOs (`AdminAction`/`Report`/`ReviewView`/`ProductReportSummary`/`Block`) **no** exponen getters de presentación — el formateo vive 100% en la capa view. Substrings de iniciales de email intactos. Convención en `docs/views-and-jsp.md` §Formateo de fechas. *Justif.: `docs/views-and-jsp.md` §Antipatterns.*
 
 ---
 
@@ -438,11 +438,11 @@ public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockT
 | **B-12** (`Mockito.lenient` ×10) | **VIVO** (acotado) | solo `PriceServiceImplTest`+`ProductServiceImplTest`; **NO** en Report/Image/ProductImage (esos ya limpios) | **B5** |
 | **prev-V5 S1** (`@P` ausente) | **VIVO** (recalibrado a MEDIA) | 0 `@P`, sin `-parameters`; funciona vía debug info `-g` por default | **C1** |
 | **prev-V5 L1** (`spring-web` en services) | **VIVO** (recalibrado a MEDIA) | `services/pom.xml:91-93`, `EmailServiceImpl.java:22` (`HtmlUtils`) | **L2** |
-| **M-34** (raw EL en JSON inline) | **VIVO** (parcial) | `editProduct.jsp:60`+`replicateProduct.jsp:60` (detail/availability ya migrados) | **V1** |
-| **M-05** (DTO temporal types) | **VIVO** (parcial) | aplicado a `ReviewView`; 16 sitios admin/my-listings siguen con `String`+`fn:substring` | **I1** |
+| **M-34** (raw EL en JSON inline) | **CERRADO** | `editProduct.jsp`+`replicateProduct.jsp` migrados a `data-image-ids` (`f471e9c6`); detail/availability ya estaban | ~~**V1**~~ |
+| **M-05** (DTO temporal types) | **CERRADO** | `DisplayFormat` + getters `getXDisplay()` en los `*View`/modelos; admin/my-listings ya no usan `fn:substring` (`5b68993b`) | ~~**I1**~~ |
 | **M-33** (keys `target-type`) | **VIVO** (inocuo) | keys faltan pero `getMessageCode` no se usa | **M6** |
 | **M-13** (setters de `User`) | **CERRADO** | 4 setters eliminados; test migrado a builder | ~~**M7**~~ |
-| **B-08** (hex/clase CSS muerta) | **VIVO** (residual CSS) | `.text-color-cyan-*` muertas en `typography.css` | **V3** |
+| **B-08** (hex/clase CSS muerta) | **CERRADO** | `.text-color-cyan-*` borradas de `typography.css` (`9968e2ed`) | ~~**V3**~~ |
 | **B-02** `.gitignore` | **CERRADO** | cubre `*.iml`/`.vscode/`/`bin/`/`out/`; `git ls-files` limpio | — |
 | **B-03** AGENTS.md | **FALSO POSITIVO** | `AGENTS.md` no existe | — |
 | **B-05** Jackson sin declarar | **CERRADO** | `webapp/pom.xml:92-100` lo declara | — |

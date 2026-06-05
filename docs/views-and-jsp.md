@@ -232,6 +232,32 @@ window.pawCopyToClipboard(shareUrl, flashCopied);
 
 Es **single source of truth**: el link de compartir (`detail.jsp`), el copy de emails/CBU (`rent-action-panel.tag`) y el copy de `.is-copyable` (`rent-manage.js`) usan todos este helper. Si agregás una nueva acción de copiar, reusalo — no reimplementes el branch `navigator.clipboard`/`execCommand` inline.
 
+### Formateo de fechas — función EL `pawfn:fmtDateTime` / `pawfn:fmtDate`
+
+El proyecto **no** formatea fechas con string-hacks en el JSP (`fn:replace(fn:substring(x, 0, 16), 'T', ' ')` sobre el `toString()` de un `LocalDateTime`): es frágil, deja formato ISO y duplica el patrón en cada vista. **Tampoco** se formatea en el modelo/DTO (un getter `getXDisplay()` en `models`/`service-contracts` es un formateo de presentación viviendo en la capa equivocada — además roza el antipattern cátedra "modelos con fechas formateadas como `String`"). El formateo es **responsabilidad de la vista** y vive en `webapp`:
+
+- **Helper único en `webapp`:** `ar.edu.itba.paw.webapp.util.DisplayFormat` (`final` + constructor `private`, no instanciable). Expone `fmtDateTime(TemporalAccessor)` → `dd/MM/yyyy HH:mm` y `fmtDate(TemporalAccessor)` → `dd/MM/yyyy`, ambos null-safe (devuelven `""`). Toma `TemporalAccessor` para que **una sola** función sirva `LocalDate` y `LocalDateTime` (las funciones EL no se pueden sobrecargar).
+- **Expuesto como función EL** vía `webapp/src/main/webapp/WEB-INF/paw-functions.tld` (prefijo `pawfn`, uri `http://itba.edu.ar/paw/functions`).
+- **El modelo/DTO solo expone el getter temporal crudo** (`getCreatedAt()` → `LocalDateTime`, la fuente de verdad). El JSP formatea con la función EL sobre ese getter.
+
+```jsp
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
+
+<%-- MAL — string-hack sobre el toString() ISO --%>
+<c:set var="createdDisplay" value="${fn:replace(fn:substring(report.createdAt, 0, 16), 'T', ' ')}"/>
+
+<%-- MAL — formateo en el modelo (getter de presentación en models/service-contracts) --%>
+<c:out value="${report.createdAtDisplay}"/>
+
+<%-- BIEN — función EL de la capa view sobre el getter temporal crudo --%>
+<c:out value="${pawfn:fmtDateTime(report.createdAt)}"/>   <%-- dd/MM/yyyy HH:mm --%>
+<c:out value="${pawfn:fmtDate(pause.blockFrom)}"/>        <%-- dd/MM/yyyy (LocalDate o LocalDateTime) --%>
+```
+
+Usado en `admin/*` y `my-listings/*` (reports, actions, report-detail), `pauses/manage.jsp`, y los tags `review-card`/`admin-report-item`. Es el único punto de formato de fechas — si agregás una fecha visible, reusá `pawfn`, no reintroduzcas `fn:substring` ni un getter `getXDisplay()`.
+
+> Nota: patrón de formato fijo (`dd/MM/yyyy`), no locale-aware. Si en el futuro se necesita formato por locale, parametrizar `DisplayFormat` — hoy fuera de scope.
+
 ### Antipatterns en JSP que el corrector castiga
 
 - Imprimir `${var}` con datos del usuario sin `<c:out>` → **XSS, error grave**.
@@ -241,6 +267,6 @@ Es **single source of truth**: el link de compartir (`detail.jsp`), el copy de e
 - Chequear roles con `c:if + magic string` en lugar de `<sec:authorize>`.
 - Concatenar valores en JSP (`<h3>${var1}${var2}</h3>`) en lugar de interpolar con un mensaje i18n parametrizado.
 - Faltar `messages_es.properties` (aunque esté vacío) — el archivo por idioma soportado siempre va presente y hereda del default.
-- Modelos del dominio con fechas formateadas como `String` — el formateo es responsabilidad de la vista, no del modelo.
+- Modelos/DTOs que formatean fechas: ya sea **almacenándolas** como `String` (perdiendo el tipo temporal), exponiendo getters de presentación `getXDisplay()` en `models`/`service-contracts`, o dispersando string-hacks (`fn:substring`/`fn:replace`) por cada vista. El tipo crudo (`LocalDate`/`LocalDateTime`) es la única fuente de verdad en el modelo; el formato de presentación vive en la vista, vía `pawfn:fmtDateTime`/`pawfn:fmtDate` (ver "Formateo de fechas").
 - Filtrar / ordenar / deduplicar colecciones en el JSP — pertenece al service.
 - Llamar `navigator.clipboard` directo para copiar texto — se rompe en el deploy HTTP. Usar `window.pawCopyToClipboard` (ver "Copy-to-clipboard — usar SIEMPRE el helper HTTP-safe").

@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
@@ -65,7 +66,7 @@
                                     <span class="inbox-card__meta">
                                         <c:out value="${mlrQuestionFrom}"/>
                                         <c:if test="${r.adminQuestionAt != null}">
-                                            · <c:out value="${r.adminQuestionAtDisplay}"/>
+                                            · <c:out value="${pawfn:fmtDateTime(r.adminQuestionAt)}"/>
                                         </c:if>
                                     </span>
                                     <paw:button text="${mlrRespond}" variant="primary" size="sm" href="${respondUrl}"/>

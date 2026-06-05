@@ -47,9 +47,6 @@ public class Block {
     public LocalDate getBlockTo() { return blockTo; }
     public Product getProduct() { return product; }
 
-    public String getBlockFromDisplay() { return DisplayFormat.fmtDate(blockFrom); }
-    public String getBlockToDisplay()   { return DisplayFormat.fmtDate(blockTo); }
-
     @Override
     public boolean equals(final Object o) {
         if (this == o) return true;

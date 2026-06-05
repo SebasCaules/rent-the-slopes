@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
@@ -151,8 +152,8 @@
         <c:if test="${report.status == 'PENDING'}"><c:set var="statusBadgeClass" value="admin-report-badge--pending"/></c:if>
         <c:if test="${report.status == 'RESOLVED'}"><c:set var="statusBadgeClass" value="admin-report-badge--resolved"/></c:if>
 
-        <c:set var="createdDisplay"  value="${report.createdAtDisplay}"/>
-        <c:set var="resolvedDisplay" value="${report.resolvedAtDisplay}"/>
+        <c:set var="createdDisplay"  value="${pawfn:fmtDateTime(report.createdAt)}"/>
+        <c:set var="resolvedDisplay" value="${pawfn:fmtDateTime(report.resolvedAt)}"/>
 
         <c:url var="productUrl" value="/products/${report.product.id}"/>
 
@@ -273,7 +274,7 @@
                                         </span>
                                         <c:if test="${report.adminQuestionAt != null}">
                                             <span class="conversation-bubble__timestamp">
-                                                <c:out value="${report.adminQuestionAtDisplay}"/>
+                                                <c:out value="${pawfn:fmtDateTime(report.adminQuestionAt)}"/>
                                             </span>
                                         </c:if>
                                     </div>
@@ -295,7 +296,7 @@
                                                 </span>
                                                 <c:if test="${report.providerResponseAt != null}">
                                                     <span class="conversation-bubble__timestamp">
-                                                        <c:out value="${report.providerResponseAtDisplay}"/>
+                                                        <c:out value="${pawfn:fmtDateTime(report.providerResponseAt)}"/>
                                                     </span>
                                                 </c:if>
                                             </div>
@@ -450,7 +451,7 @@
                                 <ul class="admin-timeline">
                                     <c:forEach var="a" items="${reportActions}">
                                         <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${a.createdAtDisplay}"/>
+                                        <c:set var="actCreatedDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
                                         <c:set var="itemClass" value=""/>
                                         <c:if test="${a.actionType == 'REPORT_RESOLVED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
                                         <c:if test="${a.actionType == 'REPORT_REJECTED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
@@ -470,7 +471,7 @@
                                 <ul class="admin-timeline">
                                     <c:forEach var="a" items="${productActions}">
                                         <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${a.createdAtDisplay}"/>
+                                        <c:set var="actCreatedDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
                                         <c:set var="itemClass" value=""/>
                                         <c:if test="${a.actionType == 'PRODUCT_DELETED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
                                         <c:if test="${a.actionType == 'PRODUCT_PAUSED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
@@ -491,7 +492,7 @@
                                 <ul class="admin-timeline">
                                     <c:forEach var="a" items="${userActions}">
                                         <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${a.createdAtDisplay}"/>
+                                        <c:set var="actCreatedDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
                                         <c:set var="itemClass" value=""/>
                                         <c:if test="${a.actionType == 'USER_DEACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
                                         <c:if test="${a.actionType == 'USER_REACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>

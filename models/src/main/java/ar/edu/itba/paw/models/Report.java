@@ -101,10 +101,6 @@ public class Report {
     public ReportResolution getResolution() { return resolution; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getResolvedAt() { return resolvedAt; }
-    public String getCreatedAtDisplay()          { return DisplayFormat.fmtDateTime(createdAt); }
-    public String getResolvedAtDisplay()         { return DisplayFormat.fmtDateTime(resolvedAt); }
-    public String getAdminQuestionAtDisplay()    { return DisplayFormat.fmtDateTime(adminQuestionAt); }
-    public String getProviderResponseAtDisplay() { return DisplayFormat.fmtDateTime(providerResponseAt); }
     public User getResolvedBy() { return resolvedBy; }
 
     public String getAdminQuestion() { return adminQuestion; }

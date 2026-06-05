@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
@@ -251,7 +252,7 @@
                             <c:set var="statusClass" value="admin-report-badge--rejected"/>
                             <c:if test="${r.status == 'PENDING'}"><c:set var="statusClass" value="admin-report-badge--pending"/></c:if>
                             <c:if test="${r.status == 'RESOLVED'}"><c:set var="statusClass" value="admin-report-badge--resolved"/></c:if>
-                            <c:set var="createdDisplay" value="${r.createdAtDisplay}"/>
+                            <c:set var="createdDisplay" value="${pawfn:fmtDateTime(r.createdAt)}"/>
                             <c:set var="rowCoverImageId" value="${coverImageByProductId[r.product.id]}"/>
                             <c:set var="rowReporterAvatarId" value="${profilePictureByUserId[r.reporter.id]}"/>
                             <tr>

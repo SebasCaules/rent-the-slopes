@@ -34,6 +34,12 @@ public interface ReviewDao { // Jose
 
     long countByProductId(Long productId);
 
-    /** Persists the provider's reply on an existing review. Returns the updated review. */
-    Review addReply(Long reviewId, String reply, LocalDateTime repliedAt);
+    /**
+     * Conditionally persists the provider's reply. Uses a conditional UPDATE
+     * ({@code WHERE reply IS NULL}) as second line of defense against concurrent submits.
+     *
+     * @return {@code true} if the reply was applied; {@code false} if the review already had a reply
+     *         (i.e. a concurrent request wrote it first)
+     */
+    boolean addReply(Long reviewId, String reply, LocalDateTime repliedAt);
 }

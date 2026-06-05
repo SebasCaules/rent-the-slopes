@@ -12,6 +12,8 @@ public interface LocationDao {
 
     Optional<Location> findById(Long id);
 
+    Optional<Location> findByIdWithRequester(Long id);
+
     Optional<Location> findBySlug(String slug);
 
     List<Location> findAll();

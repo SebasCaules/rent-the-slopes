@@ -157,7 +157,7 @@ public class LocationServiceImplTest {
     public void testApproveWhenLocationIsPendingWithoutRequesterReturnsActivatedLocation() {
         // 1. Arrange
         final Location pending = pendingLocationWithoutRequester();
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.of(pending));
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(pending));
 
         // 2. Exercise
         final Location result = locationService.approve(LOCATION_ID, ADMIN_ID, SLUG);
@@ -175,7 +175,7 @@ public class LocationServiceImplTest {
         // mutated to ACTIVE and the slug set; the email side-effect is asserted indirectly through
         // not throwing (no Mockito.verify per docs/testing.md).
         final Location pending = pendingLocationWithRequester();
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.of(pending));
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(pending));
         Mockito.when(productService.activatePendingForLocation(LOCATION_ID)).thenReturn(2);
 
         // 2. Exercise
@@ -192,7 +192,7 @@ public class LocationServiceImplTest {
     @Test
     public void testApproveWhenLocationNotFoundThrowsResourceNotFoundException() {
         // 1. Arrange
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.empty());
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.empty());
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
@@ -202,7 +202,7 @@ public class LocationServiceImplTest {
     @Test
     public void testApproveWhenLocationNotPendingThrowsForbiddenException() {
         // 1. Arrange — already ACTIVE; cannot be approved again.
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.of(activeLocation()));
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(activeLocation()));
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(ForbiddenException.class,
@@ -217,7 +217,7 @@ public class LocationServiceImplTest {
     public void testRejectWhenLocationIsPendingWithoutRequesterReturnsRejectedLocation() {
         // 1. Arrange
         final Location pending = pendingLocationWithoutRequester();
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.of(pending));
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(pending));
 
         // 2. Exercise
         final Location result = locationService.reject(LOCATION_ID, ADMIN_ID);
@@ -232,7 +232,7 @@ public class LocationServiceImplTest {
     public void testRejectWhenLocationIsPendingWithRequesterReturnsRejectedLocation() {
         // 1. Arrange — happy path with email cascade.
         final Location pending = pendingLocationWithRequester();
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.of(pending));
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(pending));
 
         // 2. Exercise
         final Location result = locationService.reject(LOCATION_ID, ADMIN_ID);
@@ -247,7 +247,7 @@ public class LocationServiceImplTest {
     @Test
     public void testRejectWhenLocationNotFoundThrowsResourceNotFoundException() {
         // 1. Arrange
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.empty());
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.empty());
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
@@ -257,7 +257,7 @@ public class LocationServiceImplTest {
     @Test
     public void testRejectWhenLocationNotPendingThrowsForbiddenException() {
         // 1. Arrange
-        Mockito.when(locationDao.findById(LOCATION_ID)).thenReturn(Optional.of(activeLocation()));
+        Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(activeLocation()));
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(ForbiddenException.class,

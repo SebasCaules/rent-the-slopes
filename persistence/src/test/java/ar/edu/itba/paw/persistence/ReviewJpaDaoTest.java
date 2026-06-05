@@ -411,17 +411,33 @@ public class ReviewJpaDaoTest {
         final LocalDateTime repliedAt = LocalDateTime.of(2025, 6, 1, 10, 0);
 
         // 2. Exercise
-        final Review result = reviewDao.addReply(reviewId, reply, repliedAt);
+        final boolean result = reviewDao.addReply(reviewId, reply, repliedAt);
         em.flush();
 
         // 3. Assert
-        Assertions.assertEquals(reply, result.getReply());
-        Assertions.assertNotNull(result.getReplyCreatedAt());
+        Assertions.assertTrue(result);
         Assertions.assertEquals(1,
                 JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEWS_TABLE,
                         "id = " + reviewId
                         + " AND reply = " + sqlString(reply)
                         + " AND reply_created_at = '2025-06-01 10:00:00'"));
+    }
+
+    @Test
+    public void testAddReplyWhenAlreadyHasReplyReturnsFalse() {
+        // 1. Arrange
+        final long reviewId = REVIEW_ID_WITH_REPLY;
+        final String newReply = "[NEW_REPLY]";
+        final LocalDateTime repliedAt = LocalDateTime.of(2025, 6, 1, 10, 0);
+
+        // 2. Exercise
+        final boolean result = reviewDao.addReply(reviewId, newReply, repliedAt);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+        Assertions.assertEquals(0,
+                JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEWS_TABLE,
+                        "id = " + reviewId + " AND reply = " + sqlString(newReply)));
     }
 
     @Test

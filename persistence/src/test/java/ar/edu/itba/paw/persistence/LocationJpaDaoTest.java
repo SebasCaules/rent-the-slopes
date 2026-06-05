@@ -309,6 +309,37 @@ public class LocationJpaDaoTest {
     }
 
     // ---------------------------------------------------------------------
+    // findByIdWithRequester
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindByIdWithRequesterWhenExistsReturnsLocationWithRequesterLoaded() {
+        // 1. Arrange — populator location id=5 (Cerro Catedral, PENDING, requester_id=2)
+        final Long locationId = POPULATOR_PENDING_ID;
+
+        // 2. Exercise
+        final Optional<Location> result = locationDao.findByIdWithRequester(locationId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(locationId, result.get().getId());
+        Assertions.assertNotNull(result.get().getRequester());
+        Assertions.assertEquals(POPULATOR_REQUESTER_ID, result.get().getRequester().getId());
+    }
+
+    @Test
+    public void testFindByIdWithRequesterWhenNotExistsReturnsEmpty() {
+        // 1. Arrange
+        final Long locationId = NON_EXISTENT_LOCATION_ID;
+
+        // 2. Exercise
+        final Optional<Location> result = locationDao.findByIdWithRequester(locationId);
+
+        // 3. Assert
+        Assertions.assertFalse(result.isPresent());
+    }
+
+    // ---------------------------------------------------------------------
     // updateStatus
     // ---------------------------------------------------------------------
 

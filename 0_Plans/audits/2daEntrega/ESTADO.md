@@ -1,8 +1,8 @@
 # AUDIT GENERAL — Estado de la 2da Entrega
 
 > **Proyecto:** Rent The Slopes · `paw-2026a-10` · branch `main`
-> **Última actualización:** 2026-05-31
-> **Veredicto:** sistema funcional. De los **65 hallazgos** consolidados de las pasadas V1→V4, quedan **11 pendientes** (0 críticos · 1 alto · 0 medios · 10 bajos). El único crítico (C-01) y los 4 reincidentes nominales del TP1 ya están cerrados.
+> **Última actualización:** 2026-06-04
+> **Veredicto:** sistema funcional. De los **65 hallazgos** consolidados de las pasadas V1→V4, quedan **9 pendientes** (0 críticos · 0 altos · 0 medios · 9 bajos). El único crítico (C-01) y los 4 reincidentes nominales del TP1 ya están cerrados. Los 4 hallazgos accionables del agente `vertical-REVIEWS` (V5 raw) también cerrados (ver §4).
 
 Este documento es la **fuente única** del estado de la 2da entrega: qué falta arreglar y qué ya se cerró. Consolida las 4 pasadas de auditoría (V1–V4), ahora archivadas en [`archive/`](archive/). Para el detalle forense de cada hallazgo, los links de la columna **Detalle** apuntan al dictamen de versión correspondiente en `archive/`.
 
@@ -123,6 +123,16 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☑ | I-01 | V41 editada post-apply — comentario en V45 es evidencia forense. V45 ya aplicada en todos los entornos; `ALTER TABLE ... IF NOT EXISTS` corrieron como no-ops (columnas ya existían). Flyway garantiza orden V41→V45 en entornos nuevos, columnas siempre presentes. Sin cambio de código (modificar V41/V45 rompe checksum). | Documentado en [`plans/fix-i01-v41-edited-post-apply.md`](plans/fix-i01-v41-edited-post-apply.md) |
 
 **Cerrados en pasadas previas (V2/V3 — registro histórico):** escalación de privilegios admin (token de un solo uso), tabla `reports` duplicada en `schema.sql`, N+1 dashboard de rents (`JOIN FETCH`), `chk_product_status` con `PENDING_LOCATION`, `@PreAuthorize`×9 en `RentServiceImpl`, `@AuthenticationPrincipal`×10 en controllers, lógica de dominio en `CatalogController`/`DashboardController`, 51 keys faltantes en `messages_fr.properties`, `CurrencyTest` no parametrizado. Detalle en [`archive/V2_reverificacion-vs-codigo-actual.md`](archive/V2_reverificacion-vs-codigo-actual.md) y [`archive/V3_TODO_2daEntrega.md`](archive/V3_TODO_2daEntrega.md).
+
+**Cerrados desde `V5/meta/raw-agent-outputs/vertical-REVIEWS.md` (2026-06-04):**
+
+| ☑ | ID | Descripción | Fix aplicado |
+|---|----|-------------|--------------|
+| ☑ | M-RV-01 | Race condition en `replyToReview`: pre-check + UPDATE, sin segunda defensa | `ReviewJpaDao.addReply` → JPQL UPDATE condicional `WHERE reply IS NULL` (retorna boolean); `ReviewServiceImpl` verifica el boolean y lanza `ReviewAlreadyRepliedException` si es false; +2 tests (DAO `testAddReplyWhenAlreadyHasReplyReturnsFalse` + service `testReplyToReviewWhenConcurrentDuplicateThrows`) |
+| ☑ | B-RV-01 | `RentRequestController.toReviewView`: transformación Review→DTO en el controller | Nuevo `ReviewService.findReviewViewByRentId(Long)` en contrato + impl; controller usa el service; método `toReviewView` + imports `Review`/`Image` eliminados del controller |
+| ☑ | B-RV-02 | `@ValidReviewImages` sin documentar restricción de "solo archivos nuevos" | Javadoc añadido a la anotación explicando que reutilizar un `Image` existente viola la PK `(review_id, image_id)` de `review_images` |
+| ☑ | B-RV-03 | Handlers 409 (`AlreadyReviewed`, `ReviewAlreadyReplied`, `Conflict`) renderizaban `error/400` | Creada `error/409.jsp`; i18n en ES + FR; los 3 handlers del `GlobalExceptionHandler` apuntan a `error/409` |
+| ☑ | I-RV-01 | Comentario histórico en `Product.java:114` — cosmético | Sin acción (solo info, no accionable) |
 
 ---
 

@@ -171,9 +171,16 @@ public class ReviewJpaDao implements ReviewDao {
     }
 
     @Override
-    public Review addReply(final Long reviewId, final String reply, final LocalDateTime repliedAt) {
-        final Review review = em.find(Review.class, reviewId);
-        review.addReply(reply, repliedAt);
-        return review;
+    public boolean addReply(final Long reviewId, final String reply, final LocalDateTime repliedAt) {
+        // Conditional UPDATE: only applies when reply IS NULL, acting as second line of defense
+        // against concurrent provider submits (the service pre-check is the first).
+        final int updated = em.createQuery(
+                "UPDATE Review r SET r.reply = :reply, r.replyCreatedAt = :repliedAt " +
+                "WHERE r.id = :id AND r.reply IS NULL")
+                .setParameter("reply", reply)
+                .setParameter("repliedAt", repliedAt)
+                .setParameter("id", reviewId)
+                .executeUpdate();
+        return updated > 0;
     }
 }

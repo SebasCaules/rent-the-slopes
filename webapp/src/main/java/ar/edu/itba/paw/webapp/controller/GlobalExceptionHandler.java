@@ -114,21 +114,21 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleConflict(final ConflictException ex) {
         LOGGER.warn("Conflict: {}", ex.getMessage());
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(AlreadyReviewedException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleAlreadyReviewed(final AlreadyReviewedException ex) {
         LOGGER.warn("Review rejected: {}", ex.getMessage());
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(ReviewAlreadyRepliedException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleReviewAlreadyReplied(final ReviewAlreadyRepliedException ex) {
         LOGGER.warn("Reply rejected: {}", ex.getMessage());
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(InvalidPasswordResetTokenException.class)

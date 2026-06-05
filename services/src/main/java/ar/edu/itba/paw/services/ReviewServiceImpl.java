@@ -186,6 +186,20 @@ public class ReviewServiceImpl implements ReviewService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<ReviewView> findReviewViewByRentId(final Long rentId) {
+        return reviewDao.findByRentId(rentId).map(r -> new ReviewView(
+                r.getReviewer(),
+                r.getRating(),
+                r.getComment(),
+                r.getCreatedAt(),
+                r.getReply(),
+                r.getReplyCreatedAt(),
+                r.getImages().stream().map(Image::getId).collect(Collectors.toList())
+        ));
+    }
+
     @Transactional
     @Override
     public Review replyToReview(final Long rentId, final String reply) {
@@ -195,8 +209,14 @@ public class ReviewServiceImpl implements ReviewService {
             LOGGER.warn("Reply rejected rentId={} reason=already-replied", rentId);
             throw new ReviewAlreadyRepliedException();
         }
-        final Review updated = reviewDao.addReply(review.getId(), reply, LocalDateTime.now());
+        // Second line of defense: conditional UPDATE covers the race window between the pre-check
+        // above and the write (two concurrent provider submits both passing hasReply() == false).
+        final boolean applied = reviewDao.addReply(review.getId(), reply, LocalDateTime.now());
+        if (!applied) {
+            LOGGER.warn("Reply rejected rentId={} reason=concurrent-duplicate", rentId);
+            throw new ReviewAlreadyRepliedException();
+        }
         LOGGER.info("Review reply added rentId={} reviewId={}", rentId, review.getId());
-        return updated;
+        return review;
     }
 }

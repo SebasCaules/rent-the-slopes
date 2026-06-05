@@ -1,3 +1,5 @@
+
+
 package ar.edu.itba.paw.models;
 
 import ar.edu.itba.paw.models.enums.LocationStatus;

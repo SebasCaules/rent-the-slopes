@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.FavoriteService;
 import ar.edu.itba.paw.webapp.util.RefererResolver;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +42,7 @@ public class FavoritesController {
         return mav;
     }
 
+    @PreAuthorize("!@productAccessHandler.isOwner(authentication, #productId)")
     @RequestMapping(value = "/favorites/{productId}/add", method = RequestMethod.POST)
     public ModelAndView addFavorite(@PathVariable("productId") final Long productId,
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,

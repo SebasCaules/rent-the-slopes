@@ -3,7 +3,6 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.FavoriteDao;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,10 +32,6 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Override
     public Product addFavorite(final Long userId, final Long productId) {
         final Product product = productService.getProductById(productId);
-        if (product.getProviderId().equals(userId)) {
-            LOGGER.warn("Favorite rejected userId={} productId={}: owner cannot favorite own product", userId, productId);
-            throw new ForbiddenException("Owners cannot add their own products to favorites");
-        }
         favoriteDao.addFavorite(userId, productId);
         LOGGER.info("Favorite added userId={} productId={}", userId, productId);
         return product;

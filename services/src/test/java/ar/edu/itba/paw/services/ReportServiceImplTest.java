@@ -9,7 +9,6 @@ import ar.edu.itba.paw.models.enums.ReportStatus;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.persistence.ReportDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -51,21 +50,6 @@ public class ReportServiceImplTest {
     private User buildUser(final Long id, final String email) {
         return User.builder().id(id).name("[NAME]").surname("[S]").email(email)
                 .password("[P]").role(UserRole.USER).build();
-    }
-
-    @Test
-    public void testSubmitReportWhenSelfReportThrowsForbidden() {
-        // 1. Arrange
-        final Long productId = 100L;
-        final Long reporterUserId = 1L;
-        // Provider is the same user → self-report
-        final Product product = buildProduct(productId, reporterUserId);
-        Mockito.when(productService.getProductById(productId)).thenReturn(product);
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
-                () -> reportService.submitReport(reporterUserId, productId,
-                        ReportReason.INAPPROPRIATE_CONTENT, "comment"));
     }
 
     @Test

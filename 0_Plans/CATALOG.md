@@ -49,6 +49,9 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [BRANCH_SUMMARY.md](cross-cutting/BRANCH_SUMMARY.md) | Doc | Snapshot histórico (2026-05-16) del merge `hibernate` vs `main`. ⚠️ Claims desactualizados — ver [migration-audit](audits/ad-hoc/hibernate-jpa-migration-audit.md) |
 | [plan_eliminate-enum-getdisplayname.md](cross-cutting/plan_eliminate-enum-getdisplayname.md) | Refactor | M-12 (audit H1-MODELS): eliminar `getDisplayName()` de todo el código — `AdminActionTargetType` queda solo con `getMessageCode()`+i18n; `Location` usa `getName()` directo en 4 vistas |
 | [plan_email-disabled-recipient-guard.md](cross-cutting/plan_email-disabled-recipient-guard.md) | Refactor | R2 (audit admin-panel): guard global en `EmailServiceImpl` — cuentas `enabled=false` NO reciben mails. Helper `isRecipientEnabled(email)` + 33 métodos `@Async` con guard de 1 LoC; dual-recipient guard por destinatario. Cubre A-INV2 colateral |
+| [fix-m-h3-02-ownership-preauthorize-favorite-report.md](cross-cutting/fix-m-h3-02-ownership-preauthorize-favorite-report.md) | Bug Fix | M-H3-02 (reincidente TP1→TP2): mover ownership self-action a `@PreAuthorize` en `FavoritesController` y `ReportController`; quitar gates de `FavoriteServiceImpl` y `ReportServiceImpl` |
+| [fix-m-h3-03-services-pom-persistence-dep.md](cross-cutting/fix-m-h3-03-services-pom-persistence-dep.md) | Bug Fix | M-H3-03: quitar dependencia compile de `persistence` (impl) en `services/pom.xml` — solo debe depender de `persistence-contracts` |
+| [fix-b-h3-01-htmlutils-spring-web.md](cross-cutting/fix-b-h3-01-htmlutils-spring-web.md) | Bug Fix | B-H3-01: reemplazar `HtmlUtils.htmlEscape` con implementación local en `EmailServiceImpl`; quitar `spring-web` de `services/pom.xml` |
 
 ---
 
@@ -136,6 +139,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [product-availability-and-delivery/00-index.md](products/product-availability-and-delivery/00-index.md) | Doc | Índice de los 6 sub-planes (schema V41 → modelo → servicio → forms → controller → soft delete) |
 | [product-availability-and-delivery/soft-delete/00-index.md](products/product-availability-and-delivery/soft-delete/00-index.md) | Refactor | Soft delete de delivery spots (6 sub-planes): columna `active` (V42, sin UNIQUE); DAO dedicado + `@Transient`; unicidad solo en validador |
 | [fix-replicate-image-blob-heap.md](products/fix-replicate-image-blob-heap.md) | Bug Fix | Replicar cargaba BLOBs fuente al heap (~280 MB → OOM); `copyImage` in-DB columna→columna; `createProductShell` |
+| [fix-b-h3-03-productservice-dead-userservice.md](products/fix-b-h3-03-productservice-dead-userservice.md) | Bug Fix | B-H3-03: quitar `UserService` dead-injected de `ProductServiceImpl` (campo + constructor + import) |
 | [plan_fix-stale-publication-30day-flag.md](products/plan_fix-stale-publication-30day-flag.md) | Bug Fix | Badge "30+ días sin reservas" se dispara para publicaciones nuevas. 4 opciones; A (guard via `MIN(prices.inserted_at)`) recomendada |
 | [plan_carry-catalog-date-range-to-detail.md](products/plan_carry-catalog-date-range-to-detail.md) | Feature | El rango de fechas filtrado en el catálogo se traslada y pre-selecciona en el calendario de reserva del detalle; `product-card` lleva `dateFrom`/`dateTo` en el link, controller los pre-puebla en `rentForm` |
 
@@ -193,6 +197,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 |---|---|---|
 | [plan_add-location.md](locations/plan_add-location.md) | Feature | Alta de locations por admin y solicitud por usuario |
 | [fix-b-cat-b06-requester-lazy-load.md](locations/fix-b-cat-b06-requester-lazy-load.md) | Bug Fix | B-CAT-B-06: `approve`/`reject` usan `findByIdWithRequester` (JOIN FETCH) para evitar lazy load implícito de `requester` |
+| [fix-m-h3-01-location-conflict-exception.md](locations/fix-m-h3-01-location-conflict-exception.md) | Bug Fix | M-H3-01: `approve`/`reject` lanzan `ConflictException` (409) en vez de `ForbiddenException` (403) cuando location no está en PENDING |
 
 ---
 

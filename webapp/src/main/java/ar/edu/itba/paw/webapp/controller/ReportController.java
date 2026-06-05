@@ -6,6 +6,7 @@ import ar.edu.itba.paw.webapp.form.ReportProductForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -28,16 +29,13 @@ public class ReportController {
         this.reportService = reportService;
     }
 
+    @PreAuthorize("!@productAccessHandler.isOwner(authentication, #productId)")
     @PostMapping("/products/{productId}/report")
     public ModelAndView submit(@PathVariable("productId") final Long productId,
                                @Valid @ModelAttribute("reportProductForm") final ReportProductForm form,
                                final BindingResult br,
                                @ModelAttribute("loggedUser") final User loggedUser,
                                final RedirectAttributes ra) {
-        // Note: WebAuthConfig requires authentication for this endpoint, so loggedUser is non-null.
-        // Business validation (self-report, unknown product) raises ForbiddenException / ResourceNotFoundException
-        // which propagate to GlobalExceptionHandler (mapped to 403 / 404). The UI hides the report button
-        // for the owner, so reaching the self-report branch only happens via direct POST.
         if (br.hasErrors()) {
             LOGGER.warn("Report submission validation failed productId={} reporterUserId={}",
                     productId, loggedUser.getId());

@@ -3,7 +3,6 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.FavoriteDao;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -36,7 +35,6 @@ public class FavoriteServiceImplTest {
         final Long productId = 10L;
         final Product pub = Mockito.mock(Product.class);
         Mockito.when(pub.getId()).thenReturn(productId);
-        Mockito.when(pub.getProviderId()).thenReturn(99L);
         Mockito.when(productService.getProductById(productId)).thenReturn(pub);
 
         // 2. Exercise
@@ -44,19 +42,6 @@ public class FavoriteServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(productId, result.getId());
-    }
-
-    @Test
-    public void testAddFavoriteWhenUserIsProviderReturnsException() {
-        // 1. Arrange
-        final Long userId = 1L;
-        final Long productId = 10L;
-        final Product pub = Mockito.mock(Product.class);
-        Mockito.when(pub.getProviderId()).thenReturn(userId);
-        Mockito.when(productService.getProductById(productId)).thenReturn(pub);
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ForbiddenException.class, () -> favoriteService.addFavorite(userId, productId));
     }
 
     @Test

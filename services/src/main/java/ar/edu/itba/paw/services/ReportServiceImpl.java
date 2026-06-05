@@ -16,7 +16,6 @@ import ar.edu.itba.paw.services.dto.BulkResolutionResult;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
 import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.util.LocaleUtils;
@@ -82,11 +81,6 @@ public class ReportServiceImpl implements ReportService {
             throw new MissingRequiredFieldException("reason");
         }
         final Product product = productService.getProductById(productId);
-        if (product.getProviderId() != null && product.getProviderId().equals(reporterUserId)) {
-            LOGGER.warn("Report rejected reporter={} productId={} reason=self-report",
-                    reporterUserId, productId);
-            throw new ForbiddenException("Cannot report your own product");
-        }
         // A user may report the same product multiple times (no per-user limit). The DB UNIQUE that
         // previously forbade duplicates was dropped in V46 — see that migration for the rationale.
         final String normalizedComments = normalizeComments(comments);

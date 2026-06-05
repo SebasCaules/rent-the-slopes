@@ -21,6 +21,7 @@
 <c:url var="timeWheelJsUrl"    value="/assets/js/time-wheel.js" />
 <c:url var="expandableTextCssUrl" value="/css/expandable-text.css" />
 <c:url var="expandableTextJsUrl"  value="/assets/js/expandable-text.js" />
+<c:url var="clipboardCopyJsUrl"   value="/assets/js/clipboard-copy.js" />
 <c:url var="faviconUrl"        value="/assets/favicon.ico" />
 
 <meta charset="UTF-8">
@@ -63,6 +64,9 @@
 <script src="${timeWheelJsUrl}" defer></script>
 <link rel="stylesheet" href="${expandableTextCssUrl}" />
 <script src="${expandableTextJsUrl}" defer></script>
+<%-- HTTP-safe copy-to-clipboard helper (window.pawCopyToClipboard). Loaded
+     non-deferred so it is available to inline page scripts and feature JS. --%>
+<script src="${clipboardCopyJsUrl}"></script>
 <link rel="icon" href="${faviconUrl}">
 <script defer>
     (function () {

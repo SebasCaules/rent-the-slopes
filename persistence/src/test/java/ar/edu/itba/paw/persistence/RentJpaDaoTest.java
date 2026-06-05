@@ -121,6 +121,7 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -262,6 +263,7 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         rentDao.markReminderSent(rentId);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
@@ -386,6 +388,7 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         rentDao.updateStatus(rentId, status);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
@@ -400,6 +403,7 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         rentDao.updateStatus(rentId, status);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
@@ -415,6 +419,7 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         rentDao.updatePaymentImage(rentId, image);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
@@ -430,6 +435,7 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -447,6 +453,7 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         rentDao.updatePaymentMethod(rentId, method);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,

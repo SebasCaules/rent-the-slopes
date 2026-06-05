@@ -216,6 +216,22 @@ ${empty list}          → true si null, "" o colección vacía
 
 Operadores: `+`, `-`, `*`, `/`, `%`, `==`, `!=`, `<`, `>`, `&&`, `||`, `!`, `empty`.
 
+### Copy-to-clipboard — usar SIEMPRE el helper HTTP-safe
+
+**El deploy de la cátedra (`pawserver`) se sirve por HTTP, no HTTPS.** La async Clipboard API (`navigator.clipboard`) **solo existe en un secure context** (HTTPS o `localhost`): en producción es `undefined` y cualquier código que la llame directo falla en silencio (el botón "Copiar" no copia nada). Esto aplica a **todo** lo que copie texto: link de compartir, email/CBU del provider, email del renter, etc.
+
+Regla: **nunca** llamar `navigator.clipboard` directo desde una vista o un JS de feature. Copiar **siempre** a través del helper compartido `window.pawCopyToClipboard(text, onCopied)` definido en **`webapp/src/main/webapp/assets/js/clipboard-copy.js`** (cargado global en `head.jsp`). El helper intenta la Clipboard API solo si `window.isSecureContext`, y si no, cae al fallback legacy `document.execCommand('copy')` — que sí funciona sobre HTTP.
+
+```js
+// MAL — se rompe en el deploy HTTP (navigator.clipboard es undefined)
+navigator.clipboard.writeText(shareUrl).then(flashCopied);
+
+// BIEN — único punto de copia, con fallback HTTP
+window.pawCopyToClipboard(shareUrl, flashCopied);
+```
+
+Es **single source of truth**: el link de compartir (`detail.jsp`), el copy de emails/CBU (`rent-action-panel.tag`) y el copy de `.is-copyable` (`rent-manage.js`) usan todos este helper. Si agregás una nueva acción de copiar, reusalo — no reimplementes el branch `navigator.clipboard`/`execCommand` inline.
+
 ### Antipatterns en JSP que el corrector castiga
 
 - Imprimir `${var}` con datos del usuario sin `<c:out>` → **XSS, error grave**.
@@ -227,3 +243,4 @@ Operadores: `+`, `-`, `*`, `/`, `%`, `==`, `!=`, `<`, `>`, `&&`, `||`, `!`, `emp
 - Faltar `messages_es.properties` (aunque esté vacío) — el archivo por idioma soportado siempre va presente y hereda del default.
 - Modelos del dominio con fechas formateadas como `String` — el formateo es responsabilidad de la vista, no del modelo.
 - Filtrar / ordenar / deduplicar colecciones en el JSP — pertenece al service.
+- Llamar `navigator.clipboard` directo para copiar texto — se rompe en el deploy HTTP. Usar `window.pawCopyToClipboard` (ver "Copy-to-clipboard — usar SIEMPRE el helper HTTP-safe").

@@ -81,7 +81,6 @@ public class ReviewJpaDao implements ReviewDao {
         final Rent rent = em.getReference(Rent.class, rentId);
         final Review review = new Review(rent, rating, comment, LocalDateTime.now());
         em.persist(review);
-        em.flush();
         return review;
     }
 
@@ -123,13 +122,17 @@ public class ReviewJpaDao implements ReviewDao {
         if (productIds == null || productIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        // One GROUP BY aggregation for the whole batch. AVG(r.rating * 1.0) forces a floating-point
-        // average (the rating column is SMALLINT, which HSQLDB would truncate otherwise) — identical to
-        // the old @Formula. Products with no reviews simply do not appear here; the service defaults
-        // them to RatingSummary(0.0, 0), mirroring the @Formula's COALESCE(..., 0).
+        // AVG(rating * 1.0) — the "* 1.0" coerces SMALLINT to floating-point so HSQLDB does not
+        // truncate the average to an integer. PostgreSQL does not need it but it is harmless.
+        // ProductJpaDao.AVG_RATING_SUBQUERY uses the same idiom for the same reason; both must
+        // be updated together if the `rating` column type changes.
+        final String jpqlRatingAvg = "AVG(r.rating * 1.0)";
+        // One GROUP BY aggregation for the whole batch. Products with no reviews simply do not
+        // appear here; the service defaults them to RatingSummary(0.0, 0), mirroring the
+        // old @Formula's COALESCE(..., 0).
         @SuppressWarnings("unchecked")
         final List<Object[]> rows = em.createQuery(
-                "SELECT r.rent.product.id, AVG(r.rating * 1.0), COUNT(r) " +
+                "SELECT r.rent.product.id, " + jpqlRatingAvg + ", COUNT(r) " +
                         "FROM Review r " +
                         "WHERE r.rent.product.id IN :ids " +
                         "GROUP BY r.rent.product.id")
@@ -171,7 +174,6 @@ public class ReviewJpaDao implements ReviewDao {
     public Review addReply(final Long reviewId, final String reply, final LocalDateTime repliedAt) {
         final Review review = em.find(Review.class, reviewId);
         review.addReply(reply, repliedAt);
-        em.flush();
         return review;
     }
 }

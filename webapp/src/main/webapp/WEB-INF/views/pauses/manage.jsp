@@ -51,35 +51,33 @@
                     <paw:p text="${emptyLabel}" cssClass="text-muted mb-0"/>
                 </c:when>
                 <c:otherwise>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th><c:out value="${fromLabel}"/></th>
+                                <th><c:out value="${toLabel}"/></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <c:forEach var="pause" items="${pauses}">
                                 <tr>
-                                    <th><c:out value="${fromLabel}"/></th>
-                                    <th><c:out value="${toLabel}"/></th>
-                                    <th></th>
+                                    <td><c:out value="${pause.blockFrom}"/></td>
+                                    <td><c:out value="${pause.blockTo}"/></td>
+                                    <td class="text-end">
+                                        <c:url var="deleteUrl" value="/products/${product.id}/pauses/${pause.id}/delete"/>
+                                        <form method="post" action="${deleteUrl}" class="d-inline">
+                                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                            <c:if test="${fromAvailability}">
+                                                <input type="hidden" name="from" value="availability"/>
+                                            </c:if>
+                                            <paw:button text="${deleteLabel}" type="submit" variant="danger-soft" size="sm"/>
+                                        </form>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <c:forEach var="pause" items="${pauses}">
-                                    <tr>
-                                        <td><c:out value="${pause.blockFrom}"/></td>
-                                        <td><c:out value="${pause.blockTo}"/></td>
-                                        <td class="text-end">
-                                            <c:url var="deleteUrl" value="/products/${product.id}/pauses/${pause.id}/delete"/>
-                                            <form method="post" action="${deleteUrl}" class="d-inline">
-                                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                                                <c:if test="${fromAvailability}">
-                                                    <input type="hidden" name="from" value="availability"/>
-                                                </c:if>
-                                                <paw:button text="${deleteLabel}" type="submit" variant="danger-soft" size="sm"/>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                </c:forEach>
-                            </tbody>
-                        </table>
-                    </div>
+                            </c:forEach>
+                        </tbody>
+                    </table>
                 </c:otherwise>
             </c:choose>
         </div>

@@ -501,10 +501,13 @@ public class RentJpaDao implements RentDao {
 
     @Override
     public List<Rent> findByProduct(final Long productId, final Set<RentStatus> statuses) {
+        // Calendar query: returns ALL live rents for a product (cardinality bounded per product).
+        // Intentionally NOT paginated. Both JOIN FETCH targets (block, renter) are @ManyToOne, so no
+        // row multiplication and no HHH000104 risk — the 1+1 model is unnecessary here (no collection fetch).
         return em.createQuery(
-                "SELECT DISTINCT r FROM Rent r " +
+                "SELECT r FROM Rent r " +
                 "JOIN FETCH r.block b " +
-                "JOIN FETCH r.renter u " +
+                "JOIN FETCH r.renter " +
                 "WHERE r.product.id = :productId " +
                 "AND r.status IN :statuses " +
                 "ORDER BY b.blockFrom ASC",

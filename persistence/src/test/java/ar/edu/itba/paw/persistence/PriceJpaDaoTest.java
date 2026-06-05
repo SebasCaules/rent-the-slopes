@@ -108,6 +108,7 @@ public class PriceJpaDaoTest {
 
         // 2. Exercise
         final Price result = priceDao.createPrice(productId, DEFAULT_AMOUNT, DEFAULT_CURRENCY, DEFAULT_FROM, priceTo);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -135,6 +136,7 @@ public class PriceJpaDaoTest {
 
         // 2. Exercise
         final Price result = priceDao.createPrice(productId, UPDATED_AMOUNT, UPDATED_CURRENCY, priceFrom, priceTo);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);

@@ -266,6 +266,17 @@ public class ProductJpaDao implements ProductDao {
     }
 
     @Override
+    public boolean existsByProviderNotDeleted(final Long providerId) {
+        final Long count = em.createQuery(
+                "SELECT COUNT(p) FROM Product p WHERE p.provider.id = :pid AND p.status != :deleted",
+                Long.class)
+                .setParameter("pid", providerId)
+                .setParameter("deleted", ProductStatus.DELETED)
+                .getSingleResult();
+        return count > 0;
+    }
+
+    @Override
     public List<Product> findByIds(final Collection<Long> productIds) {
         if (productIds == null || productIds.isEmpty()) {
             return Collections.emptyList();

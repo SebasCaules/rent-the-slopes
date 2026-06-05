@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
@@ -20,6 +21,7 @@ import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -191,6 +193,20 @@ public interface ProductService {
     Optional<SizeForCategoryViolation> validateSizeForCategory(Size size, Category category);
 
     boolean existsById(Long productId);
+
+    /**
+     * Whether the user has at least one non-DELETED publication. Backs the onboarding wall (stage 09):
+     * a migrated user with an empty profile AND publications must create a first pickup spot.
+     */
+    boolean userHasAnyProduct(Long providerId);
+
+    /**
+     * Onboarding of the first pickup spot for a migrated user: creates the spot in the user's catalog
+     * and offers it on ALL their non-DELETED publications (which, having had no catalog spot, currently
+     * offer none), restoring the "≥1 pickup spot per publication" invariant. Returns the created spot.
+     */
+    PickupSpot createFirstPickupSpotWithBackfill(Long userId, String description,
+                                                 LocalTime availabilityFrom, LocalTime availabilityTo);
 
     Page<CatalogItem> searchCatalog(CatalogCriteria criteria);
 

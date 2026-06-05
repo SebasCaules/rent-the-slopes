@@ -282,6 +282,14 @@ public class User {
         return missing == 1 || missing == 2;
     }
 
+    /**
+     * "Empty profile" = all three legacy fields are unset. Such users got no seed pickup spot in V48;
+     * if they also have publications they are forced through the onboarding wall (see stage 09).
+     */
+    public boolean hasEmptyProfile() {
+        return missingProfileFields().size() == ProfileField.values().length;
+    }
+
     public void changeProfilePicture(final Image profilePicture) {
         this.profilePicture = profilePicture;
     }

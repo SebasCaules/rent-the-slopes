@@ -1372,3 +1372,11 @@ textarea.publish-field__control {
     margin-left: auto;
     align-self: center;
 }
+
+/* Profile "add pickup spot" inline card reuses .new-spot-row; its Save/Cancel sit at the end. */
+.new-spot-row__actions {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5rem;
+    align-self: center;
+}

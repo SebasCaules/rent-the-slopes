@@ -206,6 +206,15 @@
             <spring:message code="profile.pickupSpots.edit"   var="pickupSpotEditLabel" />
             <spring:message code="profile.pickupSpots.remove" var="pickupSpotRemoveLabel" />
             <spring:message code="profile.pickupSpots.empty"  var="pickupSpotsEmptyLabel" />
+            <%-- Declared at top level so they're visible both in the form-section body (add card) and
+                 the per-spot edit modals below. --%>
+            <spring:message code="profile.pickupSpots.description.label" var="spotDescLabel" />
+            <spring:message code="profile.pickupSpots.from.label" var="spotFromLabel" />
+            <spring:message code="profile.pickupSpots.to.label" var="spotToLabel" />
+            <spring:message code="profile.modal.cancel" var="modalCancel" />
+            <spring:message code="profile.modal.save" var="modalSave" />
+            <c:set var="pickupSpotAddBindingResult" value="${requestScope['org.springframework.validation.BindingResult.pickupSpotForm']}" />
+            <c:set var="pickupSpotAddHasErrors" value="${pickupSpotAddError or (pickupSpotAddBindingResult != null and pickupSpotAddBindingResult.errorCount > 0)}" />
             <paw:form-section title="${pickupSpotsTitle}" description="${pickupSpotsDescription}" cssClass="${pickupSpotsSectionClass}">
                 <c:if test="${pickupSpotsMissing}">
                     <div class="profile-publish-flag" data-publish-prereq="PICKUP_SPOTS">
@@ -251,10 +260,51 @@
                     </c:otherwise>
                 </c:choose>
 
-                <button type="button" class="btn btn-custom btn-outline-custom btn-md-custom mt-3"
-                        data-bs-toggle="modal" data-bs-target="#pickupSpotAddModal">
+                <%-- Inline "add pickup spot" — same look/interaction as the new-spot row on publish/edit:
+                     the button reveals a card with description + slot-machine time pickers. --%>
+                <button type="button" id="pickup-spot-add-toggle"
+                        class="btn btn-custom btn-outline-custom btn-md-custom mt-3${pickupSpotAddHasErrors ? ' d-none' : ''}">
                     <i class="bi bi-plus-lg"></i> <c:out value="${pickupSpotAddLabel}" />
                 </button>
+
+                <form:form modelAttribute="pickupSpotForm" action="${pickupSpotAddActionUrl}" method="post"
+                           id="pickup-spot-add-card"
+                           cssClass="new-spot-row mt-3${pickupSpotAddHasErrors ? '' : ' d-none'}"
+                           novalidate="novalidate">
+                    <form:input path="description" id="ps-add-desc" maxlength="200"
+                                cssClass="form-control publish-field__control new-spot-row__desc"
+                                cssErrorClass="form-control publish-field__control publish-field__control--error new-spot-row__desc"
+                                placeholder="${spotDescLabel}" />
+                    <form:errors path="description" cssClass="publish-field__error" element="p" />
+                    <div class="new-spot-row__bottom">
+                        <div class="profile-time-range" data-time-wheel-group>
+                            <div class="profile-time-range__group">
+                                <span class="profile-time-range__caption"><c:out value="${spotFromLabel}" /></span>
+                                <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty pickupSpotForm.availabilityFrom}">
+                                    <form:input path="availabilityFrom" id="ps-add-from" type="time" cssClass="profile-tw-select"
+                                                data-wheel-time-input="true" aria-label="${spotFromLabel}" />
+                                </paw:time-wheel>
+                            </div>
+                            <div class="profile-time-range__divider" aria-hidden="true">
+                                <span class="profile-time-range__caption">&nbsp;</span>
+                                <span class="profile-time-range__arrow">→</span>
+                            </div>
+                            <div class="profile-time-range__group">
+                                <span class="profile-time-range__caption"><c:out value="${spotToLabel}" /></span>
+                                <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty pickupSpotForm.availabilityTo}">
+                                    <form:input path="availabilityTo" id="ps-add-to" type="time" cssClass="profile-tw-select"
+                                                data-wheel-time-input="true" aria-label="${spotToLabel}" />
+                                </paw:time-wheel>
+                            </div>
+                        </div>
+                        <div class="new-spot-row__actions">
+                            <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom" id="pickup-spot-add-cancel"><c:out value="${modalCancel}" /></button>
+                            <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom"><c:out value="${modalSave}" /></button>
+                        </div>
+                    </div>
+                    <form:errors path="availabilityFrom" cssClass="publish-field__error" element="p" />
+                    <form:errors path="availabilityTo" cssClass="publish-field__error" element="p" />
+                </form:form>
             </paw:form-section>
 
             <%-- ===== CBU ===== --%>
@@ -335,65 +385,9 @@
 <c:url var="profileDeactivateJsUrl" value="/assets/js/profile-deactivate.js" />
 <script src="${profileDeactivateJsUrl}"></script>
 
-<%-- ===== MODALES: PUNTOS DE RETIRO (alta / edición / borrado) ===== --%>
-<c:set var="pickupSpotAddBindingResult" value="${requestScope['org.springframework.validation.BindingResult.pickupSpotForm']}" />
-<c:set var="pickupSpotAddHasErrors" value="${pickupSpotAddError or (pickupSpotAddBindingResult != null and pickupSpotAddBindingResult.errorCount > 0)}" />
-
-<spring:message code="profile.pickupSpots.description.label" var="spotDescLabel" />
-<spring:message code="profile.pickupSpots.from.label" var="spotFromLabel" />
-<spring:message code="profile.pickupSpots.to.label" var="spotToLabel" />
+<%-- ===== MODALES: PUNTOS DE RETIRO (edición / borrado) ===== --%>
+<%-- (El alta es una tarjeta inline en la sección de arriba, igual que publish/edit — sin modal.) --%>
 <spring:message code="profile.pickupSpots.edit" var="pickupSpotEditTitle" />
-<spring:message code="profile.modal.cancel" var="modalCancel" />
-<spring:message code="profile.modal.save" var="modalSave" />
-
-<%-- Add pickup spot — slot-machine time pickers (como antes) over the bound hidden inputs. --%>
-<div class="modal fade profile-modal" id="pickupSpotAddModal" tabindex="-1" aria-labelledby="pickupSpotAddModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-4">
-            <form:form modelAttribute="pickupSpotForm" action="${pickupSpotAddActionUrl}" method="post" novalidate="novalidate">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title" id="pickupSpotAddModalLabel"><spring:message code="profile.pickupSpots.add" /></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="publish-field">
-                        <form:label path="description" cssClass="form-label publish-field__label" for="ps-add-desc"><c:out value="${spotDescLabel}" /></form:label>
-                        <form:input path="description" id="ps-add-desc" maxlength="200"
-                                    cssClass="form-control publish-field__control"
-                                    cssErrorClass="form-control publish-field__control publish-field__control--error" />
-                        <form:errors path="description" cssClass="publish-field__error" element="p" />
-                    </div>
-                    <div class="profile-time-range mt-3" data-time-wheel-group>
-                        <div class="profile-time-range__group">
-                            <span class="profile-time-range__caption"><c:out value="${spotFromLabel}" /></span>
-                            <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty pickupSpotForm.availabilityFrom}">
-                                <form:input path="availabilityFrom" id="ps-add-from" type="time" cssClass="profile-tw-select"
-                                            data-wheel-time-input="true" aria-label="${spotFromLabel}" />
-                            </paw:time-wheel>
-                        </div>
-                        <div class="profile-time-range__divider" aria-hidden="true">
-                            <span class="profile-time-range__caption">&nbsp;</span>
-                            <span class="profile-time-range__arrow">→</span>
-                        </div>
-                        <div class="profile-time-range__group">
-                            <span class="profile-time-range__caption"><c:out value="${spotToLabel}" /></span>
-                            <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty pickupSpotForm.availabilityTo}">
-                                <form:input path="availabilityTo" id="ps-add-to" type="time" cssClass="profile-tw-select"
-                                            data-wheel-time-input="true" aria-label="${spotToLabel}" />
-                            </paw:time-wheel>
-                        </div>
-                    </div>
-                    <form:errors path="availabilityFrom" cssClass="publish-field__error" element="p" />
-                    <form:errors path="availabilityTo" cssClass="publish-field__error" element="p" />
-                </div>
-                <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom" data-bs-dismiss="modal"><c:out value="${modalCancel}" /></button>
-                    <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom"><c:out value="${modalSave}" /></button>
-                </div>
-            </form:form>
-        </div>
-    </div>
-</div>
 
 <%-- Edit pickup spot — one modal per spot, pre-filled with the server values so each time-wheel
      initialises with the right value (a shared JS-populated modal can't drive the wheel). Plain
@@ -461,25 +455,53 @@
     var delModalEl   = document.getElementById('pickupSpotDeleteModal');
     var delBody      = document.getElementById('pickupSpotDeleteModal-body');
     var delConfirm   = document.getElementById('pickupSpotDeleteModal-confirm-btn');
+    var delIconBg    = document.getElementById('pickupSpotDeleteModal-icon-bg');
+    var delIconEl    = document.getElementById('pickupSpotDeleteModal-icon');
     var pendingForm  = null;
 
-    document.querySelectorAll('[data-spot-delete]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            pendingForm = document.getElementById('pickup-spot-delete-' + btn.dataset.spotId);
-            if (delBody) delBody.textContent = deleteBodyTemplate.replace('{0}', btn.dataset.spotDesc || '');
-            new bootstrap.Modal(delModalEl).show();
+    // Style the confirm-modal as a destructive action (same convention as the my-listings
+    // "delete product" modal). Done once: a bare confirm-modal renders an empty icon circle.
+    if (delModalEl) {
+        if (delIconBg) delIconBg.classList.add('modal-icon-bg--danger');
+        if (delIconEl) delIconEl.className = 'bi bi-trash modal-icon--danger';
+        if (delConfirm) {
+            delConfirm.classList.remove('btn-primary-custom');
+            delConfirm.classList.add('btn-danger-custom');
+        }
+        // Reuse a single Modal instance — re-instantiating per click stacks backdrops.
+        var bsDeleteModal = bootstrap.Modal.getOrCreateInstance(delModalEl);
+
+        document.querySelectorAll('[data-spot-delete]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                pendingForm = document.getElementById('pickup-spot-delete-' + btn.dataset.spotId);
+                if (delBody) delBody.textContent = deleteBodyTemplate.replace('{0}', btn.dataset.spotDesc || '');
+                bsDeleteModal.show();
+            });
         });
-    });
-    if (delConfirm) {
-        delConfirm.addEventListener('click', function () {
-            if (pendingForm) pendingForm.submit();
-        });
+        if (delConfirm) {
+            delConfirm.addEventListener('click', function () {
+                if (pendingForm) pendingForm.submit();
+            });
+        }
     }
 
-    // Reopen the add modal when its server-side validation failed.
-    <c:if test="${pickupSpotAddHasErrors}">
-        new bootstrap.Modal(document.getElementById('pickupSpotAddModal')).show();
-    </c:if>
+    // Inline "add pickup spot" card: the button reveals it (and hides itself); cancel reverts.
+    var addToggle = document.getElementById('pickup-spot-add-toggle');
+    var addCard   = document.getElementById('pickup-spot-add-card');
+    var addCancel = document.getElementById('pickup-spot-add-cancel');
+
+    function showAddCard() {
+        if (addCard) addCard.classList.remove('d-none');
+        if (addToggle) addToggle.classList.add('d-none');
+        var firstField = addCard ? addCard.querySelector('#ps-add-desc') : null;
+        if (firstField) firstField.focus();
+    }
+    function hideAddCard() {
+        if (addCard) addCard.classList.add('d-none');
+        if (addToggle) addToggle.classList.remove('d-none');
+    }
+    if (addToggle) addToggle.addEventListener('click', showAddCard);
+    if (addCancel) addCancel.addEventListener('click', hideAddCard);
 }());
 </script>
 

@@ -63,6 +63,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 @EnableScheduling
 @ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.webapp.auth", "ar.edu.itba.paw.webapp.util",
                     "ar.edu.itba.paw.webapp.validation.validators", "ar.edu.itba.paw.webapp.interceptor",
+                    "ar.edu.itba.paw.webapp.onboarding",
                     "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})
 @Configuration
 @PropertySource("classpath:application.properties")

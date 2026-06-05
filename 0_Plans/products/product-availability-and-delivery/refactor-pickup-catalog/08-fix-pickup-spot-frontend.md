@@ -124,3 +124,57 @@ cd webapp && mvn jetty:run   # smoke manual de las 7 fallas
 Smoke: (a) /profile alta → elegir horario con el wheel; (b) editar spot → wheel pre-poblado; (c) acciones
 editar/borrar en línea; (d) modal de borrado bien formado; (e) /publish "agregar spot nuevo" → tarjeta prolija,
 descripción no se superpone, wheel funcional, botón eliminar ok; (f) idem en editar producto.
+
+---
+
+## Fix 08.1 — Modal de borrado seguía deforme
+
+**Síntoma:** el modal de confirmación de borrado del pickup spot en `/profile` se veía mal.
+
+**Causa:** el `<paw:confirm-modal>` renderiza un ícono "pelado" (`<div class="feedback-modal__icon">` +
+`<i class="feedback-modal__icon-glyph">`) **sin** el glifo ni el modificador de color: el JS consumidor debe
+configurarlos (es el patrón de toda la app, p. ej. `my-listings/products.jsp` para "eliminar producto"). Mi
+script de borrado **no** lo hacía → círculo de 72px vacío y sin color. Además creaba `new bootstrap.Modal(el)`
+**en cada click**, lo que apila backdrops y oscurece/deforma el modal.
+
+**Fix** (en el `<script>` de `profile/index.jsp`, una sola vez):
+
+```js
+delIconBg.classList.add('modal-icon-bg--danger');
+delIconEl.className = 'bi bi-trash modal-icon--danger';
+delConfirm.classList.remove('btn-primary-custom');
+delConfirm.classList.add('btn-danger-custom');
+var bsDeleteModal = bootstrap.Modal.getOrCreateInstance(delModalEl);  // instancia única reutilizada
+```
+
+Mismo wiring que el modal de "eliminar producto" (convención existente). El cuerpo (`...-body`) se setea por
+click con `textContent` (la descripción es texto del usuario → no innerHTML). Sin cambios de CSS ni de markup;
+solo el script.
+
+---
+
+## Fix 08.2 — "Agregar punto de retiro" en /profile = tarjeta inline (igual que publish/editar)
+
+**Pedido:** que el botón "Agregar punto de retiro" en `/profile` se vea/comporte igual que en `/publish` y
+`/edit` (al tocarlo aparece la misma UI de descripción + selector de horario), en vez de abrir un modal.
+
+**Cambio:** se reemplazó el **modal de alta** (`#pickupSpotAddModal`) por una **tarjeta inline** que reusa la
+clase `.new-spot-row` (la misma tarjeta de la fila "spot nuevo" de publish/editar):
+
+- El botón `#pickup-spot-add-toggle` revela la tarjeta (`<form:form id="pickup-spot-add-card"
+  cssClass="new-spot-row ... d-none">`) y se oculta a sí mismo; "Cancelar" revierte. JS chico de toggle
+  (mostrar/ocultar `d-none`), sin Bootstrap modal.
+- Dentro: `description` + el par de `<paw:time-wheel mode="time-input">` (from/to) en un
+  `data-time-wheel-group` + botones Guardar/Cancelar (`.new-spot-row__actions`).
+- Postea al mismo endpoint `POST /profile/pickup-spots` (`pickupSpotForm`); en error de validación, la tarjeta
+  queda **abierta** (clases `d-none` condicionadas a `pickupSpotAddHasErrors`) y muestra los `<form:errors>`
+  inline — antes el error reabría el modal por JS.
+- Las claves i18n de labels (`spotDescLabel`/`from`/`to`/`modalCancel`/`modalSave`) se declararon a **nivel de
+  página** (antes del `<paw:form-section>`) para que sean visibles tanto en la tarjeta (dentro del cuerpo del
+  tag) como en los modales de edición por-spot de más abajo.
+- **CSS:** nueva regla `.new-spot-row__actions` en `publish.css` (Guardar/Cancelar alineados al final de la
+  fila inferior). `publish.css` ya se carga en `/profile`.
+
+> La **edición** sigue con un modal por-spot (necesita valores precargados del servidor para el wheel, ver Fix
+> 08.1/Etapa 06). Solo el **alta** pasó a inline, que es lo pedido y lo que iguala la experiencia con
+> publish/editar.

@@ -41,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -682,6 +683,28 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public boolean existsById(final Long productId) {
         return productDao.existsById(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean userHasAnyProduct(final Long providerId) {
+        return productDao.existsByProviderNotDeleted(providerId);
+    }
+
+    @Override
+    @Transactional
+    public PickupSpot createFirstPickupSpotWithBackfill(final Long userId, final String description,
+                                                        final LocalTime availabilityFrom, final LocalTime availabilityTo) {
+        final PickupSpot spot = pickupSpotService.addSpot(userId, description, availabilityFrom, availabilityTo);
+        // The wall only reaches here for a user with no catalog spot, so none of their publications can
+        // offer any spot yet — offer the new one on every non-DELETED publication to satisfy "≥1 spot".
+        final List<Product> products = productDao.findByProvider(userId);
+        for (final Product product : products) {
+            productPickupSpotService.syncOfferedSpots(product.getId(), userId, List.of(spot.getId()));
+        }
+        LOGGER.info("First pickup spot created with backfill userId={} spotId={} publicationsBackfilled={}",
+                userId, spot.getId(), products.size());
+        return spot;
     }
 
     @Override

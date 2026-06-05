@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.PriceRange;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.User;
@@ -37,6 +38,7 @@ import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -51,6 +53,7 @@ public class ProductServiceImplTest {
     private static final Long PRODUCT_ID = 1L;
     private static final Long PROVIDER_ID = 10L;
     private static final Long OTHER_USER_ID = 20L;
+    private static final Long SPOT_ID = 77L;
     private static final Long TEST_LOCATION_ID = 1L;
     private static final LocalDateTime LOCATION_REQUESTED_AT = LocalDateTime.of(2020, 1, 1, 0, 0);
     private static final int MY_LISTINGS_PAGE_SIZE = 12;
@@ -488,6 +491,45 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
+    }
+
+    @Test
+    public void testCreateFirstPickupSpotWithBackfillWhenUserHasProductsReturnsSpot() {
+        // 1. Arrange — exact-arg stub on addSpot proves the spot is created with the right values;
+        // the user's two non-deleted publications are backfilled with the new spot.
+        final LocalTime from = LocalTime.of(9, 0);
+        final LocalTime to = LocalTime.of(18, 0);
+        final PickupSpot spot = Mockito.mock(PickupSpot.class);
+        Mockito.when(spot.getId()).thenReturn(SPOT_ID);
+        Mockito.when(pickupSpotService.addSpot(PROVIDER_ID, "[DESC]", from, to)).thenReturn(spot);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID))
+                .thenReturn(List.of(buildShell(10L), buildShell(11L)));
+        mockPickupSpots();
+
+        // 2. Exercise
+        final PickupSpot result = productService.createFirstPickupSpotWithBackfill(
+                PROVIDER_ID, "[DESC]", from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(SPOT_ID, result.getId());
+    }
+
+    @Test
+    public void testCreateFirstPickupSpotWithBackfillWhenUserHasNoProductsReturnsSpot() {
+        // 1. Arrange — no publications to backfill; the spot is still created and returned.
+        final LocalTime from = LocalTime.of(9, 0);
+        final LocalTime to = LocalTime.of(18, 0);
+        final PickupSpot spot = Mockito.mock(PickupSpot.class);
+        Mockito.when(spot.getId()).thenReturn(SPOT_ID);
+        Mockito.when(pickupSpotService.addSpot(PROVIDER_ID, "[DESC]", from, to)).thenReturn(spot);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final PickupSpot result = productService.createFirstPickupSpotWithBackfill(
+                PROVIDER_ID, "[DESC]", from, to);
+
+        // 3. Assert
+        Assertions.assertEquals(SPOT_ID, result.getId());
     }
 
     @Test

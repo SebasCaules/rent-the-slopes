@@ -1,8 +1,9 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.services.PickupSpotService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.PickupSpotForm;
+import ar.edu.itba.paw.webapp.onboarding.PickupSpotOnboardingPolicy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -15,18 +16,24 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.validation.Valid;
 
 /**
- * Onboarding wall screen: a "partial profile" user (see {@link User#hasPartialProfile()}) without a
- * pickup spot is forced here by {@code PickupSpotOnboardingInterceptor} until they create their first
- * spot. Creating it makes the wall predicate false, so the user is released to the app.
+ * Onboarding wall screen: a user who must create their first pickup spot (see
+ * {@link PickupSpotOnboardingPolicy} — partial profile, or empty profile with publications) is forced
+ * here by {@code PickupSpotOnboardingInterceptor}. Creating the spot makes the predicate false, so the
+ * user is released. For an empty-profile user with publications, the spot is also offered on those
+ * publications ({@link ProductService#createFirstPickupSpotWithBackfill}) to restore the "≥1 spot"
+ * invariant.
  */
 @Controller
 public class PickupSpotSetupController {
 
-    private final PickupSpotService pickupSpotService;
+    private final ProductService productService;
+    private final PickupSpotOnboardingPolicy onboardingPolicy;
 
     @Autowired
-    public PickupSpotSetupController(final PickupSpotService pickupSpotService) {
-        this.pickupSpotService = pickupSpotService;
+    public PickupSpotSetupController(final ProductService productService,
+                                     final PickupSpotOnboardingPolicy onboardingPolicy) {
+        this.productService = productService;
+        this.onboardingPolicy = onboardingPolicy;
     }
 
     @ModelAttribute("pickupSpotForm")
@@ -37,10 +44,10 @@ public class PickupSpotSetupController {
     @RequestMapping(value = "/profile/pickup-spots/setup", method = RequestMethod.GET)
     public ModelAndView setup(@ModelAttribute("pickupSpotForm") final PickupSpotForm form,
                               @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
-        if (!requiresOnboarding(loggedUser)) {
+        if (!onboardingPolicy.requiresOnboarding(loggedUser)) {
             return new ModelAndView("redirect:/");
         }
-        // Pre-fill from whatever legacy columns the user already had.
+        // Pre-fill from whatever legacy columns the user already had (empty profile → all blank).
         if (form.getDescription() == null) {
             form.setDescription(loggedUser.getAddress());
         }
@@ -58,20 +65,17 @@ public class PickupSpotSetupController {
                                final BindingResult errors,
                                @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                final RedirectAttributes ra) {
-        if (!requiresOnboarding(loggedUser)) {
+        if (!onboardingPolicy.requiresOnboarding(loggedUser)) {
             return new ModelAndView("redirect:/");
         }
         if (errors.hasErrors()) {
             return setupView(loggedUser);
         }
-        pickupSpotService.addSpot(loggedUser.getId(), form.getDescription().trim(),
+        // Create the first spot AND backfill it onto the user's spot-less publications (stage 09).
+        productService.createFirstPickupSpotWithBackfill(loggedUser.getId(), form.getDescription().trim(),
                 form.getAvailabilityFrom(), form.getAvailabilityTo());
         ra.addFlashAttribute("pickupSpotAdded", true);
         return new ModelAndView("redirect:/");
-    }
-
-    private boolean requiresOnboarding(final User user) {
-        return user != null && user.hasPartialProfile() && !pickupSpotService.userHasAnySpot(user.getId());
     }
 
     private ModelAndView setupView(final User loggedUser) {

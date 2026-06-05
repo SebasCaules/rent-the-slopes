@@ -1,9 +1,9 @@
 package ar.edu.itba.paw.webapp.interceptor;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.services.PickupSpotService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.auth.AuthenticationFacade;
+import ar.edu.itba.paw.webapp.onboarding.PickupSpotOnboardingPolicy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -14,9 +14,9 @@ import java.io.IOException;
 import java.util.Optional;
 
 /**
- * Hard onboarding wall for users left in a "partial profile" state by migration V48 (1 or 2 of the
- * three legacy fields set, so they got no seed pickup spot). Until they create their first pickup
- * spot, every request is redirected to the setup screen. This is a profile-completion rule, not an
+ * Hard onboarding wall for users who must create their first pickup spot before continuing (see
+ * {@link PickupSpotOnboardingPolicy}: partial profile, or empty profile with publications). Until they
+ * do, every request is redirected to the setup screen. This is a profile-completion rule, not an
  * authentication/authorization one, so it lives as an MVC interceptor on top of an untouched ACL
  * ({@code WebAuthConfig}). Reads the principal via {@link AuthenticationFacade} (never the holder
  * directly, per {@code docs/security.md}).
@@ -26,20 +26,20 @@ public class PickupSpotOnboardingInterceptor implements HandlerInterceptor {
 
     static final String SETUP_PATH = "/profile/pickup-spots/setup";
 
-    // Paths reachable while "partial": the setup screen itself, logout, static assets and errors.
-    // Kept aligned with the permitAll() matchers in WebAuthConfig.
+    // Paths reachable while pending onboarding: the setup screen itself, logout, static assets and
+    // errors. Kept aligned with the permitAll() matchers in WebAuthConfig.
     private static final String[] ALLOWLIST_PREFIXES = {
             SETUP_PATH, "/logout", "/css/", "/js/", "/assets/", "/images/",
             "/error/", "/.well-known/"
     };
 
-    private final PickupSpotService pickupSpotService;
+    private final PickupSpotOnboardingPolicy onboardingPolicy;
     private final AuthenticationFacade authenticationFacade;
 
     @Autowired
-    public PickupSpotOnboardingInterceptor(final PickupSpotService pickupSpotService,
+    public PickupSpotOnboardingInterceptor(final PickupSpotOnboardingPolicy onboardingPolicy,
                                            final AuthenticationFacade authenticationFacade) {
-        this.pickupSpotService = pickupSpotService;
+        this.onboardingPolicy = onboardingPolicy;
         this.authenticationFacade = authenticationFacade;
     }
 
@@ -58,16 +58,12 @@ public class PickupSpotOnboardingInterceptor implements HandlerInterceptor {
         }
 
         final User user = authUserOpt.get().getUser();
-        if (!requiresOnboarding(user)) {
+        if (!onboardingPolicy.requiresOnboarding(user)) {
             return true;
         }
 
         response.sendRedirect(request.getContextPath() + SETUP_PATH);
         return false;
-    }
-
-    private boolean requiresOnboarding(final User user) {
-        return user.hasPartialProfile() && !pickupSpotService.userHasAnySpot(user.getId());
     }
 
     private static String pathWithinApp(final HttpServletRequest request) {

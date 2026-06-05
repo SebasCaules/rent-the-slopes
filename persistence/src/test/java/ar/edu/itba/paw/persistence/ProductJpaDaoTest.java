@@ -55,6 +55,8 @@ public class ProductJpaDaoTest {
 
     private static final Long POPULATOR_PROVIDER_ID = 1L;
     private static final Long POPULATOR_RENTER_ID = 2L;
+    // Provider 11 owns only product 28, which is DELETED → no non-deleted publications.
+    private static final Long PROVIDER_WITH_ONLY_DELETED_ID = 11L;
     private static final Long POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_ID = 4L;
     private static final Long POPULATOR_ACTIVE_PRODUCT_ID = 1L;
     private static final Long POPULATOR_ACTIVE_PRODUCT_ID_2 = 2L;
@@ -843,6 +845,42 @@ public class ProductJpaDaoTest {
 
         // 2. Exercise
         final boolean result = productDao.existsById(productId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testExistsByProviderNotDeletedWhenProviderHasNonDeletedReturnsTrue() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_PROVIDER_ID;
+
+        // 2. Exercise
+        final boolean result = productDao.existsByProviderNotDeleted(providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsByProviderNotDeletedWhenProviderHasOnlyDeletedReturnsFalse() {
+        // 1. Arrange
+        final Long providerId = PROVIDER_WITH_ONLY_DELETED_ID;
+
+        // 2. Exercise
+        final boolean result = productDao.existsByProviderNotDeleted(providerId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testExistsByProviderNotDeletedWhenProviderHasNoProductsReturnsFalse() {
+        // 1. Arrange
+        final Long providerId = POPULATOR_RENTER_ID;
+
+        // 2. Exercise
+        final boolean result = productDao.existsByProviderNotDeleted(providerId);
 
         // 3. Assert
         Assertions.assertFalse(result);

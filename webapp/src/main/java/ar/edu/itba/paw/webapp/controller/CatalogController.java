@@ -18,7 +18,6 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.webapp.form.CatalogDateRangeForm;
 import ar.edu.itba.paw.webapp.form.CatalogPriceRangeForm;
-import ar.edu.itba.paw.webapp.validation.annotations.ValidPriceRange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +25,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
-import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -54,7 +52,6 @@ public class CatalogController {
 
     private static final String SIZE_PREFIX = "size.";
 
-    private static final Map<String, String> SORT_OPTIONS = buildSortOptions();
     private static final String DEFAULT_ORDER_BY_SLUG  = CatalogOrderBy.TITLE.getSlug();
     private static final String DEFAULT_DIRECTION_SLUG = OrderDirection.ASC.getSlug();
 
@@ -64,9 +61,6 @@ public class CatalogController {
 
     private static final String MIN_PRICE_PREFIX = "minPrice.";
     private static final String MAX_PRICE_PREFIX = "maxPrice.";
-    // Message code resolved by the catalog view (<spring:message>), mirroring how dateRangeErrors render.
-    private static final String PRICE_RANGE_INVALID_NUMBER_CODE = "catalog.priceRange.invalidNumber";
-    private static final String PRICE_RANGE_MIN_GT_MAX_CODE = "catalog.priceRange.minGreaterThanMax";
 
     private final ProductService productService;
     private final FavoriteService favoriteService;
@@ -146,28 +140,19 @@ public class CatalogController {
 
         // Per-currency price range (minPrice.<slug>/maxPrice.<slug>), bound and validated via Bean
         // Validation (CatalogPriceRangeForm: @Positive per amount + class-level @ValidPriceRange for
-        // min <= max). Like the date filter, an invalid entry never 500s: its message is surfaced and
-        // that currency's bound is dropped. Only selected (checked) currencies are considered; errors
-        // on unchecked currencies are ignored (their inputs are hidden in the UI).
-        // Keyed by currency slug so the view can render each message right under that currency's inputs.
-        final Map<String, String> priceRangeErrorsByCurrency = new LinkedHashMap<>();
+        // min <= max). We only collect which selected currencies failed, to drop their bound from the
+        // filter (an invalid entry never 500s). The messages are rendered by the view straight from the
+        // BindingResult (<spring:bind>) — the controller only makes the drop decision, like the publish
+        // form's @Valid + <form:errors> flow. Errors on unchecked currencies are ignored (inputs hidden).
         final Set<Currency> invalidPriceCurrencies = new LinkedHashSet<>();
         for (final FieldError error : priceRangeBindingResult.getFieldErrors()) {
             final Currency currency = currencyOfPriceField(error.getField());
-            if (currency == null || !currencies.contains(currency)) {
-                continue;
-            }
-            invalidPriceCurrencies.add(currency);
-            final String code = ValidPriceRange.class.getSimpleName().equals(error.getCode())
-                    ? PRICE_RANGE_MIN_GT_MAX_CODE : PRICE_RANGE_INVALID_NUMBER_CODE;
-            // One message per currency; a min>max error takes precedence over a lone invalid-number one.
-            if (!priceRangeErrorsByCurrency.containsKey(currency.getSlug())
-                    || PRICE_RANGE_MIN_GT_MAX_CODE.equals(code)) {
-                priceRangeErrorsByCurrency.put(currency.getSlug(), code);
+            if (currency != null && currencies.contains(currency)) {
+                invalidPriceCurrencies.add(currency);
             }
         }
-        if (!priceRangeErrorsByCurrency.isEmpty()) {
-            LOGGER.warn("Catalog price-range filter rejected: {}", priceRangeErrorsByCurrency);
+        if (!invalidPriceCurrencies.isEmpty()) {
+            LOGGER.warn("Catalog price-range filter rejected for currencies={}", invalidPriceCurrencies);
         }
         final Map<Currency, PriceRange> priceRanges =
                 buildPriceRanges(priceRangeForm, currencies, invalidPriceCurrencies);
@@ -176,19 +161,13 @@ public class CatalogController {
         // an invalid entry stays visible next to its error for the user to correct.
         final Map<String, String> priceRangeInputs = collectPriceRangeInputs(allParams, currencies);
 
+        // Invalid date filter (@FutureOrPresentDate / @ValidDateRange / malformed): drop it. The messages
+        // are rendered by the view straight from the BindingResult (<spring:bind>) — the controller only
+        // makes the drop decision, like the publish form's @Valid + <form:errors> flow.
         final LocalDate dateFrom;
         final LocalDate dateTo;
-        final List<String> dateRangeErrors = new ArrayList<>();
         if (dateRangeBindingResult.hasErrors()) {
-            for (final ObjectError error : dateRangeBindingResult.getAllErrors()) {
-                if (error instanceof FieldError && ((FieldError) error).isBindingFailure()) {
-                    continue;
-                }
-                dateRangeErrors.add(error.getDefaultMessage());
-            }
-            if (!dateRangeErrors.isEmpty()) {
-                LOGGER.warn("Catalog date filter rejected: {}", dateRangeErrors);
-            }
+            LOGGER.warn("Catalog date filter rejected: {}", dateRangeBindingResult.getAllErrors());
             dateFrom = null;
             dateTo   = null;
         } else {
@@ -225,19 +204,22 @@ public class CatalogController {
         mav.addObject("selectedLocationSlugs",      selectedLocationSlugs);
         mav.addObject("applicableSizesByCategory",  productService.getApplicableSizesByCategory());
         mav.addObject("favoriteProductIds",         favoriteProductIds);
-        mav.addObject("sortOptions",      SORT_OPTIONS);
-        mav.addObject("currentOrderBy",   orderBy   != null ? orderBy.getSlug()   : DEFAULT_ORDER_BY_SLUG);
+        // The two price sorts are mutually exclusive by date-range state. The service owns the rule: it
+        // tells us which sort actually applies (PRICE<->TOTAL_PRICE swap) so currentOrderBy and the
+        // dropdown options stay consistent with what searchCatalog will sort by. The controller only
+        // renders the matching option — it does not decide the sort.
+        final boolean hasDateRange = dateFrom != null && dateTo != null;
+        final CatalogOrderBy effectiveOrderBy = productService.effectiveCatalogOrderBy(orderBy, hasDateRange);
+        mav.addObject("sortOptions",      buildSortOptions(hasDateRange));
+        mav.addObject("currentOrderBy",   effectiveOrderBy != null ? effectiveOrderBy.getSlug() : DEFAULT_ORDER_BY_SLUG);
         mav.addObject("currentDirection", direction != null ? direction.getSlug() : DEFAULT_DIRECTION_SLUG);
         mav.addObject("currentMinRating", minRating);
         if (dateFrom != null && dateTo != null) {
             mav.addObject("daysCount", ChronoUnit.DAYS.between(dateFrom, dateTo) + 1);
         }
-        if (!dateRangeErrors.isEmpty()) {
-            mav.addObject("dateRangeErrors", dateRangeErrors);
-        }
-        if (!priceRangeErrorsByCurrency.isEmpty()) {
-            mav.addObject("priceRangeErrors", priceRangeErrorsByCurrency);
-        }
+        // UI-only flag so the date section stays expanded to show the error even though the filter was
+        // dropped (the messages themselves come from the BindingResult via <spring:bind> in the view).
+        mav.addObject("hasDateRangeError", dateRangeBindingResult.hasErrors());
         mav.addObject("priceRangeInputs", priceRangeInputs);
         return mav;
     }
@@ -288,7 +270,7 @@ public class CatalogController {
      * Builds the per-currency {@link PriceRange} for each selected (checked) currency from the validated
      * form, skipping currencies whose input failed validation ({@code invalidCurrencies}). A currency with
      * both bounds empty yields no entry. The {@code min <= max} rule is enforced upstream by
-     * {@link ValidPriceRange}, so it is not re-checked here.
+     * {@code @ValidPriceRange}, so it is not re-checked here.
      */
     private static Map<Currency, PriceRange> buildPriceRanges(final CatalogPriceRangeForm form,
                                                               final List<Currency> selectedCurrencies,
@@ -370,14 +352,22 @@ public class CatalogController {
         return parser.apply(slug).orElse(null);
     }
 
-    private static Map<String, String> buildSortOptions() {
+    // Sort options offered for the current date-range state. Title/condition/rating are always present;
+    // the price sort swaps between per-day PRICE (no range) and range TOTAL_PRICE (range), never both —
+    // mirroring ProductService.effectiveCatalogOrderBy so the dropdown can't offer an inapplicable sort.
+    private static Map<String, String> buildSortOptions(final boolean hasDateRange) {
         final Map<String, String> opts = new LinkedHashMap<>();
         opts.put("title-asc",      "catalog.sort.title.asc");
         opts.put("title-desc",     "catalog.sort.title.desc");
         opts.put("condition-asc",  "catalog.sort.condition.asc");
         opts.put("condition-desc", "catalog.sort.condition.desc");
-        opts.put("price-asc",      "catalog.sort.price.asc");
-        opts.put("price-desc",     "catalog.sort.price.desc");
+        if (hasDateRange) {
+            opts.put("total-price-asc",  "catalog.sort.total-price.asc");
+            opts.put("total-price-desc", "catalog.sort.total-price.desc");
+        } else {
+            opts.put("price-asc",  "catalog.sort.price.asc");
+            opts.put("price-desc", "catalog.sort.price.desc");
+        }
         opts.put("rating-desc",    "catalog.sort.rating.desc");
         opts.put("rating-asc",     "catalog.sort.rating.asc");
         return Collections.unmodifiableMap(opts);

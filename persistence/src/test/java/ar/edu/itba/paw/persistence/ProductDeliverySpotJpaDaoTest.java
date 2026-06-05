@@ -130,10 +130,8 @@ public class ProductDeliverySpotJpaDaoTest {
         final String duplicatedDescription = POPULATOR_ACTIVE_SPOT_1_DESCRIPTION;
 
         // 2. Exercise
-        Assertions.assertDoesNotThrow(() -> {
-            deliverySpotDao.create(productId, duplicatedDescription);
-            em.flush();
-        });
+        deliverySpotDao.create(productId, duplicatedDescription);
+        em.flush();
 
         // 3. Assert — both rows coexist (the populator one + the new one)
         Assertions.assertEquals(2, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, SPOTS_TABLE,

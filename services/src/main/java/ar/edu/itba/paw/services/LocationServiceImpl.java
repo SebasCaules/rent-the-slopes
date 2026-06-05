@@ -41,7 +41,7 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional
     public Location requestLocation(final String name, final String countryRegion, final Long requesterId) {
-        if (userService.findById(requesterId).isEmpty()) {
+        if (!userService.exists(requesterId)) {
             throw new ResourceNotFoundException("User not found: " + requesterId);
         }
         final Location saved = locationDao.createPending(name, countryRegion, requesterId);

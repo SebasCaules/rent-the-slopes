@@ -93,7 +93,7 @@ public class LocationServiceImplTest {
     public void testRequestLocationWhenUserExistsReturnsPendingLocation() {
         // 1. Arrange
         final User requester = userWithId(REQUESTER_ID, PREFERRED_LANGUAGE);
-        Mockito.when(userService.findById(REQUESTER_ID)).thenReturn(Optional.of(requester));
+        Mockito.when(userService.exists(REQUESTER_ID)).thenReturn(true);
         final Location persisted = new Location(LOCATION_NAME, COUNTRY_REGION, requester, REQUESTED_AT);
         ReflectionTestUtils.setField(persisted, "id", LOCATION_ID);
         Mockito.when(locationDao.createPending(LOCATION_NAME, COUNTRY_REGION, REQUESTER_ID)).thenReturn(persisted);
@@ -114,7 +114,7 @@ public class LocationServiceImplTest {
     @Test
     public void testRequestLocationWhenUserNotFoundThrowsResourceNotFoundException() {
         // 1. Arrange
-        Mockito.when(userService.findById(NON_EXISTENT_USER_ID)).thenReturn(Optional.empty());
+        Mockito.when(userService.exists(NON_EXISTENT_USER_ID)).thenReturn(false);
 
         // 2. Exercise + 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,

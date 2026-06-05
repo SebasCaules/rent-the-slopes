@@ -84,6 +84,7 @@ public class ReplicateProductController extends BaseProductFormController {
         formOptionsHelper.addFormOptions(mav);
         mav.addObject("publishFormConfigJson",
                 formOptionsHelper.buildPublishFormConfigJson(false, false));
+        mav.addObject("imageIdsJson", formOptionsHelper.buildImageIdsJson(source.getImages()));
         mav.addObject("descriptionMaxLength", PublishProductForm.DESCRIPTION_MAX_LENGTH);
         return mav;
     }

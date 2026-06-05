@@ -6,10 +6,9 @@
     var contextPath = gallery.dataset.contextPath || '';
     // Localized strings resolved server-side; shared with publish-form.js via the same config object.
     var i18n = (window.__publishFormConfig || {}).i18n || {};
-    var dataEl = document.getElementById('edit-image-data');
     var order;
     try {
-        order = dataEl ? JSON.parse(dataEl.textContent) : [];
+        order = JSON.parse(gallery.dataset.imageIds || '[]');
     } catch (e) {
         order = [];
     }

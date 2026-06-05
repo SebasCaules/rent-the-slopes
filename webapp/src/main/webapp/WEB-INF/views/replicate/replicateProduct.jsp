@@ -56,8 +56,8 @@
                         <spring:message code="replicate.section.sourcePhotos.desc" var="sourcePhotosDesc"/>
                         <paw:form-section title="${sourcePhotosTitle}" description="${sourcePhotosDesc}">
                             <div id="edit-image-gallery" class="image-preview-grid"
-                                 data-context-path="${pageContext.request.contextPath}"></div>
-                            <script id="edit-image-data" type="application/json">[<c:forEach var="img" items="${publication.images}" varStatus="s">${img.id}<c:if test="${!s.last}">,</c:if></c:forEach>]</script>
+                                 data-context-path="${pageContext.request.contextPath}"
+                                 data-image-ids="<c:out value='${imageIdsJson}'/>"></div>
                             <%-- Los hidden inputs se sincronizan por JS --%>
                             <div id="existing-image-inputs"></div>
                             <form:errors path="productImages" cssClass="publish-field__error" element="span"/>

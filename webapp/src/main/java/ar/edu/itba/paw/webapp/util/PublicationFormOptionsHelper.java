@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.webapp.util;
 
+import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -13,7 +14,9 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -39,6 +42,18 @@ public class PublicationFormOptionsHelper {
         config.put("maxSizeMb", maxSizeMb);
         config.put("i18n", buildJsMessages());
         return JsonUtils.writeOrFallback(objectMapper, config, "{}");
+    }
+
+    // Ordered image ids for the interactive edit/replicate gallery, rendered into a data-* attribute
+    // (read by edit-images.js via JSON.parse) — keeps the array out of a raw-EL <script> block.
+    public String buildImageIdsJson(final List<Image> images) {
+        final List<Long> ids = new ArrayList<>();
+        if (images != null) {
+            for (final Image image : images) {
+                ids.add(image.getId());
+            }
+        }
+        return JsonUtils.writeArrayOrEmpty(objectMapper, ids);
     }
 
     public String buildPublishFormConfigJson(final boolean showCoverBadge, final boolean requirePhotos) {

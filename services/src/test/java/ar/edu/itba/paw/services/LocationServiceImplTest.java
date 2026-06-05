@@ -4,7 +4,7 @@ import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.LocationStatus;
 import ar.edu.itba.paw.persistence.LocationDao;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -200,12 +200,12 @@ public class LocationServiceImplTest {
     }
 
     @Test
-    public void testApproveWhenLocationNotPendingThrowsForbiddenException() {
+    public void testApproveWhenLocationNotPendingThrowsConflictException() {
         // 1. Arrange — already ACTIVE; cannot be approved again.
         Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(activeLocation()));
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
+        Assertions.assertThrows(ConflictException.class,
                 () -> locationService.approve(LOCATION_ID, ADMIN_ID, SLUG));
     }
 
@@ -255,12 +255,12 @@ public class LocationServiceImplTest {
     }
 
     @Test
-    public void testRejectWhenLocationNotPendingThrowsForbiddenException() {
+    public void testRejectWhenLocationNotPendingThrowsConflictException() {
         // 1. Arrange
         Mockito.when(locationDao.findByIdWithRequester(LOCATION_ID)).thenReturn(Optional.of(activeLocation()));
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
+        Assertions.assertThrows(ConflictException.class,
                 () -> locationService.reject(LOCATION_ID, ADMIN_ID));
     }
 

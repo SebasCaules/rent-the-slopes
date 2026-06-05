@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.models;
 
+import java.util.Collections;
 import java.util.List;
 
 public class Page<T> {
@@ -16,7 +17,7 @@ public class Page<T> {
         this.totalCount = totalCount;
     }
 
-    public List<T> getContent()  { return content; }
+    public List<T> getContent()  { return content == null ? Collections.emptyList() : Collections.unmodifiableList(content); }
     public int getPageNumber()   { return pageNumber; }
     public int getPageSize()     { return pageSize; }
     public long getTotalCount()  { return totalCount; }

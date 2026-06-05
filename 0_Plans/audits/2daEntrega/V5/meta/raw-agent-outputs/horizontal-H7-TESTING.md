@@ -84,7 +84,7 @@ Hits de `thenThrow` (cada uno revisado): `ReportServiceImplTest:77` (ResourceNot
 - `docs/testing.md` §"What to test in services" + `docs/testing.md` §"Required test coverage": *"All flows that touch the database must have tests — happy paths AND unhappy paths."*
 - **Fix:** crear `AdminActionServiceImplTest` con: 1 happy (`log` válido devuelve `AdminAction`) + 4 unhappy (cada arg null → `MissingRequiredFieldException`).
 
-### T-08 — DEAD TEST: `RentJdbcDaoTest.java` — **bajo (sólo limpieza)**
+### T-08 — DEAD TEST: `RentJdbcDaoTest.java` — **bajo (sólo limpieza)** (Done)
 
 - **Ubicación:** `persistence/src/test/java/ar/edu/itba/paw/persistence/RentJdbcDaoTest.java`.
 - **Contenido:** archivo de 4 líneas con SOLO un comentario "Tests de la implementación legacy JDBC reemplazada por RentJpaDao. Ver RentJpaDaoTest para la suite activa." **No tiene `class`, no tiene `@Test`, no tiene `import`.** No compila como test (no es un tipo JUnit) pero tampoco rompe el build porque solo tiene el `package`.

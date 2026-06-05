@@ -71,18 +71,25 @@
                     </c:if>
 
                     <spring:message code="filter.label.dateRange" var="filterLabelDateRange"/>
-                    <paw:filter-section title="${filterLabelDateRange}" sectionId="dateRange" expanded="${hasDateFilter or not empty dateRangeErrors}">
+                    <paw:filter-section title="${filterLabelDateRange}" sectionId="dateRange" expanded="${hasDateFilter or hasDateRangeError}">
                         <paw:calendar
                                 id="catalog-date-range"
                                 startName="dateFrom"
                                 endName="dateTo"
                                 startValue="${fn:escapeXml(criteria.dateFrom)}"
                                 endValue="${fn:escapeXml(criteria.dateTo)}" />
-                        <c:if test="${not empty dateRangeErrors}">
-                            <c:forEach var="dateRangeError" items="${dateRangeErrors}">
-                                <p class="formError"><c:out value="${dateRangeError}"/></p>
-                            </c:forEach>
-                        </c:if>
+                        <%-- Errors taken straight from the BindingResult (@FutureOrPresentDate on dateFrom,
+                             @ValidDateRange on dateTo) — same mechanism as the publish form's <form:errors>. --%>
+                        <spring:bind path="catalogDateRangeForm.dateFrom">
+                            <c:if test="${status.error}">
+                                <p class="formError"><c:out value="${status.errorMessage}"/></p>
+                            </c:if>
+                        </spring:bind>
+                        <spring:bind path="catalogDateRangeForm.dateTo">
+                            <c:if test="${status.error}">
+                                <p class="formError"><c:out value="${status.errorMessage}"/></p>
+                            </c:if>
+                        </spring:bind>
                     </paw:filter-section>
 
                     <paw:filter-section title="${filterLabelLocation}" sectionId="location" expanded="${not empty selectedLocationSlugs}">
@@ -145,7 +152,7 @@
                         </c:forEach>
                     </paw:filter-section>
 
-                    <paw:filter-section title="${filterLabelCurrency}" sectionId="currency" expanded="${not empty criteria.currencies or not empty priceRangeErrors}">
+                    <paw:filter-section title="${filterLabelCurrency}" sectionId="currency" expanded="${not empty criteria.currencies}">
                         <c:forEach var="currencyOpt" items="${currencies}">
                             <spring:message code="enum.currency.${currencyOpt.slug}" var="currText"/>
                             <c:set var="currencyChecked" value="${criteria.currencies.contains(currencyOpt)}" />
@@ -184,13 +191,20 @@
                                                aria-label="${fn:escapeXml(filterPriceRangeMax)} ${fn:escapeXml(currText)}" />
                                     </div>
                                 </div>
-                                <%-- Per-currency validation error, rendered right under this currency's
-                                     inputs so it never shifts the other currencies' layout. --%>
-                                <c:if test="${not empty priceRangeErrors[currencyOpt.slug]}">
-                                    <p class="formError currency-price-range__error">
-                                        <spring:message code="${priceRangeErrors[currencyOpt.slug]}"/>
-                                    </p>
-                                </c:if>
+                                <%-- Per-currency validation error, taken straight from the BindingResult
+                                     (@Positive / @ValidPriceRange / non-numeric) and rendered right under
+                                     this currency's inputs so it never shifts the other currencies' layout.
+                                     min>max binds to maxPrice; an invalid amount binds to its own field. --%>
+                                <spring:bind path="catalogPriceRangeForm.minPrice.${currencyOpt.slug}">
+                                    <c:if test="${status.error}">
+                                        <p class="formError currency-price-range__error"><c:out value="${status.errorMessage}"/></p>
+                                    </c:if>
+                                </spring:bind>
+                                <spring:bind path="catalogPriceRangeForm.maxPrice.${currencyOpt.slug}">
+                                    <c:if test="${status.error}">
+                                        <p class="formError currency-price-range__error"><c:out value="${status.errorMessage}"/></p>
+                                    </c:if>
+                                </spring:bind>
                             </div>
                         </c:forEach>
                     </paw:filter-section>
@@ -506,14 +520,17 @@
             });
 
             // Sort dropdown lives outside the filter form: map its combined value
-            // ("title-asc" / "price-desc" / ...) into the two hidden inputs and submit.
+            // ("title-asc" / "price-desc" / "total-price-asc" / ...) into the two hidden inputs and submit.
+            // Split on the LAST hyphen: the orderBy slug itself may contain one ("total-price"), so the
+            // direction is always the suffix after the final '-'.
             var sortSelect = document.getElementById('catalog-sort-select');
             if (sortSelect) {
                 sortSelect.addEventListener('change', function (e) {
-                    var parts = e.target.value.split('-');
-                    if (parts.length !== 2) return;
-                    document.getElementById('hidden-orderBy').value   = parts[0];
-                    document.getElementById('hidden-direction').value = parts[1];
+                    var value = e.target.value;
+                    var i = value.lastIndexOf('-');
+                    if (i < 0) return;
+                    document.getElementById('hidden-orderBy').value   = value.substring(0, i);
+                    document.getElementById('hidden-direction').value = value.substring(i + 1);
                     submitForm();
                 });
             }

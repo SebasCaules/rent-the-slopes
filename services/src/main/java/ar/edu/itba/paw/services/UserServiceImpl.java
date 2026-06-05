@@ -99,6 +99,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean exists(final Long id) {
+        return userDao.existsById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<User> findByIds(final Collection<Long> ids) {
         return userDao.findByIds(ids);
     }

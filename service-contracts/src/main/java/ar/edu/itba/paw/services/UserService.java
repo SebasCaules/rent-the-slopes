@@ -16,6 +16,11 @@ public interface UserService {
     User createUser(final String name, final String surname, final String email, final String rawPassword);
     Optional<User> findByEmail(final String email);
     Optional<User> findById(final Long id);
+
+    /** True iff a user with the given id exists. Lightweight presence check (SELECT 1) for callers
+     *  that only need to validate existence without loading the entity. */
+    boolean exists(final Long id);
+
     List<User> findByIds(Collection<Long> ids);
     Map<Long, User> findAsMapByIds(Collection<Long> ids);
 

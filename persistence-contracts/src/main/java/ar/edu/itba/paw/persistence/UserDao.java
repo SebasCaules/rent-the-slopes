@@ -37,6 +37,10 @@ public interface UserDao { // Sebas
 
     Optional<User> findById(final Long id);
 
+    /** True iff a user with the given id exists. Lightweight existence check (SELECT 1) that avoids
+     *  loading the full entity when callers only need to assert presence. */
+    boolean existsById(final Long id);
+
     /** Batch lookup. Returns the users whose ids are in the given collection. Avoids N+1 in
      *  callers that need to map a list of foreign keys to user data. */
     List<User> findByIds(final Collection<Long> ids);

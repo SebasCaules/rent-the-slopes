@@ -108,6 +108,18 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
+    public boolean existsById(final Long id) {
+        if (id == null) {
+            return false;
+        }
+        return !em.createQuery("SELECT 1 FROM User u WHERE u.id = :id", Integer.class)
+                .setParameter("id", id)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
+
+    @Override
     public List<User> findByIds(final Collection<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();

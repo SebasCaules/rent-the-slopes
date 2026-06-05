@@ -1,11 +1,13 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Location;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.LocationStatus;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,7 +18,16 @@ public class LocationJpaDao implements LocationDao {
     private EntityManager em;
 
     @Override
-    public Location create(final Location location) {
+    public Location createActive(final String name, final String countryRegion, final String slug) {
+        final Location location = new Location(name, countryRegion, slug, LocalDateTime.now());
+        em.persist(location);
+        return location;
+    }
+
+    @Override
+    public Location createPending(final String name, final String countryRegion, final Long requesterId) {
+        final User requester = em.getReference(User.class, requesterId);
+        final Location location = new Location(name, countryRegion, requester, LocalDateTime.now());
         em.persist(location);
         return location;
     }

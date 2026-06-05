@@ -8,7 +8,11 @@ import java.util.Optional;
 
 public interface LocationDao {
 
-    Location create(Location location);
+    /** Admin path: persists an ACTIVE location with a slug and no requester. */
+    Location createActive(String name, String countryRegion, String slug);
+
+    /** User-request path: persists a PENDING location owned by the requester, no slug yet. */
+    Location createPending(String name, String countryRegion, Long requesterId);
 
     Optional<Location> findById(Long id);
 

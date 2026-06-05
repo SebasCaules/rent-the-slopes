@@ -94,11 +94,9 @@ public class LocationServiceImplTest {
         // 1. Arrange
         final User requester = userWithId(REQUESTER_ID, PREFERRED_LANGUAGE);
         Mockito.when(userService.findById(REQUESTER_ID)).thenReturn(Optional.of(requester));
-        Mockito.when(locationDao.create(Mockito.any(Location.class))).thenAnswer(inv -> {
-            final Location passed = inv.getArgument(0);
-            ReflectionTestUtils.setField(passed, "id", LOCATION_ID);
-            return passed;
-        });
+        final Location persisted = new Location(LOCATION_NAME, COUNTRY_REGION, requester, REQUESTED_AT);
+        ReflectionTestUtils.setField(persisted, "id", LOCATION_ID);
+        Mockito.when(locationDao.createPending(LOCATION_NAME, COUNTRY_REGION, REQUESTER_ID)).thenReturn(persisted);
 
         // 2. Exercise
         final Location result = locationService.requestLocation(LOCATION_NAME, COUNTRY_REGION, REQUESTER_ID);
@@ -130,11 +128,9 @@ public class LocationServiceImplTest {
     @Test
     public void testCreateByAdminReturnsActiveLocation() {
         // 1. Arrange
-        Mockito.when(locationDao.create(Mockito.any(Location.class))).thenAnswer(inv -> {
-            final Location passed = inv.getArgument(0);
-            ReflectionTestUtils.setField(passed, "id", LOCATION_ID);
-            return passed;
-        });
+        final Location persisted = new Location(LOCATION_NAME, COUNTRY_REGION, SLUG, REQUESTED_AT);
+        ReflectionTestUtils.setField(persisted, "id", LOCATION_ID);
+        Mockito.when(locationDao.createActive(LOCATION_NAME, COUNTRY_REGION, SLUG)).thenReturn(persisted);
 
         // 2. Exercise
         final Location result = locationService.createByAdmin(LOCATION_NAME, COUNTRY_REGION, SLUG);

@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Location;
-import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.LocationStatus;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,7 +52,6 @@ public class LocationJpaDaoTest {
     private static final String POPULATOR_BARILOCHE_NAME = "Bariloche";
     private static final String POPULATOR_BARILOCHE_COUNTRY_REGION = "Río Negro, Argentina";
     private static final String NON_EXISTENT_SLUG = "non-existent-slug";
-    private static final LocalDateTime REQUESTED_AT = LocalDateTime.of(2026, 1, 1, 10, 0);
 
     @BeforeEach
     public void setUp() {
@@ -70,15 +67,13 @@ public class LocationJpaDaoTest {
     // ---------------------------------------------------------------------
 
     @Test
-    public void testCreateWhenPendingLocationFromRequesterReturnsPersistedLocation() {
+    public void testCreatePendingFromRequesterReturnsPersistedLocation() {
         // 1. Arrange
         final String name = "[PENDING_NAME]";
         final String countryRegion = "[PENDING_REGION]";
-        final User requester = em.getReference(User.class, POPULATOR_REQUESTER_ID);
-        final Location toPersist = new Location(name, countryRegion, requester, REQUESTED_AT);
 
         // 2. Exercise
-        final Location result = locationDao.create(toPersist);
+        final Location result = locationDao.createPending(name, countryRegion, POPULATOR_REQUESTER_ID);
         em.flush();
 
         // 3. Assert
@@ -99,15 +94,14 @@ public class LocationJpaDaoTest {
     }
 
     @Test
-    public void testCreateWhenActiveLocationFromAdminReturnsPersistedLocation() {
+    public void testCreateActiveFromAdminReturnsPersistedLocation() {
         // 1. Arrange
         final String name = "[ACTIVE_NAME]";
         final String countryRegion = "[ACTIVE_REGION]";
         final String slug = "new-active-slug";
-        final Location toPersist = new Location(name, countryRegion, slug, REQUESTED_AT);
 
         // 2. Exercise
-        final Location result = locationDao.create(toPersist);
+        final Location result = locationDao.createActive(name, countryRegion, slug);
         em.flush();
 
         // 3. Assert

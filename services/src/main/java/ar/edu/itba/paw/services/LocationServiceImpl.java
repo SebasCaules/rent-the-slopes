@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -42,10 +41,10 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional
     public Location requestLocation(final String name, final String countryRegion, final Long requesterId) {
-        final User requester = userService.findById(requesterId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + requesterId));
-        final Location location = new Location(name, countryRegion, requester, LocalDateTime.now());
-        final Location saved = locationDao.create(location);
+        if (userService.findById(requesterId).isEmpty()) {
+            throw new ResourceNotFoundException("User not found: " + requesterId);
+        }
+        final Location saved = locationDao.createPending(name, countryRegion, requesterId);
         LOGGER.info("Location requested locationId={} name='{}' requesterId={}", saved.getId(), name, requesterId);
         return saved;
     }
@@ -53,8 +52,7 @@ public class LocationServiceImpl implements LocationService {
     @Override
     @Transactional
     public Location createByAdmin(final String name, final String countryRegion, final String slug) {
-        final Location location = new Location(name, countryRegion, slug, LocalDateTime.now());
-        final Location saved = locationDao.create(location);
+        final Location saved = locationDao.createActive(name, countryRegion, slug);
         LOGGER.info("Location created by admin locationId={} name='{}' slug='{}'", saved.getId(), name, slug);
         return saved;
     }

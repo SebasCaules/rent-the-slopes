@@ -1,7 +1,7 @@
 # Plan — Sort `TOTAL_PRICE` en el catálogo (en SQL)
 
 > **Tipo:** Feature / Refactor · **Tópico:** `products/`
-> **Estado:** **Fases 1 (DAO) y 2 (service) implementadas** · Fase 3 (controller/vista) pendiente.
+> **Estado:** ✅ **Implementado** — Fases 1 (DAO), 2 (service) y 3 (controller/vista) completas. `mvn clean package` verde.
 > **Precede:** `plan_catalog-rent-total-in-sql.md` (ya implementado: `ProductDao.computeRentTotals` calcula el total por rango en SQL).
 > **Supera a:** `analysis_total-price-sort-approaches.md` — ese análisis recomendaba la Opción A (sort en memoria); el código ya tomó el camino SQL (Opción B). El comentario en `ProductJpaDao.computeRentTotals` (líneas 329-337) declara explícitamente que su CTE es el esqueleto de este sort. El análisis quedó **desactualizado** y se conserva sólo como registro histórico.
 
@@ -227,7 +227,7 @@ Así la exclusión mutua queda garantizada también en la UI: nunca se muestran 
 
 ---
 
-### Fase 3 — Controller + vista + i18n (módulo `webapp`)
+### Fase 3 — Controller + vista + i18n (módulo `webapp`) ✅ IMPLEMENTADA
 
 **Cambios en `CatalogController`:**
 1. Reemplazar la constante estática `SORT_OPTIONS` por un builder **por estado** (§3.4): `buildSortOptions(boolean hasDateRange)` que incluye `price-*` **o** `total-price-*` según corresponda (más los fijos title/condition/rating).

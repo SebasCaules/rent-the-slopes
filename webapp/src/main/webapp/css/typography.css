@@ -43,14 +43,6 @@
   color: var(--slate-500);
 }
 
-.text-color-cyan-50 {
-  color: var(--cyan-50);
-}
-
-.text-color-cyan-600 {
-  color: var(--cyan-600);
-}
-
 /* ---------------- TYPOGRAPHY ---------------- */
 
 .text {
@@ -142,14 +134,6 @@
 
 .text-color-slate-500 {
   color: var(--color-text-subtle);
-}
-
-.text-color-cyan-50 {
-  color: var(--color-accent-soft);
-}
-
-.text-color-cyan-600 {
-  color: var(--color-accent-hover);
 }
 
 .text-inline {

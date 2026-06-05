@@ -690,10 +690,29 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public CatalogOrderBy effectiveCatalogOrderBy(final CatalogOrderBy requested, final boolean hasDateRange) {
+        if (hasDateRange && requested == CatalogOrderBy.PRICE) {
+            return CatalogOrderBy.TOTAL_PRICE;
+        }
+        if (!hasDateRange && requested == CatalogOrderBy.TOTAL_PRICE) {
+            return CatalogOrderBy.PRICE;
+        }
+        return requested;
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Page<CatalogItem> searchCatalog(final CatalogCriteria raw) {
         final int pageNumber = normalizePageNumber(raw.getPageNumber());
         final String query = normalizeQuery(raw.getQuery());
+
+        final LocalDate dateFrom = raw.getDateFrom();
+        final LocalDate dateTo   = raw.getDateTo();
+        final boolean dateFilterActive = dateFrom != null && dateTo != null;
+        // Defense in depth: normalize the price sort to the date-range state (PRICE<->TOTAL_PRICE swap),
+        // so a direct caller cannot ask for TOTAL_PRICE without a range or PRICE with one. The controller
+        // already shows the matching dropdown option; here we make the DAO query coherent regardless.
+        final CatalogOrderBy effectiveOrderBy = effectiveCatalogOrderBy(raw.getOrderBy(), dateFilterActive);
 
         final CatalogCriteria normalized = CatalogCriteria.builder()
                 .locationIds(raw.getLocationIds())
@@ -704,16 +723,19 @@ public class ProductServiceImpl implements ProductService {
                 .priceRanges(raw.getPriceRanges())
                 .query(query)
                 .pageNumber(pageNumber)
-                .orderBy(raw.getOrderBy())
+                .orderBy(effectiveOrderBy)
                 .direction(raw.getDirection())
                 .minRating(raw.getMinRating())
-                .dateFrom(raw.getDateFrom())
-                .dateTo(raw.getDateTo())
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
                 .build();
 
-        final LocalDate dateFrom = normalized.getDateFrom();
-        final LocalDate dateTo   = normalized.getDateTo();
-        final boolean dateFilterActive = dateFrom != null && dateTo != null;
+        // TOTAL_PRICE sort: a single DAO query orders by the range total AND returns that total per page
+        // product, so the card is hydrated from the same result — the total is computed only once (it does
+        // NOT go through findByCriteria, whose ORDER BY has no range-total expression).
+        if (dateFilterActive && effectiveOrderBy == CatalogOrderBy.TOTAL_PRICE) {
+            return searchCatalogByTotalPrice(normalized);
+        }
 
         final Page<Product> partialPage = productDao.findByCriteria(normalized);
         if (partialPage.getContent().isEmpty()) {
@@ -738,10 +760,9 @@ public class ProductServiceImpl implements ProductService {
                     partialPage.getTotalCount());
         }
 
-        // The rent total per product is now computed in SQL by the DAO (effective price per day with
-        // Price.EFFECTIVE_ORDER precedence, summed over the range) instead of loading every overlapping
-        // price and folding it in Java here. This is the stepping stone toward sorting by TOTAL_PRICE
-        // before pagination (the DAO query carries the total, so a future ORDER BY total lives there).
+        // Date range active but the sort is NOT by total (title/condition/rating): the page order comes
+        // from findByCriteria; computeRentTotals supplies the per-card total for the page's ids only — one
+        // total computation, for display.
         final Map<Long, RentTotalSummary> totals = productDao.computeRentTotals(ids, dateFrom, dateTo);
 
         // Domain invariant: every product always has a default price (price_from in the past,
@@ -761,6 +782,36 @@ public class ProductServiceImpl implements ProductService {
         hydrateRatings(items.stream().map(CatalogItem::getProduct).collect(Collectors.toList()));
         return new Page<>(items, partialPage.getPageNumber(), partialPage.getPageSize(),
                 partialPage.getTotalCount());
+    }
+
+    // TOTAL_PRICE sort path: the DAO orders by the range total and returns it per page product; we hydrate
+    // the products in that order (JOIN FETCH, no N+1) and reuse the same totals for each card — no second
+    // total computation. Membership/totalCount match findByCriteria (the DAO uses the same WHERE/count).
+    private Page<CatalogItem> searchCatalogByTotalPrice(final CatalogCriteria normalized) {
+        final Page<RentTotalSummary> totalsPage = productDao.findPagedRentTotalsByCriteria(normalized);
+        if (totalsPage.getContent().isEmpty()) {
+            return new Page<>(Collections.emptyList(), totalsPage.getPageNumber(),
+                    totalsPage.getPageSize(), totalsPage.getTotalCount());
+        }
+
+        final List<Long> ids = totalsPage.getContent().stream()
+                .map(RentTotalSummary::getProductId).collect(Collectors.toList());
+        final Map<Long, RentTotalSummary> totalsById = totalsPage.getContent().stream()
+                .collect(Collectors.toMap(RentTotalSummary::getProductId, s -> s));
+        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+
+        // findByIdsOrdered returns the products in the exact `ids` (= total-sorted) order.
+        final List<CatalogItem> items = new ArrayList<>();
+        for (final Product p : productDao.findByIdsOrdered(ids)) {
+            final RentTotalSummary summary = totalsById.get(p.getId());
+            final RentPriceResult rentTotal = new RentPriceResult(summary.getTotal(), summary.getCurrency());
+            items.add(new CatalogItem(
+                    rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null),
+                    rentTotal));
+        }
+        hydrateRatings(items.stream().map(CatalogItem::getProduct).collect(Collectors.toList()));
+        return new Page<>(items, totalsPage.getPageNumber(), totalsPage.getPageSize(),
+                totalsPage.getTotalCount());
     }
 
     @Override

@@ -941,6 +941,121 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(Currency.ARS, rentTotal.getCurrency());
     }
 
+    @Test
+    public void testSearchCatalogWhenTotalPriceSortReturnsTotalOrderedPageHydratedOnce() {
+        // 1. Arrange — TOTAL_PRICE + complete range routes to findPagedRentTotalsByCriteria, which both
+        // orders by the total AND carries it; the service reuses it (no computeRentTotals) and hydrates the
+        // products in the DAO's order via findByIdsOrdered.
+        final Long firstId  = 2L;
+        final Long secondId = PRODUCT_ID;
+        final LocalDate dateFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate dateTo   = LocalDate.of(2026, 6, 3);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .pageNumber(1)
+                .orderBy(CatalogOrderBy.TOTAL_PRICE)
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
+                .build();
+        final RentTotalSummary firstSummary  = new RentTotalSummary(firstId,  BigDecimal.valueOf(500), Currency.USD);
+        final RentTotalSummary secondSummary = new RentTotalSummary(secondId, BigDecimal.valueOf(300), Currency.ARS);
+        final Page<RentTotalSummary> totalsPage =
+                new Page<>(List.of(firstSummary, secondSummary), 1, CatalogCriteria.PAGE_SIZE, 2L);
+        Mockito.when(productDao.findPagedRentTotalsByCriteria(Mockito.argThat(c ->
+                c != null && c.getOrderBy() == CatalogOrderBy.TOTAL_PRICE
+                        && dateFrom.equals(c.getDateFrom()) && dateTo.equals(c.getDateTo()))))
+                .thenReturn(totalsPage);
+        Mockito.when(productImageService.findByProductIds(List.of(firstId, secondId)))
+                .thenReturn(Collections.emptyMap());
+        Mockito.when(productDao.findByIdsOrdered(List.of(firstId, secondId)))
+                .thenReturn(List.of(buildShell(firstId), buildShell(secondId)));
+
+        // 2. Exercise
+        final Page<CatalogItem> result = productService.searchCatalog(input);
+
+        // 3. Assert — items in the DAO's total order, each card carrying its own summary's total/currency.
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(List.of(firstId, secondId),
+                result.getContent().stream().map(i -> i.getProduct().getId()).collect(java.util.stream.Collectors.toList()));
+        Assertions.assertEquals(0, BigDecimal.valueOf(500).compareTo(result.getContent().get(0).getRentTotal().getTotal()));
+        Assertions.assertEquals(Currency.USD, result.getContent().get(0).getRentTotal().getCurrency());
+        Assertions.assertEquals(0, BigDecimal.valueOf(300).compareTo(result.getContent().get(1).getRentTotal().getTotal()));
+        Assertions.assertEquals(Currency.ARS, result.getContent().get(1).getRentTotal().getCurrency());
+    }
+
+    // ===== effectiveCatalogOrderBy (price-sort mutual exclusion) =====
+
+    @Test
+    public void testEffectiveCatalogOrderByWhenPriceWithoutRangeReturnsPrice() {
+        // 1. Arrange
+        final boolean hasDateRange = false;
+
+        // 2. Exercise
+        final CatalogOrderBy result = productService.effectiveCatalogOrderBy(CatalogOrderBy.PRICE, hasDateRange);
+
+        // 3. Assert
+        Assertions.assertEquals(CatalogOrderBy.PRICE, result);
+    }
+
+    @Test
+    public void testEffectiveCatalogOrderByWhenPriceWithRangeReturnsTotalPrice() {
+        // 1. Arrange
+        final boolean hasDateRange = true;
+
+        // 2. Exercise
+        final CatalogOrderBy result = productService.effectiveCatalogOrderBy(CatalogOrderBy.PRICE, hasDateRange);
+
+        // 3. Assert
+        Assertions.assertEquals(CatalogOrderBy.TOTAL_PRICE, result);
+    }
+
+    @Test
+    public void testEffectiveCatalogOrderByWhenTotalPriceWithRangeReturnsTotalPrice() {
+        // 1. Arrange
+        final boolean hasDateRange = true;
+
+        // 2. Exercise
+        final CatalogOrderBy result = productService.effectiveCatalogOrderBy(CatalogOrderBy.TOTAL_PRICE, hasDateRange);
+
+        // 3. Assert
+        Assertions.assertEquals(CatalogOrderBy.TOTAL_PRICE, result);
+    }
+
+    @Test
+    public void testEffectiveCatalogOrderByWhenTotalPriceWithoutRangeReturnsPrice() {
+        // 1. Arrange
+        final boolean hasDateRange = false;
+
+        // 2. Exercise
+        final CatalogOrderBy result = productService.effectiveCatalogOrderBy(CatalogOrderBy.TOTAL_PRICE, hasDateRange);
+
+        // 3. Assert
+        Assertions.assertEquals(CatalogOrderBy.PRICE, result);
+    }
+
+    @Test
+    public void testEffectiveCatalogOrderByWhenTitleWithRangeReturnsTitle() {
+        // 1. Arrange
+        final boolean hasDateRange = true;
+
+        // 2. Exercise
+        final CatalogOrderBy result = productService.effectiveCatalogOrderBy(CatalogOrderBy.TITLE, hasDateRange);
+
+        // 3. Assert — non-price sorts are valid in both states, so they pass through unchanged.
+        Assertions.assertEquals(CatalogOrderBy.TITLE, result);
+    }
+
+    @Test
+    public void testEffectiveCatalogOrderByWhenNullReturnsNull() {
+        // 1. Arrange
+        final boolean hasDateRange = true;
+
+        // 2. Exercise
+        final CatalogOrderBy result = productService.effectiveCatalogOrderBy(null, hasDateRange);
+
+        // 3. Assert — no requested sort passes through as null (the DAO defaults it to TITLE).
+        Assertions.assertNull(result);
+    }
+
     // ===== getAllProductsPaginated =====
 
     @Test

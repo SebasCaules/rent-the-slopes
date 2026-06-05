@@ -1,7 +1,7 @@
 # Plan — Sort `TOTAL_PRICE` en el catálogo (en SQL)
 
 > **Tipo:** Feature / Refactor · **Tópico:** `products/`
-> **Estado:** **Fase 1 implementada** (DAO) · Fases 2 (service) y 3 (controller/vista) pendientes.
+> **Estado:** **Fases 1 (DAO) y 2 (service) implementadas** · Fase 3 (controller/vista) pendiente.
 > **Precede:** `plan_catalog-rent-total-in-sql.md` (ya implementado: `ProductDao.computeRentTotals` calcula el total por rango en SQL).
 > **Supera a:** `analysis_total-price-sort-approaches.md` — ese análisis recomendaba la Opción A (sort en memoria); el código ya tomó el camino SQL (Opción B). El comentario en `ProductJpaDao.computeRentTotals` (líneas 329-337) declara explícitamente que su CTE es el esqueleto de este sort. El análisis quedó **desactualizado** y se conserva sólo como registro histórico.
 
@@ -180,7 +180,7 @@ Así la exclusión mutua queda garantizada también en la UI: nunca se muestran 
 
 ---
 
-### Fase 2 — Servicio: regla de exclusión + cableado del orden (módulo `services`)
+### Fase 2 — Servicio: regla de exclusión + cableado del orden (módulo `services`) ✅ IMPLEMENTADA
 
 **Cambios:**
 1. `service-contracts/ProductService`: agregar `CatalogOrderBy effectiveCatalogOrderBy(CatalogOrderBy requested, boolean hasDateRange)`.

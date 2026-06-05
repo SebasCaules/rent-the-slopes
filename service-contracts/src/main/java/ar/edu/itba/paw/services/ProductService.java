@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.TimeRange;
+import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -203,6 +204,21 @@ public interface ProductService {
     boolean existsById(Long productId);
 
     Page<CatalogItem> searchCatalog(CatalogCriteria criteria);
+
+    /**
+     * Resolves which sort actually applies given whether the catalog has a complete date range, enforcing
+     * the mutual exclusion between the two price sorts: {@code PRICE} (today's per-day price) is only valid
+     * <em>without</em> a range, {@code TOTAL_PRICE} (the range total) only <em>with</em> one. Requesting the
+     * wrong one for the current state is normalized — swapped to its counterpart — rather than rejected:
+     * {@code PRICE} with a range becomes {@code TOTAL_PRICE} and vice versa, preserving the user's
+     * "sort by price" intent and the direction. {@code TITLE}/{@code CONDITION}/{@code RATING} and
+     * {@code null} (no sort) pass through unchanged.
+     *
+     * <p>The rule lives here (not in the controller/enum) because choosing the valid sort for the search
+     * state is a business decision; the controller calls this only to render the matching dropdown option,
+     * and {@link #searchCatalog} applies it internally as defense in depth.
+     */
+    CatalogOrderBy effectiveCatalogOrderBy(CatalogOrderBy requested, boolean hasDateRange);
 
     /**
      * Resolves the price that is effective <em>as of today</em> for each given product id, keyed by

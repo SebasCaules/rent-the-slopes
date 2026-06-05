@@ -26,7 +26,7 @@ public class BlockServiceImplTest {
     private BlockDao blockDao;
 
     @Test
-    public void testCreateBlockWhenValidThenReturnsCreatedBlock() {
+    public void testCreateBlockWhenValidReturnsCreatedBlock() {
         // 1. Arrange
         final LocalDate from = LocalDate.of(2026, 6, 1);
         final LocalDate to   = LocalDate.of(2026, 6, 7);
@@ -48,7 +48,7 @@ public class BlockServiceImplTest {
     }
 
     @Test
-    public void testFindByIdWhenBlockExistsThenReturnsBlock() {
+    public void testFindByIdWhenBlockExistsReturnsBlock() {
         // 1. Arrange
         final Long id = 1L;
         final LocalDate from = LocalDate.of(2026, 6, 1);
@@ -67,7 +67,7 @@ public class BlockServiceImplTest {
     }
 
     @Test
-    public void testFindByIdWhenBlockDoesNotExistThenReturnsEmpty() {
+    public void testFindByIdWhenBlockDoesNotExistReturnsEmpty() {
         // 1. Arrange
         final Long blockId = 999L;
         Mockito.when(blockDao.findById(Mockito.anyLong())).thenReturn(Optional.empty());
@@ -80,7 +80,7 @@ public class BlockServiceImplTest {
     }
 
     @Test
-    public void testGetBlocksByProductWhenSomeBlocksExistThenReturnsList() {
+    public void testGetBlocksByProductWhenSomeBlocksExistReturnsList() {
         // 1. Arrange
         final Long productId = 42L;
         final Product product = Mockito.mock(Product.class);
@@ -99,7 +99,7 @@ public class BlockServiceImplTest {
     }
 
     @Test
-    public void testGetBlocksByProductWhenNoBlocksThenReturnsEmptyList() {
+    public void testGetBlocksByProductWhenNoBlocksReturnsEmptyList() {
         // 1. Arrange
         final Long productId = 42L;
         Mockito.when(blockDao.getBlocksByProduct(productId)).thenReturn(Collections.emptyList());

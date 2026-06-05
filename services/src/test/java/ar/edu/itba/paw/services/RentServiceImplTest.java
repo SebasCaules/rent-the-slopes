@@ -264,7 +264,7 @@ public class RentServiceImplTest {
     // ===== approveRent =====
 
     @Test
-    public void testApproveRentWhenPendingThenReturnsApprovedRent() {
+    public void testApproveRentWhenPendingReturnsApprovedRent() {
         // 1. Arrange — provider must have a CBU configured (#10) for approveRent to proceed.
         // approveRent does findById(1L) THREE times: once at the top (#10 CBU gate),
         // then transition() does findById twice (check + return).
@@ -353,7 +353,7 @@ public class RentServiceImplTest {
     // ===== rejectRent =====
 
     @Test
-    public void testRejectRentWhenPendingThenReturnsRejectedRent() {
+    public void testRejectRentWhenPendingReturnsRejectedRent() {
         // 1. Arrange
         final Rent pending  = Mockito.mock(Rent.class);
         Mockito.when(pending.getStatus()).thenReturn(RentStatus.PENDING);
@@ -385,7 +385,7 @@ public class RentServiceImplTest {
     // ===== acceptPayment =====
 
     @Test
-    public void testAcceptPaymentWhenPaymentPendingThenReturnsAcceptedRent() {
+    public void testAcceptPaymentWhenPaymentPendingReturnsAcceptedRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
         final User renter = userWithId(30L);
@@ -424,7 +424,7 @@ public class RentServiceImplTest {
     // ===== initiatePayment =====
 
     @Test
-    public void testInitiatePaymentWhenApprovedAndUploadThenReturnsPaymentPendingRent() {
+    public void testInitiatePaymentWhenApprovedAndUploadReturnsPaymentPendingRent() {
         // 1. Arrange
         final byte[] proofBytes = new byte[]{1, 2, 3};
         final Product product = productWithProvider(10L, 100L);
@@ -459,7 +459,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testInitiatePaymentWhenApprovedAndCashThenReturnsPaymentPendingRentWithoutImage() {
+    public void testInitiatePaymentWhenApprovedAndCashReturnsPaymentPendingRentWithoutImage() {
         // 1. Arrange — #10: CASH escape hatch. No image is created and method=CASH is persisted.
         final Product product = productWithProvider(10L, 100L);
         final User renter = userWithId(30L);
@@ -516,7 +516,7 @@ public class RentServiceImplTest {
     // ===== cancelRent =====
 
     @Test
-    public void testCancelRentWhenApprovedThenReturnsCancelledRent() {
+    public void testCancelRentWhenApprovedReturnsCancelledRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
         final User renter = userWithId(30L);
@@ -556,7 +556,7 @@ public class RentServiceImplTest {
     // ===== cancelPayment =====
 
     @Test
-    public void testCancelPaymentWhenPaymentPendingThenReturnsPaymentCancelledRent() {
+    public void testCancelPaymentWhenPaymentPendingReturnsPaymentCancelledRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
         final User renter = userWithId(30L);
@@ -595,7 +595,7 @@ public class RentServiceImplTest {
     // ===== expirePayment =====
 
     @Test
-    public void testExpirePaymentWhenPaymentPendingThenReturnsPaymentExpiredRent() {
+    public void testExpirePaymentWhenPaymentPendingReturnsPaymentExpiredRent() {
         // 1. Arrange
         final Rent pending = Mockito.mock(Rent.class);
         Mockito.when(pending.getStatus()).thenReturn(RentStatus.PAYMENT_PENDING);
@@ -636,7 +636,7 @@ public class RentServiceImplTest {
     // ===== expireRent =====
 
     @Test
-    public void testExpireRentWhenPaymentAcceptedThenReturnsExpiredRent() {
+    public void testExpireRentWhenPaymentAcceptedReturnsExpiredRent() {
         // 1. Arrange
         final Rent accepted = Mockito.mock(Rent.class);
         Mockito.when(accepted.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
@@ -795,7 +795,7 @@ public class RentServiceImplTest {
     // ===== respondToRent =====
 
     @Test
-    public void testRespondToRentWhenAcceptedThenReturnsApprovedRent() {
+    public void testRespondToRentWhenAcceptedReturnsApprovedRent() {
         // 1. Arrange — provider must have CBU configured (#10) for the approve branch.
         // respondToRent → approveRent calls findById THREE times before returning (CBU gate +
         // transition's check + transition's return), and one more for the email payload build.
@@ -824,7 +824,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testRespondToRentWhenRejectedThenReturnsRejectedRent() {
+    public void testRespondToRentWhenRejectedReturnsRejectedRent() {
         // 1. Arrange
         final Product product = productWithProvider(10L, 100L);
         final User renter = userWithId(30L);
@@ -862,7 +862,7 @@ public class RentServiceImplTest {
     }
 
     @Test
-    public void testCancelRentWhenProviderCancelsThenReturnsCancelledRent() {
+    public void testCancelRentWhenProviderCancelsReturnsCancelledRent() {
         // 1. Arrange — provider (100L) cancels their own approved rent
         final Product product = productWithProvider(10L, 100L);
         final User renter = userWithId(30L);

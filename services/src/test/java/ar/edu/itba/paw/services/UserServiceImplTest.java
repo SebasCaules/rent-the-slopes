@@ -133,7 +133,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testChangePasswordWhenValidThenReturnsUserWithNewHash() {
+    public void testChangePasswordWhenValidReturnsUserWithNewHash() {
         // 1. Arrange
         final String newRaw = "[NEW_RAW]";
         final String newHash = "[NEW_HASH]";
@@ -181,7 +181,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testVerifyPasswordWhenUserNotFoundThenReturnsFalse() {
+    public void testVerifyPasswordWhenUserNotFoundReturnsFalse() {
         // 1. Arrange
         Mockito.when(userDao.findByEmail("missing@test.com")).thenReturn(Optional.empty());
 
@@ -193,7 +193,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testVerifyPasswordWhenNullEmailThenReturnsFalse() {
+    public void testVerifyPasswordWhenNullEmailReturnsFalse() {
         // 1. Arrange
 
         // 2. Exercise
@@ -204,7 +204,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testVerifyPasswordWhenNullRawPasswordThenReturnsFalse() {
+    public void testVerifyPasswordWhenNullRawPasswordReturnsFalse() {
         // 1. Arrange
         final String email = "null-pass@example.com";
 
@@ -216,7 +216,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testVerifyPasswordWhenEmailHasWhitespaceAndCaseThenNormalizesAndReturnsTrue() {
+    public void testVerifyPasswordWhenEmailHasWhitespaceAndCaseNormalizesAndReturnsTrue() {
         // 1. Arrange
         final String hash = "[HASH]";
         final User user = User.withCredentials(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
@@ -231,7 +231,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateNameWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
+    public void testUpdateNameWhenInputHasWhitespaceTrimsAndReturnsUpdatedUser() {
         // 1. Arrange
         final User updated = User.withCredentials(3L, "Alice", "[SURNAME]", "user@example.com", "[PASS]", null);
         Mockito.when(userDao.updateName(3L, "Alice")).thenReturn(updated);
@@ -245,7 +245,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateSurnameWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
+    public void testUpdateSurnameWhenInputHasWhitespaceTrimsAndReturnsUpdatedUser() {
         // 1. Arrange
         final User updated = User.withCredentials(3L, "[NAME]", "Smith", "user@example.com", "[PASS]", null);
         Mockito.when(userDao.updateSurname(3L, "Smith")).thenReturn(updated);
@@ -259,7 +259,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateAddressWhenInputHasWhitespaceThenTrimsAndReturnsUpdatedUser() {
+    public void testUpdateAddressWhenInputHasWhitespaceTrimsAndReturnsUpdatedUser() {
         // 1. Arrange
         final User updated = User.builder().id(3L).name("[NAME]").surname("[SURNAME]")
                 .email("user@example.com").password("[PASS]").address("Av. Siempre Viva 742").build();
@@ -274,7 +274,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateAddressWhenNullThenReturnsUserWithNullAddress() {
+    public void testUpdateAddressWhenNullReturnsUserWithNullAddress() {
         // 1. Arrange
         final User updated = User.withCredentials(3L, "[NAME]", "[SURNAME]", "user@example.com", "[PASS]", null);
         Mockito.when(userDao.updateAddress(3L, null)).thenReturn(updated);
@@ -288,7 +288,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateAddressWhenBlankThenReturnsUserWithNullAddress() {
+    public void testUpdateAddressWhenBlankReturnsUserWithNullAddress() {
         // 1. Arrange
         final User updated = User.withCredentials(3L, "[NAME]", "[SURNAME]", "user@example.com", "[PASS]", null);
         Mockito.when(userDao.updateAddress(3L, null)).thenReturn(updated);
@@ -302,7 +302,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateAvailabilityWhenValidRangeThenReturnsUpdatedUser() {
+    public void testUpdateAvailabilityWhenValidRangeReturnsUpdatedUser() {
         // 1. Arrange
         final LocalTime from = LocalTime.of(9, 0);
         final LocalTime to = LocalTime.of(18, 30);
@@ -321,7 +321,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateProfilePictureWhenValidBytesThenReturnsImageId() {
+    public void testUpdateProfilePictureWhenValidBytesReturnsImageId() {
         // 1. Arrange
         final byte[] bytes = new byte[]{1, 2, 3};
         final Image image = new Image(55L, bytes);
@@ -335,7 +335,7 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testUpdateProfilePictureWhenEmptyBytesThenReturnsException() {
+    public void testUpdateProfilePictureWhenEmptyBytesThrowsException() {
         // 1. Arrange
 
         // 2. Exercise & 3. Assert

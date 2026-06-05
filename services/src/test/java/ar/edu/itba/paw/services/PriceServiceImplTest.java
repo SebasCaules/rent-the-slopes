@@ -35,7 +35,7 @@ public class PriceServiceImplTest {
     // --- createPrice ---
 
     @Test
-    public void testCreatePriceWhenValidInputThenReturnsCreatedPrice() {
+    public void testCreatePriceWhenValidInputReturnsCreatedPrice() {
         // 1. Arrange
         final BigDecimal amount = BigDecimal.valueOf(150);
         final LocalDate from = LocalDate.of(2026, 1, 1);

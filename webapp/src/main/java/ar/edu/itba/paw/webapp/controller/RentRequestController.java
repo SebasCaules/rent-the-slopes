@@ -61,12 +61,14 @@ public class RentRequestController {
     @GetMapping("/rents/{rentId}")
     public ModelAndView manage(@PathVariable("rentId") final Long rentId,
                                @RequestParam(value = "reviewSent", required = false) final String reviewSent,
+                               @RequestParam(value = "replySent",  required = false) final String replySent,
                                @ModelAttribute("loggedUser") final User loggedUser) {
         final Long userId = loggedUser.getId();
         final ModelAndView mav = new ModelAndView("rent/manage");
         mav.addObject("view", rentService.buildRentManageView(rentId, userId));
         mav.addObject("canReview", reviewService.isEligibleForReview(userId, rentId));
         mav.addObject("reviewSent", reviewSent);
+        mav.addObject("replySent",  replySent);
         mav.addObject("reviewView", reviewService.findReviewViewByRentId(rentId).orElse(null));
         mav.addObject("replyMaxLength", ReviewReplyForm.REPLY_MAX_LENGTH);
         return mav;

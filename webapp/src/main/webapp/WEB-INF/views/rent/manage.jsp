@@ -17,6 +17,8 @@
         </c:otherwise>
     </c:choose>
     <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
+    <c:url var="reviewsCssUrl" value="/css/reviews.css"/>
+    <link rel="stylesheet" href="${reviewsCssUrl}"/>
 </head>
 <body class="page-bg">
 
@@ -571,8 +573,52 @@ document.addEventListener('DOMContentLoaded', function () {
         </div>
     </div>
 
+    <%-- REVIEW SECTION: shown once the renter submitted a review. Visible to both renter and provider. --%>
+    <c:if test="${not empty reviewView}">
+        <c:if test="${not empty replySent}">
+            <spring:message code="manage.review.reply.sent.title" var="replySentTitle"/>
+            <span class="d-none rts-flash" data-type="success"><c:out value="${replySentTitle}"/></span>
+        </c:if>
+        <hr class="my-4"/>
+        <c:choose>
+            <c:when test="${view.viewerProvider}">
+                <spring:message code="manage.review.section.provider" var="reviewSectionTitle"/>
+            </c:when>
+            <c:otherwise>
+                <spring:message code="manage.review.section.renter" var="reviewSectionTitle"/>
+            </c:otherwise>
+        </c:choose>
+        <paw:h4 text="${reviewSectionTitle}" cssClass="mb-3"/>
+        <div class="review-list mb-4">
+            <paw:review-card review="${reviewView}"/>
+        </div>
+        <c:if test="${view.viewerProvider and empty reviewView.reply}">
+            <spring:message code="manage.review.reply.form.label"  var="replyFormLabel"/>
+            <spring:message code="manage.review.reply.placeholder" var="replyPlaceholder"/>
+            <c:url var="replyActionUrl" value="/rents/${view.rentId}/review/reply"/>
+            <form:form modelAttribute="reviewReplyForm"
+                       action="${replyActionUrl}" method="post"
+                       cssClass="mt-1">
+                <paw:h4 text="${replyFormLabel}" cssClass="mb-2"/>
+                <form:textarea path="reply"
+                               cssClass="form-control mb-2"
+                               placeholder="${replyPlaceholder}"
+                               maxlength="${replyMaxLength}"
+                               rows="3"/>
+                <form:errors path="reply" cssClass="text-danger small d-block mb-2" element="span"/>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <spring:message code="manage.review.reply.button"/>
+                </button>
+            </form:form>
+        </c:if>
+    </c:if>
+
 </div>
 </section>
 <paw:footer></paw:footer>
+<c:if test="${not empty reviewView}">
+    <c:url var="reviewPhotosJsUrl" value="/assets/js/review-photos.js"/>
+    <script src="${reviewPhotosJsUrl}"></script>
+</c:if>
 </body>
 </html>

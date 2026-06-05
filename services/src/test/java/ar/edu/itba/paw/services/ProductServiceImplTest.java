@@ -547,7 +547,6 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.createPrice(newProductId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(Mockito.mock(Price.class));
         Mockito.when(imageService.copyImages(sourceImageIds)).thenReturn(copiedImageIds);
-        mockDeliverySpots();
         Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
                 .thenReturn(Collections.emptyList());
 

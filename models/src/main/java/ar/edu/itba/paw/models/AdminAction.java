@@ -69,6 +69,7 @@ public class AdminAction {
     public Long getTargetId() { return targetId; }
     public String getReason() { return reason; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getCreatedAtDisplay() { return DisplayFormat.fmtDateTime(createdAt); }
 
     @Override
     public boolean equals(final Object o) {

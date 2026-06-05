@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services.dto;
 
+import ar.edu.itba.paw.models.DisplayFormat;
 import ar.edu.itba.paw.models.enums.ReportReason;
 
 import java.time.LocalDateTime;
@@ -38,4 +39,6 @@ public final class ProductReportSummary {
     public Map<ReportReason, Long> getCountByReason() { return countByReason; }
     public LocalDateTime getFirstReportedAt() { return firstReportedAt; }
     public LocalDateTime getLastReportedAt() { return lastReportedAt; }
+    public String getFirstReportedAtDisplay() { return DisplayFormat.fmtDate(firstReportedAt); }
+    public String getLastReportedAtDisplay()  { return DisplayFormat.fmtDate(lastReportedAt); }
 }

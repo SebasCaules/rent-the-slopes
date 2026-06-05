@@ -2,17 +2,11 @@
 <%@ attribute name="review"   required="true"  type="java.lang.Object" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fmt"    uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 
-<%-- Format LocalDateTime fields to dd/MM/yyyy --%>
-<fmt:parseDate value="${fn:substring(review.createdAt, 0, 10)}" pattern="yyyy-MM-dd" var="rcCreatedAtDate"/>
-<fmt:formatDate value="${rcCreatedAtDate}" pattern="dd/MM/yyyy" var="rcCreatedAtText"/>
-<c:if test="${not empty review.reply and not empty review.replyCreatedAt}">
-    <fmt:parseDate value="${fn:substring(review.replyCreatedAt, 0, 10)}" pattern="yyyy-MM-dd" var="rcReplyCreatedAtDate"/>
-    <fmt:formatDate value="${rcReplyCreatedAtDate}" pattern="dd/MM/yyyy" var="rcReplyCreatedAtText"/>
-</c:if>
+<c:set var="rcCreatedAtText"      value="${review.createdAtDisplay}"/>
+<c:set var="rcReplyCreatedAtText" value="${review.replyCreatedAtDisplay}"/>
 
 <spring:message code="reviews.photo.alt"
                 arguments="${review.reviewer.name}" var="rcPhotoAlt"/>

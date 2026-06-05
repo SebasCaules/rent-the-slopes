@@ -1,7 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fn"    uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
@@ -59,7 +59,7 @@
                                     </span>
                                     <c:if test="${report.adminQuestionAt != null}">
                                         <span class="conversation-bubble__timestamp">
-                                            <c:out value="${fn:replace(fn:substring(report.adminQuestionAt, 0, 16), 'T', ' ')}"/>
+                                            <c:out value="${report.adminQuestionAtDisplay}"/>
                                         </span>
                                     </c:if>
                                 </div>

@@ -1,6 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
@@ -79,13 +78,13 @@
                         <c:if test="${summary.firstReportedAt != null}">
                             <span>
                                 <strong><spring:message code="admin.reports.byProduct.firstReportedAt"/>:</strong>
-                                <c:out value="${fn:substring(summary.firstReportedAt, 0, 10)}"/>
+                                <c:out value="${summary.firstReportedAtDisplay}"/>
                             </span>
                         </c:if>
                         <c:if test="${summary.lastReportedAt != null}">
                             <span>
                                 <strong><spring:message code="admin.reports.byProduct.lastReportedAt"/>:</strong>
-                                <c:out value="${fn:substring(summary.lastReportedAt, 0, 10)}"/>
+                                <c:out value="${summary.lastReportedAtDisplay}"/>
                             </span>
                         </c:if>
                     </div>

@@ -1,6 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
@@ -97,8 +96,7 @@
                             </c:if>
                             <spring:message code="${targetKey}" arguments="${a.targetId}" var="targetLbl"/>
 
-                            <%-- Format createdAt LocalDateTime to "YYYY-MM-DD HH:MM" --%>
-                            <c:set var="actCreatedDisplay" value="${fn:replace(fn:substring(a.createdAt, 0, 16), 'T', ' ')}"/>
+                            <c:set var="actCreatedDisplay" value="${a.createdAtDisplay}"/>
 
                             <tr>
                                 <td class="admin-table__cell-when"><c:out value="${actCreatedDisplay}"/></td>

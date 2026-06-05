@@ -1,6 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
@@ -252,10 +251,7 @@
                             <c:set var="statusClass" value="admin-report-badge--rejected"/>
                             <c:if test="${r.status == 'PENDING'}"><c:set var="statusClass" value="admin-report-badge--pending"/></c:if>
                             <c:if test="${r.status == 'RESOLVED'}"><c:set var="statusClass" value="admin-report-badge--resolved"/></c:if>
-                            <%-- Format createdAt: "2026-05-18T14:23" — drop seconds + nanoseconds, replace T with a space --%>
-                            <c:set var="createdRaw" value="${r.createdAt}"/>
-                            <c:set var="createdStr" value="${fn:substring(createdRaw, 0, 16)}"/>
-                            <c:set var="createdDisplay" value="${fn:replace(createdStr, 'T', ' ')}"/>
+                            <c:set var="createdDisplay" value="${r.createdAtDisplay}"/>
                             <c:set var="rowCoverImageId" value="${coverImageByProductId[r.product.id]}"/>
                             <c:set var="rowReporterAvatarId" value="${profilePictureByUserId[r.reporter.id]}"/>
                             <tr>

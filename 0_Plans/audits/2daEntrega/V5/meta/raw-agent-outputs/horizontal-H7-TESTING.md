@@ -25,7 +25,7 @@
 - **Fix recomendado:** el mock devuelve directo una `Location` ya con id (`Mockito.when(locationDao.create(Mockito.any(Location.class))).thenReturn(locationWithId(LOCATION_ID, ...))`). El service devuelve `locationDao.create(...)` y el test assertea ese return. Sin mutación de arg, sin `ReflectionTestUtils`.
 - **Fuente:** `docs/testing.md` §"Why no `Mockito.verify` / `Mockito.spy`"; `docs/correcciones-cohorte.md §2.1` (nominal TP1).
 
-### T-02 — Writes JPA sin `em.flush()` antes del assert — **alta** (correcciones-cohorte §4.1 #8, ERROR CONCEPTUAL GRAVE corrector B grupo 5)
+### T-02 — Writes JPA sin `em.flush()` antes del assert — **alta** (correcciones-cohorte §4.1 #8, ERROR CONCEPTUAL GRAVE corrector B grupo 5) (Done)
 
 Hibernate buffera writes en el L1 cache; `JdbcTestUtils.countRowsInTableWhere` lee la BD subyacente. Sin `flush()`, el assert puede pasar con la BD vacía y el test es **falso positivo**. Verificado: solo 11 `em.flush()` en toda la suite de persistencia (Location 5, ProductDeliverySpot 3, Review 1, Report 1, Rent 1, AdminAction 2). El resto de los writes JPA asserta sin flushear.
 
@@ -49,7 +49,7 @@ Hibernate buffera writes en el L1 cache; `JdbcTestUtils.countRowsInTableWhere` l
 - **Fix:** después de cada llamada a un método de write del DAO (create/update/delete) y antes del `JdbcTestUtils.countRowsInTableWhere`, agregar `em.flush();`. Necesita inyectar `@PersistenceContext EntityManager em` donde no esté ya. UserJpaDaoTest, ImageJpaDaoTest, FavoriteJpaDaoTest, ProductImagesJpaDaoTest **no inyectan `em`**.
 - **Fuente:** `docs/correcciones-cohorte.md §4.1 #8` ("Tests de Hibernate sin `em.flush()` antes del assert").
 
-### T-03 — `Mockito.lenient()` como muleta repetida (~10 ocurrencias) — **media**
+### T-03 — `Mockito.lenient()` como muleta repetida (~10 ocurrencias) — **media** (Done)
 
 - **PriceServiceImplTest** (6): líneas 149, 150, 156, 157, 179, 180. Stubs lenient de `defaultPrice.getInsertedAt()` y `getId()` "por si EFFECTIVE_ORDER no short-circuita". Justificado en comentario pero acumula ruido.
 - **ProductServiceImplTest** (4): líneas 114, 116, 124, 131 (helpers `mockDeliverySpots`, `mockRatings`, `mockAssemble`). Aquí están razonablemente justificadas porque son helpers compartidos entre tests donde a veces no se ejerce el path.

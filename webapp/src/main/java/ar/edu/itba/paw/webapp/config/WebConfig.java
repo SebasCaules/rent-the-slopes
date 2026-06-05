@@ -26,6 +26,7 @@ import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.multipart.commons.CommonsMultipartResolver;
 import ar.edu.itba.paw.webapp.interceptor.PersistingLocaleChangeInterceptor;
+import ar.edu.itba.paw.webapp.interceptor.PickupSpotOnboardingInterceptor;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
 import javax.persistence.EntityManagerFactory;
@@ -234,9 +235,15 @@ public class WebConfig implements WebMvcConfigurer{
     @Autowired
     private PersistingLocaleChangeInterceptor localeChangeInterceptor;
 
+    @Lazy
+    @Autowired
+    private PickupSpotOnboardingInterceptor pickupSpotOnboardingInterceptor;
+
     @Override
     public void addInterceptors(final InterceptorRegistry registry) {
+        // Locale first so a ?lang switch persists even on a request the onboarding wall blocks.
         registry.addInterceptor(localeChangeInterceptor);
+        registry.addInterceptor(pickupSpotOnboardingInterceptor);
     }
 
     @Override

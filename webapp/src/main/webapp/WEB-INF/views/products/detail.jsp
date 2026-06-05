@@ -336,26 +336,22 @@
                 gender="${i18nGender}"
                 cssClass="mb-0" />
 
-            <%-- Effective availability (per-product override > provider profile default), resolved in the service. --%>
-            <c:if test="${not empty effectiveAvailabilityFrom}">
-                <spring:message code="product.availability.section" var="availLabel"/>
-                <div class="mt-3">
-                    <paw:product-attribute label="${availLabel}"
-                                           value="${effectiveAvailabilityFrom} – ${effectiveAvailabilityTo}"
-                                           iconClass="bi-clock" />
-                </div>
-            </c:if>
-
-            <%-- Delivery spots (provider free text, info only). --%>
-            <c:if test="${not empty deliverySpots}">
-                <spring:message code="product.deliverySpots.label" var="spotsLabel"/>
+            <%-- Pickup spots offered by this product, each with its own schedule (info only). --%>
+            <c:if test="${not empty pickupSpots}">
+                <spring:message code="product.pickupSpots.label" var="spotsLabel"/>
                 <div class="product-delivery-spots">
                     <span class="product-delivery-spots__label"><c:out value="${spotsLabel}"/></span>
                     <ul class="product-delivery-spots__list">
-                        <c:forEach var="spot" items="${deliverySpots}">
+                        <c:forEach var="spot" items="${pickupSpots}">
                             <li>
                                 <i class="bi bi-geo-alt" aria-hidden="true"></i>
                                 <c:out value="${spot.description}"/>
+                                <span class="product-delivery-spots__schedule">
+                                    <spring:message code="product.pickupSpots.schedule">
+                                        <spring:argument value="${spot.availabilityFrom}"/>
+                                        <spring:argument value="${spot.availabilityTo}"/>
+                                    </spring:message>
+                                </span>
                             </li>
                         </c:forEach>
                     </ul>

@@ -11,15 +11,13 @@
 <c:url var="passwordActionUrl" value="/profile/password" />
 <c:url var="nameActionUrl" value="/profile/name" />
 <c:url var="surnameActionUrl" value="/profile/surname" />
-<c:url var="addressActionUrl" value="/profile/address" />
-<c:url var="availabilityActionUrl" value="/profile/availability" />
+<c:url var="pickupSpotAddActionUrl" value="/profile/pickup-spots" />
 <c:url var="cbuActionUrl" value="/profile/cbu" />
 <c:url var="deactivateActionUrl" value="/profile/deactivate" />
 
 <spring:message code="profile.title" var="pageTitle" />
 <spring:message code="profile.subtitle" var="pageSubtitle" />
 <spring:message code="profile.photo.change" var="photoChangeLabel" />
-<spring:message code="profile.address.placeholder" var="addressPlaceholder" />
 <spring:message code="profile.cbu.placeholder" var="cbuPlaceholder" />
 <spring:message code="profile.password.current" var="cpwCurrentLabel" />
 <spring:message code="profile.password.new" var="cpwNewLabel" />
@@ -63,11 +61,20 @@
         <c:if test="${surnameSuccess}">
             <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.surnameUpdated" /></span>
         </c:if>
-        <c:if test="${addressSuccess}">
-            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.addressUpdated" /></span>
+        <c:if test="${pickupSpotAdded}">
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.pickupSpotAdded" /></span>
         </c:if>
-        <c:if test="${availabilitySuccess}">
-            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.availabilityUpdated" /></span>
+        <c:if test="${pickupSpotUpdated}">
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.pickupSpotUpdated" /></span>
+        </c:if>
+        <c:if test="${pickupSpotRemoved}">
+            <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.pickupSpotRemoved" /></span>
+        </c:if>
+        <c:if test="${pickupSpotInUse}">
+            <span class="d-none rts-flash" data-type="error"><spring:message code="profile.pickupSpots.inUse" /></span>
+        </c:if>
+        <c:if test="${pickupSpotEditError}">
+            <span class="d-none rts-flash" data-type="error"><spring:message code="profile.flash.pickupSpotEditError" /></span>
         </c:if>
         <c:if test="${cbuSuccess}">
             <span class="d-none rts-flash" data-type="success"><spring:message code="profile.flash.cbuUpdated" /></span>
@@ -79,9 +86,8 @@
                 <paw:h1 text="${pageTitle}" cssClass="publish-hero__title mb-2" />
             </div>
 
-            <c:set var="addressMissing"      value="${missingPublishAddress}" />
-            <c:set var="availabilityMissing" value="${missingPublishAvailability}" />
-            <c:set var="cbuMissing"          value="${missingPublishCbu}" />
+            <c:set var="pickupSpotsMissing" value="${missingPublishPickupSpots}" />
+            <c:set var="cbuMissing"         value="${missingPublishCbu}" />
 
             <c:if test="${publishIntent}">
                 <div class="profile-publish-banner surface-card" role="status" data-publish-banner>
@@ -144,16 +150,12 @@
             <%-- Helpers: detect whether each inline form has errors (to auto-open it in edit mode) --%>
             <c:set var="nameHasErrors"         value="${requestScope['org.springframework.validation.BindingResult.updateNameForm'].errorCount > 0}" />
             <c:set var="surnameHasErrors"      value="${requestScope['org.springframework.validation.BindingResult.updateSurnameForm'].errorCount > 0}" />
-            <c:set var="addressHasErrors"      value="${requestScope['org.springframework.validation.BindingResult.updateAddressForm'].errorCount > 0}" />
-            <c:set var="availabilityHasErrors" value="${requestScope['org.springframework.validation.BindingResult.updateAvailabilityForm'].errorCount > 0}" />
             <c:set var="cbuHasErrors"          value="${requestScope['org.springframework.validation.BindingResult.updateCbuForm'].errorCount > 0}" />
 
             <spring:message code="profile.personal.title"       var="personalTitle" />
             <spring:message code="profile.personal.description" var="personalDescription" />
-            <spring:message code="profile.address.title"        var="addressTitle" />
-            <spring:message code="profile.address.description"  var="addressDescription" />
-            <spring:message code="profile.availability.title"   var="availabilityTitle" />
-            <spring:message code="profile.availability.description" var="availabilityDescription" />
+            <spring:message code="profile.pickupSpots.title"       var="pickupSpotsTitle" />
+            <spring:message code="profile.pickupSpots.description" var="pickupSpotsDescription" />
             <spring:message code="profile.cbu.title"            var="cbuTitle" />
             <spring:message code="profile.cbu.description"      var="cbuDescription" />
 
@@ -198,120 +200,61 @@
                 </div>
             </paw:form-section>
 
-            <%-- ===== DIRECCIÓN ===== --%>
-            <c:set var="addressSectionClass" value="${addressMissing ? 'profile-section--needs-attention' : ''}" />
-            <paw:form-section title="${addressTitle}" description="${addressDescription}" cssClass="${addressSectionClass}">
-                <c:if test="${addressMissing}">
-                    <div class="profile-publish-flag" data-publish-prereq="ADDRESS">
+            <%-- ===== PUNTOS DE RETIRO (catálogo del usuario) ===== --%>
+            <c:set var="pickupSpotsSectionClass" value="${pickupSpotsMissing ? 'profile-section--needs-attention' : ''}" />
+            <spring:message code="profile.pickupSpots.add"    var="pickupSpotAddLabel" />
+            <spring:message code="profile.pickupSpots.edit"   var="pickupSpotEditLabel" />
+            <spring:message code="profile.pickupSpots.remove" var="pickupSpotRemoveLabel" />
+            <spring:message code="profile.pickupSpots.empty"  var="pickupSpotsEmptyLabel" />
+            <paw:form-section title="${pickupSpotsTitle}" description="${pickupSpotsDescription}" cssClass="${pickupSpotsSectionClass}">
+                <c:if test="${pickupSpotsMissing}">
+                    <div class="profile-publish-flag" data-publish-prereq="PICKUP_SPOTS">
                         <i class="bi bi-exclamation-circle-fill"></i>
                         <span><spring:message code="profile.publishGate.flag.required" /></span>
                     </div>
                 </c:if>
-                <div class="profile-field">
-                    <div class="profile-field__body">
-                        <div class="profile-field__label"><spring:message code="profile.address.label" /></div>
-                        <form:form modelAttribute="updateAddressForm" action="${addressActionUrl}" method="post"
-                                   cssClass="profile-inline-form${addressHasErrors ? ' is-editing' : ''}"
-                                   data-inline-form="address" novalidate="novalidate">
-                            <div class="profile-inline-field">
-                                <form:input path="address" cssClass="form-control publish-field__control" readonly="${not addressHasErrors}"
-                                            maxlength="200"
-                                            data-original-value="${fn:escapeXml(loggedUser.address)}"
-                                            placeholder="${addressPlaceholder}" />
-                                <div class="profile-inline-form__actions">
-                                    <button type="button" class="profile-icon-btn profile-icon-btn--edit" data-inline-action="edit" aria-label="${actionEdit}"><i class="bi bi-pencil"></i></button>
-                                    <button type="button" class="profile-icon-btn profile-icon-btn--cancel" data-inline-action="cancel" aria-label="${actionCancel}"><i class="bi bi-x-lg"></i></button>
-                                    <button type="submit" class="profile-icon-btn profile-icon-btn--confirm" aria-label="${actionConfirm}"><i class="bi bi-check-lg"></i></button>
-                                </div>
-                            </div>
-                            <form:errors path="address" cssClass="profile-field__error" element="p" />
-                        </form:form>
-                    </div>
-                </div>
-            </paw:form-section>
 
-            <%-- ===== DISPONIBILIDAD ===== --%>
-            <c:set var="availabilitySectionClass" value="${availabilityMissing ? 'profile-section--needs-attention' : ''}" />
-            <paw:form-section title="${availabilityTitle}" description="${availabilityDescription}" cssClass="${availabilitySectionClass}">
-                <c:if test="${availabilityMissing}">
-                    <div class="profile-publish-flag" data-publish-prereq="AVAILABILITY">
-                        <i class="bi bi-exclamation-circle-fill"></i>
-                        <span><spring:message code="profile.publishGate.flag.required" /></span>
-                    </div>
-                </c:if>
-                <div class="profile-field">
-                    <div class="profile-field__body">
-                        <div class="profile-field__label"><spring:message code="profile.availability.label" /></div>
-                        <c:set var="hasAvailability" value="${not empty loggedUser.availabilityFrom and not empty loggedUser.availabilityTo}" />
-                        <spring:message code="profile.availability.from.label" var="availabilityFromLabel" />
-                        <spring:message code="profile.availability.to.label" var="availabilityToLabel" />
-                        <form:form modelAttribute="updateAvailabilityForm" action="${availabilityActionUrl}" method="post"
-                                   cssClass="profile-inline-form${availabilityHasErrors ? ' is-editing' : ''}"
-                                   data-inline-form="availability" novalidate="novalidate">
-                        <div class="profile-time-range">
+                <c:choose>
+                    <c:when test="${empty pickupSpots}">
+                        <p class="pickup-spot-list__empty"><c:out value="${pickupSpotsEmptyLabel}" /></p>
+                    </c:when>
+                    <c:otherwise>
+                        <ul class="pickup-spot-list">
+                            <c:forEach var="spot" items="${pickupSpots}">
+                                <li class="pickup-spot-list__item">
+                                    <div class="pickup-spot-list__info">
+                                        <span class="pickup-spot-list__desc"><c:out value="${spot.description}" /></span>
+                                        <span class="pickup-spot-list__schedule">
+                                            <i class="bi bi-clock" aria-hidden="true"></i>
+                                            <spring:message code="product.pickupSpots.schedule">
+                                                <spring:argument value="${spot.availabilityFrom}" />
+                                                <spring:argument value="${spot.availabilityTo}" />
+                                            </spring:message>
+                                        </span>
+                                    </div>
+                                    <div class="pickup-spot-list__actions">
+                                        <button type="button" class="profile-icon-btn profile-icon-btn--edit"
+                                                data-bs-toggle="modal" data-bs-target="#pickupSpotEditModal-${spot.id}"
+                                                aria-label="${pickupSpotEditLabel}" title="${pickupSpotEditLabel}"><i class="bi bi-pencil"></i></button>
+                                        <c:url var="spotDeleteUrl" value="/profile/pickup-spots/${spot.id}/delete" />
+                                        <form action="${spotDeleteUrl}" method="post" id="pickup-spot-delete-${spot.id}" class="pickup-spot-delete-form">
+                                            <button type="button" class="profile-icon-btn profile-icon-btn--cancel"
+                                                    data-spot-delete
+                                                    data-spot-id="${spot.id}"
+                                                    data-spot-desc="${fn:escapeXml(spot.description)}"
+                                                    aria-label="${pickupSpotRemoveLabel}" title="${pickupSpotRemoveLabel}"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </li>
+                            </c:forEach>
+                        </ul>
+                    </c:otherwise>
+                </c:choose>
 
-                            <div class="profile-time-range__group">
-                                <span class="profile-time-range__caption"><c:out value="${availabilityFromLabel}" /></span>
-                                <paw:time-wheel wheelId="from" mode="selects" hasTime="${hasAvailability}">
-                                    <form:select path="periodFrom" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="period">
-                                        <form:option value="AM">AM</form:option>
-                                        <form:option value="PM">PM</form:option>
-                                    </form:select>
-                                    <form:select path="hourFrom" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="hour">
-                                        <c:forEach var="h" begin="1" end="12">
-                                            <form:option value="${h}">${h}</form:option>
-                                        </c:forEach>
-                                    </form:select>
-                                    <form:select path="minuteFrom" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="minute">
-                                        <c:forEach var="m" begin="0" end="59">
-                                            <fmt:formatNumber var="mm" value="${m}" minIntegerDigits="2" />
-                                            <form:option value="${m}">${mm}</form:option>
-                                        </c:forEach>
-                                    </form:select>
-                                </paw:time-wheel>
-                            </div>
-
-                            <div class="profile-time-range__divider" aria-hidden="true">
-                                <span class="profile-time-range__caption">&nbsp;</span>
-                                <span class="profile-time-range__arrow">→</span>
-                            </div>
-
-                            <div class="profile-time-range__group">
-                                <span class="profile-time-range__caption"><c:out value="${availabilityToLabel}" /></span>
-                                <paw:time-wheel wheelId="to" mode="selects" hasTime="${hasAvailability}">
-                                    <form:select path="periodTo" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="period">
-                                        <form:option value="AM">AM</form:option>
-                                        <form:option value="PM">PM</form:option>
-                                    </form:select>
-                                    <form:select path="hourTo" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="hour">
-                                        <c:forEach var="h" begin="1" end="12">
-                                            <form:option value="${h}">${h}</form:option>
-                                        </c:forEach>
-                                    </form:select>
-                                    <form:select path="minuteTo" cssClass="profile-tw-select" disabled="${not availabilityHasErrors}" data-wheel-field="minute">
-                                        <c:forEach var="m" begin="0" end="59">
-                                            <fmt:formatNumber var="mm" value="${m}" minIntegerDigits="2" />
-                                            <form:option value="${m}">${mm}</form:option>
-                                        </c:forEach>
-                                    </form:select>
-                                </paw:time-wheel>
-                            </div>
-                        </div>
-
-                        <div class="profile-inline-form__actions ms-2">
-                            <button type="button" class="profile-icon-btn profile-icon-btn--edit" data-inline-action="edit" aria-label="${actionEdit}"><i class="bi bi-pencil"></i></button>
-                            <button type="button" class="profile-icon-btn profile-icon-btn--cancel" data-inline-action="cancel" aria-label="${actionCancel}"><i class="bi bi-x-lg"></i></button>
-                            <button type="submit" class="profile-icon-btn profile-icon-btn--confirm" aria-label="${actionConfirm}"><i class="bi bi-check-lg"></i></button>
-                        </div>
-                        <form:errors path="hourFrom"   cssClass="profile-field__error" element="p" />
-                        <form:errors path="minuteFrom" cssClass="profile-field__error" element="p" />
-                        <form:errors path="periodFrom" cssClass="profile-field__error" element="p" />
-                        <form:errors path="hourTo"   cssClass="profile-field__error" element="p" />
-                        <form:errors path="minuteTo" cssClass="profile-field__error" element="p" />
-                        <form:errors path="periodTo" cssClass="profile-field__error" element="p" />
-                    </form:form>
-                </div>
-            </div>
+                <button type="button" class="btn btn-custom btn-outline-custom btn-md-custom mt-3"
+                        data-bs-toggle="modal" data-bs-target="#pickupSpotAddModal">
+                    <i class="bi bi-plus-lg"></i> <c:out value="${pickupSpotAddLabel}" />
+                </button>
             </paw:form-section>
 
             <%-- ===== CBU ===== --%>
@@ -391,6 +334,154 @@
 
 <c:url var="profileDeactivateJsUrl" value="/assets/js/profile-deactivate.js" />
 <script src="${profileDeactivateJsUrl}"></script>
+
+<%-- ===== MODALES: PUNTOS DE RETIRO (alta / edición / borrado) ===== --%>
+<c:set var="pickupSpotAddBindingResult" value="${requestScope['org.springframework.validation.BindingResult.pickupSpotForm']}" />
+<c:set var="pickupSpotAddHasErrors" value="${pickupSpotAddError or (pickupSpotAddBindingResult != null and pickupSpotAddBindingResult.errorCount > 0)}" />
+
+<spring:message code="profile.pickupSpots.description.label" var="spotDescLabel" />
+<spring:message code="profile.pickupSpots.from.label" var="spotFromLabel" />
+<spring:message code="profile.pickupSpots.to.label" var="spotToLabel" />
+<spring:message code="profile.pickupSpots.edit" var="pickupSpotEditTitle" />
+<spring:message code="profile.modal.cancel" var="modalCancel" />
+<spring:message code="profile.modal.save" var="modalSave" />
+
+<%-- Add pickup spot — slot-machine time pickers (como antes) over the bound hidden inputs. --%>
+<div class="modal fade profile-modal" id="pickupSpotAddModal" tabindex="-1" aria-labelledby="pickupSpotAddModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form:form modelAttribute="pickupSpotForm" action="${pickupSpotAddActionUrl}" method="post" novalidate="novalidate">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title" id="pickupSpotAddModalLabel"><spring:message code="profile.pickupSpots.add" /></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="publish-field">
+                        <form:label path="description" cssClass="form-label publish-field__label" for="ps-add-desc"><c:out value="${spotDescLabel}" /></form:label>
+                        <form:input path="description" id="ps-add-desc" maxlength="200"
+                                    cssClass="form-control publish-field__control"
+                                    cssErrorClass="form-control publish-field__control publish-field__control--error" />
+                        <form:errors path="description" cssClass="publish-field__error" element="p" />
+                    </div>
+                    <div class="profile-time-range mt-3" data-time-wheel-group>
+                        <div class="profile-time-range__group">
+                            <span class="profile-time-range__caption"><c:out value="${spotFromLabel}" /></span>
+                            <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty pickupSpotForm.availabilityFrom}">
+                                <form:input path="availabilityFrom" id="ps-add-from" type="time" cssClass="profile-tw-select"
+                                            data-wheel-time-input="true" aria-label="${spotFromLabel}" />
+                            </paw:time-wheel>
+                        </div>
+                        <div class="profile-time-range__divider" aria-hidden="true">
+                            <span class="profile-time-range__caption">&nbsp;</span>
+                            <span class="profile-time-range__arrow">→</span>
+                        </div>
+                        <div class="profile-time-range__group">
+                            <span class="profile-time-range__caption"><c:out value="${spotToLabel}" /></span>
+                            <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty pickupSpotForm.availabilityTo}">
+                                <form:input path="availabilityTo" id="ps-add-to" type="time" cssClass="profile-tw-select"
+                                            data-wheel-time-input="true" aria-label="${spotToLabel}" />
+                            </paw:time-wheel>
+                        </div>
+                    </div>
+                    <form:errors path="availabilityFrom" cssClass="publish-field__error" element="p" />
+                    <form:errors path="availabilityTo" cssClass="publish-field__error" element="p" />
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom" data-bs-dismiss="modal"><c:out value="${modalCancel}" /></button>
+                    <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom"><c:out value="${modalSave}" /></button>
+                </div>
+            </form:form>
+        </div>
+    </div>
+</div>
+
+<%-- Edit pickup spot — one modal per spot, pre-filled with the server values so each time-wheel
+     initialises with the right value (a shared JS-populated modal can't drive the wheel). Plain
+     <form> (CSRF disabled); validation errors come back as a flash. --%>
+<c:forEach var="spot" items="${pickupSpots}">
+    <c:url var="spotEditUrl" value="/profile/pickup-spots/${spot.id}/edit" />
+    <div class="modal fade profile-modal" id="pickupSpotEditModal-${spot.id}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <form action="${spotEditUrl}" method="post" novalidate="novalidate">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title"><c:out value="${pickupSpotEditTitle}" /></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="publish-field">
+                            <label class="form-label publish-field__label" for="ps-edit-desc-${spot.id}"><c:out value="${spotDescLabel}" /></label>
+                            <input type="text" id="ps-edit-desc-${spot.id}" name="description" maxlength="200"
+                                   value="<c:out value='${spot.description}'/>"
+                                   class="form-control publish-field__control" />
+                        </div>
+                        <div class="profile-time-range mt-3" data-time-wheel-group>
+                            <div class="profile-time-range__group">
+                                <span class="profile-time-range__caption"><c:out value="${spotFromLabel}" /></span>
+                                <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty spot.availabilityFrom}">
+                                    <input type="time" data-wheel-time-input name="availabilityFrom" value="${spot.availabilityFrom}"
+                                           class="profile-tw-select" aria-label="${fn:escapeXml(spotFromLabel)}" />
+                                </paw:time-wheel>
+                            </div>
+                            <div class="profile-time-range__divider" aria-hidden="true">
+                                <span class="profile-time-range__caption">&nbsp;</span>
+                                <span class="profile-time-range__arrow">→</span>
+                            </div>
+                            <div class="profile-time-range__group">
+                                <span class="profile-time-range__caption"><c:out value="${spotToLabel}" /></span>
+                                <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty spot.availabilityTo}">
+                                    <input type="time" data-wheel-time-input name="availabilityTo" value="${spot.availabilityTo}"
+                                           class="profile-tw-select" aria-label="${fn:escapeXml(spotToLabel)}" />
+                                </paw:time-wheel>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom" data-bs-dismiss="modal"><c:out value="${modalCancel}" /></button>
+                        <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom"><c:out value="${modalSave}" /></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</c:forEach>
+
+<%-- Delete confirmation (terminal action — cátedra requires a confirm modal) --%>
+<spring:message code="profile.pickupSpots.delete.title"   var="pickupSpotDeleteTitle" />
+<spring:message code="profile.pickupSpots.delete.confirm" var="pickupSpotDeleteConfirm" />
+<paw:confirm-modal modalId="pickupSpotDeleteModal"
+                   title="${pickupSpotDeleteTitle}"
+                   confirmText="${pickupSpotDeleteConfirm}"
+                   cancelText="${modalCancel}" />
+
+<script>
+(function () {
+    // Delete confirmation: the trash button picks which hidden per-row form to submit.
+    var deleteBodyTemplate = "<spring:message code='profile.pickupSpots.delete.confirmBody' javaScriptEscape='true'/>";
+    var delModalEl   = document.getElementById('pickupSpotDeleteModal');
+    var delBody      = document.getElementById('pickupSpotDeleteModal-body');
+    var delConfirm   = document.getElementById('pickupSpotDeleteModal-confirm-btn');
+    var pendingForm  = null;
+
+    document.querySelectorAll('[data-spot-delete]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            pendingForm = document.getElementById('pickup-spot-delete-' + btn.dataset.spotId);
+            if (delBody) delBody.textContent = deleteBodyTemplate.replace('{0}', btn.dataset.spotDesc || '');
+            new bootstrap.Modal(delModalEl).show();
+        });
+    });
+    if (delConfirm) {
+        delConfirm.addEventListener('click', function () {
+            if (pendingForm) pendingForm.submit();
+        });
+    }
+
+    // Reopen the add modal when its server-side validation failed.
+    <c:if test="${pickupSpotAddHasErrors}">
+        new bootstrap.Modal(document.getElementById('pickupSpotAddModal')).show();
+    </c:if>
+}());
+</script>
 
 <%-- ===== MODAL: FOTO DE PERFIL ===== --%>
 <c:set var="pictureBindingResult" value="${requestScope['org.springframework.validation.BindingResult.updatePictureForm']}" />

@@ -5,16 +5,17 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.Size;
+import ar.edu.itba.paw.services.dto.NewPickupSpotDto;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.webapp.exception.ImageProcessingException;
 import ar.edu.itba.paw.webapp.validation.DateRange;
+import ar.edu.itba.paw.webapp.validation.annotations.AtLeastOnePickupSpot;
 import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
-import ar.edu.itba.paw.webapp.validation.annotations.UniqueDeliverySpots;
-import ar.edu.itba.paw.webapp.validation.annotations.ValidAvailabilityRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidNewPickupSpotEntries;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
 import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,7 +29,6 @@ import javax.validation.constraints.NotNull;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -38,14 +38,10 @@ import java.util.stream.Collectors;
 @NoOverlappingSpecialPrices
 @NoSpecialMatchingDefault
 @RequiredNewImages(groups = PublishGroup.class)
-@ValidAvailabilityRange
-@UniqueDeliverySpots
-public class PublishProductForm implements HasAvailabilityRange, HasDeliverySpots {
+@AtLeastOnePickupSpot
+public class PublishProductForm implements HasPickupSpotSelection {
 
     public static final int DESCRIPTION_MAX_LENGTH = 1000;
-
-    public static final int DELIVERY_SPOTS_MAX = 8;
-    public static final int DELIVERY_SPOT_MAX_LENGTH = 200;
 
     // Mirrors the DB column prices.amount NUMERIC(12,2): 10 integer digits + 2 decimals.
     // Authoritative max inputtable value: 9999999999.99.
@@ -85,17 +81,14 @@ public class PublishProductForm implements HasAvailabilityRange, HasDeliverySpot
     @NotNull
     private Condition condition;
 
-    // Optional per-product availability override. Both blank => inherit the profile default.
-    // The "both or neither" rule is enforced by @ValidAvailabilityRange (class-level).
-    @DateTimeFormat(pattern = "HH:mm")
-    private LocalTime availabilityFrom;
+    // Ids of catalog pickup spots selected via checkboxes (must belong to the owner's active catalog —
+    // validated in the service). "At least one offered spot" is enforced by @AtLeastOnePickupSpot.
+    private List<Long> selectedSpotIds = new ArrayList<>();
 
-    @DateTimeFormat(pattern = "HH:mm")
-    private LocalTime availabilityTo;
-
-    // Free-text delivery spots; each non-blank and <= 200 chars, at most 8 entries.
-    @javax.validation.constraints.Size(max = DELIVERY_SPOTS_MAX, message = "{product.deliverySpots.tooMany}")
-    private List<@NotBlank @javax.validation.constraints.Size(max = DELIVERY_SPOT_MAX_LENGTH) String> deliverySpots = new ArrayList<>();
+    // Brand-new pickup spots typed inline; each row is either empty (ignored) or complete (from < to).
+    @Valid
+    @ValidNewPickupSpotEntries
+    private List<NewPickupSpotFormEntry> newSpots = new ArrayList<>();
 
     @ValidProductImages
     private List<MultipartFile> productImages = new ArrayList<>();
@@ -181,15 +174,23 @@ public class PublishProductForm implements HasAvailabilityRange, HasDeliverySpot
     public void setCondition(final Condition condition) { this.condition = condition; }
 
     @Override
-    public LocalTime getAvailabilityFrom() { return availabilityFrom; }
-    public void setAvailabilityFrom(final LocalTime availabilityFrom) { this.availabilityFrom = availabilityFrom; }
+    public List<Long> getSelectedSpotIds() { return selectedSpotIds; }
+    public void setSelectedSpotIds(final List<Long> selectedSpotIds) { this.selectedSpotIds = selectedSpotIds; }
 
     @Override
-    public LocalTime getAvailabilityTo() { return availabilityTo; }
-    public void setAvailabilityTo(final LocalTime availabilityTo) { this.availabilityTo = availabilityTo; }
+    public List<NewPickupSpotFormEntry> getNewSpots() { return newSpots; }
+    public void setNewSpots(final List<NewPickupSpotFormEntry> newSpots) { this.newSpots = newSpots; }
 
-    public List<String> getDeliverySpots() { return deliverySpots; }
-    public void setDeliverySpots(final List<String> deliverySpots) { this.deliverySpots = deliverySpots; }
+    /** Complete inline entries mapped to carriers ready for the service. Empty rows are skipped. */
+    public List<NewPickupSpotDto> getNewSpotDtos() {
+        if (newSpots == null) {
+            return Collections.emptyList();
+        }
+        return newSpots.stream()
+                .filter(e -> e != null && e.isComplete())
+                .map(e -> new NewPickupSpotDto(e.getDescription(), e.getAvailabilityFrom(), e.getAvailabilityTo()))
+                .collect(Collectors.toList());
+    }
 
     public List<MultipartFile> getProductImages() { return productImages; }
     public void setProductImages(final List<MultipartFile> productImages) { this.productImages = productImages; }

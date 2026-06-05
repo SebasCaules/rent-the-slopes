@@ -1,8 +1,7 @@
 package ar.edu.itba.paw.models.enums;
 
 public enum PublishPrerequisite implements HasMessageCode {
-    ADDRESS,
-    AVAILABILITY,
+    PICKUP_SPOTS,
     CBU;
 
     @Override

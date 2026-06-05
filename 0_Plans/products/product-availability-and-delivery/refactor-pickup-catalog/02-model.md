@@ -21,10 +21,10 @@ Renombrar la clase y el archivo. Mapea `user_delivery_spots` (catálogo por usua
 Constructor de dominio: `public PickupSpot(User user, String description, LocalTime availabilityFrom,
 LocalTime availabilityTo)`. Constructor `protected` no-arg para Hibernate.
 
-Getters: `getId`, `getUser`, `getDescription`, `getAvailabilityFrom`, `getAvailabilityTo`, `isActive`.
-Mutación de dominio: `deactivate()` (igual que hoy). Para la edición del catálogo (Etapa 4) sumar
-`updateDetails(String description, LocalTime from, LocalTime to)` o setters acotados — decidir en 04 según
-cómo reconcilie el servicio (preferible un método de dominio antes que setters sueltos, ver `docs/architecture.md`).
+Getters: `getId`, `getUser`, **`getUserId`** (conveniencia, espeja `Product.getProviderId()`; lo usa el
+chequeo de ownership en `PickupSpotServiceImpl`), `getDescription`, `getAvailabilityFrom`, `getAvailabilityTo`,
+`isActive`. Mutación de dominio: `deactivate()` + `updateDetails(String description, LocalTime from, LocalTime to)`
+(método de dominio para la edición del catálogo, en vez de setters sueltos).
 
 > El horario es opcional a nivel columna (nullable). La obligatoriedad ("un spot debe tener horario") se
 > decide en la validación del form (Etapa 5). El modelo no re-valida.
@@ -35,24 +35,68 @@ cómo reconcilie el servicio (preferible un método de dominio antes que setters
 
 ---
 
-## 2. Link producto↔spot — `delivery_spots_per_product`
+## 2. Link producto↔spot — entidad `ProductPickupSpot` (Opción B — DECIDIDA)
 
-Dos opciones de modelado; **elegir A** salvo que la Etapa 3/4 muestre que B simplifica:
+**Decisión:** la puente se modela como **entidad JPA** `ProductPickupSpot` con `@ManyToOne Product` +
+`@ManyToOne PickupSpot` (no SQL nativo). Razón: la cátedra premia mapear FKs como entidades y usar relaciones
+Hibernate reales en vez de strings SQL; además, como la puente lleva la columna `active`, **no** puede ser un
+`@ManyToMany` simple (esos no llevan columnas extra) → tiene que ser una entidad intermedia.
 
-**Opción A (recomendada) — sin entidad JPA, DAO con SQL nativo.**
-La tabla puente se escribe/lee desde `ProductPickupSpotDao` con SQL nativo. La puente lleva `active` (soft
-delete): el DAO **inserta / reactiva / desactiva** filas y un SELECT une puente→catálogo filtrando
-`pp.active = true AND s.active = true`. **Nunca** hace `DELETE`. Espeja el patrón de la join table de
-imágenes (`ProductImagesJpaDao`, native SQL, single writer). No se crea ninguna clase en `models`. La
-hidratación de `Product.pickupSpots` la hace el servicio con `List<PickupSpot>` (la entidad del catálogo).
+Como la puente tiene **PK compuesta** `(product_id, delivery_spot_id)` sin id subrogado, se usa **identidad
+derivada** con `@IdClass`: las dos `@ManyToOne` llevan `@Id`.
 
-**Opción B — entidad `ProductPickupSpot`** con `@ManyToOne Product` + `@ManyToOne PickupSpot`. Más
-ceremonia; solo si se necesita navegar la relación desde JPQL en varios lugares. Como la puente tiene **PK
-compuesta** (`product_id, delivery_spot_id`, sin id subrogado), esta opción requiere `@IdClass`/`@EmbeddedId`
-— una razón más para preferir la Opción A.
+```java
+@Entity
+@Table(name = "delivery_spots_per_product")
+@IdClass(ProductPickupSpotId.class)
+public class ProductPickupSpot {
 
-> No usar `@ManyToMany` con cascade en `Product` (el proyecto evita cascades de colección; cada tabla tiene
-> su DAO único — ver `docs/anti-patterns.md` y la revisión del feature original).
+    @Id
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", nullable = false)
+    private Product product;
+
+    @Id
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "delivery_spot_id", nullable = false)
+    private PickupSpot pickupSpot;
+
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
+    protected ProductPickupSpot() { /* Hibernate */ }
+    public ProductPickupSpot(final Product product, final PickupSpot pickupSpot) { ... }
+
+    public Product getProduct()       { return product; }
+    public PickupSpot getPickupSpot() { return pickupSpot; }
+    public boolean isActive()         { return active; }
+    public void deactivate() { this.active = false; }
+    public void reactivate() { this.active = true; }
+}
+```
+
+`ProductPickupSpotId` (la `@IdClass`) — `Serializable`, con los **mismos nombres** de campo que las `@Id` del
+entity (`product`, `pickupSpot`) pero del **tipo del id** de cada entidad relacionada (`Long`, `Long`):
+
+```java
+public class ProductPickupSpotId implements Serializable {
+    private Long product;       // = Product.id
+    private Long pickupSpot;    // = PickupSpot.id
+    // ctor no-arg, ctor (Long, Long), equals(), hashCode()
+}
+```
+
+> Regla JPA de identidad derivada: cuando una `@Id` es un `@ManyToOne`, el campo homónimo en la `@IdClass`
+> tiene el tipo del **identificador** de la entidad apuntada (no la entidad). Hibernate lo soporta nativamente.
+
+**Lecturas/escrituras (Etapa 03):** el DAO usa **JPQL contra `ProductPickupSpot`** (no SQL nativo). Ej.:
+`SELECT pp.pickupSpot FROM ProductPickupSpot pp WHERE pp.product.id = :pid AND pp.active = true AND
+pp.pickupSpot.active = true`. Insertar = `em.persist(new ProductPickupSpot(productRef, spotRef))`; reactivar/
+desactivar = `em.find(ProductPickupSpot.class, new ProductPickupSpotId(pid, sid))` + `reactivate()/deactivate()`.
+
+> **No** se mapea una colección de `ProductPickupSpot` en `Product` (nada de `@OneToMany` con cascade — el
+> proyecto evita cascades de colección y cada tabla tiene su DAO único). `Product.pickupSpots` sigue siendo un
+> `@Transient List<PickupSpot>` hidratado por el servicio.
 
 ---
 
@@ -63,7 +107,7 @@ compuesta** (`product_id, delivery_spot_id`, sin id subrogado), esta opción req
 - El `@Transient List<ProductDeliverySpot> deliverySpots` pasa a **`@Transient List<PickupSpot> pickupSpots`**
   (los spots **ofrecidos** por la publicación, ya filtrados a `active`). Renombrar getter/setter:
   `getPickupSpots()` / `setPickupSpots(List<PickupSpot>)`. La hidratación la hace el servicio (Etapa 4),
-  igual que hoy con `setImages` / `setDeliverySpots`.
+  con el mismo patrón `@Transient` que `setImages`.
 - Revisar el Javadoc/comentarios que mencionen "override de availability".
 
 > El comentario del `@Transient` debe seguir aclarando: hidratado por el servicio, no dispara writes.

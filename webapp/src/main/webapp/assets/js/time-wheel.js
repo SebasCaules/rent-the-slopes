@@ -373,6 +373,11 @@
         initClearButtons();
     }
 
+    // Public hook so dynamically-added wheels (e.g. cloned "new pickup spot" rows on the
+    // publish/edit form) can be initialised after insertion. initAll/initWheel are idempotent
+    // (guarded by __twInit), so calling this repeatedly only wires the newly added wheels.
+    window.PawTimeWheel = { init: initAll };
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initAll);
     } else {

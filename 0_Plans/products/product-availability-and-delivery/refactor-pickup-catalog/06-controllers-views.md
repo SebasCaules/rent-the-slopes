@@ -47,7 +47,7 @@ Reemplaza las secciones **Address** y **Availability** de `profile/index.jsp`.
 `ReplicateProductController`):**
 - `@ModelAttribute("userPickupSpots")` → catálogo activo del owner (para pintar los checkboxes).
 - En `createProduct`/`updateProduct`: pasar `form.getSelectedSpotIds()` + mapear `form.getNewSpots()` a la
-  lista de `NewPickupSpotInput` del contrato de servicio (Etapa 4). **Quitar** el paso de
+  lista de `NewPickupSpotDto` del contrato de servicio (Etapa 4). **Quitar** el paso de
   `availabilityFrom/To` y `deliverySpots`.
 - `BaseProductFormController.populateForm` (prefill de edición): setear `form.setSelectedSpotIds(
   product.getPickupSpots().stream().map(PickupSpot::getId)...)` en vez de `setAvailabilityFrom/To` +
@@ -138,3 +138,52 @@ Smoke manual:
 
 > **Fin del refactor.** Actualizar `0_Plans/CATALOG.md` y el `00-index.md` del feature original para apuntar a
 > este refactor como el modelo vigente.
+
+---
+
+## Desviaciones de implementación (lo que cambió respecto a este plan)
+
+> **Estado: IMPLEMENTADA ✅** — `mvn clean test` verde (391 persistencia + 396 services). Diferencias reales
+> vs. lo planeado:
+
+1. **`UserService`/`UserDao.updateAddress`/`updateAvailability` NO se borraron.** El §5 decía "si quedan sin
+   callers, marcarlos para borrar". Se quitaron sus callers de webapp (forms + endpoints + UI), pero los métodos
+   de **service y DAO siguen** porque todavía están cubiertos por tests verdes (`UserServiceImplTest`,
+   `UserJpaDaoTest`) y las **columnas** de `users` se mantienen como seed (las lee el muro de la Etapa 07).
+   Quedan como dead-code de escritura UI; borrarlos exigiría eliminar esos tests. **Sí** se borraron:
+   `UpdateAddressForm`, `UpdateAvailabilityForm`, `@AvailabilityRange` + su validador, y los endpoints
+   `POST /profile/address` y `/availability`.
+2. **Ownership del catálogo: `PickupSpotAccessHandler.isOwner` resuelve por pertenencia al catálogo activo.**
+   En vez de agregar un método de ownership dedicado al contrato de servicio, el handler chequea que el `spotId`
+   esté en `pickupSpotService.findActiveByUserId(userId)`. Suficiente porque editar/borrar solo aplican a spots
+   activos; no toca el contrato de la Etapa 04.
+3. **Edición de spot en el perfil: modal compartido + reapertura en error (no inline por fila).** Se usan **dos**
+   model attributes (`pickupSpotForm` para alta, `pickupSpotEditForm` para edición) y un único modal de edición
+   cuyo `action` y valores los setea JS por fila. En error de validación se re-renderiza el perfil y se reabre el
+   modal correcto vía `pickupSpotAddError` / `pickupSpotEditErrorId`. El alta sí muestra errores inline (reabre su
+   modal), como pedía el plan.
+4. **Borrado: un único `<paw:confirm-modal>` compartido + un `<form>` oculto por fila + JS** (en vez de un modal
+   por spot). El botón de borrar elige qué form submitear. CSRF está deshabilitado en `WebAuthConfig`, así que los
+   `<form>` planos del catálogo no llevan token.
+5. **No se reusó `<paw:time-wheel>` en ningún form de spot.** El plan lo sugería ("puede reusar"). Se usaron
+   `<input type="time">` nativos (accesibles, con `aria-label` i18n) en el alta/edición del perfil, en el alta
+   inline de publicar/editar y en el muro de la Etapa 07 — más simples de clonar dinámicamente y consistentes
+   entre las 3 superficies.
+6. **Vista de manage de la reserva (§4): no se tocó.** La Etapa 04 ya había puesto `providerAvailability = null`
+   y no expone la lista de spots en el manage view. Acá **no** se agregó render de spots ahí (sigue sin mostrar
+   horario). Queda como posible follow-up; no afecta el flujo del refactor.
+7. **Gate de publicar (`publishProduct.jsp`): la lista de prerequisites usa `${field.messageCode}`** del enum
+   `PublishPrerequisite` (con `<spring:message>`), en vez de las claves `publish.gate.field.*` por campo (que se
+   borraron salvo `cbu`). El `<c:choose>` solo elige el ícono por `PICKUP_SPOTS`/`CBU`.
+8. **`BaseProductFormController` ahora recibe `PickupSpotService`** en el constructor (lo heredan `Edit` y
+   `Replicate`), para poblar `userPickupSpots` en las vistas. `PublishProductController` también lo inyecta.
+9. **CSS nuevo en archivos dedicados** (no inline): `pickup-spot-options`, `new-spot-row`,
+   `product-delivery-spots__schedule` en `publish.css`; `pickup-spot-list*` en `profile.css`.
+10. **Limpieza i18n adicional:** además de `profile.address.*`/`profile.availability.*`, se borraron las
+    huérfanas `profile.flash.addressUpdated`/`availabilityUpdated`, `publish.gate.field.address`/`availability`,
+    `validation.availability.range.invalid` y `Size.updateAddressForm.address`. Se agregaron
+    `profile.flash.pickupSpot{Added,Updated,Removed}`, `profile.pickupSpots.delete.{title,confirm,confirmBody}` y
+    `product.pickupSpots.catalogLink` en los 3 bundles.
+
+> **Pendiente del plan (housekeeping):** actualizar `0_Plans/CATALOG.md` y el `00-index.md` del feature original
+> (`../00-index.md`) para apuntar a este refactor como modelo vigente — todavía no hecho.

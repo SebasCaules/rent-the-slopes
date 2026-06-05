@@ -111,8 +111,10 @@ producto. Coincide con lo pedido.
 - **`createProduct` / `updateProduct`:** quitar params `LocalTime availabilityFrom, LocalTime availabilityTo,
   List<String> deliverySpots`. Reemplazar por:
   - `List<Long> selectedSpotIds` (spots existentes del catálogo elegidos), y
-  - `List<NewPickupSpotInput> newSpots` (alta inline: description+from+to). Definir `NewPickupSpotInput` como
-    un pequeño carrier inmutable en `service-contracts` (o `models`), **no** un form de webapp.
+  - `List<NewPickupSpotDto> newSpots` (alta inline: description+from+to). `NewPickupSpotDto` es un carrier
+    inmutable en `service-contracts/.../services/dto/` (junto a `SpecialPriceDto`), **no** un form de webapp.
+    > **Desviación vs. plan:** el plan lo llamaba `NewPickupSpotInput`; se implementó como **`NewPickupSpotDto`**
+    > para seguir la convención del proyecto (paquete `dto` + sufijo `*Dto`).
 - Orquestación dentro de `ProductServiceImpl` (inyecta `PickupSpotService` + `ProductPickupSpotService`):
   1. crear el producto (sin availability).
   2. crear los `newSpots` en el catálogo → ids.
@@ -177,5 +179,35 @@ Hoy llama `resolveEffectiveAvailability(product)` para mostrar el horario en la 
 mvn test -pl services -q
 mvn -q -pl service-contracts,services clean compile
 ```
+
+---
+
+## Desviaciones de implementación (lo que cambió respecto a este plan)
+
+> **Estado: IMPLEMENTADA ✅** — persistencia 391 + services 396 tests en verde. Diferencias reales vs. lo planeado:
+
+1. **`NewPickupSpotInput` → `NewPickupSpotDto`** (en `service-contracts/.../services/dto/`), por convención `*Dto`
+   del proyecto. Ya reflejado arriba.
+2. **Ciclo de beans `PickupSpotService` ↔ `ProductPickupSpotService`.** Se inyectan mutuamente (uno para el
+   guard/cascade de `removeSpot`, el otro para validar el catálogo en `syncOfferedSpots`). Se rompe con
+   **`@Lazy`** sobre `ProductPickupSpotService` en `PickupSpotServiceImpl` (mismo patrón que `@Lazy ReviewService`
+   en `ProductServiceImpl`). El plan mencionaba la dependencia servicio→servicio pero no el `@Lazy`.
+3. **`userHasAnySpot`** se implementó como `!pickupSpotDao.findActiveByUserId(userId).isEmpty()` (sin método
+   `count`/`exists` dedicado en el DAO). El catálogo es chico, así que es aceptable.
+4. **`RentServiceImpl.toManageView`:** se quitó `resolveEffectiveAvailability` y, por ahora,
+   `providerAvailability = null` (la vista de manage no muestra horario hasta la Etapa 06, que cablea la lista
+   de spots ofrecidos). Se borró dead code colateral (`MANAGE_TIME_FMT`, import `TimeRange`).
+5. **`getProductForForm`** también hidrata `pickupSpots` (además de `getProductById`/`getProductDetail`): son
+   **3** sitios de hidratación, no 2.
+6. **Tests — `count...`/`deactivateOfferingsForSpot` NO se testean a nivel servicio.** En
+   `ProductPickupSpotServiceImpl` son **passthroughs** puros al DAO; por la regla de la cátedra ("si el service
+   solo llama al DAO, no se testea") el `ProductPickupSpotServiceImplTest` cubre **solo `syncOfferedSpots`** (la
+   pieza con lógica). El DAO test ya cubre el `count` y el cascade.
+7. **`PickupSpotServiceImplTest` usa un fake de `ProductPickupSpotService`** (no "ambos DAOs" como decía el
+   plan): `PickupSpotServiceImpl` depende del **servicio** `ProductPickupSpotService`, no de su DAO, así que el
+   guard/cascade de `removeSpot` se prueba con un fake del servicio que registra los `deactivateOfferingsForSpot`
+   y devuelve un `count` configurable (estado observable, sin `Mockito.verify`).
+8. **`PickupSpot.getUserId()`** (conveniencia, espeja `Product.getProviderId()`) se agregó en la Etapa 02 y lo
+   usa el chequeo de ownership de `PickupSpotServiceImpl`.
 
 > **Siguiente:** [Etapa 05 — Forms & validación](05-forms-validation.md).

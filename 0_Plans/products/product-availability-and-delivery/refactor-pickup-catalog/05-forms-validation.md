@@ -131,4 +131,34 @@ mvn -q -pl webapp clean compile
 
 (Los validadores y forms compilan; el wiring real y el render se prueban en la Etapa 6.)
 
+---
+
+## Desviaciones de implementación (lo que cambió respecto a este plan)
+
+> **Estado: IMPLEMENTADA ✅** — `webapp` compila junto con la Etapa 06. Diferencias reales vs. lo planeado:
+
+1. **`HasAvailabilityRange` NO se reusó/renombró — se creó `HasTimeRange` y se borró el viejo.** El plan
+   sugería "reusar `HasAvailabilityRange` si encaja, o renombrar". Como la semántica cambió (ahora **ambos**
+   tiempos son obligatorios, sin el XOR-null), se creó un contrato nuevo `HasTimeRange` y se **eliminaron**
+   `HasAvailabilityRange`, `@ValidAvailabilityRange` y `ValidAvailabilityRangeValidator`.
+2. **`@NotEmpty` sobre `selectedSpotIds` se omitió por completo.** El plan lo mostraba y luego aclaraba que no
+   alcanza; en la implementación **no** se anota `@NotEmpty` (sería ruido: un error redundante cuando el usuario
+   agrega un spot inline en vez de seleccionar). La regla "≥1" la cubre **solo** `@AtLeastOnePickupSpot`
+   (class-level), con el error atado a `selectedSpotIds`.
+3. **`@ValidNewPickupSpotEntries` se implementó (no quedó "opcional").** Es necesario para rechazar filas inline
+   a medio llenar (descripción sin horario, o `from ≥ to`). Field-level sobre `newSpots`. Suma una clave i18n
+   **no listada en el plan**: `product.pickupSpots.newSpot.invalid`.
+4. **Formato de hora `pattern = "HH:mm"`, no `ISO.TIME`.** Para alinear con el resto del proyecto (los inputs
+   `<input type="time">` mandan `HH:mm`) y con el `PublishProductForm` viejo. Aplica a `PickupSpotForm` y a
+   `NewPickupSpotFormEntry`.
+5. **Helper `PublishProductForm.getNewSpotDtos()`.** Mapea las entradas inline **completas** a
+   `List<NewPickupSpotDto>` (saltea filas vacías), espejando `getSpecialPriceDtos()`. No estaba explícito en el
+   plan pero es lo que consumen los controllers de la Etapa 06 para la firma de servicio de la Etapa 04.
+6. **Claves i18n extra agregadas además de las listadas:** `enum.publish-prerequisite.pickup_spots` y
+   `enum.publish-prerequisite.cbu` (las necesita el enum `PublishPrerequisite` de la Etapa 04 para renderizar el
+   gate; el plan no las listaba). Se **borraron** además las claves huérfanas `product.availability.*` y
+   `product.deliverySpots.*` en los 3 bundles.
+7. **No se forzó unicidad de descripción en el catálogo** (la opción "opcional" del §3): por defecto se permiten
+   dos spots con la misma description y horarios distintos, como recomendaba el plan.
+
 > **Siguiente:** [Etapa 06 — Controllers & vistas](06-controllers-views.md).

@@ -33,15 +33,15 @@
 <spring:message code="form.removeSpecialPrice"     var="labelRemoveSpecial"/>
 <spring:message code="form.specialPrice.none"      var="labelNoSpecials"/>
 <spring:message code="form.specialPrice.note"      var="labelSpecialNote"/>
-<spring:message code="product.availability.section" var="availabilitySection"/>
-<spring:message code="product.availability.from"    var="labelAvailabilityFrom"/>
-<spring:message code="product.availability.to"      var="labelAvailabilityTo"/>
-<spring:message code="product.availability.placeholder" var="availabilityPlaceholder"/>
-<spring:message code="product.availability.clear" var="availabilityClear"/>
-<spring:message code="product.deliverySpots.label"       var="spotsLabel"/>
-<spring:message code="product.deliverySpots.placeholder" var="spotsPlaceholder"/>
-<spring:message code="product.deliverySpots.add"         var="spotsAdd"/>
-<spring:message code="product.deliverySpots.remove"      var="spotsRemove"/>
+<spring:message code="product.pickupSpots.section" var="pickupSpotsSection"/>
+<spring:message code="product.pickupSpots.select"  var="pickupSpotsSelect"/>
+<spring:message code="product.pickupSpots.addNew"  var="pickupSpotsAddNew"/>
+<spring:message code="product.pickupSpots.catalogLink" var="pickupSpotsCatalogLink"/>
+<spring:message code="profile.pickupSpots.empty"   var="pickupSpotsEmpty"/>
+<spring:message code="profile.pickupSpots.description.label" var="spotDescLabel"/>
+<spring:message code="profile.pickupSpots.from.label"        var="spotFromLabel"/>
+<spring:message code="profile.pickupSpots.to.label"          var="spotToLabel"/>
+<spring:message code="profile.pickupSpots.remove"            var="spotRemove"/>
 
 <paw:form-section title="${sectionTitle}">
     <div class="publish-grid publish-grid--single">
@@ -212,116 +212,168 @@
     </div>
 </paw:form-section>
 
-<paw:form-section title="${availabilitySection}">
-    <%-- Optional per-product availability override. Both blank => inherit the profile default.
-         The "both or neither" rule is enforced server-side by @ValidAvailabilityRange.
-         The shared <paw:time-wheel> renders the slot-machine picker over the hidden,
-         still-bound <form:input type="time"> fields (see /assets/js/time-wheel.js). --%>
-    <div class="publish-field" data-time-wheel-group>
-        <div class="profile-time-range">
-            <div class="profile-time-range__group">
-                <span class="profile-time-range__caption"><c:out value="${labelAvailabilityFrom}"/></span>
-                <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty publishForm.availabilityFrom}">
-                    <form:input path="availabilityFrom" id="availabilityFrom" type="time"
-                                cssClass="profile-tw-select"
-                                data-wheel-time-input="true"
-                                aria-label="${labelAvailabilityFrom}" />
-                </paw:time-wheel>
+<paw:form-section title="${pickupSpotsSection}">
+    <%-- Pickup-spot selection: choose ≥1 spot from the owner's catalog (checkboxes bound to
+         selectedSpotIds) and/or add brand-new spots inline (newSpots[i]). The "at least one"
+         rule is enforced server-side by @AtLeastOnePickupSpot, bound to selectedSpotIds. --%>
+    <div class="publish-field">
+        <span class="form-label publish-field__label"><c:out value="${pickupSpotsSelect}"/></span>
+
+        <c:choose>
+            <c:when test="${empty userPickupSpots}">
+                <p class="publish-special-prices__hint">
+                    <c:out value="${pickupSpotsEmpty}"/>
+                    <c:url value="/profile" var="profileUrl"/>
+                    <a href="${profileUrl}"><c:out value="${pickupSpotsCatalogLink}"/></a>
+                </p>
+            </c:when>
+            <c:otherwise>
+                <div class="pickup-spot-options">
+                    <c:forEach var="spot" items="${userPickupSpots}">
+                        <label class="pickup-spot-option">
+                            <form:checkbox path="selectedSpotIds" value="${spot.id}" cssClass="pickup-spot-option__check"/>
+                            <span class="pickup-spot-option__text">
+                                <c:out value="${spot.description}"/>
+                                <span class="pickup-spot-option__schedule">
+                                    <spring:message code="product.pickupSpots.schedule">
+                                        <spring:argument value="${spot.availabilityFrom}"/>
+                                        <spring:argument value="${spot.availabilityTo}"/>
+                                    </spring:message>
+                                </span>
+                            </span>
+                        </label>
+                    </c:forEach>
+                </div>
+            </c:otherwise>
+        </c:choose>
+        <form:errors path="selectedSpotIds" cssClass="publish-field__error" element="p" />
+
+        <%-- Inline "add new spot" rows. Spring binds newSpots[i].description / .availabilityFrom /
+             .availabilityTo. An all-blank row is ignored server-side (@ValidNewPickupSpotEntries).
+             Each row reuses the shared <paw:time-wheel> picker (como antes); rows added by JS are
+             initialised via window.PawTimeWheel.init(). --%>
+        <div id="new-spots-section" class="publish-field mt-3">
+            <div id="new-spots-list">
+                <c:if test="${not empty publishForm}">
+                    <c:forEach var="ns" items="${publishForm.newSpots}" varStatus="st">
+                        <div class="new-spot-row">
+                            <input type="text" data-field="description" name="newSpots[${st.index}].description"
+                                   value="<c:out value='${ns.description}'/>" maxlength="200"
+                                   placeholder="<c:out value='${spotDescLabel}'/>"
+                                   class="form-control publish-field__control new-spot-row__desc" />
+                            <div class="new-spot-row__bottom">
+                                <div class="profile-time-range" data-time-wheel-group>
+                                    <div class="profile-time-range__group">
+                                        <span class="profile-time-range__caption"><c:out value="${spotFromLabel}"/></span>
+                                        <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty ns.availabilityFrom}">
+                                            <input type="time" data-wheel-time-input data-field="availabilityFrom"
+                                                   name="newSpots[${st.index}].availabilityFrom" value="${ns.availabilityFrom}"
+                                                   class="profile-tw-select" aria-label="${fn:escapeXml(spotFromLabel)}" />
+                                        </paw:time-wheel>
+                                    </div>
+                                    <div class="profile-time-range__divider" aria-hidden="true">
+                                        <span class="profile-time-range__caption">&nbsp;</span>
+                                        <span class="profile-time-range__arrow">→</span>
+                                    </div>
+                                    <div class="profile-time-range__group">
+                                        <span class="profile-time-range__caption"><c:out value="${spotToLabel}"/></span>
+                                        <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty ns.availabilityTo}">
+                                            <input type="time" data-wheel-time-input data-field="availabilityTo"
+                                                   name="newSpots[${st.index}].availabilityTo" value="${ns.availabilityTo}"
+                                                   class="profile-tw-select" aria-label="${fn:escapeXml(spotToLabel)}" />
+                                        </paw:time-wheel>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger new-spot-remove"
+                                        aria-label="${fn:escapeXml(spotRemove)}" title="${fn:escapeXml(spotRemove)}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </c:forEach>
+                </c:if>
             </div>
+            <form:errors path="newSpots" cssClass="publish-field__error" element="p" />
+            <paw:button id="new-spot-add" variant="outline" size="sm" text="${pickupSpotsAddNew}" cssClass="publish-special-prices__add-btn" />
 
-            <div class="profile-time-range__divider" aria-hidden="true">
-                <span class="profile-time-range__caption">&nbsp;</span>
-                <span class="profile-time-range__arrow">→</span>
-            </div>
-
-            <div class="profile-time-range__group">
-                <span class="profile-time-range__caption"><c:out value="${labelAvailabilityTo}"/></span>
-                <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty publishForm.availabilityTo}">
-                    <form:input path="availabilityTo" id="availabilityTo" type="time"
-                                cssClass="profile-tw-select"
-                                data-wheel-time-input="true"
-                                aria-label="${labelAvailabilityTo}" />
-                </paw:time-wheel>
-            </div>
-        </div>
-
-        <button type="button" class="time-wheel-group__clear" data-wheel-clear-all>
-            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-            <c:out value="${availabilityClear}"/>
-        </button>
-
-        <form:errors path="availabilityFrom" cssClass="publish-field__error" element="p" />
-        <form:errors path="availabilityTo" cssClass="publish-field__error" element="p" />
-        <p class="publish-special-prices__hint"><c:out value="${availabilityPlaceholder}"/></p>
-    </div>
-
-    <%-- Free-text delivery spots (0..8). Rows are added/removed by JS; Spring binds
-         deliverySpots[0], deliverySpots[1], ... to List<String> deliverySpots. --%>
-    <div id="delivery-spots-section" class="publish-field"
-         data-spots-placeholder="${fn:escapeXml(spotsPlaceholder)}"
-         data-spots-remove-label="${fn:escapeXml(spotsRemove)}">
-        <span class="form-label publish-field__label"><c:out value="${spotsLabel}"/></span>
-        <div id="delivery-spots-list">
-            <c:if test="${not empty publishForm}">
-                <c:forEach var="spot" items="${publishForm.deliverySpots}" varStatus="st">
-                    <div class="delivery-spot-row">
-                        <input type="text" name="deliverySpots[${st.index}]"
-                               value="<c:out value='${spot}'/>"
-                               maxlength="200"
-                               placeholder="<c:out value='${spotsPlaceholder}'/>"
-                               class="form-control publish-field__control delivery-spot-row__input" />
-                        <button type="button" class="btn btn-outline-danger delivery-spot-remove" aria-label="${fn:escapeXml(spotsRemove)}" title="${fn:escapeXml(spotsRemove)}">
+            <%-- Hidden template cloned by JS; __INDEX__ replaced before appending. --%>
+            <template id="new-spot-template">
+                <div class="new-spot-row">
+                    <input type="text" data-field="description" name="newSpots[__INDEX__].description" maxlength="200"
+                           placeholder="<c:out value='${spotDescLabel}'/>"
+                           class="form-control publish-field__control new-spot-row__desc" />
+                    <div class="new-spot-row__bottom">
+                        <div class="profile-time-range" data-time-wheel-group>
+                            <div class="profile-time-range__group">
+                                <span class="profile-time-range__caption"><c:out value="${spotFromLabel}"/></span>
+                                <paw:time-wheel wheelId="from" mode="time-input" hasTime="false">
+                                    <input type="time" data-wheel-time-input data-field="availabilityFrom"
+                                           name="newSpots[__INDEX__].availabilityFrom"
+                                           class="profile-tw-select" aria-label="${fn:escapeXml(spotFromLabel)}" />
+                                </paw:time-wheel>
+                            </div>
+                            <div class="profile-time-range__divider" aria-hidden="true">
+                                <span class="profile-time-range__caption">&nbsp;</span>
+                                <span class="profile-time-range__arrow">→</span>
+                            </div>
+                            <div class="profile-time-range__group">
+                                <span class="profile-time-range__caption"><c:out value="${spotToLabel}"/></span>
+                                <paw:time-wheel wheelId="to" mode="time-input" hasTime="false">
+                                    <input type="time" data-wheel-time-input data-field="availabilityTo"
+                                           name="newSpots[__INDEX__].availabilityTo"
+                                           class="profile-tw-select" aria-label="${fn:escapeXml(spotToLabel)}" />
+                                </paw:time-wheel>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-danger new-spot-remove"
+                                aria-label="${fn:escapeXml(spotRemove)}" title="${fn:escapeXml(spotRemove)}">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
-                </c:forEach>
-            </c:if>
+                </div>
+            </template>
         </div>
-        <form:errors path="deliverySpots" cssClass="publish-field__error" element="p" />
-        <paw:button id="delivery-spot-add" variant="outline" size="sm" text="${spotsAdd}" cssClass="publish-special-prices__add-btn" />
     </div>
 </paw:form-section>
 
 <script>
 (function () {
-    var section = document.getElementById('delivery-spots-section');
+    var section = document.getElementById('new-spots-section');
     if (!section) return;
-    var list = document.getElementById('delivery-spots-list');
-    var addBtn = document.getElementById('delivery-spot-add');
-    var placeholder = section.dataset.spotsPlaceholder || '';
-    var removeLabel = section.dataset.spotsRemoveLabel || '';
-    var MAX = 8;
+    var list = document.getElementById('new-spots-list');
+    var addBtn = document.getElementById('new-spot-add');
+    var template = document.getElementById('new-spot-template');
+    if (!list || !template) return;
+
+    var counter = list.querySelectorAll('.new-spot-row').length;
 
     function renumber() {
-        list.querySelectorAll('.delivery-spot-row .delivery-spot-row__input').forEach(function (input, i) {
-            input.name = 'deliverySpots[' + i + ']';
+        list.querySelectorAll('.new-spot-row').forEach(function (row, i) {
+            row.querySelectorAll('[data-field]').forEach(function (input) {
+                input.name = 'newSpots[' + i + '].' + input.dataset.field;
+            });
         });
     }
+
     function addRow() {
-        if (list.children.length >= MAX) return;
-        var row = document.createElement('div');
-        row.className = 'delivery-spot-row';
-        var input = document.createElement('input');
-        input.type = 'text';
-        input.maxLength = 200;
-        input.className = 'form-control publish-field__control delivery-spot-row__input';
-        input.placeholder = placeholder;
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-outline-danger delivery-spot-remove';
-        btn.setAttribute('aria-label', removeLabel);
-        btn.title = removeLabel;
-        btn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
-        row.appendChild(input);
-        row.appendChild(btn);
+        var idx = counter;
+        var holder = document.createElement('div');
+        holder.innerHTML = template.innerHTML.replace(/__INDEX__/g, String(idx));
+        var row = holder.firstElementChild;
         list.appendChild(row);
+        counter++;
         renumber();
+        // Wire the freshly-added slot-machine time pickers.
+        if (window.PawTimeWheel && typeof window.PawTimeWheel.init === 'function') {
+            window.PawTimeWheel.init();
+        }
     }
+
     if (addBtn) addBtn.addEventListener('click', addRow);
     list.addEventListener('click', function (e) {
-        var btn = e.target.closest('.delivery-spot-remove');
+        var btn = e.target.closest('.new-spot-remove');
         if (btn) {
-            btn.closest('.delivery-spot-row').remove();
+            btn.closest('.new-spot-row').remove();
             renumber();
         }
     });

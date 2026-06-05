@@ -4,8 +4,8 @@ import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
@@ -20,6 +20,7 @@ import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.persistence.ProductDao;
 import ar.edu.itba.paw.services.dto.CatalogItem;
+import ar.edu.itba.paw.services.dto.NewPickupSpotDto;
 import ar.edu.itba.paw.services.dto.PriceSegment;
 import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
@@ -40,7 +41,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -68,7 +68,8 @@ public class ProductServiceImpl implements ProductService {
     private final EmailService emailService;
     private final AdminActionService adminActionService;
     private final ProductViewService productViewService;
-    private final ProductDeliverySpotService deliverySpotService;
+    private final PickupSpotService pickupSpotService;
+    private final ProductPickupSpotService productPickupSpotService;
     // reviews/rents are owned by ReviewService, so we depend on it (never on ReviewDao) to bulk-hydrate
     // the read-model rating. @Lazy breaks the bean cycle ProductService -> ReviewService -> RentService
     // -> ProductService (RentService injects ProductService); same pattern as EmailServiceImpl's
@@ -82,7 +83,8 @@ public class ProductServiceImpl implements ProductService {
                               final UserService userService, final EmailService emailService,
                               final AdminActionService adminActionService,
                               final ProductViewService productViewService,
-                              final ProductDeliverySpotService deliverySpotService,
+                              final PickupSpotService pickupSpotService,
+                              final ProductPickupSpotService productPickupSpotService,
                               @Lazy final ReviewService reviewService) {
         this.productDao = productDao;
         this.priceService = priceService;
@@ -92,7 +94,8 @@ public class ProductServiceImpl implements ProductService {
         this.emailService = emailService;
         this.productViewService = productViewService;
         this.adminActionService = adminActionService;
-        this.deliverySpotService = deliverySpotService;
+        this.pickupSpotService = pickupSpotService;
+        this.productPickupSpotService = productPickupSpotService;
         this.reviewService = reviewService;
     }
 
@@ -105,7 +108,7 @@ public class ProductServiceImpl implements ProductService {
                 Collections.singletonList(productId), LocalDate.now());
         final List<Image> images = productImageService.findByProductId(productId);
         final Product product = rebuild(shell, images, pricesMap.get(productId));
-        product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
+        product.setPickupSpots(productPickupSpotService.findOfferedByProductId(productId));
         hydrateRating(product);
         return product;
     }
@@ -141,7 +144,7 @@ public class ProductServiceImpl implements ProductService {
         final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
         final List<Image> images = productImageService.findByProductId(productId);
         final Product product = rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
-        product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
+        product.setPickupSpots(productPickupSpotService.findOfferedByProductId(productId));
         hydrateRating(product);
         return product;
     }
@@ -161,7 +164,7 @@ public class ProductServiceImpl implements ProductService {
                 .collect(Collectors.toList());
         final Product product = rebuild(shell, idOnlyImages, bundle.getEffective(),
                 bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
-        product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
+        product.setPickupSpots(productPickupSpotService.findOfferedByProductId(productId));
         hydrateRating(product);
         return product;
     }
@@ -314,16 +317,14 @@ public class ProductServiceImpl implements ProductService {
                                  final String brand, final Gender gender, final Category category,
                                  final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
                                  final List<SpecialPriceDto> specialPrices,
-                                 final LocalTime availabilityFrom, final LocalTime availabilityTo,
-                                 final List<String> deliverySpots) {
+                                 final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
         if (imageBytes == null || imageBytes.isEmpty()) {
             LOGGER.warn("Product creation rejected providerId={}: no images", userId);
             throw new MissingRequiredFieldException("images");
         }
 
         final Product shell = createProductShell(userId, title, description, locationId, condition, size,
-                brand, gender, category, price, currency, specialPrices, availabilityFrom, availabilityTo,
-                deliverySpots);
+                brand, gender, category, price, currency, specialPrices, selectedSpotIds, newSpots);
         productImageService.addImages(shell.getId(), imageBytes);
         LOGGER.info("Product created id={} providerId={} category={} locationId={} images={}",
                 shell.getId(), userId, category, locationId, imageBytes.size());
@@ -336,22 +337,18 @@ public class ProductServiceImpl implements ProductService {
     }
 
     /**
-     * Creates a product's non-image parts (shell, availability override, delivery spots, prices), shared
-     * by {@link #createProduct} and {@link #replicateProduct} which differ only in how they attach images.
+     * Creates a product's non-image parts (shell, offered pickup spots, prices), shared by
+     * {@link #createProduct} and {@link #replicateProduct} which differ only in how they attach images.
      */
     private Product createProductShell(final Long userId, final String title, final String description,
                                        final Long locationId, final Condition condition, final Size size,
                                        final String brand, final Gender gender, final Category category,
                                        final BigDecimal price, final Currency currency,
                                        final List<SpecialPriceDto> specialPrices,
-                                       final LocalTime availabilityFrom, final LocalTime availabilityTo,
-                                       final List<String> deliverySpots) {
+                                       final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
         final Product shell = productDao.createProduct(userId, title, description, locationId, condition,
                 size, brand, gender, category, ProductStatus.ACTIVE);
-        // shell is a managed entity (em.persist) — the availability override flushes at commit.
-        shell.setAvailabilityOverride(availabilityFrom, availabilityTo);
-        deliverySpotService.syncDeliverySpots(shell.getId(),
-                deliverySpots != null ? deliverySpots : Collections.emptyList());
+        assignPickupSpots(shell.getId(), userId, selectedSpotIds, newSpots);
         priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
@@ -368,8 +365,7 @@ public class ProductServiceImpl implements ProductService {
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
                                  final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices,
-                                 final LocalTime availabilityFrom, final LocalTime availabilityTo,
-                                 final List<String> deliverySpots) {
+                                 final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
         final Product product = getProductDetail(productId);
         final Long providerId = product.getProviderId();
         if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
@@ -425,14 +421,8 @@ public class ProductServiceImpl implements ProductService {
 
         productImageService.syncImages(productId, existingImageOrder, newImageBytes);
 
-        // Persist the per-product availability override on the managed entity
-        // (productDao.updateProduct uses a bulk JPQL update, so load the managed instance here).
-        final Product managed = productDao.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
-        managed.setAvailabilityOverride(availabilityFrom, availabilityTo);
-        // Delivery spots are reconciled through their dedicated service (single writer of the table).
-        deliverySpotService.syncDeliverySpots(productId,
-                deliverySpots != null ? deliverySpots : Collections.emptyList());
+        // Reconcile the offered pickup spots (selected existing + new inline) through the dedicated services.
+        assignPickupSpots(productId, providerId, selectedSpotIds, newSpots);
 
         LOGGER.info("Product updated id={} providerId={} status={} priceChanged={} imagesAdded={}",
                 productId, providerId, status, priceChanged,
@@ -440,16 +430,22 @@ public class ProductServiceImpl implements ProductService {
         return getProductById(productId);
     }
 
-    @Override
-    public Optional<TimeRange> resolveEffectiveAvailability(final Product product) {
-        if (product.getAvailabilityFrom() != null && product.getAvailabilityTo() != null) {
-            return Optional.of(new TimeRange(product.getAvailabilityFrom(), product.getAvailabilityTo()));
+    /**
+     * Reconciles which pickup spots a product offers: any inline-created spots are added to the owner's
+     * catalog first (yielding ids), then the full desired set (selected existing + the new ones) is synced
+     * through {@link ProductPickupSpotService}. Spot ownership/validity is enforced inside that service.
+     */
+    private void assignPickupSpots(final Long productId, final Long ownerUserId,
+                                   final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
+        final List<Long> desired = new ArrayList<>(selectedSpotIds != null ? selectedSpotIds : Collections.emptyList());
+        if (newSpots != null) {
+            for (final NewPickupSpotDto ns : newSpots) {
+                final PickupSpot created = pickupSpotService.addSpot(ownerUserId, ns.getDescription(),
+                        ns.getAvailabilityFrom(), ns.getAvailabilityTo());
+                desired.add(created.getId());
+            }
         }
-        final User provider = product.getProvider();
-        if (provider.getAvailabilityFrom() != null && provider.getAvailabilityTo() != null) {
-            return Optional.of(new TimeRange(provider.getAvailabilityFrom(), provider.getAvailabilityTo()));
-        }
-        return Optional.empty();
+        productPickupSpotService.syncOfferedSpots(productId, ownerUserId, desired);
     }
 
     @Override
@@ -865,11 +861,8 @@ public class ProductServiceImpl implements ProductService {
                 shell.getStatus(), images, effectivePrice, defaultPrice, effectiveSpecialPrices);
         // The review summary (rating / ratingCount) is no longer carried from the shell: it is hydrated
         // separately in a single bulk aggregation per page by hydrateRatings(...), so it stays at (0.0, 0)
-        // here until the caller hydrates it.
-        // Carry the per-product availability override; without this the read-model would lose it
-        // (availability would always fall back to the profile). Delivery spots are @Transient and
-        // hydrated separately by the caller via deliverySpotService.findActiveByProductId.
-        rebuilt.setAvailabilityOverride(shell.getAvailabilityFrom(), shell.getAvailabilityTo());
+        // here until the caller hydrates it. Pickup spots are @Transient and hydrated separately by the
+        // caller via productPickupSpotService.findOfferedByProductId.
         // Carry the DB-set publication timestamp; the constructor does not take it, so without this
         // the read-model would lose createdAt (used nowhere in the read path today, but kept faithful
         // so future consumers see the real value rather than null).
@@ -895,8 +888,7 @@ public class ProductServiceImpl implements ProductService {
                                     final List<Long> sourceImageIds, final List<byte[]> newImageBytes,
                                     final BigDecimal price, final Currency currency,
                                     final List<SpecialPriceDto> specialPrices,
-                                    final LocalTime availabilityFrom, final LocalTime availabilityTo,
-                                    final List<String> deliverySpots) {
+                                    final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
         final Long providerId = productDao.findById(sourceProductId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
                 .getProviderId();
@@ -909,11 +901,10 @@ public class ProductServiceImpl implements ProductService {
             throw new MissingRequiredFieldException("images");
         }
 
-        // The replica carries over the per-product availability override and delivery spots from the
-        // (editable) form; createProductShell persists the override and reconciles the spots.
+        // The replica carries over the selected pickup spots (and any inline-created ones) from the
+        // (editable) form; createProductShell reconciles them via the dedicated services.
         final Product shell = createProductShell(providerId, title, description, locationId, condition,
-                size, brand, gender, category, price, currency, specialPrices, availabilityFrom,
-                availabilityTo, deliverySpots != null ? deliverySpots : Collections.emptyList());
+                size, brand, gender, category, price, currency, specialPrices, selectedSpotIds, newSpots);
 
         // Duplicate the retained source images by copying their bytes column-to-column INSIDE the database
         // and attach the new ids — the BLOBs never enter the JVM heap (the whole point of the fix). Attach

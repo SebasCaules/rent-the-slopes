@@ -19,7 +19,6 @@ import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -74,15 +73,6 @@ public class Product {
     @Column(name = "status_before_review", length = 20)
     private ProductStatus statusBeforeReview;
 
-    // Per-product availability override. null in both ends => inherit the provider's
-    // profile default. The fallback resolution is a business rule and lives in the
-    // service layer (ProductService.resolveEffectiveAvailability), never here.
-    @Column(name = "availability_from")
-    private LocalTime availabilityFrom;
-
-    @Column(name = "availability_to")
-    private LocalTime availabilityTo;
-
     // Publication timestamp. Set by the DB (DEFAULT NOW()), so insertable/updatable = false — the
     // code never writes it (same pattern as Price.insertedAt). Used by the stale-publication guard
     // (RentServiceImpl.findStaleProductIds): a product can only be flagged "no reservations in 30+
@@ -91,11 +81,11 @@ public class Product {
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    // Free-text delivery spots shown to the renter as info. @Transient: hydrated by the service
-    // layer (active spots only) via setDeliverySpots, mirroring images. Writes go through the
-    // dedicated ProductDeliverySpotDao (single writer), not a cascade.
+    // Pickup spots this product offers (from the owner's catalog), shown to the renter with their
+    // schedule. @Transient: hydrated by the service layer (active offerings only) via setPickupSpots,
+    // mirroring images. Writes go through the dedicated ProductPickupSpotDao (single writer), not a cascade.
     @Transient
-    private List<ProductDeliverySpot> deliverySpots = new ArrayList<>();
+    private List<PickupSpot> pickupSpots = new ArrayList<>();
 
     @Transient
     private List<Image> images;
@@ -198,9 +188,6 @@ public class Product {
         this.ratingCount = ratingCount;
     }
 
-    public LocalTime getAvailabilityFrom() { return availabilityFrom; }
-    public LocalTime getAvailabilityTo()   { return availabilityTo; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     // Used only by the service layer (ProductServiceImpl.rebuild) to carry the DB-set createdAt
@@ -211,22 +198,14 @@ public class Product {
         this.createdAt = createdAt;
     }
 
-    public List<ProductDeliverySpot> getDeliverySpots() {
-        return deliverySpots == null ? Collections.emptyList() : Collections.unmodifiableList(deliverySpots);
+    public List<PickupSpot> getPickupSpots() {
+        return pickupSpots == null ? Collections.emptyList() : Collections.unmodifiableList(pickupSpots);
     }
 
-    // Used only by the service layer to hydrate the @Transient delivery spots (active only),
+    // Used only by the service layer to hydrate the @Transient pickup spots (active offerings only),
     // mirroring setImages. The field is @Transient, so this never triggers a DB write.
-    public void setDeliverySpots(final List<ProductDeliverySpot> deliverySpots) {
-        this.deliverySpots = deliverySpots;
-    }
-
-    // Domain mutation invoked by the service layer (over a managed entity for writes,
-    // or over a rebuilt read-model to carry the values). The pair is set together to
-    // reinforce the "both or neither" invariant (hard-validated in the form).
-    public void setAvailabilityOverride(final LocalTime from, final LocalTime to) {
-        this.availabilityFrom = from;
-        this.availabilityTo   = to;
+    public void setPickupSpots(final List<PickupSpot> pickupSpots) {
+        this.pickupSpots = pickupSpots;
     }
 
     @Override

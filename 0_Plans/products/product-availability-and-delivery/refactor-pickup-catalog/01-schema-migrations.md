@@ -120,16 +120,15 @@ CREATE INDEX idx_dspp_spot ON delivery_spots_per_product (delivery_spot_id);
 INSERT INTO delivery_spots_per_product (product_id, delivery_spot_id)
 SELECT p.id, s.id
 FROM   products p
-JOIN   user_delivery_spots s ON s.user_id = p.<COLUMNA_PROVIDER_FK>;
+JOIN   user_delivery_spots s ON s.user_id = p.provider_id;
 ```
 
 > **`ON DELETE CASCADE` de las FKs:** queda como red de seguridad, pero **no se va a disparar**: nunca
 > borramos físicamente ni el spot del catálogo ni el producto (todo es soft delete). El cascade de "borrar
 > spot → desactivar sus ofertas" lo hace el servicio en SQL (`UPDATE ... SET active=false`), no la BD.
 
-> **`<COLUMNA_PROVIDER_FK>`:** confirmar el nombre real de la FK de provider en `products` (probablemente
-> `provider_id` o `user_id`). Verificar con el `CREATE TABLE products` de una migración previa / el mapeo
-> `@JoinColumn` en `Product.java`. Como V48 inserta **exactamente un spot por usuario**, el JOIN no duplica.
+> **FK de provider = `products.provider_id`** (confirmado en la implementación: `@JoinColumn(name="provider_id")`
+> en `Product.java`). Como V48 inserta **exactamente un spot por usuario**, el JOIN no duplica.
 >
 > **Productos sin seed (provider con perfil incompleto):** si un provider no tenía las 3 columnas cargadas,
 > no tiene spot seed (V48) y sus publicaciones **no reciben link** acá → quedan con 0 spots ofrecidos. En la
@@ -302,7 +301,7 @@ mvn test -pl persistence -q
   fallar todos los tests de persistencia al arrancar.
 - Esta etapa **no** agrega tests de DAO nuevos (los DAOs nuevos llegan en la Etapa 3). Solo valida que el
   schema cargue y que el populator inserte sin violar FKs/uniques.
-- Verificar manualmente el backfill armando el SQL contra una BD Postgres de prueba si hay dudas con
-  `<COLUMNA_PROVIDER_FK>`.
+- Verificar manualmente el backfill armando el SQL contra una BD Postgres de prueba (la FK de provider es
+  `products.provider_id`).
 
 > **Siguiente:** [Etapa 02 — Modelo](02-model.md).

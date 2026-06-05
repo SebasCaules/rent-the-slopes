@@ -86,15 +86,22 @@ INSERT INTO products (id, provider_id, title, description, location_id, conditio
     -- Also doubles as the "recently published" fixture for the stale-publication guard (created_at far in the future).
     (35, 12, 'Fixture Provider Disabled Active',          '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'ACTIVE',  '2099-01-01 00:00:00');
 
--- Fixture for availability override + delivery spots (product 1):
---   - product 1 has an explicit availability override (10:00–18:00) → "override" path.
---   - all other products keep availability_from/to NULL → "inherit from profile" path.
-UPDATE products SET availability_from = '10:00:00', availability_to = '18:00:00' WHERE id = 1;
+-- Pickup spots: catálogo por usuario (provider 1) con horario propio cada uno.
+--   - spots 1, 2, 4 activos; spot 3 soft-deleteado del catálogo (active = FALSE).
+INSERT INTO user_delivery_spots (id, user_id, description, availability_from, availability_to, active) VALUES
+    (1, 1, 'Centro de la ciudad', '10:00:00', '18:00:00', TRUE),
+    (2, 1, 'Aeropuerto',          '09:00:00', '20:00:00', TRUE),
+    (3, 1, 'Spot borrado',        '10:00:00', '12:00:00', FALSE),
+    (4, 1, 'Terminal de buses',   '08:00:00', '22:00:00', TRUE);
 
-INSERT INTO product_delivery_spots (id, product_id, description, active) VALUES
-    (1, 1, 'Centro de la ciudad', TRUE),
-    (2, 1, 'Aeropuerto', TRUE),
-    (3, 1, 'Galpón viejo', FALSE);
+-- Qué spots ofrece cada producto (productos 1 y 2 pertenecen al provider 1).
+--   - product 1 ofrece spots 1 y 2 (activos) y dejó inactivo el 4 (lo deseleccionó).
+--   - product 2 ofrece solo el spot 1 → es su ÚNICO spot (guard de removeSpot).
+INSERT INTO delivery_spots_per_product (product_id, delivery_spot_id, active) VALUES
+    (1, 1, TRUE),
+    (1, 2, TRUE),
+    (2, 1, TRUE),
+    (1, 4, FALSE);
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),
@@ -269,7 +276,7 @@ ALTER TABLE prices         ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE rents          ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE reviews        ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE product_views  ALTER COLUMN id RESTART WITH 100;
-ALTER TABLE product_delivery_spots ALTER COLUMN id RESTART WITH 100;
+ALTER TABLE user_delivery_spots ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE locations      ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE reports        ALTER COLUMN id RESTART WITH 100;
 ALTER TABLE admin_actions  ALTER COLUMN id RESTART WITH 100;

@@ -71,6 +71,19 @@ catálogo tiene `active = true`. **Nunca** se borra una fila físicamente (ni de
 
 ## Etapas (orden de implementación)
 
+> **Progreso:** Etapas **01–07 IMPLEMENTADAS ✅ — refactor + onboarding COMPLETOS** (`mvn clean test` verde:
+> 391 persistencia + 396 services). El `webapp` cablea todo el flujo nuevo: gestor de catálogo en el perfil
+> (alta/edición/borrado con modales + confirm), selección + alta inline de spots al publicar/editar, detalle
+> con los spots ofrecidos, UI vieja Address/Availability borrada, y el **muro de onboarding** (Etapa 07):
+> `ProfileField` enum + `User.missingProfileFields()`/`hasPartialProfile()`, `PickupSpotOnboardingInterceptor`
+> (registrado en `WebConfig`), `PickupSpotSetupController` + `profile/pickup-spot-setup.jsp`, i18n es/en/fr.
+> Las desviaciones de implementación respecto al plan están al pie de cada etapa (ver §"Desviaciones" en 03/04).
+>
+> **Fix de frontend (post-entrega):** ver [`08-fix-pickup-spot-frontend.md`](08-fix-pickup-spot-frontend.md).
+> Corrige que el selector de horario no funcionaba (inputs `profile-tw-select` sin el wrapper `<paw:time-wheel>`)
+> y el layout roto en perfil (acciones/modales) y en publish/editar (fila de spot nuevo). Reintroduce el
+> slot-picker `<paw:time-wheel>` en las 5 superficies + `window.PawTimeWheel.init()` para filas dinámicas.
+
 | # | Archivo | Capa | Qué cubre | Pre-requisito |
 |---|---------|------|-----------|---------------|
 | 1 | [01-schema-migrations.md](01-schema-migrations.md) | Persistencia (SQL) | Migraciones V48/V49/V50: drop+recreate `user_delivery_spots` (user-scoped + horario), nueva `delivery_spots_per_product`, drop columnas de `products`, **backfill desde `users`**. Paridad `schema.sql` HSQLDB + `populator.sql`. | — |
@@ -111,6 +124,7 @@ Lineal: cada etapa depende de la anterior. Tras cada una, `mvn clean test` debe 
 - Vistas: `products/detail.jsp`, `tags/product-details-fields.tag`, `profile/index.jsp`.
 
 **Se crean:**
+- `models/ProductPickupSpot.java` (entidad puente, `@ManyToOne Product` + `@ManyToOne PickupSpot`, `@IdClass`) + `models/ProductPickupSpotId.java` (`Serializable`) — Opción B (decidida), Etapa 02.
 - `service-contracts/.../exceptions/PickupSpotInUseException.java` (`RuntimeException`) — guard del último spot.
 - `models/enums/ProfileField.java` (`HasMessageCode`) — los 3 campos del perfil, para la alerta del muro.
 - `webapp/interceptor/PickupSpotOnboardingInterceptor.java` — muro duro para perfiles a medias (Etapa 07).

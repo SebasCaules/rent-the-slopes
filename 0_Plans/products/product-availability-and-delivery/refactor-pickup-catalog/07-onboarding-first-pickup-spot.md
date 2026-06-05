@@ -182,3 +182,30 @@ cd webapp && mvn jetty:run
 5. Desde el muro, el botón de logout funciona (no queda encerrado).
 
 > **Fin del refactor + onboarding.** Cerrar actualizando `0_Plans/CATALOG.md` y el índice del feature.
+
+---
+
+## Desviaciones de implementación (lo que cambió respecto a este plan)
+
+> **Estado: IMPLEMENTADA ✅** — `mvn clean test` verde. Diferencias reales vs. lo planeado:
+
+1. **Allowlist del interceptor: NO se agregó el endpoint de cambio de idioma.** El plan lo incluía en la lista.
+   En su lugar, el muro se registra en `WebConfig.addInterceptors` **después** de
+   `PersistingLocaleChangeInterceptor`: el de locale corre primero y persiste el `?lang` aunque el muro redirija
+   esa request. Resultado equivalente sin ensuciar la allowlist. La allowlist final es: `SETUP_PATH` (GET y POST),
+   `/logout`, `/css/`, `/js/`, `/assets/`, `/images/`, `/error/`, `/.well-known/` y `/favicon.ico`.
+2. **Controller dedicado `PickupSpotSetupController`** (la opción "controller nuevo" del §3), no un método en
+   `ProfileController`.
+3. **Éxito del POST redirige siempre a `/`.** El plan ofrecía "`/` o `?publishIntent` si venía a publicar"; no se
+   implementó el carry de `publishIntent` (simplificación — el usuario llega al home liberado y, si quería
+   publicar, el flujo de publicar lo vuelve a guiar).
+4. **Navbar del muro: `<paw:auth-navbar/>` (idioma + theme) + un `<form>` de logout propio en la card.** El plan
+   pedía "navbar mínima (solo logout + idioma)". `auth-navbar` ya da idioma (y theme) pero **no** trae logout, así
+   que el logout se agregó como botón dentro de la pantalla para que el usuario nunca quede encerrado.
+5. **No se reusó `<paw:time-wheel>`** en la pantalla del muro: `<input type="time">` nativos, consistente con la
+   decisión de la Etapa 06 (ver desviación 5 de ese plan).
+6. **Guard duplicado en el controller.** Tanto `GET` como `POST /profile/pickup-spots/setup` chequean
+   `requiresOnboarding` y redirigen a `/` si no aplica (defensa: que nadie que no corresponda vea/postee la
+   pantalla). El predicado autoritativo sigue en el interceptor.
+7. **i18n:** las 7 claves del §4 (`profile.field.*` + `onboarding.pickupSpot.*`) se agregaron en los 3 bundles.
+   `navbar.logout` se reusó (ya existía) para el botón de logout del muro.

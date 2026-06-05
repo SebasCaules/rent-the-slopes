@@ -61,30 +61,35 @@ public interface ProductPickupSpotDao {
 }
 ```
 
-`persistence/.../ProductPickupSpotJpaDao.java` (SQL nativo, patrón join-table de imágenes; cada write +`em.flush()`):
-- `findActiveSpotsByProductId`: SELECT de `user_delivery_spots s` join `delivery_spots_per_product pp`
-  `WHERE pp.product_id = :pid AND pp.active = true AND s.active = true ORDER BY s.id`. Mapear a `PickupSpot`.
-- `findActiveSpotIdsByProductId`: `SELECT delivery_spot_id ... WHERE product_id = :pid AND active = true`.
-- `findAllSpotIdsByProductId`: ídem sin el filtro `active` (para distinguir "no existe la fila" de "existe inactiva").
-- `insert`: `INSERT INTO delivery_spots_per_product (product_id, delivery_spot_id, active) VALUES (?,?,TRUE)`.
-- `setActive`: `UPDATE delivery_spots_per_product SET active = ? WHERE product_id = ? AND delivery_spot_id = ?`.
-- `deactivateAllForSpot`: `UPDATE delivery_spots_per_product SET active = false WHERE delivery_spot_id = ?`.
+`persistence/.../ProductPickupSpotJpaDao.java` — **JPQL contra la entidad `ProductPickupSpot`** (Opción B,
+Etapa 02), no SQL nativo. (No agregar `em.flush()` en el DAO; el flush va en los tests antes del assert, según
+la convención del proyecto — ver `docs/testing.md` y `fix-a03`.)
+- `findActiveSpotsByProductId`: `SELECT pp.pickupSpot FROM ProductPickupSpot pp WHERE pp.product.id = :pid
+  AND pp.active = true AND pp.pickupSpot.active = true ORDER BY pp.pickupSpot.id`. Devuelve `List<PickupSpot>`.
+- `findActiveSpotIdsByProductId`: `SELECT pp.pickupSpot.id FROM ProductPickupSpot pp WHERE pp.product.id = :pid
+  AND pp.active = true`.
+- `findAllSpotIdsByProductId`: ídem sin el filtro `pp.active` (para distinguir "no existe la fila" de "existe
+  inactiva" en el reconcile).
+- `insert`: `em.persist(new ProductPickupSpot(em.getReference(Product.class, pid), em.getReference(PickupSpot.class, sid)))`.
+- `setActive`: `em.find(ProductPickupSpot.class, new ProductPickupSpotId(pid, sid))` + `reactivate()/deactivate()`
+  (o una JPQL `UPDATE ProductPickupSpot pp SET pp.active = :a WHERE pp.product.id = :pid AND pp.pickupSpot.id = :sid`).
+- `deactivateAllForSpot`: `UPDATE ProductPickupSpot pp SET pp.active = false WHERE pp.pickupSpot.id = :spotId`
+  (JPQL bulk update).
 - `countProductsOfferingOnlySpot`: cuenta publicaciones que **ofrecen activo** `spotId` y cuyo total de spots
-  ofrecidos activos es exactamente 1. SQL nativo:
-  ```sql
-  SELECT COUNT(*) FROM delivery_spots_per_product pp
-  WHERE pp.delivery_spot_id = :spotId AND pp.active = true
-    AND (SELECT COUNT(*)
-         FROM delivery_spots_per_product pp2
-         JOIN user_delivery_spots s2 ON s2.id = pp2.delivery_spot_id
-         WHERE pp2.product_id = pp.product_id AND pp2.active = true AND s2.active = true) = 1
+  ofrecidos activos es exactamente 1. JPQL con subconsulta:
+  ```jpql
+  SELECT COUNT(pp) FROM ProductPickupSpot pp
+  WHERE pp.pickupSpot.id = :spotId AND pp.active = true AND pp.pickupSpot.active = true
+    AND (SELECT COUNT(pp2) FROM ProductPickupSpot pp2
+         WHERE pp2.product.id = pp.product.id AND pp2.active = true AND pp2.pickupSpot.active = true) = 1
   ```
   (El spot a borrar todavía está activo —en catálogo y en la puente— cuando se consulta, así que entra en
   ese conteo = 1.)
 
-> **`setActive` vs upsert:** se elige update/insert explícito (con el `findAllSpotIdsByProductId` previo en el
-> servicio que decide cuál) en vez de un `INSERT ... ON CONFLICT` de Postgres, porque ese upsert no es
-> portable a HSQLDB (test). Mantener las dos operaciones separadas evita divergencia de sintaxis.
+> **JPQL bulk update y el primer nivel de caché:** `deactivateAllForSpot`/`setActive` vía `UPDATE` JPQL no
+> sincronizan los entities ya cargados en el persistence context. En esta capa no es problema (el servicio
+> lee de nuevo tras escribir), pero tenerlo presente. La alternativa `em.find + reactivate()/deactivate()`
+> sí actualiza el entity gestionado.
 
 > **Listados (catálogo/“mis productos”):** si una vista necesita los spots de **muchos** productos a la vez,
 > agregar un `findActiveSpotsByProductIds(List<Long>)` que devuelva un `Map<Long,List<PickupSpot>>` (una
@@ -147,5 +152,18 @@ mvn test -pl persistence -q
 ```
 
 Verde con los dos DAOs nuevos cubiertos (reads + writes con assert de BD).
+
+---
+
+## Estado: IMPLEMENTADA ✅ — desviaciones vs. plan
+
+> `mvn test -pl persistence` en verde (391 tests). Diferencias menores reales:
+
+- **`findByIds` con lista vacía** devuelve `Collections.emptyList()` sin tocar la BD (un `... IN :ids` con
+  lista vacía es JPQL inválido). Detalle de impl no previsto en el contrato.
+- **Sin `em.flush()` dentro de los DAOs** (la convención del proyecto es flushear en el test antes del assert —
+  ver `docs/testing.md`/`fix-a03`). Los tests hacen `em.flush()` antes de cada `JdbcTestUtils`.
+- Nombres de tests ajustados a las convenciones AAA del proyecto, cubriendo los escenarios del plan
+  (reads ± , writes con assert de columnas, cascade, `countProductsOfferingOnlySpot(1)=1`/`(2)=0`).
 
 > **Siguiente:** [Etapa 04 — Servicios](04-services.md).

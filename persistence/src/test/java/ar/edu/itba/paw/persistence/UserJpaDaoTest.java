@@ -883,6 +883,7 @@ public class UserJpaDaoTest {
 
         // 2. Exercise
         final User result = userDao.refreshAdminInvite(stubUserId, newToken, newExpiresAt);
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);

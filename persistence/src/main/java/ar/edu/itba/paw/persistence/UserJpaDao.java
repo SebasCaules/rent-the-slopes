@@ -78,7 +78,6 @@ public class UserJpaDao implements UserDao {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.reissueAdminInvite(inviteToken, expiresAt);
-            em.flush();
         }
         return user;
     }

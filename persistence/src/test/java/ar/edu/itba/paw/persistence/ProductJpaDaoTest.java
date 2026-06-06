@@ -123,6 +123,10 @@ public class ProductJpaDaoTest {
     // USD-priced active products by amount: 7=25, 2=50, 13=70, 5=100, 9=150 (USD_PRICE_70_ID is product 13).
     private static final Long USD_PRICE_70_ID = 13L;
     private static final int PAGE_SIZE = 2;
+    // Catalog page size is now a service-level policy (ProductServiceImpl.CATALOG_PAGE_SIZE); the
+    // model no longer exposes it as a constant. The date-range filter tests below assert the full
+    // (unpaginated) result set, so they set a page big enough to hold every matching product.
+    private static final int CATALOG_PAGE_SIZE = 12;
 
     // Review-summary fixtures used by the catalog rating sort/filter tests (in-SQL subquery).
     // populator: reviews 1,2,3 -> rents 1,2,3 -> product 1, ratings 3/5/4 -> avg 4.0. Product 2 has
@@ -1278,6 +1282,7 @@ public class ProductJpaDaoTest {
                 .locationIds(List.of(LOCATION_BARILOCHE_ID))
                 .categoryFilters(Map.of(Category.JACKET, Collections.emptySet()))
                 .pageNumber(1)
+                .pageSize(CATALOG_PAGE_SIZE)
                 .dateFrom(DATE_RANGE_INSIDE_BLOCK_FROM)
                 .dateTo(DATE_RANGE_INSIDE_BLOCK_TO)
                 .build();
@@ -1287,7 +1292,7 @@ public class ProductJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(CATALOG_PAGE_SIZE, result.getPageSize());
         Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE.size(),
                 result.getTotalCount());
         Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE,
@@ -1301,6 +1306,7 @@ public class ProductJpaDaoTest {
                 .locationIds(List.of(LOCATION_BARILOCHE_ID))
                 .categoryFilters(Map.of(Category.JACKET, Collections.emptySet()))
                 .pageNumber(1)
+                .pageSize(CATALOG_PAGE_SIZE)
                 .dateFrom(DATE_RANGE_NO_OVERLAP_FROM)
                 .dateTo(DATE_RANGE_NO_OVERLAP_TO)
                 .build();
@@ -1310,7 +1316,7 @@ public class ProductJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(CATALOG_PAGE_SIZE, result.getPageSize());
         Assertions.assertEquals(BARILOCHE_JACKETS_ORDERED_BY_TITLE.size(), result.getTotalCount());
         Assertions.assertEquals(BARILOCHE_JACKETS_ORDERED_BY_TITLE,
                 result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
@@ -1323,6 +1329,7 @@ public class ProductJpaDaoTest {
                 .locationIds(List.of(LOCATION_BARILOCHE_ID))
                 .categoryFilters(Map.of(Category.JACKET, Collections.emptySet()))
                 .pageNumber(1)
+                .pageSize(CATALOG_PAGE_SIZE)
                 .dateFrom(DATE_RANGE_BORDER_TOUCH_FROM)
                 .dateTo(DATE_RANGE_BORDER_TOUCH_TO)
                 .build();
@@ -1332,7 +1339,7 @@ public class ProductJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(CatalogCriteria.PAGE_SIZE, result.getPageSize());
+        Assertions.assertEquals(CATALOG_PAGE_SIZE, result.getPageSize());
         Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE.size(),
                 result.getTotalCount());
         Assertions.assertEquals(BARILOCHE_JACKETS_WITHOUT_PRODUCT_1_ORDERED_BY_TITLE,

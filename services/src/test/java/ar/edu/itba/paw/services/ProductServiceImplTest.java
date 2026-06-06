@@ -856,7 +856,7 @@ public class ProductServiceImplTest {
         final CatalogCriteria input = CatalogCriteria.builder()
                 .pageNumber(1)
                 .build();
-        final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
+        final Page<Product> daoPage = new Page<>(List.of(shell), 1, CATALOG_PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image.getId())));
@@ -878,7 +878,7 @@ public class ProductServiceImplTest {
         final CatalogCriteria input = CatalogCriteria.builder()
                 .pageNumber(1)
                 .build();
-        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CATALOG_PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
 
         // 2. Exercise
@@ -900,7 +900,7 @@ public class ProductServiceImplTest {
                 .orderBy(CatalogOrderBy.PRICE)
                 .direction(OrderDirection.DESC)
                 .build();
-        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CatalogCriteria.PAGE_SIZE, 0L);
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CATALOG_PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
                 c != null && c.getQuery() == null && c.getPageNumber() == 1)))
                 .thenReturn(daoPage);
@@ -934,7 +934,7 @@ public class ProductServiceImplTest {
                 .orderBy(CatalogOrderBy.TITLE)
                 .direction(OrderDirection.ASC)
                 .build();
-        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CatalogCriteria.PAGE_SIZE, 0L);
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CATALOG_PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
                 c != null
                 && "scarpa".equals(c.getQuery())
@@ -962,7 +962,7 @@ public class ProductServiceImplTest {
                 .dateFrom(dateFrom)
                 .dateTo(dateTo)
                 .build();
-        final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
+        final Page<Product> daoPage = new Page<>(List.of(shell), 1, CATALOG_PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Collections.emptyMap());
@@ -1000,7 +1000,7 @@ public class ProductServiceImplTest {
         final RentTotalSummary firstSummary  = new RentTotalSummary(firstId,  BigDecimal.valueOf(500), Currency.USD);
         final RentTotalSummary secondSummary = new RentTotalSummary(secondId, BigDecimal.valueOf(300), Currency.ARS);
         final Page<RentTotalSummary> totalsPage =
-                new Page<>(List.of(firstSummary, secondSummary), 1, CatalogCriteria.PAGE_SIZE, 2L);
+                new Page<>(List.of(firstSummary, secondSummary), 1, CATALOG_PAGE_SIZE, 2L);
         Mockito.when(productDao.findPagedRentTotalsByCriteria(Mockito.argThat(c ->
                 c != null && c.getOrderBy() == CatalogOrderBy.TOTAL_PRICE
                         && dateFrom.equals(c.getDateFrom()) && dateTo.equals(c.getDateTo()))))

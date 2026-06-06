@@ -128,4 +128,7 @@ public interface EmailService {
 
     /** Notifies the requester that their requested location was rejected. */
     Boolean sendLocationRejected(Long requesterId, String locationName, Locale locale);
+
+    /** Notifies a user that an admin deactivated their account. {@code reason} may be null. */
+    Boolean sendAccountDeactivatedByAdmin(String toEmail, String userName, String reason, Locale locale);
 }

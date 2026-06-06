@@ -472,6 +472,9 @@ public class UserServiceImpl implements UserService {
                 targetUserId, actorAdminId, reasonLength);
         adminActionService.log(actorAdminId, AdminActionType.USER_DEACTIVATED,
                 AdminActionTargetType.USER, targetUserId, normalizedReason);
+        emailService.sendAccountDeactivatedByAdmin(
+                target.getEmail(), target.getName(), normalizedReason,
+                LocaleUtils.fromLanguageTag(target.getPreferredLanguage()));
         return requireFound(updated, targetUserId);
     }
 

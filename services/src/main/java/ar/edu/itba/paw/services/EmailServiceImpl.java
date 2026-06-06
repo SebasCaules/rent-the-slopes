@@ -76,6 +76,7 @@ public class EmailServiceImpl implements EmailService {
     private final String returnInitiatedTemplate;
     private final String returnConfirmedTemplate;
     private final String returnReminderTemplate;
+    private final String accountDeactivatedByAdminTemplate;
 
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender,
@@ -124,7 +125,8 @@ public class EmailServiceImpl implements EmailService {
         this.locationRejectedTemplate      = loadTemplate("location-rejected.html");
         this.returnInitiatedTemplate       = loadTemplate("return-initiated.html");
         this.returnConfirmedTemplate       = loadTemplate("return-confirmed.html");
-        this.returnReminderTemplate        = loadTemplate("return-reminder.html");
+        this.returnReminderTemplate             = loadTemplate("return-reminder.html");
+        this.accountDeactivatedByAdminTemplate  = loadTemplate("account-deactivated-by-admin.html");
     }
 
 
@@ -1798,6 +1800,36 @@ public class EmailServiceImpl implements EmailService {
             return false;
         } catch (final RuntimeException e) {
             LOGGER.error("SMTP send failed for product-moderated to={}", providerEmail, e);
+            return false;
+        }
+    }
+
+    @Async
+    @Override
+    public Boolean sendAccountDeactivatedByAdmin(final String toEmail, final String userName,
+                                                 final String reason, final Locale locale) {
+        try {
+            final String cleanEmail = requireText(toEmail,   "toEmail");
+            final String cleanName  = requireText(userName,  "userName");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String reasonBlock = renderCommentsBlock(
+                    reason, resolvedLocale, "email.account-deactivated.reason.label");
+
+            final String body = accountDeactivatedByAdminTemplate
+                    .replace("{LANG}",          resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",       escapeHtml(t("email.account-deactivated.title",      resolvedLocale)))
+                    .replace("{T_GREETING}",    t("email.account-deactivated.greeting",              resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_BODY}",        escapeHtml(t("email.account-deactivated.body",       resolvedLocale)))
+                    .replace("{T_REASON_BLOCK}", reasonBlock)
+                    .replace("{T_NEXT_STEPS}",  escapeHtml(t("email.account-deactivated.next-steps", resolvedLocale)))
+                    .replace("{T_COPYRIGHT}",   escapeHtml(t("email.footer.copyright",              resolvedLocale)));
+
+            return send(cleanEmail, t("email.account-deactivated.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
+        } catch (final RuntimeException e) {
+            LOGGER.error("Failed to send account-deactivated-by-admin email toEmail={}", toEmail, e);
             return false;
         }
     }

@@ -234,7 +234,7 @@
   border-bottom: 0;
 }
 
-.admin-table tbody tr:hover td {
+.admin-table tbody tr[data-href]:hover td {
   background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
 }
 
@@ -597,19 +597,48 @@ button.admin-role-badge {
 }
 
 /*
- * Own-account row — a clean, flat, soft accent tint across the whole row so the
- * acting admin's row is clearly but gently highlighted. Uniform fill (no
- * gradient, no coloured divider — those read as messy in a data table) + a crisp
- * accent bar on the leading edge. Hover still takes over on top. The ≤1199.98px
- * card override mirrors it as a soft accent card (see the card media block).
+ * "Tú / You" badge — inline pill shown next to the name of the acting admin's
+ * own row so the row is unambiguous even when the accent tint is subtle.
+ * Uses the accent colour at low opacity so it reads as "identity, not status".
  */
-.admin-row--self > td {
-  background-color: color-mix(in srgb, var(--color-accent) 9%, transparent);
+.admin-self-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 100px;
+  color: var(--color-accent);
+  background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
-.admin-row--self > td:first-child {
-  box-shadow: inset 3px 0 0 0 var(--color-accent);
+/*
+ * Disabled action slot for the acting admin's own row — wrapper that accepts
+ * the native title tooltip while inner buttons/chips are non-interactive.
+ * Covers both the reset-password button (.btn) and the role/status chips
+ * (.admin-role-badge). The hover lift of --interactive is suppressed too so
+ * hovering gives no false affordance.
+ */
+.admin-table__action-disabled {
+  display: inline-block;
+  cursor: not-allowed;
 }
+
+.admin-table__action-disabled .btn,
+.admin-table__action-disabled .admin-role-badge {
+  pointer-events: none;
+}
+
+.admin-table__action-disabled .admin-role-badge--interactive:hover {
+  filter: none;
+  box-shadow: none;
+  transform: none;
+}
+
 
 /*
  * Discreet chip tooltip. Swaps Bootstrap's high-contrast black slab for a soft
@@ -2746,29 +2775,15 @@ a.admin-status-badge {
     transition: box-shadow 190ms ease, border-color 190ms ease;
   }
 
-  .admin-table--users tbody tr:hover {
-    border-color: color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--prussian-blue) 9%, transparent);
-  }
-
-  .admin-table--users tbody tr:hover td {
-    background: transparent;
-  }
-
-  /* Own-account card: a clean flat soft accent fill + accent border + leading
-     accent bar — the card equivalent of the desktop row's soft highlight. */
+  /* Own-account card: secondary background + same 0.38 opacity as the desktop row. */
   .admin-table--users tbody tr.admin-row--self {
-    background-color: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
-    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
-    box-shadow: inset 3px 0 0 0 var(--color-accent);
+    background-color: var(--color-surface-muted);
+    opacity: 0.38;
   }
 
   .admin-table--users tbody tr.admin-row--self > td {
     background-color: transparent;
-  }
-
-  .admin-table--users tbody tr.admin-row--self > td:first-child {
-    box-shadow: none;
+    opacity: 1;
   }
 
   .admin-table--users tbody td {

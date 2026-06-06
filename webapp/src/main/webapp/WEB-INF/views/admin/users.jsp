@@ -256,9 +256,9 @@
                             <c:if test="${not u.enabled}">
                                 <c:set var="rowStateClass" value="${rowStateClass} admin-row--disabled"/>
                             </c:if>
-                            <%-- Subtly flag the acting admin's own row so they always know which one is them. --%>
+                            <%-- Flag the acting admin's own row: same visual treatment as disabled rows. --%>
                             <c:if test="${isSelf}">
-                                <c:set var="rowStateClass" value="${rowStateClass} admin-row--self"/>
+                                <c:set var="rowStateClass" value="${rowStateClass} admin-row--self admin-row--disabled"/>
                             </c:if>
                             <tr class="admin-row${rowStateClass}">
                                 <td class="admin-table__cell-id">#<c:out value="${u.id}"/></td>
@@ -338,13 +338,12 @@
                                         </c:when>
                                         <c:otherwise>
                                             <spring:message code="admin.users.role.self.aria" var="roleSelfAria"/>
-                                            <span class="admin-table__action-disabled" title="${roleSelfAria}">
-                                                <span class="admin-role-badge ${roleBadgeClass} admin-role-badge--interactive"
-                                                      aria-disabled="true">
-                                                    <i class="bi ${roleBadgeIcon}" aria-hidden="true"></i>
-                                                    <c:out value="${roleBadgeText}"/>
-                                                    <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
-                                                </span>
+                                            <span class="admin-role-badge ${roleBadgeClass} admin-role-badge--locked"
+                                                  aria-disabled="true"
+                                                  title="${roleSelfAria}">
+                                                <i class="bi ${roleBadgeIcon}" aria-hidden="true"></i>
+                                                <c:out value="${roleBadgeText}"/>
+                                                <i class="bi bi-lock-fill admin-role-badge__affordance" aria-hidden="true"></i>
                                             </span>
                                         </c:otherwise>
                                     </c:choose>
@@ -389,13 +388,12 @@
                                         </c:when>
                                         <c:otherwise>
                                             <spring:message code="admin.users.status.self.aria" var="statusSelfAria"/>
-                                            <span class="admin-table__action-disabled" title="${statusSelfAria}">
-                                                <span class="admin-role-badge admin-role-badge--active admin-role-badge--interactive"
-                                                      aria-disabled="true">
-                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                                    <c:out value="${statusActiveLabel}"/>
-                                                    <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
-                                                </span>
+                                            <span class="admin-role-badge admin-role-badge--active admin-role-badge--locked"
+                                                  aria-disabled="true"
+                                                  title="${statusSelfAria}">
+                                                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                <c:out value="${statusActiveLabel}"/>
+                                                <i class="bi bi-lock-fill admin-role-badge__affordance" aria-hidden="true"></i>
                                             </span>
                                         </c:otherwise>
                                     </c:choose>

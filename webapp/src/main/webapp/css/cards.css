@@ -635,7 +635,7 @@
 
 .product-card__rating-star {
   font-size: 0.95rem;
-  color: var(--color-accent-hover);
+  color: var(--color-star);
 }
 
 .product-card__rating-stars--empty .product-card__rating-star {

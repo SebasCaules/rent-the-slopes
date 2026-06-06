@@ -25,11 +25,7 @@
 <spring:message code="admin.report.detail.section.resolve"  var="sectionResolve"/>
 <spring:message code="admin.report.detail.section.resolve.subtitle" var="sectionResolveSubtitle"/>
 <spring:message code="admin.report.detail.section.history"  var="sectionHistory"/>
-<spring:message code="admin.report.detail.history.empty.title"       var="historyEmptyTitle"/>
-<spring:message code="admin.report.detail.history.empty.description" var="historyEmptyDescription"/>
-<spring:message code="admin.report.detail.history.group.report"  var="historyGroupReport"/>
-<spring:message code="admin.report.detail.history.group.product" var="historyGroupProduct"/>
-<spring:message code="admin.report.detail.history.group.user"    var="historyGroupUser"/>
+<spring:message code="admin.report.detail.history.event.created"     var="historyEvtCreated"/>
 <spring:message code="admin.report.detail.action.resolution.label" var="actionResolutionLabel"/>
 <spring:message code="admin.report.detail.action.reason.label"     var="actionReasonLabel"/>
 <spring:message code="admin.report.detail.action.reason.placeholder" var="actionReasonPlaceholder"/>
@@ -419,84 +415,37 @@
                         <c:out value="${sectionHistory}"/>
                     </h2>
 
-                    <c:set var="hasAny" value="${not empty reportActions or not empty productActions or not empty userActions}"/>
-                    <c:choose>
-                        <c:when test="${not hasAny}">
-                            <div class="admin-empty admin-empty--inline">
-                                <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-clock-history"></i></div>
-                                <paw:h3 cssClass="admin-empty__title" text="${historyEmptyTitle}"/>
-                                <p class="admin-empty__description"><c:out value="${historyEmptyDescription}"/></p>
-                            </div>
-                        </c:when>
-                        <c:otherwise>
-
-                          <div class="admin-timeline-wrapper">
-
-                            <c:if test="${not empty reportActions}">
-                                <p class="admin-timeline__group"><c:out value="${historyGroupReport}"/></p>
-                                <ul class="admin-timeline">
-                                    <c:forEach var="a" items="${reportActions}">
-                                        <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${fn:replace(fn:substring(a.createdAt, 0, 16), 'T', ' ')}"/>
-                                        <c:set var="itemClass" value=""/>
-                                        <c:if test="${a.actionType == 'REPORT_RESOLVED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
-                                        <c:if test="${a.actionType == 'REPORT_REJECTED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
-                                        <li class="admin-timeline__item ${itemClass}">
-                                            <span class="admin-timeline__dot" aria-hidden="true"></span>
-                                            <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
-                                            <span class="admin-timeline__meta">
-                                                <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
-                                            </span>
-                                        </li>
-                                    </c:forEach>
-                                </ul>
-                            </c:if>
-
-                            <c:if test="${not empty productActions}">
-                                <p class="admin-timeline__group"><c:out value="${historyGroupProduct}"/></p>
-                                <ul class="admin-timeline">
-                                    <c:forEach var="a" items="${productActions}">
-                                        <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${fn:replace(fn:substring(a.createdAt, 0, 16), 'T', ' ')}"/>
-                                        <c:set var="itemClass" value=""/>
-                                        <c:if test="${a.actionType == 'PRODUCT_DELETED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
-                                        <c:if test="${a.actionType == 'PRODUCT_PAUSED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
-                                        <c:if test="${a.actionType == 'PRODUCT_RESUMED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
-                                        <li class="admin-timeline__item ${itemClass}">
-                                            <span class="admin-timeline__dot" aria-hidden="true"></span>
-                                            <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
-                                            <span class="admin-timeline__meta">
-                                                <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
-                                            </span>
-                                        </li>
-                                    </c:forEach>
-                                </ul>
-                            </c:if>
-
-                            <c:if test="${not empty userActions}">
-                                <p class="admin-timeline__group"><c:out value="${historyGroupUser}"/></p>
-                                <ul class="admin-timeline">
-                                    <c:forEach var="a" items="${userActions}">
-                                        <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${fn:replace(fn:substring(a.createdAt, 0, 16), 'T', ' ')}"/>
-                                        <c:set var="itemClass" value=""/>
-                                        <c:if test="${a.actionType == 'USER_DEACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
-                                        <c:if test="${a.actionType == 'USER_REACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
-                                        <li class="admin-timeline__item ${itemClass}">
-                                            <span class="admin-timeline__dot" aria-hidden="true"></span>
-                                            <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
-                                            <span class="admin-timeline__meta">
-                                                <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
-                                            </span>
-                                        </li>
-                                    </c:forEach>
-                                </ul>
-                            </c:if>
-
-                          </div>
-
-                        </c:otherwise>
-                    </c:choose>
+                    <%-- One report-scoped timeline, newest first: it opens at the top with the most recent
+                         event (normally the resolution) and closes at the bottom with the report submission.
+                         The product / provider events in between are limited to the report's lifetime and
+                         ordered newest → oldest by the service, so the spine is a single continuous line. --%>
+                    <div class="admin-timeline-wrapper">
+                      <ul class="admin-timeline">
+                        <c:forEach var="a" items="${historyActions}">
+                            <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
+                            <c:set var="actCreatedDisplay" value="${fn:replace(fn:substring(a.createdAt, 0, 16), 'T', ' ')}"/>
+                            <c:set var="itemClass" value=""/>
+                            <c:if test="${a.actionType == 'REPORT_RESOLVED' or a.actionType == 'PRODUCT_RESUMED' or a.actionType == 'USER_REACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
+                            <c:if test="${a.actionType == 'REPORT_REJECTED' or a.actionType == 'PRODUCT_PAUSED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
+                            <c:if test="${a.actionType == 'PRODUCT_DELETED' or a.actionType == 'USER_DEACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
+                            <li class="admin-timeline__item ${itemClass}">
+                                <span class="admin-timeline__dot" aria-hidden="true"></span>
+                                <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
+                                <span class="admin-timeline__meta">
+                                    <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
+                                </span>
+                            </li>
+                        </c:forEach>
+                        <%-- Oldest event, pinned to the bottom: the report submission that opened the case. --%>
+                        <li class="admin-timeline__item">
+                            <span class="admin-timeline__dot" aria-hidden="true"></span>
+                            <span class="admin-timeline__action"><c:out value="${historyEvtCreated}"/></span>
+                            <span class="admin-timeline__meta">
+                                <c:out value="${fn:replace(fn:substring(report.createdAt, 0, 16), 'T', ' ')}"/>
+                            </span>
+                        </li>
+                      </ul>
+                    </div>
                 </div>
 
                 <%-- ============ REPORTED PRODUCT (embedded product card) ============ --%>

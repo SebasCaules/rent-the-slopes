@@ -318,6 +318,14 @@
   color: var(--prussian-blue);
 }
 
+/* Required-field marker: the "*" appended to a label. --color-danger themes in
+   light + dark; the accompanying .visually-hidden text carries it to screen readers. */
+.publish-field__required {
+  margin-left: 0.15rem;
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
 .publish-field__control {
   min-height: 3.35rem;
   padding: 0.72rem 1rem;
@@ -1213,47 +1221,50 @@ textarea.publish-field__control {
     margin-top: 0.25rem;
 }
 
-/* Detail page: read-only list of delivery spots */
-.product-delivery-spots {
+/* Detail page: read-only pickup spots, rendered as attribute-style cards.
+   Each <li> reuses the shared .product-attribute card (see badges.css), so it
+   matches the brand/size/category/gender cards and themes in light + dark. */
+.product-pickup-spots {
     margin-top: 0.75rem;
 }
 
-.product-delivery-spots__label {
+.product-pickup-spots__label {
     display: block;
     font-weight: 600;
     font-size: 0.85rem;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.5rem;
+    color: var(--color-text);
 }
 
-.product-delivery-spots__list {
+.product-pickup-spots__list {
     list-style: none;
     padding: 0;
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
 }
 
-.product-delivery-spots__list li {
-    display: flex;
+/* Top-align the pin so it sits with the first line of a wrapped address. */
+.product-pickup-spot {
     align-items: flex-start;
-    gap: 0.4rem;
-    font-size: 0.9rem;
-    min-width: 0;
-    overflow-wrap: anywhere;
 }
 
-.product-delivery-spots__list li > i {
-    flex-shrink: 0;
-    /* Keep the pin glyph aligned with the first line of a wrapped spot. */
+.product-pickup-spot .product-attribute__icon {
+    margin-top: 0.1rem;
+}
+
+/* Schedule line: reuses .product-attribute__label colouring, adds clock layout. */
+.product-pickup-spot__schedule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     margin-top: 0.15rem;
+    white-space: nowrap;
 }
 
-/* --- Pickup spots: detail-page schedule + publish/edit selection ---------- */
-.product-delivery-spots__schedule {
-    color: var(--text-muted, #6c757d);
-    font-size: 0.82rem;
-    white-space: nowrap;
+.product-pickup-spot__schedule .bi {
+    font-size: 0.85rem;
 }
 
 /* ============================================================

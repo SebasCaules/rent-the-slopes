@@ -151,7 +151,7 @@
 
 .review-summary__star {
     font-size: 1.1rem;
-    color: var(--color-accent-hover);
+    color: var(--color-star);
 }
 
 .review-summary__score {
@@ -560,8 +560,8 @@
 .review-input-stars__label:hover,
 .review-input-stars__label:hover ~ .review-input-stars__label,
 .review-input-stars__radio:checked ~ .review-input-stars__label {
-    color: #f59e0b; /* golden — universal "rating" warmth */
-    filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35));
+    color: var(--color-star); /* page primary accent */
+    filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--color-star) 35%, transparent));
 }
 
 /* on hover, suppress the ambient float so the hover transform takes over */
@@ -585,10 +585,10 @@
 }
 
 @keyframes rv-sparkle {
-    0%   { transform: scale(1)    rotate(0); filter: drop-shadow(0 0 0 rgba(245, 158, 11, 0)); }
-    35%  { transform: scale(1.32) rotate(15deg);  filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.65)); }
-    65%  { transform: scale(1.12) rotate(-8deg);  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.55)); }
-    100% { transform: scale(1.08) rotate(0); filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35)); }
+    0%   { transform: scale(1)    rotate(0); filter: drop-shadow(0 0 0 color-mix(in srgb, var(--color-star) 0%, transparent)); }
+    35%  { transform: scale(1.32) rotate(15deg);  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--color-star) 65%, transparent)); }
+    65%  { transform: scale(1.12) rotate(-8deg);  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-star) 55%, transparent)); }
+    100% { transform: scale(1.08) rotate(0); filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--color-star) 35%, transparent)); }
 }
 
 /* the selected star keeps a slow, gentle "breath" pulse */
@@ -597,8 +597,8 @@
 }
 
 @keyframes rv-star-breath {
-    0%, 100% { transform: scale(1.05) rotate(0);    filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35)); }
-    50%      { transform: scale(1.12) rotate(-3deg); filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.55)); }
+    0%, 100% { transform: scale(1.05) rotate(0);    filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--color-star) 35%, transparent)); }
+    50%      { transform: scale(1.12) rotate(-3deg); filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--color-star) 55%, transparent)); }
 }
 
 .review-constellation__readout {
@@ -886,8 +886,8 @@
 :root[data-theme="dark"] .review-input-stars__label:hover,
 :root[data-theme="dark"] .review-input-stars__label:hover ~ .review-input-stars__label,
 :root[data-theme="dark"] .review-input-stars__radio:checked ~ .review-input-stars__label {
-    color: #fbbf24;
-    filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.5));
+    color: var(--color-star);
+    filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--color-star) 50%, transparent));
 }
 
 :root[data-theme="dark"] .review-card-form__textarea {
@@ -1024,13 +1024,13 @@
 .rent-review__star {
     font-size: 0.9rem;
     line-height: 1;
-    /* match review page palette: golden filled, faded-border empty */
+    /* match review page palette: primary-accent filled, faded-border empty */
     color: color-mix(in srgb, var(--color-border, #cbd5e1) 80%, transparent);
 }
 
 .rent-review__star.is-on {
-    color: #f59e0b;
-    filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.35));
+    color: var(--color-star);
+    filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--color-star) 35%, transparent));
 }
 
 .rent-review__star.is-off {

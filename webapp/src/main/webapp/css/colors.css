@@ -69,7 +69,9 @@
      paler warning yellow used by PAUSED so the two never read as the same state. */
   --color-under-review:      #d97706;
   --color-under-review-text: #b45309;
-  --color-star:           #f59e0b;
+  /* Review/rating stars use the page's primary accent — single source of truth
+     for every star glyph (review cards, summary, input, catalog, product cards). */
+  --color-star:           var(--color-accent);
 
   /* Copper (cabin warmth) — used by provider role in conversation bubbles */
   --color-copper:         #b07a4d;
@@ -221,7 +223,8 @@
      warning/paused yellow on deep navy surfaces. */
   --color-under-review:      #fb923c;
   --color-under-review-text: #fdba74;
-  --color-star:           #fbbf24;
+  /* Stars follow the dark-mode primary accent (see light block for rationale). */
+  --color-star:           var(--color-accent);
 
   /* Copper (cabin warmth) — provider role in conversation bubbles */
   --color-copper:         #d1996a;

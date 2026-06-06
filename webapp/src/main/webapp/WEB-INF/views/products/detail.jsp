@@ -336,21 +336,28 @@
                 gender="${i18nGender}"
                 cssClass="mb-0" />
 
-            <%-- Pickup spots offered by this product, each with its own schedule (info only). --%>
+            <%-- Pickup spots offered by this product, each rendered as an
+                 attribute-style card (matching brand/size/category/gender)
+                 with its own schedule (info only). --%>
             <c:if test="${not empty pickupSpots}">
                 <spring:message code="product.pickupSpots.label" var="spotsLabel"/>
-                <div class="product-delivery-spots">
-                    <span class="product-delivery-spots__label"><c:out value="${spotsLabel}"/></span>
-                    <ul class="product-delivery-spots__list">
+                <div class="product-pickup-spots mt-3">
+                    <span class="product-pickup-spots__label"><c:out value="${spotsLabel}"/></span>
+                    <ul class="product-pickup-spots__list">
                         <c:forEach var="spot" items="${pickupSpots}">
-                            <li>
-                                <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                                <c:out value="${spot.description}"/>
-                                <span class="product-delivery-spots__schedule">
-                                    <spring:message code="product.pickupSpots.schedule">
-                                        <spring:argument value="${spot.availabilityFrom}"/>
-                                        <spring:argument value="${spot.availabilityTo}"/>
-                                    </spring:message>
+                            <li class="product-attribute product-pickup-spot">
+                                <span class="product-attribute__icon" aria-hidden="true">
+                                    <i class="bi bi-geo-alt-fill"></i>
+                                </span>
+                                <span class="product-attribute__text">
+                                    <span class="product-attribute__value"><c:out value="${spot.description}"/></span>
+                                    <span class="product-attribute__label product-pickup-spot__schedule">
+                                        <i class="bi bi-clock" aria-hidden="true"></i>
+                                        <spring:message code="product.pickupSpots.schedule">
+                                            <spring:argument value="${spot.availabilityFrom}"/>
+                                            <spring:argument value="${spot.availabilityTo}"/>
+                                        </spring:message>
+                                    </span>
                                 </span>
                             </li>
                         </c:forEach>
@@ -746,6 +753,7 @@
                                       options="${reportReasonOptions}"
                                       optionMsgPrefix="report.reason"
                                       placeholder="${reportReasonPlaceholder}"
+                                      required="true"
                                       cssClass="mb-3"/>
                         <paw:text-input id="reportComments"
                                         path="comments"

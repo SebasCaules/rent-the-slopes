@@ -69,6 +69,7 @@
 .product-attribute__icon {
   width: 1.85rem;
   height: 1.85rem;
+  flex-shrink: 0; /* keep the circle at its standard size even when the value text is long */
   display: inline-flex;
   align-items: center;
   justify-content: center;

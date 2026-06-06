@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.ReportStatus;
@@ -315,22 +314,17 @@ public class AdminController {
                 ? productService.findById(productId).orElse(null)
                 : null;
 
-        final List<AdminAction> reportActions = adminActionService.findByTarget(
-                AdminActionTargetType.REPORT, reportId);
-        final List<AdminAction> productActions = productId != null
-                ? adminActionService.findByTarget(AdminActionTargetType.PRODUCT, productId)
-                : java.util.Collections.<AdminAction>emptyList();
-        final List<AdminAction> userActions = providerId != null
-                ? adminActionService.findByTarget(AdminActionTargetType.USER, providerId)
-                : java.util.Collections.<AdminAction>emptyList();
+        // Single moderation timeline scoped to THIS report: the report's own actions plus the product /
+        // provider actions taken within the report's lifetime (created → resolved, or now while open).
+        // The service owns the scoping rule and the chronological ordering; the view just renders the spine.
+        final List<AdminAction> historyActions = adminActionService.findReportTimeline(
+                reportId, productId, providerId, report.getCreatedAt(), report.getResolvedAt());
 
         final ModelAndView mav = new ModelAndView("admin/report-detail");
         mav.addObject("report", report);
         mav.addObject("reportedProduct", reportedProduct);
         mav.addObject("reportedProductPrice", reportedProduct != null ? reportedProduct.getEffectivePrice() : null);
-        mav.addObject("reportActions", reportActions);
-        mav.addObject("productActions", productActions);
-        mav.addObject("userActions", userActions);
+        mav.addObject("historyActions", historyActions);
         mav.addObject("resolutionOptions", ReportResolution.adminSelectable());
         return mav;
     }

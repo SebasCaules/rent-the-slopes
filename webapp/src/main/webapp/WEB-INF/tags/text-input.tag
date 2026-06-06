@@ -23,10 +23,17 @@
 <%@ attribute name="passwordRules" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="matchInput" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="maxlength" required="false" type="java.lang.Integer" rtexprvalue="true" %>
+<%@ attribute name="charCount" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <c:set var="fieldType" value="${not empty type ? type : 'text'}" />
-<c:if test="${textarea eq true and not empty maxlength}">
+<%-- A char counter renders whenever maxlength is set. Pass charCount="false" to keep the
+     maxlength cap but suppress the counter chip (e.g. login/register identity fields). --%>
+<c:set var="showCharCount" value="${not empty maxlength and (empty charCount or charCount)}" />
+<c:if test="${textarea eq true and showCharCount}">
     <spring:message code="form.charCount.suffix" var="charCountSuffix" />
+</c:if>
+<c:if test="${required eq true}">
+    <spring:message code="form.required.sr" var="requiredSrLabel" />
 </c:if>
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
 <%-- Do NOT fn:escapeXml the placeholder: the Spring <form:input>/<form:textarea>/<form:password>
@@ -49,13 +56,13 @@
         <spring:nestedPath path="${modelAttribute}">
             <div class="${wrapperClass}">
                 <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
-                    <c:out value="${label}" />
+                    <c:out value="${label}" /><c:if test="${required eq true}"><span class="publish-field__required" aria-hidden="true">*</span><span class="visually-hidden"><c:out value="${requiredSrLabel}" /></span></c:if>
                 </form:label>
 
                 <c:choose>
                     <c:when test="${textarea eq true}">
                         <c:choose>
-                            <c:when test="${not empty maxlength}">
+                            <c:when test="${showCharCount}">
                                 <div class="publish-field__char-wrap" data-char-wrap="">
                                     <form:textarea
                                         path="${path}"
@@ -81,6 +88,7 @@
                                     cssErrorClass="${errorControlClass}"
                                     rows="${rows != null ? rows : 5}"
                                     placeholder="${safePlaceholder}"
+                                    maxlength="${maxlength}"
                                     disabled="${disabled eq true}" />
                             </c:otherwise>
                         </c:choose>
@@ -129,7 +137,7 @@
                             </ul>
                         </c:if>
                     </c:when>
-                    <c:when test="${not empty maxlength and fieldType ne 'number'}">
+                    <c:when test="${showCharCount and fieldType ne 'number'}">
                         <div class="publish-field__char-wrap publish-field__char-wrap--inline" data-char-wrap="">
                             <form:input
                                 path="${path}"
@@ -172,13 +180,13 @@
     <c:otherwise>
         <div class="${wrapperClass}">
             <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
-                <c:out value="${label}" />
+                <c:out value="${label}" /><c:if test="${required eq true}"><span class="publish-field__required" aria-hidden="true">*</span><span class="visually-hidden"><c:out value="${requiredSrLabel}" /></span></c:if>
             </form:label>
 
             <c:choose>
                 <c:when test="${textarea eq true}">
                     <c:choose>
-                        <c:when test="${not empty maxlength}">
+                        <c:when test="${showCharCount}">
                             <div class="publish-field__char-wrap" data-char-wrap="">
                                 <form:textarea
                                     path="${path}"
@@ -204,6 +212,7 @@
                                 cssErrorClass="${errorControlClass}"
                                 rows="${rows != null ? rows : 5}"
                                 placeholder="${safePlaceholder}"
+                                maxlength="${maxlength}"
                                 disabled="${disabled eq true}" />
                         </c:otherwise>
                     </c:choose>
@@ -252,7 +261,7 @@
                         </ul>
                     </c:if>
                 </c:when>
-                <c:when test="${not empty maxlength and fieldType ne 'number'}">
+                <c:when test="${showCharCount and fieldType ne 'number'}">
                     <div class="publish-field__char-wrap publish-field__char-wrap--inline" data-char-wrap="">
                         <form:input
                             path="${path}"

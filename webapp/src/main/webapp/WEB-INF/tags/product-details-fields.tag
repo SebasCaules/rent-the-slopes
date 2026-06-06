@@ -33,8 +33,13 @@
 <spring:message code="form.removeSpecialPrice"     var="labelRemoveSpecial"/>
 <spring:message code="form.specialPrice.none"      var="labelNoSpecials"/>
 <spring:message code="form.specialPrice.note"      var="labelSpecialNote"/>
-<spring:message code="product.pickupSpots.section" var="pickupSpotsSection"/>
-<spring:message code="product.pickupSpots.select"  var="pickupSpotsSelect"/>
+<spring:message code="product.pickupSpots.section"        var="pickupSpotsSection"/>
+<spring:message code="product.pickupSpots.intro"          var="pickupSpotsIntro"/>
+<spring:message code="product.pickupSpots.catalogEyebrow" var="pickupSpotsCatalogEyebrow"/>
+<spring:message code="product.pickupSpots.orAddNew"       var="pickupSpotsOrAddNew"/>
+<spring:message code="product.pickupSpots.newSpotTag"     var="pickupSpotsNewSpotTag"/>
+<spring:message code="product.pickupSpots.scheduleLabel"  var="pickupSpotsScheduleLabel"/>
+<spring:message code="product.pickupSpots.descPlaceholder" var="spotDescPlaceholder"/>
 <spring:message code="product.pickupSpots.addNew"  var="pickupSpotsAddNew"/>
 <spring:message code="product.pickupSpots.catalogLink" var="pickupSpotsCatalogLink"/>
 <spring:message code="profile.pickupSpots.empty"   var="pickupSpotsEmpty"/>
@@ -212,123 +217,158 @@
     </div>
 </paw:form-section>
 
-<paw:form-section title="${pickupSpotsSection}">
+<paw:form-section title="${pickupSpotsSection}" description="${pickupSpotsIntro}">
     <%-- Pickup-spot selection: choose ≥1 spot from the owner's catalog (checkboxes bound to
          selectedSpotIds) and/or add brand-new spots inline (newSpots[i]). The "at least one"
          rule is enforced server-side by @AtLeastOnePickupSpot, bound to selectedSpotIds. --%>
-    <div class="publish-field">
-        <span class="form-label publish-field__label"><c:out value="${pickupSpotsSelect}"/></span>
+    <div class="pickup-spots">
 
-        <c:choose>
-            <c:when test="${empty userPickupSpots}">
-                <p class="publish-special-prices__hint">
-                    <c:out value="${pickupSpotsEmpty}"/>
-                    <c:url value="/profile" var="profileUrl"/>
-                    <a href="${profileUrl}"><c:out value="${pickupSpotsCatalogLink}"/></a>
-                </p>
-            </c:when>
-            <c:otherwise>
-                <div class="pickup-spot-options">
-                    <c:forEach var="spot" items="${userPickupSpots}">
-                        <label class="pickup-spot-option">
-                            <form:checkbox path="selectedSpotIds" value="${spot.id}" cssClass="pickup-spot-option__check"/>
-                            <span class="pickup-spot-option__text">
-                                <c:out value="${spot.description}"/>
-                                <span class="pickup-spot-option__schedule">
-                                    <spring:message code="product.pickupSpots.schedule">
-                                        <spring:argument value="${spot.availabilityFrom}"/>
-                                        <spring:argument value="${spot.availabilityTo}"/>
-                                    </spring:message>
+        <%-- Catalog: selectable tiles bound to selectedSpotIds (or empty-state). --%>
+        <div class="pickup-spots__block">
+            <span class="pickup-spots__eyebrow">
+                <i class="bi bi-collection" aria-hidden="true"></i> <c:out value="${pickupSpotsCatalogEyebrow}"/>
+            </span>
+
+            <c:choose>
+                <c:when test="${empty userPickupSpots}">
+                    <div class="pickup-spots__empty">
+                        <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                        <span>
+                            <c:out value="${pickupSpotsEmpty}"/>
+                            <c:url value="/profile" var="profileUrl"/>
+                            <a href="${profileUrl}"><c:out value="${pickupSpotsCatalogLink}"/></a>
+                        </span>
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <div class="pickup-spot-options">
+                        <c:forEach var="spot" items="${userPickupSpots}">
+                            <label class="pickup-spot-option">
+                                <form:checkbox path="selectedSpotIds" value="${spot.id}" cssClass="pickup-spot-option__check"/>
+                                <span class="pickup-spot-option__indicator" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                                <span class="pickup-spot-option__body">
+                                    <span class="pickup-spot-option__name"><i class="bi bi-geo-alt-fill pickup-spot-option__pin" aria-hidden="true"></i><c:out value="${spot.description}"/></span>
+                                    <span class="pickup-spot-option__schedule">
+                                        <i class="bi bi-clock" aria-hidden="true"></i>
+                                        <span>
+                                            <spring:message code="product.pickupSpots.schedule">
+                                                <spring:argument value="${spot.availabilityFrom}"/>
+                                                <spring:argument value="${spot.availabilityTo}"/>
+                                            </spring:message>
+                                        </span>
+                                    </span>
                                 </span>
-                            </span>
-                        </label>
-                    </c:forEach>
-                </div>
-            </c:otherwise>
-        </c:choose>
-        <form:errors path="selectedSpotIds" cssClass="publish-field__error" element="p" />
+                            </label>
+                        </c:forEach>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+            <form:errors path="selectedSpotIds" cssClass="publish-field__error" element="p" />
+        </div>
 
-        <%-- Inline "add new spot" rows. Spring binds newSpots[i].description / .availabilityFrom /
+        <div class="pickup-spots__divider"><span><c:out value="${pickupSpotsOrAddNew}"/></span></div>
+
+        <%-- Inline "add new spot" cards. Spring binds newSpots[i].description / .availabilityFrom /
              .availabilityTo. An all-blank row is ignored server-side (@ValidNewPickupSpotEntries).
-             Each row reuses the shared <paw:time-wheel> picker (como antes); rows added by JS are
+             Each card reuses the shared <paw:time-wheel> picker; rows added by JS are
              initialised via window.PawTimeWheel.init(). --%>
-        <div id="new-spots-section" class="publish-field mt-3">
+        <div id="new-spots-section" class="pickup-spots__block">
             <div id="new-spots-list">
                 <c:if test="${not empty publishForm}">
                     <c:forEach var="ns" items="${publishForm.newSpots}" varStatus="st">
                         <div class="new-spot-row">
-                            <input type="text" data-field="description" name="newSpots[${st.index}].description"
-                                   value="<c:out value='${ns.description}'/>" maxlength="200"
-                                   placeholder="<c:out value='${spotDescLabel}'/>"
-                                   class="form-control publish-field__control new-spot-row__desc" />
-                            <div class="new-spot-row__bottom">
-                                <div class="profile-time-range" data-time-wheel-group>
-                                    <div class="profile-time-range__group">
-                                        <span class="profile-time-range__caption"><c:out value="${spotFromLabel}"/></span>
-                                        <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty ns.availabilityFrom}">
-                                            <input type="time" data-wheel-time-input data-field="availabilityFrom"
-                                                   name="newSpots[${st.index}].availabilityFrom" value="${ns.availabilityFrom}"
-                                                   class="profile-tw-select" aria-label="${fn:escapeXml(spotFromLabel)}" />
-                                        </paw:time-wheel>
-                                    </div>
-                                    <div class="profile-time-range__divider" aria-hidden="true">
-                                        <span class="profile-time-range__caption">&nbsp;</span>
-                                        <span class="profile-time-range__arrow">→</span>
-                                    </div>
-                                    <div class="profile-time-range__group">
-                                        <span class="profile-time-range__caption"><c:out value="${spotToLabel}"/></span>
-                                        <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty ns.availabilityTo}">
-                                            <input type="time" data-wheel-time-input data-field="availabilityTo"
-                                                   name="newSpots[${st.index}].availabilityTo" value="${ns.availabilityTo}"
-                                                   class="profile-tw-select" aria-label="${fn:escapeXml(spotToLabel)}" />
-                                        </paw:time-wheel>
-                                    </div>
-                                </div>
-                                <button type="button" class="btn btn-outline-danger new-spot-remove"
+                            <header class="new-spot-row__head">
+                                <span class="new-spot-row__tag"><i class="bi bi-plus-circle" aria-hidden="true"></i> <c:out value="${pickupSpotsNewSpotTag}"/></span>
+                                <button type="button" class="new-spot-remove"
                                         aria-label="${fn:escapeXml(spotRemove)}" title="${fn:escapeXml(spotRemove)}">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
+                            </header>
+                            <div class="new-spot-row__field">
+                                <label class="form-label publish-field__label"><c:out value="${spotDescLabel}"/></label>
+                                <input type="text" data-field="description" name="newSpots[${st.index}].description"
+                                       value="<c:out value='${ns.description}'/>" maxlength="200"
+                                       placeholder="<c:out value='${spotDescPlaceholder}'/>"
+                                       class="form-control publish-field__control new-spot-row__desc" />
+                            </div>
+                            <div class="new-spot-row__field">
+                                <span class="form-label publish-field__label"><c:out value="${pickupSpotsScheduleLabel}"/></span>
+                                <div class="new-spot-row__times">
+                                    <div class="profile-time-range" data-time-wheel-group>
+                                        <div class="profile-time-range__group">
+                                            <span class="profile-time-range__caption"><c:out value="${spotFromLabel}"/></span>
+                                            <paw:time-wheel wheelId="from" mode="time-input" hasTime="${not empty ns.availabilityFrom}">
+                                                <input type="time" data-wheel-time-input data-field="availabilityFrom"
+                                                       name="newSpots[${st.index}].availabilityFrom" value="${ns.availabilityFrom}"
+                                                       class="profile-tw-select" aria-label="${fn:escapeXml(spotFromLabel)}" />
+                                            </paw:time-wheel>
+                                        </div>
+                                        <div class="profile-time-range__divider" aria-hidden="true">
+                                            <span class="profile-time-range__caption">&nbsp;</span>
+                                            <span class="profile-time-range__arrow">→</span>
+                                        </div>
+                                        <div class="profile-time-range__group">
+                                            <span class="profile-time-range__caption"><c:out value="${spotToLabel}"/></span>
+                                            <paw:time-wheel wheelId="to" mode="time-input" hasTime="${not empty ns.availabilityTo}">
+                                                <input type="time" data-wheel-time-input data-field="availabilityTo"
+                                                       name="newSpots[${st.index}].availabilityTo" value="${ns.availabilityTo}"
+                                                       class="profile-tw-select" aria-label="${fn:escapeXml(spotToLabel)}" />
+                                            </paw:time-wheel>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </c:forEach>
                 </c:if>
             </div>
             <form:errors path="newSpots" cssClass="publish-field__error" element="p" />
-            <paw:button id="new-spot-add" variant="outline" size="sm" text="${pickupSpotsAddNew}" cssClass="publish-special-prices__add-btn" />
+            <div class="pickup-spots__actions">
+                <paw:button id="new-spot-add" variant="outline" size="sm" text="${pickupSpotsAddNew}" cssClass="publish-special-prices__add-btn" />
+            </div>
 
             <%-- Hidden template cloned by JS; __INDEX__ replaced before appending. --%>
             <template id="new-spot-template">
                 <div class="new-spot-row">
-                    <input type="text" data-field="description" name="newSpots[__INDEX__].description" maxlength="200"
-                           placeholder="<c:out value='${spotDescLabel}'/>"
-                           class="form-control publish-field__control new-spot-row__desc" />
-                    <div class="new-spot-row__bottom">
-                        <div class="profile-time-range" data-time-wheel-group>
-                            <div class="profile-time-range__group">
-                                <span class="profile-time-range__caption"><c:out value="${spotFromLabel}"/></span>
-                                <paw:time-wheel wheelId="from" mode="time-input" hasTime="false">
-                                    <input type="time" data-wheel-time-input data-field="availabilityFrom"
-                                           name="newSpots[__INDEX__].availabilityFrom"
-                                           class="profile-tw-select" aria-label="${fn:escapeXml(spotFromLabel)}" />
-                                </paw:time-wheel>
-                            </div>
-                            <div class="profile-time-range__divider" aria-hidden="true">
-                                <span class="profile-time-range__caption">&nbsp;</span>
-                                <span class="profile-time-range__arrow">→</span>
-                            </div>
-                            <div class="profile-time-range__group">
-                                <span class="profile-time-range__caption"><c:out value="${spotToLabel}"/></span>
-                                <paw:time-wheel wheelId="to" mode="time-input" hasTime="false">
-                                    <input type="time" data-wheel-time-input data-field="availabilityTo"
-                                           name="newSpots[__INDEX__].availabilityTo"
-                                           class="profile-tw-select" aria-label="${fn:escapeXml(spotToLabel)}" />
-                                </paw:time-wheel>
-                            </div>
-                        </div>
-                        <button type="button" class="btn btn-outline-danger new-spot-remove"
+                    <header class="new-spot-row__head">
+                        <span class="new-spot-row__tag"><i class="bi bi-plus-circle" aria-hidden="true"></i> <c:out value="${pickupSpotsNewSpotTag}"/></span>
+                        <button type="button" class="new-spot-remove"
                                 aria-label="${fn:escapeXml(spotRemove)}" title="${fn:escapeXml(spotRemove)}">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
+                    </header>
+                    <div class="new-spot-row__field">
+                        <label class="form-label publish-field__label"><c:out value="${spotDescLabel}"/></label>
+                        <input type="text" data-field="description" name="newSpots[__INDEX__].description" maxlength="200"
+                               placeholder="<c:out value='${spotDescPlaceholder}'/>"
+                               class="form-control publish-field__control new-spot-row__desc" />
+                    </div>
+                    <div class="new-spot-row__field">
+                        <span class="form-label publish-field__label"><c:out value="${pickupSpotsScheduleLabel}"/></span>
+                        <div class="new-spot-row__times">
+                            <div class="profile-time-range" data-time-wheel-group>
+                                <div class="profile-time-range__group">
+                                    <span class="profile-time-range__caption"><c:out value="${spotFromLabel}"/></span>
+                                    <paw:time-wheel wheelId="from" mode="time-input" hasTime="false">
+                                        <input type="time" data-wheel-time-input data-field="availabilityFrom"
+                                               name="newSpots[__INDEX__].availabilityFrom"
+                                               class="profile-tw-select" aria-label="${fn:escapeXml(spotFromLabel)}" />
+                                    </paw:time-wheel>
+                                </div>
+                                <div class="profile-time-range__divider" aria-hidden="true">
+                                    <span class="profile-time-range__caption">&nbsp;</span>
+                                    <span class="profile-time-range__arrow">→</span>
+                                </div>
+                                <div class="profile-time-range__group">
+                                    <span class="profile-time-range__caption"><c:out value="${spotToLabel}"/></span>
+                                    <paw:time-wheel wheelId="to" mode="time-input" hasTime="false">
+                                        <input type="time" data-wheel-time-input data-field="availabilityTo"
+                                               name="newSpots[__INDEX__].availabilityTo"
+                                               class="profile-tw-select" aria-label="${fn:escapeXml(spotToLabel)}" />
+                                    </paw:time-wheel>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </template>

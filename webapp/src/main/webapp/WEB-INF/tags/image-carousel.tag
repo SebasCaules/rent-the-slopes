@@ -26,7 +26,7 @@
             <c:choose>
                 <c:when test="${noLightbox}">
                     <img id="carousel-main-img"
-                         src="${ctx}/images/${images[0].id}"
+                         src="${ctx}/images/${images[0]}"
                          alt="${carouselMainAlt}"
                          class="image-carousel__main-img--clickable"
                          data-href="<c:out value='${href}'/>"
@@ -34,7 +34,7 @@
                 </c:when>
                 <c:otherwise>
                     <img id="carousel-main-img"
-                         src="${ctx}/images/${images[0].id}"
+                         src="${ctx}/images/${images[0]}"
                          alt="${carouselMainAlt}"
                          class="image-carousel__main-img--clickable"
                          onclick="openLightbox(this.src)" />
@@ -66,7 +66,7 @@
 </c:if>
 
 <script>
-    var carouselImages = [<c:forEach var="image" items="${images}" varStatus="s"><c:out value="${image.id}"/><c:if test="${!s.last}">,</c:if></c:forEach>];
+    var carouselImages = [<c:forEach var="image" items="${images}" varStatus="s"><c:out value="${image}"/><c:if test="${!s.last}">,</c:if></c:forEach>];
     var carouselIndex = 0;
 
     var carouselCtx = "<c:out value='${ctx}' escapeXml='true'/>";

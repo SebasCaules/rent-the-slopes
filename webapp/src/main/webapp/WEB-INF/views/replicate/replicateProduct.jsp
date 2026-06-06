@@ -51,7 +51,7 @@
                     </c:if>
 
                     <%-- Galería interactiva de imágenes del producto fuente --%>
-                    <c:if test="${not empty publication.images}">
+                    <c:if test="${not empty publication.imageIds}">
                         <spring:message code="replicate.section.sourcePhotos"     var="sourcePhotosTitle"/>
                         <spring:message code="replicate.section.sourcePhotos.desc" var="sourcePhotosDesc"/>
                         <paw:form-section title="${sourcePhotosTitle}" description="${sourcePhotosDesc}">

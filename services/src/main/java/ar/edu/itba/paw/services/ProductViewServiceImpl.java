@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.services;
 
-import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductView;
@@ -88,15 +87,15 @@ public class ProductViewServiceImpl implements ProductViewService {
         if (result.getContent().isEmpty()) {
             return result;
         }
-        // Product.images is @Transient and the ProductView -> Product fetch leaves it empty, so the
-        // history cards would fall back to the placeholder. Hydrate every product's images here.
+        // Product.imageIds is @Transient and the ProductView -> Product fetch leaves it empty, so the
+        // history cards would fall back to the placeholder. Hydrate every product's image ids here.
         hydrateProductImages(result.getContent());
         return result;
     }
 
     /**
-     * Batch-loads the image list for every viewed product (a SINGLE query, not one per product)
-     * and attaches it to each ProductView's product so the cards render real photos instead of the
+     * Batch-loads the image ids for every viewed product (a SINGLE query, not one per product)
+     * and attaches them to each ProductView's product so the cards render real photos instead of the
      * placeholder. Mirrors {@code ProductServiceImpl.findByIds} / {@code RentServiceImpl.hydrateProductImages}.
      */
     private void hydrateProductImages(final List<ProductView> views) {
@@ -109,11 +108,11 @@ public class ProductViewServiceImpl implements ProductViewService {
             return;
         }
         // Single batch query for every viewed product — never one lookup per product (avoids N+1).
-        final Map<Long, List<Image>> imagesByProduct = productImageService.findByProductIds(productIds);
+        final Map<Long, List<Long>> imageIdsByProduct = productImageService.findByProductIds(productIds);
         for (final ProductView view : views) {
             final Product product = view.getProduct();
             if (product != null) {
-                product.setImages(imagesByProduct.getOrDefault(product.getId(), Collections.emptyList()));
+                product.setImageIds(imageIdsByProduct.getOrDefault(product.getId(), Collections.emptyList()));
             }
         }
     }

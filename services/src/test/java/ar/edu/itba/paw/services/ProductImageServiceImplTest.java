@@ -176,32 +176,19 @@ public class ProductImageServiceImplTest {
                         Collections.emptyList()));
     }
 
-    // --- findByProductId / findByProductIds ---
-
-    @Test
-    public void testFindByProductIdReturnsDaoResult() {
-        // 1. Arrange
-        final List<Image> expected = Arrays.asList(image(EXISTING_IMAGE_ID_1), image(EXISTING_IMAGE_ID_2));
-        Mockito.when(productImageDao.findByProductId(PRODUCT_ID)).thenReturn(expected);
-
-        // 2. Exercise
-        final List<Image> result = productImageService.findByProductId(PRODUCT_ID);
-
-        // 3. Assert
-        Assertions.assertEquals(expected, result);
-    }
+    // --- findByProductIds ---
 
     @Test
     public void testFindByProductIdsReturnsDaoResult() {
         // 1. Arrange
         final List<Long> productIds = Arrays.asList(PRODUCT_ID, 2L);
-        final Map<Long, List<Image>> expected = Map.of(
-                PRODUCT_ID, Arrays.asList(image(EXISTING_IMAGE_ID_1)),
-                2L, Arrays.asList(image(EXISTING_IMAGE_ID_2)));
+        final Map<Long, List<Long>> expected = Map.of(
+                PRODUCT_ID, Arrays.asList(EXISTING_IMAGE_ID_1),
+                2L, Arrays.asList(EXISTING_IMAGE_ID_2));
         Mockito.when(productImageDao.findByProductIds(productIds)).thenReturn(expected);
 
         // 2. Exercise
-        final Map<Long, List<Image>> result = productImageService.findByProductIds(productIds);
+        final Map<Long, List<Long>> result = productImageService.findByProductIds(productIds);
 
         // 3. Assert
         Assertions.assertEquals(expected, result);

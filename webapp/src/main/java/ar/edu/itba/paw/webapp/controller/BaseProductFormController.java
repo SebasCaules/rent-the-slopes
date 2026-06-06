@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.webapp.controller;
 
-import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductDeliverySpot;
@@ -40,7 +39,7 @@ public abstract class BaseProductFormController {
         form.setPrice(defaultPrice.getAmount());
         form.setCurrency(defaultPrice.getCurrency());
         form.setExistingImageOrder(
-                product.getImages().stream().map(Image::getId).collect(Collectors.toList())
+                product.getImageIds().stream().collect(Collectors.toList())
         );
         form.setAvailabilityFrom(product.getAvailabilityFrom());
         form.setAvailabilityTo(product.getAvailabilityTo());

@@ -15,10 +15,10 @@
     <%-- Es un for loop. Recorre la lista images y en cada vuelta guarda el elemento actual en la variable image --%>
     <c:forEach var="image" items="${images}" varStatus="status">
         <%-- Cada thumbnail es un div con clase "image-gallery__thumb". Al hacer click, llama a showImage() con el ID de la imagen. --%>
-        <div class="image-gallery__thumb" onclick="showImage(${image.id})">
-            <%-- src="/images/${image.id}" → construye la URL para que el browser pida la imagen al ImageController. alt → texto alternativo para accesibilidad, muestra la posición (1-based) de la imagen en la galería --%>
+        <div class="image-gallery__thumb" onclick="showImage(${image})">
+            <%-- src="/images/${image}" → image es el id; construye la URL para que el browser pida la imagen al ImageController. alt → texto alternativo para accesibilidad, muestra la posición (1-based) de la imagen en la galería --%>
             <spring:message code="imageGallery.thumb.alt" arguments="${status.count}" var="thumbAlt"/>
-            <img src="${ctx}/images/${image.id}" alt="<c:out value='${thumbAlt}'/>" />
+            <img src="${ctx}/images/${image}" alt="<c:out value='${thumbAlt}'/>" />
         </div>
     </c:forEach>
 </div>

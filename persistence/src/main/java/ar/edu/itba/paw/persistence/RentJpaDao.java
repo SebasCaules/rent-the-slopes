@@ -520,8 +520,8 @@ public class RentJpaDao implements RentDao {
     private List<Rent> fetchByIds(final List<Long> ids) {
         // 1+1 pagination: hydrate product, block, renter and provider in a single JOIN FETCH so
         // downstream JSP rendering (rent-card etc.) doesn't trigger N+1 lazy loads per rent.
-        // NOTE: Product.images is @Transient — Hibernate cannot JOIN FETCH it. Callers that need
-        // product images must batch-load them separately via ProductImageService.findByProductIds()
+        // NOTE: Product.imageIds is @Transient — Hibernate cannot JOIN FETCH it. Callers that need
+        // product image ids must batch-load them separately via ProductImageService.findByProductIds()
         // (see RentServiceImpl.hydrateProductImages for the established pattern).
         return em.createQuery(
                 "FROM Rent r " +

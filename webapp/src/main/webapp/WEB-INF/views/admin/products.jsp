@@ -107,7 +107,7 @@
                         <tbody>
                         <c:forEach var="p" items="${productsPage.content}">
                             <c:set var="provider" value="${providersById[p.providerId]}"/>
-                            <c:set var="firstImageId" value="${not empty p.images ? p.images[0].id : null}"/>
+                            <c:set var="firstImageId" value="${not empty p.imageIds ? p.imageIds[0] : null}"/>
                             <c:url var="detailUrl" value="/products/${p.id}"/>
                             <tr data-href="${detailUrl}">
                                 <td class="admin-table__cell-thumb-col">

@@ -47,7 +47,7 @@
 </c:if>
 <spring:message code="enum.gender.${publication.gender.slug}" var="resolvedGender"/>
 <spring:message code="enum.status.${publication.status.slug}" var="resolvedStatus"/>
-<c:set var="resolvedImages" value="${publication.images}" />
+<c:set var="resolvedImages" value="${publication.imageIds}" />
 <%-- Carry the catalog's active date-range filter into the detail page so the rent
      date picker arrives pre-filled with the same range the user searched for. --%>
 <c:url var="viewUrl" value="/products/${resolvedId}">
@@ -77,7 +77,7 @@
         <c:choose>
             <c:when test="${not empty resolvedImages}">
                 <c:forEach var="img" items="${resolvedImages}" varStatus="loop">
-                    <c:url var="imgUrl" value="/images/${img.id}"/>
+                    <c:url var="imgUrl" value="/images/${img}"/>
                     <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
                          src="${imgUrl}"
                          alt="<spring:message code='productCard.imageAlt' arguments='${fn:escapeXml(resolvedTitle)}'/>"

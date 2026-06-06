@@ -611,9 +611,9 @@ public class RentServiceImpl implements RentService{
         final User provider = product == null
                 ? null
                 : userService.findById(product.getProviderId()).orElse(null);
-        // Product.images is @Transient, so the Rent -> Product Hibernate fetch leaves it empty and the
+        // Product.imageIds is @Transient, so the Rent -> Product Hibernate fetch leaves it empty and the
         // product card would fall back to the placeholder. getProductById returns the fully hydrated
-        // product (images + effective price), so reuse it for the card instead of the bare shell.
+        // product (image ids + effective price), so reuse it for the card instead of the bare shell.
         final Product hydratedProduct = product == null
                 ? null
                 : productService.getProductById(product.getId());
@@ -763,10 +763,10 @@ public class RentServiceImpl implements RentService{
         final Map<Long, User> byId = new HashMap<>();
         for (final User u : userService.findByIds(ids)) byId.put(u.getId(), u);
 
-        // Product.images is @Transient, so the Rent -> Product Hibernate fetch leaves it empty.
-        // Hydrate every product's images up front (single batch query) so the cards render the
+        // Product.imageIds is @Transient, so the Rent -> Product Hibernate fetch leaves it empty.
+        // Hydrate every product's image ids up front (single batch query) so the cards render the
         // real photos instead of the placeholder.
-        final Map<Long, List<Image>> imagesByProduct = hydrateProductImages(rents);
+        final Map<Long, List<Long>> imageIdsByProduct = hydrateProductImages(rents);
 
         final LocalDate today = LocalDate.now();
         final List<RentData> out = new ArrayList<>(rents.size());
@@ -778,20 +778,20 @@ public class RentServiceImpl implements RentService{
                 continue;
             }
             final Long productId = r.getProduct() != null ? r.getProduct().getId() : null;
-            final List<Image> productImages = imagesByProduct.getOrDefault(productId, Collections.emptyList());
-            out.add(RentData.of(r, other, productImages, today));
+            final List<Long> productImageIds = imageIdsByProduct.getOrDefault(productId, Collections.emptyList());
+            out.add(RentData.of(r, other, productImageIds, today));
         }
         return out;
     }
 
     /**
-     * Batch-loads the image lists for every product referenced by {@code rents}, keyed by product id.
-     * {@code Product.images} is {@code @Transient}, so it is NOT populated by the Rent -> Product
+     * Batch-loads the image ids for every product referenced by {@code rents}, keyed by product id.
+     * {@code Product.imageIds} is {@code @Transient}, so it is NOT populated by the Rent -> Product
      * Hibernate fetch; without this hydration the rent cards fall back to the placeholder image.
-     * Must avoid N+1: resolve all images in a single {@code productImageService} call, mirroring
+     * Must avoid N+1: resolve all image ids in a single {@code productImageService} call, mirroring
      * {@code ProductServiceImpl.searchCatalog}.
      */
-    private Map<Long, List<Image>> hydrateProductImages(final List<Rent> rents) {
+    private Map<Long, List<Long>> hydrateProductImages(final List<Rent> rents) {
         final Set<Long> productIds = rents.stream()
                 .map(Rent::getProduct)
                 .filter(p -> p != null)

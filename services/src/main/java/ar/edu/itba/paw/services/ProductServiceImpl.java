@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
-import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
@@ -102,8 +101,8 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
         final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(
                 Collections.singletonList(productId), LocalDate.now());
-        final List<Image> images = productImageService.findByProductId(productId);
-        final Product product = rebuild(shell, images, pricesMap.get(productId));
+        final List<Long> imageIds = productImageService.getImageIdsByProductId(productId);
+        final Product product = rebuild(shell, imageIds, pricesMap.get(productId));
         product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
         hydrateRating(product);
         return product;
@@ -125,8 +124,8 @@ public class ProductServiceImpl implements ProductService {
         return productDao.findById(productId).map(shell -> {
             final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(
                     Collections.singletonList(productId), LocalDate.now());
-            final List<Image> images = productImageService.findByProductId(productId);
-            final Product product = rebuild(shell, images, pricesMap.get(productId));
+            final List<Long> imageIds = productImageService.getImageIdsByProductId(productId);
+            final Product product = rebuild(shell, imageIds, pricesMap.get(productId));
             hydrateRating(product);
             return product;
         });
@@ -138,8 +137,8 @@ public class ProductServiceImpl implements ProductService {
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
-        final List<Image> images = productImageService.findByProductId(productId);
-        final Product product = rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
+        final List<Long> imageIds = productImageService.getImageIdsByProductId(productId);
+        final Product product = rebuild(shell, imageIds, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
         product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
         hydrateRating(product);
         return product;
@@ -149,16 +148,13 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public Product getProductForForm(final Long productId) {
         // Same hydration as getProductDetail (prices, delivery spots, availability override, rating).
-        // Images are hydrated id-only (id set, bytes null) via getImageIdsByProductId — the form only
-        // reads Image::getId. (getProductDetail also hydrates images id-only now via findByProductId, so
-        // neither path loads the image BLOBs; this method just builds the id-only list directly.)
+        // Images are hydrated as ids via getImageIdsByProductId — the form only needs the ids to render
+        // the existing-image order, and the aggregate never carries the BLOB bytes anyway.
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
-        final List<Image> idOnlyImages = productImageService.getImageIdsByProductId(productId).stream()
-                .map(imageId -> new Image(imageId, null))
-                .collect(Collectors.toList());
-        final Product product = rebuild(shell, idOnlyImages, bundle.getEffective(),
+        final List<Long> imageIds = productImageService.getImageIdsByProductId(productId);
+        final Product product = rebuild(shell, imageIds, bundle.getEffective(),
                 bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
         product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
         hydrateRating(product);
@@ -206,7 +202,7 @@ public class ProductServiceImpl implements ProductService {
         final List<Product> partials = productDao.findByIds(new java.util.ArrayList<>(ids));
         if (partials.isEmpty()) return Collections.emptyList();
         final List<Long> resolvedIds = partials.stream().map(Product::getId).collect(Collectors.toList());
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(resolvedIds);
+        final Map<Long, List<Long>> imagesMap = productImageService.findByProductIds(resolvedIds);
         final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(resolvedIds, LocalDate.now());
         final List<Product> products = partials.stream()
                 .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
@@ -234,7 +230,7 @@ public class ProductServiceImpl implements ProductService {
             return partialPage;
         }
         final List<Long> ids = partialPage.getContent().stream().map(Product::getId).collect(Collectors.toList());
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final Map<Long, List<Long>> imagesMap = productImageService.findByProductIds(ids);
         final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
         final List<Product> products = partialPage.getContent().stream()
                 .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
@@ -266,7 +262,7 @@ public class ProductServiceImpl implements ProductService {
             return partialPage;
         }
         final List<Long> ids = partialPage.getContent().stream().map(Product::getId).collect(Collectors.toList());
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final Map<Long, List<Long>> imagesMap = productImageService.findByProductIds(ids);
         final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
         final List<Product> products = partialPage.getContent().stream()
                 .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
@@ -743,7 +739,7 @@ public class ProductServiceImpl implements ProductService {
 
         final List<Long> ids = partialPage.getContent().stream()
                 .map(Product::getId).collect(Collectors.toList());
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final Map<Long, List<Long>> imagesMap = productImageService.findByProductIds(ids);
 
         if (!dateFilterActive) {
             final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
@@ -796,7 +792,7 @@ public class ProductServiceImpl implements ProductService {
                 .map(RentTotalSummary::getProductId).collect(Collectors.toList());
         final Map<Long, RentTotalSummary> totalsById = totalsPage.getContent().stream()
                 .collect(Collectors.toMap(RentTotalSummary::getProductId, s -> s));
-        final Map<Long, List<Image>> imagesMap = productImageService.findByProductIds(ids);
+        final Map<Long, List<Long>> imagesMap = productImageService.findByProductIds(ids);
 
         // findByIdsOrdered returns the products in the exact `ids` (= total-sorted) order.
         final List<CatalogItem> items = new ArrayList<>();
@@ -905,17 +901,17 @@ public class ProductServiceImpl implements ProductService {
         hydrateRatings(Collections.singletonList(product));
     }
 
-    private static Product rebuild(final Product shell, final List<Image> images, final Price effectivePrice) {
-        return rebuild(shell, images, effectivePrice, null, Collections.emptyList());
+    private static Product rebuild(final Product shell, final List<Long> imageIds, final Price effectivePrice) {
+        return rebuild(shell, imageIds, effectivePrice, null, Collections.emptyList());
     }
 
-    private static Product rebuild(final Product shell, final List<Image> images,
+    private static Product rebuild(final Product shell, final List<Long> imageIds,
                                    final Price effectivePrice, final Price defaultPrice,
                                    final List<Price> effectiveSpecialPrices) {
         final Product rebuilt = new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
                 shell.getDescription(), shell.getLocation(), shell.getCondition(),
                 shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
-                shell.getStatus(), images, effectivePrice, defaultPrice, effectiveSpecialPrices);
+                shell.getStatus(), imageIds, effectivePrice, defaultPrice, effectiveSpecialPrices);
         // The review summary (rating / ratingCount) is no longer carried from the shell: it is hydrated
         // separately in a single bulk aggregation per page by hydrateRatings(...), so it stays at (0.0, 0)
         // here until the caller hydrates it.

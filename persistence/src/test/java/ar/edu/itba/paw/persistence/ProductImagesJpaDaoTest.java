@@ -134,33 +134,6 @@ public class ProductImagesJpaDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenExistsReturnsImages() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
-
-        // 2. Exercise
-        final List<Image> result = productImageDao.findByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(3, result.size());
-        Assertions.assertEquals(POPULATOR_IMAGE_ID_1, result.get(0).getId());
-        Assertions.assertEquals(POPULATOR_IMAGE_ID_2, result.get(1).getId());
-        Assertions.assertEquals(POPULATOR_IMAGE_ID_3, result.get(2).getId());
-    }
-
-    @Test
-    public void testFindByProductIdWhenNotExistsReturnsEmptyList() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_WITHOUT_IMAGES_ID;
-
-        // 2. Exercise
-        final List<Image> result = productImageDao.findByProductId(productId);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
-    }
-
-    @Test
     public void testGetImageIdsByProductIdWhenProductHasImagesReturnsImageIds() {
         // 1. Arrange
         final Long productId = POPULATOR_PRODUCT_ID_WITH_3_IMAGES;
@@ -197,14 +170,10 @@ public class ProductImagesJpaDaoTest {
                 POPULATOR_PRODUCT_ID_WITH_3_IMAGES, List.of(POPULATOR_IMAGE_ID_1, POPULATOR_IMAGE_ID_2, POPULATOR_IMAGE_ID_3));
 
         // 2. Exercise
-        final Map<Long, List<Image>> result = productImageDao.findByProductIds(productIds);
+        final Map<Long, List<Long>> result = productImageDao.findByProductIds(productIds);
 
         // 3. Assert
-        final Map<Long, List<Long>> resultImageIdsByProductId = result.entrySet().stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        Map.Entry::getKey,
-                        entry -> entry.getValue().stream().map(Image::getId).toList()));
-        Assertions.assertEquals(expectedImageIdsByProductId, resultImageIdsByProductId);
+        Assertions.assertEquals(expectedImageIdsByProductId, result);
     }
 
     @Test
@@ -217,7 +186,7 @@ public class ProductImagesJpaDaoTest {
                 POPULATOR_PRODUCT_WITHOUT_IMAGES_ID_4);
 
         // 2. Exercise
-        final Map<Long, List<Image>> result = productImageDao.findByProductIds(productIds);
+        final Map<Long, List<Long>> result = productImageDao.findByProductIds(productIds);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
@@ -229,7 +198,7 @@ public class ProductImagesJpaDaoTest {
         final Collection<Long> productIds = Collections.emptyList();
 
         // 2. Exercise
-        final Map<Long, List<Image>> result = productImageDao.findByProductIds(productIds);
+        final Map<Long, List<Long>> result = productImageDao.findByProductIds(productIds);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());

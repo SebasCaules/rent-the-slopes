@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.services.dto;
 
-import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -18,7 +17,7 @@ public final class RentData {
     private final RentStatus rentStatus;
     private final Long productId;
     private final String productTitle;
-    private final List<Image> productImages;
+    private final List<Long> productImageIds;
     private final Location location;
     private final String otherUser;
     private final LocalDate rentFrom;
@@ -28,7 +27,7 @@ public final class RentData {
     private final boolean finished;
 
     private RentData(final Long rentId, final RentStatus rentStatus, final Long productId,
-                    final String productTitle, final List<Image> productImages,
+                    final String productTitle, final List<Long> productImageIds,
                     final Location location, final String otherUser,
                     final LocalDate rentFrom, final LocalDate rentTo,
                     final BigDecimal priceAtRentTime, final Currency currency,
@@ -37,7 +36,7 @@ public final class RentData {
         this.rentStatus = rentStatus;
         this.productId = productId;
         this.productTitle = productTitle;
-        this.productImages = productImages;
+        this.productImageIds = productImageIds;
         this.location = location;
         this.otherUser = otherUser;
         this.rentFrom = rentFrom;
@@ -48,7 +47,7 @@ public final class RentData {
     }
 
     public static RentData of(final Rent rent, final User counterparty,
-                              final List<Image> productImages, final LocalDate today) {
+                              final List<Long> productImageIds, final LocalDate today) {
         final Product product = rent.getProduct();
         final LocalDate blockTo = rent.getBlock() != null ? rent.getBlock().getBlockTo() : null;
         final boolean isFinished = rent.getStatus() == RentStatus.RETURNED
@@ -59,7 +58,7 @@ public final class RentData {
                 rent.getStatus(),
                 product != null ? product.getId() : null,
                 product != null ? product.getTitle() : null,
-                productImages != null ? productImages : Collections.emptyList(),
+                productImageIds != null ? productImageIds : Collections.emptyList(),
                 product != null ? product.getLocation() : null,
                 counterparty != null
                         ? counterparty.getName() + " " + counterparty.getSurname()
@@ -75,7 +74,10 @@ public final class RentData {
     public RentStatus getRentStatus() { return rentStatus; }
     public Long getProductId() { return productId; }
     public String getProductTitle() { return productTitle; }
-    public List<Image> getProductImages() { return productImages; }
+
+    // Image ids only — rent cards build /images/{id} URLs from these and never read the BLOB bytes.
+    public List<Long> getProductImageIds() { return productImageIds; }
+
     public Location getLocation() { return location; }
     public String getOtherUser() { return otherUser; }
     public LocalDate getRentFrom() { return rentFrom; }

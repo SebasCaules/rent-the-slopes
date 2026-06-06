@@ -2,7 +2,7 @@
 
 **Tipo:** Refactor
 **Tópico:** `products/`
-**Estado:** Pendiente
+**Estado:** Implementado (2026-06-06, en 3 fases con `mvn clean package` verde en cada una)
 **Origen:** Pedido directo (2026-06-06). Continuación natural de
 [`persistence/plan_image-bytes-lazy.md`](../persistence/plan_image-bytes-lazy.md).
 

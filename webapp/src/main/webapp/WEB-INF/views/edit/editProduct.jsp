@@ -51,7 +51,7 @@
                     </c:if>
 
                     <%-- Galería interactiva de imágenes existentes --%>
-                    <c:if test="${not empty publication.images}">
+                    <c:if test="${not empty publication.imageIds}">
                         <spring:message code="edit.section.currentPhotos"     var="currentPhotosTitle"/>
                         <spring:message code="edit.section.currentPhotos.desc" var="currentPhotosDesc"/>
                         <paw:form-section title="${currentPhotosTitle}" description="${currentPhotosDesc}">

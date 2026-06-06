@@ -81,19 +81,13 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Image> findByProductId(final Long productId) {
-        return productImageDao.findByProductId(productId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<Long> getImageIdsByProductId(final Long productId) {
         return productImageDao.getImageIdsByProductId(productId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Map<Long, List<Image>> findByProductIds(final Collection<Long> productIds) {
+    public Map<Long, List<Long>> findByProductIds(final Collection<Long> productIds) {
         return productImageDao.findByProductIds(productIds);
     }
 
@@ -101,12 +95,12 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Transactional(readOnly = true)
     public Map<Long, Long> findCoverImageIdsByProductIds(final Collection<Long> productIds) {
         if (productIds == null || productIds.isEmpty()) return Collections.emptyMap();
-        final Map<Long, List<Image>> imagesByProduct = productImageDao.findByProductIds(productIds);
+        final Map<Long, List<Long>> imagesByProduct = productImageDao.findByProductIds(productIds);
         final Map<Long, Long> out = new HashMap<>(imagesByProduct.size());
-        for (final Map.Entry<Long, List<Image>> e : imagesByProduct.entrySet()) {
-            final List<Image> imgs = e.getValue();
+        for (final Map.Entry<Long, List<Long>> e : imagesByProduct.entrySet()) {
+            final List<Long> imgs = e.getValue();
             if (imgs != null && !imgs.isEmpty()) {
-                out.put(e.getKey(), imgs.get(0).getId());
+                out.put(e.getKey(), imgs.get(0));
             }
         }
         return out;

@@ -1,6 +1,5 @@
 package ar.edu.itba.paw.webapp.util;
 
-import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
@@ -46,14 +45,8 @@ public class PublicationFormOptionsHelper {
 
     // Ordered image ids for the interactive edit/replicate gallery, rendered into a data-* attribute
     // (read by edit-images.js via JSON.parse) — keeps the array out of a raw-EL <script> block.
-    public String buildImageIdsJson(final List<Image> images) {
-        final List<Long> ids = new ArrayList<>();
-        if (images != null) {
-            for (final Image image : images) {
-                ids.add(image.getId());
-            }
-        }
-        return JsonUtils.writeArrayOrEmpty(objectMapper, ids);
+    public String buildImageIdsJson(final List<Long> imageIds) {
+        return JsonUtils.writeArrayOrEmpty(objectMapper, imageIds != null ? imageIds : new ArrayList<>());
     }
 
     public String buildPublishFormConfigJson(final boolean showCoverBadge, final boolean requirePhotos) {

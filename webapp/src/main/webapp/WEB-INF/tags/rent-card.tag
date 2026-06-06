@@ -36,7 +36,7 @@
 <fmt:formatDate value="${parsedFrom}" pattern="dd/MM/yy" var="formattedFrom"/>
 <fmt:formatDate value="${parsedTo}" pattern="dd/MM/yy" var="formattedTo"/>
 
-<c:set var="rentImages" value="${rentData.productImages}" />
+<c:set var="rentImages" value="${rentData.productImageIds}" />
 <c:set var="hasMultiple" value="${not empty rentImages and fn:length(rentImages) gt 1}" />
 <%-- Confirmed-upcoming = pago aceptado pero la fecha de inicio/fin todavía no pasó. --%>
 <c:set var="isConfirmedUpcoming" value="${rentData.rentStatus.completed and not rentData.finished}" />
@@ -58,7 +58,7 @@
         <c:choose>
             <c:when test="${not empty rentImages}">
                 <c:forEach var="img" items="${rentImages}" varStatus="loop">
-                    <c:url var="imgUrl" value="/images/${img.id}"/>
+                    <c:url var="imgUrl" value="/images/${img}"/>
                     <img class="product-card__image${loop.first ? ' product-card__image--active' : ''}"
                          src="${imgUrl}"
                          alt="${fn:escapeXml(rentData.productTitle)}" />

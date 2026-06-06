@@ -97,8 +97,12 @@ public class Product {
     @Transient
     private List<ProductDeliverySpot> deliverySpots = new ArrayList<>();
 
+    // Image ids only. The product aggregate carries images solely to build /images/{id} URLs in the
+    // views, so it never transports the BLOB bytes. @Transient: hydrated by the service layer (in display
+    // order) via setImageIds, mirroring deliverySpots. The actual bytes are served one-at-a-time by
+    // ImageController (ImageDao.findById) — never through this list.
     @Transient
-    private List<Image> images;
+    private List<Long> imageIds = new ArrayList<>();
 
     @Transient
     private Price effectivePrice;
@@ -126,7 +130,7 @@ public class Product {
     public Product(final Long id, final User provider, final String title, final String description,
                    final Location location, final Condition condition, final Size size,
                    final String brand, final Gender gender, final Category category,
-                   final ProductStatus status, final List<Image> images,
+                   final ProductStatus status, final List<Long> imageIds,
                    final Price effectivePrice, final Price defaultPrice,
                    final List<Price> effectiveSpecialPrices) {
         this.id = id;
@@ -140,7 +144,7 @@ public class Product {
         this.gender = gender;
         this.category = category;
         this.status = status;
-        this.images = images;
+        this.imageIds = imageIds != null ? imageIds : new ArrayList<>();
         this.effectivePrice = effectivePrice;
         this.defaultPrice = defaultPrice;
         this.effectiveSpecialPrices = effectiveSpecialPrices != null ? effectiveSpecialPrices : new ArrayList<>();
@@ -168,15 +172,15 @@ public class Product {
     public void setStatus(final ProductStatus status) { this.status = status; }
     public void setStatusBeforeReview(final ProductStatus statusBeforeReview) { this.statusBeforeReview = statusBeforeReview; }
 
-    public List<Image> getImages() {
-        return images == null ? Collections.emptyList() : Collections.unmodifiableList(images);
+    public List<Long> getImageIds() {
+        return imageIds == null ? Collections.emptyList() : Collections.unmodifiableList(imageIds);
     }
 
-    // Used only by the service layer to hydrate the @Transient image list when a Product arrives
+    // Used only by the service layer to hydrate the @Transient image-id list when a Product arrives
     // through a relationship fetch (e.g. ProductView -> Product), where Hibernate leaves it empty.
     // The field is @Transient, so this never triggers a DB write.
-    public void setImages(final List<Image> images) {
-        this.images = images;
+    public void setImageIds(final List<Long> imageIds) {
+        this.imageIds = imageIds;
     }
 
     public Price getEffectivePrice() { return effectivePrice; }

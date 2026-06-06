@@ -126,7 +126,7 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getEffectivePricesMap(
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(price != null ? Map.of(productId, price) : Collections.emptyMap());
-        Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
+        Mockito.when(productImageService.getImageIdsByProductId(productId)).thenReturn(imageIds(images));
         mockDeliverySpots();
         mockRatings();
     }
@@ -137,9 +137,13 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
         Mockito.when(priceService.getPriceBundle(Mockito.eq(productId)))
                 .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, specials));
-        Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
+        Mockito.when(productImageService.getImageIdsByProductId(productId)).thenReturn(imageIds(images));
         mockDeliverySpots();
         mockRatings();
+    }
+
+    private static List<Long> imageIds(final List<Image> images) {
+        return images.stream().map(Image::getId).collect(java.util.stream.Collectors.toList());
     }
 
     private void mockUpdatePreconditions(final Product shell, final Price currentDefault,
@@ -148,7 +152,7 @@ public class ProductServiceImplTest {
         // updateProduct loads via getProductDetail → getPriceBundle
         Mockito.when(priceService.getPriceBundle(Mockito.eq(PRODUCT_ID)))
                 .thenReturn(new ProductPriceBundle(currentDefault, currentDefault, currentSpecials));
-        Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
+        Mockito.when(productImageService.getImageIdsByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
         // final getProductById return value
         Mockito.when(priceService.getEffectivePricesMap(
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
@@ -173,7 +177,7 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(PRODUCT_ID, result.getId());
         Assertions.assertEquals(price, result.getEffectivePrice());
-        Assertions.assertEquals(List.of(image), result.getImages());
+        Assertions.assertEquals(List.of(image.getId()), result.getImageIds());
     }
 
     @Test
@@ -186,7 +190,7 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(Map.of(PRODUCT_ID, Mockito.mock(Price.class)));
-        Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
+        Mockito.when(productImageService.getImageIdsByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
         mockDeliverySpots();
         Mockito.when(reviewService.getRatingSummaries(Mockito.anyCollection()))
                 .thenReturn(Map.of(PRODUCT_ID, new RatingSummary(expectedRating, expectedRatingCount)));
@@ -252,8 +256,8 @@ public class ProductServiceImplTest {
     @Test
     public void testGetProductForFormHydratesDetailWithIdOnlyImages() {
         // 1. Arrange — getProductForForm mirrors getProductDetail (price bundle, delivery spots,
-        // rating) but hydrates images id-only via getImageIdsByProductId (no BLOB read). The DAO
-        // returns ids only; the service must turn them into Image instances with id set and bytes null.
+        // rating) and hydrates the image ids via getImageIdsByProductId (no BLOB read). The aggregate
+        // carries the ids directly; bytes are never loaded into the read-model.
         final Long firstImageId = 5L;
         final Long secondImageId = 9L;
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
@@ -271,13 +275,11 @@ public class ProductServiceImplTest {
         final Product result = productService.getProductForForm(PRODUCT_ID);
 
         // 3. Assert — the non-image hydration matches getProductDetail (default/effective price present),
-        // the images carry their ids in order, and crucially NONE of them carries bytes (no blob read).
+        // and the aggregate carries the image ids in order (it never transports the BLOB bytes).
         Assertions.assertEquals(PRODUCT_ID, result.getId());
         Assertions.assertEquals(defaultPrice, result.getDefaultPrice());
         Assertions.assertEquals(effectivePrice, result.getEffectivePrice());
-        Assertions.assertEquals(List.of(firstImageId, secondImageId),
-                result.getImages().stream().map(Image::getId).collect(java.util.stream.Collectors.toList()));
-        Assertions.assertTrue(result.getImages().stream().allMatch(img -> img.getBytes() == null));
+        Assertions.assertEquals(List.of(firstImageId, secondImageId), result.getImageIds());
     }
 
     @Test
@@ -383,7 +385,7 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findByProvider(Mockito.eq(PROVIDER_ID), Mockito.<ProductStatus>anyList(), Mockito.<Category>anyList(),
                 Mockito.<String>isNull(), Mockito.eq(2), Mockito.eq(MY_LISTINGS_PAGE_SIZE))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
-                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image.getId())));
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(Map.of(PRODUCT_ID, price));
 
@@ -393,7 +395,7 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(2, result.getPageNumber());
         Assertions.assertEquals(15L, result.getTotalCount());
-        Assertions.assertEquals(List.of(image), result.getContent().get(0).getImages());
+        Assertions.assertEquals(List.of(image.getId()), result.getContent().get(0).getImageIds());
     }
 
     @Test
@@ -813,7 +815,7 @@ public class ProductServiceImplTest {
         final Page<Product> daoPage = new Page<>(List.of(shell), 1, CatalogCriteria.PAGE_SIZE, 1L);
         Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
-                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image.getId())));
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(Map.of(PRODUCT_ID, price));
 
@@ -822,7 +824,7 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(1, result.getContent().size());
-        Assertions.assertEquals(List.of(image), result.getContent().get(0).getProduct().getImages());
+        Assertions.assertEquals(List.of(image.getId()), result.getContent().get(0).getProduct().getImageIds());
         Assertions.assertNull(result.getContent().get(0).getRentTotal());
     }
 
@@ -1089,7 +1091,7 @@ public class ProductServiceImplTest {
         final Page<Product> partial = new Page<>(List.of(shell), 1, 12, 1L);
         Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(partial);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
-                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image.getId())));
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(Map.of(PRODUCT_ID, price));
 
@@ -1099,7 +1101,7 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(1L, result.getTotalCount());
         Assertions.assertEquals(1, result.getContent().size());
-        Assertions.assertEquals(List.of(image), result.getContent().get(0).getImages());
+        Assertions.assertEquals(List.of(image.getId()), result.getContent().get(0).getImageIds());
     }
 
     // ===== adminForceDelete =====
@@ -1230,7 +1232,7 @@ public class ProductServiceImplTest {
         final Image image = buildImage(1L);
         Mockito.when(productDao.findByIds(List.of(PRODUCT_ID))).thenReturn(List.of(shell));
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
-                .thenReturn(Map.of(PRODUCT_ID, List.of(image)));
+                .thenReturn(Map.of(PRODUCT_ID, List.of(image.getId())));
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(Map.of(PRODUCT_ID, price));
 
@@ -1240,7 +1242,7 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals(PRODUCT_ID, result.get(0).getId());
-        Assertions.assertEquals(List.of(image), result.get(0).getImages());
+        Assertions.assertEquals(List.of(image.getId()), result.get(0).getImageIds());
     }
 
     // ===== computeRentPrice =====

@@ -109,7 +109,7 @@
 
         <div class="col-12 col-md-6">
             <div class="product-detail__image-wrap">
-                <paw:image-carousel images="${publication.images}" />
+                <paw:image-carousel images="${publication.imageIds}" />
                 <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug} product-detail__condition" />
 
                 <sec:authorize access="hasRole('ADMIN')">

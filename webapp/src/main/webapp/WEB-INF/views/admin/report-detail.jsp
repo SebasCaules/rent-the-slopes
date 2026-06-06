@@ -473,6 +473,9 @@
                                             <span class="admin-timeline__meta">
                                                 <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
                                             </span>
+                                            <c:if test="${not empty a.reason}">
+                                                <p class="admin-timeline__reason"><c:out value="${a.reason}"/></p>
+                                            </c:if>
                                         </li>
                                     </c:forEach>
                                 </ul>
@@ -494,6 +497,9 @@
                                             <span class="admin-timeline__meta">
                                                 <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
                                             </span>
+                                            <c:if test="${not empty a.reason}">
+                                                <p class="admin-timeline__reason"><c:out value="${a.reason}"/></p>
+                                            </c:if>
                                         </li>
                                     </c:forEach>
                                 </ul>
@@ -514,6 +520,9 @@
                                             <span class="admin-timeline__meta">
                                                 <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
                                             </span>
+                                            <c:if test="${not empty a.reason}">
+                                                <p class="admin-timeline__reason"><c:out value="${a.reason}"/></p>
+                                            </c:if>
                                         </li>
                                     </c:forEach>
                                 </ul>

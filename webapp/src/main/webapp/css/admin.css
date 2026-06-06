@@ -1852,6 +1852,21 @@ a.admin-status-badge {
   word-break: break-word;
 }
 
+.admin-timeline__reason {
+  margin: 0.4rem 0 0;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 0.5rem 0.5rem 0;
+  /* Admin free-text (up to 500 chars) in a narrow sidebar — wrap, never overflow. */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-line;
+}
+
 .admin-timeline__group {
   position: relative;
   margin: 0 0 0.5rem;

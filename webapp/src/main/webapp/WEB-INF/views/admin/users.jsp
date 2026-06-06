@@ -279,6 +279,12 @@
                                 <td class="admin-table__cell-email"><c:out value="${u.email}"/></td>
                                 <td class="admin-table__cell-name">
                                     <c:out value="${u.name}"/>&nbsp;<c:out value="${u.surname}"/>
+                                    <c:if test="${isSelf}">
+                                        <spring:message code="admin.users.self.badge" var="selfBadgeText"/>
+                                        <span class="admin-self-badge" aria-label="${selfBadgeText}">
+                                            (<c:out value="${selfBadgeText}"/>)
+                                        </span>
+                                    </c:if>
                                 </td>
                                 <td class="admin-table__cell-role">
                                     <c:choose>
@@ -301,8 +307,9 @@
                                          · Disabled account → locked: trailing padlock; the role can't change
                                            until the account is reactivated (promoteToAdmin rejects disabled
                                            accounts). Tooltip explains why.
-                                         · Self (acting admin) → static: no glyph; you can't change your own
-                                           role. Tooltip explains why. --%>
+                                         · Self (acting admin) → disabled: same chip as interactive (chevron)
+                                           but wrapped in admin-table__action-disabled so it's visually muted
+                                           and unclickable. Tooltip explains why. --%>
                                     <c:choose>
                                         <c:when test="${u.enabled and u.id != loggedUser.id}">
                                             <spring:message code="admin.users.role.manage.aria" arguments="${u.email}" var="manageRoleAria"/>
@@ -331,10 +338,13 @@
                                         </c:when>
                                         <c:otherwise>
                                             <spring:message code="admin.users.role.self.aria" var="roleSelfAria"/>
-                                            <span class="admin-role-badge ${roleBadgeClass} admin-role-badge--static"
-                                                  title="${roleSelfAria}">
-                                                <i class="bi ${roleBadgeIcon}" aria-hidden="true"></i>
-                                                <c:out value="${roleBadgeText}"/>
+                                            <span class="admin-table__action-disabled" title="${roleSelfAria}">
+                                                <span class="admin-role-badge ${roleBadgeClass} admin-role-badge--interactive"
+                                                      aria-disabled="true">
+                                                    <i class="bi ${roleBadgeIcon}" aria-hidden="true"></i>
+                                                    <c:out value="${roleBadgeText}"/>
+                                                    <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
+                                                </span>
                                             </span>
                                         </c:otherwise>
                                     </c:choose>
@@ -344,7 +354,8 @@
                                          the role chip. Same three-state grammar:
                                          · Active + not self → interactive: chevron, opens the deactivate modal.
                                          · Disabled + not self → interactive: chevron, opens the reactivate modal.
-                                         · Self → static: no glyph; you can't deactivate your own account. --%>
+                                         · Self → disabled: same interactive chip but wrapped in
+                                           admin-table__action-disabled; visually muted and unclickable. --%>
                                     <c:choose>
                                         <c:when test="${u.enabled and u.id != loggedUser.id}">
                                             <spring:message code="admin.users.status.deactivate.aria" var="deactivateStatusAria"/>
@@ -378,10 +389,13 @@
                                         </c:when>
                                         <c:otherwise>
                                             <spring:message code="admin.users.status.self.aria" var="statusSelfAria"/>
-                                            <span class="admin-role-badge admin-role-badge--active admin-role-badge--static"
-                                                  title="${statusSelfAria}">
-                                                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                                <c:out value="${statusActiveLabel}"/>
+                                            <span class="admin-table__action-disabled" title="${statusSelfAria}">
+                                                <span class="admin-role-badge admin-role-badge--active admin-role-badge--interactive"
+                                                      aria-disabled="true">
+                                                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                                    <c:out value="${statusActiveLabel}"/>
+                                                    <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
+                                                </span>
                                             </span>
                                         </c:otherwise>
                                     </c:choose>
@@ -393,12 +407,20 @@
                                              The actions column keeps only the utility action that is NOT a
                                              state toggle — reset password — and only for active accounts
                                              (disabled users can't log in, so there is nothing to reset). --%>
-                                        <c:if test="${u.enabled}">
-                                            <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
-                                            <form action="${resetUrl}" method="post" class="admin-table__action-form">
-                                                <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
-                                            </form>
-                                        </c:if>
+                                        <c:choose>
+                                            <c:when test="${u.enabled and not isSelf}">
+                                                <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
+                                                <form action="${resetUrl}" method="post" class="admin-table__action-form">
+                                                    <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
+                                                </form>
+                                            </c:when>
+                                            <c:when test="${isSelf}">
+                                                <spring:message code="admin.users.action.resetPassword.self.aria" var="resetSelfAria"/>
+                                                <span class="admin-table__action-disabled" title="${resetSelfAria}" aria-disabled="true">
+                                                    <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="button" disabled="true"/>
+                                                </span>
+                                            </c:when>
+                                        </c:choose>
                                     </div>
                                 </td>
                             </tr>

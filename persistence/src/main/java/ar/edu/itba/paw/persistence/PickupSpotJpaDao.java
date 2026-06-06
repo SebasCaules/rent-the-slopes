@@ -7,7 +7,6 @@ import org.springframework.stereotype.Repository;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.time.LocalTime;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,21 +25,13 @@ public class PickupSpotJpaDao implements PickupSpotDao {
                 .getResultList();
     }
 
+    // Raw PK lookup, intentionally NOT filtered by active: it answers "does this row exist and who owns
+    // it" for the ownership check in requireOwnedBy (update/remove). The active gate lives upstream in
+    // @PreAuthorize (PickupSpotAccessHandler.isOwner uses findActiveByUserId), so an inactive spot never
+    // reaches here via the web flow; keeping it unfiltered lets the service tell "not found" from "owned".
     @Override
     public Optional<PickupSpot> findById(final Long spotId) {
         return Optional.ofNullable(em.find(PickupSpot.class, spotId));
-    }
-
-    @Override
-    public List<PickupSpot> findByIds(final List<Long> spotIds) {
-        if (spotIds == null || spotIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-        return em.createQuery(
-                "SELECT s FROM PickupSpot s WHERE s.id IN :ids AND s.active = true ORDER BY s.id",
-                PickupSpot.class)
-                .setParameter("ids", spotIds)
-                .getResultList();
     }
 
     @Override

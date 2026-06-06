@@ -33,7 +33,6 @@ public class PickupSpotJpaDaoTest {
 
     private static final Long SPOT_1_ID = 1L;   // Centro de la ciudad, active
     private static final Long SPOT_2_ID = 2L;   // Aeropuerto, active
-    private static final Long SPOT_3_ID = 3L;   // Spot borrado, inactive
     private static final Long SPOT_4_ID = 4L;   // Terminal de buses, active
     private static final Long NON_EXISTENT_SPOT_ID = 9999L;
 
@@ -119,32 +118,6 @@ public class PickupSpotJpaDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(present);
-    }
-
-    @Test
-    public void testFindByIdsWhenExistReturnsOnlyActiveOrdered() {
-        // 1. Arrange — spot 3 is inactive, so it must be excluded even if requested
-        final List<Long> requestedIds = List.of(SPOT_1_ID, SPOT_3_ID, SPOT_4_ID);
-        final List<Long> expectedIds = List.of(SPOT_1_ID, SPOT_4_ID);
-
-        // 2. Exercise
-        final List<PickupSpot> result = pickupSpotDao.findByIds(requestedIds);
-
-        // 3. Assert
-        final List<Long> resultIds = result.stream().map(PickupSpot::getId).collect(Collectors.toList());
-        Assertions.assertEquals(expectedIds, resultIds);
-    }
-
-    @Test
-    public void testFindByIdsWhenNoneMatchReturnsEmpty() {
-        // 1. Arrange
-        final List<Long> requestedIds = List.of(NON_EXISTENT_SPOT_ID);
-
-        // 2. Exercise
-        final List<PickupSpot> result = pickupSpotDao.findByIds(requestedIds);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test

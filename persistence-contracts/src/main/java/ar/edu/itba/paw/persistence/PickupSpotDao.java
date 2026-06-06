@@ -16,9 +16,6 @@ public interface PickupSpotDao {
 
     Optional<PickupSpot> findById(Long spotId);
 
-    /** Active spots whose id is in the given list (ignores inactive ones), ordered by id. */
-    List<PickupSpot> findByIds(List<Long> spotIds);
-
     /** Inserts a new active spot in the user's catalog. */
     PickupSpot create(Long userId, String description, LocalTime availabilityFrom, LocalTime availabilityTo);
 

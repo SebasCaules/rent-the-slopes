@@ -165,12 +165,6 @@ public class PickupSpotServiceImplTest {
         }
 
         @Override
-        public List<PickupSpot> findByIds(final List<Long> spotIds) {
-            return rows.stream().filter(PickupSpot::isActive)
-                    .filter(s -> spotIds.contains(s.getId())).collect(Collectors.toList());
-        }
-
-        @Override
         public PickupSpot create(final Long userId, final String description,
                                  final LocalTime availabilityFrom, final LocalTime availabilityTo) {
             final PickupSpot spot = new PickupSpot(userWithId(userId), description, availabilityFrom, availabilityTo);

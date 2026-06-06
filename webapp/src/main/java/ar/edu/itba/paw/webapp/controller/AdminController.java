@@ -213,7 +213,7 @@ public class AdminController {
     public ModelAndView deleteProduct(@PathVariable("productId") final Long productId,
                                       @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                       final RedirectAttributes ra) {
-        productService.adminForceDelete(loggedUser.getId(), productId);
+        productService.adminDeleteProduct(loggedUser.getId(), productId);
         ra.addFlashAttribute("adminProductDeletedId", productId);
         return new ModelAndView("redirect:/admin/products");
     }
@@ -331,7 +331,7 @@ public class AdminController {
         mav.addObject("reportActions", reportActions);
         mav.addObject("productActions", productActions);
         mav.addObject("userActions", userActions);
-        mav.addObject("resolutionOptions", ReportResolution.values());
+        mav.addObject("resolutionOptions", ReportResolution.adminSelectable());
         return mav;
     }
 
@@ -412,7 +412,7 @@ public class AdminController {
         mav.addObject("summary", summary);
         mav.addObject("reportsPage", reportsPage);
         mav.addObject("reasonOptions", ReportReason.values());
-        mav.addObject("resolutionOptions", ReportResolution.values());
+        mav.addObject("resolutionOptions", ReportResolution.adminSelectable());
         return mav;
     }
 

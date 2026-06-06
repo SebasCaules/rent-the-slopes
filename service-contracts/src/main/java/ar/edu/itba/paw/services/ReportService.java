@@ -110,6 +110,20 @@ public interface ReportService {
     BulkResolutionResult bulkResolveProductReports(Long adminId, Long productId,
                                                    ReportResolution resolution, String adminReason);
 
+    /**
+     * Auto-concludes (status = RESOLVED) every PENDING report of a product that has just been
+     * deleted, stamping the given resolution: {@link ReportResolution#PROVIDER_DELETED_PRODUCT} when
+     * the product's own provider deletes it, {@link ReportResolution#PRODUCT_DELETED} when an admin
+     * deletes it from the admin panel. The delete itself already logged/emailed, so this produces no
+     * admin_action entry and no provider-moderated email; each affected reporter is notified once.
+     * No-op (returns 0) if the product has no pending reports.
+     *
+     * @param actorUserId the user who triggered the deletion (provider or admin), recorded as
+     *                    resolved_by; may be null.
+     * @return the number of reports concluded.
+     */
+    int concludeReportsOnProductDeletion(Long actorUserId, Long productId, ReportResolution resolution);
+
     /** All PENDING reports for the given product, newest first. Used by the by-product dashboard. */
     List<Report> findPendingByProductId(Long productId);
 

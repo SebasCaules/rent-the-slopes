@@ -269,7 +269,7 @@ CREATE TABLE IF NOT EXISTS reports (
     )),
     CONSTRAINT chk_reports_status CHECK (status IN ('PENDING', 'RESOLVED', 'REJECTED')),
     CONSTRAINT chk_reports_resolution CHECK (resolution IS NULL OR resolution IN (
-        'NO_ACTION', 'PRODUCT_PAUSED', 'PRODUCT_DELETED', 'USER_DEACTIVATED'
+        'NO_ACTION', 'PRODUCT_PAUSED', 'PRODUCT_DELETED', 'USER_DEACTIVATED', 'PROVIDER_DELETED_PRODUCT'
     )),
     CONSTRAINT chk_reports_response_requires_question
         CHECK (provider_response IS NULL OR admin_question IS NOT NULL)

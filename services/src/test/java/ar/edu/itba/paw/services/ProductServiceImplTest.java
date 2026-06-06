@@ -97,6 +97,9 @@ public class ProductServiceImplTest {
     @Mock
     private ReviewService reviewService;
 
+    @Mock
+    private ReportService reportService;
+
     @InjectMocks
     private ProductServiceImpl productService;
 

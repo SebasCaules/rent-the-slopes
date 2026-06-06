@@ -141,8 +141,15 @@ public interface ProductService {
     int activatePendingForLocation(Long locationId);
 
     /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.
-     *  Only callable from admin-protected endpoints. */
+     *  Only callable from admin-protected endpoints. Pure delete: does NOT auto-conclude the
+     *  product's pending reports — that belongs to {@link #adminDeleteProduct(Long, Long)} (admin
+     *  products panel) and the report-resolution cascade, which manage report state themselves. */
     Product adminForceDelete(Long actorUserId, Long productId);
+
+    /** Admin products-panel delete: {@link #adminForceDelete(Long, Long)} plus auto-concluding the
+     *  product's pending reports (resolution PRODUCT_DELETED). Only callable from admin-protected
+     *  endpoints. Use this from the panel, not from the report-resolution cascade. */
+    Product adminDeleteProduct(Long actorUserId, Long productId);
 
     /** Forces a product to PAUSED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */

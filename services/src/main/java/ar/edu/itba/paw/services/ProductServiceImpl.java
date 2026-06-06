@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.persistence.ProductDao;
@@ -76,6 +77,11 @@ public class ProductServiceImpl implements ProductService {
     // -> ProductService (RentService injects ProductService); same pattern as EmailServiceImpl's
     // @Lazy UserService. The proxy is only dereferenced at request time, never during construction.
     private final ReviewService reviewService;
+    // reports are owned by ReportService, so we depend on it (never on ReportDao) to auto-conclude a
+    // product's pending reports when it is deleted. @Lazy breaks the bean cycle ProductService ->
+    // ReportService -> ProductService (ReportServiceImpl injects ProductService); same pattern as the
+    // @Lazy reviewService above. The proxy is only dereferenced at request time, never at construction.
+    private final ReportService reportService;
 
     @Autowired
     public ProductServiceImpl(final ProductDao productDao, final PriceService priceService,
@@ -86,7 +92,8 @@ public class ProductServiceImpl implements ProductService {
                               final ProductViewService productViewService,
                               final PickupSpotService pickupSpotService,
                               final ProductPickupSpotService productPickupSpotService,
-                              @Lazy final ReviewService reviewService) {
+                              @Lazy final ReviewService reviewService,
+                              @Lazy final ReportService reportService) {
         this.productDao = productDao;
         this.priceService = priceService;
         this.productImageService = productImageService;
@@ -98,6 +105,7 @@ public class ProductServiceImpl implements ProductService {
         this.pickupSpotService = pickupSpotService;
         this.productPickupSpotService = productPickupSpotService;
         this.reviewService = reviewService;
+        this.reportService = reportService;
     }
 
     @Override
@@ -477,6 +485,12 @@ public class ProductServiceImpl implements ProductService {
         }
         productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, providerId, status);
+        if (status == ProductStatus.DELETED) {
+            // The provider deleted their own product: any pending report on it is now moot. Conclude
+            // them with PROVIDER_DELETED_PRODUCT so no further moderation action is possible.
+            reportService.concludeReportsOnProductDeletion(providerId, productId,
+                    ReportResolution.PROVIDER_DELETED_PRODUCT);
+        }
     }
 
     @Override
@@ -495,6 +509,18 @@ public class ProductServiceImpl implements ProductService {
                 AdminActionTargetType.PRODUCT, productId, null);
         emailService.sendProductRemovedByAdmin(provider.getId(), product.getTitle(),
                 LocaleUtils.fromLanguageTag(provider.getPreferredLanguage()));
+        return product;
+    }
+
+    @Override
+    @Transactional
+    public Product adminDeleteProduct(final Long actorUserId, final Long productId) {
+        // Admin products-panel delete: delete (audit + provider email) then auto-conclude the
+        // product's pending reports with PRODUCT_DELETED. Kept separate from adminForceDelete so the
+        // report-resolution cascade (resolveReport / bulkResolveProductReports) does NOT double-conclude.
+        final Product product = adminForceDelete(actorUserId, productId);
+        reportService.concludeReportsOnProductDeletion(actorUserId, productId,
+                ReportResolution.PRODUCT_DELETED);
         return product;
     }
 

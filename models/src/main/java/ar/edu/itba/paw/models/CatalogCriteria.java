@@ -18,8 +18,6 @@ import java.util.Set;
 
 public class CatalogCriteria {
 
-    public static final int PAGE_SIZE = 12;
-
     private final List<Long>                  locationIds;
     private final Map<Category, Set<Size>>    categoryFilters;
     private final List<Gender>                genders;
@@ -115,7 +113,10 @@ public class CatalogCriteria {
         private Map<Currency, PriceRange> priceRanges;
         private String                   query;
         private int                      pageNumber = 1;
-        private int                      pageSize   = PAGE_SIZE;
+        // The catalog page size is a service-level policy, not a model concern: the owning service
+        // (ProductServiceImpl.CATALOG_PAGE_SIZE) sets it explicitly. Criteria built without pageSize
+        // are not page-query-ready (the DAO would issue LIMIT 0); callers must set it.
+        private int                      pageSize;
         private CatalogOrderBy           orderBy;
         private OrderDirection           direction;
         private Double                   minRating;

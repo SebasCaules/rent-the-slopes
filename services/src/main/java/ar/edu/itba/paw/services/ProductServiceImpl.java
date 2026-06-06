@@ -204,6 +204,10 @@ public class ProductServiceImpl implements ProductService {
                 .collect(Collectors.toList());
     }
 
+    // Catalog page size — owned here (the service is the authority on the catalog query), set
+    // explicitly on the normalized CatalogCriteria in searchCatalog. The model carries no default.
+    private static final int CATALOG_PAGE_SIZE = 12;
+
     private static final int MY_LISTINGS_PAGE_SIZE = 12;
 
     @Override
@@ -728,6 +732,7 @@ public class ProductServiceImpl implements ProductService {
                 .priceRanges(raw.getPriceRanges())
                 .query(query)
                 .pageNumber(pageNumber)
+                .pageSize(CATALOG_PAGE_SIZE)
                 .orderBy(effectiveOrderBy)
                 .direction(raw.getDirection())
                 .minRating(raw.getMinRating())

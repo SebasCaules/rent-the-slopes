@@ -57,6 +57,8 @@ public class ProductServiceImplTest {
     private static final Long TEST_LOCATION_ID = 1L;
     private static final LocalDateTime LOCATION_REQUESTED_AT = LocalDateTime.of(2020, 1, 1, 0, 0);
     private static final int MY_LISTINGS_PAGE_SIZE = 12;
+    // Mirrors ProductServiceImpl.CATALOG_PAGE_SIZE (private there); used as the mocked DAO page size.
+    private static final int CATALOG_PAGE_SIZE = 12;
     private static final BigDecimal DEFAULT_AMOUNT = BigDecimal.valueOf(100);
     private static final BigDecimal UPDATED_AMOUNT = BigDecimal.valueOf(200);
     private static final Currency DEFAULT_CURRENCY = Currency.ARS;

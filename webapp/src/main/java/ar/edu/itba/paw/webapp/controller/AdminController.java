@@ -24,8 +24,10 @@ import ar.edu.itba.paw.webapp.form.AskProviderForm;
 import ar.edu.itba.paw.webapp.form.BulkResolveReportsForm;
 import ar.edu.itba.paw.webapp.form.DeactivateUserForm;
 import ar.edu.itba.paw.webapp.form.InviteAdminForm;
+import ar.edu.itba.paw.webapp.form.ReportFilterDateRangeForm;
 import ar.edu.itba.paw.webapp.form.ResolveReportForm;
-import org.springframework.format.annotation.DateTimeFormat;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -51,6 +53,8 @@ import java.util.stream.Collectors;
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AdminController.class);
 
     private final UserService userService;
     private final ProductService productService;
@@ -225,13 +229,23 @@ public class AdminController {
             @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
             @RequestParam(value = "status", required = false) final String statusParam,
             @RequestParam(value = "reason", required = false) final String reasonParam,
-            @RequestParam(value = "fromDate", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate fromDate,
-            @RequestParam(value = "toDate", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate toDate) {
+            @Valid @ModelAttribute("reportFilterDateRangeForm") final ReportFilterDateRangeForm dateRangeForm,
+            final BindingResult dateRangeBindingResult) {
 
         final ReportStatus status = parseEnumOrNull(ReportStatus.class, statusParam);
         final ReportReason reason = parseEnumOrNull(ReportReason.class, reasonParam);
+
+        // Invalid date filter (@PastOrPresentDate / @ValidDateRange / malformed): drop it (GET filter,
+        // never 500). The messages are rendered by the view straight from the BindingResult
+        // (<spring:bind>) — the controller only makes the drop decision, like the catalog date filter.
+        LocalDate fromDate = null;
+        LocalDate toDate = null;
+        if (dateRangeBindingResult.hasErrors()) {
+            LOGGER.warn("Admin reports date filter rejected: {}", dateRangeBindingResult.getAllErrors());
+        } else {
+            fromDate = dateRangeForm.getFromDate();
+            toDate = dateRangeForm.getToDate();
+        }
 
         final Page<Report> reportsPage = reportService.findAllPaginated(page, status, reason, fromDate, toDate);
 
@@ -249,6 +263,7 @@ public class AdminController {
         mav.addObject("filterReason", reason != null ? reason.name() : null);
         mav.addObject("filterFromDate", fromDate);
         mav.addObject("filterToDate", toDate);
+        mav.addObject("hasDateRangeError", dateRangeBindingResult.hasErrors());
         mav.addObject("statusOptions", ReportStatus.values());
         mav.addObject("reasonOptions", ReportReason.values());
         mav.addObject("coverImageByProductId", coverImageByProductId);

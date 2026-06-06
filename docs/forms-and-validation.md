@@ -113,6 +113,7 @@ When adding a new custom validator, create the annotation under `annotations/` a
 |---|---|---|
 | `@ExistingProductId` | `ExistingProductIdValidator` | The `productId` exists in the DB (via `ProductService`) |
 | `@FutureOrPresentDate` | `FutureOrPresentDateValidator` | Date is today or in the future |
+| `@PastOrPresentDate` | `PastOrPresentDateValidator` | Date is today or in the past (not future). Field-level. Used on `ReportFilterDateRangeForm` (the `/admin/reports` date filter — a report can't exist for a date that hasn't happened); front-end mirrors it via the calendar's `allowFuture="${false}"` |
 | `@NewUser` | `NewUserValidator` | The email is not already registered (via `UserService`). **Class-level** on `RegisterForm`: reads `email` + `adminInviteToken`, so when an admin-invite token is present it skips the uniqueness check (the invited email legitimately exists as a stub; the token is validated server-side). Error bound to the `email` field |
 | `@PasswordMatch` | `PasswordMatchValidator` | `password` and `confirmPassword` are equal (class-level) |
 | `@ProductSizeForCategory` | `ProductSizeForCategoryValidator` | Size is compatible with category (class-level) |

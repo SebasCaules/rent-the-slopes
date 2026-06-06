@@ -143,6 +143,16 @@
                             endValue="${filterToDate != null ? filterToDate : ''}"
                             allowPast="${true}"
                             allowFuture="${false}"/>
+                    <spring:bind path="reportFilterDateRangeForm.fromDate">
+                        <c:if test="${status.error}">
+                            <p class="formError"><c:out value="${status.errorMessage}"/></p>
+                        </c:if>
+                    </spring:bind>
+                    <spring:bind path="reportFilterDateRangeForm.toDate">
+                        <c:if test="${status.error}">
+                            <p class="formError"><c:out value="${status.errorMessage}"/></p>
+                        </c:if>
+                    </spring:bind>
                 </div>
                 <div class="col-md-2">
                     <span class="form-label small fw-semibold admin-filters__label-spacer" aria-hidden="true">&nbsp;</span>

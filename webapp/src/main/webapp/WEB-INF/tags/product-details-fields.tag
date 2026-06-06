@@ -265,11 +265,17 @@
             <c:if test="${not empty publishForm}">
                 <c:forEach var="spot" items="${publishForm.deliverySpots}" varStatus="st">
                     <div class="delivery-spot-row">
-                        <input type="text" name="deliverySpots[${st.index}]"
-                               value="<c:out value='${spot}'/>"
-                               maxlength="200"
-                               placeholder="<c:out value='${spotsPlaceholder}'/>"
-                               class="form-control publish-field__control delivery-spot-row__input" />
+                        <div class="publish-field__char-wrap delivery-spot-row__wrap" data-char-wrap="">
+                            <input type="text" name="deliverySpots[${st.index}]"
+                                   value="<c:out value='${spot}'/>"
+                                   maxlength="200"
+                                   placeholder="<c:out value='${spotsPlaceholder}'/>"
+                                   class="form-control publish-field__control delivery-spot-row__input"
+                                   data-char-input="true" />
+                            <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>200</span>
+                            </span>
+                        </div>
                         <button type="button" class="btn btn-outline-danger delivery-spot-remove" aria-label="${fn:escapeXml(spotsRemove)}" title="${fn:escapeXml(spotsRemove)}">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
@@ -293,7 +299,7 @@
     var MAX = 8;
 
     function renumber() {
-        list.querySelectorAll('.delivery-spot-row .delivery-spot-row__input').forEach(function (input, i) {
+        list.querySelectorAll('.delivery-spot-row__input').forEach(function (input, i) {
             input.name = 'deliverySpots[' + i + ']';
         });
     }
@@ -301,21 +307,33 @@
         if (list.children.length >= MAX) return;
         var row = document.createElement('div');
         row.className = 'delivery-spot-row';
+        var wrap = document.createElement('div');
+        wrap.className = 'publish-field__char-wrap delivery-spot-row__wrap';
+        wrap.setAttribute('data-char-wrap', '');
         var input = document.createElement('input');
         input.type = 'text';
         input.maxLength = 200;
         input.className = 'form-control publish-field__control delivery-spot-row__input';
         input.placeholder = placeholder;
+        input.setAttribute('data-char-input', 'true');
+        var counter = document.createElement('span');
+        counter.className = 'publish-field__char-count';
+        counter.setAttribute('data-char-count', '');
+        counter.setAttribute('aria-live', 'polite');
+        counter.innerHTML = '<span data-char-current>0</span>/<span data-char-max>200</span>';
+        wrap.appendChild(input);
+        wrap.appendChild(counter);
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-outline-danger delivery-spot-remove';
         btn.setAttribute('aria-label', removeLabel);
         btn.title = removeLabel;
         btn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
-        row.appendChild(input);
+        row.appendChild(wrap);
         row.appendChild(btn);
         list.appendChild(row);
         renumber();
+        if (typeof window.initCharCounters === 'function') window.initCharCounters(wrap);
     }
     if (addBtn) addBtn.addEventListener('click', addRow);
     list.addEventListener('click', function (e) {

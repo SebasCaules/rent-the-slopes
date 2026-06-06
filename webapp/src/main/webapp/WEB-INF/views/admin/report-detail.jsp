@@ -353,8 +353,14 @@
                                     <spring:message code="admin.report.detail.askProvider.questionLabel"/>
                                 </label>
                                 <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
-                                <form:textarea path="question" id="askQuestion" cssClass="publish-field__control form-control"
-                                               rows="4" maxlength="2000" placeholder="${askPlaceholder}"/>
+                                <div class="publish-field__char-wrap" data-char-wrap="">
+                                    <form:textarea path="question" id="askQuestion" cssClass="publish-field__control form-control"
+                                                   rows="4" maxlength="2000" placeholder="${askPlaceholder}"
+                                                   data-char-input="true"/>
+                                    <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                        <span data-char-current>0</span>/<span data-char-max>2000</span>
+                                    </span>
+                                </div>
                                 <form:errors path="question" cssClass="publish-field__error" element="p"/>
                             </div>
                             <div class="d-flex justify-content-end">
@@ -411,8 +417,14 @@
                                 <label for="adminReason" class="publish-field__label">
                                     <c:out value="${actionReasonLabel}"/>
                                 </label>
-                                <form:textarea path="reason" id="adminReason" cssClass="publish-field__control form-control"
-                                               rows="3" maxlength="500" placeholder="${actionReasonPlaceholder}"/>
+                                <div class="publish-field__char-wrap" data-char-wrap="">
+                                    <form:textarea path="reason" id="adminReason" cssClass="publish-field__control form-control"
+                                                   rows="3" maxlength="500" placeholder="${actionReasonPlaceholder}"
+                                                   data-char-input="true"/>
+                                    <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                        <span data-char-current>0</span>/<span data-char-max>500</span>
+                                    </span>
+                                </div>
                                 <form:errors path="reason" cssClass="publish-field__error" element="p"/>
                             </div>
                             <div class="d-flex gap-2 justify-content-end">

@@ -909,7 +909,6 @@
     <spring:message code="manage.review.footer.empty"    var="reviewEmpty"/>
     <spring:message code="manage.review.footer.cta"      var="reviewCta"/>
     <spring:message code="manage.review.reply.form.label" var="replyFormLabel"/>
-    <spring:message code="reviews.form.charCount.suffix" var="charCountSuffix"/>
     <spring:message code="manage.review.reply.button"     var="replyButton"/>
 
     <c:set var="reviewState" value="${not empty reviewView ? 'filled' : 'empty'}"/>
@@ -943,7 +942,6 @@
                                            data-char-input="true"/>
                             <span class="review-card-form__char-count" data-char-count aria-live="polite">
                                 <span data-char-current>0</span>/<span data-char-max>${replyMaxLength}</span>
-                                <span class="review-card-form__char-suffix"><c:out value="${charCountSuffix}"/></span>
                             </span>
                         </div>
                         <form:errors path="reply" element="p" cssClass="formError"/>
@@ -1004,7 +1002,5 @@
 <paw:footer></paw:footer>
 <c:url var="rentManageJsUrl" value="/assets/js/rent-manage.js"/>
 <script src="${rentManageJsUrl}"></script>
-<c:url var="charCounterJsUrl" value="/assets/js/char-counter.js"/>
-<script src="${charCounterJsUrl}"></script>
 </body>
 </html>

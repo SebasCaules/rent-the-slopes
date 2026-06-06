@@ -161,8 +161,13 @@
                                     <label for="bulkReasonField" class="publish-field__label">
                                         <c:out value="${lblBulkReasonLabel}"/>
                                     </label>
-                                    <form:textarea path="reason" id="bulkReasonField" cssClass="publish-field__control form-control"
-                                                   rows="3" maxlength="500"/>
+                                    <div class="publish-field__char-wrap" data-char-wrap="">
+                                        <form:textarea path="reason" id="bulkReasonField" cssClass="publish-field__control form-control"
+                                                       rows="3" maxlength="500" data-char-input="true"/>
+                                        <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                            <span data-char-current>0</span>/<span data-char-max>500</span>
+                                        </span>
+                                    </div>
                                     <form:errors path="reason" cssClass="publish-field__error" element="p"/>
                                 </div>
                                 <div class="form-check mb-3">

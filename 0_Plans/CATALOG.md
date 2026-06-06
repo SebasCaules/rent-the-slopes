@@ -142,6 +142,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [fix-b-h3-03-productservice-dead-userservice.md](products/fix-b-h3-03-productservice-dead-userservice.md) | Bug Fix | B-H3-03: quitar `UserService` dead-injected de `ProductServiceImpl` (campo + constructor + import) |
 | [plan_fix-stale-publication-30day-flag.md](products/plan_fix-stale-publication-30day-flag.md) | Bug Fix | Badge "30+ días sin reservas" se dispara para publicaciones nuevas. 4 opciones; A (guard via `MIN(prices.inserted_at)`) recomendada |
 | [plan_carry-catalog-date-range-to-detail.md](products/plan_carry-catalog-date-range-to-detail.md) | Feature | El rango de fechas filtrado en el catálogo se traslada y pre-selecciona en el calendario de reserva del detalle; `product-card` lleva `dateFrom`/`dateTo` en el link, controller los pre-puebla en `rentForm` |
+| [plan_product-image-ids.md](products/plan_product-image-ids.md) | Refactor | `Product.images: List<Image>` (stubs id-only) → `Product.imageIds: List<Long>`; borra `findByProductId` redundante, `findByProductIds`→`Map<Long,List<Long>>`; actualiza carousel/gallery/product-card/detail + controllers + tests. Las imágenes se sirven por `/images/{id}`, el agregado nunca lleva bytes |
 
 ---
 

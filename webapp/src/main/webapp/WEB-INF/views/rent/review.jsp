@@ -31,7 +31,6 @@
 <spring:message code="reviews.form.comment.label"       var="commentLabel"/>
 <spring:message code="reviews.form.comment.placeholder" var="commentPlaceholder"/>
 <spring:message code="reviews.form.submit"              var="submitLabel"/>
-<spring:message code="reviews.form.charCount.suffix"    var="charCountSuffix"/>
 <spring:message code="reviews.form.rating.1"            var="rating1Label"/>
 <spring:message code="reviews.form.rating.2"            var="rating2Label"/>
 <spring:message code="reviews.form.rating.3"            var="rating3Label"/>
@@ -141,7 +140,6 @@
                                    data-char-input="true"/>
                     <span class="review-card-form__char-count" data-char-count aria-live="polite">
                         <span data-char-current>0</span>/<span data-char-max>${commentMaxLength}</span>
-                        <span class="review-card-form__char-suffix"><c:out value="${charCountSuffix}"/></span>
                     </span>
                 </div>
                 <form:errors path="comment" cssClass="publish-field__error" element="p"/>
@@ -188,8 +186,6 @@
      data-config="<c:out value='${reviewUploadConfigJson}'/>"
      hidden></div>
 
-<c:url var="charCounterJsUrl"   value="/assets/js/char-counter.js"/>
-<script src="${charCounterJsUrl}"></script>
 <c:url var="uploadHandlerJsUrl" value="/assets/js/upload-handler.js"/>
 <script src="${uploadHandlerJsUrl}"></script>
 <c:url var="reviewFormJsUrl"    value="/assets/js/review-form.js"/>

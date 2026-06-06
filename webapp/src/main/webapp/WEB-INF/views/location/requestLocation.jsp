@@ -50,11 +50,17 @@
                         <form:label path="cityName" cssClass="form-label publish-field__label" for="requestLocationCity">
                             <c:out value="${labelName}"/>
                         </form:label>
-                        <form:input path="cityName" id="requestLocationCity"
-                                    cssClass="form-control publish-field__control"
-                                    cssErrorClass="form-control publish-field__control publish-field__control--error"
-                                    maxlength="100"
-                                    autocomplete="off"/>
+                        <div class="publish-field__char-wrap" data-char-wrap="">
+                            <form:input path="cityName" id="requestLocationCity"
+                                        cssClass="form-control publish-field__control"
+                                        cssErrorClass="form-control publish-field__control publish-field__control--error"
+                                        maxlength="100"
+                                        autocomplete="off"
+                                        data-char-input="true"/>
+                            <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>100</span>
+                            </span>
+                        </div>
                         <form:errors path="cityName" cssClass="publish-field__error" element="p"/>
                     </div>
 
@@ -62,11 +68,17 @@
                         <form:label path="countryRegion" cssClass="form-label publish-field__label" for="requestLocationRegion">
                             <c:out value="${labelRegion}"/>
                         </form:label>
-                        <form:input path="countryRegion" id="requestLocationRegion"
-                                    cssClass="form-control publish-field__control"
-                                    cssErrorClass="form-control publish-field__control publish-field__control--error"
-                                    maxlength="100"
-                                    autocomplete="off"/>
+                        <div class="publish-field__char-wrap" data-char-wrap="">
+                            <form:input path="countryRegion" id="requestLocationRegion"
+                                        cssClass="form-control publish-field__control"
+                                        cssErrorClass="form-control publish-field__control publish-field__control--error"
+                                        maxlength="100"
+                                        autocomplete="off"
+                                        data-char-input="true"/>
+                            <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>100</span>
+                            </span>
+                        </div>
                         <form:errors path="countryRegion" cssClass="publish-field__error" element="p"/>
                     </div>
 

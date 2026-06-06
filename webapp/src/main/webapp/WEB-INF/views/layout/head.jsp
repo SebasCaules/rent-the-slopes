@@ -22,6 +22,7 @@
 <c:url var="expandableTextCssUrl" value="/css/expandable-text.css" />
 <c:url var="expandableTextJsUrl"  value="/assets/js/expandable-text.js" />
 <c:url var="clipboardCopyJsUrl"   value="/assets/js/clipboard-copy.js" />
+<c:url var="charCounterJsUrl"  value="/assets/js/char-counter.js" />
 <c:url var="faviconUrl"        value="/assets/favicon.ico" />
 
 <meta charset="UTF-8">
@@ -67,6 +68,7 @@
 <%-- HTTP-safe copy-to-clipboard helper (window.pawCopyToClipboard). Loaded
      non-deferred so it is available to inline page scripts and feature JS. --%>
 <script src="${clipboardCopyJsUrl}"></script>
+<script src="${charCounterJsUrl}" defer></script>
 <link rel="icon" href="${faviconUrl}">
 <script defer>
     (function () {

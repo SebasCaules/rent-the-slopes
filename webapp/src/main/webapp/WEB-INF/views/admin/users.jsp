@@ -485,12 +485,18 @@
                                 <c:out value="${deactivateReasonOptional}"/>
                             </span>
                         </label>
-                        <form:textarea path="reason"
-                                       id="deactivateReasonField"
-                                       cssClass="admin-modal__textarea"
-                                       rows="3"
-                                       maxlength="500"
-                                       placeholder="${deactivateReasonPlaceholder}"/>
+                        <div class="publish-field__char-wrap" data-char-wrap="">
+                            <form:textarea path="reason"
+                                           id="deactivateReasonField"
+                                           cssClass="admin-modal__textarea"
+                                           rows="3"
+                                           maxlength="500"
+                                           placeholder="${deactivateReasonPlaceholder}"
+                                           data-char-input="true"/>
+                            <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>500</span>
+                            </span>
+                        </div>
                         <p class="admin-modal__help">
                             <i class="bi bi-info-circle" aria-hidden="true"></i>
                             <c:out value="${deactivateReasonHelp}"/>

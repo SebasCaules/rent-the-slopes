@@ -25,9 +25,6 @@
 <%@ attribute name="maxlength" required="false" type="java.lang.Integer" rtexprvalue="true" %>
 
 <c:set var="fieldType" value="${not empty type ? type : 'text'}" />
-<c:if test="${textarea eq true and not empty maxlength}">
-    <spring:message code="form.charCount.suffix" var="charCountSuffix" />
-</c:if>
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
 <c:set var="safePlaceholder" value="${fn:escapeXml(placeholder)}" />
 <c:set var="wrapperClass" value="publish-field" />
@@ -66,7 +63,6 @@
                                         data-char-input="true" />
                                     <span class="publish-field__char-count" data-char-count aria-live="polite">
                                         <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
-                                        <span class="publish-field__char-suffix"><c:out value="${charCountSuffix}"/></span>
                                     </span>
                                 </div>
                             </c:when>
@@ -127,18 +123,42 @@
                         </c:if>
                     </c:when>
                     <c:otherwise>
-                        <form:input
-                            path="${path}"
-                            id="${safeId}"
-                            type="${fieldType}"
-                            cssClass="${controlClass}"
-                            cssErrorClass="${errorControlClass}"
-                            placeholder="${safePlaceholder}"
-                            disabled="${disabled eq true}"
-                            readonly="${readonly eq true}"
-                            step="${step}"
-                            min="${min}"
-                            maxlength="${maxlength}" />
+                        <c:choose>
+                            <c:when test="${not empty maxlength and fieldType eq 'text'}">
+                                <div class="publish-field__char-wrap" data-char-wrap="">
+                                    <form:input
+                                        path="${path}"
+                                        id="${safeId}"
+                                        type="${fieldType}"
+                                        cssClass="${controlClass}"
+                                        cssErrorClass="${errorControlClass}"
+                                        placeholder="${safePlaceholder}"
+                                        disabled="${disabled eq true}"
+                                        readonly="${readonly eq true}"
+                                        step="${step}"
+                                        min="${min}"
+                                        maxlength="${maxlength}"
+                                        data-char-input="true" />
+                                    <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                        <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                                    </span>
+                                </div>
+                            </c:when>
+                            <c:otherwise>
+                                <form:input
+                                    path="${path}"
+                                    id="${safeId}"
+                                    type="${fieldType}"
+                                    cssClass="${controlClass}"
+                                    cssErrorClass="${errorControlClass}"
+                                    placeholder="${safePlaceholder}"
+                                    disabled="${disabled eq true}"
+                                    readonly="${readonly eq true}"
+                                    step="${step}"
+                                    min="${min}"
+                                    maxlength="${maxlength}" />
+                            </c:otherwise>
+                        </c:choose>
                     </c:otherwise>
                 </c:choose>
 
@@ -169,7 +189,6 @@
                                     data-char-input="true" />
                                 <span class="publish-field__char-count" data-char-count aria-live="polite">
                                     <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
-                                    <span class="publish-field__char-suffix"><c:out value="${charCountSuffix}"/></span>
                                 </span>
                             </div>
                         </c:when>
@@ -230,19 +249,44 @@
                     </c:if>
                 </c:when>
                 <c:otherwise>
-                    <form:input
-                        path="${path}"
-                        id="${safeId}"
-                        type="${fieldType}"
-                        cssClass="${controlClass}"
-                        cssErrorClass="${errorControlClass}"
-                        placeholder="${safePlaceholder}"
-                        disabled="${disabled eq true}"
-                        readonly="${readonly eq true}"
-                        step="${step}"
-                        min="${min}"
-                        maxlength="${maxlength}"
-                        autocomplete="${not empty autocomplete ? autocomplete : 'on'}" />
+                    <c:choose>
+                        <c:when test="${not empty maxlength and fieldType eq 'text'}">
+                            <div class="publish-field__char-wrap" data-char-wrap="">
+                                <form:input
+                                    path="${path}"
+                                    id="${safeId}"
+                                    type="${fieldType}"
+                                    cssClass="${controlClass}"
+                                    cssErrorClass="${errorControlClass}"
+                                    placeholder="${safePlaceholder}"
+                                    disabled="${disabled eq true}"
+                                    readonly="${readonly eq true}"
+                                    step="${step}"
+                                    min="${min}"
+                                    maxlength="${maxlength}"
+                                    autocomplete="${not empty autocomplete ? autocomplete : 'on'}"
+                                    data-char-input="true" />
+                                <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                    <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                                </span>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <form:input
+                                path="${path}"
+                                id="${safeId}"
+                                type="${fieldType}"
+                                cssClass="${controlClass}"
+                                cssErrorClass="${errorControlClass}"
+                                placeholder="${safePlaceholder}"
+                                disabled="${disabled eq true}"
+                                readonly="${readonly eq true}"
+                                step="${step}"
+                                min="${min}"
+                                maxlength="${maxlength}"
+                                autocomplete="${not empty autocomplete ? autocomplete : 'on'}" />
+                        </c:otherwise>
+                    </c:choose>
                 </c:otherwise>
             </c:choose>
 

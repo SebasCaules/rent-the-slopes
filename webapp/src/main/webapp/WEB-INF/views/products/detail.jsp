@@ -761,12 +761,18 @@
                             <label for="reportComments" class="publish-field__label">
                                 <c:out value="${reportCommentsLabel}"/>
                             </label>
-                            <form:textarea path="comments"
-                                           id="reportComments"
-                                           cssClass="publish-field__control"
-                                           rows="4"
-                                           maxlength="1000"
-                                           placeholder="${reportCommentsPlaceholder}"/>
+                            <div class="publish-field__char-wrap" data-char-wrap="">
+                                <form:textarea path="comments"
+                                               id="reportComments"
+                                               cssClass="publish-field__control"
+                                               rows="4"
+                                               maxlength="1000"
+                                               placeholder="${reportCommentsPlaceholder}"
+                                               data-char-input="true"/>
+                                <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                    <span data-char-current>0</span>/<span data-char-max>1000</span>
+                                </span>
+                            </div>
                             <form:errors path="comments" cssClass="publish-field__error" element="p"/>
                         </div>
                     </div>

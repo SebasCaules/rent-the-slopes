@@ -757,7 +757,7 @@
                 <form:form modelAttribute="reportProductForm" action="${reportSubmitUrl}" method="post" cssClass="m-0" novalidate="novalidate">
                     <button type="button" class="btn-close position-absolute modal-close-corner"
                             data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
-                    <div class="px-4 pt-4 pb-2">
+                    <div class="report-modal__body">
                         <span class="report-modal__icon" aria-hidden="true">
                             <i class="bi bi-flag-fill"></i>
                         </span>

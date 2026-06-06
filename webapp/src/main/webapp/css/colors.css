@@ -122,6 +122,24 @@
   --shadow-card:       0 8px 20px rgba(11, 19, 43, 0.08);
   --shadow-card-hover: 0 14px 28px rgba(11, 19, 43, 0.12);
   --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.15);
+
+  /* Onboarding wall — deep alpine "why" panel.
+     Intentionally a DARK surface in both themes so the white panel text always
+     reads; only the gradient stops + glow get a dark override below. The
+     white-overlay tokens are theme-independent (they always sit on the dark
+     panel), so they live here once and the dark block inherits them. */
+  --onboarding-aside-from:        #2b6188;
+  --onboarding-aside-mid:         #163d5c;
+  --onboarding-aside-to:          #0b132b;
+  --onboarding-aside-glow:        rgba(103, 232, 249, 0.34);
+  --onboarding-aside-text:        #ffffff;
+  --onboarding-aside-text-strong: rgba(255, 255, 255, 0.94);
+  --onboarding-aside-text-soft:   rgba(255, 255, 255, 0.86);
+  --onboarding-aside-line:        rgba(255, 255, 255, 0.16);
+  --onboarding-aside-chip-bg:     rgba(255, 255, 255, 0.12);
+  --onboarding-aside-chip-border: rgba(255, 255, 255, 0.24);
+  --onboarding-aside-peak:        rgba(255, 255, 255, 0.08);
+  --onboarding-aside-peak-soft:   rgba(255, 255, 255, 0.05);
 }
 
 /* === BOOTSTRAP 5 VARIABLE OVERRIDES ===
@@ -247,6 +265,12 @@
   --shadow-card:       0 8px 20px rgba(0, 0, 0, 0.5);
   --shadow-card-hover: 0 14px 28px rgba(0, 0, 0, 0.6);
   --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.7);
+
+  /* Onboarding aside — deeper, less saturated stops for the navy theme. */
+  --onboarding-aside-from: #21506e;
+  --onboarding-aside-mid:  #12304a;
+  --onboarding-aside-to:   #080d18;
+  --onboarding-aside-glow: rgba(106, 169, 214, 0.30);
 
   /* Bootstrap overrides — dark surface RGB values */
   --bs-body-color-rgb: 229, 236, 246;    /* #e5ecf6 = --color-text dark */

@@ -160,6 +160,7 @@ Ubicación: **`webapp/src/main/webapp/css/`**
 | **`forms.css`** | Inputs base, labels, errores | Form genérico — para forms específicos preferir `publish.css` patterns |
 | **`publish.css`** | `.publish-field`, password rules, sliders, publish form completo | Form de publicación / edición de producto |
 | **`profile.css`** | Vista de perfil | Vista de perfil |
+| **`onboarding.css`** | Muro de onboarding del primer pickup spot (`.onboarding-card` split-panel: aside alpino + form panel). Linkeado ad-hoc en `pickup-spot-setup.jsp` (page-specific, como `publish.css`) | Pantalla de onboarding forzado |
 | **`dashboard.css`** | Dashboard de rents (renter + provider), tabs, sub-tabs | Vistas de gestión de reservas |
 | **`admin.css`** | Vista de admin | Pantallas admin |
 | **`reviews.css`** | Reviews list + submission | Reviews |

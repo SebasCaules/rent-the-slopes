@@ -196,4 +196,79 @@ public class EmailServiceImplTest {
         // 3. Assert — disabled recipient ⇒ nothing dispatched
         Assertions.assertFalse(sent);
     }
+
+    // ===== sendAccountDeactivatedByAdmin =====
+
+    @Test
+    public void testSendAccountDeactivatedByAdminWhenValidWithReasonReturnsTrue() {
+        // 1. Arrange
+        Mockito.when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((javax.mail.Session) null));
+        Mockito.when(messageSource.getMessage(Mockito.anyString(), Mockito.any(), Mockito.any(Locale.class)))
+                .thenReturn("translated");
+
+        // 2. Exercise
+        final boolean sent = emailService.sendAccountDeactivatedByAdmin(
+                "user@test.com", "[NAME]", "[REASON]", Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertTrue(sent);
+    }
+
+    @Test
+    public void testSendAccountDeactivatedByAdminWhenValidNullReasonReturnsTrue() {
+        // 1. Arrange — reason is optional; null must still dispatch the mail without a reason block
+        Mockito.when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((javax.mail.Session) null));
+        Mockito.when(messageSource.getMessage(Mockito.anyString(), Mockito.any(), Mockito.any(Locale.class)))
+                .thenReturn("translated");
+
+        // 2. Exercise
+        final boolean sent = emailService.sendAccountDeactivatedByAdmin(
+                "user@test.com", "[NAME]", null, Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertTrue(sent);
+    }
+
+    @Test
+    public void testSendAccountDeactivatedByAdminWhenEmailBlankReturnsFalse() {
+        // 1. Arrange
+        final String blankEmail = "   ";
+
+        // 2. Exercise
+        final boolean sent = emailService.sendAccountDeactivatedByAdmin(
+                blankEmail, "[NAME]", "[REASON]", Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertFalse(sent);
+    }
+
+    // ===== sendAccountReactivatedByAdmin =====
+
+    @Test
+    public void testSendAccountReactivatedByAdminWhenValidReturnsTrue() {
+        // 1. Arrange
+        Mockito.when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((javax.mail.Session) null));
+        Mockito.when(messageSource.getMessage(Mockito.anyString(), Mockito.any(), Mockito.any(Locale.class)))
+                .thenReturn("translated");
+
+        // 2. Exercise
+        final boolean sent = emailService.sendAccountReactivatedByAdmin(
+                "user@test.com", "[NAME]", Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertTrue(sent);
+    }
+
+    @Test
+    public void testSendAccountReactivatedByAdminWhenEmailBlankReturnsFalse() {
+        // 1. Arrange
+        final String blankEmail = "   ";
+
+        // 2. Exercise
+        final boolean sent = emailService.sendAccountReactivatedByAdmin(
+                blankEmail, "[NAME]", Locale.forLanguageTag("es"));
+
+        // 3. Assert
+        Assertions.assertFalse(sent);
+    }
 }

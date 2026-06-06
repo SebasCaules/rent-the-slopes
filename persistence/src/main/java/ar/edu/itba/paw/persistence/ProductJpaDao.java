@@ -216,16 +216,23 @@ public class ProductJpaDao implements ProductDao {
     @Override
     public Page<Product> findAllPaginated(final int pageNumber, final int pageSize) {
         final Long total = em.createQuery("SELECT COUNT(p) FROM Product p", Long.class).getSingleResult();
+        final long totalCount = total != null ? total : 0L;
+
+        // Clamp an out-of-range page to the last available page (matches the catalog's findByCriteria):
+        // the count is already known, so an out-of-range page renders the last page with results instead
+        // of an empty state. The lower bound (page >= 1) is already normalized by the service.
+        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
+        final int clampedPage = Math.min(pageNumber, lastPage);
 
         @SuppressWarnings("unchecked")
         final List<Number> ids = em.createNativeQuery(
                 "SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN +
                 " ORDER BY p.id DESC")
-                .setFirstResult((pageNumber - 1) * pageSize)
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        return new Page<>(findByIdsOrdered(toIds(ids)), pageNumber, pageSize, total);
+        return new Page<>(findByIdsOrdered(toIds(ids)), clampedPage, pageSize, totalCount);
     }
 
     @Override

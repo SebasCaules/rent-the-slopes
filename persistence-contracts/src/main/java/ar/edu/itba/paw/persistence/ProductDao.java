@@ -90,6 +90,12 @@ public interface ProductDao { // Azu
 
     boolean existsById(Long productId);
 
+    /**
+     * Whether the provider owns at least one non-DELETED product. Cheap existence check (no entity
+     * load) backing the onboarding wall for migrated users with publications but no pickup spot.
+     */
+    boolean existsByProviderNotDeleted(Long providerId);
+
     List<Product> findByIds(Collection<Long> productIds);
 
     /**

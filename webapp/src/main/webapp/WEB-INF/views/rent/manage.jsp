@@ -909,6 +909,8 @@
     <spring:message code="manage.review.footer.empty"    var="reviewEmpty"/>
     <spring:message code="manage.review.footer.cta"      var="reviewCta"/>
     <spring:message code="manage.review.reply.form.label" var="replyFormLabel"/>
+    <spring:message code="rent.review.reply.placeholder" var="replyPlaceholder"/>
+    <spring:message code="reviews.form.charCount.suffix" var="charCountSuffix"/>
     <spring:message code="manage.review.reply.button"     var="replyButton"/>
 
     <c:set var="reviewState" value="${not empty reviewView ? 'filled' : 'empty'}"/>
@@ -939,6 +941,7 @@
                                            maxlength="${replyMaxLength}"
                                            rows="3"
                                            cssClass="form-control"
+                                           placeholder="${replyPlaceholder}"
                                            data-char-input="true"/>
                             <span class="review-card-form__char-count" data-char-count aria-live="polite">
                                 <span data-char-current>0</span>/<span data-char-max>${replyMaxLength}</span>

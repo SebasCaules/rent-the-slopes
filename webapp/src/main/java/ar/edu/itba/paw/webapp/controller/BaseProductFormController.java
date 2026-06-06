@@ -1,12 +1,15 @@
 package ar.edu.itba.paw.webapp.controller;
 
+import ar.edu.itba.paw.models.Image;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.ProductDeliverySpot;
+import ar.edu.itba.paw.services.PickupSpotService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,11 +17,14 @@ import java.util.stream.Collectors;
 public abstract class BaseProductFormController {
 
     protected final ProductService productService;
+    protected final PickupSpotService pickupSpotService;
     protected final PublicationFormOptionsHelper formOptionsHelper;
 
     protected BaseProductFormController(final ProductService productService,
+                                        final PickupSpotService pickupSpotService,
                                         final PublicationFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
+        this.pickupSpotService = pickupSpotService;
         this.formOptionsHelper = formOptionsHelper;
     }
 
@@ -41,11 +47,10 @@ public abstract class BaseProductFormController {
         form.setExistingImageOrder(
                 product.getImageIds().stream().collect(Collectors.toList())
         );
-        form.setAvailabilityFrom(product.getAvailabilityFrom());
-        form.setAvailabilityTo(product.getAvailabilityTo());
-        form.setDeliverySpots(
-                product.getDeliverySpots().stream()
-                        .map(ProductDeliverySpot::getDescription)
+        // Pre-select the spots the product currently offers (all belong to the owner's catalog).
+        form.setSelectedSpotIds(
+                product.getPickupSpots().stream()
+                        .map(PickupSpot::getId)
                         .collect(Collectors.toList())
         );
         final List<PublishProductForm.SpecialPrice> specials = productService
@@ -55,5 +60,10 @@ public abstract class BaseProductFormController {
                 .collect(Collectors.toList());
         form.setSpecialPrices(specials);
         return form;
+    }
+
+    /** Adds the owner's active pickup-spot catalog so the form can render the selection checkboxes. */
+    protected void addUserPickupSpots(final ModelAndView mav, final Long ownerUserId) {
+        mav.addObject("userPickupSpots", pickupSpotService.findActiveByUserId(ownerUserId));
     }
 }

@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.services.PickupSpotService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
@@ -29,8 +30,9 @@ public class EditProductController extends BaseProductFormController {
 
     @Autowired
     public EditProductController(final ProductService productService,
+                                 final PickupSpotService pickupSpotService,
                                  final PublicationFormOptionsHelper formOptionsHelper) {
-        super(productService, formOptionsHelper);
+        super(productService, pickupSpotService, formOptionsHelper);
     }
 
     @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
@@ -70,9 +72,8 @@ public class EditProductController extends BaseProductFormController {
                 form.getPrice(),
                 product.getStatus(),
                 form.getSpecialPriceDtos(),
-                form.getAvailabilityFrom(),
-                form.getAvailabilityTo(),
-                form.getDeliverySpots() != null ? form.getDeliverySpots() : java.util.Collections.emptyList()
+                form.getSelectedSpotIds(),
+                form.getNewSpotDtos()
         );
 
         redirectAttrs.addFlashAttribute("editSuccess", true);
@@ -104,6 +105,7 @@ public class EditProductController extends BaseProductFormController {
         mav.addObject("publishForm", form);
         mav.addObject("publication", product);
         mav.addObject("productId", productId);
+        addUserPickupSpots(mav, product.getProviderId());
         formOptionsHelper.addFormOptions(mav);
         mav.addObject("publishFormConfigJson",
                 formOptionsHelper.buildPublishFormConfigJson(false, false));

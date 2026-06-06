@@ -18,16 +18,16 @@
 <spring:message code="admin.users.status.disabled"      var="statusDisabledLabel"/>
 <spring:message code="admin.users.role.modal.cancel"        var="roleModalCancel"/>
 <spring:message code="admin.users.role.modal.disabled.aria" var="roleDisabledAria"/>
-<spring:message code="admin.users.deactivate.modal.reason.optional" var="deactivateReasonOptional"/>
 <spring:message code="admin.users.deactivate.modal.reason.help"     var="deactivateReasonHelp"/>
+<spring:message code="admin.users.deactivate.modal.reason.optional"  var="deactivateReasonOptional"/>
+<spring:message code="form.charCount.suffix"                         var="charCountSuffix"/>
 <spring:message code="admin.users.deactivate.modal.title"  var="deactivateModalTitle"/>
 <spring:message code="admin.users.deactivate.modal.reason.label"       var="deactivateReasonLabel"/>
 <spring:message code="admin.users.deactivate.modal.reason.placeholder" var="deactivateReasonPlaceholder"/>
 <spring:message code="admin.users.deactivate.modal.confirm" var="deactivateConfirmLabel"/>
 <spring:message code="admin.users.deactivate.modal.cancel"  var="deactivateCancelLabel"/>
 <spring:message code="confirm.close"                       var="closeLabel"/>
-<spring:message code="admin.users.invite.placeholder"   var="invitePlaceholder"/>
-<spring:message code="admin.users.invite.button"        var="inviteButton"/>
+<spring:message code="admin.users.invite.placeholder"   var="invitePlaceholder"/><spring:message code="admin.users.invite.button"        var="inviteButton"/>
 <spring:message code="admin.users.invite.panel.title"   var="invitePanelTitle"/>
 <spring:message code="admin.users.invite.panel.subtitle" var="invitePanelSubtitle"/>
 <spring:message code="admin.users.list.title"           var="listPanelTitle"/>
@@ -419,6 +419,12 @@
                                                 </span>
                                             </c:when>
                                         </c:choose>
+                                        <c:if test="${u.enabled}">
+                                            <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
+                                            <form action="${resetUrl}" method="post" class="admin-table__action-form">
+                                                <paw:button text="${resetPasswordLabel}" variant="outline" size="sm" type="submit"/>
+                                            </form>
+                                        </c:if>
                                     </div>
                                 </td>
                             </tr>
@@ -481,10 +487,21 @@
                     <div class="admin-modal__field">
                         <label for="deactivateReasonField" class="admin-modal__label">
                             <c:out value="${deactivateReasonLabel}"/>
-                            <span class="admin-modal__label-optional">
-                                <c:out value="${deactivateReasonOptional}"/>
-                            </span>
+                            <span class="admin-modal__label-optional"><c:out value="${deactivateReasonOptional}"/></span>
                         </label>
+                        <div class="admin-modal__editor" data-char-wrap="">
+                            <form:textarea path="reason"
+                                           id="deactivateReasonField"
+                                           cssClass="admin-modal__textarea"
+                                           rows="3"
+                                           maxlength="500"
+                                           placeholder="${deactivateReasonPlaceholder}"
+                                           data-char-input="true"/>
+                            <span class="admin-modal__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>500</span>
+                                <span class="admin-modal__char-suffix"><c:out value="${charCountSuffix}"/></span>
+                            </span>
+                        </div>
                         <div class="publish-field__char-wrap" data-char-wrap="">
                             <form:textarea path="reason"
                                            id="deactivateReasonField"

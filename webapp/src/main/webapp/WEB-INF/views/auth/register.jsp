@@ -58,15 +58,15 @@
                     <form:hidden path="adminInviteToken" />
 
                     <div class="publish-grid publish-grid--two mb-1">
-                        <paw:text-input path="name" id="reg-name" label="${nameLabel}" maxlength="${80}" />
-                        <paw:text-input path="surname" id="reg-surname" label="${surnameLabel}" maxlength="${80}" />
+                        <paw:text-input path="name" id="reg-name" label="${nameLabel}" maxlength="${80}" charCount="${false}" />
+                        <paw:text-input path="surname" id="reg-surname" label="${surnameLabel}" maxlength="${80}" charCount="${false}" />
                     </div>
 
                     <%-- When arriving from an admin-invite link the email is fixed by the invitation
                          (the token is what gets validated server-side), so it's shown read-only. --%>
                     <c:set var="emailLocked" value="${not empty registerForm.adminInviteToken}" />
                     <div class="mb-1">
-                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" autocomplete="email" maxlength="${255}" readonly="${emailLocked}" />
+                        <paw:text-input path="email" id="reg-email" label="${emailLabel}" type="email" autocomplete="email" maxlength="${255}" readonly="${emailLocked}" charCount="${false}" />
                         <c:if test="${emailLocked}">
                             <p class="form-text text-muted small mb-0 mt-1">
                                 <i class="bi bi-lock-fill" aria-hidden="true"></i>

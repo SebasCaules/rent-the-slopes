@@ -169,7 +169,7 @@
 
 .rating-filter__icon.bi-star-fill,
 .rating-filter__icon.bi-star-half {
-  color: var(--color-accent-hover);
+  color: var(--color-star);
 }
 
 .rating-filter__hit {

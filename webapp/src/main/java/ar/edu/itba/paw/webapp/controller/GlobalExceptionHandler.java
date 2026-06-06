@@ -13,6 +13,7 @@ import ar.edu.itba.paw.services.exceptions.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
+import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
@@ -115,6 +116,15 @@ public class GlobalExceptionHandler {
     public ModelAndView handleConflict(final ConflictException ex) {
         LOGGER.warn("Conflict: {}", ex.getMessage());
         return new ModelAndView("error/409");
+    }
+
+    @ExceptionHandler(PickupSpotInUseException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handlePickupSpotInUse(final PickupSpotInUseException ex) {
+        // Fallback for callers that don't pass through the profile flow (which translates this into a
+        // flash error). The profile flow catches it before it ever reaches here.
+        LOGGER.warn("Pickup spot removal rejected: {}", ex.getMessage());
+        return new ModelAndView("error/400");
     }
 
     @ExceptionHandler(AlreadyReviewedException.class)

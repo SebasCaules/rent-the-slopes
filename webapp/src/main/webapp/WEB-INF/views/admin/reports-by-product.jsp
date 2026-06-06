@@ -170,6 +170,14 @@
                                     </div>
                                     <form:errors path="reason" cssClass="publish-field__error" element="p"/>
                                 </div>
+                                <%-- CTA dropdown: use the imperative form of the action so the
+                                     option reads as "pause product" instead of "product paused". --%>
+                                <paw:dropdown id="bulkResolutionField" path="resolution" label="${lblBulkResolutionLabel}"
+                                              options="${resolutionOptions}" optionMsgPrefix="report.resolution.action"
+                                              cssClass="mb-3"/>
+                                <paw:text-input id="bulkReasonField" path="reason" label="${lblBulkReasonLabel}"
+                                                textarea="true" rows="3" maxlength="500"
+                                                cssClass="mb-3"/>
                                 <div class="form-check mb-3">
                                     <form:checkbox path="confirmed" id="bulkConfirmedField" cssClass="form-check-input"/>
                                     <label for="bulkConfirmedField" class="form-check-label">

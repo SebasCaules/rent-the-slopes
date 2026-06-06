@@ -23,10 +23,23 @@
 <%@ attribute name="passwordRules" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="matchInput" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="maxlength" required="false" type="java.lang.Integer" rtexprvalue="true" %>
+<%@ attribute name="charCount" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <c:set var="fieldType" value="${not empty type ? type : 'text'}" />
+<%-- A char counter renders whenever maxlength is set. Pass charCount="false" to keep the
+     maxlength cap but suppress the counter chip (e.g. login/register identity fields). --%>
+<c:set var="showCharCount" value="${not empty maxlength and (empty charCount or charCount)}" />
+<c:if test="${textarea eq true and showCharCount}">
+    <spring:message code="form.charCount.suffix" var="charCountSuffix" />
+</c:if>
+<c:if test="${required eq true}">
+    <spring:message code="form.required.sr" var="requiredSrLabel" />
+</c:if>
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
-<c:set var="safePlaceholder" value="${fn:escapeXml(placeholder)}" />
+<%-- Do NOT fn:escapeXml the placeholder: the Spring <form:input>/<form:textarea>/<form:password>
+     tags below already HTML-escape attribute values, so pre-escaping double-encodes it
+     (apostrophes/&/accents render as &#39; / &amp; literally — e.g. the French "s'est"). --%>
+<c:set var="safePlaceholder" value="${placeholder}" />
 <c:set var="wrapperClass" value="publish-field" />
 <c:if test="${not empty cssClass}">
     <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
@@ -43,13 +56,13 @@
         <spring:nestedPath path="${modelAttribute}">
             <div class="${wrapperClass}">
                 <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
-                    <c:out value="${label}" />
+                    <c:out value="${label}" /><c:if test="${required eq true}"><span class="publish-field__required" aria-hidden="true">*</span><span class="visually-hidden"><c:out value="${requiredSrLabel}" /></span></c:if>
                 </form:label>
 
                 <c:choose>
                     <c:when test="${textarea eq true}">
                         <c:choose>
-                            <c:when test="${not empty maxlength}">
+                            <c:when test="${showCharCount}">
                                 <div class="publish-field__char-wrap" data-char-wrap="">
                                     <form:textarea
                                         path="${path}"
@@ -74,6 +87,7 @@
                                     cssErrorClass="${errorControlClass}"
                                     rows="${rows != null ? rows : 5}"
                                     placeholder="${safePlaceholder}"
+                                    maxlength="${maxlength}"
                                     disabled="${disabled eq true}" />
                             </c:otherwise>
                         </c:choose>
@@ -122,6 +136,26 @@
                             </ul>
                         </c:if>
                     </c:when>
+                    <c:when test="${showCharCount and fieldType ne 'number'}">
+                        <div class="publish-field__char-wrap publish-field__char-wrap--inline" data-char-wrap="">
+                            <form:input
+                                path="${path}"
+                                id="${safeId}"
+                                type="${fieldType}"
+                                cssClass="${controlClass}"
+                                cssErrorClass="${errorControlClass}"
+                                placeholder="${safePlaceholder}"
+                                disabled="${disabled eq true}"
+                                readonly="${readonly eq true}"
+                                step="${step}"
+                                min="${min}"
+                                maxlength="${maxlength}"
+                                data-char-input="true" />
+                            <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                            </span>
+                        </div>
+                    </c:when>
                     <c:otherwise>
                         <c:choose>
                             <c:when test="${not empty maxlength and fieldType eq 'text'}">
@@ -169,13 +203,13 @@
     <c:otherwise>
         <div class="${wrapperClass}">
             <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
-                <c:out value="${label}" />
+                <c:out value="${label}" /><c:if test="${required eq true}"><span class="publish-field__required" aria-hidden="true">*</span><span class="visually-hidden"><c:out value="${requiredSrLabel}" /></span></c:if>
             </form:label>
 
             <c:choose>
                 <c:when test="${textarea eq true}">
                     <c:choose>
-                        <c:when test="${not empty maxlength}">
+                        <c:when test="${showCharCount}">
                             <div class="publish-field__char-wrap" data-char-wrap="">
                                 <form:textarea
                                     path="${path}"
@@ -200,6 +234,7 @@
                                 cssErrorClass="${errorControlClass}"
                                 rows="${rows != null ? rows : 5}"
                                 placeholder="${safePlaceholder}"
+                                maxlength="${maxlength}"
                                 disabled="${disabled eq true}" />
                         </c:otherwise>
                     </c:choose>
@@ -247,6 +282,27 @@
                             </c:if>
                         </ul>
                     </c:if>
+                </c:when>
+                <c:when test="${showCharCount and fieldType ne 'number'}">
+                    <div class="publish-field__char-wrap publish-field__char-wrap--inline" data-char-wrap="">
+                        <form:input
+                            path="${path}"
+                            id="${safeId}"
+                            type="${fieldType}"
+                            cssClass="${controlClass}"
+                            cssErrorClass="${errorControlClass}"
+                            placeholder="${safePlaceholder}"
+                            disabled="${disabled eq true}"
+                            readonly="${readonly eq true}"
+                            step="${step}"
+                            min="${min}"
+                            maxlength="${maxlength}"
+                            autocomplete="${not empty autocomplete ? autocomplete : 'on'}"
+                            data-char-input="true" />
+                        <span class="publish-field__char-count" data-char-count aria-live="polite">
+                            <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                        </span>
+                    </div>
                 </c:when>
                 <c:otherwise>
                     <c:choose>

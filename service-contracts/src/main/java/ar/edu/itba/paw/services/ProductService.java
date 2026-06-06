@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.TimeRange;
@@ -14,6 +15,7 @@ import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.services.dto.CatalogItem;
+import ar.edu.itba.paw.services.dto.NewPickupSpotDto;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
@@ -113,23 +115,14 @@ public interface ProductService {
                           String brand, Gender gender, Category category,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
                           List<SpecialPriceDto> specialPrices,
-                          LocalTime availabilityFrom, LocalTime availabilityTo,
-                          List<String> deliverySpots);
+                          List<Long> selectedSpotIds, List<NewPickupSpotDto> newSpots);
 
     Product updateProduct(Long productId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices,
-                          LocalTime availabilityFrom, LocalTime availabilityTo,
-                          List<String> deliverySpots);
-
-    /**
-     * Resolves the effective availability for a product: the product's override
-     * if both ends are set, otherwise the provider's profile default.
-     * @return the effective {from, to} window, or empty if no availability is configured anywhere.
-     */
-    Optional<TimeRange> resolveEffectiveAvailability(Product product);
+                          List<Long> selectedSpotIds, List<NewPickupSpotDto> newSpots);
 
     /**
      * Transitions the product's status (provider-driven: pause / resume / soft-delete).
@@ -150,8 +143,15 @@ public interface ProductService {
     int activatePendingForLocation(Long locationId);
 
     /** Forces a product to DELETED bypassing ownership. actorUserId is logged for audit.
-     *  Only callable from admin-protected endpoints. */
+     *  Only callable from admin-protected endpoints. Pure delete: does NOT auto-conclude the
+     *  product's pending reports — that belongs to {@link #adminDeleteProduct(Long, Long)} (admin
+     *  products panel) and the report-resolution cascade, which manage report state themselves. */
     Product adminForceDelete(Long actorUserId, Long productId);
+
+    /** Admin products-panel delete: {@link #adminForceDelete(Long, Long)} plus auto-concluding the
+     *  product's pending reports (resolution PRODUCT_DELETED). Only callable from admin-protected
+     *  endpoints. Use this from the panel, not from the report-resolution cascade. */
+    Product adminDeleteProduct(Long actorUserId, Long productId);
 
     /** Forces a product to PAUSED bypassing ownership. actorUserId is logged for audit.
      *  Only callable from admin-protected endpoints. */
@@ -203,6 +203,20 @@ public interface ProductService {
 
     boolean existsById(Long productId);
 
+    /**
+     * Whether the user has at least one non-DELETED publication. Backs the onboarding wall (stage 09):
+     * a migrated user with an empty profile AND publications must create a first pickup spot.
+     */
+    boolean userHasAnyProduct(Long providerId);
+
+    /**
+     * Onboarding of the first pickup spot for a migrated user: creates the spot in the user's catalog
+     * and offers it on ALL their non-DELETED publications (which, having had no catalog spot, currently
+     * offer none), restoring the "≥1 pickup spot per publication" invariant. Returns the created spot.
+     */
+    PickupSpot createFirstPickupSpotWithBackfill(Long userId, String description,
+                                                 LocalTime availabilityFrom, LocalTime availabilityTo);
+
     Page<CatalogItem> searchCatalog(CatalogCriteria criteria);
 
     /**
@@ -251,6 +265,5 @@ public interface ProductService {
                              List<Long> sourceImageIds, List<byte[]> newImageBytes,
                              BigDecimal price, Currency currency,
                              List<SpecialPriceDto> specialPrices,
-                             LocalTime availabilityFrom, LocalTime availabilityTo,
-                             List<String> deliverySpots);
+                             List<Long> selectedSpotIds, List<NewPickupSpotDto> newSpots);
 }

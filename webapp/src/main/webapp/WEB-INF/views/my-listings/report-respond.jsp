@@ -106,6 +106,15 @@
                             </div>
                             <form:errors path="response" cssClass="publish-field__error" element="p"/>
                         </div>
+                        <spring:message code="myListings.report.respond.placeholder" var="respondPlaceholder"/>
+                        <paw:text-input id="respond-response"
+                                        path="response"
+                                        label="${mlrResponseLabel}"
+                                        placeholder="${respondPlaceholder}"
+                                        textarea="true"
+                                        rows="6"
+                                        maxlength="2000"
+                                        cssClass="mb-3"/>
                         <div class="d-flex justify-content-end">
                             <paw:button text="${mlrSubmit}" variant="primary" size="md"
                                         type="button" onclick="confirmRespondToAdmin()"/>

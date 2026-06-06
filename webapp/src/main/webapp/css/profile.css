@@ -484,3 +484,66 @@
     font-size: 1.05rem;
     line-height: 1.35;
 }
+
+/* --- Pickup-spot catalog list (replaces the old address/availability rows) --- */
+.pickup-spot-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.pickup-spot-list__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--border-color, #e0e0e0);
+    border-radius: 0.65rem;
+}
+
+.pickup-spot-list__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pickup-spot-list__desc {
+    font-weight: 600;
+}
+
+.pickup-spot-list__schedule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--text-muted, #6c757d);
+    font-size: 0.85rem;
+}
+
+.pickup-spot-list__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.pickup-spot-list__actions .pickup-spot-delete-form {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* Time-wheel pair inside the add/edit modals sits centered and doesn't stretch. */
+.profile-modal .profile-time-range {
+    justify-content: center;
+}
+
+.pickup-spot-list__empty {
+    color: var(--text-muted, #6c757d);
+    margin-bottom: 0.5rem;
+}

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -64,10 +65,15 @@ public class MyListingsProductReportsController {
         final Map<Long, List<AdminAction>> actionsByTarget =
                 adminActionService.findByTargets(AdminActionTargetType.REPORT, reportIds);
         // Keep one entry per report in page order; reports with no actions map to an empty list.
+        // The service returns actions newest-first; the provider timeline renders chronologically
+        // (Submitted → … → resolution), so we flip each list to oldest-first. This places the
+        // terminal action (RESOLVED / REJECTED) last, which is what closes the timeline visually.
         final Map<Long, List<AdminAction>> actionsByReportId = new LinkedHashMap<>();
         for (final Long reportId : reportIds) {
-            actionsByReportId.put(reportId,
-                    actionsByTarget.getOrDefault(reportId, Collections.emptyList()));
+            final List<AdminAction> chronological =
+                    new ArrayList<>(actionsByTarget.getOrDefault(reportId, Collections.emptyList()));
+            Collections.reverse(chronological);
+            actionsByReportId.put(reportId, chronological);
         }
 
         final ModelAndView mav = new ModelAndView("my-listings/product-reports");

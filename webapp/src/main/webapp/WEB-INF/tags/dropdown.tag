@@ -11,15 +11,23 @@
 <%@ attribute name="options" required="false" type="java.lang.Object" rtexprvalue="true" %>
 <%@ attribute name="placeholder" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="disabled" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="required" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="selectCssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="msgKeyPrefix" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%-- optionMsgPrefix: like msgKeyPrefix but resolves the label via ${optionMsgPrefix}.${opt}
+     (the enum's name() via toString) instead of ${opt.slug}. Use for enums whose i18n keys
+     are keyed by name() — e.g. report.reason.<NAME>, report.resolution.action.<NAME>. --%>
+<%@ attribute name="optionMsgPrefix" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%-- Plain HTML mode (no Spring form binding) — used when optionsMap is provided --%>
 <%@ attribute name="name" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="selected" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="optionsMap" required="false" type="java.lang.Object" rtexprvalue="true" %>
 
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
+<c:if test="${required eq true}">
+    <spring:message code="form.required.sr" var="requiredSrLabel" />
+</c:if>
 <c:set var="wrapperClass" value="publish-field" />
 <c:if test="${not empty cssClass}">
     <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
@@ -35,7 +43,7 @@
     <c:when test="${not empty optionsMap}">
         <div class="${wrapperClass}">
             <label class="form-label publish-field__label" for="${safeId}">
-                <c:out value="${label}" />
+                <c:out value="${label}" /><c:if test="${required eq true}"><span class="publish-field__required" aria-hidden="true">*</span><span class="visually-hidden"><c:out value="${requiredSrLabel}" /></span></c:if>
             </label>
 
             <div class="publish-select">
@@ -64,7 +72,7 @@
         <spring:nestedPath path="${modelAttribute}">
             <div class="${wrapperClass}">
                 <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
-                    <c:out value="${label}" />
+                    <c:out value="${label}" /><c:if test="${required eq true}"><span class="publish-field__required" aria-hidden="true">*</span><span class="visually-hidden"><c:out value="${requiredSrLabel}" /></span></c:if>
                 </form:label>
 
                 <div class="publish-select">
@@ -78,6 +86,11 @@
                             <form:option value="" label="${placeholder}" />
                         </c:if>
                         <c:choose>
+                            <c:when test="${not empty optionMsgPrefix}">
+                                <c:forEach var="opt" items="${options}">
+                                    <form:option value="${opt}"><spring:message code="${optionMsgPrefix}.${opt}"/></form:option>
+                                </c:forEach>
+                            </c:when>
                             <c:when test="${not empty msgKeyPrefix}">
                                 <c:forEach var="opt" items="${options}">
                                     <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}"/></form:option>
@@ -101,7 +114,7 @@
     <c:otherwise>
         <div class="${wrapperClass}">
             <form:label path="${path}" cssClass="form-label publish-field__label" for="${safeId}">
-                <c:out value="${label}" />
+                <c:out value="${label}" /><c:if test="${required eq true}"><span class="publish-field__required" aria-hidden="true">*</span><span class="visually-hidden"><c:out value="${requiredSrLabel}" /></span></c:if>
             </form:label>
 
             <div class="publish-select">
@@ -115,6 +128,11 @@
                         <form:option value="" label="${placeholder}" />
                     </c:if>
                     <c:choose>
+                        <c:when test="${not empty optionMsgPrefix}">
+                            <c:forEach var="opt" items="${options}">
+                                <form:option value="${opt}"><spring:message code="${optionMsgPrefix}.${opt}"/></form:option>
+                            </c:forEach>
+                        </c:when>
                         <c:when test="${not empty msgKeyPrefix}">
                             <c:forEach var="opt" items="${options}">
                                 <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}"/></form:option>

@@ -26,11 +26,7 @@
 <spring:message code="admin.report.detail.section.resolve"  var="sectionResolve"/>
 <spring:message code="admin.report.detail.section.resolve.subtitle" var="sectionResolveSubtitle"/>
 <spring:message code="admin.report.detail.section.history"  var="sectionHistory"/>
-<spring:message code="admin.report.detail.history.empty.title"       var="historyEmptyTitle"/>
-<spring:message code="admin.report.detail.history.empty.description" var="historyEmptyDescription"/>
-<spring:message code="admin.report.detail.history.group.report"  var="historyGroupReport"/>
-<spring:message code="admin.report.detail.history.group.product" var="historyGroupProduct"/>
-<spring:message code="admin.report.detail.history.group.user"    var="historyGroupUser"/>
+<spring:message code="admin.report.detail.history.event.created"     var="historyEvtCreated"/>
 <spring:message code="admin.report.detail.action.resolution.label" var="actionResolutionLabel"/>
 <spring:message code="admin.report.detail.action.reason.label"     var="actionReasonLabel"/>
 <spring:message code="admin.report.detail.action.reason.placeholder" var="actionReasonPlaceholder"/>
@@ -363,6 +359,12 @@
                                 </div>
                                 <form:errors path="question" cssClass="publish-field__error" element="p"/>
                             </div>
+                        <spring:message code="admin.report.detail.askProvider.questionLabel" var="askQuestionLabel"/>
+                        <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
+                        <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form" novalidate="novalidate">
+                            <paw:text-input id="askQuestion" path="question" label="${askQuestionLabel}"
+                                            placeholder="${askPlaceholder}" textarea="true" rows="4" maxlength="2000"
+                                            cssClass="mb-3"/>
                             <div class="d-flex justify-content-end">
                                 <spring:message code="admin.report.detail.askProvider.submit" var="askSubmitLabel"/>
                                 <paw:button text="${askSubmitLabel}" variant="primary" size="md"
@@ -399,6 +401,14 @@
 
                         <c:url var="resolveUrl" value="/admin/reports/${report.id}/resolve"/>
                         <form:form modelAttribute="resolveReportForm" action="${resolveUrl}" method="post" novalidate="novalidate">
+                            <%-- CTA dropdown: use the imperative form of the action so the
+                                 option reads as "pause product" instead of "product paused". --%>
+                            <paw:dropdown id="resolutionField" path="resolution" label="${actionResolutionLabel}"
+                                          options="${resolutionOptions}" optionMsgPrefix="report.resolution.action"
+                                          cssClass="mb-3"/>
+                            <paw:text-input id="adminReason" path="reason" label="${actionReasonLabel}"
+                                            placeholder="${actionReasonPlaceholder}" textarea="true" rows="3" maxlength="500"
+                                            cssClass="mb-3"/>
                             <div class="publish-field mb-3">
                                 <label for="resolutionField" class="publish-field__label">
                                     <c:out value="${actionResolutionLabel}"/>
@@ -445,6 +455,37 @@
                         <c:out value="${sectionHistory}"/>
                     </h2>
 
+                    <%-- One report-scoped timeline, newest first: it opens at the top with the most recent
+                         event (normally the resolution) and closes at the bottom with the report submission.
+                         The product / provider events in between are limited to the report's lifetime and
+                         ordered newest → oldest by the service, so the spine is a single continuous line. --%>
+                    <div class="admin-timeline-wrapper">
+                      <ul class="admin-timeline">
+                        <c:forEach var="a" items="${historyActions}">
+                            <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
+                            <c:set var="actCreatedDisplay" value="${fn:replace(fn:substring(a.createdAt, 0, 16), 'T', ' ')}"/>
+                            <c:set var="itemClass" value=""/>
+                            <c:if test="${a.actionType == 'REPORT_RESOLVED' or a.actionType == 'PRODUCT_RESUMED' or a.actionType == 'USER_REACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
+                            <c:if test="${a.actionType == 'REPORT_REJECTED' or a.actionType == 'PRODUCT_PAUSED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
+                            <c:if test="${a.actionType == 'PRODUCT_DELETED' or a.actionType == 'USER_DEACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
+                            <li class="admin-timeline__item ${itemClass}">
+                                <span class="admin-timeline__dot" aria-hidden="true"></span>
+                                <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
+                                <span class="admin-timeline__meta">
+                                    <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
+                                </span>
+                            </li>
+                        </c:forEach>
+                        <%-- Oldest event, pinned to the bottom: the report submission that opened the case. --%>
+                        <li class="admin-timeline__item">
+                            <span class="admin-timeline__dot" aria-hidden="true"></span>
+                            <span class="admin-timeline__action"><c:out value="${historyEvtCreated}"/></span>
+                            <span class="admin-timeline__meta">
+                                <c:out value="${fn:replace(fn:substring(report.createdAt, 0, 16), 'T', ' ')}"/>
+                            </span>
+                        </li>
+                      </ul>
+                    </div>
                     <c:set var="hasAny" value="${not empty reportActions or not empty productActions or not empty userActions}"/>
                     <c:choose>
                         <c:when test="${not hasAny}">

@@ -82,9 +82,6 @@
             <spring:message code="publish.gate.title"      var="gateTitle" />
             <spring:message code="publish.gate.subtitle"   var="gateSubtitle" />
             <spring:message code="publish.gate.cta"        var="gateCta" />
-            <spring:message code="publish.gate.field.address"      var="gateFieldAddress" />
-            <spring:message code="publish.gate.field.availability" var="gateFieldAvailability" />
-            <spring:message code="publish.gate.field.cbu"          var="gateFieldCbu" />
 
             <div class="modal fade publish-gate-modal"
                  id="publishGateModal"
@@ -108,14 +105,11 @@
                             <ul class="publish-gate-modal__list mb-4">
                                 <c:forEach var="field" items="${missingPublishPrerequisites}">
                                     <c:choose>
-                                        <c:when test="${field eq 'ADDRESS'}">
-                                            <li><i class="bi bi-geo-alt-fill"></i><span><c:out value="${gateFieldAddress}" /></span></li>
-                                        </c:when>
-                                        <c:when test="${field eq 'AVAILABILITY'}">
-                                            <li><i class="bi bi-clock-fill"></i><span><c:out value="${gateFieldAvailability}" /></span></li>
+                                        <c:when test="${field eq 'PICKUP_SPOTS'}">
+                                            <li><i class="bi bi-geo-alt-fill"></i><span><spring:message code="${field.messageCode}" /></span></li>
                                         </c:when>
                                         <c:when test="${field eq 'CBU'}">
-                                            <li><i class="bi bi-credit-card-2-front-fill"></i><span><c:out value="${gateFieldCbu}" /></span></li>
+                                            <li><i class="bi bi-credit-card-2-front-fill"></i><span><spring:message code="${field.messageCode}" /></span></li>
                                         </c:when>
                                     </c:choose>
                                 </c:forEach>

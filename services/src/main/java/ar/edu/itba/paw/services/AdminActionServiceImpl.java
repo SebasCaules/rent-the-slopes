@@ -12,7 +12,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -71,5 +74,41 @@ public class AdminActionServiceImpl implements AdminActionService {
     public Map<Long, List<AdminAction>> findByTargets(final AdminActionTargetType targetType,
                                                       final Collection<Long> targetIds) {
         return adminActionDao.findByTargets(targetType, targetIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminAction> findReportTimeline(final Long reportId, final Long productId, final Long providerId,
+                                                final LocalDateTime reportCreatedAt,
+                                                final LocalDateTime reportResolvedAt) {
+        // While the report is still open it has no resolution, so the window runs up to the present.
+        final LocalDateTime windowEnd = reportResolvedAt != null ? reportResolvedAt : LocalDateTime.now();
+
+        // The report's own actions are already scoped to this report by id.
+        final List<AdminAction> timeline = new ArrayList<>(
+                adminActionDao.findByTarget(AdminActionTargetType.REPORT, reportId));
+        // Product / provider actions have no link back to the report (only target_type + target_id),
+        // so attribute them to this report by the report's lifetime window.
+        if (productId != null) {
+            appendWithinWindow(timeline,
+                    adminActionDao.findByTarget(AdminActionTargetType.PRODUCT, productId), reportCreatedAt, windowEnd);
+        }
+        if (providerId != null) {
+            appendWithinWindow(timeline,
+                    adminActionDao.findByTarget(AdminActionTargetType.USER, providerId), reportCreatedAt, windowEnd);
+        }
+        // Newest first: the most recent event (normally the resolution) leads the timeline.
+        timeline.sort(Comparator.comparing(AdminAction::getCreatedAt).thenComparing(AdminAction::getId).reversed());
+        return timeline;
+    }
+
+    private static void appendWithinWindow(final List<AdminAction> target, final List<AdminAction> actions,
+                                           final LocalDateTime from, final LocalDateTime to) {
+        for (final AdminAction action : actions) {
+            final LocalDateTime when = action.getCreatedAt();
+            if (!when.isBefore(from) && !when.isAfter(to)) {
+                target.add(action);
+            }
+        }
     }
 }

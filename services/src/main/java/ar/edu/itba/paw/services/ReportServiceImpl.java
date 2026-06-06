@@ -81,6 +81,17 @@ public class ReportServiceImpl implements ReportService {
             throw new MissingRequiredFieldException("reason");
         }
         final Product product = productService.getProductById(productId);
+        if (product.isDeleted()) {
+            // No action is possible on a deleted product: it is gone for moderation purposes.
+            LOGGER.warn("Report rejected reporter={} productId={} reason=product-deleted",
+                    reporterUserId, productId);
+            throw new ResourceNotFoundException("Product not available: " + productId);
+        }
+        if (product.getProviderId() != null && product.getProviderId().equals(reporterUserId)) {
+            LOGGER.warn("Report rejected reporter={} productId={} reason=self-report",
+                    reporterUserId, productId);
+            throw new ForbiddenException("Cannot report your own product");
+        }
         // A user may report the same product multiple times (no per-user limit). The DB UNIQUE that
         // previously forbade duplicates was dropped in V46 — see that migration for the rationale.
         final String normalizedComments = normalizeComments(comments);
@@ -230,6 +241,12 @@ public class ReportServiceImpl implements ReportService {
         }
         if (resolution == null) {
             throw new MissingRequiredFieldException("resolution");
+        }
+        if (resolution == ReportResolution.PROVIDER_DELETED_PRODUCT) {
+            // Auto-only resolution: applied when the provider deletes the product, never by an admin.
+            LOGGER.warn("Report resolve rejected reportId={} actor={} reason=auto-only-resolution",
+                    reportId, adminId);
+            throw new ConflictException("Resolution " + resolution + " is auto-applied only");
         }
         if (resolution == ReportResolution.NO_ACTION) {
             // Semantic guard: NO_ACTION is rejection, not resolution.
@@ -604,6 +621,37 @@ public class ReportServiceImpl implements ReportService {
                 productId, adminId, resolution, pending.size());
 
         return new BulkResolutionResult(productId, resolution, affectedIds, pending.size());
+    }
+
+    @Override
+    @Transactional
+    public int concludeReportsOnProductDeletion(final Long actorUserId, final Long productId,
+                                                final ReportResolution resolution) {
+        if (productId == null) {
+            return 0;
+        }
+        final List<Report> pending = reportDao.findPendingByProductId(productId);
+        if (pending.isEmpty()) {
+            return 0;
+        }
+        // The deletion itself already logged its admin_action and emailed the provider, so here we
+        // only flip the reports to terminal and notify reporters. resolvedBy = the actor who deleted.
+        final User actorRef = actorUserId != null
+                ? userService.findById(actorUserId).orElse(null) : null;
+        final LocalDateTime now = LocalDateTime.now();
+        // One "your report was reviewed" mail per UNIQUE reporter (a user may report the same
+        // product twice) — same dedup as bulkResolveProductReports.
+        final Set<Long> notifiedReporters = new HashSet<>();
+        for (final Report r : pending) {
+            r.markTerminal(ReportStatus.RESOLVED, resolution, actorRef, now);
+            final Long reporterId = r.getReporter() != null ? r.getReporter().getId() : null;
+            if (reporterId != null && notifiedReporters.add(reporterId)) {
+                notifyReporterReviewed(r);
+            }
+        }
+        LOGGER.info("Reports auto-concluded on product deletion productId={} actor={} resolution={} affected={}",
+                productId, actorUserId, resolution, pending.size());
+        return pending.size();
     }
 
     @Override

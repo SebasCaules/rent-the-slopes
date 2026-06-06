@@ -1,5 +1,11 @@
 # Product Availability Override + Delivery Spots — Índice maestro
 
+> ⚠️ **SUPERSEDED (2026-06-04).** Este modelo (override de horario por producto en `products` + delivery
+> spots de texto libre por producto) fue **re-modelado**. El modelo vigente es el catálogo de pickup spots
+> **por usuario** con horario propio + tabla puente producto↔spot. Ver
+> **[`refactor-pickup-catalog/00-index.md`](refactor-pickup-catalog/00-index.md)**. Lo de abajo queda como
+> historia de cómo se implementó originalmente.
+
 > **Feature:** (1) Disponibilidad horaria opcional **por publicación** (override del default del perfil) y (2) **puntos de entrega** en texto libre por producto, mostrados como info al renter.
 > **Plan original:** [`../plan_product-availability-and-delivery.md`](../plan_product-availability-and-delivery.md)
 > **Estado:** dividido en 5 sub-planes implementables.

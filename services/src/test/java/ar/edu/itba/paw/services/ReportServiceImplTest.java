@@ -489,4 +489,75 @@ public class ReportServiceImplTest {
         Assertions.assertEquals(java.util.Arrays.asList(401L, 402L, 403L), result.getAffectedReportIds());
         Assertions.assertEquals(productId, result.getProductId());
     }
+
+    // ===== concludeReportsOnProductDeletion =====
+
+    @Test
+    public void testConcludeReportsOnProductDeletionWhenPendingReportsResolvesAll() {
+        // 1. Arrange
+        final Long productId = 100L;
+        final Long actorUserId = 99L;
+        final Product product = buildProduct(productId, actorUserId);
+        final Report r1 = new Report(product, buildUser(1L, "a@example.com"),
+                ReportReason.INAPPROPRIATE_CONTENT, "c1", CREATED_AT);
+        final Report r2 = new Report(product, buildUser(2L, "b@example.com"),
+                ReportReason.SPAM_DUPLICATE, "c2", CREATED_AT);
+        Mockito.when(reportDao.findPendingByProductId(productId))
+                .thenReturn(java.util.Arrays.asList(r1, r2));
+        Mockito.when(userService.findById(actorUserId))
+                .thenReturn(Optional.of(buildUser(actorUserId, "actor@example.com")));
+
+        // 2. Exercise
+        final int concluded = reportService.concludeReportsOnProductDeletion(actorUserId, productId,
+                ReportResolution.PROVIDER_DELETED_PRODUCT);
+
+        // 3. Assert
+        Assertions.assertEquals(2, concluded);
+        Assertions.assertEquals(ReportStatus.RESOLVED, r1.getStatus());
+        Assertions.assertEquals(ReportResolution.PROVIDER_DELETED_PRODUCT, r1.getResolution());
+        Assertions.assertEquals(ReportStatus.RESOLVED, r2.getStatus());
+        Assertions.assertEquals(ReportResolution.PROVIDER_DELETED_PRODUCT, r2.getResolution());
+    }
+
+    @Test
+    public void testConcludeReportsOnProductDeletionWhenNoPendingReturnsZero() {
+        // 1. Arrange
+        final Long productId = 100L;
+        final Long actorUserId = 99L;
+        Mockito.when(reportDao.findPendingByProductId(productId)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final int concluded = reportService.concludeReportsOnProductDeletion(actorUserId, productId,
+                ReportResolution.PROVIDER_DELETED_PRODUCT);
+
+        // 3. Assert
+        Assertions.assertEquals(0, concluded);
+    }
+
+    @Test
+    public void testResolveReportWhenProviderDeletedProductResolutionThrowsConflict() {
+        // 1. Arrange
+        final Long adminId = 10L;
+        final Long reportId = 5L;
+
+        // 2. Exercise & 3. Assert — auto-only resolution can never be applied manually by an admin.
+        Assertions.assertThrows(ConflictException.class,
+                () -> reportService.resolveReport(adminId, reportId,
+                        ReportResolution.PROVIDER_DELETED_PRODUCT, "reason"));
+    }
+
+    @Test
+    public void testSubmitReportWhenProductDeletedThrowsResourceNotFound() {
+        // 1. Arrange
+        final Long productId = 100L;
+        final Long reporterUserId = 5L;
+        final Product product = buildProduct(productId, 99L);
+        product.setStatus(ar.edu.itba.paw.models.enums.ProductStatus.DELETED);
+        Mockito.when(productService.getProductById(productId)).thenReturn(product);
+
+        // 2. Exercise & 3. Assert — no action is possible on a deleted product.
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> reportService.submitReport(reporterUserId, productId,
+                        ReportReason.INAPPROPRIATE_CONTENT, "comment"));
+    }
 }

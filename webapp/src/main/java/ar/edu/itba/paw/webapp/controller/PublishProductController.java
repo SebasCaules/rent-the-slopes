@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.PublishPrerequisite;
+import ar.edu.itba.paw.services.PickupSpotService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Collections;
 import java.util.Set;
 
 import org.springframework.validation.annotation.Validated;
@@ -27,14 +27,17 @@ public class PublishProductController {
 
     private final ProductService productService;
     private final UserService userService;
+    private final PickupSpotService pickupSpotService;
     private final PublicationFormOptionsHelper formOptionsHelper;
 
     @Autowired
     public PublishProductController(final ProductService productService,
                                     final UserService userService,
+                                    final PickupSpotService pickupSpotService,
                                     final PublicationFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
         this.userService = userService;
+        this.pickupSpotService = pickupSpotService;
         this.formOptionsHelper = formOptionsHelper;
     }
 
@@ -43,6 +46,7 @@ public class PublishProductController {
                                        @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         final ModelAndView mav = publishView();
         mav.addObject("publishForm", form);
+        mav.addObject("userPickupSpots", pickupSpotService.findActiveByUserId(loggedUser.getId()));
         mav.addObject("missingPublishPrerequisites", userService.getMissingPublishPrerequisites(loggedUser));
         return mav;
     }
@@ -60,6 +64,7 @@ public class PublishProductController {
         if (errors.hasErrors()) {
             final ModelAndView mav = publishView();
             mav.addObject("publishForm", form);
+            mav.addObject("userPickupSpots", pickupSpotService.findActiveByUserId(loggedUser.getId()));
             mav.addObject("missingPublishPrerequisites", missing);
             return mav;
         }
@@ -78,9 +83,8 @@ public class PublishProductController {
                 form.getPrice(),
                 form.getCurrency(),
                 form.getSpecialPriceDtos(),
-                form.getAvailabilityFrom(),
-                form.getAvailabilityTo(),
-                form.getDeliverySpots() != null ? form.getDeliverySpots() : Collections.emptyList()
+                form.getSelectedSpotIds(),
+                form.getNewSpotDtos()
         );
 
         redirectAttrs.addFlashAttribute("publishSuccess", true);

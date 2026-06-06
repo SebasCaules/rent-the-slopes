@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.models;
 
 import ar.edu.itba.paw.models.enums.DeactivationSource;
+import ar.edu.itba.paw.models.enums.ProfileField;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.models.enums.UserRoleAttributeConverter;
 
@@ -252,6 +253,41 @@ public class User {
     public void changeAvailability(final LocalTime availabilityFrom, final LocalTime availabilityTo) {
         this.availabilityFrom = availabilityFrom;
         this.availabilityTo = availabilityTo;
+    }
+
+    /**
+     * Which of the three legacy profile fields (address, availability from/to) are still unset.
+     * Pure, derived from this user's own columns — drives the onboarding wall's "missing" alert.
+     */
+    public List<ProfileField> missingProfileFields() {
+        final List<ProfileField> missing = new ArrayList<>();
+        if (address == null || address.isBlank()) {
+            missing.add(ProfileField.ADDRESS);
+        }
+        if (availabilityFrom == null) {
+            missing.add(ProfileField.AVAILABILITY_FROM);
+        }
+        if (availabilityTo == null) {
+            missing.add(ProfileField.AVAILABILITY_TO);
+        }
+        return missing;
+    }
+
+    /**
+     * "Partial profile" = exactly 1 or 2 of the three legacy fields are set (neither none nor all).
+     * These users got no seed pickup spot in V48 and are forced through the onboarding wall.
+     */
+    public boolean hasPartialProfile() {
+        final int missing = missingProfileFields().size();
+        return missing == 1 || missing == 2;
+    }
+
+    /**
+     * "Empty profile" = all three legacy fields are unset. Such users got no seed pickup spot in V48;
+     * if they also have publications they are forced through the onboarding wall (see stage 09).
+     */
+    public boolean hasEmptyProfile() {
+        return missingProfileFields().size() == ProfileField.values().length;
     }
 
     public void changeProfilePicture(final Image profilePicture) {

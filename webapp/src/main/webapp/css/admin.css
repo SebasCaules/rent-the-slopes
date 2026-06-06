@@ -763,6 +763,54 @@ button.admin-role-badge {
   font-weight: 500;
 }
 
+/* Reason textarea + char-counter chip (modal-native; matches .publish-field__char-count
+   spec but scoped to the compact admin modal). Colors come from semantic tokens so the
+   chip flips automatically in dark mode. */
+.admin-modal__editor {
+  position: relative;
+}
+
+.admin-modal__editor .admin-modal__textarea {
+  padding-bottom: 2.2rem;
+}
+
+.admin-modal__char-count {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.55rem;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text) 10%, transparent);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  pointer-events: none;
+}
+
+.admin-modal__editor.is-near-limit .admin-modal__char-count {
+  color: var(--color-warning-text);
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+}
+
+.admin-modal__editor.is-at-limit .admin-modal__char-count {
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.admin-modal__char-suffix {
+  margin-left: 0.35rem;
+  opacity: 0.65;
+  font-weight: 500;
+}
+
 .admin-table__action-btn {
   margin-top: 0.25rem;
 }
@@ -1775,21 +1823,17 @@ a.admin-status-badge {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%238fa1bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
 }
 
+/* <paw:dropdown> emits a .publish-select__icon chevron meant for publish.css's
+   positioned wrapper, which isn't loaded here. Admin report selects use the native
+   .form-select arrow (above) instead, so hide the unpositioned orphan chevron. */
+.admin-report-section .publish-select__icon {
+  display: none;
+}
+
 /* ---------------- History timeline (sidebar on report detail) ---------------- */
 
 .admin-timeline-wrapper {
   position: relative;
-}
-
-.admin-timeline-wrapper::before {
-  content: "";
-  position: absolute;
-  top: 1.6rem;
-  bottom: 1.2rem;
-  left: 0.4rem;
-  width: 2px;
-  background: var(--color-border);
-  border-radius: 1px;
 }
 
 .admin-timeline {
@@ -1805,8 +1849,50 @@ a.admin-status-badge {
   padding-bottom: 0.9rem;
 }
 
+/* The connector is split into two halves that each stay INSIDE their own item,
+   so it never overflows into a sibling (each item is its own stacking context
+   because of the entrance-animation transform). Adjacent items are flush, so the
+   lower half of one and the upper half of the next meet exactly at the shared
+   edge — no gap, no fragile percentage arithmetic.
+     ::before — from the item's top up to its dot  (incoming half)
+     ::after  — from the dot down to the item's bottom (outgoing half)
+   Hiding the outgoing half on the last item ends the spine at the final dot (no
+   trailing tail); hiding the incoming half on the first item keeps the top clean. */
+.admin-timeline__item::before,
+.admin-timeline__item::after {
+  content: "";
+  position: absolute;
+  left: 0.425rem;
+  margin-left: -1px;
+  width: 2px;
+  /* Accent-tinted so the spine clearly reads as one continuous line tying the
+     dots together. Plain --color-border (#e2e8f0) is nearly invisible against
+     the white surface, which made the connected line look broken. */
+  background: color-mix(in srgb, var(--color-accent) 38%, var(--color-border));
+  border-radius: 1px;
+}
+
+.admin-timeline__item::before {
+  top: 0;
+  height: 0.775rem;
+}
+
+.admin-timeline__item::after {
+  top: 0.775rem;
+  bottom: 0;
+}
+
+.admin-timeline__item:first-child::before {
+  display: none;
+}
+
+/* The final event closes the timeline: no trailing tail below its dot. */
 .admin-timeline__item:last-child {
   padding-bottom: 0;
+}
+
+.admin-timeline__item:last-child::after {
+  display: none;
 }
 
 .admin-timeline__dot {

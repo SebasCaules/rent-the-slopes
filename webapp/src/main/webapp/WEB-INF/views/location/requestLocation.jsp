@@ -8,6 +8,8 @@
 <spring:message code="location.request.subtitle"    var="pageSubtitle"/>
 <spring:message code="location.request.label.name"  var="labelName"/>
 <spring:message code="location.request.label.region" var="labelRegion"/>
+<spring:message code="location.request.city.placeholder"   var="cityPlaceholder"/>
+<spring:message code="location.request.region.placeholder" var="regionPlaceholder"/>
 <spring:message code="location.request.btn.submit"  var="btnSubmit"/>
 <spring:message code="location.request.btn.cancel"  var="btnCancel"/>
 
@@ -46,41 +48,13 @@
             <paw:form-section title="${pageTitle}">
                 <div class="publish-grid publish-grid--single">
 
-                    <div class="publish-field">
-                        <form:label path="cityName" cssClass="form-label publish-field__label" for="requestLocationCity">
-                            <c:out value="${labelName}"/>
-                        </form:label>
-                        <div class="publish-field__char-wrap" data-char-wrap="">
-                            <form:input path="cityName" id="requestLocationCity"
-                                        cssClass="form-control publish-field__control"
-                                        cssErrorClass="form-control publish-field__control publish-field__control--error"
-                                        maxlength="100"
-                                        autocomplete="off"
-                                        data-char-input="true"/>
-                            <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                <span data-char-current>0</span>/<span data-char-max>100</span>
-                            </span>
-                        </div>
-                        <form:errors path="cityName" cssClass="publish-field__error" element="p"/>
-                    </div>
+                    <paw:text-input id="requestLocationCity" path="cityName"
+                                    label="${labelName}" placeholder="${cityPlaceholder}"
+                                    maxlength="100" autocomplete="off"/>
 
-                    <div class="publish-field">
-                        <form:label path="countryRegion" cssClass="form-label publish-field__label" for="requestLocationRegion">
-                            <c:out value="${labelRegion}"/>
-                        </form:label>
-                        <div class="publish-field__char-wrap" data-char-wrap="">
-                            <form:input path="countryRegion" id="requestLocationRegion"
-                                        cssClass="form-control publish-field__control"
-                                        cssErrorClass="form-control publish-field__control publish-field__control--error"
-                                        maxlength="100"
-                                        autocomplete="off"
-                                        data-char-input="true"/>
-                            <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                <span data-char-current>0</span>/<span data-char-max>100</span>
-                            </span>
-                        </div>
-                        <form:errors path="countryRegion" cssClass="publish-field__error" element="p"/>
-                    </div>
+                    <paw:text-input id="requestLocationRegion" path="countryRegion"
+                                    label="${labelRegion}" placeholder="${regionPlaceholder}"
+                                    maxlength="100" autocomplete="off"/>
 
                 </div>
             </paw:form-section>

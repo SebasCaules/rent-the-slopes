@@ -26,6 +26,7 @@ import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.multipart.commons.CommonsMultipartResolver;
 import ar.edu.itba.paw.webapp.interceptor.PersistingLocaleChangeInterceptor;
+import ar.edu.itba.paw.webapp.interceptor.PickupSpotOnboardingInterceptor;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
 import javax.persistence.EntityManagerFactory;
@@ -62,6 +63,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 @EnableScheduling
 @ComponentScan({"ar.edu.itba.paw.webapp.controller", "ar.edu.itba.paw.webapp.auth", "ar.edu.itba.paw.webapp.util",
                     "ar.edu.itba.paw.webapp.validation.validators", "ar.edu.itba.paw.webapp.interceptor",
+                    "ar.edu.itba.paw.webapp.onboarding",
                     "ar.edu.itba.paw.services", "ar.edu.itba.paw.persistence"})
 @Configuration
 @PropertySource("classpath:application.properties")
@@ -234,9 +236,15 @@ public class WebConfig implements WebMvcConfigurer{
     @Autowired
     private PersistingLocaleChangeInterceptor localeChangeInterceptor;
 
+    @Lazy
+    @Autowired
+    private PickupSpotOnboardingInterceptor pickupSpotOnboardingInterceptor;
+
     @Override
     public void addInterceptors(final InterceptorRegistry registry) {
+        // Locale first so a ?lang switch persists even on a request the onboarding wall blocks.
         registry.addInterceptor(localeChangeInterceptor);
+        registry.addInterceptor(pickupSpotOnboardingInterceptor);
     }
 
     @Override

@@ -4,7 +4,6 @@ import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
@@ -597,7 +596,6 @@ public class RentServiceImpl implements RentService{
     }
 
     private static final DateTimeFormatter MANAGE_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter MANAGE_TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a");
 
     @Override
     @Transactional(readOnly = true)
@@ -632,19 +630,9 @@ public class RentServiceImpl implements RentService{
         final BigDecimal rentTotal = rent.getTotalPrice();
         final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
 
-        // Effective availability: the product's per-listing override if set, else the provider's
-        // profile default. Resolution is a business rule owned by ProductService.
-        final String providerAvailability;
-        final Optional<TimeRange> effectiveAvailability = product == null
-                ? Optional.empty()
-                : productService.resolveEffectiveAvailability(product);
-        if (effectiveAvailability.isPresent()) {
-            final TimeRange range = effectiveAvailability.get();
-            providerAvailability = range.getFrom().format(MANAGE_TIME_FMT)
-                    + " – " + range.getTo().format(MANAGE_TIME_FMT);
-        } else {
-            providerAvailability = null;
-        }
+        // Availability is now a property of each pickup spot (no single per-product window). The manage
+        // view's pickup-spot list is wired in Etapa 06; for now no aggregate availability string is shown.
+        final String providerAvailability = null;
 
         final String renterFullName = renter != null
                 ? trimToNull(nullToEmpty(renter.getName()) + " " + nullToEmpty(renter.getSurname()))

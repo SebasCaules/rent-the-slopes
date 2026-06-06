@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.TimeRange;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.services.BlockService;
@@ -33,14 +32,10 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.validation.Valid;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.Optional;
 
 @Controller
 public class ProductController {
-
-    private static final DateTimeFormatter PICKUP_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
     private final ProductService productService;
     private final BlockService blockService;
@@ -88,16 +83,10 @@ public class ProductController {
         return mav;
     }
 
-    // Effective availability is resolved by the service (override > profile default). The provider
-    // proxy is initialized by getProductDetailAndRecordView's enabled-check, so reading the fallback
-    // here is safe. Delivery spots are carried onto the rebuilt product by the service.
+    // The offered pickup spots (each with its own schedule) are hydrated by the service onto the
+    // product; the view renders them as a list. There is no longer a single "effective" schedule.
     private void addPickupInfo(final ModelAndView mav, final Product product) {
-        final Optional<TimeRange> eff = productService.resolveEffectiveAvailability(product);
-        mav.addObject("effectiveAvailabilityFrom",
-                eff.map(r -> r.getFrom().format(PICKUP_TIME_FORMATTER)).orElse(null));
-        mav.addObject("effectiveAvailabilityTo",
-                eff.map(r -> r.getTo().format(PICKUP_TIME_FORMATTER)).orElse(null));
-        mav.addObject("deliverySpots", product.getDeliverySpots());
+        mav.addObject("pickupSpots", product.getPickupSpots());
     }
 
     @PreAuthorize("@rentAccessHandler.canCreateRent(authentication, #id)")

@@ -690,12 +690,9 @@
 
 /* ---- Report: the flag flutters from its pole on hover ---- */
 
-/* Cautionary action → warning-tinted glow instead of the accent one. The full
-   class chain outweighs the shared accent-glow rule above (which also matches). */
-.product-detail__actions .btn.btn-custom.btn-outline-custom.product-detail__action--report:hover,
-.product-detail__actions .btn.btn-custom.btn-outline-custom.product-detail__action--report:focus-visible {
-  box-shadow: 0 9px 20px color-mix(in srgb, var(--color-warning) 28%, transparent);
-}
+/* The report button shares the page's accent glow with share/favorite (from the
+   shared rule above) instead of a one-off warning tint — keeps the action bar
+   visually consistent with the rest of the page palette. */
 
 .product-detail__action--report .bi {
   transform-origin: left center;

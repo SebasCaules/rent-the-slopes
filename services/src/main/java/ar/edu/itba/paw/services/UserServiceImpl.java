@@ -50,18 +50,21 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final AdminActionService adminActionService;
+    private final PickupSpotService pickupSpotService;
     private final String baseUrl;
 
     @Autowired
     public UserServiceImpl(final UserDao userDao, final ImageService imageService,
                            final PasswordEncoder passwordEncoder, final EmailService emailService,
                            final AdminActionService adminActionService,
+                           final PickupSpotService pickupSpotService,
                            @Value("${app.base-url}") final String baseUrl) {
         this.userDao = userDao;
         this.imageService = imageService;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.adminActionService = adminActionService;
+        this.pickupSpotService = pickupSpotService;
         this.baseUrl = baseUrl;
     }
 
@@ -227,11 +230,8 @@ public class UserServiceImpl implements UserService {
             return EnumSet.allOf(PublishPrerequisite.class);
         }
         final Set<PublishPrerequisite> missing = EnumSet.noneOf(PublishPrerequisite.class);
-        if (user.getAddress() == null || user.getAddress().trim().isEmpty()) {
-            missing.add(PublishPrerequisite.ADDRESS);
-        }
-        if (user.getAvailabilityFrom() == null || user.getAvailabilityTo() == null) {
-            missing.add(PublishPrerequisite.AVAILABILITY);
+        if (!pickupSpotService.userHasAnySpot(user.getId())) {
+            missing.add(PublishPrerequisite.PICKUP_SPOTS);
         }
         if (user.getCbu() == null || user.getCbu().trim().isEmpty()) {
             missing.add(PublishPrerequisite.CBU);

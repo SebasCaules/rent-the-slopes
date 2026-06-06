@@ -357,26 +357,29 @@
                 gender="${i18nGender}"
                 cssClass="mb-0" />
 
-            <%-- Effective availability (per-product override > provider profile default), resolved in the service. --%>
-            <c:if test="${not empty effectiveAvailabilityFrom}">
-                <spring:message code="product.availability.section" var="availLabel"/>
-                <div class="mt-3">
-                    <paw:product-attribute label="${availLabel}"
-                                           value="${effectiveAvailabilityFrom} – ${effectiveAvailabilityTo}"
-                                           iconClass="bi-clock" />
-                </div>
-            </c:if>
-
-            <%-- Delivery spots (provider free text, info only). --%>
-            <c:if test="${not empty deliverySpots}">
-                <spring:message code="product.deliverySpots.label" var="spotsLabel"/>
-                <div class="product-delivery-spots">
-                    <span class="product-delivery-spots__label"><c:out value="${spotsLabel}"/></span>
-                    <ul class="product-delivery-spots__list">
-                        <c:forEach var="spot" items="${deliverySpots}">
-                            <li>
-                                <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                                <c:out value="${spot.description}"/>
+            <%-- Pickup spots offered by this product, each rendered as an
+                 attribute-style card (matching brand/size/category/gender)
+                 with its own schedule (info only). --%>
+            <c:if test="${not empty pickupSpots}">
+                <spring:message code="product.pickupSpots.label" var="spotsLabel"/>
+                <div class="product-pickup-spots mt-3">
+                    <span class="product-pickup-spots__label"><c:out value="${spotsLabel}"/></span>
+                    <ul class="product-pickup-spots__list">
+                        <c:forEach var="spot" items="${pickupSpots}">
+                            <li class="product-attribute product-pickup-spot">
+                                <span class="product-attribute__icon" aria-hidden="true">
+                                    <i class="bi bi-geo-alt-fill"></i>
+                                </span>
+                                <span class="product-attribute__text">
+                                    <span class="product-attribute__value"><c:out value="${spot.description}"/></span>
+                                    <span class="product-attribute__label product-pickup-spot__schedule">
+                                        <i class="bi bi-clock" aria-hidden="true"></i>
+                                        <spring:message code="product.pickupSpots.schedule">
+                                            <spring:argument value="${spot.availabilityFrom}"/>
+                                            <spring:argument value="${spot.availabilityTo}"/>
+                                        </spring:message>
+                                    </span>
+                                </span>
                             </li>
                         </c:forEach>
                     </ul>
@@ -796,6 +799,21 @@
                             </div>
                             <form:errors path="comments" cssClass="publish-field__error" element="p"/>
                         </div>
+                        <paw:dropdown id="reportReason"
+                                      path="reason"
+                                      label="${reportReasonLabel}"
+                                      options="${reportReasonOptions}"
+                                      optionMsgPrefix="report.reason"
+                                      placeholder="${reportReasonPlaceholder}"
+                                      required="true"
+                                      cssClass="mb-3"/>
+                        <paw:text-input id="reportComments"
+                                        path="comments"
+                                        label="${reportCommentsLabel}"
+                                        placeholder="${reportCommentsPlaceholder}"
+                                        textarea="true"
+                                        rows="4"
+                                        maxlength="1000"/>
                     </div>
                     <div class="report-modal__footer">
                         <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom"

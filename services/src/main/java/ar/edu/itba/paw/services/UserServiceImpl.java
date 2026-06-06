@@ -42,7 +42,7 @@ public class UserServiceImpl implements UserService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserServiceImpl.class);
 
-    private static final int USERS_SEARCH_PAGE_SIZE = 5;
+    private static final int USERS_SEARCH_PAGE_SIZE = 20;
     private static final int ADMIN_INVITE_TTL_DAYS = 7;
 
     private final UserDao userDao;

@@ -230,7 +230,7 @@ public class ProductServiceImpl implements ProductService {
         return productDao.findProductIdsCreatedBefore(productIds, cutoff);
     }
 
-    private static final int ADMIN_PRODUCTS_PAGE_SIZE = 5;
+    private static final int ADMIN_PRODUCTS_PAGE_SIZE = 12;
 
     @Override
     @Transactional(readOnly = true)

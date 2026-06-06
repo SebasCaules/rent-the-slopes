@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.util.LocaleUtils;
@@ -94,6 +95,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     @Transactional
     public User adminTriggerReset(final Long actorUserId, final Long targetUserId) {
+        if (actorUserId.equals(targetUserId)) {
+            throw new ForbiddenException("Admins cannot reset their own password via the admin panel");
+        }
         final User target = userService.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("user " + targetUserId + " not found"));
         LOGGER.info("Admin action actor={} action=TRIGGER_PASSWORD_RESET target={}",

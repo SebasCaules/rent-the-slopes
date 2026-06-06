@@ -24,6 +24,7 @@
     <div class="container">
         <spring:message code="myListings.report.respond.title"        var="mlrTitle"/>
         <spring:message code="myListings.report.respond.product"      var="mlrProduct"/>
+        <spring:message code="myListings.report.respond.product.empty" var="mlrProductEmpty"/>
         <spring:message code="myListings.report.respond.questionLabel" var="mlrQuestionLabel"/>
         <spring:message code="myListings.report.respond.responseLabel" var="mlrResponseLabel"/>
         <spring:message code="myListings.report.respond.privacyNote"  var="mlrPrivacyNote"/>
@@ -96,7 +97,7 @@
                         <div class="publish-field mb-3">
                             <spring:message code="myListings.report.respond.placeholder" var="respondPlaceholder"/>
                             <div class="publish-field__char-wrap" data-char-wrap="">
-                                <form:textarea path="response" cssClass="publish-field__control"
+                                <form:textarea path="response" cssClass="publish-field__control form-control"
                                                rows="6" maxlength="2000" placeholder="${respondPlaceholder}"
                                                data-char-input="true"/>
                                 <span class="publish-field__char-count" data-char-count aria-live="polite">
@@ -115,18 +116,25 @@
 
             <%-- Sidebar: just the product (no reporter, no reason, no comments) --%>
             <aside class="col-12 col-lg-4">
-                <div class="admin-report-section">
+                <div class="admin-report-section admin-report-section--product">
                     <h2 class="admin-report-section__title">
                         <i class="bi bi-box-seam" aria-hidden="true"></i>
                         <c:out value="${mlrProduct}"/>
                     </h2>
-                    <c:url var="productUrl" value="/products/${report.product.id}"/>
-                    <p class="mb-1 fw-bold">
-                        <a href="${productUrl}"><c:out value="${report.product.title}"/></a>
-                    </p>
-                    <p class="text-muted small mb-0">
-                        #<c:out value="${report.product.id}"/>
-                    </p>
+                    <c:choose>
+                        <c:when test="${not empty reportedProduct and not empty reportedProductPrice}">
+                            <div class="admin-report-product-card">
+                                <paw:product-card publication="${reportedProduct}"
+                                                  price="${reportedProductPrice}"
+                                                  noFavorite="${true}"/>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <p class="admin-report-section__body admin-report-section__body--muted mb-0">
+                                <c:out value="${mlrProductEmpty}"/>
+                            </p>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
             </aside>
         </div>

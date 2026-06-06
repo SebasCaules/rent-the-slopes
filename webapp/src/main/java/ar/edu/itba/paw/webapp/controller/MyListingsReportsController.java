@@ -1,8 +1,10 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.ReportService;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -39,10 +41,13 @@ public class MyListingsReportsController {
     private static final Logger LOGGER = LoggerFactory.getLogger(MyListingsReportsController.class);
 
     private final ReportService reportService;
+    private final ProductService productService;
 
     @Autowired
-    public MyListingsReportsController(final ReportService reportService) {
+    public MyListingsReportsController(final ReportService reportService,
+                                       final ProductService productService) {
         this.reportService = reportService;
+        this.productService = productService;
     }
 
     @RequestMapping(method = RequestMethod.GET)
@@ -62,11 +67,7 @@ public class MyListingsReportsController {
     public ModelAndView respondView(
             @PathVariable("reportId") final Long reportId,
             @ModelAttribute("providerResponseForm") final ProviderResponseForm form) {
-        final Report report = reportService.findById(reportId)
-                .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
-        final ModelAndView mav = new ModelAndView("my-listings/report-respond");
-        mav.addObject("report", report);
-        return mav;
+        return buildRespondView(reportId);
     }
 
     @PreAuthorize("@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
@@ -78,13 +79,7 @@ public class MyListingsReportsController {
             final RedirectAttributes ra) {
         if (br.hasErrors()) {
             // Re-render the focused view with the form + BindingResult (already in the model via @Valid).
-            // We build the ModelAndView inline rather than delegating to respondView() so the error
-            // flow stays explicit and resilient to future refactors of the GET handler.
-            final Report report = reportService.findById(reportId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
-            final ModelAndView mav = new ModelAndView("my-listings/report-respond");
-            mav.addObject("report", report);
-            return mav;
+            return buildRespondView(reportId);
         }
         try {
             reportService.respondToAdmin(reportId, form.getResponse());
@@ -93,15 +88,32 @@ public class MyListingsReportsController {
             // has a provider response, or its state changed). Re-render with an inline error instead
             // of letting it fall through to the 400 error page.
             LOGGER.warn("Provider response rejected reportId={} reason={}", reportId, ex.getMessage());
-            final Report report = reportService.findById(reportId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
             // Bind to the response field so <form:errors path="response"/> renders it inline.
             br.rejectValue("response", "validation.report.respond.alreadyDone");
-            final ModelAndView mav = new ModelAndView("my-listings/report-respond");
-            mav.addObject("report", report);
-            return mav;
+            return buildRespondView(reportId);
         }
         ra.addFlashAttribute("providerResponseSentReportId", reportId);
         return new ModelAndView("redirect:/my-listings/reports");
+    }
+
+    // Builds the focused "respond to admin" view. Loads the report plus the reported product
+    // hydrated with images + effective price (via ProductService) so the sidebar can embed the
+    // catalog product-card. Shared by the GET handler and by the POST handler's error/conflict
+    // re-render paths so the product preview is consistent across all of them. The product may have
+    // been deleted between the report being filed and this render, so we use the non-throwing
+    // findById and leave the preview empty when missing.
+    private ModelAndView buildRespondView(final Long reportId) {
+        final Report report = reportService.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + reportId));
+        final Long productId = report.getProduct() != null ? report.getProduct().getId() : null;
+        final Product reportedProduct = productId != null
+                ? productService.findById(productId).orElse(null)
+                : null;
+        final ModelAndView mav = new ModelAndView("my-listings/report-respond");
+        mav.addObject("report", report);
+        mav.addObject("reportedProduct", reportedProduct);
+        mav.addObject("reportedProductPrice",
+                reportedProduct != null ? reportedProduct.getEffectivePrice() : null);
+        return mav;
     }
 }

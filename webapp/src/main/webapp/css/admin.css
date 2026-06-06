@@ -3113,6 +3113,14 @@ a.admin-status-badge {
   width: 100%;
 }
 
+/* Empty state ("reported product no longer available"): center it with breathing
+   room instead of a cramped left-aligned line. Scoped to the product section so it
+   only affects this placeholder (shared by report-respond + admin report-detail). */
+.admin-report-section--product .admin-report-section__body--muted {
+  text-align: center;
+  padding: 1.5rem 0.5rem;
+}
+
 .admin-report-product-card .product-card {
   cursor: pointer;
 }

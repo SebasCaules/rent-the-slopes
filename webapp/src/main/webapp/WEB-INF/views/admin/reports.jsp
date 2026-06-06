@@ -141,7 +141,8 @@
                             endName="toDate"
                             startValue="${filterFromDate != null ? filterFromDate : ''}"
                             endValue="${filterToDate != null ? filterToDate : ''}"
-                            allowPast="${true}"/>
+                            allowPast="${true}"
+                            allowFuture="${false}"/>
                 </div>
                 <div class="col-md-2">
                     <span class="form-label small fw-semibold admin-filters__label-spacer" aria-hidden="true">&nbsp;</span>

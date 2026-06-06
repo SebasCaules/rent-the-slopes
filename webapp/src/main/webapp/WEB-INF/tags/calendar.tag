@@ -19,6 +19,7 @@
 <%@ attribute name="specialPricesJson" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="currencySymbol"    required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="allowPast"         required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="allowFuture"       required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="genericBlocked"    required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <spring:message code="calendar.label"              var="defaultLabel"/>
@@ -63,6 +64,7 @@
     data-min="${fn:escapeXml(min)}"
     data-max="${fn:escapeXml(max)}"
     data-allow-past="${allowPast eq true ? 'true' : 'false'}"
+    data-allow-future="${allowFuture eq false ? 'false' : 'true'}"
     data-generic-blocked="${genericBlocked eq true ? 'true' : 'false'}"
     data-blocked-ranges="${fn:escapeXml(resolvedBlockedRanges)}"
     data-rented-ranges="${fn:escapeXml(resolvedRentedRanges)}"
@@ -220,6 +222,7 @@
     this.minDate     = CS.parseIso(root.getAttribute("data-min"));
     this.maxDate     = CS.parseIso(root.getAttribute("data-max"));
     this.allowPast      = root.getAttribute("data-allow-past") === "true";
+    this.allowFuture    = root.getAttribute("data-allow-future") !== "false";
     this.genericBlocked = root.getAttribute("data-generic-blocked") === "true";
     this.monthNames     = (root.getAttribute("data-months") || "").split(",");
 
@@ -420,6 +423,7 @@
   CalendarPicker.prototype.isDisabled = function (date) {
     var today = CS.normalizeDate(new Date());
     if (!this.allowPast && date.getTime() < today.getTime()) { return true; }
+    if (!this.allowFuture && date.getTime() > today.getTime()) { return true; }
     if (this.minDate && date.getTime() < this.minDate.getTime()) { return true; }
     if (this.maxDate && date.getTime() > this.maxDate.getTime()) { return true; }
     return this.isBlocked(date);

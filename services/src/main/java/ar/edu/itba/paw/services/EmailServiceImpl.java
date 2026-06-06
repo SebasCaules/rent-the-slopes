@@ -1806,10 +1806,10 @@ public class EmailServiceImpl implements EmailService {
         if (comments == null || comments.trim().isEmpty()) {
             return "";
         }
-        return "<p style=\"margin:0 0 4px;font-weight:700;color:#1e293b;\">"
+        return "<p style=\"margin:0 0 4px;font-size:1rem;font-weight:700;color:#1e293b;line-height:1.7;\">"
                 + escapeHtml(t(labelKey, locale))
                 + "</p>"
-                + "<p style=\"margin:0 0 16px;color:#475569;\">"
+                + "<p style=\"margin:0 0 16px;font-size:1rem;color:#475569;line-height:1.7;\">"
                 + escapeHtml(comments)
                 + "</p>";
     }

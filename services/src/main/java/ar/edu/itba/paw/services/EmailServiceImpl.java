@@ -77,6 +77,7 @@ public class EmailServiceImpl implements EmailService {
     private final String returnConfirmedTemplate;
     private final String returnReminderTemplate;
     private final String accountDeactivatedByAdminTemplate;
+    private final String accountReactivatedByAdminTemplate;
 
     @Autowired
     public EmailServiceImpl(final JavaMailSender mailSender,
@@ -127,6 +128,7 @@ public class EmailServiceImpl implements EmailService {
         this.returnConfirmedTemplate       = loadTemplate("return-confirmed.html");
         this.returnReminderTemplate             = loadTemplate("return-reminder.html");
         this.accountDeactivatedByAdminTemplate  = loadTemplate("account-deactivated-by-admin.html");
+        this.accountReactivatedByAdminTemplate  = loadTemplate("account-reactivated-by-admin.html");
     }
 
 
@@ -1830,6 +1832,34 @@ public class EmailServiceImpl implements EmailService {
             return false;
         } catch (final RuntimeException e) {
             LOGGER.error("Failed to send account-deactivated-by-admin email toEmail={}", toEmail, e);
+            return false;
+        }
+    }
+
+    @Async
+    @Override
+    public Boolean sendAccountReactivatedByAdmin(final String toEmail, final String userName, final Locale locale) {
+        try {
+            final String cleanEmail = requireText(toEmail,  "toEmail");
+            final String cleanName  = requireText(userName, "userName");
+            final Locale resolvedLocale = LocaleUtils.orDefault(locale);
+            final String loginUrl = requireText(baseUrl, "baseUrl") + "/login";
+
+            final String body = accountReactivatedByAdminTemplate
+                    .replace("{LANG}",        resolvedLocale.getLanguage())
+                    .replace("{T_TITLE}",     escapeHtml(t("email.account-reactivated.title",    resolvedLocale)))
+                    .replace("{T_GREETING}",  t("email.account-reactivated.greeting",            resolvedLocale, escapeHtml(cleanName)))
+                    .replace("{T_BODY}",      escapeHtml(t("email.account-reactivated.body",     resolvedLocale)))
+                    .replace("{T_CTA}",       escapeHtml(t("email.account-reactivated.cta",      resolvedLocale)))
+                    .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",             resolvedLocale)))
+                    .replace("{LOGIN_URL}",   loginUrl);
+
+            return send(cleanEmail, t("email.account-reactivated.subject", resolvedLocale), body);
+        } catch (final InvalidEmailException e) {
+            LOGGER.warn("Email not sent (invalid input): {}", e.getMessage());
+            return false;
+        } catch (final RuntimeException e) {
+            LOGGER.error("Failed to send account-reactivated-by-admin email toEmail={}", toEmail, e);
             return false;
         }
     }

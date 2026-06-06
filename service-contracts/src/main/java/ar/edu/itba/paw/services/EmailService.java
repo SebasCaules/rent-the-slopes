@@ -131,4 +131,7 @@ public interface EmailService {
 
     /** Notifies a user that an admin deactivated their account. {@code reason} may be null. */
     Boolean sendAccountDeactivatedByAdmin(String toEmail, String userName, String reason, Locale locale);
+
+    /** Notifies a user that an admin reactivated their account. */
+    Boolean sendAccountReactivatedByAdmin(String toEmail, String userName, Locale locale);
 }

@@ -495,6 +495,9 @@ public class UserServiceImpl implements UserService {
         LOGGER.info("User reactivated targetUserId={} byAdminId={}", targetUserId, actorAdminId);
         adminActionService.log(actorAdminId, AdminActionType.USER_REACTIVATED,
                 AdminActionTargetType.USER, targetUserId, null);
+        emailService.sendAccountReactivatedByAdmin(
+                target.getEmail(), target.getName(),
+                LocaleUtils.fromLanguageTag(target.getPreferredLanguage()));
         return requireFound(updated, targetUserId);
     }
 

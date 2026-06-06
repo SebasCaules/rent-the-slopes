@@ -173,6 +173,17 @@ public class ProductServiceImpl implements ProductService {
                     productId, provider.getId());
             throw new ResourceNotFoundException("Product not found: " + productId);
         }
+        // Non-active products are not a public commerce page:
+        //   anonymous     → 404 (no historical context to show);
+        //   authenticated → return for a read-only "historical" render (no view recorded).
+        if (!product.isActive()) {
+            if (viewerUserId == null) {
+                LOGGER.warn("Public product detail rejected productId={} reason=not-active-anonymous status={}",
+                        productId, product.getStatus());
+                throw new ResourceNotFoundException("Product not found: " + productId);
+            }
+            return product;
+        }
         productViewService.recordView(productId, product.getProviderId(), viewerUserId);
         return product;
     }

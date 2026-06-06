@@ -254,6 +254,47 @@ public class ProductServiceImplTest {
     }
 
     @Test
+    public void testGetProductDetailAndRecordViewWhenNotActiveAndAnonymousThrowsNotFound() {
+        // 1. Arrange — a non-ACTIVE (paused) product with an enabled provider. An anonymous viewer
+        // (viewerUserId == null) must not reach a non-public listing ⇒ 404 (no historical context).
+        final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]",
+                "provider@test.com", "[P]", null);
+        final Product shell = new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
+                "[BRAND]", Gender.MEN, Category.JACKET,
+                ProductStatus.PAUSED, Collections.emptyList(), null, null, Collections.emptyList());
+        final Price price = Mockito.mock(Price.class);
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.getProductDetailAndRecordView(PRODUCT_ID, null);
+
+        // 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class, exercise);
+    }
+
+    @Test
+    public void testGetProductDetailAndRecordViewWhenNotActiveAndAuthenticatedReturnsProduct() {
+        // 1. Arrange — same non-ACTIVE product; an authenticated viewer gets the read-only
+        // "historical" detail: the product is returned (no view is recorded).
+        final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]",
+                "provider@test.com", "[P]", null);
+        final Product shell = new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
+                new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
+                "[BRAND]", Gender.MEN, Category.JACKET,
+                ProductStatus.PAUSED, Collections.emptyList(), null, null, Collections.emptyList());
+        final Price price = Mockito.mock(Price.class);
+        mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
+
+        // 2. Exercise
+        final Product result = productService.getProductDetailAndRecordView(PRODUCT_ID, OTHER_USER_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
+    }
+
+    @Test
     public void testGetProductForFormHydratesDetailWithIdOnlyImages() {
         // 1. Arrange — getProductForForm mirrors getProductDetail (price bundle, delivery spots,
         // rating) and hydrates the image ids via getImageIdsByProductId (no BLOB read). The aggregate

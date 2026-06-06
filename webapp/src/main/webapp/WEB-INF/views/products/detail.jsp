@@ -72,6 +72,23 @@
 
     <c:set var="isOwner" value="${loggedUser != null and loggedUser.id == publication.providerId}" />
 
+    <%-- Historical (read-only) mode: a non-ACTIVE publication is no longer a live page.
+         The service already 404s anonymous viewers; here every action is hidden so the
+         authenticated viewer only sees the data. Derived from the domain getter. --%>
+    <c:set var="historical" value="${not publication.active}" />
+
+    <c:if test="${historical}">
+        <spring:message code="product.historical.title" var="historicalTitle"/>
+        <spring:message code="product.historical.desc"  var="historicalDesc"/>
+        <div class="alert alert-secondary d-flex align-items-start gap-2 mb-4" role="status">
+            <i class="bi bi-archive flex-shrink-0 mt-1" aria-hidden="true"></i>
+            <div>
+                <strong><c:out value="${historicalTitle}"/></strong>
+                <div class="small mb-0"><c:out value="${historicalDesc}"/></div>
+            </div>
+        </div>
+    </c:if>
+
     <%--
         Special-price rows are carried as a JSON string for the calendar/modal
         tags. Each field is escaped with <c:out> instead of interpolating raw EL
@@ -113,7 +130,7 @@
                 <paw:product-badge text="${i18nCondition}" cssClass="product-badge--condition-${publication.condition.slug} product-detail__condition" />
 
                 <sec:authorize access="hasRole('ADMIN')">
-                    <c:if test="${not isOwner}">
+                    <c:if test="${not isOwner and not historical}">
                         <div class="dropdown product-detail__admin product-detail__admin--floating">
                             <button class="product-detail__admin-trigger"
                                     type="button"
@@ -187,6 +204,7 @@
                 comparten exactamente el mismo estilo (outline custom, tamaño sm,
                 ícono + texto) y viven juntos en esta posición, debajo del título.
             --%>
+            <c:if test="${not historical}">
             <div class="product-detail__actions d-flex flex-wrap align-items-center gap-2 mb-3">
 
                 <%-- Compartir: disponible siempre; abre el modal de compartir. --%>
@@ -239,6 +257,7 @@
                 </c:if>
 
             </div>
+            </c:if>
 
             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <div class="product-detail__location">
@@ -255,6 +274,7 @@
                 Va envuelto en una tarjeta sutil para que se lea como la acción
                 principal de la página y separarlo de la información secundaria.
             --%>
+            <c:if test="${not historical}">
             <div class="reserve-card rounded-3 shadow-sm p-3 mb-4">
                 <c:choose>
                     <c:when test="${isOwner}">
@@ -321,6 +341,7 @@
                     </c:otherwise>
                 </c:choose>
             </div>
+            </c:if>
 
             <hr class="product-detail__divider" />
 
@@ -422,7 +443,7 @@
     </div>
 </section>
 
-<c:if test="${not isOwner}">
+<c:if test="${not isOwner and not historical}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
                priceAmount="${publication.effectivePrice.amount}" currencySymbol="${publication.effectivePrice.currency.symbol}"
                defaultPrice="${publication.defaultPrice.amount}" specialPricesJson="${specialPricesJson}" />
@@ -645,7 +666,7 @@
 </c:if>
 
 <sec:authorize access="hasRole('ADMIN')">
-    <c:if test="${not isOwner and not publication.deleted}">
+    <c:if test="${not isOwner and not publication.deleted and not historical}">
         <span id="detail-admin-pause-body-text" class="visually-hidden"><c:out value="${detailAdminPauseBody}"/></span>
         <paw:confirm-modal modalId="detail-admin-pause-confirm-modal"
                            title="${detailAdminPauseTitle}"
@@ -713,7 +734,7 @@
     </c:if>
 </sec:authorize>
 
-<c:if test="${not empty loggedUser and not isOwner}">
+<c:if test="${not empty loggedUser and not isOwner and not historical}">
     <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
     <spring:message code="product.report.modal.title"        var="reportModalTitle"/>
     <spring:message code="product.report.modal.intro"        var="reportModalIntro"/>

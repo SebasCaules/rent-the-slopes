@@ -180,8 +180,6 @@ public class PasswordResetServiceImplTest {
         final User target = User.builder().id(USER_ID).name("[NAME]").surname("[SURNAME]")
                 .email(EMAIL).password("[HASH]").verified(true).build();
         Mockito.when(userService.findById(USER_ID)).thenReturn(Optional.of(target));
-        // requestReset internally calls findByEmail with the lowercased target email.
-        Mockito.when(userService.findByEmail(EMAIL)).thenReturn(Optional.of(target));
 
         // 2. Exercise
         final User result = passwordResetService.adminTriggerReset(actorId, USER_ID);

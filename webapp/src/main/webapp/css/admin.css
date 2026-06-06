@@ -3252,7 +3252,6 @@ a.admin-status-badge {
 .admin-leaderboard__row,
 .admin-empty,
 .admin-filter-chip,
-.admin-target-chip,
 .admin-tabs__link,
 .admin-table tbody tr,
 .admin-timeline__item {
@@ -3269,11 +3268,9 @@ a.admin-status-badge {
   color: var(--color-accent-hover);
 }
 
-.admin-target-chip:hover {
-  background: var(--color-surface);
-  border-color: var(--color-accent-border);
-  color: var(--color-text);
-}
+/* No :hover treatment for .admin-target-chip — it is a static, non-clickable
+   label (rendered as a bare <span> in the admin actions log), so it must not
+   light up on hover and imply an affordance it doesn't have. */
 
 .admin-tabs__link:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
@@ -3491,7 +3488,6 @@ a.admin-status-badge {
 /* === [I] Focus polish — ensure consistent halo across moderation flow === */
 .admin-table__row--clickable:focus-within,
 .admin-filter-chip:focus-visible,
-.admin-target-chip:focus-visible,
 .admin-leaderboard__name a:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
   outline-offset: 2px;

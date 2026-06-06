@@ -87,11 +87,8 @@ public class ReportServiceImpl implements ReportService {
                     reporterUserId, productId);
             throw new ResourceNotFoundException("Product not available: " + productId);
         }
-        if (product.getProviderId() != null && product.getProviderId().equals(reporterUserId)) {
-            LOGGER.warn("Report rejected reporter={} productId={} reason=self-report",
-                    reporterUserId, productId);
-            throw new ForbiddenException("Cannot report your own product");
-        }
+        // Self-report ownership is enforced declaratively at the web layer via
+        // @PreAuthorize("!@productAccessHandler.isOwner(...)") on ReportController — not here.
         // A user may report the same product multiple times (no per-user limit). The DB UNIQUE that
         // previously forbade duplicates was dropped in V46 — see that migration for the rationale.
         final String normalizedComments = normalizeComments(comments);

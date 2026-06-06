@@ -245,45 +245,6 @@
                 <c:url var="createUrl" value="/admin/locations/create"/>
                 <form:form modelAttribute="createLocationForm" action="${createUrl}" method="post"
                            cssClass="admin-create-panel__grid" novalidate="novalidate">
-                    <div class="admin-create-panel__field">
-                        <label for="createName" class="admin-create-panel__label">
-                            <c:out value="${createNameLabel}"/>
-                        </label>
-                        <div class="publish-field__char-wrap" data-char-wrap="">
-                            <form:input path="cityName" id="createName" cssClass="form-control form-control-sm"
-                                        maxlength="100" autocomplete="off" data-char-input="true"/>
-                            <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                <span data-char-current>0</span>/<span data-char-max>100</span>
-                            </span>
-                        </div>
-                        <form:errors path="cityName" cssClass="formError" element="p"/>
-                    </div>
-                    <div class="admin-create-panel__field">
-                        <label for="createRegion" class="admin-create-panel__label">
-                            <c:out value="${createRegionLabel}"/>
-                        </label>
-                        <div class="publish-field__char-wrap" data-char-wrap="">
-                            <form:input path="countryRegion" id="createRegion" cssClass="form-control form-control-sm"
-                                        maxlength="100" data-char-input="true"/>
-                            <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                <span data-char-current>0</span>/<span data-char-max>100</span>
-                            </span>
-                        </div>
-                        <form:errors path="countryRegion" cssClass="formError" element="p"/>
-                    </div>
-                    <div class="admin-create-panel__field">
-                        <label for="createSlug" class="admin-create-panel__label">
-                            <c:out value="${createSlugLabel}"/>
-                        </label>
-                        <div class="publish-field__char-wrap" data-char-wrap="">
-                            <form:input path="slug" id="createSlug" cssClass="form-control form-control-sm"
-                                        maxlength="50" data-char-input="true"/>
-                            <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                <span data-char-current>0</span>/<span data-char-max>50</span>
-                            </span>
-                        </div>
-                        <form:errors path="slug" cssClass="formError" element="p"/>
-                    </div>
                     <paw:text-input id="createName" path="cityName" label="${createNameLabel}"
                                     placeholder="${createNamePlaceholder}" maxlength="${100}"
                                     cssClass="admin-create-panel__field"/>

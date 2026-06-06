@@ -327,28 +327,6 @@
                 <paw:button id="new-spot-add" variant="outline" size="sm" text="${pickupSpotsAddNew}" cssClass="publish-special-prices__add-btn" />
             </div>
 
-    <%-- Free-text delivery spots (0..8). Rows are added/removed by JS; Spring binds
-         deliverySpots[0], deliverySpots[1], ... to List<String> deliverySpots. --%>
-    <div id="delivery-spots-section" class="publish-field"
-         data-spots-placeholder="${fn:escapeXml(spotsPlaceholder)}"
-         data-spots-remove-label="${fn:escapeXml(spotsRemove)}">
-        <span class="form-label publish-field__label"><c:out value="${spotsLabel}"/></span>
-        <div id="delivery-spots-list">
-            <c:if test="${not empty publishForm}">
-                <c:forEach var="spot" items="${publishForm.deliverySpots}" varStatus="st">
-                    <div class="delivery-spot-row">
-                        <div class="publish-field__char-wrap delivery-spot-row__wrap" data-char-wrap="">
-                            <input type="text" name="deliverySpots[${st.index}]"
-                                   value="<c:out value='${spot}'/>"
-                                   maxlength="200"
-                                   placeholder="<c:out value='${spotsPlaceholder}'/>"
-                                   class="form-control publish-field__control delivery-spot-row__input"
-                                   data-char-input="true" />
-                            <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                <span data-char-current>0</span>/<span data-char-max>200</span>
-                            </span>
-                        </div>
-                        <button type="button" class="btn btn-outline-danger delivery-spot-remove" aria-label="${fn:escapeXml(spotsRemove)}" title="${fn:escapeXml(spotsRemove)}">
             <%-- Hidden template cloned by JS; __INDEX__ replaced before appending. --%>
             <template id="new-spot-template">
                 <div class="new-spot-row">
@@ -410,8 +388,6 @@
     var counter = list.querySelectorAll('.new-spot-row').length;
 
     function renumber() {
-        list.querySelectorAll('.delivery-spot-row__input').forEach(function (input, i) {
-            input.name = 'deliverySpots[' + i + ']';
         list.querySelectorAll('.new-spot-row').forEach(function (row, i) {
             row.querySelectorAll('[data-field]').forEach(function (input) {
                 input.name = 'newSpots[' + i + '].' + input.dataset.field;
@@ -420,33 +396,6 @@
     }
 
     function addRow() {
-        if (list.children.length >= MAX) return;
-        var row = document.createElement('div');
-        row.className = 'delivery-spot-row';
-        var wrap = document.createElement('div');
-        wrap.className = 'publish-field__char-wrap delivery-spot-row__wrap';
-        wrap.setAttribute('data-char-wrap', '');
-        var input = document.createElement('input');
-        input.type = 'text';
-        input.maxLength = 200;
-        input.className = 'form-control publish-field__control delivery-spot-row__input';
-        input.placeholder = placeholder;
-        input.setAttribute('data-char-input', 'true');
-        var counter = document.createElement('span');
-        counter.className = 'publish-field__char-count';
-        counter.setAttribute('data-char-count', '');
-        counter.setAttribute('aria-live', 'polite');
-        counter.innerHTML = '<span data-char-current>0</span>/<span data-char-max>200</span>';
-        wrap.appendChild(input);
-        wrap.appendChild(counter);
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-outline-danger delivery-spot-remove';
-        btn.setAttribute('aria-label', removeLabel);
-        btn.title = removeLabel;
-        btn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
-        row.appendChild(wrap);
-        row.appendChild(btn);
         var idx = counter;
         var holder = document.createElement('div');
         holder.innerHTML = template.innerHTML.replace(/__INDEX__/g, String(idx));
@@ -458,7 +407,6 @@
         if (window.PawTimeWheel && typeof window.PawTimeWheel.init === 'function') {
             window.PawTimeWheel.init();
         }
-        if (typeof window.initCharCounters === 'function') window.initCharCounters(wrap);
     }
 
     if (addBtn) addBtn.addEventListener('click', addRow);

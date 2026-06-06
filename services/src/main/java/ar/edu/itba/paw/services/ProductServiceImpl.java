@@ -115,9 +115,6 @@ public class ProductServiceImpl implements ProductService {
                 Collections.singletonList(productId), LocalDate.now());
         final List<Long> imageIds = productImageService.getImageIdsByProductId(productId);
         final Product product = rebuild(shell, imageIds, pricesMap.get(productId));
-        product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
-        final List<Image> images = productImageService.findByProductId(productId);
-        final Product product = rebuild(shell, images, pricesMap.get(productId));
         product.setPickupSpots(productPickupSpotService.findOfferedByProductId(productId));
         hydrateRating(product);
         return product;
@@ -152,12 +149,9 @@ public class ProductServiceImpl implements ProductService {
         final Product shell = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         final ProductPriceBundle bundle = priceService.getPriceBundle(productId);
-        final List<Image> images = productImageService.findByProductId(productId);
-        final Product product = rebuild(shell, images, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
-        product.setPickupSpots(productPickupSpotService.findOfferedByProductId(productId));
         final List<Long> imageIds = productImageService.getImageIdsByProductId(productId);
         final Product product = rebuild(shell, imageIds, bundle.getEffective(), bundle.getDefaultPrice(), bundle.getEffectiveSpecials());
-        product.setDeliverySpots(deliverySpotService.findActiveByProductId(productId));
+        product.setPickupSpots(productPickupSpotService.findOfferedByProductId(productId));
         hydrateRating(product);
         return product;
     }

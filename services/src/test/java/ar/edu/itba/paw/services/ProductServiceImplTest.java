@@ -117,8 +117,6 @@ public class ProductServiceImplTest {
         return new Image(id, new byte[]{id.byteValue()});
     }
 
-    private void mockDeliverySpots() {
-        Mockito.when(deliverySpotService.findActiveByProductId(Mockito.anyLong()))
     // Pickup spots are hydrated on every single-product read and reconciled on create/update;
     // stub leniently so tests not exercising them don't fail under STRICT_STUBS.
     private void mockPickupSpots() {
@@ -140,8 +138,6 @@ public class ProductServiceImplTest {
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(price != null ? Map.of(productId, price) : Collections.emptyMap());
         Mockito.when(productImageService.getImageIdsByProductId(productId)).thenReturn(imageIds(images));
-        mockDeliverySpots();
-        Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
         mockPickupSpots();
         mockRatings();
     }
@@ -152,10 +148,8 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(productId)).thenReturn(Optional.of(shell));
         Mockito.when(priceService.getPriceBundle(Mockito.eq(productId)))
                 .thenReturn(new ProductPriceBundle(effectivePrice, defaultPrice, specials));
-        Mockito.when(productImageService.findByProductId(productId)).thenReturn(images);
-        mockPickupSpots();
         Mockito.when(productImageService.getImageIdsByProductId(productId)).thenReturn(imageIds(images));
-        mockDeliverySpots();
+        mockPickupSpots();
         mockRatings();
     }
 
@@ -174,9 +168,6 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getEffectivePricesMap(
                 Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(returnedPrice != null ? Map.of(PRODUCT_ID, returnedPrice) : Collections.emptyMap());
-        mockDeliverySpots();
-        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
-                .thenReturn(Collections.emptyList());
         mockPickupSpots();
         mockRatings();
     }
@@ -209,8 +200,6 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
                 .thenReturn(Map.of(PRODUCT_ID, Mockito.mock(Price.class)));
         Mockito.when(productImageService.getImageIdsByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
-        mockDeliverySpots();
-        Mockito.when(productImageService.findByProductId(PRODUCT_ID)).thenReturn(Collections.emptyList());
         mockPickupSpots();
         Mockito.when(reviewService.getRatingSummaries(Mockito.anyCollection()))
                 .thenReturn(Map.of(PRODUCT_ID, new RatingSummary(expectedRating, expectedRatingCount)));
@@ -500,10 +489,8 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(price);
         // createProduct returns the managed shell directly (it carries the generated id), so it no longer
-        // re-loads the full aggregate via getProductById — only the delivery-spot reconcile is exercised.
+        // re-loads the full aggregate via getProductById — only the pickup-spot reconcile is exercised.
         mockPickupSpots();
-        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
-                .thenReturn(Collections.emptyList());
 
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
@@ -534,9 +521,7 @@ public class ProductServiceImplTest {
                 specialFrom, specialTo)).thenReturn(specialPrice);
         Mockito.when(productImageService.addImages(PRODUCT_ID, imageBytes)).thenReturn(null);
         // createProduct returns the managed shell directly (no getProductById re-load); only the
-        // delivery-spot reconcile is exercised besides the create-path stubs above.
-        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
-                .thenReturn(Collections.emptyList());
+        // pickup-spot reconcile is exercised besides the create-path stubs above.
         mockPickupSpots();
 
         // 2. Exercise
@@ -604,8 +589,6 @@ public class ProductServiceImplTest {
         Mockito.when(priceService.createPrice(newProductId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(Mockito.mock(Price.class));
         Mockito.when(imageService.copyImages(sourceImageIds)).thenReturn(copiedImageIds);
-        Mockito.when(deliverySpotService.syncDeliverySpots(Mockito.anyLong(), Mockito.anyList()))
-                .thenReturn(Collections.emptyList());
         mockPickupSpots();
 
         // 2. Exercise

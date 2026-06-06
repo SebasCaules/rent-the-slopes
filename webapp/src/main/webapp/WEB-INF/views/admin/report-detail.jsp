@@ -343,22 +343,6 @@
                         </div>
 
                         <c:url var="askUrl" value="/admin/reports/${report.id}/ask"/>
-                        <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form" novalidate="novalidate">
-                            <div class="publish-field mb-3">
-                                <label for="askQuestion" class="publish-field__label">
-                                    <spring:message code="admin.report.detail.askProvider.questionLabel"/>
-                                </label>
-                                <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
-                                <div class="publish-field__char-wrap" data-char-wrap="">
-                                    <form:textarea path="question" id="askQuestion" cssClass="publish-field__control form-control"
-                                                   rows="4" maxlength="2000" placeholder="${askPlaceholder}"
-                                                   data-char-input="true"/>
-                                    <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                        <span data-char-current>0</span>/<span data-char-max>2000</span>
-                                    </span>
-                                </div>
-                                <form:errors path="question" cssClass="publish-field__error" element="p"/>
-                            </div>
                         <spring:message code="admin.report.detail.askProvider.questionLabel" var="askQuestionLabel"/>
                         <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
                         <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form" novalidate="novalidate">
@@ -409,34 +393,6 @@
                             <paw:text-input id="adminReason" path="reason" label="${actionReasonLabel}"
                                             placeholder="${actionReasonPlaceholder}" textarea="true" rows="3" maxlength="500"
                                             cssClass="mb-3"/>
-                            <div class="publish-field mb-3">
-                                <label for="resolutionField" class="publish-field__label">
-                                    <c:out value="${actionResolutionLabel}"/>
-                                </label>
-                                <form:select path="resolution" id="resolutionField" cssClass="publish-field__control form-select">
-                                    <c:forEach var="opt" items="${resolutionOptions}">
-                                        <%-- CTA dropdown: use the imperative form of the action so the
-                                             option reads as "pause product" instead of "product paused". --%>
-                                        <spring:message code="report.resolution.action.${opt}" var="optLbl"/>
-                                        <form:option value="${opt}" label="${optLbl}"/>
-                                    </c:forEach>
-                                </form:select>
-                                <form:errors path="resolution" cssClass="publish-field__error" element="p"/>
-                            </div>
-                            <div class="publish-field mb-3">
-                                <label for="adminReason" class="publish-field__label">
-                                    <c:out value="${actionReasonLabel}"/>
-                                </label>
-                                <div class="publish-field__char-wrap" data-char-wrap="">
-                                    <form:textarea path="reason" id="adminReason" cssClass="publish-field__control form-control"
-                                                   rows="3" maxlength="500" placeholder="${actionReasonPlaceholder}"
-                                                   data-char-input="true"/>
-                                    <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                        <span data-char-current>0</span>/<span data-char-max>500</span>
-                                    </span>
-                                </div>
-                                <form:errors path="reason" cssClass="publish-field__error" element="p"/>
-                            </div>
                             <div class="d-flex gap-2 justify-content-end">
                                 <paw:button text="${actionCancel}" variant="secondary" size="md" href="${reportsTabUrl}"/>
                                 <paw:button text="${actionSubmit}" variant="primary" size="md" type="submit"/>
@@ -486,93 +442,6 @@
                         </li>
                       </ul>
                     </div>
-                    <c:set var="hasAny" value="${not empty reportActions or not empty productActions or not empty userActions}"/>
-                    <c:choose>
-                        <c:when test="${not hasAny}">
-                            <div class="admin-empty admin-empty--inline">
-                                <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-clock-history"></i></div>
-                                <paw:h3 cssClass="admin-empty__title" text="${historyEmptyTitle}"/>
-                                <p class="admin-empty__description"><c:out value="${historyEmptyDescription}"/></p>
-                            </div>
-                        </c:when>
-                        <c:otherwise>
-
-                          <div class="admin-timeline-wrapper">
-
-                            <c:if test="${not empty reportActions}">
-                                <p class="admin-timeline__group"><c:out value="${historyGroupReport}"/></p>
-                                <ul class="admin-timeline">
-                                    <c:forEach var="a" items="${reportActions}">
-                                        <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
-                                        <c:set var="itemClass" value=""/>
-                                        <c:if test="${a.actionType == 'REPORT_RESOLVED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
-                                        <c:if test="${a.actionType == 'REPORT_REJECTED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
-                                        <li class="admin-timeline__item ${itemClass}">
-                                            <span class="admin-timeline__dot" aria-hidden="true"></span>
-                                            <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
-                                            <span class="admin-timeline__meta">
-                                                <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
-                                            </span>
-                                            <c:if test="${not empty a.reason}">
-                                                <p class="admin-timeline__reason"><c:out value="${a.reason}"/></p>
-                                            </c:if>
-                                        </li>
-                                    </c:forEach>
-                                </ul>
-                            </c:if>
-
-                            <c:if test="${not empty productActions}">
-                                <p class="admin-timeline__group"><c:out value="${historyGroupProduct}"/></p>
-                                <ul class="admin-timeline">
-                                    <c:forEach var="a" items="${productActions}">
-                                        <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
-                                        <c:set var="itemClass" value=""/>
-                                        <c:if test="${a.actionType == 'PRODUCT_DELETED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
-                                        <c:if test="${a.actionType == 'PRODUCT_PAUSED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
-                                        <c:if test="${a.actionType == 'PRODUCT_RESUMED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
-                                        <li class="admin-timeline__item ${itemClass}">
-                                            <span class="admin-timeline__dot" aria-hidden="true"></span>
-                                            <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
-                                            <span class="admin-timeline__meta">
-                                                <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
-                                            </span>
-                                            <c:if test="${not empty a.reason}">
-                                                <p class="admin-timeline__reason"><c:out value="${a.reason}"/></p>
-                                            </c:if>
-                                        </li>
-                                    </c:forEach>
-                                </ul>
-                            </c:if>
-
-                            <c:if test="${not empty userActions}">
-                                <p class="admin-timeline__group"><c:out value="${historyGroupUser}"/></p>
-                                <ul class="admin-timeline">
-                                    <c:forEach var="a" items="${userActions}">
-                                        <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                                        <c:set var="actCreatedDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
-                                        <c:set var="itemClass" value=""/>
-                                        <c:if test="${a.actionType == 'USER_DEACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--danger"/></c:if>
-                                        <c:if test="${a.actionType == 'USER_REACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
-                                        <li class="admin-timeline__item ${itemClass}">
-                                            <span class="admin-timeline__dot" aria-hidden="true"></span>
-                                            <span class="admin-timeline__action"><c:out value="${actLbl}"/></span>
-                                            <span class="admin-timeline__meta">
-                                                <c:out value="${a.adminUser.email}"/> · <c:out value="${actCreatedDisplay}"/>
-                                            </span>
-                                            <c:if test="${not empty a.reason}">
-                                                <p class="admin-timeline__reason"><c:out value="${a.reason}"/></p>
-                                            </c:if>
-                                        </li>
-                                    </c:forEach>
-                                </ul>
-                            </c:if>
-
-                          </div>
-
-                        </c:otherwise>
-                    </c:choose>
                 </div>
 
                 <%-- ============ REPORTED PRODUCT (embedded product card) ============ --%>

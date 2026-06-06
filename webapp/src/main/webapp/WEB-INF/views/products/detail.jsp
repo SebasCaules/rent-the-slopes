@@ -768,37 +768,6 @@
                             <c:out value="${reportModalTitle}"/>
                         </h5>
                         <p class="report-modal__intro"><c:out value="${reportModalIntro}"/></p>
-                        <div class="publish-field mb-3">
-                            <label for="reportReason" class="publish-field__label">
-                                <c:out value="${reportReasonLabel}"/>
-                            </label>
-                            <form:select path="reason" id="reportReason" cssClass="publish-field__control form-select">
-                                <form:option value="" label="${reportReasonPlaceholder}"/>
-                                <c:forEach var="reasonOpt" items="${reportReasonOptions}">
-                                    <spring:message code="report.reason.${reasonOpt}" var="reasonOptLabel"/>
-                                    <form:option value="${reasonOpt}" label="${reasonOptLabel}"/>
-                                </c:forEach>
-                            </form:select>
-                            <form:errors path="reason" cssClass="publish-field__error" element="p"/>
-                        </div>
-                        <div class="publish-field mb-2">
-                            <label for="reportComments" class="publish-field__label">
-                                <c:out value="${reportCommentsLabel}"/>
-                            </label>
-                            <div class="publish-field__char-wrap" data-char-wrap="">
-                                <form:textarea path="comments"
-                                               id="reportComments"
-                                               cssClass="publish-field__control"
-                                               rows="4"
-                                               maxlength="1000"
-                                               placeholder="${reportCommentsPlaceholder}"
-                                               data-char-input="true"/>
-                                <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                    <span data-char-current>0</span>/<span data-char-max>1000</span>
-                                </span>
-                            </div>
-                            <form:errors path="comments" cssClass="publish-field__error" element="p"/>
-                        </div>
                         <paw:dropdown id="reportReason"
                                       path="reason"
                                       label="${reportReasonLabel}"

@@ -94,18 +94,6 @@
 
                     <c:url var="respondUrl" value="/my-listings/reports/${report.id}/respond"/>
                     <form:form modelAttribute="providerResponseForm" action="${respondUrl}" method="post" id="respond-form" novalidate="novalidate">
-                        <div class="publish-field mb-3">
-                            <spring:message code="myListings.report.respond.placeholder" var="respondPlaceholder"/>
-                            <div class="publish-field__char-wrap" data-char-wrap="">
-                                <form:textarea path="response" cssClass="publish-field__control form-control"
-                                               rows="6" maxlength="2000" placeholder="${respondPlaceholder}"
-                                               data-char-input="true"/>
-                                <span class="publish-field__char-count" data-char-count aria-live="polite">
-                                    <span data-char-current>0</span>/<span data-char-max>2000</span>
-                                </span>
-                            </div>
-                            <form:errors path="response" cssClass="publish-field__error" element="p"/>
-                        </div>
                         <spring:message code="myListings.report.respond.placeholder" var="respondPlaceholder"/>
                         <paw:text-input id="respond-response"
                                         path="response"

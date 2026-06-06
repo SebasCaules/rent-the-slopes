@@ -153,8 +153,6 @@
                 }
             }
         </script>
-        <c:url var="charCounterJsUrl"   value="/assets/js/char-counter.js"/>
-        <script src="${charCounterJsUrl}"></script>
         <c:url var="uploadHandlerJsUrl" value="/assets/js/upload-handler.js"/>
         <script src="${uploadHandlerJsUrl}"></script>
         <c:url var="publishFormJsUrl"   value="/assets/js/publish-form.js"/>

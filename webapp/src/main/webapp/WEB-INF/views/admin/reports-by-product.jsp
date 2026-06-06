@@ -143,28 +143,14 @@
                             <p class="text-muted small mb-3"><c:out value="${lblBulkSubtitle}"/></p>
                             <c:url var="bulkUrl" value="/admin/reports/by-product/${product.id}/bulk-resolve"/>
                             <form:form modelAttribute="bulkResolveReportsForm" action="${bulkUrl}" method="post" novalidate="novalidate">
-                                <div class="publish-field mb-3">
-                                    <label for="bulkResolutionField" class="publish-field__label">
-                                        <c:out value="${lblBulkResolutionLabel}"/>
-                                    </label>
-                                    <form:select path="resolution" id="bulkResolutionField" cssClass="publish-field__control form-select">
-                                        <c:forEach var="opt" items="${resolutionOptions}">
-                                            <%-- CTA dropdown: use the imperative form of the action so the
-                                                 option reads as "pause product" instead of "product paused". --%>
-                                            <spring:message code="report.resolution.action.${opt}" var="optLbl"/>
-                                            <form:option value="${opt}" label="${optLbl}"/>
-                                        </c:forEach>
-                                    </form:select>
-                                    <form:errors path="resolution" cssClass="publish-field__error" element="p"/>
-                                </div>
-                                <div class="publish-field mb-3">
-                                    <label for="bulkReasonField" class="publish-field__label">
-                                        <c:out value="${lblBulkReasonLabel}"/>
-                                    </label>
-                                    <form:textarea path="reason" id="bulkReasonField" cssClass="publish-field__control form-control"
-                                                   rows="3" maxlength="500"/>
-                                    <form:errors path="reason" cssClass="publish-field__error" element="p"/>
-                                </div>
+                                <%-- CTA dropdown: use the imperative form of the action so the
+                                     option reads as "pause product" instead of "product paused". --%>
+                                <paw:dropdown id="bulkResolutionField" path="resolution" label="${lblBulkResolutionLabel}"
+                                              options="${resolutionOptions}" optionMsgPrefix="report.resolution.action"
+                                              cssClass="mb-3"/>
+                                <paw:text-input id="bulkReasonField" path="reason" label="${lblBulkReasonLabel}"
+                                                textarea="true" rows="3" maxlength="500"
+                                                cssClass="mb-3"/>
                                 <div class="form-check mb-3">
                                     <form:checkbox path="confirmed" id="bulkConfirmedField" cssClass="form-check-input"/>
                                     <label for="bulkConfirmedField" class="form-check-label">

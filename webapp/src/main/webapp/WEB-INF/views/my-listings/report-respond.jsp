@@ -92,12 +92,15 @@
 
                     <c:url var="respondUrl" value="/my-listings/reports/${report.id}/respond"/>
                     <form:form modelAttribute="providerResponseForm" action="${respondUrl}" method="post" id="respond-form" novalidate="novalidate">
-                        <div class="publish-field mb-3">
-                            <spring:message code="myListings.report.respond.placeholder" var="respondPlaceholder"/>
-                            <form:textarea path="response" cssClass="publish-field__control"
-                                           rows="6" maxlength="2000" placeholder="${respondPlaceholder}"/>
-                            <form:errors path="response" cssClass="publish-field__error" element="p"/>
-                        </div>
+                        <spring:message code="myListings.report.respond.placeholder" var="respondPlaceholder"/>
+                        <paw:text-input id="respond-response"
+                                        path="response"
+                                        label="${mlrResponseLabel}"
+                                        placeholder="${respondPlaceholder}"
+                                        textarea="true"
+                                        rows="6"
+                                        maxlength="2000"
+                                        cssClass="mb-3"/>
                         <div class="d-flex justify-content-end">
                             <paw:button text="${mlrSubmit}" variant="primary" size="md"
                                         type="button" onclick="confirmRespondToAdmin()"/>

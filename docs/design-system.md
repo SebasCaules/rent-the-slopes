@@ -199,9 +199,9 @@ Inventario completo (39 tags). Antes de armar markup nuevo, revisar si ya existe
 
 ### Acción / inputs
 - `button.tag` — botón unificado: variantes `primary` (default), `secondary`, `outline`, `danger`, `danger-soft`, `success`, `success-soft`. Sizes `sm`, `md` (default), `lg`. Acepta `href` (renderiza `<a>`), `onclick`, `type=submit/button/reset`, `disabled`.
-- `text-input.tag` — input de form
+- `text-input.tag` — **componente canónico** de todo text input / textarea / password de form (`.publish-field`: label + control + `<form:errors>`). Soporta `maxlength`, `placeholder`, `textarea` (con `maxlength` agrega el char counter automático), `password` (con toggle + reglas). Todo text input nuevo va por acá — no escribir `<form:input>`/`<form:textarea>` crudos en una vista (excepciones deliberadas: editores con skin bespoke como `.review-card-form__*`, y templates clonados por JS con `__INDEX__`).
 - `filter-checkbox.tag`, `filter-section.tag`, `filter-panel.tag` — filtros laterales
-- `dropdown.tag` — dropdown menu
+- `dropdown.tag` — **componente canónico** de todo `<select>` de form (`.publish-field` + `.publish-select` + chevron + `<form:errors>`). Modos: `optionMsgPrefix` (label = `${optionMsgPrefix}.${opt}` por el `name()` del enum — usar para `report.reason.<NAME>`, `report.resolution.action.<NAME>`), `msgKeyPrefix` (label por `${opt.slug}`), `<form:options>`, u `optionsMap` (HTML plano sin binding).
 - `search-bar.tag` — barra de búsqueda
 - `pagination.tag` — paginador con metadata `currentPage` / `totalPages`
 

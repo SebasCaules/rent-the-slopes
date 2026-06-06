@@ -351,16 +351,12 @@
                         </div>
 
                         <c:url var="askUrl" value="/admin/reports/${report.id}/ask"/>
+                        <spring:message code="admin.report.detail.askProvider.questionLabel" var="askQuestionLabel"/>
+                        <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
                         <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form" novalidate="novalidate">
-                            <div class="publish-field mb-3">
-                                <label for="askQuestion" class="publish-field__label">
-                                    <spring:message code="admin.report.detail.askProvider.questionLabel"/>
-                                </label>
-                                <spring:message code="admin.report.detail.askProvider.placeholder" var="askPlaceholder"/>
-                                <form:textarea path="question" id="askQuestion" cssClass="publish-field__control form-control"
-                                               rows="4" maxlength="2000" placeholder="${askPlaceholder}"/>
-                                <form:errors path="question" cssClass="publish-field__error" element="p"/>
-                            </div>
+                            <paw:text-input id="askQuestion" path="question" label="${askQuestionLabel}"
+                                            placeholder="${askPlaceholder}" textarea="true" rows="4" maxlength="2000"
+                                            cssClass="mb-3"/>
                             <div class="d-flex justify-content-end">
                                 <spring:message code="admin.report.detail.askProvider.submit" var="askSubmitLabel"/>
                                 <paw:button text="${askSubmitLabel}" variant="primary" size="md"
@@ -397,28 +393,14 @@
 
                         <c:url var="resolveUrl" value="/admin/reports/${report.id}/resolve"/>
                         <form:form modelAttribute="resolveReportForm" action="${resolveUrl}" method="post" novalidate="novalidate">
-                            <div class="publish-field mb-3">
-                                <label for="resolutionField" class="publish-field__label">
-                                    <c:out value="${actionResolutionLabel}"/>
-                                </label>
-                                <form:select path="resolution" id="resolutionField" cssClass="publish-field__control form-select">
-                                    <c:forEach var="opt" items="${resolutionOptions}">
-                                        <%-- CTA dropdown: use the imperative form of the action so the
-                                             option reads as "pause product" instead of "product paused". --%>
-                                        <spring:message code="report.resolution.action.${opt}" var="optLbl"/>
-                                        <form:option value="${opt}" label="${optLbl}"/>
-                                    </c:forEach>
-                                </form:select>
-                                <form:errors path="resolution" cssClass="publish-field__error" element="p"/>
-                            </div>
-                            <div class="publish-field mb-3">
-                                <label for="adminReason" class="publish-field__label">
-                                    <c:out value="${actionReasonLabel}"/>
-                                </label>
-                                <form:textarea path="reason" id="adminReason" cssClass="publish-field__control form-control"
-                                               rows="3" maxlength="500" placeholder="${actionReasonPlaceholder}"/>
-                                <form:errors path="reason" cssClass="publish-field__error" element="p"/>
-                            </div>
+                            <%-- CTA dropdown: use the imperative form of the action so the
+                                 option reads as "pause product" instead of "product paused". --%>
+                            <paw:dropdown id="resolutionField" path="resolution" label="${actionResolutionLabel}"
+                                          options="${resolutionOptions}" optionMsgPrefix="report.resolution.action"
+                                          cssClass="mb-3"/>
+                            <paw:text-input id="adminReason" path="reason" label="${actionReasonLabel}"
+                                            placeholder="${actionReasonPlaceholder}" textarea="true" rows="3" maxlength="500"
+                                            cssClass="mb-3"/>
                             <div class="d-flex gap-2 justify-content-end">
                                 <paw:button text="${actionCancel}" variant="secondary" size="md" href="${reportsTabUrl}"/>
                                 <paw:button text="${actionSubmit}" variant="primary" size="md" type="submit"/>

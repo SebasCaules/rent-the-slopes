@@ -15,9 +15,7 @@
 <spring:message code="admin.locations.create.region"  var="createRegionLabel"/>
 <spring:message code="admin.locations.create.submit"  var="createSubmitLabel"/>
 <spring:message code="admin.locations.column.slug"    var="columnSlugLabel"/>
-<spring:message code="admin.locations.create.slug"    var="createSlugLabel"/>
-<spring:message code="admin.locations.approve.slug"   var="approveSlugLabel"/>
-<spring:message code="admin.locations.pending.title"  var="pendingSectionTitle"/>
+<spring:message code="admin.locations.create.slug"    var="createSlugLabel"/><spring:message code="admin.locations.pending.title"  var="pendingSectionTitle"/>
 <spring:message code="admin.locations.active.title"   var="activeSectionTitle"/>
 <spring:message code="admin.locations.active.empty"   var="activeEmptyTitle"/>
 <spring:message code="admin.locations.pending.subtitle" var="pendingSectionSubtitle"/>
@@ -25,6 +23,10 @@
 <spring:message code="admin.locations.create.subtitle"  var="createSectionSubtitle"/>
 <spring:message code="admin.locations.count.aria"       var="countAria"/>
 <spring:message code="admin.locations.tile.slugLabel"   var="tileSlugLabel"/>
+<spring:message code="admin.locations.create.city.placeholder"   var="createNamePlaceholder"/>
+<spring:message code="admin.locations.create.region.placeholder" var="createRegionPlaceholder"/>
+<spring:message code="admin.locations.create.slug.placeholder"   var="createSlugPlaceholder"/>
+<spring:message code="admin.locations.approve.slug.placeholder"  var="approveSlugPlaceholder"/>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
@@ -135,7 +137,7 @@
                                                             <input type="text" name="slug"
                                                                    id="approveSlug-${loc.id}"
                                                                    class="form-control form-control-sm admin-pending-review__slug-input"
-                                                                   placeholder="${approveSlugLabel}" maxlength="50"
+                                                                   placeholder="<c:out value='${approveSlugPlaceholder}'/>" maxlength="50"
                                                                    autocomplete="off"
                                                                    spellcheck="false"
                                                                    value="<c:out value='${slugValue}'/>"/>
@@ -243,30 +245,15 @@
                 <c:url var="createUrl" value="/admin/locations/create"/>
                 <form:form modelAttribute="createLocationForm" action="${createUrl}" method="post"
                            cssClass="admin-create-panel__grid" novalidate="novalidate">
-                    <div class="admin-create-panel__field">
-                        <label for="createName" class="admin-create-panel__label">
-                            <c:out value="${createNameLabel}"/>
-                        </label>
-                        <form:input path="cityName" id="createName" cssClass="form-control form-control-sm"
-                                    maxlength="100" autocomplete="off"/>
-                        <form:errors path="cityName" cssClass="formError" element="p"/>
-                    </div>
-                    <div class="admin-create-panel__field">
-                        <label for="createRegion" class="admin-create-panel__label">
-                            <c:out value="${createRegionLabel}"/>
-                        </label>
-                        <form:input path="countryRegion" id="createRegion" cssClass="form-control form-control-sm"
-                                    maxlength="100"/>
-                        <form:errors path="countryRegion" cssClass="formError" element="p"/>
-                    </div>
-                    <div class="admin-create-panel__field">
-                        <label for="createSlug" class="admin-create-panel__label">
-                            <c:out value="${createSlugLabel}"/>
-                        </label>
-                        <form:input path="slug" id="createSlug" cssClass="form-control form-control-sm"
-                                    maxlength="50"/>
-                        <form:errors path="slug" cssClass="formError" element="p"/>
-                    </div>
+                    <paw:text-input id="createName" path="cityName" label="${createNameLabel}"
+                                    placeholder="${createNamePlaceholder}" maxlength="${100}"
+                                    cssClass="admin-create-panel__field"/>
+                    <paw:text-input id="createRegion" path="countryRegion" label="${createRegionLabel}"
+                                    placeholder="${createRegionPlaceholder}" maxlength="${100}"
+                                    cssClass="admin-create-panel__field"/>
+                    <paw:text-input id="createSlug" path="slug" label="${createSlugLabel}"
+                                    placeholder="${createSlugPlaceholder}" maxlength="${50}"
+                                    cssClass="admin-create-panel__field"/>
                     <div class="admin-create-panel__submit">
                         <paw:button type="submit" variant="primary" size="md" text="${createSubmitLabel}"/>
                     </div>

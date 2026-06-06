@@ -21,6 +21,7 @@
 <c:url var="timeWheelJsUrl"    value="/assets/js/time-wheel.js" />
 <c:url var="expandableTextCssUrl" value="/css/expandable-text.css" />
 <c:url var="expandableTextJsUrl"  value="/assets/js/expandable-text.js" />
+<c:url var="charCounterJsUrl"     value="/assets/js/char-counter.js" />
 <c:url var="clipboardCopyJsUrl"   value="/assets/js/clipboard-copy.js" />
 <c:url var="faviconUrl"        value="/assets/favicon.ico" />
 
@@ -64,6 +65,9 @@
 <script src="${timeWheelJsUrl}" defer></script>
 <link rel="stylesheet" href="${expandableTextCssUrl}" />
 <script src="${expandableTextJsUrl}" defer></script>
+<%-- Textarea char-counter chip (any [data-char-wrap]). Loaded globally + deferred so every
+     page/modal with a counted textarea works without a per-page include. Idempotent. --%>
+<script src="${charCounterJsUrl}" defer></script>
 <%-- HTTP-safe copy-to-clipboard helper (window.pawCopyToClipboard). Loaded
      non-deferred so it is available to inline page scripts and feature JS. --%>
 <script src="${clipboardCopyJsUrl}"></script>

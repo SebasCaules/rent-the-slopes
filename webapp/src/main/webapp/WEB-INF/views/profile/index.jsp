@@ -209,6 +209,7 @@
             <%-- Declared at top level so they're visible both in the form-section body (add card) and
                  the per-spot edit modals below. --%>
             <spring:message code="profile.pickupSpots.description.label" var="spotDescLabel" />
+            <spring:message code="product.pickupSpots.descPlaceholder" var="spotDescPlaceholder" />
             <spring:message code="profile.pickupSpots.from.label" var="spotFromLabel" />
             <spring:message code="profile.pickupSpots.to.label" var="spotToLabel" />
             <spring:message code="profile.modal.cancel" var="modalCancel" />
@@ -274,7 +275,7 @@
                     <form:input path="description" id="ps-add-desc" maxlength="200"
                                 cssClass="form-control publish-field__control new-spot-row__desc"
                                 cssErrorClass="form-control publish-field__control publish-field__control--error new-spot-row__desc"
-                                placeholder="${spotDescLabel}" />
+                                placeholder="${spotDescPlaceholder}" />
                     <form:errors path="description" cssClass="publish-field__error" element="p" />
                     <div class="new-spot-row__bottom">
                         <div class="profile-time-range" data-time-wheel-group>
@@ -407,6 +408,7 @@
                             <label class="form-label publish-field__label" for="ps-edit-desc-${spot.id}"><c:out value="${spotDescLabel}" /></label>
                             <input type="text" id="ps-edit-desc-${spot.id}" name="description" maxlength="200"
                                    value="<c:out value='${spot.description}'/>"
+                                   placeholder="<c:out value='${spotDescPlaceholder}'/>"
                                    class="form-control publish-field__control" />
                         </div>
                         <div class="profile-time-range mt-3" data-time-wheel-group>

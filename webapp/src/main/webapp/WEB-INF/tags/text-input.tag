@@ -29,7 +29,10 @@
     <spring:message code="form.charCount.suffix" var="charCountSuffix" />
 </c:if>
 <c:set var="safeId" value="${fn:escapeXml(id)}" />
-<c:set var="safePlaceholder" value="${fn:escapeXml(placeholder)}" />
+<%-- Do NOT fn:escapeXml the placeholder: the Spring <form:input>/<form:textarea>/<form:password>
+     tags below already HTML-escape attribute values, so pre-escaping double-encodes it
+     (apostrophes/&/accents render as &#39; / &amp; literally — e.g. the French "s'est"). --%>
+<c:set var="safePlaceholder" value="${placeholder}" />
 <c:set var="wrapperClass" value="publish-field" />
 <c:if test="${not empty cssClass}">
     <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
@@ -125,6 +128,26 @@
                                 </c:if>
                             </ul>
                         </c:if>
+                    </c:when>
+                    <c:when test="${not empty maxlength and fieldType ne 'number'}">
+                        <div class="publish-field__char-wrap publish-field__char-wrap--inline" data-char-wrap="">
+                            <form:input
+                                path="${path}"
+                                id="${safeId}"
+                                type="${fieldType}"
+                                cssClass="${controlClass}"
+                                cssErrorClass="${errorControlClass}"
+                                placeholder="${safePlaceholder}"
+                                disabled="${disabled eq true}"
+                                readonly="${readonly eq true}"
+                                step="${step}"
+                                min="${min}"
+                                maxlength="${maxlength}"
+                                data-char-input="true" />
+                            <span class="publish-field__char-count" data-char-count aria-live="polite">
+                                <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                            </span>
+                        </div>
                     </c:when>
                     <c:otherwise>
                         <form:input
@@ -228,6 +251,27 @@
                             </c:if>
                         </ul>
                     </c:if>
+                </c:when>
+                <c:when test="${not empty maxlength and fieldType ne 'number'}">
+                    <div class="publish-field__char-wrap publish-field__char-wrap--inline" data-char-wrap="">
+                        <form:input
+                            path="${path}"
+                            id="${safeId}"
+                            type="${fieldType}"
+                            cssClass="${controlClass}"
+                            cssErrorClass="${errorControlClass}"
+                            placeholder="${safePlaceholder}"
+                            disabled="${disabled eq true}"
+                            readonly="${readonly eq true}"
+                            step="${step}"
+                            min="${min}"
+                            maxlength="${maxlength}"
+                            autocomplete="${not empty autocomplete ? autocomplete : 'on'}"
+                            data-char-input="true" />
+                        <span class="publish-field__char-count" data-char-count aria-live="polite">
+                            <span data-char-current>0</span>/<span data-char-max>${maxlength}</span>
+                        </span>
+                    </div>
                 </c:when>
                 <c:otherwise>
                     <form:input

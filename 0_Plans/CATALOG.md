@@ -221,6 +221,7 @@ Excepción al agrupamiento por-tópico: la entrega cruza varios dominios y se pl
 | [plan_page-header-count-standardization.md](ui-ux/plan_page-header-count-standardization.md) | Refactor | Mover contador de resultados al `page-header` en 6 páginas; atributos `count`+`countLabel` |
 | [plan_back-link-unification.md](ui-ux/plan_back-link-unification.md) | Refactor | Unificar los 4 patrones de "Volver a…": migrar huérfano, `iconClass`, reemplazar `history.back()`, documentar matriz |
 | [plan_admin-reports-standardization.md](ui-ux/plan_admin-reports-standardization.md) | Refactor | Unificar el UI de reportes en las 3 superficies (detail / by-product / modal usuario-reportado): nuevo tag `admin-report-item` (card avatar+dl canónica), `reason-chip` como motivo único, cards de resolución alineadas, generalizar `admin-reports-modal__item*`→`admin-report-item*` |
+| [plan_standardize-text-inputs.md](ui-ux/plan_standardize-text-inputs.md) | Refactor | Estandarizar TODOS los text inputs/textareas (y selects) a los tags canónicos `text-input.tag` / `dropdown.tag` con `maxlength`=`@Size`, placeholder i18n y char counter; gold standard = modal report product. Agentes paralelos por archivo |
 
 ---
 

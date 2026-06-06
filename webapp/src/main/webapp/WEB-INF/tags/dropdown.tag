@@ -14,6 +14,10 @@
 <%@ attribute name="cssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="selectCssClass" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="msgKeyPrefix" required="false" type="java.lang.String" rtexprvalue="true" %>
+<%-- optionMsgPrefix: like msgKeyPrefix but resolves the label via ${optionMsgPrefix}.${opt}
+     (the enum's name() via toString) instead of ${opt.slug}. Use for enums whose i18n keys
+     are keyed by name() — e.g. report.reason.<NAME>, report.resolution.action.<NAME>. --%>
+<%@ attribute name="optionMsgPrefix" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%-- Plain HTML mode (no Spring form binding) — used when optionsMap is provided --%>
 <%@ attribute name="name" required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="selected" required="false" type="java.lang.String" rtexprvalue="true" %>
@@ -78,6 +82,11 @@
                             <form:option value="" label="${placeholder}" />
                         </c:if>
                         <c:choose>
+                            <c:when test="${not empty optionMsgPrefix}">
+                                <c:forEach var="opt" items="${options}">
+                                    <form:option value="${opt}"><spring:message code="${optionMsgPrefix}.${opt}"/></form:option>
+                                </c:forEach>
+                            </c:when>
                             <c:when test="${not empty msgKeyPrefix}">
                                 <c:forEach var="opt" items="${options}">
                                     <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}"/></form:option>
@@ -115,6 +124,11 @@
                         <form:option value="" label="${placeholder}" />
                     </c:if>
                     <c:choose>
+                        <c:when test="${not empty optionMsgPrefix}">
+                            <c:forEach var="opt" items="${options}">
+                                <form:option value="${opt}"><spring:message code="${optionMsgPrefix}.${opt}"/></form:option>
+                            </c:forEach>
+                        </c:when>
                         <c:when test="${not empty msgKeyPrefix}">
                             <c:forEach var="opt" items="${options}">
                                 <form:option value="${opt.name()}"><spring:message code="${msgKeyPrefix}.${opt.slug}"/></form:option>

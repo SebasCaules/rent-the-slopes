@@ -2,10 +2,14 @@
     'use strict';
 
     document.querySelectorAll('[data-char-wrap]').forEach(function (wrap) {
+        // Idempotent: the script is loaded globally (head.jsp); skip wraps already wired
+        // so a stray per-page include can't attach a second listener.
+        if (wrap.dataset.charInit) return;
         var input   = wrap.querySelector('[data-char-input]');
         var current = wrap.querySelector('[data-char-current]');
         var maxEl   = wrap.querySelector('[data-char-max]');
         if (!input || !current || !maxEl) return;
+        wrap.dataset.charInit = '1';
         var max = parseInt(input.getAttribute('maxlength'), 10) || parseInt(maxEl.textContent, 10) || 500;
         maxEl.textContent = String(max);
         var update = function () {

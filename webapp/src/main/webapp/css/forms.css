@@ -208,3 +208,65 @@ textarea.form-control:focus {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ---- Char counter chip (shared by every <paw:text-input> with maxlength) ----
+   Lives here in the global forms.css so the chip is styled on EVERY page that uses
+   the component — not just the publish/edit flow. Pages that only link a page-specific
+   stylesheet (admin, auth, location, my-listings) would otherwise render the counter as
+   unstyled inline text. Colors come from semantic tokens, so the chip flips in dark mode
+   with no override. */
+.publish-field__char-wrap {
+  position: relative;
+}
+
+/* The [data-char-wrap] attribute bumps specificity to (0,3,1) so this reserved bottom
+   band beats page-level textarea padding overrides (e.g. .admin-report-section
+   textarea.publish-field__control) regardless of stylesheet load order. */
+.publish-field__char-wrap[data-char-wrap] textarea.publish-field__control {
+  padding-bottom: 2.2rem;
+}
+
+.publish-field__char-count {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.55rem;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text) 10%, transparent);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  pointer-events: none;
+}
+
+.publish-field__char-wrap.is-near-limit .publish-field__char-count {
+  color: var(--color-warning-text);
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+}
+
+.publish-field__char-wrap.is-at-limit .publish-field__char-count {
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.publish-field__char-suffix {
+  margin-left: 0.35rem;
+  color: inherit;
+  opacity: 0.65;
+  font-weight: 500;
+}
+
+/* Inline variant — single-line text inputs. The chip sits bottom-right, identical to
+   the textarea variant, so the counter lands in the same corner across every text input.
+   The reserved right padding keeps typed text from sliding under the chip. */
+.publish-field__char-wrap--inline .publish-field__control {
+  padding-right: 4.5rem;
+}

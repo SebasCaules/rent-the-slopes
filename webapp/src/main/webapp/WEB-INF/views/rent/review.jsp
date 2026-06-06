@@ -188,8 +188,6 @@
      data-config="<c:out value='${reviewUploadConfigJson}'/>"
      hidden></div>
 
-<c:url var="charCounterJsUrl"   value="/assets/js/char-counter.js"/>
-<script src="${charCounterJsUrl}"></script>
 <c:url var="uploadHandlerJsUrl" value="/assets/js/upload-handler.js"/>
 <script src="${uploadHandlerJsUrl}"></script>
 <c:url var="reviewFormJsUrl"    value="/assets/js/review-form.js"/>

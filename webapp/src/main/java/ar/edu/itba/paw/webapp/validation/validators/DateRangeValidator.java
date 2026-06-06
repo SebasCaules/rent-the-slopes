@@ -19,6 +19,9 @@ public class DateRangeValidator implements ConstraintValidator<ValidDateRange, D
         if (form.getRangeFrom().isBefore(form.getRangeTo())) {
             return true;
         }
+        if (form.allowsSameDay() && form.getRangeFrom().isEqual(form.getRangeTo())) {
+            return true;
+        }
         context.disableDefaultConstraintViolation();
         context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
                 .addPropertyNode(form.getRangeErrorField())

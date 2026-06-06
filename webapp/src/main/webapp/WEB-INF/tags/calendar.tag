@@ -20,6 +20,7 @@
 <%@ attribute name="currencySymbol"    required="false" type="java.lang.String" rtexprvalue="true" %>
 <%@ attribute name="allowPast"         required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="allowFuture"       required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="allowSameDay"      required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="genericBlocked"    required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <spring:message code="calendar.label"              var="defaultLabel"/>
@@ -65,6 +66,7 @@
     data-max="${fn:escapeXml(max)}"
     data-allow-past="${allowPast eq true ? 'true' : 'false'}"
     data-allow-future="${allowFuture eq false ? 'false' : 'true'}"
+    data-allow-same-day="${allowSameDay eq true ? 'true' : 'false'}"
     data-generic-blocked="${genericBlocked eq true ? 'true' : 'false'}"
     data-blocked-ranges="${fn:escapeXml(resolvedBlockedRanges)}"
     data-rented-ranges="${fn:escapeXml(resolvedRentedRanges)}"
@@ -223,6 +225,7 @@
     this.maxDate     = CS.parseIso(root.getAttribute("data-max"));
     this.allowPast      = root.getAttribute("data-allow-past") === "true";
     this.allowFuture    = root.getAttribute("data-allow-future") !== "false";
+    this.allowSameDay   = root.getAttribute("data-allow-same-day") === "true";
     this.genericBlocked = root.getAttribute("data-generic-blocked") === "true";
     this.monthNames     = (root.getAttribute("data-months") || "").split(",");
 
@@ -440,7 +443,12 @@
       this.announce(this.msgStartSelected);
       this.openPopover();
     } else if (!this.endDate) {
-      if (date.getTime() <= this.startDate.getTime()) {
+      if (this.allowSameDay && date.getTime() === this.startDate.getTime()) {
+        this.endDate   = date;
+        this.hoverDate = null;
+        this.announce(this.msgRangeSelected);
+        this.closePopover();
+      } else if (date.getTime() <= this.startDate.getTime()) {
         this.startDate = date;
         this.hoverDate = null;
         this.announce(this.msgStartUpdated);

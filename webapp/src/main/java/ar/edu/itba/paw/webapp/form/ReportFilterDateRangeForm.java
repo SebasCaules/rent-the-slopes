@@ -27,4 +27,8 @@ public class ReportFilterDateRangeForm implements DateRange {
     @Override public LocalDate getRangeFrom()      { return fromDate; }
     @Override public LocalDate getRangeTo()        { return toDate; }
     @Override public String    getRangeErrorField() { return "toDate"; }
+
+    // The reports filter covers a closed, inclusive interval (createdAt between fromDate 00:00 and
+    // toDate 23:59), so filtering a single day with fromDate == toDate is valid.
+    @Override public boolean   allowsSameDay()     { return true; }
 }

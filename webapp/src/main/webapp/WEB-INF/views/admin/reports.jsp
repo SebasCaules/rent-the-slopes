@@ -142,7 +142,8 @@
                             startValue="${filterFromDate != null ? filterFromDate : ''}"
                             endValue="${filterToDate != null ? filterToDate : ''}"
                             allowPast="${true}"
-                            allowFuture="${false}"/>
+                            allowFuture="${false}"
+                            allowSameDay="${true}"/>
                     <spring:bind path="reportFilterDateRangeForm.fromDate">
                         <c:if test="${status.error}">
                             <p class="formError"><c:out value="${status.errorMessage}"/></p>
@@ -178,20 +179,56 @@
                     <c:if test="${not empty filterStatus}">
                         <spring:message code="report.status.${filterStatus}" var="chipStatusVal"/>
                         <spring:message code="admin.reports.filters.chip.status" arguments="${chipStatusVal}" var="chipStatus"/>
-                        <span class="admin-filter-chip"><i class="bi bi-shield-check" aria-hidden="true"></i><c:out value="${chipStatus}"/></span>
+                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipStatus}" var="chipStatusRemove"/>
+                        <c:url var="removeStatusUrl" value="/admin/reports">
+                            <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                            <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
+                            <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
+                        </c:url>
+                        <span class="admin-filter-chip">
+                            <i class="bi bi-shield-check" aria-hidden="true"></i><c:out value="${chipStatus}"/>
+                            <a class="admin-filter-chip__remove" href="${removeStatusUrl}" aria-label="${chipStatusRemove}" title="${chipStatusRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                        </span>
                     </c:if>
                     <c:if test="${not empty filterReason}">
                         <spring:message code="report.reason.${filterReason}" var="chipReasonVal"/>
                         <spring:message code="admin.reports.filters.chip.reason" arguments="${chipReasonVal}" var="chipReason"/>
-                        <span class="admin-filter-chip"><i class="bi bi-flag" aria-hidden="true"></i><c:out value="${chipReason}"/></span>
+                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipReason}" var="chipReasonRemove"/>
+                        <c:url var="removeReasonUrl" value="/admin/reports">
+                            <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                            <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
+                            <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
+                        </c:url>
+                        <span class="admin-filter-chip">
+                            <i class="bi bi-flag" aria-hidden="true"></i><c:out value="${chipReason}"/>
+                            <a class="admin-filter-chip__remove" href="${removeReasonUrl}" aria-label="${chipReasonRemove}" title="${chipReasonRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                        </span>
                     </c:if>
                     <c:if test="${filterFromDate != null}">
                         <spring:message code="admin.reports.filters.chip.fromDate" arguments="${filterFromDate}" var="chipFrom"/>
-                        <span class="admin-filter-chip"><i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipFrom}"/></span>
+                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipFrom}" var="chipFromRemove"/>
+                        <c:url var="removeFromUrl" value="/admin/reports">
+                            <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                            <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                            <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
+                        </c:url>
+                        <span class="admin-filter-chip">
+                            <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipFrom}"/>
+                            <a class="admin-filter-chip__remove" href="${removeFromUrl}" aria-label="${chipFromRemove}" title="${chipFromRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                        </span>
                     </c:if>
                     <c:if test="${filterToDate != null}">
                         <spring:message code="admin.reports.filters.chip.toDate" arguments="${filterToDate}" var="chipTo"/>
-                        <span class="admin-filter-chip"><i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipTo}"/></span>
+                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipTo}" var="chipToRemove"/>
+                        <c:url var="removeToUrl" value="/admin/reports">
+                            <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                            <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                            <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
+                        </c:url>
+                        <span class="admin-filter-chip">
+                            <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipTo}"/>
+                            <a class="admin-filter-chip__remove" href="${removeToUrl}" aria-label="${chipToRemove}" title="${chipToRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                        </span>
                     </c:if>
                 </div>
             </c:if>

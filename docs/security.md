@@ -36,6 +36,15 @@ Two pieces are required:
 - `formLogin` configures `usernameParameter("email")` and `passwordParameter("password")`; the login form posts to `/login`.
 - Static assets (`/css/**`, `/js/**`, `/assets/**`, `/images/**`, `/favicon.ico`, `/error/**`, `/.well-known/**`) are `permitAll()`.
 
+### CSRF — disabled on purpose (NOT a finding)
+
+`WebAuthConfig.filterChain` disables CSRF: `WebAuthConfig.java:142` → `.csrf(AbstractHttpConfigurer::disable)`. **This is deliberate and is the cátedra-shown pattern**, not a vulnerability to fix:
+
+- The course material disables CSRF explicitly — `wiki/concepts/spring-security.md:102` (`.csrf(csrf -> csrf.disable())`) and `wiki/sources/clase-5-spring-security-logging.md:107` (`.and().csrf().disable();`).
+- It is the standing team decision for this project; the `pawserver` deploy runs this way.
+
+**Do not re-flag CSRF disabled as a finding.** Any audit, `/corrector-eyes`, or `/gp` pass that surfaces "CSRF disabled → habilitar CSRF" is a **false-positive** here — close it citing this section. (Historical note: `0_Plans/audits/ad-hoc/admin-panel-and-deactivation-audit.md` A-SEC1 raised it as ALTA and cited `docs/correcciones-cohorte.md §3.1`; that citation is **inexact** — `correcciones-cohorte.md` does not mention CSRF — so A-SEC1 is discarded.)
+
 ### Role naming
 
 - Role names **must** be prefixed with `ROLE_` in `GrantedAuthority` (e.g., `new SimpleGrantedAuthority("ROLE_USER")`).

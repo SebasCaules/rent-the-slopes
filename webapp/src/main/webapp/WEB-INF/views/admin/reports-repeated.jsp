@@ -56,25 +56,21 @@
 
         <c:choose>
             <c:when test="${empty repeatedProducts and empty repeatedProviders}">
-                <div class="admin-empty">
-                    <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
-                    <paw:h3 cssClass="admin-empty__title" text="${emptyAllTitle}"/>
-                    <p class="admin-empty__description"><c:out value="${emptyAllDescription}"/></p>
-                    <div class="admin-empty__cta">
-                        <paw:button text="${emptyAllCta}" variant="secondary" size="md" href="${reportsTabUrl}"/>
-                    </div>
-                </div>
+                <paw:empty-state icon="bi-shield-check"
+                                 title="${emptyAllTitle}"
+                                 description="${emptyAllDescription}"
+                                 ctaText="${emptyAllCta}"
+                                 ctaHref="${reportsTabUrl}"/>
             </c:when>
             <c:otherwise>
                 <div class="row g-4">
                     <div class="col-12 col-lg-6">
                         <c:choose>
                             <c:when test="${empty repeatedProducts}">
-                                <div class="admin-empty admin-empty--inline">
-                                    <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
-                                    <paw:h3 cssClass="admin-empty__title" text="${emptyProductsTitle}"/>
-                                    <p class="admin-empty__description"><c:out value="${emptyProductsDescription}"/></p>
-                                </div>
+                                <paw:empty-state icon="bi-shield-check"
+                                                 title="${emptyProductsTitle}"
+                                                 description="${emptyProductsDescription}"
+                                                 compact="true"/>
                             </c:when>
                             <c:otherwise>
                                 <div class="admin-leaderboard">
@@ -151,11 +147,10 @@
                     <div class="col-12 col-lg-6">
                         <c:choose>
                             <c:when test="${empty repeatedProviders}">
-                                <div class="admin-empty admin-empty--inline">
-                                    <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
-                                    <paw:h3 cssClass="admin-empty__title" text="${emptyProvidersTitle}"/>
-                                    <p class="admin-empty__description"><c:out value="${emptyProvidersDescription}"/></p>
-                                </div>
+                                <paw:empty-state icon="bi-shield-check"
+                                                 title="${emptyProvidersTitle}"
+                                                 description="${emptyProvidersDescription}"
+                                                 compact="true"/>
                             </c:when>
                             <c:otherwise>
                                 <div class="admin-leaderboard">

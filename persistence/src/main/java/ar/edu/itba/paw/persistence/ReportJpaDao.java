@@ -223,8 +223,10 @@ public class ReportJpaDao implements ReportDao {
         }
         final Long total = em.createQuery(
                 "SELECT COUNT(r) FROM Report r WHERE r.product.provider.id = :pid " +
+                        "AND r.status = :pending " +
                         "AND r.adminQuestion IS NOT NULL AND r.providerResponse IS NULL", Long.class)
                 .setParameter("pid", providerId)
+                .setParameter("pending", ReportStatus.PENDING)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
         final int offset = Math.max(0, (pageNumber - 1) * pageSize);
@@ -233,9 +235,11 @@ public class ReportJpaDao implements ReportDao {
         }
         final List<Long> ids = em.createQuery(
                 "SELECT r.id FROM Report r WHERE r.product.provider.id = :pid " +
+                        "AND r.status = :pending " +
                         "AND r.adminQuestion IS NOT NULL AND r.providerResponse IS NULL " +
                         "ORDER BY r.adminQuestionAt DESC, r.id DESC", Long.class)
                 .setParameter("pid", providerId)
+                .setParameter("pending", ReportStatus.PENDING)
                 .setFirstResult(offset)
                 .setMaxResults(pageSize)
                 .getResultList();
@@ -317,8 +321,10 @@ public class ReportJpaDao implements ReportDao {
         if (providerId == null) return 0L;
         final Long total = em.createQuery(
                 "SELECT COUNT(r) FROM Report r WHERE r.product.provider.id = :pid " +
+                        "AND r.status = :pending " +
                         "AND r.adminQuestion IS NOT NULL AND r.providerResponse IS NULL", Long.class)
                 .setParameter("pid", providerId)
+                .setParameter("pending", ReportStatus.PENDING)
                 .getSingleResult();
         return total != null ? total : 0L;
     }

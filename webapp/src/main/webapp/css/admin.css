@@ -2699,61 +2699,8 @@ a.admin-status-badge {
   margin: 0;
 }
 
-/* ---------------- Empty state ---------------- */
-
-.admin-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 3.5rem 1.5rem;
-  background: var(--color-surface);
-  border: 1px dashed var(--color-border);
-  border-radius: 0.85rem;
-}
-
-.admin-empty__icon {
-  font-size: 3.2rem;
-  line-height: 1;
-  margin-bottom: 1rem;
-  color: var(--color-text-subtle);
-}
-
-.admin-empty__title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.admin-empty__description {
-  margin: 0.5rem 0 0;
-  max-width: 36rem;
-  font-size: 0.95rem;
-  color: var(--color-text-subtle);
-}
-
-.admin-empty__cta {
-  margin-top: 1.25rem;
-}
-
-.admin-empty--inline {
-  padding: 2rem 1rem;
-}
-
-.admin-empty--inline .admin-empty__icon {
-  font-size: 2.4rem;
-  margin-bottom: 0.6rem;
-}
-
-.admin-empty--inline .admin-empty__title {
-  font-size: 1rem;
-}
-
-.admin-empty--inline .admin-empty__description {
-  font-size: 0.875rem;
-}
+/* Empty states use the canonical <paw:empty-state> tag (compact variant);
+   styles live in inline-replacements.css (.empty-state / .empty-state--compact). */
 
 /* ---------------- Responsive ---------------- */
 
@@ -3275,7 +3222,6 @@ a.admin-status-badge {
 .admin-report-summary,
 .admin-leaderboard,
 .admin-leaderboard__row,
-.admin-empty,
 .admin-filter-chip,
 .admin-tabs__link,
 .admin-table tbody tr,
@@ -3308,8 +3254,7 @@ a.admin-status-badge {
 @media (prefers-reduced-motion: no-preference) {
   .admin-report-summary,
   .admin-report-section,
-  .admin-leaderboard,
-  .admin-empty {
+  .admin-leaderboard {
     animation: admin-rise-in 320ms ease-out both;
   }
 
@@ -3497,19 +3442,6 @@ a.admin-status-badge {
   }
 }
 
-/* === [H] Empty state icon — gentle float (only for full empty state) === */
-@media (prefers-reduced-motion: no-preference) {
-  .admin-empty:not(.admin-empty--inline) .admin-empty__icon i {
-    display: inline-block;
-    animation: admin-icon-float 3s ease-in-out infinite;
-  }
-}
-
-@keyframes admin-icon-float {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-3px); }
-}
-
 /* === [I] Focus polish — ensure consistent halo across moderation flow === */
 .admin-table__row--clickable:focus-within,
 .admin-filter-chip:focus-visible,
@@ -3675,12 +3607,6 @@ a.admin-status-badge {
   border-radius: 0;
   box-shadow: none;
   margin: 0;
-}
-
-.admin-panel .admin-empty {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }
 
 /* Pagination sits below the table — keep a comfortable gap without panel chrome */

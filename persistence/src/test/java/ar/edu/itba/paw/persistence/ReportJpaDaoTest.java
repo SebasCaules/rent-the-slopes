@@ -585,7 +585,8 @@ public class ReportJpaDaoTest {
 
     @Test
     public void testFindAwaitingProviderResponseByProviderIdWhenAwaitingReportExistsReturnsPage() {
-        // 1. Arrange — provider 1 has exactly one report (id=5) with admin_question set and no response.
+        // 1. Arrange — provider 1 owns report 5 (PENDING, awaiting) and report 4 (REJECTED with an
+        // admin_question but no response). Only the PENDING one is awaiting; the terminal one is excluded.
         final Long providerId = POPULATOR_PROVIDER_1_ID;
         final int pageNumber = 1;
         final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD5_AWAITING_RESPONSE_ID);
@@ -634,7 +635,8 @@ public class ReportJpaDaoTest {
 
     @Test
     public void testCountAwaitingProviderResponseByProviderIdWhenHasMatchesReturnsCount() {
-        // 1. Arrange
+        // 1. Arrange — provider 1 has report 5 (PENDING, awaiting) and report 4 (REJECTED with an
+        // admin_question). The terminal report must not be counted, so the expected count is 1, not 2.
         final Long providerId = POPULATOR_PROVIDER_1_ID;
 
         // 2. Exercise

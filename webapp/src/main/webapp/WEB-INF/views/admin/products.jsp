@@ -84,13 +84,10 @@
             <div class="admin-panel__body">
         <c:choose>
             <c:when test="${empty productsPage.content}">
-                <div class="admin-empty admin-empty--inline">
-                    <div class="admin-empty__icon" aria-hidden="true">
-                        <i class="bi bi-box-seam"></i>
-                    </div>
-                    <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
-                    <p class="admin-empty__description"><c:out value="${emptyDescription}"/></p>
-                </div>
+                <paw:empty-state icon="bi-box-seam"
+                                 title="${emptyTitle}"
+                                 description="${emptyDescription}"
+                                 compact="true"/>
             </c:when>
             <c:otherwise>
                 <div class="admin-table-wrap">

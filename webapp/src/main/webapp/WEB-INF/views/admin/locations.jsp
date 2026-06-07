@@ -92,12 +92,9 @@
             <div class="admin-panel__body">
                 <c:choose>
                     <c:when test="${empty pendingLocations}">
-                        <div class="admin-empty admin-empty--inline">
-                            <div class="admin-empty__icon" aria-hidden="true">
-                                <i class="bi bi-check2-circle"></i>
-                            </div>
-                            <paw:h3 cssClass="admin-empty__title" text="${emptyTitle}"/>
-                        </div>
+                        <paw:empty-state icon="bi-check2-circle"
+                                         title="${emptyTitle}"
+                                         compact="true"/>
                     </c:when>
                     <c:otherwise>
                         <div class="admin-table-wrap">
@@ -195,12 +192,9 @@
             <div class="admin-panel__body">
                 <c:choose>
                     <c:when test="${empty activeLocations}">
-                        <div class="admin-empty admin-empty--inline">
-                            <div class="admin-empty__icon" aria-hidden="true">
-                                <i class="bi bi-geo-alt"></i>
-                            </div>
-                            <paw:h3 cssClass="admin-empty__title" text="${activeEmptyTitle}"/>
-                        </div>
+                        <paw:empty-state icon="bi-geo-alt"
+                                         title="${activeEmptyTitle}"
+                                         compact="true"/>
                     </c:when>
                     <c:otherwise>
                         <ul class="admin-locations-grid" role="list">

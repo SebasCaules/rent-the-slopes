@@ -212,25 +212,18 @@
                     <c:when test="${not empty query}">
                         <spring:message code="admin.users.empty.searched.title" var="searchedEmptyTitle"/>
                         <spring:message code="admin.users.empty.cta" var="emptyCtaLabel"/>
-                        <div class="admin-empty admin-empty--inline">
-                            <div class="admin-empty__icon" aria-hidden="true">
-                                <i class="bi bi-funnel"></i>
-                            </div>
-                            <paw:h3 cssClass="admin-empty__title"><c:out value="${searchedEmptyTitle}"/></paw:h3>
-                            <p class="admin-empty__description"><c:out value="${emptySearchedDescription}"/></p>
-                            <div class="admin-empty__cta">
-                                <paw:button text="${emptyCtaLabel}" variant="primary" size="md" href="${searchUrl}"/>
-                            </div>
-                        </div>
+                        <paw:empty-state icon="bi-funnel"
+                                         title="${searchedEmptyTitle}"
+                                         description="${emptySearchedDescription}"
+                                         ctaText="${emptyCtaLabel}"
+                                         ctaHref="${searchUrl}"
+                                         compact="true"/>
                     </c:when>
                     <c:otherwise>
-                        <div class="admin-empty admin-empty--inline">
-                            <div class="admin-empty__icon" aria-hidden="true">
-                                <i class="bi bi-people"></i>
-                            </div>
-                            <paw:h3 cssClass="admin-empty__title"><c:out value="${emptyTitle}"/></paw:h3>
-                            <p class="admin-empty__description"><c:out value="${emptyDescription}"/></p>
-                        </div>
+                        <paw:empty-state icon="bi-people"
+                                         title="${emptyTitle}"
+                                         description="${emptyDescription}"
+                                         compact="true"/>
                     </c:otherwise>
                 </c:choose>
             </c:when>

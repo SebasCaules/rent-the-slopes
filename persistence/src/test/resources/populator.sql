@@ -253,9 +253,11 @@ INSERT INTO reports (id, product_id, reporter_user_id, reason, comments, status,
         '2025-03-01 10:00:00', '2025-03-02 10:00:00', 1,
         NULL, NULL, NULL,
         NULL, NULL),
+    -- REJECTED report that once had an admin question (provider never responded, admin then rejected).
+    -- Terminal status → must NOT count as "awaiting provider response" despite admin_question being set.
     (4, 2, 3, 'PROHIBITED_ITEM',       '[REPORT_COMMENT_4]', 'REJECTED', 'NO_ACTION',
         '2025-04-01 10:00:00', '2025-04-02 10:00:00', 1,
-        NULL, NULL, NULL,
+        '[ADMIN_QUESTION]', '2025-04-02 09:00:00', 1,
         NULL, NULL),
     (5, 5, 2, 'SPAM_DUPLICATE',        '[REPORT_COMMENT_5]', 'PENDING',  NULL,
         '2025-05-01 10:00:00', NULL, NULL,

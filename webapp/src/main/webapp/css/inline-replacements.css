@@ -223,6 +223,13 @@
 .empty-state__title { font-weight: 700; text-align: center; }
 .empty-state__desc  { max-width: 38ch; color: var(--color-text-muted); text-align: center; }
 
+/* Compact variant — same accent badge + h2, tighter vertical padding so it
+   fits inside dense panels/tables (admin views) without a full-screen gap. */
+.empty-state--compact {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+
 
 /* === LANDING STEPS === */
 .landing-step-icon {

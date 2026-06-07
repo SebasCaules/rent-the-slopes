@@ -61,11 +61,10 @@
             <div class="admin-panel__body">
         <c:choose>
             <c:when test="${empty actionsPage.content}">
-                <div class="admin-empty admin-empty--inline">
-                    <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-clock-history"></i></div>
-                    <paw:h3 cssClass="admin-empty__title" text="${emptyTitle}"/>
-                    <p class="admin-empty__description"><c:out value="${emptyDescription}"/></p>
-                </div>
+                <paw:empty-state icon="bi-clock-history"
+                                 title="${emptyTitle}"
+                                 description="${emptyDescription}"
+                                 compact="true"/>
             </c:when>
             <c:otherwise>
                 <div class="admin-table-wrap">

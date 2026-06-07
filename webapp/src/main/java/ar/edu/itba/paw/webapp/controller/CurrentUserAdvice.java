@@ -54,8 +54,10 @@ public class CurrentUserAdvice {
         }
         final Long userId = loggedUser.getId();
         final boolean renterPending = rentService.hasRenterPendingAction(userId);
-        final boolean providerPending = rentService.hasProviderPendingAction(userId)
-                || reportService.countReportsAwaitingProviderResponse(userId) > 0;
+        final boolean providerPending = rentService.hasProviderPendingAction(userId);
+        // Pending admin question on a moderation report → dot on "My listings" (the inbox lives
+        // under /my-listings/reports), kept separate from the rent-request dot on "Requests".
+        final boolean listingsPending = reportService.countReportsAwaitingProviderResponse(userId) > 0;
         final boolean emailUnverified = !loggedUser.isVerified();
         boolean adminReports = false;
         boolean adminLocations = false;
@@ -63,7 +65,7 @@ public class CurrentUserAdvice {
             adminReports = reportService.hasPendingReports();
             adminLocations = locationService.hasPendingLocations();
         }
-        return new NavbarCounters(renterPending, providerPending, emailUnverified,
+        return new NavbarCounters(renterPending, providerPending, listingsPending, emailUnverified,
                 adminReports, adminLocations);
     }
 }

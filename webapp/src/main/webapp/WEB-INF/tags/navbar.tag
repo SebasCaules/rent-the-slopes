@@ -34,6 +34,7 @@
 <spring:message code="navbar.avatar.alt" var="navAvatarAlt"/>
 <spring:message code="navbar.notification.dot" var="navDotAriaAny"/>
 <spring:message code="navbar.notification.profile" var="navDotAriaProfile"/>
+<spring:message code="navbar.notification.myListings" var="navDotAriaMyListings"/>
 <spring:message code="navbar.notification.myRentals" var="navDotAriaMyRentals"/>
 <spring:message code="navbar.notification.requests" var="navDotAriaRequests"/>
 <spring:message code="navbar.notification.admin" var="navDotAriaAdmin"/>
@@ -142,7 +143,12 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item navbar-profile-menu__item" href="${myListingsUrl}">
-                                        <i class="bi bi-bag-check"></i>
+                                        <span class="icon-with-dot">
+                                            <i class="bi bi-bag-check"></i>
+                                            <t:notification-dot show="${navbarCounters.listingsPending}"
+                                                                ariaLabel="${navDotAriaMyListings}"
+                                                                variant="inline" />
+                                        </span>
                                         <span><spring:message code="navbar.myListings"/></span>
                                     </a>
                                 </li>

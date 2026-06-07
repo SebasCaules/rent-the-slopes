@@ -9,21 +9,24 @@ package ar.edu.itba.paw.webapp.dto;
  */
 public final class NavbarCounters {
 
-    public static final NavbarCounters EMPTY = new NavbarCounters(false, false, false, false, false);
+    public static final NavbarCounters EMPTY = new NavbarCounters(false, false, false, false, false, false);
 
     private final boolean renterPending;
     private final boolean providerPending;
+    private final boolean listingsPending;
     private final boolean emailUnverified;
     private final boolean adminReportsPending;
     private final boolean adminLocationsPending;
 
     public NavbarCounters(final boolean renterPending,
                           final boolean providerPending,
+                          final boolean listingsPending,
                           final boolean emailUnverified,
                           final boolean adminReportsPending,
                           final boolean adminLocationsPending) {
         this.renterPending = renterPending;
         this.providerPending = providerPending;
+        this.listingsPending = listingsPending;
         this.emailUnverified = emailUnverified;
         this.adminReportsPending = adminReportsPending;
         this.adminLocationsPending = adminLocationsPending;
@@ -31,6 +34,14 @@ public final class NavbarCounters {
 
     public boolean isRenterPending() { return renterPending; }
     public boolean isProviderPending() { return providerPending; }
+
+    /**
+     * True iff the provider has a pending admin question to answer (a moderation report awaiting
+     * the provider's response). Drives the dot on the "My listings" menu item, since that is where
+     * the moderation inbox ({@code /my-listings/reports}) lives.
+     */
+    public boolean isListingsPending() { return listingsPending; }
+
     public boolean isEmailUnverified() { return emailUnverified; }
     public boolean isAdminReportsPending() { return adminReportsPending; }
     public boolean isAdminLocationsPending() { return adminLocationsPending; }
@@ -47,7 +58,7 @@ public final class NavbarCounters {
 
     /** True iff at least one dot would be rendered anywhere — drives the avatar-level dot. */
     public boolean isAnyPending() {
-        return renterPending || providerPending || emailUnverified
+        return renterPending || providerPending || listingsPending || emailUnverified
                 || adminReportsPending || adminLocationsPending;
     }
 }

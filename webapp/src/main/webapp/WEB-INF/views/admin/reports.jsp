@@ -259,21 +259,18 @@
                 <c:set var="hasReportFilters" value="${activeFilterCount > 0}"/>
                 <c:choose>
                     <c:when test="${hasReportFilters}">
-                        <div class="admin-empty admin-empty--inline">
-                            <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-funnel"></i></div>
-                            <paw:h3 cssClass="admin-empty__title" text="${emptyFilteredTitle}"/>
-                            <p class="admin-empty__description"><c:out value="${emptyFilteredDescription}"/></p>
-                            <div class="admin-empty__cta">
-                                <paw:button text="${emptyFilteredCta}" variant="secondary" size="md" href="${filterAction}"/>
-                            </div>
-                        </div>
+                        <paw:empty-state icon="bi-funnel"
+                                         title="${emptyFilteredTitle}"
+                                         description="${emptyFilteredDescription}"
+                                         ctaText="${emptyFilteredCta}"
+                                         ctaHref="${filterAction}"
+                                         compact="true"/>
                     </c:when>
                     <c:otherwise>
-                        <div class="admin-empty admin-empty--inline">
-                            <div class="admin-empty__icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
-                            <paw:h3 cssClass="admin-empty__title" text="${emptyNoFiltersTitle}"/>
-                            <p class="admin-empty__description"><c:out value="${emptyNoFiltersDescription}"/></p>
-                        </div>
+                        <paw:empty-state icon="bi-shield-check"
+                                         title="${emptyNoFiltersTitle}"
+                                         description="${emptyNoFiltersDescription}"
+                                         compact="true"/>
                     </c:otherwise>
                 </c:choose>
             </c:when>

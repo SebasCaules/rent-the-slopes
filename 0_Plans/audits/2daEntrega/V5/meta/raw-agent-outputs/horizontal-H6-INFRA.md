@@ -21,7 +21,8 @@
 **VEREDICTO: FALSO POSITIVO / STALE.** `WebConfig.java:55-57` importa `com.fasterxml.jackson.databind.ObjectMapper`, `SerializationFeature` y `com.fasterxml.jackson.datatype.jsr310.JavaTimeModule`. `webapp/pom.xml:92-100` declara explícitamente `jackson-databind` y `jackson-datatype-jsr310` (versión inherited del parent BOM `pom.xml:41,269-279`, propiedad `<jackson.version>2.15.2</jackson.version>`). **No resuelve transitivamente, está declarado. Cerrar B-05.**
 
 ### B-11 — Jetty plugin `<path>8080</path>` inválido
-**VEREDICTO: STILL TRUE — finding válido.** `webapp/pom.xml:223` `<path>8080</path>` no es elemento válido del `jetty-maven-plugin` 10.x. Para fijar puerto se usa `<httpConnector><port>8080</port></httpConnector>`. El plugin lo ignora silenciosamente (default 8080 igual sirve, por eso no se nota). Severidad B (Build).
+**VEREDICTO ORIGINAL (Qwen):** STILL TRUE — finding válido.
+**REVERIFICACIÓN (2026-06-07): STALE — ya arreglado.** `webapp/pom.xml` ya NO tiene `<path>8080</path>` (el agente auditó una versión desactualizada). El pom padre tiene `<httpConnector><port>8080</port></httpConnector>` en `<pluginManagement>` y `<jetty-maven-plugin.version>10.0.24</jetty-maven-plugin.version>` como property. **Cerrar B-11 en ESTADO.md.**
 
 ### hsqldb scope en webapp/pom.xml
 **VEREDICTO: CORRECTO.** `webapp/pom.xml` NO declara `hsqldb` (lo usa solo `persistence/pom.xml:56-58`, scope `test` heredado del parent BOM `pom.xml:166-170`). `mvn help:effective-pom -pl webapp | grep hsqldb` solo aparece dentro de `<dependencyManagement>` (inherited, no resuelto como dep). **No hay leak a runtime del WAR.**

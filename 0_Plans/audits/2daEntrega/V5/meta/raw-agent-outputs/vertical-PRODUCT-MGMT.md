@@ -4,6 +4,18 @@ Auditor: forensic single-agent pass (vertical slice).
 Repo: `paw-2026a-10` · branch `main` · commit `d005ce61`.
 Scope: publish / edit / replicate / image / detail+quote stack (controllers → forms/validators → services → DAOs → JPA model → JSPs/tags/JS).
 
+---
+
+## ⚡ RE-VERIFICACIÓN CONTRA CÓDIGO ACTUAL (2026-06-07)
+
+| ID | Finding | Veredicto |
+|----|---------|-----------|
+| M-PMG-02 | `editProduct.jsp`/`replicateProduct.jsp` con EL crudo en `data-image-ids` | **STALE** — ambos usan `data-image-ids="<c:out value='${imageIdsJson}'/>"` |
+| A-PMG-01 | IDOR en `replicateProduct` — `copyImages` sin validar ownership de imageIds | **ABIERTO** — `ProductServiceImpl.replicateProduct` pasa `sourceImageIds` del form directo a `imageService.copyImages()` sin verificar que pertenezcan al `sourceProductId` → **ESTADO.md: A-PMG-01** |
+| V-PMG-05 | `image-gallery.tag:18` `onclick="showImage(${image})"` sin `<c:out>` | **RIESGO NIL** — `image` es `Long` (número); no puede inyectar script. Violación de convención `<c:out>` pero sin impacto real. No se registra en ESTADO.md. |
+
+---
+
 Prefijos: S(eguridad) · L(ógica) · A(rquitectura) · M(odelo) · V(istas) · T(ests) · B(ase de datos) · C(onfig) · I(dioma/i18n).
 
 ---

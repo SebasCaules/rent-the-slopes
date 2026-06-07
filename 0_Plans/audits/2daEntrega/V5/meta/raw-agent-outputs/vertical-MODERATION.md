@@ -2,6 +2,19 @@
 
 **Branch:** main · **Commit:** d005ce61 · **Date:** 2026-06-03 · **Auditor:** Claude (Opus 4.7)
 
+---
+
+## ⚡ RE-VERIFICACIÓN CONTRA CÓDIGO ACTUAL (2026-06-07)
+
+| ID | Finding | Veredicto |
+|----|---------|-----------|
+| T-MOD-12 | Sin tests para `AdminActionService` | **STALE** — `AdminActionServiceImplTest.java` existe con 5 tests |
+| A-MOD-05 | Flash attr `bulkResolvedResolution` con raw `.name()` | **STALE** — `.name()` es el patrón correcto; JSP lo usa para construir una message key i18n (`report.resolution.${bulkResolvedResolution}`), no lo imprime crudo |
+| V-MOD-06/07 | `fn:substring` para formatear fechas | **PARCIALMENTE ABIERTO** — la mayoría migrada a `pawfn:fmtDateTime`; **quedan 2 instancias** en `admin/report-detail.jsp:422,440` → **ESTADO.md: M-V-DATE-01** |
+| M-MOD-10 | N+1 en `LocationJpaDao.findByStatus` — sin JOIN FETCH para `requester` | **ABIERTO** — confirmado en código: `findByStatus` (línea 65) no tiene JOIN FETCH; solo `findByIdWithRequester` (línea 43) lo tiene → **ESTADO.md: M-MOD-10** |
+
+---
+
 ## Scope
 
 Audit covers admin panel + reports submit/dashboard/detail + back-and-forth admin↔provider + repeated reports + locations admin + audit log + deactivate/reactivate users + admin invite, from controllers → services → DAOs → models/migrations → forms/validators → views.

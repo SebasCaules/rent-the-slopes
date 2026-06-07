@@ -6,6 +6,21 @@ Prefijos: **S**eguridad · **L**ayering · **A**rquitectura · **M**odel · **V*
 
 ---
 
+## ⚡ RE-VERIFICACIÓN CONTRA CÓDIGO ACTUAL (2026-06-07)
+
+| ID | Finding | Veredicto |
+|----|---------|-----------|
+| I-01 / B-I-STATS-01 | Abreviaciones de mes en inglés (`fn:substring(mv.month.month,0,3)`) en `statistics/product.jsp` en 5 lugares | **ABIERTO** — confirmado en líneas 239,253,288,304,325 → **ESTADO.md: B-I-STATS-01** |
+| I-02 | `arguments="${monthLabel},${mv.value}"` comma-sep en `statistics/product.jsp:241` — valor llega como String, rompería ChoiceFormat futuro | **ABIERTO** — menor / style; no registrado en ESTADO.md (out-of-scope para el corrector) |
+| T-01 / B-T-STATS-01 | `testFindByUserExcludesAnonymousRows` llama `findByUser` 2 veces en Exercise | **ABIERTO** — `ProductViewJpaDaoTest.java:330-331` → **ESTADO.md: B-T-STATS-01** |
+| B-01 / B-STATS-01 | `HistoryController` doble query cuando `page > totalPages` (clamp + re-fetch) | **ABIERTO** — `HistoryController.java:37-40` → **ESTADO.md: B-STATS-01** |
+| L-01 / B-L-STATS-01 | `RentJpaDao.avgRentDurationDaysByProduct` calcula AVG en Java (fetcha todos los Rent) | **ABIERTO** — `RentJpaDao.java:440-454` → **ESTADO.md: B-L-STATS-01** |
+| L-02 / B-L-STATS-02 | `RentJpaDao.countRepeatRenters` materializa List para llamar `.size()` | **ABIERTO** — `RentJpaDao.java:490-499` → **ESTADO.md: B-L-STATS-02** |
+
+---
+
+---
+
 ## RESUMEN EJECUTIVO
 
 | Sev | Pre | ID    | Título                                                                                                       | Archivo:línea(s)                                            |

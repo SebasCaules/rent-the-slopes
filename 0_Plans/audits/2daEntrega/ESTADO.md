@@ -1,8 +1,8 @@
 # AUDIT GENERAL — Estado de la 2da Entrega
 
 > **Proyecto:** Rent The Slopes · `paw-2026a-10` · branch `main`
-> **Última actualización:** 2026-06-04
-> **Veredicto:** sistema funcional. De los **65 hallazgos** consolidados de las pasadas V1→V4, quedan **9 pendientes** (0 críticos · 0 altos · 0 medios · 9 bajos). El único crítico (C-01) y los 4 reincidentes nominales del TP1 ya están cerrados. Los 4 hallazgos accionables del agente `vertical-REVIEWS` (V5 raw) también cerrados (ver §4).
+> **Última actualización:** 2026-06-07
+> **Veredicto:** sistema funcional. Pasada V5 (Qwen, 6 archivos): B-02/B-03/B-05/B-11 cerrados (stale); +1 ALTO nuevo (A-PMG-01 IDOR imágenes), +6 MEDIOs nuevos, +7 BAJOs nuevos. El único crítico (C-01) ya está cerrado. Los 4 hallazgos de `vertical-REVIEWS` V5 también cerrados (ver §4).
 
 Este documento es la **fuente única** del estado de la 2da entrega: qué falta arreglar y qué ya se cerró. Consolida las 4 pasadas de auditoría (V1–V4), ahora archivadas en [`archive/`](archive/). Para el detalle forense de cada hallazgo, los links de la columna **Detalle** apuntan al dictamen de versión correspondiente en `archive/`.
 
@@ -14,12 +14,12 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 | Bloque | Pendientes | Estado |
 |---|---|---|
-| [§1 ALTOS](#1-altos-pendientes) | 0 | ☑ |
-| [§2 MEDIOS](#2-medios-pendientes) | 0 | ☑ |
-| [§3 BAJOS](#3-bajos-pendientes) | 8 | ☐ |
+| [§1 ALTOS](#1-altos-pendientes) | 1 | ☐ |
+| [§2 MEDIOS](#2-medios-pendientes) | 6 | ☐ |
+| [§3 BAJOS](#3-bajos-pendientes) | 7 | ☐ |
 | [§4 Cerrados](#4-cerrados-registro) | 17 (registro) | ☑ |
 
-**Total pendiente: 8 fixes** (0 crítico · 0 altos · 0 medios · 8 bajos). **Todos los CRÍTICOS, ALTOS y MEDIOS cerrados.** Prioridad: §3.
+**Total pendiente: 14 fixes** (0 crítico · 1 alto · 6 medios · 7 bajos). Prioridad: §1 (IDOR), luego §2.
 
 ---
 
@@ -29,11 +29,13 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 |---|----|-------------|---------------|----------------|--------|--------|
 | ☑ | A-15 | 5 `*JdbcDao` zombi (archivos enteros comentados, ~786 líneas dead code) | `Product/Rent/Review/Price/FavoriteJdbcDao.java` | [archive V4 #C1](archive/V4_TODO_2daEntrega.md#C1) | V3+V4 | — |
 | ☑ | A-17 | N+1 en `ImageJpaDao.grantAccess(Collection)` — INSERT individual en loop | `ImageJpaDao.java:108-120` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☐ | A-PMG-01 | **IDOR en `replicateProduct`** — `ProductServiceImpl.replicateProduct` llama `imageService.copyImages(sourceImageIds)` sin validar que cada imageId pertenezca al `sourceProductId`. `@PreAuthorize` solo guarda ownership del producto fuente, no de cada imagen individual. Un attacker puede enviar IDs de imágenes de otros productos y copiarlas. | `services/.../ProductServiceImpl.java` (método `replicateProduct`, ~línea 1020) | V5 audit `vertical-PRODUCT-MGMT.md` | V5 | — |
 
 ### Notas de los altos pendientes (verificado contra código + cátedra)
 
 - **A-15 — VERIFICADO seguro.** Los 5 archivos están totalmente comentados (`// public class ...`) y tienen reemplazo JPA activo. **OJO:** `ImageJdbcDao` NO está en esta lista — está activo (`@Repository` real); ese es otro finding ([M-15](#2-medios-pendientes)). Borrar los 5 es trivial y seguro.
 - **A-17 — RESUELTO.** Loop de INSERTs individuales reemplazado por un único INSERT con múltiples pares `VALUES (:imageId, :userId0), (:imageId, :userId1), ...` usando placeholders indexados dinámicos. Single query sin importar el tamaño del colección.
+- **A-PMG-01 — CONFIRMADO ABIERTO.** `ProductServiceImpl.replicateProduct` pasa `sourceImageIds` (parámetro del form) directamente a `imageService.copyImages()` sin verificar que esas imágenes pertenecen al producto fuente. Fix: antes del `copyImages`, cargar las `imageIds` del producto fuente desde el DAO (`productImagesDao.findImageIdsByProduct(sourceProductId)`) y usar esas, ignorando el parámetro externo; o al menos validar la intersección.
 
 ---
 
@@ -41,6 +43,12 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 
 | ☐ | ID | Descripción | Archivo:línea | Detalle | Fuente | Reinc. |
 |---|----|-------------|---------------|---------|--------|--------|
+| ☐ | M-MOD-10 | **N+1 en `LocationJpaDao.findByStatus`** — la query no hace JOIN FETCH de `requester`; el admin panel itera locaciones PENDING y accede a `location.requester.email` en la vista → 1 query extra por locación. Solo `findByIdWithRequester` (usada en `approve`/`reject`) hace el fetch correcto. | `persistence/.../LocationJpaDao.java:65-69` | V5 audit `vertical-MODERATION.md` | V5 | — |
+| ☐ | M-V-DATE-01 | **2 `fn:substring` de fecha restantes en `report-detail.jsp`** — líneas 422 (`a.createdAt`) y 440 (`report.createdAt`) siguen usando `fn:replace(fn:substring(...,0,16),'T',' ')` en lugar de `pawfn:fmtDateTime`. El resto de las vistas admin ya migradas. | `webapp/.../views/admin/report-detail.jsp:422,440` | V5 audit `vertical-MODERATION.md` | V5 | — |
+| ☐ | M-T-PAUSE-01 | **Cobertura insuficiente en `BlockServiceImplTest`** — solo 5 tests passthrough; sin unhappy path para `createManualBlock` (e.g. `blockFrom` en el pasado), sin tests para `deleteManualBlock`, sin tests para `getBlockedDateRanges`. La cátedra exige happy+unhappy paths para métodos con lógica. | `services/.../BlockServiceImplTest.java` | V5 audit `vertical-PAUSES-AVAIL.md` | V5 | — |
+| ☐ | M-PAUSE-06 | **Sin detección de solapamiento en `createManualBlock`** — solo chequea `blockFrom.isBefore(LocalDate.now())`; no valida solapamiento con reservas existentes (`hasConflictingRent`) ni con otros bloques manuales. Una pausa manual puede pisar una reserva ya confirmada. | `services/.../BlockServiceImpl.java:72-80` | V5 audit `vertical-PAUSES-AVAIL.md` | V5 | — |
+| ☐ | L-PAUSE-04 | **`getBlockedDateRanges` devuelve lista mutable** — usa `Collectors.toList()` y luego `forEach(ranges::add)` sobre el resultado; el caller recibe una lista mutable. Preferir `Stream.concat(...).collect(Collectors.toUnmodifiableList())`. | `services/.../BlockServiceImpl.java:60-70` | V5 audit `vertical-PAUSES-AVAIL.md` | V5 | — |
+| ☐ | T-PAUSE-03 | **`BlockJpaDaoTest` sin tests para `findManualByProduct` ni `deleteBlock`** — los 2 métodos write del DAO no tienen cobertura de persistencia. La cátedra exige que todo método write tenga al menos un test con `JdbcTestUtils`. | `persistence/.../BlockJpaDaoTest.java` | V5 audit `vertical-PAUSES-AVAIL.md` | V5 | — |
 | ☑ | M-01 | `product_views` sin UNIQUE `(user_id,product_id)` → fix: nueva migración aditiva `V36__product_views_user_product_unique.sql` (`ALTER ... ADD CONSTRAINT UNIQUE`) + paridad en test `schema.sql` (HSQLDB). `V27` intacta (inmutable). populator sin duplicados → sin dedup. ⚠️ **deploy:** si prod ya tiene filas dup, V36 falla al correr Flyway → dedupar prod antes. **Pendiente rechequeo** | `V36 + schema.sql` | [archive V4 #A4](archive/V4_TODO_2daEntrega.md#A4) | V4 | — |
 | ☑ | M-02 | `reports` sin UNIQUE `(product_id,reporter_user_id)` → fix: nueva migración `V37__reports_product_reporter_unique.sql` (UNIQUE) + paridad en test `schema.sql`. populator sin dup. Mismo ⚠️ deploy que M-01 (dedupar prod antes de Flyway). **Pendiente rechequeo** | `V37 + schema.sql` | [archive V4 #A5](archive/V4_TODO_2daEntrega.md#A5) | V4 | — |
 | ☑ | M-03 | N+1 eliminado: nuevo `findByTargets(AdminActionTargetType, Collection<Long>)` → `Map<Long,List<AdminAction>>` en las 4 capas, 1 sola query `WHERE targetId IN (:ids)` con `JOIN FETCH a.adminUser` (la vista usa `adminUser.email`), group in-memory newest-first. Controller: 1 call + lookups, sin lógica. Entidad `AdminAction` intacta. ⚠️ falta test de persistencia de `findByTargets` (agregar en rechequeo). **Pendiente rechequeo** | `AdminActionDao/JpaDao/Service+Impl + MyListingsProductReportsController` | [archive V4 #A6](archive/V4_TODO_2daEntrega.md#A6) | V4 | — |
@@ -82,16 +90,21 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☐ | ID | Descripción | Archivo:línea | Detalle | Fuente | Reinc. |
 |---|----|-------------|---------------|---------|--------|--------|
 | ☑ | B-01 | `RentJpaDao.fetchByIds` sin JOIN FETCH `p.images` (N+1 latente, hoy no se renderiza) — `images` es `@Transient`; JOIN FETCH imposible. Batch hydration ya implementada en `RentServiceImpl.hydrateProductImages`. Comentario en `fetchByIds` actualizado para documentar el contrato. | `RentJpaDao.java:441-454` | [archive V4 #A12](archive/V4_TODO_2daEntrega.md#A12) | V4 | — |
-| ☐ | B-02 | `.gitignore` no cubre `*.iml`, `.vscode/`, `bin/`, `out/` | `.gitignore` | [archive V4 #B3](archive/V4_TODO_2daEntrega.md#B3) | V4 | — |
-| ☐ | B-03 | `AGENTS.md` + `CLAUDE.md` ambos versionados (pick one) | raíz: `AGENTS.md` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☑ | B-02 | `.gitignore` no cubre `*.iml`, `.vscode/`, `bin/`, `out/` — **STALE**: líneas 28,31,34,35 ya cubren los 4 patrones. Verificado en V5. | `.gitignore` | [archive V4 #B3](archive/V4_TODO_2daEntrega.md#B3) | V4 | — |
+| ☑ | B-03 | `AGENTS.md` + `CLAUDE.md` ambos versionados (pick one) — **STALE**: no existe `AGENTS.md` en el repo. Verificado en V5. | raíz: `AGENTS.md` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
 | ☑ | B-04 | V27 usa sintaxis HSQLDB (`GENERATED BY DEFAULT AS IDENTITY`) en migración Flyway — revertido: `GENERATED BY DEFAULT AS IDENTITY` es ISO SQL estándar, válido en PostgreSQL 10+; la migración ya fue aplicada, no se puede tocar | `V27:2` | [archive V4 #B6](archive/V4_TODO_2daEntrega.md#B6) | V4 | — |
-| ☐ | B-05 | Jackson usado en `WebConfig` pero no declarado en ningún pom | `WebConfig.java:161-163` | [archive V4 #B7](archive/V4_TODO_2daEntrega.md#B7) | V4 | — |
+| ☑ | B-05 | Jackson usado en `WebConfig` pero no declarado en ningún pom — **STALE**: `webapp/pom.xml:98-105` declara `jackson-databind` + `jackson-datatype-jsr310`. Verificado en V5. | `WebConfig.java:161-163` | [archive V4 #B7](archive/V4_TODO_2daEntrega.md#B7) | V4 | — |
 | ☐ | B-06 | `@PathVariable` sin nombre en `FavoritesController` | `FavoritesController.java:45,56` | [archive V4 #C9](archive/V4_TODO_2daEntrega.md#C9) | V3+V4 | — |
 | ☐ | B-07 | `dto/TotalPriceSummary` dead code + `final` inconsistente en interfaces DAO | `persistence-contracts/` | [archive V4 #C9b](archive/V4_TODO_2daEntrega.md#C9b) | V4 | — |
 | ☑ | B-08 | Color hex `#ffffff` en atributo de tag → clase CSS muerta. `#ffffff` ya removido en `415af2dd`; residual `color="cyan-100"` (clase muerta `text-color-cyan-100`, no existe en CSS) removido de `landing.jsp:39` — el `text-white` del padre ya aplica el color, sin cambio visual | `landing.jsp:39`, `h1.tag:13` | [archive V4 #V4](archive/V4_TODO_2daEntrega.md#V4) | V4 | — |
 | ☑ | B-09 | Claves duplicadas en `messages_fr.properties` (currency + manage.confirm.reset) — removido el bloque muerto `enum.currency.*` formato `Nombre (CÓDIGO)` (ganaba el de símbolo `ARS $`/`EUR €`/`USD $`, alineado con default/`_en`) y el `manage.confirm.reset` huérfano duplicado; queda 1 def por clave | `messages_fr.properties` | [archive V4 #I5](archive/V4_TODO_2daEntrega.md#I5) | V4 | — |
 | ☑ | B-10 | Creates JPA sin `em.flush()` explícito (mitigado por IDENTITY, frágil) | `RentJpaDaoTest:108`, `BlockJpaDaoTest:73`, `ImageJpaDaoTest:46` | [archive V4 #T7](archive/V4_TODO_2daEntrega.md#T7) | V4 | — |
-| ☐ | B-11 | Jetty plugin `<path>8080</path>` inválido (debe ser `<httpConnector><port>`) | `webapp/pom.xml:213` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☑ | B-11 | Jetty plugin `<path>8080</path>` inválido (debe ser `<httpConnector><port>`) — **STALE**: `webapp/pom.xml` no tiene `<path>`; el pom padre tiene `<httpConnector><port>8080</port></httpConnector>` en `pluginManagement`. Verificado en V5. | `webapp/pom.xml:213` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
+| ☐ | B-I-STATS-01 | **Abreviaciones de mes en inglés** — `statistics/product.jsp` usa `fn:substring(mv.month.month, 0, 3)` en 5 lugares para obtener `Jan`/`Feb`/etc. Hardcoded en inglés, no respeta el locale activo. Mover a i18n con 12 claves `month.abbrev.{1..12}` y resolverlas desde `mv.month.monthValue`. | `webapp/.../views/statistics/product.jsp:239,253,288,304,325` | V5 audit `vertical-STATS-AUX.md` | V5 | — |
+| ☐ | B-T-STATS-01 | **`ProductViewJpaDaoTest` llama `findByUser` 2 veces en el mismo Exercise** — `testFindByUserExcludesAnonymousRows` invoca `findByUser` en lines 330-331 (2 calls separadas), violando "1 única llamada al método bajo test en Exercise". | `persistence/.../ProductViewJpaDaoTest.java:330-331` | V5 audit `vertical-STATS-AUX.md` | V5 | — |
+| ☐ | B-STATS-01 | **`HistoryController` doble query cuando `page > totalPages`** — cuando el pageNumber supera el total, llama `getViewHistory` dos veces (clamp + re-fetch) en vez de paginar una sola vez con el número clampeado. No es un bug de corrección, solo una query redundante. | `webapp/.../HistoryController.java:37-40` | V5 audit `vertical-STATS-AUX.md` | V5 | — |
+| ☐ | B-L-STATS-01 | **`RentJpaDao.avgRentDurationDaysByProduct` calcula AVG en Java** — carga todos los `Rent` del producto en memoria y calcula el promedio de días iterando la lista. Reemplazar por `SELECT AVG(DATEDIFF(...))` o `AVG(r.blockTo - r.blockFrom)` en JPQL/HQL. | `persistence/.../RentJpaDao.java:440-454` | V5 audit `vertical-STATS-AUX.md` | V5 | — |
+| ☐ | B-L-STATS-02 | **`RentJpaDao.countRepeatRenters` materializa `List` para llamar `.size()`** — hace `getResultList().size()` en lugar de `SELECT COUNT(DISTINCT ...)` en la query. Reemplazar por query con `COUNT`. | `persistence/.../RentJpaDao.java:490-499` | V5 audit `vertical-STATS-AUX.md` | V5 | — |
 | ☑ | B-12 | `Mockito.lenient()` × 10 como default (oculta stubs no usados) | `Report/ProductImage/Image/ProductServiceImplTest` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3 | — |
 | ☑ | B-13 | `messages_es.properties` con 1 sola key (debe estar vacío o pleno) — la única key (`confirm.close`) ya estaba en el default; vaciado a comentario que documenta la convención (locale `es` hereda del default español) | `messages_es.properties` | [archive V3](archive/V3_TODO_2daEntrega.md) | V3+V4 | — |
 
@@ -123,6 +136,22 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☑ | I-01 | V41 editada post-apply — comentario en V45 es evidencia forense. V45 ya aplicada en todos los entornos; `ALTER TABLE ... IF NOT EXISTS` corrieron como no-ops (columnas ya existían). Flyway garantiza orden V41→V45 en entornos nuevos, columnas siempre presentes. Sin cambio de código (modificar V41/V45 rompe checksum). | Documentado en [`plans/fix-i01-v41-edited-post-apply.md`](plans/fix-i01-v41-edited-post-apply.md) |
 
 **Cerrados en pasadas previas (V2/V3 — registro histórico):** escalación de privilegios admin (token de un solo uso), tabla `reports` duplicada en `schema.sql`, N+1 dashboard de rents (`JOIN FETCH`), `chk_product_status` con `PENDING_LOCATION`, `@PreAuthorize`×9 en `RentServiceImpl`, `@AuthenticationPrincipal`×10 en controllers, lógica de dominio en `CatalogController`/`DashboardController`, 51 keys faltantes en `messages_fr.properties`, `CurrencyTest` no parametrizado. Detalle en [`archive/V2_reverificacion-vs-codigo-actual.md`](archive/V2_reverificacion-vs-codigo-actual.md) y [`archive/V3_TODO_2daEntrega.md`](archive/V3_TODO_2daEntrega.md).
+
+**Cerrados desde pasada V5 (6 archivos, verificado contra código 2026-06-07):**
+
+| ☑ | ID | Descripción | Veredicto |
+|---|----|-------------|-----------|
+| ☑ | B-02 | `.gitignore` no cubre `*.iml`, `.vscode/`, `bin/`, `out/` | STALE — `.gitignore:28,31,34,35` ya cubre los 4 patrones |
+| ☑ | B-03 | `AGENTS.md` + `CLAUDE.md` ambos versionados | STALE — `AGENTS.md` no existe en el repo |
+| ☑ | B-05 | Jackson no declarado en ningún pom | STALE — `webapp/pom.xml:98-105` tiene ambos artefactos Jackson |
+| ☑ | B-11 | Jetty plugin `<path>8080` inválido | STALE — pom padre usa `<httpConnector><port>8080</port></httpConnector>` en `pluginManagement` |
+| ☑ | S-AUTH-01..I-AUTH-09 | 7 findings de `vertical-AUTH.md` | STALE — session fixation fix, `@Valid`+`BindingResult`, validators desacoplados, `RegistrationOutcome`, `@GetMapping`/`@PostMapping`, `data-identity-choice`, `aria-label` con `<c:out>` — todos ya en el código |
+| ☑ | C-INFRA-02 | `services` depende de `spring-web` | STALE — `services/pom.xml` no tiene `spring-web` |
+| ☑ | T-MOD-12 | Sin tests para `AdminActionService` | STALE — `AdminActionServiceImplTest.java` existe con 5 tests |
+| ☑ | T-PAUSE-02 | Sin `em.flush()` en `BlockJpaDaoTest` | STALE — `em.flush()` en `BlockJpaDaoTest.java:79` |
+| ☑ | V-PAUSE-07 | `pauses/manage.jsp` usa `fn:substring` para fechas | STALE — usa `pawfn:fmtDate` |
+| ☑ | M-PMG-02 | `editProduct.jsp` / `replicateProduct.jsp` con EL crudo en `data-image-ids` | STALE — ambos usan `data-image-ids="<c:out value='${imageIdsJson}'/>"` |
+| ☑ | A-MOD-05 | Flash attribute `bulkResolvedResolution` con `.name()` raw | STALE — `.name()` ES el patrón correcto; `reports-by-product.jsp:37` lo usa para construir una message key (`report.resolution.${bulkResolvedResolution}`) con i18n |
 
 **Cerrados desde `V5/meta/raw-agent-outputs/vertical-REVIEWS.md` (2026-06-04):**
 

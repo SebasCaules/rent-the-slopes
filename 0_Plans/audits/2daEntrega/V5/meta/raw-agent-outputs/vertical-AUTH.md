@@ -6,6 +6,26 @@ Repo root: `/Users/sebastiancaules/Desktop/ITBA/26-1C/PAW/paw-2026a-10` · branc
 
 ---
 
+## ⚡ RE-VERIFICACIÓN CONTRA CÓDIGO ACTUAL (2026-06-07)
+
+**Todos los hallazgos de este archivo son STALE.** Ya fueron arreglados antes de la pasada V5.
+
+| ID | Finding | Veredicto |
+|----|---------|-----------|
+| S-AUTH-01 | Session fixation en `autoLogin` | **STALE** — `AuthSupport.java:56` tiene `request.changeSessionId()` |
+| S-AUTH-02 | `VerifyEmailController` sin `@Valid` + `BindingResult` | **STALE** — `VerifyEmailController.java:60-61` tiene ambos correctamente |
+| S-AUTH-03 | Validators acoplados a forms concretos | **STALE** — `NewPasswordMatchValidator` usa `NewPasswordsMatching`; `ReactivatableAccountValidator` usa `EmailAndPasswordHolder` |
+| L-AUTH-04 | Orquestación de registro en el controller | **STALE** — `LoginController.java:89` usa `userService.completeRegistration()` que retorna `RegistrationOutcome` |
+| C-AUTH-06 | `PasswordResetController` con `@RequestMapping` sin verbo | **STALE** — migrado a `@GetMapping`/`@PostMapping` |
+| V-AUTH-08 | `register.jsp` con EL crudo en `onclick` | **STALE** — usa `data-identity-choice="${identityChoiceExisting}"` (atributos `data-*`) |
+| I-AUTH-09 | `aria-label` hardcodeado en `login.jsp` | **STALE** — `login.jsp:168` tiene `aria-label="<c:out value='${confirmClose}'/>"` |
+
+**Ningún finding de este archivo requiere acción.**
+
+---
+
+---
+
 ## Hallazgos
 
 ### S-AUTH-01 — `autoLogin` no rota el session id (session fixation)

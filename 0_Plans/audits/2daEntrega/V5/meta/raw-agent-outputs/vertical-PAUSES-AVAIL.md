@@ -3,6 +3,21 @@
 - **Repo root:** `/Users/sebastiancaules/Desktop/ITBA/26-1C/PAW/paw-2026a-10`
 - **Branch / commit:** `main` @ `d005ce61`
 - **Scope:** Pausas programadas por proveedor + override horario por publicación + delivery spots (free-text) + calendario.
+
+---
+
+## ⚡ RE-VERIFICACIÓN CONTRA CÓDIGO ACTUAL (2026-06-07)
+
+| ID | Finding | Veredicto |
+|----|---------|-----------|
+| T-PAUSE-02 | `BlockJpaDaoTest` sin `em.flush()` antes del assert | **STALE** — `em.flush()` en `BlockJpaDaoTest.java:79` |
+| V-PAUSE-07 | `pauses/manage.jsp` usa `fn:substring` para fechas | **STALE** — usa `pawfn:fmtDate` en líneas 66-67 |
+| T-PAUSE-01 | `BlockServiceImplTest` — cobertura insuficiente (sin unhappy paths, sin tests para `deleteManualBlock`/`getBlockedDateRanges`) | **ABIERTO** — solo 5 tests passthrough, sin `assertThrows` → **ESTADO.md: M-T-PAUSE-01** |
+| T-PAUSE-03 | `BlockJpaDaoTest` sin tests para `findManualByProduct` ni `deleteBlock` | **ABIERTO** — confirmado por grep: ningún test con esos nombres → **ESTADO.md: T-PAUSE-03** |
+| L-PAUSE-04 | `getBlockedDateRanges` devuelve lista mutable (`Collectors.toList()` + `forEach(ranges::add)`) | **ABIERTO** — `BlockServiceImpl.java:60-70` → **ESTADO.md: L-PAUSE-04** |
+| M-PAUSE-06 | `createManualBlock` sin detección de solapamiento con rents/bloques existentes | **ABIERTO** — solo chequea `blockFrom.isBefore(LocalDate.now())` → **ESTADO.md: M-PAUSE-06** |
+
+---
 - **Sources cited:** `docs/testing.md`, `docs/anti-patterns.md`, `docs/correcciones-cohorte.md`, `docs/domain-and-layering.md`, `docs/forms-and-validation.md`, `docs/architecture.md`, `docs/views-and-jsp.md`, `0_Plans/products/plan_blocked-dates-json-cleanup.md`, `0_Plans/products/product-availability-and-delivery/soft-delete/00-index.md`.
 
 ---

@@ -51,10 +51,14 @@ public final class AuthSupport {
         final SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
-        
-        // Change session ID to prevent session fixation
-        request.changeSessionId();
-        
+
+        // Rotate the session id to prevent session fixation, but only if a session already
+        // exists — changeSessionId() throws IllegalStateException otherwise (e.g. when the
+        // email-verification link is opened in a fresh browser with no JSESSIONID).
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
+
         request.getSession().setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 

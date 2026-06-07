@@ -26,10 +26,10 @@ public class ChangePasswordForm implements NewPasswordsMatching {
     public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
     public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
     public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
-    
+
     @Override
     public String getNewPassword() { return newPassword; }
-    
+
     @Override
     public String getConfirmPassword() { return confirmPassword; }
 }

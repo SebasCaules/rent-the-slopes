@@ -27,10 +27,10 @@ public class ReactivateAccountForm implements EmailAndPasswordHolder {
 
     public void setEmail(final String email) { this.email = email; }
     public void setPassword(final String password) { this.password = password; }
-    
+
     @Override
     public String getEmail() { return email; }
-    
+
     @Override
     public String getPassword() { return password; }
 }

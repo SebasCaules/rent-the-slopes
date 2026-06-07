@@ -109,8 +109,9 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             return Optional.of(user);
         } catch (VerificationCooldownException e) {
             // Cooldown: return silently — caller sees the same neutral flash to prevent
-            // user-enumeration via timing/response differences.
-            LOGGER.info("Verification resend ignored: not eligible");
+            // user-enumeration via timing/response differences. The log keeps the id (server-side
+            // only, not exposed to the caller) so cooldown hits stay auditable.
+            LOGGER.info("Verification resend cooldown hit for user id={}", user.getId());
             return Optional.empty();
         }
     }

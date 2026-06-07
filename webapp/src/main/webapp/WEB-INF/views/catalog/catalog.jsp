@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="${catalogCssUrl}" />
     <link rel="stylesheet" href="${searchBarCssUrl}" />
     <spring:message code="catalog.heading" var="catalogHeading"/>
+    <spring:message code="catalog.subtitle" var="catalogSubtitle"/>
     <title><c:out value="${catalogHeading}"/> — Rent The Slopes</title>
 </head>
 
@@ -29,7 +30,7 @@
     <spring:message code="catalog.empty.desc"    var="catalogEmptyDesc"/>
     <spring:message code="catalog.empty.publish" var="catalogEmptyPublish"/>
 
-    <paw:page-header title="${catalogHeading}" countText="${catalogCountText}"/>
+    <paw:page-header title="${catalogHeading}" subtitle="${catalogSubtitle}" countText="${catalogCountText}"/>
 
     <div class="row g-4">
         <div class="col-12 col-lg-3">

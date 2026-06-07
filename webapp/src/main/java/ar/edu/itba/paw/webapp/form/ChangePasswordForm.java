@@ -1,13 +1,14 @@
 package ar.edu.itba.paw.webapp.form;
 
-import ar.edu.itba.paw.webapp.validation.annotations.CurrentPasswordMatches;
 import ar.edu.itba.paw.webapp.validation.annotations.NewPasswordMatch;
+import ar.edu.itba.paw.webapp.validation.interfaces.NewPasswordsMatching;
+import ar.edu.itba.paw.webapp.validation.annotations.CurrentPasswordMatches;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
 @NewPasswordMatch
-public class ChangePasswordForm {
+public class ChangePasswordForm implements NewPasswordsMatching {
 
     @NotBlank
     @CurrentPasswordMatches
@@ -23,8 +24,12 @@ public class ChangePasswordForm {
 
     public String getCurrentPassword() { return currentPassword; }
     public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
-    public String getNewPassword() { return newPassword; }
     public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
-    public String getConfirmPassword() { return confirmPassword; }
     public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
+    
+    @Override
+    public String getNewPassword() { return newPassword; }
+    
+    @Override
+    public String getConfirmPassword() { return confirmPassword; }
 }

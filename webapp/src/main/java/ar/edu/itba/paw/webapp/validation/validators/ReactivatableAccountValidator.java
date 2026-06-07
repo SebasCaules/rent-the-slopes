@@ -3,8 +3,8 @@ package ar.edu.itba.paw.webapp.validation.validators;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.DeactivationSource;
 import ar.edu.itba.paw.services.UserService;
-import ar.edu.itba.paw.webapp.form.ReactivateAccountForm;
 import ar.edu.itba.paw.webapp.validation.annotations.ReactivatableAccount;
+import ar.edu.itba.paw.webapp.validation.interfaces.EmailAndPasswordHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +14,7 @@ import java.util.Optional;
 
 @Component
 public class ReactivatableAccountValidator
-        implements ConstraintValidator<ReactivatableAccount, ReactivateAccountForm> {
+        implements ConstraintValidator<ReactivatableAccount, EmailAndPasswordHolder> {
 
     private final UserService userService;
 
@@ -24,7 +24,7 @@ public class ReactivatableAccountValidator
     }
 
     @Override
-    public boolean isValid(final ReactivateAccountForm form, final ConstraintValidatorContext context) {
+    public boolean isValid(final EmailAndPasswordHolder form, final ConstraintValidatorContext context) {
         if (form == null) {
             return true;
         }

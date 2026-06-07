@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.webapp.validation.annotations.ReactivatableAccount;
+import ar.edu.itba.paw.webapp.validation.interfaces.EmailAndPasswordHolder;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
@@ -13,7 +14,7 @@ import javax.validation.constraints.Size;
  * re-checks the same rules defensively.
  */
 @ReactivatableAccount
-public class ReactivateAccountForm {
+public class ReactivateAccountForm implements EmailAndPasswordHolder {
 
     @NotBlank
     @Email
@@ -24,9 +25,12 @@ public class ReactivateAccountForm {
     @Size(max = 200)
     private String password;
 
-    public String getEmail() { return email; }
     public void setEmail(final String email) { this.email = email; }
-
-    public String getPassword() { return password; }
     public void setPassword(final String password) { this.password = password; }
+    
+    @Override
+    public String getEmail() { return email; }
+    
+    @Override
+    public String getPassword() { return password; }
 }

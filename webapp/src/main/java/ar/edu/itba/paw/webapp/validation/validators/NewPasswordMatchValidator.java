@@ -1,15 +1,15 @@
 package ar.edu.itba.paw.webapp.validation.validators;
 
-import ar.edu.itba.paw.webapp.form.ChangePasswordForm;
 import ar.edu.itba.paw.webapp.validation.annotations.NewPasswordMatch;
+import ar.edu.itba.paw.webapp.validation.interfaces.NewPasswordsMatching;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 
-public class NewPasswordMatchValidator implements ConstraintValidator<NewPasswordMatch, ChangePasswordForm> {
+public class NewPasswordMatchValidator implements ConstraintValidator<NewPasswordMatch, NewPasswordsMatching> {
 
     @Override
-    public boolean isValid(final ChangePasswordForm form, final ConstraintValidatorContext context) {
+    public boolean isValid(final NewPasswordsMatching form, final ConstraintValidatorContext context) {
         if (form == null) {
             return true;
         }

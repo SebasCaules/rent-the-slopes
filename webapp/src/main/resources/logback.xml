@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
+    <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
     <property name="defaultPattern"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
 
@@ -11,9 +12,10 @@
     </appender>
 
     <appender name="root-appender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/paw-2026a-10-warnings.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
             <maxHistory>7</maxHistory>
-            <fileNamePattern>logs/paw-2026a-10-warnings.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <fileNamePattern>${LOG_DIR}/paw-2026a-10-warnings.%d{yyyy-MM-dd}.log</fileNamePattern>
         </rollingPolicy>
         <encoder>
             <pattern>${defaultPattern:-}</pattern>
@@ -21,9 +23,10 @@
     </appender>
 
     <appender name="paw-appender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/paw-2026a-10.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
             <maxHistory>7</maxHistory>
-            <fileNamePattern>logs/paw-2026a-10.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <fileNamePattern>${LOG_DIR}/paw-2026a-10.%d{yyyy-MM-dd}.log</fileNamePattern>
         </rollingPolicy>
         <encoder>
             <pattern>${defaultPattern:-}</pattern>

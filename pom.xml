@@ -39,6 +39,8 @@
     <javax.mail.version>1.6.2</javax.mail.version>
     <commons-fileupload.version>1.5</commons-fileupload.version>
     <jackson.version>2.15.2</jackson.version>
+    <jetty-maven-plugin.version>10.0.24</jetty-maven-plugin.version>
+    <maven-dependency-plugin.version>3.6.1</maven-dependency-plugin.version>
   </properties>
 
   <dependencyManagement>
@@ -329,6 +331,25 @@
   <build>
     <pluginManagement>
       <plugins>
+        <plugin>
+          <groupId>org.eclipse.jetty</groupId>
+          <artifactId>jetty-maven-plugin</artifactId>
+          <version>${jetty-maven-plugin.version}</version>
+          <configuration>
+            <jvmArgs>
+              --add-opens java.base/java.lang=ALL-UNNAMED
+            </jvmArgs>
+            <scanInternalSeconds>10</scanInternalSeconds>
+            <httpConnector>
+              <port>8080</port>
+            </httpConnector>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>${maven-dependency-plugin.version}</version>
+        </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>

@@ -9,9 +9,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -30,7 +30,7 @@ public class PasswordResetController {
         this.passwordResetService = passwordResetService;
     }
 
-    @RequestMapping(value = "/forgot-password", method = RequestMethod.POST)
+    @PostMapping("/forgot-password")
     public ModelAndView forgot(@Valid @ModelAttribute("forgotPasswordForm") final ForgotPasswordForm form,
                                final BindingResult errors,
                                final RedirectAttributes ra) {
@@ -46,7 +46,7 @@ public class PasswordResetController {
         return new ModelAndView("redirect:/login");
     }
 
-    @RequestMapping(value = "/reset-password", method = RequestMethod.GET)
+    @GetMapping("/reset-password")
     public ModelAndView resetForm(@RequestParam("token") final String token,
                                   @ModelAttribute("resetPasswordForm") final ResetPasswordForm form) {
         passwordResetService.validateToken(token);
@@ -54,7 +54,7 @@ public class PasswordResetController {
         return new ModelAndView("auth/reset-password");
     }
 
-    @RequestMapping(value = "/reset-password", method = RequestMethod.POST)
+    @PostMapping("/reset-password")
     public ModelAndView reset(@Valid @ModelAttribute("resetPasswordForm") final ResetPasswordForm form,
                               final BindingResult errors,
                               final RedirectAttributes ra) {

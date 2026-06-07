@@ -51,6 +51,10 @@ public final class AuthSupport {
         final SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
+        
+        // Change session ID to prevent session fixation
+        request.changeSessionId();
+        
         request.getSession().setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 
@@ -79,7 +83,10 @@ public final class AuthSupport {
         if (path.isEmpty()) return null;
         final String withoutCtx = contextPath.isEmpty() || !path.startsWith(contextPath)
                 ? path : path.substring(contextPath.length());
-        if (withoutCtx.startsWith("/login") || withoutCtx.startsWith("/register")) return null;
+        if (withoutCtx.startsWith("/login") || withoutCtx.startsWith("/register") || 
+            withoutCtx.startsWith("/logout") || withoutCtx.startsWith("/account/reactivate") ||
+            withoutCtx.startsWith("/verify-email") || withoutCtx.startsWith("/forgot-password") ||
+            withoutCtx.startsWith("/reset-password")) return null;
         if (withoutCtx.startsWith("/.well-known/")) return null;
         return path.startsWith(contextPath) ? path : contextPath + path;
     }

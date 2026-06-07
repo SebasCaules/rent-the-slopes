@@ -61,6 +61,13 @@
   margin-top: 0.5rem;
 }
 
+.filter-section__hint {
+  margin: 0 0 0.65rem 0;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+
 .filter-subblock {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

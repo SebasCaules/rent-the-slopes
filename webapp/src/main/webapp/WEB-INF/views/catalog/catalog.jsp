@@ -153,6 +153,7 @@
                     </paw:filter-section>
 
                     <paw:filter-section title="${filterLabelCurrency}" sectionId="currency" expanded="${not empty criteria.currencies}">
+                        <p class="filter-section__hint"><spring:message code="filter.currency.hint"/></p>
                         <c:forEach var="currencyOpt" items="${currencies}">
                             <spring:message code="enum.currency.${currencyOpt.slug}" var="currText"/>
                             <c:set var="currencyChecked" value="${criteria.currencies.contains(currencyOpt)}" />

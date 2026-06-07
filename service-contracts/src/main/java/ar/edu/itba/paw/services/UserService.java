@@ -38,6 +38,13 @@ public interface UserService {
     User registerOrLinkGuest(String name, String surname, String email, String rawPassword,
                              String identityChoice, String adminInviteToken);
 
+    /**
+     * Complete a user registration and return the appropriate outcome.
+     * Handles setting preferred language and issuing verification tokens if needed.
+     */
+    RegistrationOutcome completeRegistration(String name, String surname, String email, String rawPassword,
+                                            String identityChoice, String adminInviteToken, String preferredLanguage);
+
     boolean verifyPassword(final String email, final String rawPassword);
 
     User changePassword(final Long userId, final String newRawPassword);

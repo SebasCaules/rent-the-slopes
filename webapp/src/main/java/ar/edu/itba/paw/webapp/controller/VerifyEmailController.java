@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +19,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
+
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -56,8 +59,14 @@ public class VerifyEmailController {
     }
 
     @PostMapping("/verify-email/resend")
-    public ModelAndView resend(@ModelAttribute("resendVerifyEmailForm") final ResendVerifyEmailForm form,
+    public ModelAndView resend(@Valid @ModelAttribute("resendVerifyEmailForm") final ResendVerifyEmailForm form,
+                               final BindingResult errors,
                                final RedirectAttributes ra) {
+        if (errors.hasErrors()) {
+            final ModelAndView mav = new ModelAndView("auth/verify-email-sent");
+            mav.addAllObjects(errors.getModel());
+            return mav;
+        }
         final String email = form.getEmail() == null ? "" : form.getEmail().trim();
         LOGGER.debug("Verification resend requested for email={}", email);
         verificationService.resendByEmail(email);

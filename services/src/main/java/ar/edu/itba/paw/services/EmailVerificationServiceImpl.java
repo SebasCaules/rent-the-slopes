@@ -90,22 +90,27 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     @Transactional
     public Optional<User> resendByEmail(final String email) {
         if (email == null) {
+            LOGGER.info("Verification resend ignored: email is null");
             return Optional.empty();
         }
-        final Optional<User> userOpt = userService.findByEmail(email.trim().toLowerCase(Locale.ROOT));
-        if (userOpt.isEmpty() || userOpt.get().isVerified() || !userOpt.get().isEnabled()) {
-            // R3 guard: disabled accounts skip the resend silently (same neutral flash as the
-            // unknown / already-verified branches) — no token issued, no mail sent.
+        final String trimmedEmail = email.trim().toLowerCase(Locale.ROOT);
+        final Optional<User> userOpt = userService.findByEmail(trimmedEmail);
+        if (userOpt.isEmpty()) {
+            LOGGER.info("Verification resend ignored: not eligible");
             return Optional.empty();
         }
         final User user = userOpt.get();
+        if (user.isVerified() || !user.isEnabled()) {
+            LOGGER.info("Verification resend ignored: not eligible");
+            return Optional.empty();
+        }
         try {
             issueToken(user.getId());
             return Optional.of(user);
         } catch (VerificationCooldownException e) {
             // Cooldown: return silently — caller sees the same neutral flash to prevent
             // user-enumeration via timing/response differences.
-            LOGGER.info("Verification resend cooldown hit for user id={}", user.getId());
+            LOGGER.info("Verification resend ignored: not eligible");
             return Optional.empty();
         }
     }

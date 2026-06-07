@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.services.RegistrationOutcome;
 import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.services.EmailVerificationService;
 import ar.edu.itba.paw.services.UserService;
@@ -85,19 +86,19 @@ public class LoginController {
             return showRegister(form, request);
         }
 
-        final User user = userService.registerOrLinkGuest(
+        final RegistrationOutcome outcome = userService.completeRegistration(
                 form.getName(), form.getSurname(), form.getEmail(),
-                form.getPassword(), form.getIdentityChoice(), form.getAdminInviteToken());
+                form.getPassword(), form.getIdentityChoice(), form.getAdminInviteToken(),
+                locale.toLanguageTag());
 
-        if (!user.isVerified()) {
-            userService.updatePreferredLanguage(user.getId(), locale.toLanguageTag());
-            emailVerificationService.issueToken(user.getId());
+        if (outcome.requiresVerification()) {
+            emailVerificationService.issueToken(outcome.getUser().getId());
             return new ModelAndView("redirect:/verify-email/sent?email=" +
-                    URLEncoder.encode(user.getEmail(), StandardCharsets.UTF_8));
+                    URLEncoder.encode(outcome.getUser().getEmail(), StandardCharsets.UTF_8));
         }
 
-        LOGGER.debug("Completed guest registration for user id={}", user.getId());
-        AuthSupport.autoLogin(userDetailsService, user.getEmail(), request, response);
+        LOGGER.debug("Completed guest registration for user id={}", outcome.getUser().getId());
+        AuthSupport.autoLogin(userDetailsService, outcome.getUser().getEmail(), request, response);
         return new ModelAndView("redirect:/");
     }
 

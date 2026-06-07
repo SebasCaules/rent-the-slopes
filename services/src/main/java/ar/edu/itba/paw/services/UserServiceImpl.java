@@ -643,6 +643,16 @@ public class UserServiceImpl implements UserService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    @Override
+    @Transactional
+    public RegistrationOutcome completeRegistration(final String name, final String surname, final String email,
+                                                   final String rawPassword, final String identityChoice,
+                                                   final String adminInviteToken, final String preferredLanguage) {
+        final User user = registerOrLinkGuest(name, surname, email, rawPassword, identityChoice, adminInviteToken);
+        updatePreferredLanguage(user.getId(), preferredLanguage);
+        return new RegistrationOutcome(user, !user.isVerified());
+    }
+
     private static User requireFound(final User user, final Long userId) {
         if (user == null) throw new ResourceNotFoundException("user " + userId + " not found");
         return user;

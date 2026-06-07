@@ -137,7 +137,7 @@
                                     </div>
                                     <button type="button"
                                             class="btn btn-custom btn-primary-custom btn-md-custom w-100"
-                                            onclick="submitIdentityChoice('${identityChoiceExisting}')">
+                                            data-identity-choice="${identityChoiceExisting}">
                                         <c:out value="${conflictKeepLabel}" />
                                     </button>
                                 </div>
@@ -157,7 +157,7 @@
                                     </div>
                                     <button type="button"
                                             class="btn btn-custom btn-primary-custom btn-md-custom w-100"
-                                            onclick="submitIdentityChoice('${identityChoiceNew}')">
+                                            data-identity-choice="${identityChoiceNew}">
                                         <c:out value="${conflictKeepLabel}" />
                                     </button>
                                 </div>
@@ -175,6 +175,14 @@
                 var form = document.querySelector('form.register-form');
                 if (form) form.submit();
             }
+            
+            // Handle click events on buttons with data-identity-choice attribute
+            document.addEventListener('click', function(event) {
+                if (event.target.hasAttribute('data-identity-choice')) {
+                    var choice = event.target.getAttribute('data-identity-choice');
+                    submitIdentityChoice(choice);
+                }
+            });
 
             document.addEventListener('DOMContentLoaded', function () {
                 new bootstrap.Modal(document.getElementById('identityConflictModal'), {

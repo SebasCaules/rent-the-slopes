@@ -165,7 +165,7 @@
             <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
 
                 <button type="button" class="btn-close position-absolute modal-close-corner"
-                        data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
+                        data-bs-dismiss="modal" aria-label="<c:out value='${confirmClose}'/>"></button>
 
                 <form:form modelAttribute="forgotPasswordForm" action="${forgotUrl}" method="post" cssClass="forgot-password-form" novalidate="novalidate">
                     <div class="px-4 pt-4 pb-0 text-center">

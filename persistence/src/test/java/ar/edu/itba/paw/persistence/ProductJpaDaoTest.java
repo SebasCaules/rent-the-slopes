@@ -127,6 +127,15 @@ public class ProductJpaDaoTest {
     // model no longer exposes it as a constant. The date-range filter tests below assert the full
     // (unpaginated) result set, so they set a page big enough to hold every matching product.
     private static final int CATALOG_PAGE_SIZE = 12;
+    // Large page used when the test needs all rows on a single page (e.g. checking that DELETED
+    // and PAUSED products are not filtered out by findAllPaginated).
+    private static final int LARGE_PAGE_SIZE = 50;
+    // All 35 populator products ordered newest-first (created_at DESC, id DESC).
+    // Product 35 has created_at=2099 so it comes first; the rest share 2020-01-01 and sort by id DESC.
+    private static final List<Long> ALL_PRODUCT_IDS_NEWEST_FIRST = List.of(
+            35L, 34L, 33L, 32L, 31L, 30L, 29L, 28L, 27L, 26L, 25L,
+            24L, 23L, 22L, 21L, 20L, 19L, 18L, 17L, 16L, 15L, 14L,
+            13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L);
 
     // Review-summary fixtures used by the catalog rating sort/filter tests (in-SQL subquery).
     // populator: reviews 1,2,3 -> rents 1,2,3 -> product 1, ratings 3/5/4 -> avg 4.0. Product 2 has
@@ -662,16 +671,14 @@ public class ProductJpaDaoTest {
     public void testFindAllPaginatedIncludesDeletedAndPausedStatuses() {
         // 1. Arrange — id 14 is PAUSED, id 17 is DELETED in populator
         final int pageNumber = 1;
-        final int pageSize = 50;
 
         // 2. Exercise
-        final Page<Product> result = productDao.findAllPaginated(pageNumber, pageSize);
+        final Page<Product> result = productDao.findAllPaginated(pageNumber, LARGE_PAGE_SIZE);
 
         // 3. Assert
-        final List<Long> ids = result.getContent().stream().map(Product::getId).toList();
-        Assertions.assertTrue(ids.contains(POPULATOR_PAUSED_PRODUCT_ID));
-        Assertions.assertTrue(ids.contains(POPULATOR_DELETED_PRODUCT_ID));
         Assertions.assertEquals(TOTAL_PRODUCTS_ALL_STATUSES, result.getTotalCount());
+        Assertions.assertEquals(ALL_PRODUCT_IDS_NEWEST_FIRST,
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
     }
 
     @Test
@@ -1619,36 +1626,36 @@ public class ProductJpaDaoTest {
 
     @Test
     public void testFindByCriteriaWhenMinRatingFourReturnsProductsWithHighEnoughRating() {
-        // 1. Arrange — products 1, 15, 16 have avg 4.0 >= 4; the rest 0.0 < 4 → excluded.
-        // The minRating filter is an in-SQL subquery (AVG_RATING_SUBQUERY); the loaded Product shells
-        // no longer carry a rating field (that's hydrated by the service), so we assert membership only.
+        // 1. Arrange — product 1 (ACTIVE, avg 4.0) is the only catalog product with avg >= 4.
+        //              Products 15 and 16 also have avg 4.0 but are PAUSED, so excluded from catalog.
         final double minRating = 4.0;
         final CatalogCriteria criteria = criteriaWithMinRating(minRating);
+        final List<Long> expectedProductIds = List.of(PRODUCT_WITH_REVIEWS_ID);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
 
-        // 3. Assert — the high-rated product is included; the no-reviews product is excluded.
-        Assertions.assertTrue(result.getTotalCount() >= 1);
-        final List<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toList());
-        Assertions.assertTrue(ids.contains(PRODUCT_WITH_REVIEWS_ID));
-        Assertions.assertFalse(ids.contains(PRODUCT_WITHOUT_REVIEWS_ID));
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds,
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
     }
 
     @Test
     public void testFindByCriteriaWhenMinRatingOneExcludesProductsWithNoReviews() {
-        // 1. Arrange — avg 0.0 (no reviews) < 1 → excluded.
+        // 1. Arrange — product 1 (ACTIVE, avg 4.0) is the only catalog product with avg >= 1.
+        //              Product 2 (ACTIVE, no reviews, avg 0.0) is excluded.
         final double minRating = 1.0;
         final CatalogCriteria criteria = criteriaWithMinRating(minRating);
+        final List<Long> expectedProductIds = List.of(PRODUCT_WITH_REVIEWS_ID);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(criteria);
 
-        // 3. Assert — product 2 (no reviews) must not appear.
-        final List<Long> ids = result.getContent().stream()
-                .map(Product::getId).collect(Collectors.toList());
-        Assertions.assertFalse(ids.contains(PRODUCT_WITHOUT_REVIEWS_ID));
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(expectedProductIds,
+                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
     }
 
     // ===== findProductIdsCreatedBefore (stale-publication guard, PAW20-218) =====

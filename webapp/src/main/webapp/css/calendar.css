@@ -623,3 +623,85 @@
   background-color: var(--color-surface-muted);
   box-shadow: inset 0 -2px 0 0 var(--color-border);
 }
+
+/* ============================================================
+   CALENDAR — FILTER MODE LAYER (opt-in: admin reports date filter)
+   A segmented control makes the four date-filter meanings explicit
+   and discoverable — exact day, lower bound, upper bound, range —
+   with a live plain-language summary of the current selection.
+   ============================================================ */
+
+.calendar-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 0.9rem;
+}
+
+.calendar-filter__modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.3rem;
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+}
+
+.calendar-filter__mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 0.62rem;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition: background-color 0.19s ease, color 0.19s ease, border-color 0.19s ease;
+}
+
+.calendar-filter__mode i {
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.calendar-filter__mode:hover,
+.calendar-filter__mode:focus-visible {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+}
+
+.calendar-filter__mode.is-active {
+  color: var(--color-text-on-accent);
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.calendar-filter__mode.is-active:hover,
+.calendar-filter__mode.is-active:focus-visible {
+  color: var(--color-text-on-accent);
+  background-color: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+.calendar-filter__summary {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.62rem;
+  background-color: var(--color-accent-soft);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 575.98px) {
+  .calendar-filter__modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

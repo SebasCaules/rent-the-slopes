@@ -22,6 +22,8 @@
 <%@ attribute name="allowFuture"       required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="allowSameDay"      required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="genericBlocked"    required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%@ attribute name="labelClass"        required="false" type="java.lang.String"  rtexprvalue="true" %>
+<%@ attribute name="filterModes"       required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
 <spring:message code="calendar.label"              var="defaultLabel"/>
 <spring:message code="calendar.placeholder"        var="defaultPlaceholder"/>
@@ -42,6 +44,22 @@
 <spring:message code="calendar.legend.rented"      var="calLegendRented"/>
 <spring:message code="calendar.legend.blocked"     var="calLegendBlocked"/>
 
+<spring:message code="calendar.filter.group.aria"    var="calFmGroupAria"/>
+<spring:message code="calendar.filter.mode.exact"    var="calFmModeExact"/>
+<spring:message code="calendar.filter.mode.from"     var="calFmModeFrom"/>
+<spring:message code="calendar.filter.mode.until"    var="calFmModeUntil"/>
+<spring:message code="calendar.filter.mode.range"    var="calFmModeRange"/>
+<spring:message code="calendar.filter.summary.exact" var="calFmSummaryExact"/>
+<spring:message code="calendar.filter.summary.from"  var="calFmSummaryFrom"/>
+<spring:message code="calendar.filter.summary.until" var="calFmSummaryUntil"/>
+<spring:message code="calendar.filter.summary.range" var="calFmSummaryRange"/>
+<spring:message code="calendar.filter.empty.exact"   var="calFmEmptyExact"/>
+<spring:message code="calendar.filter.empty.from"    var="calFmEmptyFrom"/>
+<spring:message code="calendar.filter.empty.until"   var="calFmEmptyUntil"/>
+<spring:message code="calendar.filter.empty.range"   var="calFmEmptyRange"/>
+<spring:message code="calendar.filter.display.from"  var="calFmDisplayFrom"/>
+<spring:message code="calendar.filter.display.until" var="calFmDisplayUntil"/>
+
 <c:set var="calDaysArr" value="${fn:split(calDays, ',')}" />
 
 <c:set var="safeId"               value="${fn:escapeXml(id)}" />
@@ -54,6 +72,7 @@
 <c:set var="resolvedSpecialPrices" value="${not empty specialPricesJson ? specialPricesJson : '[]'}" />
 <c:set var="resolvedDefaultPrice"  value="${not empty defaultPrice ? defaultPrice : ''}" />
 <c:set var="resolvedCurrency"      value="${not empty currencySymbol ? currencySymbol : ''}" />
+<c:set var="resolvedLabelClass"   value="${not empty labelClass ? labelClass : 'publish-field__label'}" />
 <c:set var="wrapperClass"         value="calendar-picker" />
 <c:if test="${not empty cssClass}">
     <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
@@ -80,7 +99,7 @@
     data-msg-range-unavailable="${fn:escapeXml(calMsgRangeUnavailable)}"
     data-msg-range-selected="${fn:escapeXml(calMsgRangeSelected)}">
 
-    <label for="${safeId}" class="form-label publish-field__label">
+    <label for="${safeId}" class="form-label ${resolvedLabelClass}">
         <c:out value="${resolvedLabel}" />
     </label>
 
@@ -112,6 +131,36 @@
         role="dialog"
         aria-label="${fn:escapeXml(calAriaLabel)}"
         aria-hidden="true">
+
+        <c:if test="${filterModes eq true}">
+            <div class="calendar-filter" data-calendar-filter
+                 data-fm-tmpl-exact="${fn:escapeXml(calFmSummaryExact)}"
+                 data-fm-tmpl-from="${fn:escapeXml(calFmSummaryFrom)}"
+                 data-fm-tmpl-until="${fn:escapeXml(calFmSummaryUntil)}"
+                 data-fm-tmpl-range="${fn:escapeXml(calFmSummaryRange)}"
+                 data-fm-empty-exact="${fn:escapeXml(calFmEmptyExact)}"
+                 data-fm-empty-from="${fn:escapeXml(calFmEmptyFrom)}"
+                 data-fm-empty-until="${fn:escapeXml(calFmEmptyUntil)}"
+                 data-fm-empty-range="${fn:escapeXml(calFmEmptyRange)}"
+                 data-fm-disp-from="${fn:escapeXml(calFmDisplayFrom)}"
+                 data-fm-disp-until="${fn:escapeXml(calFmDisplayUntil)}">
+                <div class="calendar-filter__modes" role="group" aria-label="${fn:escapeXml(calFmGroupAria)}">
+                    <button type="button" class="calendar-filter__mode" data-filter-mode="exact" aria-pressed="false">
+                        <i class="bi bi-calendar-event" aria-hidden="true"></i><span><c:out value="${calFmModeExact}"/></span>
+                    </button>
+                    <button type="button" class="calendar-filter__mode" data-filter-mode="from" aria-pressed="false">
+                        <i class="bi bi-arrow-right-circle" aria-hidden="true"></i><span><c:out value="${calFmModeFrom}"/></span>
+                    </button>
+                    <button type="button" class="calendar-filter__mode" data-filter-mode="until" aria-pressed="false">
+                        <i class="bi bi-arrow-left-circle" aria-hidden="true"></i><span><c:out value="${calFmModeUntil}"/></span>
+                    </button>
+                    <button type="button" class="calendar-filter__mode" data-filter-mode="range" aria-pressed="false">
+                        <i class="bi bi-calendar-range" aria-hidden="true"></i><span><c:out value="${calFmModeRange}"/></span>
+                    </button>
+                </div>
+                <p class="calendar-filter__summary" data-filter-summary aria-live="polite"></p>
+            </div>
+        </c:if>
 
         <div class="calendar-picker__header">
             <div class="calendar-picker__year-row">
@@ -264,11 +313,45 @@
       this.endDate = null;
     }
 
-    this.viewDate = CS.normalizeDate(this.startDate || new Date());
+    // ---- Filter-mode layer (opt-in: only present when [data-calendar-filter] is rendered) ----
+    // Single calendar that drives a (fromDate, toDate) pair through four explicit, discoverable
+    // meanings instead of a bare range: exact day, lower bound (from → today), upper bound
+    // (anything → date), and a classic between-range. The mode is inferred from any existing
+    // values so a previously-applied filter reopens in the right mode.
+    this.filterEl   = root.querySelector("[data-calendar-filter]");
+    this.filterMode = null;
+    if (this.filterEl) {
+      this.summaryEl    = this.filterEl.querySelector("[data-filter-summary]");
+      this.fmTmplExact  = this.filterEl.getAttribute("data-fm-tmpl-exact")  || "{0}";
+      this.fmTmplFrom   = this.filterEl.getAttribute("data-fm-tmpl-from")   || "{0}";
+      this.fmTmplUntil  = this.filterEl.getAttribute("data-fm-tmpl-until")  || "{0}";
+      this.fmTmplRange  = this.filterEl.getAttribute("data-fm-tmpl-range")  || "{0} {1}";
+      this.fmEmptyExact = this.filterEl.getAttribute("data-fm-empty-exact") || "";
+      this.fmEmptyFrom  = this.filterEl.getAttribute("data-fm-empty-from")  || "";
+      this.fmEmptyUntil = this.filterEl.getAttribute("data-fm-empty-until") || "";
+      this.fmEmptyRange = this.filterEl.getAttribute("data-fm-empty-range") || "";
+      this.fmDispFrom   = this.filterEl.getAttribute("data-fm-disp-from")   || "{0}";
+      this.fmDispUntil  = this.filterEl.getAttribute("data-fm-disp-until")  || "{0}";
+
+      if (this.startDate && this.endDate && CS.sameDay(this.startDate, this.endDate)) {
+        this.filterMode = "exact";
+      } else if (this.startDate && !this.endDate) {
+        this.filterMode = "from";
+      } else if (!this.startDate && this.endDate) {
+        this.filterMode = "until";
+      } else if (this.startDate && this.endDate) {
+        this.filterMode = "range";
+      } else {
+        this.filterMode = "exact";
+      }
+    }
+
+    this.viewDate = CS.normalizeDate(this.startDate || this.endDate || new Date());
     this.viewDate.setDate(1);
 
     this.bindEvents();
     this.updateFieldValues();
+    if (this.filterEl) { this.syncFilterModeUI(); }
     this.render();
   }
 
@@ -357,11 +440,14 @@
         else                       { self.changeYear(1);   }
         return;
       }
+      var modeBtn = e.target.closest("[data-filter-mode]");
+      if (modeBtn) { self.setFilterMode(modeBtn.getAttribute("data-filter-mode")); return; }
       var dayBtn = e.target.closest(".calendar-picker__day");
       if (dayBtn && dayBtn.dataset.date) { self.selectDate(CS.parseIso(dayBtn.dataset.date)); }
     });
 
     this.popover.addEventListener("mouseover", function (e) {
+      if (self.filterMode && self.filterMode !== "range") { return; }
       var dayBtn = e.target.closest(".calendar-picker__day");
       if (!dayBtn || !dayBtn.dataset.date || !self.startDate || self.endDate) { return; }
       var hd = CS.parseIso(dayBtn.dataset.date);
@@ -436,6 +522,18 @@
 
   CalendarPicker.prototype.selectDate = function (date) {
     if (!date || this.isDisabled(date)) { return; }
+    // Single-date filter modes: one click fully resolves the (from, to) pair.
+    if (this.filterMode && this.filterMode !== "range") {
+      if (this.filterMode === "exact")     { this.startDate = date; this.endDate = date; }
+      else if (this.filterMode === "from") { this.startDate = date; this.endDate = null; }
+      else                                 { this.startDate = null; this.endDate = date; } // until
+      this.hoverDate = null;
+      this.announce(this.msgStartSelected);
+      this.updateFieldValues();
+      this.render();
+      this.closePopover();
+      return;
+    }
     if (!this.startDate) {
       this.startDate = date;
       this.endDate   = null;
@@ -481,7 +579,10 @@
     this.startField.value = this.startDate ? CS.fmtIso(this.startDate) : "";
     this.endField.value   = this.endDate   ? CS.fmtIso(this.endDate)   : "";
 
-    if (this.startDate && this.endDate) {
+    if (this.filterMode) {
+      this.input.value = this._filterInputDisplay();
+      this.updateFilterSummary();
+    } else if (this.startDate && this.endDate) {
       this.input.value = formatDisplayDate(this.startDate) + " - " + formatDisplayDate(this.endDate);
     } else if (this.startDate) {
       this.input.value = formatDisplayDate(this.startDate) + " - ...";
@@ -489,6 +590,10 @@
       this.input.value = "";
     }
 
+    this._dispatchChange();
+  };
+
+  CalendarPicker.prototype._dispatchChange = function () {
     try {
       this.root.dispatchEvent(new CustomEvent("calendar:change", {
         bubbles: true,
@@ -500,6 +605,83 @@
         { from: this.startField.value, to: this.endField.value });
       this.root.dispatchEvent(ev);
     }
+  };
+
+  // ---- Filter-mode helpers ----
+
+  CalendarPicker.prototype.setFilterMode = function (mode) {
+    var anchor = this.startDate || this.endDate;
+    this.filterMode = mode;
+    if (mode === "exact") {
+      this.startDate = anchor || null;
+      this.endDate   = anchor || null;
+    } else if (mode === "from") {
+      this.startDate = anchor || null;
+      this.endDate   = null;
+    } else if (mode === "until") {
+      this.startDate = null;
+      this.endDate   = anchor || null;
+    } else { // range — drop a single-day anchor so the user can pick a real end
+      if (this.startDate && this.endDate && CS.sameDay(this.startDate, this.endDate)) {
+        this.endDate = null;
+      }
+    }
+    this.hoverDate = null;
+    this.syncFilterModeUI();
+    this.updateFieldValues();
+    this.render();
+  };
+
+  CalendarPicker.prototype.syncFilterModeUI = function () {
+    if (!this.filterEl) { return; }
+    var buttons = this.filterEl.querySelectorAll("[data-filter-mode]");
+    var mode    = this.filterMode;
+    buttons.forEach(function (btn) {
+      var on = btn.getAttribute("data-filter-mode") === mode;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  };
+
+  CalendarPicker.prototype._filterInputDisplay = function () {
+    if (this.filterMode === "exact") {
+      return this.startDate ? formatDisplayDate(this.startDate) : "";
+    }
+    if (this.filterMode === "from") {
+      return this.startDate ? this.fmDispFrom.replace("{0}", formatDisplayDate(this.startDate)) : "";
+    }
+    if (this.filterMode === "until") {
+      return this.endDate ? this.fmDispUntil.replace("{0}", formatDisplayDate(this.endDate)) : "";
+    }
+    // range
+    if (this.startDate && this.endDate) {
+      return formatDisplayDate(this.startDate) + " – " + formatDisplayDate(this.endDate);
+    }
+    if (this.startDate) {
+      return formatDisplayDate(this.startDate) + " – …";
+    }
+    return "";
+  };
+
+  CalendarPicker.prototype.updateFilterSummary = function () {
+    if (!this.summaryEl) { return; }
+    var text;
+    if (this.filterMode === "exact") {
+      text = this.startDate ? this.fmTmplExact.replace("{0}", formatDisplayDate(this.startDate)) : this.fmEmptyExact;
+    } else if (this.filterMode === "from") {
+      text = this.startDate ? this.fmTmplFrom.replace("{0}", formatDisplayDate(this.startDate)) : this.fmEmptyFrom;
+    } else if (this.filterMode === "until") {
+      text = this.endDate ? this.fmTmplUntil.replace("{0}", formatDisplayDate(this.endDate)) : this.fmEmptyUntil;
+    } else {
+      if (this.startDate && this.endDate) {
+        text = this.fmTmplRange
+          .replace("{0}", formatDisplayDate(this.startDate))
+          .replace("{1}", formatDisplayDate(this.endDate));
+      } else {
+        text = this.fmEmptyRange;
+      }
+    }
+    this.summaryEl.textContent = text;
   };
 
   CalendarPicker.prototype.setBlockedRanges = function (ranges) {
@@ -580,21 +762,32 @@
 
       if (CS.sameDay(date, today)) { btn.classList.add("calendar-picker__day--today"); }
 
-      if (isStart || isEnd) {
-        btn.classList.add("calendar-picker__day--selected");
-      } else if (CS.isBetween(date, self.startDate, self.endDate)) {
-        btn.classList.add("calendar-picker__day--in-range");
-      } else if (CS.isBetween(date, previewStart, previewEnd)) {
-        btn.classList.add("calendar-picker__day--in-range-preview");
-      }
+      var singleFilter = self.filterMode && self.filterMode !== "range";
+      if (singleFilter) {
+        // exact / from / until all resolve to one highlighted anchor day, rendered as a
+        // self-contained rounded pill (no in-range / preview / range-edge styling).
+        var filterAnchor = self.startDate || self.endDate;
+        if (filterAnchor && CS.sameDay(date, filterAnchor)) {
+          btn.classList.add("calendar-picker__day--selected");
+          btn.classList.add("calendar-picker__day--range-single");
+        }
+      } else {
+        if (isStart || isEnd) {
+          btn.classList.add("calendar-picker__day--selected");
+        } else if (CS.isBetween(date, self.startDate, self.endDate)) {
+          btn.classList.add("calendar-picker__day--in-range");
+        } else if (CS.isBetween(date, previewStart, previewEnd)) {
+          btn.classList.add("calendar-picker__day--in-range-preview");
+        }
 
-      if (isPvwEnd) { btn.classList.add("calendar-picker__day--hover-end"); }
+        if (isPvwEnd) { btn.classList.add("calendar-picker__day--hover-end"); }
 
-      if (isStart) {
-        btn.classList.add(hasRange ? "calendar-picker__day--range-start"
-                                   : "calendar-picker__day--range-single");
+        if (isStart) {
+          btn.classList.add(hasRange ? "calendar-picker__day--range-start"
+                                     : "calendar-picker__day--range-single");
+        }
+        if ((isEnd || isPvwEnd) && hasRange) { btn.classList.add("calendar-picker__day--range-end"); }
       }
-      if ((isEnd || isPvwEnd) && hasRange) { btn.classList.add("calendar-picker__day--range-end"); }
 
       // Blocked-day overlay. In generic (public) mode the viewer is not the owner, so we must NOT
       // disclose pause-vs-reservation: any blocked day gets a single neutral "blocked" overlay.

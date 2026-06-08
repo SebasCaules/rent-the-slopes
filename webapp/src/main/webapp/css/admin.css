@@ -3168,14 +3168,9 @@ a.admin-status-badge {
   margin-bottom: 0;
 }
 
-.admin-filters .admin-filters__date-range .publish-field__label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  margin-bottom: 0.35rem;
-  color: var(--color-text);
-}
+/* The date label routes through the shared `form-label small fw-semibold` utility
+   classes (via the calendar tag's labelClass) so it matches the status/reason
+   filter labels exactly — no bespoke override needed. */
 
 .admin-filters .admin-filters__date-range .calendar-picker__input {
   height: calc(1.5em + 0.5rem + 2px);

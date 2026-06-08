@@ -72,12 +72,19 @@
 
         <c:url var="filterAction" value="/admin/reports"/>
 
-        <%-- Active-filter chip summary --%>
+        <%-- Active-filter chip summary. An exact-date filter (fromDate == toDate) is one
+             logical filter, so it counts and renders as a single chip — not two. --%>
+        <c:set var="isExactDate" value="${filterFromDate != null and filterToDate != null and filterFromDate eq filterToDate}"/>
         <c:set var="activeFilterCount" value="0"/>
         <c:if test="${not empty filterStatus}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
         <c:if test="${not empty filterReason}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-        <c:if test="${filterFromDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-        <c:if test="${filterToDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:choose>
+            <c:when test="${isExactDate}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:when>
+            <c:otherwise>
+                <c:if test="${filterFromDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+                <c:if test="${filterToDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+            </c:otherwise>
+        </c:choose>
 
         <section class="admin-panel" aria-labelledby="adminReportsFiltersTitle">
             <header class="admin-panel__header">
@@ -136,6 +143,7 @@
                     <paw:calendar
                             id="filterReportsDateRange"
                             label="${filterDateRangeLabel}"
+                            labelClass="small fw-semibold"
                             placeholder="${filterDateRangePlaceholder}"
                             startName="fromDate"
                             endName="toDate"
@@ -143,7 +151,8 @@
                             endValue="${filterToDate != null ? filterToDate : ''}"
                             allowPast="${true}"
                             allowFuture="${false}"
-                            allowSameDay="${true}"/>
+                            allowSameDay="${true}"
+                            filterModes="${true}"/>
                     <spring:bind path="reportFilterDateRangeForm.fromDate">
                         <c:if test="${status.error}">
                             <p class="formError"><c:out value="${status.errorMessage}"/></p>
@@ -204,32 +213,48 @@
                             <a class="admin-filter-chip__remove" href="${removeReasonUrl}" aria-label="${chipReasonRemove}" title="${chipReasonRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
                         </span>
                     </c:if>
-                    <c:if test="${filterFromDate != null}">
-                        <spring:message code="admin.reports.filters.chip.fromDate" arguments="${filterFromDate}" var="chipFrom"/>
-                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipFrom}" var="chipFromRemove"/>
-                        <c:url var="removeFromUrl" value="/admin/reports">
-                            <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                            <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                            <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
-                        </c:url>
-                        <span class="admin-filter-chip">
-                            <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipFrom}"/>
-                            <a class="admin-filter-chip__remove" href="${removeFromUrl}" aria-label="${chipFromRemove}" title="${chipFromRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
-                        </span>
-                    </c:if>
-                    <c:if test="${filterToDate != null}">
-                        <spring:message code="admin.reports.filters.chip.toDate" arguments="${filterToDate}" var="chipTo"/>
-                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipTo}" var="chipToRemove"/>
-                        <c:url var="removeToUrl" value="/admin/reports">
-                            <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                            <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                            <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
-                        </c:url>
-                        <span class="admin-filter-chip">
-                            <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipTo}"/>
-                            <a class="admin-filter-chip__remove" href="${removeToUrl}" aria-label="${chipToRemove}" title="${chipToRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
-                        </span>
-                    </c:if>
+                    <c:choose>
+                        <c:when test="${isExactDate}">
+                            <spring:message code="admin.reports.filters.chip.exactDate" arguments="${filterFromDate}" var="chipExact"/>
+                            <spring:message code="admin.reports.filters.chip.remove" arguments="${chipExact}" var="chipExactRemove"/>
+                            <c:url var="removeExactUrl" value="/admin/reports">
+                                <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                                <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                            </c:url>
+                            <span class="admin-filter-chip">
+                                <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipExact}"/>
+                                <a class="admin-filter-chip__remove" href="${removeExactUrl}" aria-label="${chipExactRemove}" title="${chipExactRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                            </span>
+                        </c:when>
+                        <c:otherwise>
+                            <c:if test="${filterFromDate != null}">
+                                <spring:message code="admin.reports.filters.chip.fromDate" arguments="${filterFromDate}" var="chipFrom"/>
+                                <spring:message code="admin.reports.filters.chip.remove" arguments="${chipFrom}" var="chipFromRemove"/>
+                                <c:url var="removeFromUrl" value="/admin/reports">
+                                    <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                                    <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                                    <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
+                                </c:url>
+                                <span class="admin-filter-chip">
+                                    <i class="bi bi-arrow-right-circle" aria-hidden="true"></i><c:out value="${chipFrom}"/>
+                                    <a class="admin-filter-chip__remove" href="${removeFromUrl}" aria-label="${chipFromRemove}" title="${chipFromRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                                </span>
+                            </c:if>
+                            <c:if test="${filterToDate != null}">
+                                <spring:message code="admin.reports.filters.chip.toDate" arguments="${filterToDate}" var="chipTo"/>
+                                <spring:message code="admin.reports.filters.chip.remove" arguments="${chipTo}" var="chipToRemove"/>
+                                <c:url var="removeToUrl" value="/admin/reports">
+                                    <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
+                                    <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
+                                    <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
+                                </c:url>
+                                <span class="admin-filter-chip">
+                                    <i class="bi bi-arrow-left-circle" aria-hidden="true"></i><c:out value="${chipTo}"/>
+                                    <a class="admin-filter-chip__remove" href="${removeToUrl}" aria-label="${chipToRemove}" title="${chipToRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                                </span>
+                            </c:if>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
             </c:if>
         </form>

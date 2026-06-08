@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS products (
     category VARCHAR(50) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     status_before_review VARCHAR(20) NULL,
+    payment_preference VARCHAR(16) NOT NULL DEFAULT 'BANK_TRANSFER',
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     FOREIGN KEY (provider_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (location_id) REFERENCES locations(id),
@@ -93,7 +94,8 @@ CREATE TABLE IF NOT EXISTS products (
         'SKIS', 'SKI_POLES', 'SNOWBOARD', 'SKI_BOOTS', 'SNOWBOARD_BOOTS',
         'GLOVES', 'HELMET', 'GOGGLES'
     )),
-    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED', 'PENDING_LOCATION', 'UNDER_REVIEW'))
+    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED', 'PENDING_LOCATION', 'UNDER_REVIEW')),
+    CONSTRAINT chk_product_payment_preference CHECK (payment_preference IN ('CASH', 'BANK_TRANSFER', 'BOTH'))
 );
 
 CREATE TABLE IF NOT EXISTS user_delivery_spots (
@@ -161,6 +163,7 @@ CREATE TABLE IF NOT EXISTS rents (
     total_price NUMERIC(12,2) NOT NULL,
     currency VARCHAR(3) NOT NULL,
     payment_method VARCHAR(16) NOT NULL DEFAULT 'UPLOAD',
+    payment_preference VARCHAR(16) NOT NULL DEFAULT 'BANK_TRANSFER',
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
     FOREIGN KEY (block_id) REFERENCES blocks(id) ON DELETE CASCADE,
     FOREIGN KEY (renter_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -172,7 +175,8 @@ CREATE TABLE IF NOT EXISTS rents (
         'PAYMENT_EXPIRED', 'EXPIRED', 'PAYMENT_ACCEPTANCE_EXPIRED',
         'RETURN_PENDING', 'RETURNED', 'RETURN_LATE'
     )),
-    CONSTRAINT chk_rent_payment_method CHECK (payment_method IN ('UPLOAD', 'CASH'))
+    CONSTRAINT chk_rent_payment_method CHECK (payment_method IN ('UPLOAD', 'CASH')),
+    CONSTRAINT chk_rent_payment_preference CHECK (payment_preference IN ('CASH', 'BANK_TRANSFER', 'BOTH'))
 );
 
 CREATE TABLE IF NOT EXISTS user_favorites (

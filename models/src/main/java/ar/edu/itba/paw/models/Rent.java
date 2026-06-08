@@ -2,6 +2,7 @@ package ar.edu.itba.paw.models;
 
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import javax.persistence.Column;
@@ -67,10 +68,17 @@ public class Rent {
     @Column(name = "payment_method", nullable = false, length = 16)
     private PaymentMethod paymentMethod;
 
+    // Snapshot of the payment methods the provider offered for the product when this rent was created.
+    // The provider can edit the product later, but the rent keeps what was offered at booking time.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_preference", nullable = false, length = 16)
+    private PaymentPreference paymentPreference;
+
     protected Rent() {}
 
     public Rent(final Product product, final Block block, final User renter,
-                final BigDecimal totalPrice, final Currency currency) {
+                final BigDecimal totalPrice, final Currency currency,
+                final PaymentPreference paymentPreference) {
         this.product = product;
         this.block = block;
         this.renter = renter;
@@ -80,6 +88,7 @@ public class Rent {
         this.totalPrice = totalPrice;
         this.currency = currency;
         this.paymentMethod = PaymentMethod.UPLOAD;
+        this.paymentPreference = paymentPreference;
     }
 
     public Long getId() { return id; }
@@ -93,6 +102,7 @@ public class Rent {
     public boolean isReturnReminderSent() { return returnReminderSent; }
     public BigDecimal getTotalPrice() { return totalPrice; }
     public Currency getCurrency() { return currency; }
+    public PaymentPreference getPaymentPreference() { return paymentPreference; }
     public PaymentMethod getPaymentMethod() { return paymentMethod; }
 
     @Override

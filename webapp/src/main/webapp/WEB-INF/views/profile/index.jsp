@@ -87,7 +87,6 @@
             </div>
 
             <c:set var="pickupSpotsMissing" value="${missingPublishPickupSpots}" />
-            <c:set var="cbuMissing"         value="${missingPublishCbu}" />
 
             <c:if test="${publishIntent}">
                 <div class="profile-publish-banner surface-card" role="status" data-publish-banner>
@@ -308,15 +307,8 @@
                 </form:form>
             </paw:form-section>
 
-            <%-- ===== CBU ===== --%>
-            <c:set var="cbuSectionClass" value="${cbuMissing ? 'profile-section--needs-attention' : ''}" />
-            <paw:form-section title="${cbuTitle}" description="${cbuDescription}" cssClass="${cbuSectionClass}">
-                <c:if test="${cbuMissing}">
-                    <div class="profile-publish-flag" data-publish-prereq="CBU">
-                        <i class="bi bi-exclamation-circle-fill"></i>
-                        <span><spring:message code="profile.publishGate.flag.required" /></span>
-                    </div>
-                </c:if>
+            <%-- ===== CBU (optional; only needed when a publication offers bank transfer) ===== --%>
+            <paw:form-section title="${cbuTitle}" description="${cbuDescription}">
                 <div class="profile-field">
                     <div class="profile-field__body">
                         <div class="profile-field__label"><spring:message code="profile.cbu.label" /></div>

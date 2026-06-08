@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
@@ -78,7 +79,7 @@ public class RentServiceImplTest {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(productId, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
-                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
+                Gender.UNISEX, Category.SKIS, PaymentPreference.BOTH, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
     }
 
@@ -148,7 +149,8 @@ public class RentServiceImplTest {
                 .thenReturn(new RentPriceResult(BigDecimal.valueOf(500), Currency.ARS));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
         Mockito.when(rentDao.createRent(Mockito.eq(1L), Mockito.eq(2L), Mockito.eq(renterId),
-                Mockito.eq(BigDecimal.valueOf(500)), Mockito.eq(Currency.ARS)))
+                Mockito.eq(BigDecimal.valueOf(500)), Mockito.eq(Currency.ARS),
+                Mockito.eq(PaymentPreference.BOTH)))
                 .thenReturn(created);
         Mockito.when(rentDao.findById(100L)).thenReturn(Optional.of(created));
         Mockito.when(userService.findById(2L)).thenReturn(Optional.of(provider));
@@ -188,7 +190,7 @@ public class RentServiceImplTest {
         disabledProvider.deactivate(null, "[REASON]", LocalDateTime.now(), ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN);
         final Product product = new Product(1L, disabledProvider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
-                Gender.UNISEX, Category.SKIS, ProductStatus.ACTIVE,
+                Gender.UNISEX, Category.SKIS, PaymentPreference.BOTH, ProductStatus.ACTIVE,
                 Collections.emptyList(), null, null, Collections.emptyList());
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
 
@@ -206,7 +208,7 @@ public class RentServiceImplTest {
         final User provider = userWithId(2L);
         final Product pausedProduct = new Product(1L, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
-                Gender.UNISEX, Category.SKIS, ProductStatus.PAUSED,
+                Gender.UNISEX, Category.SKIS, PaymentPreference.BOTH, ProductStatus.PAUSED,
                 Collections.emptyList(), null, null, Collections.emptyList());
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(pausedProduct);
 
@@ -273,6 +275,7 @@ public class RentServiceImplTest {
         final Rent pending  = Mockito.mock(Rent.class);
         Mockito.when(pending.getStatus()).thenReturn(RentStatus.PENDING);
         Mockito.when(pending.getProduct()).thenReturn(product);
+        Mockito.when(pending.getPaymentPreference()).thenReturn(PaymentPreference.BANK_TRANSFER);
         final Rent approved = Mockito.mock(Rent.class);
         Mockito.when(approved.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(rentDao.findById(1L))
@@ -297,6 +300,7 @@ public class RentServiceImplTest {
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(rent.getProduct()).thenReturn(product);
+        Mockito.when(rent.getPaymentPreference()).thenReturn(PaymentPreference.BANK_TRANSFER);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
         Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
 
@@ -322,6 +326,7 @@ public class RentServiceImplTest {
         final User providerWithoutCbu = userWithId(100L); // userWithId does NOT set CBU
         final Rent pending = Mockito.mock(Rent.class);
         Mockito.when(pending.getProduct()).thenReturn(product);
+        Mockito.when(pending.getPaymentPreference()).thenReturn(PaymentPreference.BANK_TRANSFER);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(pending));
         Mockito.when(userService.findById(100L)).thenReturn(Optional.of(providerWithoutCbu));
 
@@ -343,11 +348,34 @@ public class RentServiceImplTest {
                 .build();
         final Rent pending = Mockito.mock(Rent.class);
         Mockito.when(pending.getProduct()).thenReturn(product);
+        Mockito.when(pending.getPaymentPreference()).thenReturn(PaymentPreference.BANK_TRANSFER);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(pending));
         Mockito.when(userService.findById(100L)).thenReturn(Optional.of(providerBlankCbu));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ProviderCbuRequiredException.class, () -> rentService.approveRent(1L));
+    }
+
+    @Test
+    public void testApproveRentWhenCashOnlySnapshotDoesNotRequireCbu() {
+        // 1. Arrange — a cash-only rent (snapshot CASH) needs no CBU, so a provider without a CBU can
+        // still approve it. The CBU gate is skipped (userService is never consulted).
+        final Product product = productWithProvider(10L, 100L);
+        final Rent pending  = Mockito.mock(Rent.class);
+        Mockito.when(pending.getStatus()).thenReturn(RentStatus.PENDING);
+        Mockito.when(pending.getPaymentPreference()).thenReturn(PaymentPreference.CASH);
+        final Rent approved = Mockito.mock(Rent.class);
+        Mockito.when(approved.getStatus()).thenReturn(RentStatus.APPROVED);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(approved));
+
+        // 2. Exercise
+        final Rent result = rentService.approveRent(1L);
+
+        // 3. Assert
+        Assertions.assertEquals(RentStatus.APPROVED, result.getStatus());
     }
 
     // ===== rejectRent =====
@@ -805,6 +833,7 @@ public class RentServiceImplTest {
         final Rent pending  = Mockito.mock(Rent.class);
         Mockito.when(pending.getStatus()).thenReturn(RentStatus.PENDING);
         Mockito.when(pending.getProduct()).thenReturn(product);
+        Mockito.when(pending.getPaymentPreference()).thenReturn(PaymentPreference.BANK_TRANSFER);
         final Rent approved = Mockito.mock(Rent.class);
         Mockito.when(approved.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(approved.getProduct()).thenReturn(product);

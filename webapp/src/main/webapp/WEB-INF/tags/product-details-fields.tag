@@ -217,6 +217,36 @@
     </div>
 </paw:form-section>
 
+<%-- Payment methods this publication offers. At least one; bank transfer requires the provider's CBU
+     (enforced server-side by @ValidProductPaymentMethods). --%>
+<spring:message code="product.payment.section"           var="paymentSection"/>
+<spring:message code="product.payment.intro"             var="paymentIntro"/>
+<spring:message code="product.payment.cash.label"        var="paymentCashLabel"/>
+<spring:message code="product.payment.bankTransfer.label" var="paymentTransferLabel"/>
+<spring:message code="product.payment.cbuHint"           var="paymentCbuHint"/>
+<spring:message code="product.payment.cbuLink"           var="paymentCbuLink"/>
+<paw:form-section title="${paymentSection}" description="${paymentIntro}">
+    <div class="publish-payment">
+        <div class="form-check">
+            <form:checkbox path="acceptsCash" id="pay-cash" cssClass="form-check-input"/>
+            <label class="form-check-label" for="pay-cash"><c:out value="${paymentCashLabel}"/></label>
+        </div>
+        <form:errors path="acceptsCash" cssClass="publish-field__error" element="p"/>
+
+        <div class="form-check">
+            <form:checkbox path="acceptsBankTransfer" id="pay-transfer" cssClass="form-check-input"/>
+            <label class="form-check-label" for="pay-transfer"><c:out value="${paymentTransferLabel}"/></label>
+        </div>
+        <form:errors path="acceptsBankTransfer" cssClass="publish-field__error" element="p"/>
+
+        <c:url value="/profile" var="profileUrl"/>
+        <p class="publish-field__hint">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <c:out value="${paymentCbuHint}"/>&#32;<a href="${profileUrl}"><c:out value="${paymentCbuLink}"/></a>
+        </p>
+    </div>
+</paw:form-section>
+
 <paw:form-section title="${pickupSpotsSection}" description="${pickupSpotsIntro}">
     <%-- Pickup-spot selection: choose ≥1 spot from the owner's catalog (checkboxes bound to
          selectedSpotIds) and/or add brand-new spots inline (newSpots[i]). The "at least one"

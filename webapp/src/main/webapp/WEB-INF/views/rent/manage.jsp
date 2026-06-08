@@ -86,13 +86,13 @@
 <c:choose>
     <c:when test="${view.rentStatus == 'APPROVED'}">
         <c:choose>
-            <c:when test="${view.viewerProvider and empty view.providerCbu}">
+            <c:when test="${view.viewerProvider and not view.paymentPreference.acceptsBankTransfer()}">
                 <c:set var="tip2Key" value="manage.progress.tip.step2.approved.provider.noCbu"/>
             </c:when>
             <c:when test="${view.viewerProvider}">
                 <c:set var="tip2Key" value="manage.progress.tip.step2.approved.provider"/>
             </c:when>
-            <c:when test="${empty view.providerCbu}">
+            <c:when test="${not view.paymentPreference.acceptsBankTransfer()}">
                 <c:set var="tip2Key" value="manage.progress.tip.step2.approved.renter.noCbu"/>
             </c:when>
             <c:otherwise>
@@ -438,6 +438,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         providerAvailability="${view.providerAvailability}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
@@ -475,6 +476,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         providerAvailability="${view.providerAvailability}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
@@ -527,6 +529,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         providerAvailability="${view.providerAvailability}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
@@ -604,7 +607,7 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                            <c:if test="${not empty view.providerCbu}">
+                                            <c:if test="${view.paymentMethod == 'UPLOAD' and not empty view.providerCbu}">
                                                 <div class="rent-detail__snapshot-cbu">
                                                     <span class="rent-detail__snapshot-label"><c:out value="${step3CbuLabel}"/></span>
                                                     <div class="renter-email-chip is-copyable" data-copy-text="${fn:escapeXml(view.providerCbu)}"
@@ -656,6 +659,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         providerAvailability="${view.providerAvailability}"
                                         returnDueDate="${view.dateTo}"
                                         canInitiateReturn="${view.canInitiateReturn}"
@@ -762,6 +766,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         providerAvailability="${view.providerAvailability}"
                                         returnDueDate="${view.dateTo}"
                                         responded="${responded}"

@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services.dto;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.util.Collections;
@@ -20,6 +21,9 @@ public final class RentManageView {
     private final Long paymentImageId;
     private final boolean paymentProofPdf;
     private final PaymentMethod paymentMethod;
+    // Snapshot of the methods the provider offered when the rent was created — drives the renter's
+    // cash-vs-transfer choice (BOTH lets them choose; a single method goes straight to it).
+    private final PaymentPreference paymentPreference;
     private final boolean isViewerProvider;
 
     private final String renterFullName;
@@ -49,6 +53,7 @@ public final class RentManageView {
                           final Long paymentImageId,
                           final boolean paymentProofPdf,
                           final PaymentMethod paymentMethod,
+                          final PaymentPreference paymentPreference,
                           final boolean isViewerProvider,
                           final String renterFullName,
                           final String renterEmail,
@@ -72,6 +77,7 @@ public final class RentManageView {
         this.paymentImageId = paymentImageId;
         this.paymentProofPdf = paymentProofPdf;
         this.paymentMethod = paymentMethod;
+        this.paymentPreference = paymentPreference;
         this.isViewerProvider = isViewerProvider;
         this.renterFullName = renterFullName;
         this.renterEmail = renterEmail;
@@ -108,6 +114,7 @@ public final class RentManageView {
      */
     public boolean isPaymentProofPdf() { return paymentProofPdf; }
     public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public PaymentPreference getPaymentPreference() { return paymentPreference; }
     public boolean isViewerProvider() { return isViewerProvider; }
     public String getRenterFullName() { return renterFullName; }
     public String getRenterEmail() { return renterEmail; }

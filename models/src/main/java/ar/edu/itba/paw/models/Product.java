@@ -3,6 +3,7 @@ package ar.edu.itba.paw.models;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 
@@ -65,6 +66,11 @@ public class Product {
     @Column(nullable = false, length = 50)
     private Category category;
 
+    // Payment methods this publication offers (CASH / BANK_TRANSFER / BOTH). Chosen at publish/edit time.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_preference", nullable = false, length = 16)
+    private PaymentPreference paymentPreference;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ProductStatus status;
@@ -120,7 +126,8 @@ public class Product {
     public Product(final Long id, final User provider, final String title, final String description,
                    final Location location, final Condition condition, final Size size,
                    final String brand, final Gender gender, final Category category,
-                   final ProductStatus status, final List<Long> imageIds,
+                   final PaymentPreference paymentPreference, final ProductStatus status,
+                   final List<Long> imageIds,
                    final Price effectivePrice, final Price defaultPrice,
                    final List<Price> effectiveSpecialPrices) {
         this.id = id;
@@ -133,6 +140,7 @@ public class Product {
         this.brand = brand;
         this.gender = gender;
         this.category = category;
+        this.paymentPreference = paymentPreference;
         this.status = status;
         this.imageIds = imageIds != null ? imageIds : new ArrayList<>();
         this.effectivePrice = effectivePrice;
@@ -151,6 +159,7 @@ public class Product {
     public String getBrand() { return brand; }
     public Gender getGender() { return gender; }
     public Category getCategory() { return category; }
+    public PaymentPreference getPaymentPreference() { return paymentPreference; }
     public ProductStatus getStatus() { return status; }
     public ProductStatus getStatusBeforeReview() { return statusBeforeReview; }
 

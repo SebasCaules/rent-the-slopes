@@ -386,6 +386,32 @@
                 </div>
             </c:if>
 
+            <%-- Payment methods this publication currently offers (display only). --%>
+            <c:if test="${not empty publication.paymentPreference}">
+                <spring:message code="product.detail.paymentMethods.label" var="paymentMethodsLabel"/>
+                <div class="product-pickup-spots mt-3">
+                    <span class="product-pickup-spots__label"><c:out value="${paymentMethodsLabel}"/></span>
+                    <ul class="product-pickup-spots__list">
+                        <c:if test="${publication.paymentPreference.acceptsCash()}">
+                            <li class="product-attribute">
+                                <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+                                <span class="product-attribute__text">
+                                    <span class="product-attribute__value"><spring:message code="product.payment.cash.label"/></span>
+                                </span>
+                            </li>
+                        </c:if>
+                        <c:if test="${publication.paymentPreference.acceptsBankTransfer()}">
+                            <li class="product-attribute">
+                                <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-bank"></i></span>
+                                <span class="product-attribute__text">
+                                    <span class="product-attribute__value"><spring:message code="product.payment.bankTransfer.label"/></span>
+                                </span>
+                            </li>
+                        </c:if>
+                    </ul>
+                </div>
+            </c:if>
+
         </div>
     </div>
     </div>

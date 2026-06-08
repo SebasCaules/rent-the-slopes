@@ -10,6 +10,7 @@ import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.enums.OrderDirection;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import org.junit.jupiter.api.Assertions;
@@ -77,6 +78,7 @@ public class ProductJpaDaoTest {
     private static final Long NEW_PUBLICATION_PRODUCT_ID = 35L;
     private static final LocalDateTime CREATED_BEFORE_CUTOFF = LocalDateTime.of(2026, 1, 1, 0, 0);
     private static final Long NON_EXISTENT_PRODUCT_ID = 9999L;
+    private static final Long NON_EXISTENT_PROVIDER_ID = 99999L;
     private static final Long PRODUCTS_AT_BARILOCHE = 6L;
     private static final Long PRODUCTS_AT_BARILOCHE_OR_USHUAIA = 9L;
     private static final Long PRODUCTS_WOMEN_OR_UNISEX = 8L;
@@ -206,12 +208,13 @@ public class ProductJpaDaoTest {
         final Size size = Size.M;
         final Gender gender = Gender.MEN;
         final Category category = Category.JACKET;
+        final PaymentPreference paymentPreference = PaymentPreference.BOTH;
         final ProductStatus status = ProductStatus.ACTIVE;
 
         // 2. Exercise
         final Product result = productDao.createProduct(
                 userId, TEST_PRODUCT_TITLE, TEST_PRODUCT_DESCRIPTION,
-                locationId, condition, size, TEST_BRAND, gender, category, status);
+                locationId, condition, size, TEST_BRAND, gender, category, paymentPreference, status);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -224,6 +227,7 @@ public class ProductJpaDaoTest {
         Assertions.assertEquals(TEST_BRAND, result.getBrand());
         Assertions.assertEquals(gender, result.getGender());
         Assertions.assertEquals(category, result.getCategory());
+        Assertions.assertEquals(paymentPreference, result.getPaymentPreference());
         Assertions.assertEquals(status, result.getStatus());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
                 "id = " + result.getId()
@@ -236,7 +240,32 @@ public class ProductJpaDaoTest {
                         + " AND brand = " + sqlString(TEST_BRAND)
                         + " AND gender = " + sqlString(gender.name())
                         + " AND category = " + sqlString(category.name())
+                        + " AND payment_preference = " + sqlString(paymentPreference.name())
                         + " AND status = " + sqlString(status.name())));
+    }
+
+    @Test
+    public void testProviderOffersBankTransferWhenHasBankTransferProductReturnsTrue() {
+        // 1. Arrange — populator products default to BANK_TRANSFER, so the main provider offers it.
+        final Long providerId = POPULATOR_PROVIDER_ID;
+
+        // 2. Exercise
+        final boolean result = productDao.providerOffersBankTransfer(providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testProviderOffersBankTransferWhenNoProductsReturnsFalse() {
+        // 1. Arrange — a provider id with no products at all
+        final Long providerId = NON_EXISTENT_PROVIDER_ID;
+
+        // 2. Exercise
+        final boolean result = productDao.providerOffersBankTransfer(providerId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
     }
 
     @Test
@@ -683,12 +712,13 @@ public class ProductJpaDaoTest {
         final Size size = Size.L;
         final Gender gender = Gender.UNISEX;
         final Category category = Category.JACKET;
+        final PaymentPreference paymentPreference = PaymentPreference.CASH;
         final ProductStatus status = ProductStatus.ACTIVE;
 
         // 2. Exercise
         final Optional<Product> result = productDao.updateProduct(
                 productId, TEST_UPDATED_TITLE, TEST_UPDATED_DESCRIPTION,
-                locationId, condition, size, TEST_BRAND_2, gender, category, status);
+                locationId, condition, size, TEST_BRAND_2, gender, category, paymentPreference, status);
 
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
@@ -700,6 +730,7 @@ public class ProductJpaDaoTest {
         Assertions.assertEquals(TEST_BRAND_2, result.get().getBrand());
         Assertions.assertEquals(gender, result.get().getGender());
         Assertions.assertEquals(category, result.get().getCategory());
+        Assertions.assertEquals(paymentPreference, result.get().getPaymentPreference());
         Assertions.assertEquals(status, result.get().getStatus());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
                 "id = " + productId
@@ -711,6 +742,7 @@ public class ProductJpaDaoTest {
                         + " AND brand = " + sqlString(TEST_BRAND_2)
                         + " AND gender = " + sqlString(gender.name())
                         + " AND category = " + sqlString(category.name())
+                        + " AND payment_preference = " + sqlString(paymentPreference.name())
                         + " AND status = " + sqlString(status.name())));
     }
 

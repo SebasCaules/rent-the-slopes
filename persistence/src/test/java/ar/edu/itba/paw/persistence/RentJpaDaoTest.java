@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,6 +95,7 @@ public class RentJpaDaoTest {
     private static final double STATS_EXPECTED_AVG_DURATION = 7.0;
     private static final Long POPULATOR_BLOCK_ID = 1L;
     private static final Long POPULATOR_RENT_ID = 1L;
+    private static final Long NON_EXISTENT_PROVIDER_ID = 99999L;
     private static final Long POPULATOR_IMAGE_ID = 4L;
 
     private static final Long RENTER_A_TOTAL_RENTS = 4L;
@@ -119,8 +121,11 @@ public class RentJpaDaoTest {
         final Long blockId = POPULATOR_BLOCK_ID;
         final Long renterId = POPULATOR_RENTER_A_ID;
 
+        final PaymentPreference paymentPreference = PaymentPreference.BOTH;
+
         // 2. Exercise
-        final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY);
+        final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY,
+                paymentPreference);
         em.flush();
 
         // 3. Assert
@@ -131,6 +136,7 @@ public class RentJpaDaoTest {
         Assertions.assertEquals(RentStatus.PENDING, result.getStatus());
         Assertions.assertEquals(0, DEFAULT_TOTAL.compareTo(result.getTotalPrice()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
+        Assertions.assertEquals(paymentPreference, result.getPaymentPreference());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + result.getId()
                         + " AND product_id = " + productId
@@ -139,7 +145,8 @@ public class RentJpaDaoTest {
                         + " AND status = " + sqlString(RentStatus.PENDING.name())
                         + " AND total_price = " + DEFAULT_TOTAL
                         + " AND currency = " + sqlString(DEFAULT_CURRENCY.name())
-                        + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())));
+                        + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())
+                        + " AND payment_preference = " + sqlString(paymentPreference.name())));
     }
 
     @Test
@@ -434,7 +441,8 @@ public class RentJpaDaoTest {
         final Long renterId = POPULATOR_RENTER_A_ID;
 
         // 2. Exercise
-        final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY);
+        final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY,
+                PaymentPreference.BANK_TRANSFER);
         em.flush();
 
         // 3. Assert
@@ -443,6 +451,30 @@ public class RentJpaDaoTest {
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + result.getId()
                         + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())));
+    }
+
+    @Test
+    public void testProviderHasUnsettledBankTransferRentWhenPendingBankTransferRentReturnsTrue() {
+        // 1. Arrange — rent 1 (product 1 → provider 1) is PENDING and its snapshot defaults to BANK_TRANSFER.
+        final Long providerId = POPULATOR_PROVIDER_ID;
+
+        // 2. Exercise
+        final boolean result = rentDao.providerHasUnsettledBankTransferRent(providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testProviderHasUnsettledBankTransferRentWhenNoSuchRentsReturnsFalse() {
+        // 1. Arrange — a provider id that owns no products (hence no rents as provider)
+        final Long providerId = NON_EXISTENT_PROVIDER_ID;
+
+        // 2. Exercise
+        final boolean result = rentDao.providerHasUnsettledBankTransferRent(providerId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
     }
 
     @Test

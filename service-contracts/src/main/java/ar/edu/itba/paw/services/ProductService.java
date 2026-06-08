@@ -11,6 +11,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
@@ -113,6 +114,7 @@ public interface ProductService {
     Product createProduct(Long userId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
+                          PaymentPreference paymentPreference,
                           List<byte[]> imageBytes, BigDecimal price, Currency currency,
                           List<SpecialPriceDto> specialPrices,
                           List<Long> selectedSpotIds, List<NewPickupSpotDto> newSpots);
@@ -120,6 +122,7 @@ public interface ProductService {
     Product updateProduct(Long productId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
+                          PaymentPreference paymentPreference,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
                           BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices,
                           List<Long> selectedSpotIds, List<NewPickupSpotDto> newSpots);
@@ -258,10 +261,15 @@ public interface ProductService {
      */
     Map<Category, List<Size>> getApplicableSizesByCategory();
 
+    /** True iff the provider has at least one non-deleted product offering bank transfer. Used to gate
+     *  CBU removal in the profile. */
+    boolean providerOffersBankTransfer(Long providerId);
+
     Product replicateProduct(Long sourceProductId,
                              String title, String description,
                              Long locationId, Condition condition, Size size,
                              String brand, Gender gender, Category category,
+                             PaymentPreference paymentPreference,
                              List<Long> sourceImageIds, List<byte[]> newImageBytes,
                              BigDecimal price, Currency currency,
                              List<SpecialPriceDto> specialPrices,

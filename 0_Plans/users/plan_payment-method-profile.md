@@ -1,252 +1,216 @@
-# Plan — Payment method en el perfil (reemplaza la sección CBU)
+# Plan — Métodos de pago por publicación (product-level) + snapshot en la reserva
 
-> Tipo: **Feature / Refactor** · Tópico: `users/`
-> Estado: **implementado** (Fases 0–6 + 8, 2026-06-08). Fase 7 (flujo de reserva) sigue diferida.
+> Tipo: **Feature** · Tópico: `users/` (toca `products/` y `rents/`)
+> Estado: **en implementación** (2026-06-08). Reemplaza el diseño anterior (preferencia a nivel `users`),
+> que fue **revertido**: el perfil vuelve a tener sólo la sección **CBU** (opcional).
 
 ## 1. Objetivo
 
-Reemplazar la sección **CBU** del perfil por una sección **Método de pago** con dos opciones
-combinables: **efectivo** (`CASH`) y **transferencia bancaria** (`BANK_TRANSFER`).
+El método de pago deja de ser una propiedad del **usuario** y pasa a ser una propiedad de **cada
+publicación**. Al publicar, el proveedor elige qué métodos acepta para **ese** producto: **efectivo**
+(`CASH`), **transferencia bancaria** (`BANK_TRANSFER`) o **ambos** (`BOTH`). Puede editarlos después.
+
+Cuando un inquilino reserva, se guarda un **snapshot** en la reserva con los métodos que el proveedor
+ofrecía **al momento de crear la reserva** (el proveedor puede editar la publicación más tarde, pero la
+reserva conserva lo ofrecido cuando se creó).
 
 Reglas pedidas:
 
-1. El usuario marca efectivo, transferencia, ambos o ninguno (dos checkboxes).
-2. Si marca **transferencia bancaria** → el **CBU es obligatorio** (22 dígitos), siempre que esa
-   opción esté tildada (validación de form, no sólo al publicar).
-3. La sección **no es obligatoria** en general. **Sí** es obligatoria para **publicar / tener
-   publicaciones**: en ese caso el usuario debe tener **al menos un método** (efectivo, transferencia
-   o ambos).
-4. Nueva **columna en `users`** que indica el método elegido, modelada con un **enum**:
-   `CASH`, `BANK_TRANSFER`, `BOTH`, `NONE`.
+1. `/profile` **no cambia**: sigue con la sección **CBU**, ahora **opcional** (sin gate de publicar).
+2. Al **publicar** (y al **editar** / **replicar**) el proveedor marca efectivo / transferencia / ambos
+   (al menos uno). Dos checkboxes → enum.
+3. Nueva **columna en `products`** que registra los métodos ofrecidos por esa publicación.
+4. Nueva **columna en `rents`** (snapshot) con los métodos ofrecidos al crear la reserva.
+5. El **CBU** es opcional en el perfil **salvo** que la publicación ofrezca **transferencia**: en ese caso,
+   al publicar/editar, el proveedor **debe** tener un CBU cargado (validación de form que bloquea con un
+   mensaje que linkea a `/profile`).
+6. **Fuera de alcance (otro plan):** la UI donde el **inquilino elige** entre los métodos ofrecidos al
+   reservar, y cualquier cambio del flujo de aprobación/pago (`RentServiceImpl.approveRent`,
+   `rent-action-panel.tag`, `manage.jsp`, etc.). Este plan **sólo** persiste los métodos por publicación y
+   el snapshot en la reserva.
 
-## 2. Estado actual (lo que ya existe)
+## 2. Estado actual (baseline, tras el revert)
 
 | Pieza | Hoy | Archivo |
 |---|---|---|
-| Columna | `cbu VARCHAR(64)` nullable | `users` (schema.sql:26, V5) |
-| Modelo | `User.cbu` + `changeCbu(String)` | `models/.../User.java` |
-| DAO | `UserDao.updateCbu` → `UserJpaDao` (`user.changeCbu`) | `persistence(-contracts)` |
-| Service | `UserService.updateCbu` + `getMissingPublishPrerequisites` (flag `CBU` si cbu vacío) | `UserServiceImpl:218-240` |
-| Prereq enum | `PublishPrerequisite { PICKUP_SPOTS, CBU }` | `models/enums/PublishPrerequisite.java` |
-| Form | `UpdateCbuForm` (`@Pattern ^$\|^\d{22}$`) | `webapp/.../form/UpdateCbuForm.java` |
-| Controller | `ProfileController` `@ModelAttribute updateCbuForm` + `POST /profile/cbu` | `ProfileController:92-100,220-231` |
-| Vista perfil | sección "CBU" (`profile/index.jsp:311-342`) + flags `cbuMissing` | `profile/index.jsp` |
-| Publish gate | `PublishProductController` consume `getMissingPublishPrerequisites` | `PublishProductController:50,59-68` |
-| Rent approve | gate por CBU presente → `ProviderCbuRequiredException` | `RentServiceImpl.approveRent:194-208` |
-| Rent UI provider | warning "Cargá tu CBU antes de aprobar" si `empty providerCbu` | `rent-action-panel.tag:36-50` |
+| Perfil CBU | sección "CBU" + `UpdateCbuForm` + `POST /profile/cbu` + `UserService.updateCbu` | `profile/index.jsp`, `ProfileController`, `UserServiceImpl` |
+| Publish gate | `PublishPrerequisite { PICKUP_SPOTS, CBU }`; `getMissingPublishPrerequisites` marca `CBU` si vacío | `models/enums/PublishPrerequisite.java`, `UserServiceImpl` |
+| Enum existente | `PaymentMethod { UPLOAD, CASH }` = **cómo el inquilino notificó el pago de una reserva** (otro dominio) | `models/enums/PaymentMethod.java` |
+| Product | `Product(...)` constructor; `ProductDao.createProduct(...)`/`updateProduct(...)`; `ProductService.createProduct/updateProduct/replicateProduct` | `models/Product.java`, `ProductJpaDao`, `ProductServiceImpl` |
+| Rent | `Rent(product, block, renter, total, currency)`; `RentDao.createRent(productId, blockId, renterId, total, currency)`; snapshot se arma en `RentServiceImpl.createRent` (tiene el `product` cargado con lock) | `models/Rent.java`, `RentJpaDao`, `RentServiceImpl` |
+| Forms publicación | `PublishProductForm` (base) + `EditProductForm extends PublishProductForm`; validadores class-level (`@AtLeastOnePickupSpot`, etc.) | `webapp/.../form/*` |
+| Controllers | `PublishProductController`, `EditProductController`, `ReplicateProductController` (estos dos extienden `BaseProductFormController`) | `webapp/.../controller/*` |
+| UI campos | tag compartido `product-details-fields.tag` (lo usan publish/edit/replicate) | `WEB-INF/tags/` |
 
-> ⚠️ **Colisión de nombres:** ya existe `models/enums/PaymentMethod.java` con valores
-> `UPLOAD`/`CASH` que representa **cómo el inquilino notificó el pago de una reserva** (otro dominio).
-> El enum nuevo del perfil **NO** puede llamarse `PaymentMethod`. Se usa **`PaymentPreference`**.
+> ⚠️ **Colisión de nombres:** el enum nuevo **NO** puede llamarse `PaymentMethod` (ya existe). Se usa
+> **`PaymentPreference`**, ahora a nivel **product/rent** (no `users`).
 
-## 3. Decisiones de diseño (defaults elegidos — ajustables en supervisión)
+## 3. Decisiones de diseño (resueltas en supervisión)
 
-- **Enum nuevo:** `PaymentPreference { NONE, CASH, BANK_TRANSFER, BOTH }` en `models/enums`,
-  implementa `HasMessageCode`. Lleva la lógica de mapeo "dos checkboxes → enum" como **única fuente
-  de verdad** (no en el controller):
-  ```java
-  public boolean acceptsCash() { return this == CASH || this == BOTH; }
-  public boolean acceptsBankTransfer() { return this == BANK_TRANSFER || this == BOTH; }
-  public boolean isNone() { return this == NONE; }
-  public static PaymentPreference of(boolean cash, boolean bankTransfer) {
-      if (cash && bankTransfer) return BOTH;
-      if (cash) return CASH;
-      if (bankTransfer) return BANK_TRANSFER;
-      return NONE;
-  }
-  ```
-- **Se conserva la columna `cbu`**: el CBU sigue siendo el dato necesario cuando hay transferencia.
-  La preferencia y el CBU son columnas separadas. (No se borra `cbu`.)
-- **`CBU` al destildar transferencia:** se **conserva** el valor de `cbu` guardado (no se borra), para
-  no perder el dato si el usuario lo vuelve a tildar. La preferencia es la que manda en los gates.
-- **Validación de form (regla 2):** cross-field, si `acceptsBankTransfer` ⇒ `cbu` no vacío y 22
-  dígitos. Implementada como validador **class-level** (`@ValidPaymentMethod`) con contrato/interface,
-  error atado al campo `cbu` (mismo patrón que `@ValidPriceRange` / `@PasswordMatch`).
-  La regla "al menos un método" **NO** va en el form (sólo se exige al publicar).
-- **Publish prerequisite:** se reemplaza `PublishPrerequisite.CBU` por `PublishPrerequisite.PAYMENT_METHOD`.
-  `getMissingPublishPrerequisites` marca faltante si `user.getPaymentPreference() == NONE`.
-- **Rent approve gate (defensa en profundidad):** cambia de "tiene CBU" a "tiene método de pago"
-  (`paymentPreference != NONE`). **Se mantiene el nombre** `ProviderCbuRequiredException` (decisión:
-  simplicidad, evitar renombre cross-capa) — su semántica pasa a "el proveedor no tiene método de
-  pago configurado"; agregar comentario aclaratorio en la clase. Esto evita el bug de que un proveedor
-  **sólo efectivo** publique pero no pueda aprobar reservas.
-- **Backfill de la migración:** filas con `cbu` no vacío → `BANK_TRANSFER`; resto → `NONE`.
+1. **Reescribir + implementar ahora** (este plan = persistencia + selección al publicar/editar + snapshot).
+2. **`users` NO lleva preferencia.** El perfil queda con CBU **opcional**. Como CBU deja de ser requisito
+   global de publicar, se **quita `CBU` de `PublishPrerequisite`** (queda sólo `PICKUP_SPOTS`):
+   `getMissingPublishPrerequisites` ya no chequea CBU, y el gate del perfil/publish deja de marcarlo.
+3. **Enum `PaymentPreference { CASH, BANK_TRANSFER, BOTH }`** (sin `NONE`: una publicación siempre ofrece
+   ≥1 método), reutilizado en `Product` y `Rent`. Implementa `HasMessageCode`. Lleva el mapeo
+   "dos checkboxes → enum" como única fuente de verdad:
+   ```java
+   public boolean acceptsCash()         { return this == CASH || this == BOTH; }
+   public boolean acceptsBankTransfer() { return this == BANK_TRANSFER || this == BOTH; }
+   public static PaymentPreference of(boolean cash, boolean bankTransfer) {
+       if (cash && bankTransfer) return BOTH;
+       if (cash)                 return CASH;
+       if (bankTransfer)         return BANK_TRANSFER;
+       throw new IllegalArgumentException("a product must offer at least one payment method");
+   }
+   ```
+   El `of(false,false)` no se alcanza nunca porque el validador exige al menos uno antes de mapear; tira
+   excepción como defensa en profundidad.
+4. **CBU requerido si la publicación ofrece transferencia.** Validación **declarativa de form** (no en el
+   controller): un validador class-level `@ValidProductPaymentMethods` sobre el contrato
+   `ProductPaymentSelection { isAcceptsCash(); isAcceptsBankTransfer(); isProviderHasCbu(); }`:
+   - error si **ningún** método está tildado (atado a `acceptsCash`);
+   - error si `acceptsBankTransfer` y **no** hay CBU (atado a `acceptsBankTransfer`, mensaje que linkea a `/profile`).
+   El **fact** `providerHasCbu` lo **provee el controller** (mismo patrón que `hasActiveRents` en el self-deactivate):
+   se setea en un `@ModelAttribute("publishForm")` factory desde `loggedUser.getCbu()` y se protege de binding
+   con `@InitBinder` (`setDisallowedFields("providerHasCbu")`).
+5. **Snapshot del rent:** lo arma `RentServiceImpl.createRent`, que ya tiene el `product` cargado (con lock
+   pesimista) → pasa `product.getPaymentPreference()` a `RentDao.createRent(...)`; el constructor de `Rent`
+   recibe el `PaymentPreference` explícito (no se navega un proxy lazy adentro del modelo).
+6. **Backfill:** bajo el modelo viejo, **CBU era requisito para publicar**, así que todo producto existente
+   tiene proveedor con CBU → backfill de `products.payment_preference = 'BANK_TRANSFER'`; y
+   `rents.payment_preference` se copia del producto de cada reserva.
 
 ## 4. Fases
 
 ### Fase 0 — Migración y schema (paridad PG ↔ HSQLDB)
 
-- `persistence/src/main/resources/db/migration/V52__add_user_payment_preference.sql`:
+- `V52__add_product_payment_preference.sql`:
   ```sql
-  ALTER TABLE users ADD COLUMN payment_preference VARCHAR(16) NOT NULL DEFAULT 'NONE';
-  ALTER TABLE users ADD CONSTRAINT chk_user_payment_preference
-      CHECK (payment_preference IN ('NONE','CASH','BANK_TRANSFER','BOTH'));
-  -- backfill: quien ya tenía CBU cargado quedaba habilitado para cobrar por transferencia
-  UPDATE users SET payment_preference = 'BANK_TRANSFER'
-      WHERE cbu IS NOT NULL AND TRIM(cbu) <> '';
+  ALTER TABLE products ADD COLUMN payment_preference VARCHAR(16) NOT NULL DEFAULT 'BANK_TRANSFER';
+  ALTER TABLE products ADD CONSTRAINT chk_product_payment_preference
+      CHECK (payment_preference IN ('CASH','BANK_TRANSFER','BOTH'));
+  -- backfill: bajo el modelo viejo el CBU era requisito de publicar → existentes aceptaban transferencia
+  UPDATE products SET payment_preference = 'BANK_TRANSFER';
   ```
-- `persistence/src/test/resources/schema.sql`: agregar la columna + check a la tabla `users`
-  (HSQLDB) para mantener paridad.
-- `persistence/src/test/resources/populator.sql`: si hay usuarios con `cbu` en fixtures, setearles
-  `payment_preference` coherente; el resto `NONE` (default cubre, pero declararlo donde un test lo
-  necesite).
+- `V53__add_rent_payment_preference.sql`:
+  ```sql
+  ALTER TABLE rents ADD COLUMN payment_preference VARCHAR(16) NOT NULL DEFAULT 'BANK_TRANSFER';
+  ALTER TABLE rents ADD CONSTRAINT chk_rent_payment_preference
+      CHECK (payment_preference IN ('CASH','BANK_TRANSFER','BOTH'));
+  -- snapshot histórico: copiar lo que ofrecía el producto de cada reserva
+  UPDATE rents r SET payment_preference =
+      (SELECT p.payment_preference FROM products p WHERE p.id = r.product_id);
+  ```
+- `persistence/src/test/resources/schema.sql`: agregar las dos columnas + checks (HSQLDB) para paridad.
+- `persistence/src/test/resources/populator.sql`: el default `'BANK_TRANSFER'` cubre los fixtures (los
+  `INSERT` no listan la columna). Setear un valor explícito sólo donde un test nuevo lo necesite (vía
+  `JdbcTemplate` en tests de escritura, no en el populator).
 
-> Regla del proyecto: **nunca tocar la DB remota**; toda migración es local. No editar migraciones ya
-> aplicadas; sólo agregar `V52`.
+> Regla del proyecto: **nunca tocar la DB remota**; toda migración es local. Sólo agregar `V52`/`V53`; no
+> editar migraciones aplicadas.
 
 ### Fase 1 — Modelo (`models`)
 
-- Nuevo `models/enums/PaymentPreference.java` (ver §3) con `getMessageCode()` →
-  `enum.payment-preference.<name lower>`.
-- `User`:
-  - Campo `@Enumerated(EnumType.STRING) @Column(name="payment_preference", length=16, nullable=false)`
-    `private PaymentPreference paymentPreference = PaymentPreference.NONE;` (patrón igual a
-    `deactivationSource`).
+- Nuevo `models/enums/PaymentPreference.java` (ver §3) con `getMessageCode()` → `enum.payment-preference.<lower>`.
+- `Product`:
+  - Campo `@Enumerated(EnumType.STRING) @Column(name="payment_preference", length=16, nullable=false) private PaymentPreference paymentPreference;`
   - Getter `getPaymentPreference()`.
-  - Mutación de dominio: extender `changeCbu` o agregar
-    `changePaymentMethod(PaymentPreference preference, String cbu)` que setea ambos campos juntos
-    (intención de negocio única). El builder agrega `paymentPreference(...)` con default `NONE`.
+  - Agregar el parámetro al **constructor** (`Product(... category, paymentPreference, status, imageIds, ...)`)
+    y propagarlo en `ProductServiceImpl.rebuild(...)`.
+- `Rent`:
+  - Campo `@Enumerated(EnumType.STRING) @Column(name="payment_preference", length=16, nullable=false) private PaymentPreference paymentPreference;`
+  - Getter `getPaymentPreference()`.
+  - Agregar el parámetro al **constructor** `Rent(product, block, renter, totalPrice, currency, paymentPreference)`.
 
 ### Fase 2 — Persistencia (`persistence-contracts` + `persistence`)
 
-- `UserDao`: reemplazar `updateCbu(Long, String)` por
-  `updatePaymentMethod(Long userId, PaymentPreference preference, String cbu)`
-  (o agregar el nuevo y deprecar el viejo; preferible **reemplazar** para no dejar dos caminos).
-- `UserJpaDao`: implementar llamando `user.changePaymentMethod(preference, cbu)`.
-- Tests `UserJpaDaoTest`: test de escritura que asserta con `JdbcTestUtils.countRowsInTableWhere`
-  sobre `payment_preference` **y** `cbu` (todas las columnas escritas), happy path por cada
-  combinación relevante (CASH sin cbu, BANK_TRANSFER con cbu, BOTH, NONE limpia).
+- `ProductDao.createProduct(...)`/`updateProduct(...)`: agregar `PaymentPreference paymentPreference`.
+  - `ProductJpaDao.createProduct`: pasarlo al constructor de `Product`.
+  - `ProductJpaDao.updateProduct`: agregar `p.paymentPreference = :pp` al JPQL UPDATE.
+- `RentDao.createRent(...)`: agregar `PaymentPreference paymentPreference`; `RentJpaDao` lo pasa al
+  constructor de `Rent`.
+- Tests:
+  - `ProductJpaDaoTest`: `createProduct` y `updateProduct` asertan `payment_preference` (entre las columnas
+    escritas) con `JdbcTestUtils.countRowsInTableWhere`.
+  - `RentJpaDaoTest`: `createRent` asierta que la reserva quedó con el `payment_preference` pasado.
 
-### Fase 3 — Servicio (`service-contracts` + `services`)
+### Fase 3 — Servicios (`service-contracts` + `services`)
 
-- `UserService`:
-  - Reemplazar `updateCbu` por `updatePaymentMethod(Long userId, PaymentPreference preference, String cbu)`.
-  - `getMissingPublishPrerequisites`: cambiar el chequeo `CBU` por
-    `if (user.getPaymentPreference() == null || user.getPaymentPreference().isNone()) missing.add(PAYMENT_METHOD);`
-- `UserServiceImpl`: `@Transactional`, normaliza cbu (`normalizeNullable`), log INFO sin PII
-  (no loguear el CBU; sí `userId` y la `preference`).
-- **NO se toca `RentServiceImpl` ni `ProviderCbuRequiredException`** (lado reserva diferido — ver
-  Fase 7). El gate de aprobar reserva sigue exigiendo CBU como hoy.
-- Tests services (Mockito, sin `verify`):
-  - `UserServiceImplTest`: `getMissingPublishPrerequisites` → con `NONE` incluye `PAYMENT_METHOD`;
-    con `CASH`/`BANK_TRANSFER`/`BOTH` no lo incluye. (Mockear `pickupSpotService`.)
+- `ProductService.createProduct/updateProduct/replicateProduct`: agregar `PaymentPreference paymentPreference`.
+  - `ProductServiceImpl`: pasarlo a `createProductShell`/`productDao.createProduct`/`productDao.updateProduct`.
+  - `rebuild(...)` propaga `paymentPreference` (mapped column → presente en el shell).
+- `RentServiceImpl.createRent`: pasar `product.getPaymentPreference()` a `rentDao.createRent(...)` (snapshot).
+- `PublishPrerequisite`: quitar `CBU` (queda `PICKUP_SPOTS`). `UserServiceImpl.getMissingPublishPrerequisites`
+  deja de chequear CBU. (CBU pasa a validarse por-publicación en el form.)
+- Tests:
+  - `ProductServiceImplTest`: que `createProduct`/`updateProduct`/`replicateProduct` propaguen el `PaymentPreference`
+    (mockear `productDao` y asertar el valor pasado vía retorno/estado, **sin** `verify`).
+  - `UserServiceImplTest`: actualizar `getMissingPublishPrerequisites` (ya no incluye CBU).
 
-### Fase 4 — Form + validación (`webapp`)
+### Fase 4 — Forms + validación (`webapp`)
 
-- Nuevo `webapp/.../form/UpdatePaymentMethodForm.java`:
-  - `boolean acceptsCash`, `boolean acceptsBankTransfer`, `String cbu` (con `@Size(max=22)`).
-  - Implementa contrato `PaymentMethodSelection { isAcceptsCash(); isAcceptsBankTransfer(); getCbu(); }`.
-- Validador class-level:
-  - `annotations/ValidPaymentMethod.java` (`@Target(TYPE)`, mensaje `{payment.method.cbu.required}`).
-  - `validators/PaymentMethodValidator.java`: si `acceptsBankTransfer` ⇒ `cbu` matchea `^\d{22}$`;
-    error con `addPropertyNode("cbu")`. (No exige "al menos uno".)
-- Borrar `UpdateCbuForm` (y su uso) una vez migrado.
-- Registrar el validador en `docs/forms-and-validation.md` (tabla "Current validators inventory").
+- `PublishProductForm` (base, lo hereda `EditProductForm`):
+  - Campos `boolean acceptsCash`, `boolean acceptsBankTransfer`, `boolean providerHasCbu` (+ getters/setters).
+  - `getPaymentPreference()` → `PaymentPreference.of(acceptsCash, acceptsBankTransfer)` (usado por los controllers).
+  - Implementa `ProductPaymentSelection`; anotada `@ValidProductPaymentMethods`.
+- `webapp/validation/ProductPaymentSelection.java` (contrato).
+- `webapp/validation/annotations/ValidProductPaymentMethods.java` (`@Target(TYPE)`).
+- `webapp/validation/validators/ProductPaymentMethodsValidator.java`:
+  - si `!acceptsCash && !acceptsBankTransfer` → error en `acceptsCash` (`{product.payment.required}`);
+  - si `acceptsBankTransfer && !providerHasCbu` → error en `acceptsBankTransfer` (`{product.payment.cbuRequired}`).
+- Registrar el validador en `docs/forms-and-validation.md`.
 
-### Fase 5 — Controller (`ProfileController`)
+### Fase 5 — Controllers (`webapp`)
 
-- `@ModelAttribute("updatePaymentMethodForm")`: prefill desde
-  `loggedUser.getPaymentPreference()` (`acceptsCash`/`acceptsBankTransfer`) + `getCbu()`.
-- Endpoint: reemplazar `POST /profile/cbu` por `POST /profile/payment-method`:
-  - `@Valid` + `BindingResult` inmediatamente después.
-  - En error → re-render `profile/index` (no redirect).
-  - OK → `userService.updatePaymentMethod(id, PaymentPreference.of(acceptsCash, acceptsBankTransfer), cbu)`
-    + flash `paymentMethodSuccess` + `redirect:/profile`.
-- `renderProfileView`: cambiar `missingPublishCbu` → `missingPublishPaymentMethod`
-  (`missing.contains(PublishPrerequisite.PAYMENT_METHOD)`).
+- `BaseProductFormController.buildFormFromProduct`: prefilla `acceptsCash`/`acceptsBankTransfer` desde
+  `product.getPaymentPreference()`.
+- `PublishProductController`, `EditProductController`, `ReplicateProductController`:
+  - `@ModelAttribute("publishForm")` factory que crea el form con `providerHasCbu` seteado desde `loggedUser`
+    (CBU no vacío). (En edit/replicate también prefilla lo que corresponda; el factory es el target de binding/validación.)
+  - `@InitBinder` con `setDisallowedFields("providerHasCbu")` (anti-tamper).
+  - Pasar `form.getPaymentPreference()` a `createProduct`/`updateProduct`/`replicateProduct`.
+- Quitar `CBU` del gate de publicar: `PublishProductController` ya consume `getMissingPublishPrerequisites`
+  (que ahora sólo trae `PICKUP_SPOTS`); el modal de `publishProduct.jsp` borra la rama `field eq 'CBU'`.
+- `ProfileController.renderProfileView`: quitar `missingPublishCbu` (CBU ya no es prereq). La sección CBU del
+  perfil queda como campo **opcional** (sin flag de "necesario para publicar").
 
-### Fase 6 — Vista perfil (`profile/index.jsp`) + i18n
+### Fase 6 — Vistas + i18n
 
-- Reemplazar el bloque `<%-- ===== CBU ===== --%>` (líneas ~311-342) por la sección **Método de pago**,
-  **editable** (mismo patrón lectura→editar→guardar/cancelar que el resto del perfil, vía
-  `data-inline-form`):
-  - **Estado de lectura (read):** muestra el método actual del usuario (`loggedUser.paymentPreference`
-    vía `getMessageCode()` con `<spring:message>` → "Efectivo", "Transferencia bancaria", "Ambos",
-    "Ninguno configurado") y, si acepta transferencia, el CBU enmascarado/visible. Botón **Editar**
-    (`data-inline-action="edit"`).
-  - **Estado de edición (edit):** los dos checkboxes (`<form:checkbox path="acceptsCash">`,
-    `<form:checkbox path="acceptsBankTransfer">`) con `<spring:message>` + `<c:out>`, el campo CBU, y
-    botones **Cancelar** (`data-inline-action="cancel"`, restaura los valores originales) y **Guardar**
-    (submit). Como hay 2 checkboxes + 1 input, **no** sirve el inline de una sola línea del CBU actual:
-    usar el toggle read/edit a nivel de bloque (la sección entra en modo edición completa).
-  - Campo CBU **condicional**: visible/required sólo cuando "transferencia" está tildada (toggle por JS
-    progresivo dentro del modo edición; el server igual valida con `@ValidPaymentMethod`). Reusar el
-    input numérico existente (`inputmode`, `maxlength=22`, `pattern`, `oninput` replace `\D`) y los
-    `data-original-value` para que **Cancelar** revierta sin recargar.
-  - `<form:errors path="cbu">` para el mensaje de "CBU requerido" (si hay error, la sección abre directo
-    en modo edición, igual que hoy con `cbuHasErrors`).
-  - Flag `profile-section--needs-attention` cuando `missingPublishPaymentMethod`
-    (`data-publish-prereq="PAYMENT_METHOD"`).
-- **JS inline (dentro de `index.jsp`, ~595-694):** hoy maneja un solo input de texto y restaura
-  `data-original-value` al cancelar. Adaptarlo (o agregar una rama) para que **Cancelar** restaure
-  también el estado `checked` de los dos checkboxes y vuelva a esconder/mostrar el CBU según
-  corresponda. El auto-open por publish-prereq (~682-694) ya busca `[data-inline-form]` dentro de la
-  sección → reusable tal cual con `data-publish-prereq="PAYMENT_METHOD"`.
-- Flash: `cbuSuccess` → `paymentMethodSuccess`.
-- i18n (los 3 archivos `messages*.properties` — `es` puede heredar del default):
-  - **Nuevas:** `profile.paymentMethod.title/description/cash.label/bankTransfer.label/cbu.label`,
-    `payment.method.cbu.required`, `enum.payment-preference.{none,cash,bank_transfer,both}`,
-    `enum.publish-prerequisite.payment_method`, `profile.flash.paymentMethodUpdated`,
-    `publish.gate.field.payment_method`.
-  - **Revisar/retirar** las viejas de CBU que queden huérfanas (`profile.cbu.*`,
-    `profile.flash.cbuUpdated`, `enum.publish-prerequisite.cbu`, `publish.gate.field.cbu`).
-  - Mantener `cbu.invalid` (lo reusa el mensaje de formato 22 dígitos) y las claves del flujo de
-    reserva (`manage.payment.cbu.label`, `manage.copy.cbu`, etc.).
+- `product-details-fields.tag`: nueva `<paw:form-section>` "Métodos de pago" con dos `<form:checkbox>`
+  (`acceptsCash`, `acceptsBankTransfer`), `<form:errors>` para ambos, y una nota/aviso de que transferencia
+  requiere CBU (link a `/profile`). Compartida por publish/edit/replicate (un solo lugar).
+- `publishProduct.jsp`: borrar la rama `field eq 'CBU'` del modal de prerequisitos.
+- `profile/index.jsp`: quitar el flag `data-publish-prereq="CBU"` / `cbuMissing` de la sección CBU (el campo CBU queda).
+- i18n (`messages*.properties`, `es` hereda del default):
+  - **Nuevas:** `product.payment.section(.title/.intro)`, `product.payment.cash.label`,
+    `product.payment.bankTransfer.label`, `product.payment.cbuHint`, `product.payment.required`,
+    `product.payment.cbuRequired`, `enum.payment-preference.{cash,bank_transfer,both}`.
+  - **Revisar/retirar** huérfanas: `enum.publish-prerequisite.cbu`, `publish.gate.field.cbu` (si quedan sin uso).
+  - **Mantener** `cbu.invalid`, `profile.cbu.*` (la sección sigue) y las claves del flujo de reserva.
 
-### Fase 7 — Flujo de reserva (UI provider + renter) — ⛔ FUERA DE ALCANCE (diferida)
+### Fase 7 — Build, tests, docs
 
-> **Decisión:** el lado de la reserva se planea aparte, en otro trabajo. Esta fase **no se implementa
-> ahora** y el código de reserva **no se toca** (`RentServiceImpl`, `ProviderCbuRequiredException`,
-> `rent-action-panel.tag`, `detail.jsp`/`manage.jsp` quedan como están, anclados a CBU).
->
-> **Gap conocido y aceptado mientras tanto:** un proveedor que elija **sólo efectivo** podrá *publicar*
-> (gate nuevo), pero al *aprobar* una reserva el código actual le seguirá exigiendo CBU
-> (`ProviderCbuRequiredException`). Se resolverá en el plan futuro del lado reserva.
-
-Cuando se retome (referencia para el plan futuro):
-
-- `rent-action-panel.tag`: condicionar el warning del proveedor a `paymentPreference == NONE` (no a
-  `empty providerCbu`); pasar `providerPaymentPreference` al tag.
-- `detail.jsp` / `manage.jsp`: mostrar CBU sólo si el proveedor acepta transferencia; si sólo efectivo,
-  copy "coordinar pago en efectivo". Reusar `pawCopyToClipboard`.
-- `RentServiceImpl.approveRent`: mover el gate de `provider.getCbu()` a `provider.getPaymentPreference()`.
-- Enhebrar la preferencia del proveedor en `RentManageView`/payload (`RentServiceImpl` ~640-670).
-
-### Fase 8 — Tests, docs y limpieza
-
-- Tests de persistencia y servicios (fases 2-3) verdes; `mvn clean package` sin warnings nuevos.
-- Actualizar docs afectados: `docs/forms-and-validation.md` (validador nuevo),
-  y este plan registrado en `0_Plans/CATALOG.md` (sección `users/`).
-- Buscar referencias residuales: `grep -rin "cbu" webapp services` para no dejar copy/flag colgado.
-- Correr `/gp` (good-practice) sobre los archivos modificados antes de cerrar.
+- `mvn clean package` verde, sin warnings nuevos.
+- `docs/forms-and-validation.md`: alta del validador `@ValidProductPaymentMethods`.
+- `grep` de referencias residuales a CBU como prereq (`PublishPrerequisite.CBU`, `missingPublishCbu`).
 
 ## 5. Checklist de convenciones (anti-reincidencia cátedra)
 
-- [ ] Enum nuevo con `HasMessageCode`; **sin** `getDisplayName()`. `name()` para persistencia/HTTP.
-- [ ] Lógica "checkboxes→enum" y "al menos un método" en **modelo/servicio**, no en el controller ni el JSP.
-- [ ] `@Transactional` en writes del service; `getMissingPublishPrerequisites` es read.
-- [ ] Validador inyecta **service** (si necesitara DB), no DAO; aquí es puro form → sin inyección.
-- [ ] Migración + paridad `schema.sql`; `populator.sql` consistente; check constraint.
+- [ ] Enum nuevo con `HasMessageCode`; **sin** `getDisplayName()`; `name()` para persistencia/HTTP.
+- [ ] Mapeo "checkboxes→enum" en el **modelo** (`PaymentPreference.of`), no en controller/JSP.
+- [ ] Validación de "≥1 método" y "transferencia⇒CBU" en **validador**, no en el controller (el controller
+      sólo **provee el fact** `providerHasCbu`).
+- [ ] `@Transactional` en writes de service; reads `readOnly`.
+- [ ] Snapshot del rent tomado del `product` ya cargado (sin navegar proxy lazy en el modelo).
+- [ ] Migración + paridad `schema.sql`; check constraints; populator consistente (default cubre).
 - [ ] Tests de write asertan **todas** las columnas escritas con `JdbcTestUtils.countRowsInTableWhere`.
 - [ ] Sin `Mockito.verify`/`spy`; asertar retorno/estado.
-- [ ] JSP: `<c:out>` en datos de usuario, `<spring:message>` en todo texto, `<form:errors>` para el CBU.
-- [ ] Sin PII en logs (no loguear el CBU).
-- [ ] Versiones sólo en POM padre; nada nuevo de Spring Boot.
+- [ ] JSP: `<c:out>` en datos de usuario, `<spring:message>` en todo texto, `<form:errors>` por campo.
+- [ ] FK como entidad (`@ManyToOne`), no `Long xId` (no aplica acá: sólo se agregan columnas enum).
 
-## 6. Decisiones de supervisión (resueltas)
+## 6. Alcance
 
-1. **CBU al destildar transferencia → CONSERVAR.** No se borra el valor de `cbu`; la preferencia es la
-   que manda en los gates.
-2. **Enum nuevo `PaymentPreference`** (no se reusa el `PaymentMethod` existente: son dominios distintos
-   — `UPLOAD/CASH` es "cómo notificó el pago el inquilino" sobre `rents`; lo nuevo es la preferencia del
-   proveedor sobre `users`, con 4 estados `NONE/CASH/BANK_TRANSFER/BOTH` que no mapean al otro).
-3. **Excepción: se mantiene `ProviderCbuRequiredException`** (simplicidad, sin renombre cross-capa);
-   su semántica pasa a "el proveedor no tiene método de pago".
-
-4. **Fase 7 (flujo de reserva) → DIFERIDA, fuera de alcance.** Por ahora no se toca nada del lado de
-   la reserva; se planea aparte. Gap conocido aceptado: proveedor sólo-efectivo puede publicar pero el
-   aprobar reserva sigue exigiendo CBU hasta que se haga ese plan.
-
-### Alcance de este trabajo
-
-Fases **0–6 + 8**. La Fase 7 queda como referencia para un plan futuro.
+Fases **0–7**. **Fuera de alcance:** la elección del método por el inquilino al reservar y todo el flujo de
+aprobación/pago (se hará en un plan aparte de `rents/`). Mientras tanto, el snapshot `rents.payment_preference`
+queda persistido y listo para ese plan.

@@ -162,6 +162,10 @@ public interface RentService {
      */
     boolean hasActiveRents(Long userId);
 
+    /** True iff the provider has at least one not-yet-settled rent whose snapshot offers bank transfer.
+     *  Used to gate CBU removal in the profile (a pending bank-transfer rent still needs the CBU). */
+    boolean providerHasUnsettledBankTransferRent(Long providerId);
+
     // Statistics — per-product aggregations used by ProductStatisticsService
     Map<RentStatus, Long> countByStatusForProduct(Long productId);
     BigDecimal sumRevenueByProduct(Long productId);

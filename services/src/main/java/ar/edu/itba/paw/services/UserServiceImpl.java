@@ -233,9 +233,8 @@ public class UserServiceImpl implements UserService {
         if (!pickupSpotService.userHasAnySpot(user.getId())) {
             missing.add(PublishPrerequisite.PICKUP_SPOTS);
         }
-        if (user.getCbu() == null || user.getCbu().trim().isEmpty()) {
-            missing.add(PublishPrerequisite.CBU);
-        }
+        // CBU is no longer a publish prerequisite: payment methods are chosen per-product, and a CBU is
+        // only required when a product offers bank transfer (enforced by the publish/edit form validator).
         return missing;
     }
 

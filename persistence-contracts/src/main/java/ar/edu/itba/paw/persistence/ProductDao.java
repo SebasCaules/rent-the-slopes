@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.dto.RentTotalSummary;
@@ -23,9 +24,13 @@ public interface ProductDao { // Azu
     Product createProduct(Long providerId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
-                          ProductStatus status);
+                          PaymentPreference paymentPreference, ProductStatus status);
 
     Optional<Product> findById(Long productId);
+
+    /** True iff the provider has at least one non-deleted product offering bank transfer
+     *  ({@code BANK_TRANSFER} or {@code BOTH}). Drives the "cannot remove CBU" invariant. */
+    boolean providerOffersBankTransfer(Long providerId);
 
     /**
      * Loads a product acquiring a pessimistic write lock (SELECT ... FOR UPDATE) on its row.
@@ -60,7 +65,7 @@ public interface ProductDao { // Azu
     Optional<Product> updateProduct(Long productId, String title, String description,
                                     Long locationId, Condition condition, Size size,
                                     String brand, Gender gender, Category category,
-                                    ProductStatus status);
+                                    PaymentPreference paymentPreference, ProductStatus status);
 
     void updateStatus(Long productId, ProductStatus status);
 

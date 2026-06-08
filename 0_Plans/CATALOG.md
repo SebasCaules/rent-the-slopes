@@ -154,6 +154,7 @@
 | [plan_rent-controller-preauthorize-cleanup.md](rents/plan_rent-controller-preauthorize-cleanup.md) | Refactor | Quitar checks de ownership en controller que duplican `@PreAuthorize` |
 | [plan_fix-wb8-rent-response-form.md](rents/plan_fix-wb8-rent-response-form.md) | Bug Fix | `@RequestParam boolean accepted` → `@Valid RentResponseForm` |
 | [fix-rents-audit-v5-findings.md](rents/fix-rents-audit-v5-findings.md) | Bug Fix | Audit V5: lock pesimista anti doble-reserva (M-R7); job `RETURN_PENDING→RETURN_LATE` (C-R10); XSS `data-*` (V-R12) |
+| [plan_rent-payment-method-choice.md](rents/plan_rent-payment-method-choice.md) | Feature | Lado reserva del pago por método: detalle muestra métodos del producto; el renter elige cash/transferencia según el **snapshot** del rent (BOTH→elige); gate de aprobación por snapshot; invariante "no borrar CBU" con productos/reservas BT pendientes |
 
 ---
 
@@ -186,7 +187,7 @@
 | [plan_availability-time-range.md](users/plan_availability-time-range.md) | Feature | `availabilityTime` → rango `from/to` con validación cross-field |
 | [plan_pagination-user-views.md](users/plan_pagination-user-views.md) | Feature | Paginación server-side para `my-listings`, `favorites`, `my-rents`, `my-products-rents` |
 | [plan_user-domain-methods-m3.md](users/plan_user-domain-methods-m3.md) | Refactor | Reducir mutación de `User`: 13 setters → 8 métodos de dominio (M3) |
-| [plan_payment-method-profile.md](users/plan_payment-method-profile.md) | Feature | Reemplaza la sección CBU del perfil por "Método de pago" (efectivo/transferencia); enum `PaymentPreference` + columna `payment_preference` (V52); gate de publicar y de aprobar reservas por método |
+| [plan_payment-method-profile.md](users/plan_payment-method-profile.md) | Feature | Métodos de pago **por publicación** (efectivo/transferencia/ambos): enum `PaymentPreference` + columna en `products` (V52) y snapshot en `rents` (V53); selección al publicar/editar/replicar; CBU del perfil opcional salvo que la publicación ofrezca transferencia. (Elección del inquilino al reservar = plan futuro) |
 
 ---
 

@@ -11,6 +11,8 @@ import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -39,6 +41,25 @@ public class PublishProductController {
         this.userService = userService;
         this.pickupSpotService = pickupSpotService;
         this.formOptionsHelper = formOptionsHelper;
+    }
+
+    // providerHasCbu is server-supplied context for @ValidProductPaymentMethods (never user input).
+    @InitBinder("publishForm")
+    public void initPublishFormBinder(final WebDataBinder binder) {
+        binder.setDisallowedFields("providerHasCbu");
+    }
+
+    // Factory so the form carries providerHasCbu (read by the payment-methods validator) before binding.
+    @ModelAttribute("publishForm")
+    public PublishProductForm publishForm(
+            @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+        final PublishProductForm form = new PublishProductForm();
+        form.setProviderHasCbu(hasCbu(loggedUser));
+        return form;
+    }
+
+    private static boolean hasCbu(final User user) {
+        return user != null && user.getCbu() != null && !user.getCbu().trim().isEmpty();
     }
 
     @RequestMapping(value = "/publish", method = RequestMethod.GET)
@@ -79,6 +100,7 @@ public class PublishProductController {
                 form.getBrand() == null ? "" : form.getBrand().trim(),
                 form.getGender(),
                 form.getCategory(),
+                form.getPaymentPreference(),
                 form.getImageBytes(),
                 form.getPrice(),
                 form.getCurrency(),

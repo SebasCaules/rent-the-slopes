@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.services.dto.NewPickupSpotDto;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
@@ -15,8 +16,10 @@ import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
+import ar.edu.itba.paw.webapp.validation.ProductPaymentSelection;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidNewPickupSpotEntries;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
+import ar.edu.itba.paw.webapp.validation.annotations.ValidProductPaymentMethods;
 import ar.edu.itba.paw.webapp.validation.groups.PublishGroup;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,7 +42,8 @@ import java.util.stream.Collectors;
 @NoSpecialMatchingDefault
 @RequiredNewImages(groups = PublishGroup.class)
 @AtLeastOnePickupSpot
-public class PublishProductForm implements HasPickupSpotSelection {
+@ValidProductPaymentMethods
+public class PublishProductForm implements HasPickupSpotSelection, ProductPaymentSelection {
 
     public static final int DESCRIPTION_MAX_LENGTH = 1000;
 
@@ -80,6 +84,15 @@ public class PublishProductForm implements HasPickupSpotSelection {
 
     @NotNull
     private Condition condition;
+
+    // Payment methods offered for this publication. At least one must be selected, and bank transfer
+    // requires the provider to have a CBU — both enforced by @ValidProductPaymentMethods.
+    private boolean acceptsCash;
+    private boolean acceptsBankTransfer;
+
+    // Server-supplied context (set by the controller from the logged-in user; not bindable from the
+    // request). Lets @ValidProductPaymentMethods require a CBU when bank transfer is offered.
+    private boolean providerHasCbu;
 
     // Ids of catalog pickup spots selected via checkboxes (must belong to the owner's active catalog —
     // validated in the service). "At least one offered spot" is enforced by @AtLeastOnePickupSpot.
@@ -172,6 +185,23 @@ public class PublishProductForm implements HasPickupSpotSelection {
 
     public Condition getCondition() { return condition; }
     public void setCondition(final Condition condition) { this.condition = condition; }
+
+    @Override
+    public boolean isAcceptsCash() { return acceptsCash; }
+    public void setAcceptsCash(final boolean acceptsCash) { this.acceptsCash = acceptsCash; }
+
+    @Override
+    public boolean isAcceptsBankTransfer() { return acceptsBankTransfer; }
+    public void setAcceptsBankTransfer(final boolean acceptsBankTransfer) { this.acceptsBankTransfer = acceptsBankTransfer; }
+
+    @Override
+    public boolean isProviderHasCbu() { return providerHasCbu; }
+    public void setProviderHasCbu(final boolean providerHasCbu) { this.providerHasCbu = providerHasCbu; }
+
+    /** Maps the two checkboxes to the domain enum. Only valid after form validation guaranteed ≥1 method. */
+    public PaymentPreference getPaymentPreference() {
+        return PaymentPreference.of(acceptsCash, acceptsBankTransfer);
+    }
 
     @Override
     public List<Long> getSelectedSpotIds() { return selectedSpotIds; }

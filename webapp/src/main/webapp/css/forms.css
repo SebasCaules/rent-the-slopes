@@ -209,6 +209,84 @@ textarea.form-control:focus {
   cursor: not-allowed;
 }
 
+/* ---- Live password-requirements checklist (shared, used by text-input.tag) ----
+   Lives here in the globally-loaded forms.css (not publish.css) so it renders on
+   every page that uses the password field, including auth pages (reset-password,
+   register) that may not load publish.css.
+
+   Guidance, not an error: each requirement is a compact pill that starts NEUTRAL
+   (muted, hollow indicator) and turns GREEN the moment it is satisfied. We never
+   paint requirements red while the user is still typing, and there is no confusing
+   strikethrough on success. Every colour comes from a design token so it themes
+   correctly in light and dark mode. The JS that toggles the --met / --visible
+   classes lives in head.jsp. */
+.publish-field__password-rules {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.publish-field__password-rules--visible {
+  display: flex;
+  margin-top: 0.55rem;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.publish-field__password-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.72rem 0.28rem 0.52rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  line-height: 1.25;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text-subtle) 12%, transparent);
+  border: 1px solid transparent;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.publish-field__password-rule i {
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  color: var(--color-text-subtle);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.publish-field__password-rule--met {
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
+  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+
+.publish-field__password-rule--met i {
+  color: var(--color-success);
+  animation: pawPasswordRulePop 0.28s ease;
+}
+
+/* Satisfying little pop when a requirement flips to met. */
+@keyframes pawPasswordRulePop {
+  0%   { transform: scale(0.5); }
+  55%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .publish-field__password-rules { transition: none; }
+  .publish-field__password-rule,
+  .publish-field__password-rule i { transition: none; }
+  .publish-field__password-rule--met i { animation: none; }
+}
+
 /* ---- Character counter (shared, used in publish, admin, and other forms) ---- */
 
 .publish-field__char-wrap {

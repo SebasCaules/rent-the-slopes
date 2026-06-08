@@ -123,13 +123,13 @@
                                 <c:if test="${not empty matchInput}">data-rules-match-input="${fn:escapeXml(matchInput)}"</c:if>>
                                 <c:if test="${passwordRules eq true}">
                                     <li class="publish-field__password-rule" data-rule="min" data-rule-min="8">
-                                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                        <i class="bi bi-circle" aria-hidden="true"></i>
                                         <span><c:out value="${ruleMinLabel}" /></span>
                                     </li>
                                 </c:if>
                                 <c:if test="${not empty matchInput}">
                                     <li class="publish-field__password-rule" data-rule="match">
-                                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                        <i class="bi bi-circle" aria-hidden="true"></i>
                                         <span><c:out value="${ruleMatchLabel}" /></span>
                                     </li>
                                 </c:if>
@@ -270,13 +270,13 @@
                             <c:if test="${not empty matchInput}">data-rules-match-input="${fn:escapeXml(matchInput)}"</c:if>>
                             <c:if test="${passwordRules eq true}">
                                 <li class="publish-field__password-rule" data-rule="min" data-rule-min="8">
-                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                    <i class="bi bi-circle" aria-hidden="true"></i>
                                     <span><c:out value="${ruleMinLabel}" /></span>
                                 </li>
                             </c:if>
                             <c:if test="${not empty matchInput}">
                                 <li class="publish-field__password-rule" data-rule="match">
-                                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                                    <i class="bi bi-circle" aria-hidden="true"></i>
                                     <span><c:out value="${ruleMatchLabel}" /></span>
                                 </li>
                             </c:if>

@@ -564,9 +564,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
                 </div>
                 <div class="modal-body">
-                    <paw:text-input id="cpw-current" path="currentPassword" label="${cpwCurrentLabel}" type="password" />
-                    <paw:text-input id="cpw-new" path="newPassword" label="${cpwNewLabel}" type="password" passwordRules="${true}" maxlength="${100}" />
-                    <paw:text-input id="cpw-confirm" path="confirmPassword" label="${cpwConfirmLabel}" type="password" matchInput="cpw-new" maxlength="${100}" />
+                    <paw:text-input id="cpw-current" path="currentPassword" label="${cpwCurrentLabel}" type="password" autocomplete="current-password" />
+                    <paw:text-input id="cpw-new" path="newPassword" label="${cpwNewLabel}" type="password" passwordRules="${true}" autocomplete="new-password" maxlength="${100}" />
+                    <paw:text-input id="cpw-confirm" path="confirmPassword" label="${cpwConfirmLabel}" type="password" matchInput="cpw-new" autocomplete="new-password" maxlength="${100}" />
                 </div>
                 <div class="modal-footer border-0">
                     <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom" data-bs-dismiss="modal">

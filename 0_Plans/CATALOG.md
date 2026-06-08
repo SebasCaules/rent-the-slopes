@@ -140,6 +140,7 @@
 | [plan_fix-stale-publication-30day-flag.md](products/plan_fix-stale-publication-30day-flag.md) | Bug Fix | Badge "30+ días sin reservas" se dispara para publicaciones nuevas. 4 opciones; A (guard `MIN(prices.inserted_at)`) |
 | [plan_carry-catalog-date-range-to-detail.md](products/plan_carry-catalog-date-range-to-detail.md) | Feature | Rango de fechas del catálogo se traslada y pre-selecciona en el calendario del detalle |
 | [plan_product-image-ids.md](products/plan_product-image-ids.md) | Refactor | `Product.images: List<Image>` → `imageIds: List<Long>`; borra `findByProductId`; el agregado nunca lleva bytes |
+| [fix-pause-products-without-pickup-spot.md](products/fix-pause-products-without-pickup-spot.md) | Bug Fix | V56 pausa productos ACTIVE sin pickup spot activo; guard en `updateStatus` (sin columna nueva); `MissingPickupSpotException` + 409 dedicado + neutraliza 409 genérico; email `sendPickupSpotPendingNotice` (trigger por el usuario) |
 
 ---
 

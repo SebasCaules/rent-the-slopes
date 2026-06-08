@@ -213,7 +213,7 @@
             item.classList.toggle('publish-field__password-rule--met', met);
             var icon = item.querySelector('i');
             if (icon) {
-                icon.classList.toggle('bi-x-circle-fill', !met);
+                icon.classList.toggle('bi-circle', !met);
                 icon.classList.toggle('bi-check-circle-fill', met);
             }
         }

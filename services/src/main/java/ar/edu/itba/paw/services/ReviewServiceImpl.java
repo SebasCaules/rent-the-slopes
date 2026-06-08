@@ -140,6 +140,14 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
+    public boolean isReviewWindowOpen(final Long rentId) {
+        return rentService.findById(rentId)
+                .map(rent -> REVIEWABLE_STATUSES.contains(rent.getStatus()))
+                .orElse(false);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public Set<Long> findReviewedRentIds(final Long userId, final Collection<Long> rentIds) {
         return reviewDao.findReviewedRentIds(userId, rentIds);
     }

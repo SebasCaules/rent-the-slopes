@@ -906,7 +906,8 @@
          =================================================================== -->
     <spring:message code="manage.review.footer.eyebrow"  var="reviewEyebrow"/>
     <spring:message code="manage.review.footer.title"    var="reviewTitle"/>
-    <spring:message code="manage.review.footer.empty"    var="reviewEmpty"/>
+    <c:set var="reviewEmptyKey" value="manage.review.footer.empty.${view.viewerProvider ? 'provider' : 'renter'}.${reviewWindowOpen ? 'open' : 'pending'}"/>
+    <spring:message code="${reviewEmptyKey}"             var="reviewEmpty"/>
     <spring:message code="manage.review.footer.cta"      var="reviewCta"/>
     <spring:message code="manage.review.reply.form.label" var="replyFormLabel"/>
     <spring:message code="rent.review.reply.placeholder" var="replyPlaceholder"/>

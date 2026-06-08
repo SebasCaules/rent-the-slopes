@@ -39,6 +39,12 @@ public interface ReviewService {
     Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);
     boolean isEligibleForReview(Long userId, Long rentId);
 
+    /** Whether the rent has reached a state in which the renter is expected to leave a review
+     *  (status RETURN_PENDING or RETURNED), regardless of who is asking or whether a review
+     *  already exists. Lets the provider's view distinguish "the booking is still running" from
+     *  "the booking ended and the renter hasn't reviewed yet". Returns false if the rent is absent. */
+    boolean isReviewWindowOpen(Long rentId);
+
     /** Given a list of {@link RentData} (a dashboard page), returns the rent IDs that are eligible
      *  for review by {@code userId} (status RETURN_PENDING or RETURNED, no existing review). */
     Set<Long> findReviewableRentIds(Long userId, List<RentData> rents);

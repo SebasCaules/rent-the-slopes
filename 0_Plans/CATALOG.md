@@ -186,6 +186,7 @@
 | [plan_availability-time-range.md](users/plan_availability-time-range.md) | Feature | `availabilityTime` → rango `from/to` con validación cross-field |
 | [plan_pagination-user-views.md](users/plan_pagination-user-views.md) | Feature | Paginación server-side para `my-listings`, `favorites`, `my-rents`, `my-products-rents` |
 | [plan_user-domain-methods-m3.md](users/plan_user-domain-methods-m3.md) | Refactor | Reducir mutación de `User`: 13 setters → 8 métodos de dominio (M3) |
+| [plan_payment-method-profile.md](users/plan_payment-method-profile.md) | Feature | Reemplaza la sección CBU del perfil por "Método de pago" (efectivo/transferencia); enum `PaymentPreference` + columna `payment_preference` (V52); gate de publicar y de aprobar reservas por método |
 
 ---
 

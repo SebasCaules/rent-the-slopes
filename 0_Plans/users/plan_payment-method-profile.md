@@ -80,6 +80,10 @@ Reglas pedidas:
 6. **Backfill:** bajo el modelo viejo, **CBU era requisito para publicar**, así que todo producto existente
    tiene proveedor con CBU → backfill de `products.payment_preference = 'BANK_TRANSFER'`; y
    `rents.payment_preference` se copia del producto de cada reserva.
+   > ⚠️ **Corregido después:** el supuesto no era cierto (hay proveedores **sin CBU** con publicaciones).
+   > Se agregó **`V54__backfill_payment_preference_by_cbu.sql`** que pasa a `CASH` las publicaciones de
+   > proveedores sin CBU y los snapshots de sus reservas. Migración nueva (no se editaron `V52`/`V53`, ya
+   > aplicadas). Detalle en [`rents/plan_rent-payment-method-choice.md`](../rents/plan_rent-payment-method-choice.md) §7.3.
 
 ## 4. Fases
 

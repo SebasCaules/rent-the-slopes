@@ -1,9 +1,10 @@
 # Plan — Elección de método de pago en la reserva (renter) + invariantes de CBU
 
 > Tipo: **Feature** · Tópico: `rents/`
-> Estado: **en implementación** (2026-06-08). Es la continuación (lado reserva) del plan
+> Estado: **implementado** (2026-06-08). Es la continuación (lado reserva) del plan
 > [`users/plan_payment-method-profile.md`](../users/plan_payment-method-profile.md), que ya persiste
 > `products.payment_preference` y el snapshot `rents.payment_preference`.
+> Detalle de lo entregado y de los fixes posteriores en la **§7**.
 
 ## 1. Objetivo
 
@@ -130,3 +131,57 @@ Una reserva del proveedor "todavía necesita el CBU" si su snapshot ofrece trans
 
 Fases **1–6**. No se cambia el modelo de datos (las columnas ya existen). No se toca el flujo de
 `initiatePayment`/`acceptPayment`/return — solo **qué** método se ofrece/elige y las invariantes de CBU.
+
+## 6. Build
+
+`mvn clean package` verde — 817 tests (420 services + 397 persistence), incluidos los nuevos
+(`approveRent` cash-only sin CBU, `providerOffersBankTransfer`, `providerHasUnsettledBankTransferRent`).
+
+## 7. Estado final — lo entregado y fixes posteriores
+
+### 7.1 Implementado (Fases 1–6)
+
+- **Detalle de producto** (`products/detail.jsp`): muestra los métodos que la publicación ofrece hoy
+  (`product.paymentPreference` → Efectivo / Transferencia), solo display. Clave nueva
+  `product.detail.paymentMethods.label`.
+- **Snapshot en la vista de gestión**: `RentManageView.paymentPreference` (campo + getter + constructor),
+  seteado en `RentServiceImpl.buildRentManageView` desde `rent.getPaymentPreference()`. `manage.jsp` lo
+  pasa a `<paw:rent-action-panel rentPaymentPreference="…">` y usa `acceptsBankTransfer()` (en vez de
+  `empty providerCbu`) para los tips y el CBU del snapshot del paso 3.
+- **`rent-action-panel.tag`**: nuevo atributo `rentPaymentPreference`. En `APPROVED` (renter):
+  `BOTH` → chooser (radios) que togglea sub-bloque transferencia (CBU + upload, `PaymentMethod.UPLOAD`)
+  vs efectivo (`PaymentMethod.CASH`); un solo método va directo. Provider `PENDING`: se quitó el gate
+  "sin CBU" (warning + botón deshabilitado) — la invariante garantiza el CBU cuando hace falta.
+- **`approveRent`** (`RentServiceImpl`): exige CBU **solo** si `rent.getPaymentPreference().acceptsBankTransfer()`
+  (cash-only se aprueba sin CBU).
+- **Invariante "no borrar CBU"**: `ProductDao/Service.providerOffersBankTransfer`,
+  `RentDao/Service.providerHasUnsettledBankTransferRent`; validador class-level `@CbuRemovable`
+  (`CbuClearable` contract) sobre `UpdateCbuForm`, alimentado por `ProfileController` (factory setea
+  `bankTransferObligation`; `@InitBinder` lo protege de binding). Inyecté `ProductService` en `ProfileController`.
+- **i18n** (es/en/fr): `manage.payment.choose.{title,cash,bankTransfer}`,
+  `product.detail.paymentMethods.label`, `cbu.removeBlocked`.
+- **Tests**: DAO (`providerOffersBankTransfer`, `providerHasUnsettledBankTransferRent` — positivo + negativo)
+  y service (`approveRent` cash-only sin CBU; los tests existentes de `approveRent`/`respondToRent` ahora
+  stubean `rent.getPaymentPreference()`).
+
+### 7.2 Fixes posteriores (UX/copy)
+
+- **Mensaje de efectivo equivocado**: el sub-bloque cash reusaba `manage.renter.status.approved.body.noCbu`
+  ("El proveedor no configuró un CBU…"), heredado del modelo viejo. Se creó
+  `manage.renter.status.approved.body.cash` (es/en/fr) y el tag ahora la usa. Idem la rama provider
+  `APPROVED` ahora ramifica por `rentPaymentPreference == 'CASH'` (no por `empty providerCbu`).
+- **Espacio faltante en el hint del CBU** (`product-details-fields.tag`): se veía "…saved inyour profile".
+  El `<c:url>` sin salida entre el texto y el `<a>` hacía colapsar el espacio; se movió el `<c:url>`
+  afuera del `<p>` y se puso texto + link en la misma línea con `&#32;`.
+
+### 7.3 Corrección de datos del backfill (CBU-aware) — `V54`
+
+El backfill de `V52`/`V53` puso **todo** en `BANK_TRANSFER` (supuesto "CBU era requisito para publicar"),
+pero hay proveedores **sin CBU** con publicaciones → quedaban ofreciendo transferencia sin poder cobrarla
+(viola la invariante). Se agregó la migración:
+
+- **`V54__backfill_payment_preference_by_cbu.sql`**: pone en `CASH` las publicaciones de proveedores sin
+  CBU (y los snapshots de las reservas de esos productos). Se hizo como migración **nueva** (no editando
+  `V52`/`V53`, ya aplicadas — Flyway fallaría el checksum). Es idempotente. Pendiente: las fixtures del
+  `populator.sql` (proveedores sin CBU con productos `BANK_TRANSFER`) quedan inconsistentes con la
+  invariante pero no afectan tests (Flyway es PG-only; los tests usan `schema.sql`/`populator`).

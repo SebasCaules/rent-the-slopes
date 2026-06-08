@@ -113,12 +113,8 @@ public class ProductController {
         if (from.isAfter(to)) {
             return ResponseEntity.badRequest().build();
         }
-        try {
-            final RentPriceResult result = productService.computeRentPrice(id, from, to);
-            return ResponseEntity.ok(QuoteResponse.from(result));
-        } catch (NoPriceForRentRangeException e) {
-            return ResponseEntity.unprocessableEntity().build();
-        }
+        final RentPriceResult result = productService.computeRentPrice(id, from, to);
+        return ResponseEntity.ok(QuoteResponse.from(result));
     }
 
     private ModelAndView renderProductDetail(final Long id) {

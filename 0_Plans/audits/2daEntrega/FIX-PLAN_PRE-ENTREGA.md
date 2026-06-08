@@ -365,7 +365,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-66 · 🟠 medio · `DashboardController` orquesta 2 services
 - [`webapp/.../controller/DashboardController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java):29-42,52 — ensambla `rentService` + `reviewService` en cada GET (orquestación en el controller). **Fix:** exponer un método de orquestación en el service; controller passthrough. **Fuente:** V5 L3.
 
-### ☐ F-67 · 🟠 medio · `ProductController.quote` try/catch de excepción de negocio — reincidente
+### ☑ F-67 · 🟠 medio · `ProductController.quote` try/catch de excepción de negocio — reincidente
 - [`webapp/.../controller/ProductController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java):118 — `catch (NoPriceForRentRangeException e)` en el controller (verificado). Anti-pattern nominal TP1 (try-catch de negocio en controller). **Reincidente.** **Fix:** `@ExceptionHandler(NoPriceForRentRangeException)` local que devuelva 422 para el endpoint JSON; sacar el try-catch. **Fuente:** V5 L4.
 
 ### ☑ F-68 · 🟠 medio · `updateProduct` con param `status` muerto

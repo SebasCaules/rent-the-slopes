@@ -355,8 +355,13 @@ public class ProductJpaDao implements ProductDao {
         final ParamMap whereParams = new ParamMap();
         final String where = buildWhereClause(criteria, whereParams);
 
+        // COUNT must use the SAME single-effective-price join as the ids query (EFFECTIVE_PRICE_JOIN):
+        // a plain join over all effective prices yields multiple rows for a product that has a default
+        // plus an active special in the same currency, so COUNT(*) would over-count (wrong totalCount /
+        // lastPage / clamp). EFFECTIVE_PRICE_JOIN picks exactly one row per product, so the count's row
+        // count AND its membership (filters bind to the single effective price) match the ids query.
         final Query countQuery = em.createNativeQuery(
-                "SELECT COUNT(*) FROM products p" + buildPricesJoinForCount(criteria) + where);
+                "SELECT COUNT(*) FROM products p" + EFFECTIVE_PRICE_JOIN + where);
         whereParams.bind(countQuery);
         final long total = ((Number) countQuery.getSingleResult()).longValue();
 
@@ -444,8 +449,10 @@ public class ProductJpaDao implements ProductDao {
         final String where = buildWhereClause(criteria, whereParams);
 
         // Same count + clamp as findByCriteria: membership is identical (TOTAL_PRICE only reorders).
+        // Uses EFFECTIVE_PRICE_JOIN (one row per product) so COUNT(*) doesn't over-count a product with
+        // a default + active special in the same currency — see findByCriteria's count for the rationale.
         final Query countQuery = em.createNativeQuery(
-                "SELECT COUNT(*) FROM products p" + buildPricesJoinForCount(criteria) + where);
+                "SELECT COUNT(*) FROM products p" + EFFECTIVE_PRICE_JOIN + where);
         whereParams.bind(countQuery);
         final long total = ((Number) countQuery.getSingleResult()).longValue();
 
@@ -509,12 +516,6 @@ public class ProductJpaDao implements ProductDao {
 
     private static List<Long> toIds(final List<Number> numbers) {
         return numbers.stream().map(Number::longValue).collect(Collectors.toList());
-    }
-
-    private static String buildPricesJoinForCount(final CatalogCriteria criteria) {
-        if (criteria.getCurrencies().isEmpty()) return "";
-        return " INNER JOIN prices pr ON pr.product_id = p.id"
-                + " AND pr.price_from <= CURRENT_DATE AND (pr.price_to IS NULL OR pr.price_to >= CURRENT_DATE)";
     }
 
     private static String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {

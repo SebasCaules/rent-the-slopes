@@ -32,6 +32,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,6 +83,7 @@ public class RentServiceImpl implements RentService{
     private final UserService userService;
     private final ImageService imageService;
     private final EmailService emailService;
+    private final ReviewService reviewService;
     private final String baseUrl;
 
     @Autowired
@@ -91,6 +93,7 @@ public class RentServiceImpl implements RentService{
                            final ProductImageService productImageService,
                            final UserService userService,
                            final ImageService imageService, final EmailService emailService,
+                           final @Lazy ReviewService reviewService,
                            @Value("${app.base-url}") final String baseUrl) {
         this.rentDao = rentDao;
         this.blockService = blockService;
@@ -100,6 +103,7 @@ public class RentServiceImpl implements RentService{
         this.userService = userService;
         this.imageService = imageService;
         this.emailService = emailService;
+        this.reviewService = reviewService;
         this.baseUrl = baseUrl;
     }
 
@@ -370,9 +374,10 @@ public class RentServiceImpl implements RentService{
             LOGGER.warn("Rejected transition to {} rentId={}: status={} (expected {})", next, rentId, rent.getStatus(), expected);
             throw new InvalidRentStateException(rent.getStatus());
         }
-        rentDao.updateStatus(rentId, next);
         LOGGER.info("Rent transitioned rentId={} {} -> {}", rentId, expected, next);
-        return rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
+        // F-29: mutate-and-return the managed entity already in the persistence context instead of a
+        // bulk updateStatus followed by a redundant re-read.
+        return rentDao.applyStatus(rentId, next);
     }
 
     /**
@@ -608,25 +613,26 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional(readOnly = true)
     public RentDashboardView buildRenterDashboardView(final Long renterId,
-                                                      final RentDashboardCategory category,
-                                                      final int pageNumber) {
+                                                       final RentDashboardCategory category,
+                                                       final int pageNumber) {
         final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsRenter(renterId);
         final int clampedPage = clampPageToLast(pageNumber, counts.getOrDefault(category, 0L));
         final Page<Rent> page = getRenterDashboardRents(renterId, category, clampedPage);
         final List<RentData> rents = assembleAsRenter(page.getContent());
-        return buildDashboardView(category, page, rents, counts);
+        final Set<Long> reviewableRentIds = reviewService.findReviewableRentIds(renterId, rents);
+        return buildDashboardView(category, page, rents, counts, reviewableRentIds);
     }
 
     @Override
     @Transactional(readOnly = true)
     public RentDashboardView buildProviderDashboardView(final Long providerId,
-                                                        final RentDashboardCategory category,
-                                                        final int pageNumber) {
+                                                         final RentDashboardCategory category,
+                                                         final int pageNumber) {
         final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsProvider(providerId);
         final int clampedPage = clampPageToLast(pageNumber, counts.getOrDefault(category, 0L));
         final Page<Rent> page = getProviderDashboardRents(providerId, category, clampedPage);
         final List<RentData> rents = assembleAsProvider(page.getContent());
-        return buildDashboardView(category, page, rents, counts);
+        return buildDashboardView(category, page, rents, counts, Collections.emptySet());
     }
 
     /**
@@ -791,9 +797,10 @@ public class RentServiceImpl implements RentService{
     }
 
     private RentDashboardView buildDashboardView(final RentDashboardCategory category,
-                                                 final Page<Rent> page,
-                                                 final List<RentData> rents,
-                                                 final Map<RentDashboardCategory, Long> counts) {
+                                                  final Page<Rent> page,
+                                                  final List<RentData> rents,
+                                                  final Map<RentDashboardCategory, Long> counts,
+                                                  final Set<Long> reviewableRentIds) {
         final long totalCount = counts.values().stream().mapToLong(Long::longValue).sum();
         final Map<String, List<RentData>> groupedRows;
         if (category == RentDashboardCategory.ACTIVE) {
@@ -803,7 +810,7 @@ public class RentServiceImpl implements RentService{
         } else {
             groupedRows = null;
         }
-        return new RentDashboardView(category, page, rents, counts, totalCount, groupedRows);
+        return new RentDashboardView(category, page, rents, counts, totalCount, groupedRows, reviewableRentIds);
     }
 
     private List<RentData> assembleRentData(final List<Rent> rents,

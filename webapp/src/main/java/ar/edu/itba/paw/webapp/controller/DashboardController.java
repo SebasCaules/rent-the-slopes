@@ -3,7 +3,6 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.services.RentService;
-import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.services.dto.RentDashboardView;
 import ar.edu.itba.paw.webapp.dto.RentFilterTab;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,12 +22,10 @@ import java.util.Set;
 public class DashboardController {
 
     private final RentService rentService;
-    private final ReviewService reviewService;
 
     @Autowired
-    public DashboardController(final RentService rentService, final ReviewService reviewService) {
+    public DashboardController(final RentService rentService) {
         this.rentService = rentService;
-        this.reviewService = reviewService;
     }
 
     @GetMapping("/dashboard/my-rents")
@@ -38,9 +35,7 @@ public class DashboardController {
         final RentFilterTab selectedTab = RentFilterTab.fromSlugOrDefault(filterParam);
         final RentDashboardView view = rentService.buildRenterDashboardView(
                 loggedUser.getId(), selectedTab.getCategory(), pageNumber);
-        final Set<Long> reviewableRentIds =
-                reviewService.findReviewableRentIds(loggedUser.getId(), view.getRents());
-        return renderDashboard(view, selectedTab, reviewableRentIds,
+        return renderDashboard(view, selectedTab, view.getReviewableRentIds(),
                 "renter", "rents", "/dashboard/my-rents", "dashboard.myRents.title");
     }
 

@@ -23,6 +23,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -87,6 +88,13 @@ public class RentJpaDao implements RentDao {
     @Override
     public Optional<Rent> findById(final Long id) {
         return Optional.ofNullable(em.find(Rent.class, id));
+    }
+
+    @Override
+    public Rent applyStatus(final Long rentId, final RentStatus status) {
+        final Rent rent = em.getReference(Rent.class, rentId);
+        rent.setStatus(status);
+        return rent;
     }
 
     @Override
@@ -176,32 +184,34 @@ public class RentJpaDao implements RentDao {
     @Override
     public Page<Rent> getRentsAsRenter(final Long renterId, final Set<RentStatus> statusFilter,
                                        final int pageNumber, final int pageSize) {
-        final String statusClause = statusFilter != null && !statusFilter.isEmpty()
-                ? " AND r.status IN :statuses" : "";
+        // Normalize: null or empty set means "no filter" → include all statuses unconditionally.
+        // This lets both the JPQL count and the native SQL ID-page use a single static string
+        // with r.status IN :statuses, binding the parameter on every path.
+        final Set<RentStatus> effectiveStatuses =
+                (statusFilter == null || statusFilter.isEmpty())
+                        ? EnumSet.allOf(RentStatus.class)
+                        : statusFilter;
 
-        final javax.persistence.TypedQuery<Long> countQ = em.createQuery(
-                "SELECT COUNT(r) FROM Rent r WHERE r.renter.id = :userId" + statusClause, Long.class)
-                .setParameter("userId", renterId);
-        if (!statusClause.isEmpty()) countQ.setParameter("statuses", statusFilter);
-        final long total = countQ.getSingleResult();
+        final long total = em.createQuery(
+                "SELECT COUNT(r) FROM Rent r WHERE r.renter.id = :userId AND r.status IN :statuses",
+                Long.class)
+                .setParameter("userId", renterId)
+                .setParameter("statuses", effectiveStatuses)
+                .getSingleResult();
 
         if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
 
-        final String nativeSql = "SELECT r.id FROM rents r WHERE r.renter_id = :userId"
-                + (statusFilter != null && !statusFilter.isEmpty()
-                   ? " AND r.status IN :statuses" : "")
-                + " ORDER BY r.id DESC";
-        final javax.persistence.Query idsQ = em.createNativeQuery(nativeSql)
-                .setParameter("userId", renterId)
-                .setFirstResult((pageNumber - 1) * pageSize)
-                .setMaxResults(pageSize);
-        if (statusFilter != null && !statusFilter.isEmpty()) {
-            idsQ.setParameter("statuses", statusFilter.stream()
-                    .map(RentStatus::name).collect(Collectors.toList()));
-        }
-
         @SuppressWarnings("unchecked")
-        final List<Number> rawIds = idsQ.getResultList();
+        final List<Number> rawIds = em.createNativeQuery(
+                "SELECT r.id FROM rents r WHERE r.renter_id = :userId AND r.status IN :statuses" +
+                " ORDER BY r.id DESC")
+                .setParameter("userId", renterId)
+                .setParameter("statuses", effectiveStatuses.stream()
+                        .map(RentStatus::name).collect(Collectors.toList()))
+                .setFirstResult((pageNumber - 1) * pageSize)
+                .setMaxResults(pageSize)
+                .getResultList();
+
         if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
 
         final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
@@ -211,34 +221,35 @@ public class RentJpaDao implements RentDao {
     @Override
     public Page<Rent> getRentsAsProvider(final Long providerId, final Set<RentStatus> statusFilter,
                                          final int pageNumber, final int pageSize) {
-        final String statusClause = statusFilter != null && !statusFilter.isEmpty()
-                ? " AND r.status IN :statuses" : "";
+        // Normalize: null or empty set means "no filter" → include all statuses unconditionally.
+        final Set<RentStatus> effectiveStatuses =
+                (statusFilter == null || statusFilter.isEmpty())
+                        ? EnumSet.allOf(RentStatus.class)
+                        : statusFilter;
 
-        final javax.persistence.TypedQuery<Long> countQ = em.createQuery(
-                "SELECT COUNT(r) FROM Rent r WHERE r.product.provider.id = :userId" + statusClause, Long.class)
-                .setParameter("userId", providerId);
-        if (!statusClause.isEmpty()) countQ.setParameter("statuses", statusFilter);
-        final long total = countQ.getSingleResult();
+        final long total = em.createQuery(
+                "SELECT COUNT(r) FROM Rent r" +
+                " WHERE r.product.provider.id = :userId AND r.status IN :statuses",
+                Long.class)
+                .setParameter("userId", providerId)
+                .setParameter("statuses", effectiveStatuses)
+                .getSingleResult();
 
         if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
 
-        final String nativeSql = "SELECT r.id FROM rents r"
-                + " JOIN products p ON p.id = r.product_id"
-                + " WHERE p.provider_id = :userId"
-                + (statusFilter != null && !statusFilter.isEmpty()
-                   ? " AND r.status IN :statuses" : "")
-                + " ORDER BY r.id DESC";
-        final javax.persistence.Query idsQ = em.createNativeQuery(nativeSql)
-                .setParameter("userId", providerId)
-                .setFirstResult((pageNumber - 1) * pageSize)
-                .setMaxResults(pageSize);
-        if (statusFilter != null && !statusFilter.isEmpty()) {
-            idsQ.setParameter("statuses", statusFilter.stream()
-                    .map(RentStatus::name).collect(Collectors.toList()));
-        }
-
         @SuppressWarnings("unchecked")
-        final List<Number> rawIds = idsQ.getResultList();
+        final List<Number> rawIds = em.createNativeQuery(
+                "SELECT r.id FROM rents r" +
+                " JOIN products p ON p.id = r.product_id" +
+                " WHERE p.provider_id = :userId AND r.status IN :statuses" +
+                " ORDER BY r.id DESC")
+                .setParameter("userId", providerId)
+                .setParameter("statuses", effectiveStatuses.stream()
+                        .map(RentStatus::name).collect(Collectors.toList()))
+                .setFirstResult((pageNumber - 1) * pageSize)
+                .setMaxResults(pageSize)
+                .getResultList();
+
         if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
 
         final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());

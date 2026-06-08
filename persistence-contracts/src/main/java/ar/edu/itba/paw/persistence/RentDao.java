@@ -32,12 +32,20 @@ public interface RentDao { // Jose
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
 
-    /** Persists the payment proof image, the {@link PaymentMethod} and the {@link RentStatus} of a
-     *  rent in a SINGLE update (one round-trip), used by {@code initiatePayment}. {@code image} is
-     *  {@code null} for the CASH escape hatch (no proof uploaded); UPLOAD passes the restricted image.
-     *  Replaces the previous three separate updates (image + method + status). */
-    void updatePaymentAndStatus(final Long rentId, final Image image,
-                                final PaymentMethod paymentMethod, final RentStatus status);
+    /**
+     * Applies {@code status} to the rent and returns the managed entity. Unlike the bulk
+     * {@link #updateStatus} (fire-and-forget, used by system/cron flows), this loads the entity —
+     * a first-level cache hit when the caller already read it in the same transaction, so no extra
+     * SELECT — mutates it, and returns it. Lets the service state machine hand back the updated
+     * managed entity without a redundant re-read.
+     */
+    Rent applyStatus(final Long rentId, final RentStatus status);
+
+    void updatePaymentImage(final Long rentId, final Image image);
+
+    /** Persists the {@link PaymentMethod} on the rent (UPLOAD by default; CASH for the
+     *  no-CBU escape hatch where no proof image is uploaded). */
+    void updatePaymentMethod(final Long rentId, final PaymentMethod paymentMethod);
 
     // Status-set primitives (general-purpose; used by tests and as a building block).
     Page<Rent> getRentsAsRenter(Long renterId, Set<RentStatus> statusFilter, int pageNumber, int pageSize);

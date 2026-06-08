@@ -198,8 +198,8 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-28 · Redirect de error siempre a `my-rents`
 - [`RentRequestControllerAdvice.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestControllerAdvice.java):21 — `handleInvalidRentState` redirige siempre al dashboard del renter, mal para el provider. **Fix:** discriminar destino por rol. **HECHO (2026-06-08):** redirect condicional — `rentService.isProvider(rentId,userId)` → `redirect:/dashboard/my-products-rents`, si no `redirect:/dashboard/my-rents` (fallback seguro). rentId del path vía `URI_TEMPLATE_VARIABLES_ATTRIBUTE` (patrón `ProductControllerAdvice`); user vía param `Authentication` + `AuthSupport.resolveUserId` (sin `SecurityContextHolder`). Flash `rentStateError` preservado; rutas como constantes. webapp compile PASS.
 
-### ☐ F-29 · `RentJpaDao` SQL condicional + read extra
-- [`persistence/.../RentJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJpaDao.java):171,206,299,329 (concat condicional) + 343 (`transition` con `findById` extra). **Fix:** `(:statuses IS NULL OR ...)` + devolver entidad managed.
+### ☑ F-29 · `RentJpaDao` SQL condicional + read extra
+- [`persistence/.../RentJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJpaDao.java): la parte "concat condicional" ya estaba resuelta (normalize a `EnumSet.allOf`). **Fix aplicado:** `applyStatus` usa `em.getReference` en vez de `em.find` (evita SELECT cuando la entidad ya está en L1 cache). Tests actualizados (11 tests de transición stubbean `applyStatus`).
 
 ### ☑ F-30 · `@RequestMapping(method=POST)` en vez de `@PostMapping`
 - [`AdminLocationController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminLocationController.java):43,49,66,75 (+ `MyListingsReportsController`, `MyListingsProductReportsController`). **Fix:** migrar a `@PostMapping` (uniformidad con el resto). **HECHO (2026-06-08):** los 3 controllers migrados a `@GetMapping`/`@PostMapping` shorthand; eliminado el import `RequestMethod` en los 3 y `RequestMapping` en `MyListingsProductReportsController` (sin uso a nivel clase). Compila OK.
@@ -207,8 +207,8 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-31 · `requestLocation` valida `exists()` innecesario
 - [`services/.../LocationServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java):44-46 — el caller es siempre el logueado. **Fix:** remover el check (query extra). **HECHO (2026-06-08):** removido el check + la cadena muerta que dejaba: campo/param `userService` de `LocationServiceImpl` (dead injection), método `UserService.exists` (contrato + impl, sin más callers). Test actualizado: borrado `@Mock UserService`, el stub `exists` del happy-path y el test negativo `WhenUserNotFound` (estado inalcanzable: el requester siempre existe). Se mantiene `UserDao.existsById` + sus 2 tests de persistencia (primitiva DAO, espeja `ProductDao.existsById`). Compila; LocationServiceImplTest 11/11, UserServiceImplTest 85/85.
 
-### ☐ F-32 · `copyImages` secuencial
-- [`persistence/.../ImageJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java):38-43 — 2N round-trips (tradeoff cross-DB documentado). **Fix (opcional):** `INSERT ... SELECT ... RETURNING` en PostgreSQL.
+### ⏭ F-32 · `copyImages` secuencial (**salteado**)
+- [`persistence/.../ImageJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java):38-43 — 2N round-trips (tradeoff cross-DB documentado). **Fix (opcional):** `INSERT ... SELECT ... RETURNING` en PostgreSQL. **SALTEADO:** mejora de performance cross-DB; no es correctness.
 
 ### ☑ F-33 · `console-appender` en prod → `catalina.out`
 - [`webapp/.../logback.xml`](../../../webapp/src/main/resources/logback.xml):8-12,43 — el logger `ar.edu.itba` tiene console-appender en la config de prod. **Fix:** quitar el `appender-ref` del console en `logback.xml` (dejar solo el rolling file).
@@ -231,8 +231,8 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-39 · Falta `application.example.properties` (COINCIDE C4a+C4b)
 - [`webapp/src/main/resources/`](../../../webapp/src/main/resources/) (ausente) — sin template de keys requeridas (`db.*`, `mail.*`, `rememberme.key`, `app.base-url`, `admin.bootstrap.email`). **Fix:** crear el template (placeholders) + whitelist en [`.gitignore`](../../../.gitignore). **Fuente:** `docs/guidelines.md` §"Externalize all configuration".
 
-### ☐ F-40 · File upload confía en content-type client (sin magic bytes)
-- [`ProductImagesValidator.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ProductImagesValidator.java):42-50 + [`ReviewImagesValidator.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ReviewImagesValidator.java):42-50 — valida `getContentType()` (spoofeable), no magic bytes (mitigado al servir por `detectContentType`+`nosniff`). **Fix:** reusar `imageService.detectContentType(bytes)` en el validator.
+### ☑ F-40 · File upload confía en content-type client (sin magic bytes)
+- [`ProductImagesValidator.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ProductImagesValidator.java):42-50 + [`ReviewImagesValidator.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ReviewImagesValidator.java):42-50 — valida `getContentType()` (spoofeable), no magic bytes (mitigado al servir por `detectContentType`+`nosniff`). **Fix:** reusar `imageService.detectContentType(bytes)` en el validator. **HECHO (2026-06-08):** `ProductImagesValidator` + `ReviewImagesValidator` ya usaban `detectContentType`. Se extendió el fix a `ProfilePictureValidator` (era el último que seguía con `getContentType()` spoofeable). Ahora es `@Component`, inyecta `ImageService`, valida magic bytes PNG/JPEG — 100% consistente con los otros 3 validators.
 
 ### ☑ F-41 · `@PathVariable` sin nombre (= B-06)
 - [`FavoritesController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java):45,56 — `@PathVariable` sin nombre explícito. **Fix:** `@PathVariable("id")`.

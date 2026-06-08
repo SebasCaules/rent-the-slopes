@@ -5,7 +5,6 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.persistence.PickupSpotDao;
 import ar.edu.itba.paw.services.exceptions.DuplicatePickupSpotException;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
@@ -95,12 +94,12 @@ public class PickupSpotServiceImplTest {
     }
 
     @Test
-    public void testUpdateSpotWhenNotOwnerThrowsForbidden() {
+    public void testUpdateSpotWhenNotOwnedThrowsResourceNotFound() {
         // 1. Arrange — spot belongs to another user
         final PickupSpot spot = fakeDao.create(OTHER_USER_ID, DESC, FROM, TO);
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
+        Assertions.assertThrows(ResourceNotFoundException.class,
                 () -> service.updateSpot(OWNER_ID, spot.getId(), "X", FROM, TO));
     }
 
@@ -141,12 +140,12 @@ public class PickupSpotServiceImplTest {
     }
 
     @Test
-    public void testRemoveSpotWhenNotOwnerThrowsForbidden() {
+    public void testRemoveSpotWhenNotOwnedThrowsResourceNotFound() {
         // 1. Arrange
         final PickupSpot spot = fakeDao.create(OTHER_USER_ID, DESC, FROM, TO);
 
         // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ForbiddenException.class, () -> service.removeSpot(OWNER_ID, spot.getId()));
+        Assertions.assertThrows(ResourceNotFoundException.class, () -> service.removeSpot(OWNER_ID, spot.getId()));
     }
 
     @Test

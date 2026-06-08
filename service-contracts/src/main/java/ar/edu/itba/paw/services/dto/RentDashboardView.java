@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Pre-assembled data for the renter/provider dashboard. The service decides which grouping
@@ -20,19 +21,22 @@ public final class RentDashboardView {
     private final Map<RentDashboardCategory, Long> categoryCounts;
     private final long totalCount;
     private final Map<String, List<RentData>> groupedRows;
+    private final Set<Long> reviewableRentIds;
 
     public RentDashboardView(final RentDashboardCategory category,
                              final Page<Rent> page,
                              final List<RentData> rents,
                              final Map<RentDashboardCategory, Long> categoryCounts,
                              final long totalCount,
-                             final Map<String, List<RentData>> groupedRows) {
+                             final Map<String, List<RentData>> groupedRows,
+                             final Set<Long> reviewableRentIds) {
         this.category = category;
         this.page = page;
         this.rents = rents;
         this.categoryCounts = categoryCounts;
         this.totalCount = totalCount;
         this.groupedRows = groupedRows;
+        this.reviewableRentIds = reviewableRentIds;
     }
 
     public RentDashboardCategory getCategory() { return category; }
@@ -42,4 +46,5 @@ public final class RentDashboardView {
     public long getTotalCount() { return totalCount; }
     /** Non-null when the category renders grouped rows; null when the view uses {@link #getRents()}. */
     public Map<String, List<RentData>> getGroupedRows() { return groupedRows; }
+    public Set<Long> getReviewableRentIds() { return reviewableRentIds; }
 }

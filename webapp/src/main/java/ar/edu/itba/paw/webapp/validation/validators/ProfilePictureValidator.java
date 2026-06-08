@@ -1,15 +1,34 @@
 package ar.edu.itba.paw.webapp.validation.validators;
 
+import ar.edu.itba.paw.services.ImageService;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProfilePicture;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
+import java.io.IOException;
+import java.util.Set;
 
+@Component
 public class ProfilePictureValidator implements ConstraintValidator<ValidProfilePicture, MultipartFile> {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProfilePictureValidator.class);
+
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/png", "image/jpeg");
+
+    private final ImageService imageService;
 
     private long maxSizeBytes;
     private boolean required;
+
+    @Autowired
+    public ProfilePictureValidator(final ImageService imageService) {
+        this.imageService = imageService;
+    }
 
     @Override
     public void initialize(final ValidProfilePicture annotation) {
@@ -23,31 +42,37 @@ public class ProfilePictureValidator implements ConstraintValidator<ValidProfile
 
         if (file == null || file.isEmpty()) {
             if (required) {
-                context.buildConstraintViolationWithTemplate(
-                        "{validation.profile.picture.required}"
-                ).addConstraintViolation();
+                fail(context, "{validation.profile.picture.required}");
                 return false;
             }
             return true;
         }
 
-        final String contentType = file.getContentType();
-        if (!"image/png".equalsIgnoreCase(contentType)
-                && !"image/jpeg".equalsIgnoreCase(contentType)
-                && !"image/jpg".equalsIgnoreCase(contentType)) {
-            context.buildConstraintViolationWithTemplate(
-                    "{validation.profile.picture.type}"
-            ).addConstraintViolation();
+        if (file.getSize() > maxSizeBytes) {
+            fail(context, "{validation.profile.picture.size}");
             return false;
         }
 
-        if (file.getSize() > maxSizeBytes) {
-            context.buildConstraintViolationWithTemplate(
-                    "{validation.profile.picture.size}"
-            ).addConstraintViolation();
+        final byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (final IOException e) {
+            LOGGER.warn("Could not read profile picture bytes for content validation", e);
+            fail(context, "{validation.profile.picture.type}");
+            return false;
+        }
+
+        final String detectedType = imageService.detectContentType(bytes);
+        if (!ALLOWED_CONTENT_TYPES.contains(detectedType)) {
+            LOGGER.warn("Profile picture rejected: detected content type {} not in allowlist", detectedType);
+            fail(context, "{validation.profile.picture.type}");
             return false;
         }
 
         return true;
+    }
+
+    private void fail(final ConstraintValidatorContext context, final String messageTemplate) {
+        context.buildConstraintViolationWithTemplate(messageTemplate).addConstraintViolation();
     }
 }

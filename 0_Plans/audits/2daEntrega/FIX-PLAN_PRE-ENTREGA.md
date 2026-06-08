@@ -136,7 +136,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 ## Tests
 
-### ☐ F-16 · `ProductJpaDaoTest` sin `em.flush()` (regresión B-10)
+### ☑ F-16 · `ProductJpaDaoTest` sin `em.flush()` (regresión B-10)
 - **Archivo:** [`persistence/src/test/.../ProductJpaDaoTest.java`](../../../persistence/src/test/java/ar/edu/itba/paw/persistence/ProductJpaDaoTest.java):215
 - **Problema:** `testCreateProduct...` hace `createProduct()` (em.persist) → `JdbcTestUtils.countRowsInTableWhere` sin `em.flush()` en el medio (único test del archivo sin flush). Regresión del patrón B-10.
 - **Fix:** `em.flush()` entre Exercise y Assert.

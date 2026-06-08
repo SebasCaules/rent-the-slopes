@@ -422,11 +422,7 @@
 
         <c:choose>
             <c:when test="${reviews.totalCount == 0}">
-                <div class="d-flex flex-column align-items-center justify-content-center py-5 text-center">
-                    <i class="bi bi-chat-square-text review-empty__icon mb-3" aria-hidden="true"></i>
-                    <h3 class="h5 mb-2"><c:out value="${reviewsEmptyTitle}"/></h3>
-                    <p class="text-muted mb-0"><c:out value="${reviewsEmptyDesc}"/></p>
-                </div>
+                <paw:empty-state icon="bi-chat-square-text" title="${reviewsEmptyTitle}" description="${reviewsEmptyDesc}"/>
             </c:when>
             <c:otherwise>
                 <div class="review-list mb-4">

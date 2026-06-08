@@ -14,7 +14,7 @@
 | C-H4-01 | ALTO | Acoplamiento controller↔dominio | `ProductControllerAdvice.java:32-40` | OPEN |
 | C-H4-02 | ALTO | Lógica de negocio en controller (orquestación de N+1 / decisión de dominio) | `MyListingsController.java:78-99` · `AdminController.java:236-256, 295-326` | OPEN |
 | C-H4-03 | ALTO | Try-catch de excepción de negocio en controller | `ProductController.java:122-127` | OPEN |
-| C-H4-04 | ALTO | `@PreAuthorize` SpEL `#id` sin `@P` y sin flag `-parameters` | 14 controllers, ~25 endpoints | RIESGO (verificar) |
+| C-H4-04 | ALTO | `@PreAuthorize` SpEL `#id` sin `@P` y sin flag `-parameters` | 14 controllers, ~25 endpoints | FIXED (`<parameters>true</parameters>`) |
 | C-H4-05 | ALTO | `accessDeniedPage` duplica `@ExceptionHandler(AccessDeniedException)` | `WebAuthConfig.java:121` + `GlobalExceptionHandler.java:105-110` | OPEN |
 | M-H4-06 | MEDIO | `@PathVariable` sin nombre explícito (TP1 reincidente) | `FavoritesController.java:45, 56` | OPEN (B-06) |
 | M-H4-07 | MEDIO | `@RequestParam` sin nombre explícito | `ProductController.java:70` | OPEN |
@@ -80,7 +80,7 @@ try {
 
 ### C-H4-04 — ALTO · `@PreAuthorize` con SpEL `#id` sin `@P` y sin `-parameters`
 
-**Evidencia:** `pom.xml` no configura `maven-compiler-plugin` ni `<parameters>true</parameters>`. JDK 21 + `<maven.compiler.release>21</maven.compiler.release>`. `grep -rn '@P\b'` en `webapp/src/main/java/` → **0 ocurrencias**.
+**Evidencia previa:** `pom.xml` no configuraba `maven-compiler-plugin` ni `<parameters>true</parameters>`. JDK 21 + `<maven.compiler.release>21</maven.compiler.release>`. `grep -rn '@P\b'` en `webapp/src/main/java/` → **0 ocurrencias**.
 **Endpoints afectados:** todos los `@PreAuthorize("@xxxAccessHandler.foo(authentication, #rentId/#id/#productId/#reportId)")`. Inventario rápido:
 - `ProductController.java:99` (`#id`)
 - `EditProductController.java:36, 46, 82` (`#id`)
@@ -94,7 +94,7 @@ try {
 - Plus `WebAuthConfig.java:31` `@EnableMethodSecurity(prePostEnabled = true)`
 
 **Diagnóstico:** Spring Security 5.8 normalmente resuelve `#paramName` via `LocalVariableTableParameterNameDiscoverer` (lee debug info, requiere `<debug>true</debug>` o sin optimizar). `maven-compiler-plugin` por defecto compila con `<debug>true</debug>`, **así que probablemente funciona en local**, pero la cohorte TP1 lo marcó como "robust always" requiere `@P("id")` explícito o `-parameters`. Riesgo si algún build futuro setea `<debug>false</debug>` o `<parameters>false</parameters>` → todos los `@PreAuthorize` empezarían a tirar `SpelEvaluationException` y dar 403 silencioso.
-**Fix:** agregar `<parameters>true</parameters>` al `maven-compiler-plugin` (config global) o decorar cada `@PathVariable` con `@P("id")`.
+**Fix aplicado:** se agregó `<parameters>true</parameters>` al `maven-compiler-plugin` del parent `pom.xml` y a las declaraciones locales de módulos que redefinen el plugin (`models`, `persistence`, `persistence-contracts`, `service-contracts`, `services`). Spring Security ahora puede resolver `#id`, `#productId`, `#reportId` y `#rentId` desde metadatos de parámetros de bytecode, sin depender de debug info.
 **Fuente:** `docs/security.md` (Ownership — declarativo), `docs/correcciones-cohorte.md §2.1` ("nota explícita Spring Security 5.8").
 
 ### C-H4-05 — ALTO · `accessDeniedPage` + `@ExceptionHandler(AccessDeniedException)` colisionan
@@ -112,13 +112,13 @@ try {
 **`FavoritesController.java:45`** `public String addFavorite(@PathVariable final Long productId, …)`
 **`FavoritesController.java:56`** `public String removeFavorite(@PathVariable final Long productId, …)`
 
-**Diagnóstico:** Confirmado: **únicas dos** ocurrencias en todo el proyecto. Resto usa `@PathVariable("id")` correctamente. Misma raíz que C-H4-04: sin `-parameters`, Spring usa debug info. La cohorte lo marca como "siempre nombre explícito".
+**Diagnóstico:** Confirmado: **únicas dos** ocurrencias en todo el proyecto. Resto usa `@PathVariable("id")` correctamente. Aunque C-H4-04 quedó cubierto por `<parameters>true</parameters>`, la cohorte lo marca como "siempre nombre explícito".
 **Fix trivial:** agregar `("productId")`.
 **Fuente:** `docs/anti-patterns.md` (`@PathVariable` sin nombre explícito), `audits/2daEntrega/ESTADO.md` B-06.
 
 ### M-H4-07 — MEDIO · `@RequestParam` sin nombre explícito
 
-**`ProductController.java:70`:** `@RequestParam(required = false) final String rentSent`. Único caso de `@RequestParam` sin `value=`/explicit name en webapp/controller. Mismo riesgo que M-H4-06.
+**`ProductController.java:70`:** `@RequestParam(required = false) final String rentSent`. Único caso de `@RequestParam` sin `value=`/explicit name en webapp/controller. Ya no depende de debug-info por el fix de `<parameters>true</parameters>`, pero sigue siendo inconsistente con la regla de nombres explícitos.
 
 ### M-H4-08 — MEDIO · `GlobalExceptionHandler` LOGGER.warn con mensajes hardcoded (no UI)
 
@@ -188,7 +188,7 @@ Los handlers loguean `WARN` ante cada `false`. Si un user no autenticado o sin p
 ## PATRONES (≥3 archivos)
 
 ### P1 · `@PreAuthorize` con `#id` sin `@P` (C-H4-04)
-**~25 endpoints** en 14 controllers. Detalle en C-H4-04.
+**FIXED por build config:** ~25 endpoints en 14 controllers quedan cubiertos por `<parameters>true</parameters>` en `maven-compiler-plugin`. Detalle en C-H4-04.
 
 ### P2 · `@RequestMapping(value=…, method=RequestMethod.X)` en lugar de `@GetMapping`/`@PostMapping`
 Inventario rápido — controllers que aún usan `@RequestMapping(method=)` en handlers (TP1 verifica el `method=`, no que se use shortcut):
@@ -240,7 +240,7 @@ Aceptable y consistente.
 | · `buildFilterQueryString` / `parseCategoryFilters` en `CatalogController` | **FIXED** | `parseCategoryFilters` ya **no existe** en el controller. `productService.buildCategorySizeFilters(categories, extractSizeFilters(allParams))` (`CatalogController.java:139-140`) — la regla está en el service. `extractSizeFilters` queda en controller pero es presentación pura (param-name → `Map`), no decide. **No hay `buildFilterQueryString`** — la búsqueda usa `<form method="get">` con hidden inputs (fix correcto). |
 | · `detectContentType` en `ImageController` | **FIXED** | `ImageController.java:39` — `imageService.detectContentType(bytes)`. Migrado al service. |
 | **GlobalExceptionHandler: mensajes hardcoded vs MessageSource (corrector B TP2)** | **N/A** | Los strings hardcodeados son **logs SLF4J** (`LOGGER.warn(...)`), no contenido enviado a vista. Las vistas `error/403`, `404`, `400`, `413`, `500`, `auth/reset-password-invalid`, `auth/verify-email-invalid`, `auth/admin-invite-invalid` SÍ usan `<spring:message>`. **No hay finding cátedra acá.** |
-| **`@PreAuthorize` backing handlers con `@P` para SpEL `#id`** | **MISSING (RIESGO)** | `grep '@P\b' webapp/src/main/java/` → 0 hits. No hay `<parameters>true</parameters>` en pom (verificado por `grep -n "maven-compiler\|<parameters>" pom.xml` → vacío). **Funciona en local** porque `maven-compiler-plugin` por defecto compila con `<debug>true</debug>` y Spring 5.8 lee `LocalVariableTableParameterNameDiscoverer`, pero **debería ser explícito** (`@P("id")` o `-parameters`). Cátedra TP1 dejó nota explícita. |
+| **`@PreAuthorize` backing handlers con `@P` para SpEL `#id`** | **FIXED** | `grep '@P\b' webapp/src/main/java/` → 0 hits, pero ahora el build declara `<parameters>true</parameters>` en `maven-compiler-plugin`. Los SpEL `#id`/`#productId`/`#reportId`/`#rentId` ya no dependen de debug-info. |
 
 ---
 
@@ -275,12 +275,12 @@ Aceptable y consistente.
 **TP1 fixed correctamente:** A-02, `parseCategoryFilters`, `buildFilterQueryString`, `detectContentType`, `M-05` clamp, ownership via `@PreAuthorize` declarativo, rememberMe key externalizada, validators desacoplados, BindingResult inmediatamente tras @Valid, locale handling en mails.
 
 **Nuevos riesgos altos no documentados antes:**
-- `@PreAuthorize` SpEL sin `@P`/`-parameters` (silencioso, depende de debug-info).
+- `@PreAuthorize` SpEL sin `@P`/`-parameters` — **FIXED** con `<parameters>true</parameters>` en `maven-compiler-plugin`.
 - `accessDeniedPage` + `@ExceptionHandler(AccessDeniedException)` doble canal de 403.
 - Try-catch de business exception en `ProductController.quote` (impedancia JSP vs JSON).
 
 **Patrones que cruzan ≥3 archivos:**
-- P1 SpEL sin @P (25 endpoints).
+- P1 SpEL sin @P (25 endpoints) — **FIXED** por `-parameters`.
 - P2 `@RequestMapping(method=...)` vs `@GetMapping`/`@PostMapping` (inconsistencia estilística cross-controller).
 - P3 DTO/View ensamblado en controller en lugar del service (5 controllers).
 - P4 helpers de parsing duplicados.

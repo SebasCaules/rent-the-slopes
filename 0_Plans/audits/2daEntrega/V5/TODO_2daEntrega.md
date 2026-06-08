@@ -62,7 +62,7 @@ paw-2026a-10/
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductControllerAdvice.java">ProductControllerAdvice.java</a>         ❌ L5 (extractProductId parsea URI a mano)
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java">DashboardController.java</a>             ❌ L3 (ensambla 2 services en el controller)
 │   ├── controller/<a href="../../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java">FavoritesController.java</a>             ✅ B2 CERRADO
-│   └── controller/(9 controllers con @PreAuthorize)                  ⚠️ C1 (#id sin @P; funciona vía debug info)
+│   └── controller/(9 controllers con @PreAuthorize)                  ✅ C1 CERRADO (#id resuelve vía -parameters)
 ├── webapp/src/main/webapp/WEB-INF/views/
 │   ├── edit/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/edit/editProduct.jsp">editProduct.jsp</a>                            ✅ V1 CERRADO (data-image-ids)
 │   ├── replicate/<a href="../../../../webapp/src/main/webapp/WEB-INF/views/replicate/replicateProduct.jsp">replicateProduct.jsp</a>                  ✅ V1 CERRADO (idem)
@@ -92,7 +92,7 @@ paw-2026a-10/
 | **L4** | MEDIA | Layering | `quote` hace `try/catch` de `NoPriceForRentRangeException` (excepción de negocio en controller) | `ProductController.java:122-127` | NUEVO |
 | **L5** | MEDIA | Layering | `extractProductId` parsea el URI a mano con `split("/")` | `ProductControllerAdvice.java` | NUEVO |
 | ~~**L6**~~ | **CERRADO** | Layering | ~~`ForbiddenException` para self-action en service~~ — gate quitado de `FavoriteServiceImpl`+`ReportServiceImpl`; `@PreAuthorize("!@productAccessHandler.isOwner")` en `FavoritesController`+`ReportController` | commit `203ab7a2` | NUEVO |
-| ~~**C1**~~ | **CERRADO** | Seguridad | ~~`@P` ausente~~ — **descartado**: compilador usa `-g` (LocalVariableTable) por default; `DefaultParameterNameDiscoverer` resuelve `#id` sin `-parameters`. Confirmado funcionando. Sin acción. | 10 clases controller | prev-V5 S1 |
+| ~~**C1**~~ | **CERRADO** | Seguridad | ~~`@P` ausente~~ — corregido con `<parameters>true</parameters>` en `maven-compiler-plugin`. Spring Security SpEL resuelve `#id`/`#productId`/`#reportId`/`#rentId` desde metadatos de parámetros de bytecode, sin depender de debug-info. | 10 clases controller | prev-V5 S1 |
 | **M1** | MEDIA | Modelo/Perf | `updateProduct` recibe `ProductStatus` siempre re-leído → param muerto + `getProductDetail` caro | `ProductServiceImpl.java`, `EditProductController` | NUEVO |
 | **M2** | MEDIA | Dominio | `createManualBlock` no chequea solapamiento con rents activos ni otras pausas | `BlockServiceImpl.java:72-81` | NUEVO |
 | **M3** | MEDIA | Atomicidad | `createRent` re-chequea overlap sin lock/UNIQUE → TOCTOU residual bajo READ_COMMITTED | `RentServiceImpl.java` | parcial M-06 |
@@ -437,7 +437,7 @@ public Block createManualBlock(final LocalDate blockFrom, final LocalDate blockT
 | **B-07b** (`final` en interfaces DAO) | **VIVO** (parcial) | mezcla interna en `RentDao`/`UserDao` | **B4** |
 | **B-10** (creates JPA sin `em.flush`) | **VIVO** (ampliado) | ~40 writes en 6 test classes; creates mitigados por IDENTITY, riesgo en update/delete | **T2** |
 | **B-12** (`Mockito.lenient` ×10) | **VIVO** (acotado) | solo `PriceServiceImplTest`+`ProductServiceImplTest`; **NO** en Report/Image/ProductImage (esos ya limpios) | **B5** |
-| **prev-V5 S1** (`@P` ausente) | **VIVO** (recalibrado a MEDIA) | 0 `@P`, sin `-parameters`; funciona vía debug info `-g` por default | **C1** |
+| **prev-V5 S1** (`@P` ausente) | **CERRADO** | 0 `@P`, pero build corregido con `<parameters>true</parameters>`; ya no depende de debug-info `-g` | **C1** |
 | **prev-V5 L1** (`spring-web` en services) | **VIVO** (recalibrado a MEDIA) | `services/pom.xml:91-93`, `EmailServiceImpl.java:22` (`HtmlUtils`) | **L2** |
 | **M-34** (raw EL en JSON inline) | **CERRADO** | `editProduct.jsp`+`replicateProduct.jsp` migrados a `data-image-ids` (`f471e9c6`); detail/availability ya estaban | ~~**V1**~~ |
 | **M-05** (DTO temporal types) | **CERRADO** | `DisplayFormat` + getters `getXDisplay()` en los `*View`/modelos; admin/my-listings ya no usan `fn:substring` (`5b68993b`) | ~~**I1**~~ |
@@ -481,7 +481,7 @@ Confirmados cerrados leyendo el código (no asumidos). Refuerza que esta V5 **va
 | Propuesto por | Severidad inicial | Razón del descarte / observación |
 |---|---|---|
 | **T-01** `LocationServiceImplTest` `thenAnswer`+`ReflectionTestUtils.setField` | ALTA (H7) | **Descartado como "verify encubierto".** Re-leído (`:97-114`,`:133-145`): el `thenAnswer` **simula** que el DAO asigna el `id` al persistir, y el test asserta el **valor de retorno** del service (comportamiento), NO captura args para assertarlos. No es el patrón nominal `AtomicReference+doAnswer` (captura externa de args). Sugerencia menor (BAJA): construir el `Location` esperado y `thenReturn`-earlo en vez de mutar el arg por reflexión. |
-| **C1 `#id` sin `@P`** | ALTA (prev-V5 S1, H4-P1) | **Descartado.** `maven-compiler` por default compila con `-g` (LocalVariableTable) → `DefaultParameterNameDiscoverer` resuelve `#id`. Funciona y la app lo confirma. No requiere `@P`. |
+| **C1 `#id` sin `@P`** | ALTA (prev-V5 S1, H4-P1) | **Cerrado.** El build ahora configura `<parameters>true</parameters>` en `maven-compiler-plugin`, por lo que `DefaultParameterNameDiscoverer` puede resolver `#id` desde `MethodParameters` sin depender de `LocalVariableTable`/debug-info. |
 | **M-H3-03** `services` → `persistence` compile | MEDIA (H3) | **Falso positivo** (ya en ESTADO A-08): el scope es `runtime` vía `<dependencyManagement>` del padre. |
 | **`DateRangeValidator` rechaza rangos de 1 día** | BAJA (RENTS) | Observación: verificar si una reserva de un solo día es válida en el dominio; si lo es, `isBefore` debería ser `!isAfter`. |
 | **`Image.getBytes().clone()` aloca 10 MB/request** | BAJA (PRODUCT-MGMT) | Observación de performance; el clone es copia defensiva legítima. |

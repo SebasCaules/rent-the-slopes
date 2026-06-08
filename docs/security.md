@@ -107,6 +107,8 @@ Verifying the role is **not enough**. If a user can access a resource that belon
 
 All per-resource access control uses **`@PreAuthorize` on the controller method**, backed by access-handler beans in `webapp.auth` (`ProductAccessHandler`, `ReportAccessHandler`, `RentAccessHandler`). Method security is enabled by `@EnableMethodSecurity(prePostEnabled = true)` on `WebAuthConfig`.
 
+The Maven compiler is configured with `<parameters>true</parameters>` in the parent and module `maven-compiler-plugin` declarations. This keeps Java method parameter names in the compiled bytecode, so Spring Security SpEL expressions such as `#id`, `#productId`, `#reportId`, and `#rentId` resolve from the actual controller parameter names instead of depending on debug local-variable metadata.
+
 ```java
 // Controller — declarative.
 @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")

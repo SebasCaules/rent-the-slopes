@@ -78,7 +78,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** `INSERT ... SELECT COALESCE(MAX(position),0)+row_number()` en una sola SQL, o lock pesimista sobre `Product`.
 - **Fuente:** `docs/guidelines.md` §Data Access · `docs/correcciones-cohorte.md` §4.1 #9.
 
-### ☐ F-19 · `LocationJpaDao.findByStatus` N+1 (= M-MOD-10)
+### ☑ F-19 · `LocationJpaDao.findByStatus` N+1 (= M-MOD-10)
 - **Archivo:** [`persistence/.../LocationJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/LocationJpaDao.java):65-69
 - **Problema:** no hace `JOIN FETCH requester`; el admin panel itera locaciones PENDING y accede a `loc.requester.name/surname` → 1 query extra por locación.
 - **Fix:** `LEFT JOIN FETCH l.requester` (como `findByIdWithRequester`).
@@ -98,7 +98,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** derivar `productId` del `report` cargado en el service; eliminar el `@RequestParam("productId")`.
 - **Fuente:** `docs/domain-and-layering.md` §Controllers · `docs/guidelines.md` §Domain identity.
 
-### ☐ F-10 · `adminForcePause/Resume` sin idempotencia
+### ☑ F-10 · `adminForcePause/Resume` sin idempotencia
 - **Archivo:** [`services/.../ProductServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java):539-571
 - **Problema:** doble-POST re-loggea `PRODUCT_PAUSED/RESUMED` y reenvía el email al provider; `adminForcePause` no rechaza `DELETED`/`UNDER_REVIEW` (puede pisar el snapshot).
 - **Fix:** early-return `if (product.getStatus()==target) return product;` + rechazar transiciones desde estados terminales con `ConflictException` (como `adminStartReview`).
@@ -339,7 +339,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 ## D) Hibernate / naming — [`ad-hoc/hibernate-jpa-migration-audit.md`](ad-hoc/hibernate-jpa-migration-audit.md) + [`commit_617aa238.md`](ad-hoc/commit_617aa238.md)
 
-### ☐ F-65 · 🟠 medio · `OpenEntityManagerInViewFilter` enmascara N+1
+### ☑ F-65 · 🟠 medio · `OpenEntityManagerInViewFilter` enmascara N+1
 - [`webapp/.../WEB-INF/web.xml`](../../../webapp/src/main/webapp/WEB-INF/web.xml):38-45 — OSIV habilitado, mapeado a `/*`, sin comentario justificante → cualquier acceso lazy accidental en un JSP dispara queries en silencio en vez de fallar (la disciplina anti-N+1 vive en los `JOIN FETCH`). **Fix:** quitar el filtro (recomendado, tras QA de vistas) **o** dejar un comentario justificándolo como red de seguridad. **Fuente:** H-OSIV.
 
 ### ☐ F-79 · 🟡 bajo · TODO obsoleto en `ImageJpaDao`

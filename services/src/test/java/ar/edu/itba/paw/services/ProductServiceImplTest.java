@@ -25,6 +25,7 @@ import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -1208,9 +1209,10 @@ public class ProductServiceImplTest {
     // ===== adminForceResume =====
 
     @Test
-    public void testAdminForceResumeWhenProductAndProviderExistDoesNotThrow() {
-        // 1. Arrange
+    public void testAdminForceResumeWhenProductIsPausedReturnsProduct() {
+        // 1. Arrange — a PAUSED product is the resumable case
         final Product product = buildShell(PRODUCT_ID);
+        product.setStatus(ProductStatus.PAUSED);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 
         // 2. Exercise
@@ -1228,6 +1230,57 @@ public class ProductServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> productService.adminForceResume(99L, PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForcePauseWhenAlreadyPausedIsIdempotent() {
+        // 1. Arrange — already paused: a double-POST must be a no-op (no re-pause)
+        final Product product = buildShell(PRODUCT_ID);
+        product.setStatus(ProductStatus.PAUSED);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+
+        // 2. Exercise
+        final Product result = productService.adminForcePause(99L, PRODUCT_ID);
+
+        // 3. Assert — returned unchanged, still PAUSED
+        Assertions.assertEquals(ProductStatus.PAUSED, result.getStatus());
+    }
+
+    @Test
+    public void testAdminForcePauseWhenDeletedThrowsConflict() {
+        // 1. Arrange — DELETED is terminal, cannot be paused
+        final Product product = buildShell(PRODUCT_ID);
+        product.setStatus(ProductStatus.DELETED);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> productService.adminForcePause(99L, PRODUCT_ID));
+    }
+
+    @Test
+    public void testAdminForceResumeWhenAlreadyActiveIsIdempotent() {
+        // 1. Arrange — already active: a double-POST must be a no-op
+        final Product product = buildShell(PRODUCT_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+
+        // 2. Exercise
+        final Product result = productService.adminForceResume(99L, PRODUCT_ID);
+
+        // 3. Assert — returned unchanged, still ACTIVE
+        Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
+    }
+
+    @Test
+    public void testAdminForceResumeWhenDeletedThrowsConflict() {
+        // 1. Arrange — DELETED is terminal, cannot be resumed
+        final Product product = buildShell(PRODUCT_ID);
+        product.setStatus(ProductStatus.DELETED);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
                 () -> productService.adminForceResume(99L, PRODUCT_ID));
     }
 

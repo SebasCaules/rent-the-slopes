@@ -35,6 +35,14 @@
     </listener-class>
 </listener>
 
+<!--
+  OpenEntityManagerInView: mantiene la sesión de Hibernate abierta durante el render del JSP.
+  Es una RED DE SEGURIDAD deliberada, NO la estrategia anti-N+1 del proyecto: la disciplina real
+  vive en los DAOs con JOIN FETCH / modelo 1+1 (ver docs/guidelines.md "Data Access" y
+  docs/correcciones-cohorte.md §4). El filtro sólo evita que un acceso lazy accidental en una vista
+  explote con LazyInitializationException en producción; NO debe usarse para tapar un N+1 — cualquier
+  N+1 que enmascare se resuelve en el DAO, no apoyándose en este filtro.
+-->
 <filter>
     <filter-name>openEntityManagerInViewFilter</filter-name>
     <filter-class>org.springframework.orm.jpa.support.OpenEntityManagerInViewFilter</filter-class>

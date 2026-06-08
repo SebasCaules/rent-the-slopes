@@ -63,7 +63,13 @@ public class LocationJpaDao implements LocationDao {
 
     @Override
     public List<Location> findByStatus(final LocationStatus status) {
-        return em.createQuery("FROM Location l WHERE l.status = :status ORDER BY l.name ASC", Location.class)
+        // LEFT JOIN FETCH the requester so the admin moderation panel can read loc.requester.name/surname
+        // without firing one extra query per PENDING location (N+1). requester is a to-one association,
+        // so the fetch adds no duplicate rows (no DISTINCT needed); LEFT keeps ACTIVE locations whose
+        // requester is null. Mirrors findByIdWithRequester.
+        return em.createQuery(
+                "FROM Location l LEFT JOIN FETCH l.requester WHERE l.status = :status ORDER BY l.name ASC",
+                Location.class)
                 .setParameter("status", status)
                 .getResultList();
     }

@@ -540,6 +540,16 @@ public class ProductServiceImpl implements ProductService {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        // Idempotent: a double-POST must not re-log the action nor re-email the provider.
+        if (product.getStatus() == ProductStatus.PAUSED) {
+            return product;
+        }
+        // DELETED is terminal; pausing an UNDER_REVIEW product with a plain updateStatus would silently
+        // clobber its status_before_review snapshot (adminEndReview owns the exit from review).
+        if (product.getStatus() == ProductStatus.DELETED || product.getStatus() == ProductStatus.UNDER_REVIEW) {
+            throw new ConflictException(
+                    "Product " + productId + " cannot be paused from status " + product.getStatus());
+        }
         final User provider = product.getProvider();
 
         productDao.updateStatus(productId, ProductStatus.PAUSED);
@@ -558,6 +568,16 @@ public class ProductServiceImpl implements ProductService {
         // Ownership intentionally NOT checked: same justification as adminForceDelete.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        // Idempotent: a double-POST must not re-log the action nor re-email the provider.
+        if (product.getStatus() == ProductStatus.ACTIVE) {
+            return product;
+        }
+        // DELETED is terminal; an UNDER_REVIEW product must exit review via adminEndReview (which
+        // restores the snapshotted status), not by forcing it ACTIVE here.
+        if (product.getStatus() == ProductStatus.DELETED || product.getStatus() == ProductStatus.UNDER_REVIEW) {
+            throw new ConflictException(
+                    "Product " + productId + " cannot be resumed from status " + product.getStatus());
+        }
         final User provider = product.getProvider();
 
         productDao.updateStatus(productId, ProductStatus.ACTIVE);

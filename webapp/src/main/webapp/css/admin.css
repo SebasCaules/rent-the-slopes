@@ -306,6 +306,17 @@
 
 /* ---------------- Products table specifics ---------------- */
 
+/* The status pill in the products table doubles as the actions trigger
+   (pause / resume / delete dropdown), so the last column is effectively the
+   actions column. Right-align it — header and cell — so the action control hugs
+   the right edge of the table, mirroring .admin-table__cell-actions in the
+   users table. Scoped to .admin-table--products so the users table's status
+   column (which is not the action column) is untouched. */
+.admin-table--products .admin-table__cell-status-col,
+.admin-table--products .admin-table__cell-status {
+  text-align: right;
+}
+
 .admin-product-thumb {
   width: 56px;
   height: 56px;

@@ -91,14 +91,14 @@
             </c:when>
             <c:otherwise>
                 <div class="admin-table-wrap">
-                    <table class="admin-table">
+                    <table class="admin-table admin-table--products">
                         <thead>
                         <tr>
                             <th class="admin-table__cell-thumb-col" aria-label="${adminProductsColThumbAria}">&nbsp;</th>
                             <th class="admin-table__cell-id"><spring:message code="admin.products.column.id"/></th>
                             <th><spring:message code="admin.products.column.title"/></th>
                             <th><spring:message code="admin.products.column.provider"/></th>
-                            <th><spring:message code="admin.products.column.status"/></th>
+                            <th class="admin-table__cell-status-col"><spring:message code="admin.products.column.status"/></th>
                         </tr>
                         </thead>
                         <tbody>

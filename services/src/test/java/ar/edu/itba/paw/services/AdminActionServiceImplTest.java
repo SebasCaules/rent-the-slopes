@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.AdminAction;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
@@ -15,6 +16,7 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
 public class AdminActionServiceImplTest {
@@ -89,5 +91,69 @@ public class AdminActionServiceImplTest {
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(MissingRequiredFieldException.class,
                 () -> adminActionService.log(ADMIN_USER_ID, ACTION_TYPE, TARGET_TYPE, targetId, REASON));
+    }
+
+    @Test
+    public void testFindAllPaginatedWhenPageNegativeNormalizesToOne() {
+        // 1. Arrange
+        final int negativePage = -5;
+        final Page<AdminAction> expectedPage = new Page<>(List.of(), 1, 20, 0L);
+        Mockito.when(adminActionDao.findAll(1, 20)).thenReturn(expectedPage);
+
+        // 2. Exercise
+        final Page<AdminAction> result = adminActionService.findAllPaginated(negativePage);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(0L, result.getTotalCount());
+    }
+
+    @Test
+    public void testFindAllPaginatedWhenPageZeroNormalizesToOne() {
+        // 1. Arrange
+        final int zeroPage = 0;
+        final Page<AdminAction> expectedPage = new Page<>(List.of(), 1, 20, 0L);
+        Mockito.when(adminActionDao.findAll(1, 20)).thenReturn(expectedPage);
+
+        // 2. Exercise
+        final Page<AdminAction> result = adminActionService.findAllPaginated(zeroPage);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testFindReportTimelineIncludesActionsInWindowAndExcludesOutside() {
+        // 1. Arrange
+        final Long reportId = 10L;
+        final Long productId = 20L;
+        final Long providerId = 30L;
+        final LocalDateTime reportCreatedAt = LocalDateTime.of(2026, 1, 10, 0, 0);
+        final LocalDateTime reportResolvedAt = LocalDateTime.of(2026, 1, 20, 0, 0);
+
+        final User mockAdmin = Mockito.mock(User.class);
+        final AdminAction reportAction = new AdminAction(mockAdmin, AdminActionType.REPORT_RESOLVED,
+                AdminActionTargetType.REPORT, reportId, null, LocalDateTime.of(2026, 1, 15, 12, 0));
+        final AdminAction productActionInWindow = new AdminAction(mockAdmin, AdminActionType.PRODUCT_PAUSED,
+                AdminActionTargetType.PRODUCT, productId, null, LocalDateTime.of(2026, 1, 12, 8, 0));
+        // After reportResolvedAt — must be excluded
+        final AdminAction productActionOutside = new AdminAction(mockAdmin, AdminActionType.PRODUCT_PAUSED,
+                AdminActionTargetType.PRODUCT, productId, null, LocalDateTime.of(2026, 1, 25, 0, 0));
+
+        Mockito.when(adminActionDao.findByTarget(AdminActionTargetType.REPORT, reportId))
+                .thenReturn(List.of(reportAction));
+        Mockito.when(adminActionDao.findByTarget(AdminActionTargetType.PRODUCT, productId))
+                .thenReturn(List.of(productActionInWindow, productActionOutside));
+        Mockito.when(adminActionDao.findByTarget(AdminActionTargetType.USER, providerId))
+                .thenReturn(List.of());
+
+        // 2. Exercise
+        final List<AdminAction> result = adminActionService.findReportTimeline(
+                reportId, productId, providerId, reportCreatedAt, reportResolvedAt);
+
+        // 3. Assert — 2 actions included (outsideAction excluded); newest first
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertEquals(LocalDateTime.of(2026, 1, 15, 12, 0), result.get(0).getCreatedAt());
+        Assertions.assertEquals(LocalDateTime.of(2026, 1, 12, 8, 0), result.get(1).getCreatedAt());
     }
 }

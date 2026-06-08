@@ -279,4 +279,62 @@ public class BlockJpaDaoTest {
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
     }
+
+    @Test
+    public void testFindManualByProductWhenManualBlockExistsReturnsIt() {
+        // 1. Arrange — product 23 has block 4 with no associated rent (manual pause block)
+        final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
+        final List<Long> expectedIds = List.of(POPULATOR_BLOCK_WITHOUT_RENT_ID);
+
+        // 2. Exercise
+        final List<Block> result = blockDao.findManualByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(Block::getId).toList());
+    }
+
+    @Test
+    public void testFindManualByProductWhenAllBlocksHaveRentsReturnsEmpty() {
+        // 1. Arrange — product 1 has blocks 1, 16, 17, 18, all linked to rents
+        final Long productId = POPULATOR_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = blockDao.findManualByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(), result);
+    }
+
+    @Test
+    public void testDeleteBlockWhenBlockExistsRemovesFromDb() {
+        // 1. Arrange — insert a fresh block via JdbcTemplate using SQL date literals
+        // (HSQLDB cannot implicitly convert java.time.LocalDate via JDBC parameters)
+        jdbcTemplate.update(
+                "INSERT INTO blocks (block_from, block_to, product_id) VALUES (DATE '2027-01-01', DATE '2027-01-07', ?)",
+                POPULATOR_PRODUCT_ID);
+        final Long newBlockId = jdbcTemplate.queryForObject(
+                "SELECT MAX(id) FROM blocks", Long.class);
+
+        // 2. Exercise
+        blockDao.deleteBlock(newBlockId);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(0, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, BLOCKS_TABLE,
+                "id = " + newBlockId));
+    }
+
+    @Test
+    public void testDeleteBlockWhenBlockDoesNotExistDoesNothing() {
+        // 1. Arrange
+        final Long nonExistentBlockId = 9999L;
+        final int rowsBefore = JdbcTestUtils.countRowsInTable(jdbcTemplate, BLOCKS_TABLE);
+
+        // 2. Exercise
+        blockDao.deleteBlock(nonExistentBlockId);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(rowsBefore, JdbcTestUtils.countRowsInTable(jdbcTemplate, BLOCKS_TABLE));
+    }
 }

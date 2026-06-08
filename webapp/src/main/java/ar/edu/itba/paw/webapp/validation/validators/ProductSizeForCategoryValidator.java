@@ -4,7 +4,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.services.ProductService;
-import ar.edu.itba.paw.webapp.form.PublishProductForm;
+import ar.edu.itba.paw.webapp.form.HasCategoryAndSize;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -14,13 +14,13 @@ import javax.validation.ConstraintValidatorContext;
 import java.util.Optional;
 
 @Component
-public class ProductSizeForCategoryValidator implements ConstraintValidator<ProductSizeForCategory, PublishProductForm> {
+public class ProductSizeForCategoryValidator implements ConstraintValidator<ProductSizeForCategory, HasCategoryAndSize> {
 
     @Autowired
     private ProductService productService;
 
     @Override
-    public boolean isValid(final PublishProductForm form, final ConstraintValidatorContext context) {
+    public boolean isValid(final HasCategoryAndSize form, final ConstraintValidatorContext context) {
         if (form == null) {
             return true;
         }

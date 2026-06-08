@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 @RequiredNewImages(groups = PublishGroup.class)
 @AtLeastOnePickupSpot
 @UniquePickupSpotEntries
-public class PublishProductForm implements HasPickupSpotSelection {
+public class PublishProductForm implements HasPickupSpotSelection, HasCategoryAndSize, HasSpecialPriceList, HasProductImages {
 
     public static final int DESCRIPTION_MAX_LENGTH = 1000;
 
@@ -106,7 +106,7 @@ public class PublishProductForm implements HasPickupSpotSelection {
     private List<SpecialPrice> specialPrices = new ArrayList<>();
 
     @ValidDateRange(message = "{validation.specialPrice.dateRange.invalid}")
-    public static class SpecialPrice implements DateRange {
+    public static class SpecialPrice implements DateRange, SpecialPriceEntry {
 
         @NotNull
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -227,4 +227,7 @@ public class PublishProductForm implements HasPickupSpotSelection {
 
     public List<SpecialPrice> getSpecialPrices() { return specialPrices; }
     public void setSpecialPrices(final List<SpecialPrice> specialPrices) { this.specialPrices = specialPrices; }
+
+    @Override
+    public List<? extends SpecialPriceEntry> getSpecialPriceEntries() { return specialPrices; }
 }

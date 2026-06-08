@@ -128,7 +128,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** agregar `@Transactional(readOnly = true)`.
 - **Fuente:** `docs/architecture.md` §Transaction management · `docs/anti-patterns.md`.
 
-### ☐ F-15 · Validators acoplados al form concreto (reincidente)
+### ☑ F-15 · Validators acoplados al form concreto (reincidente)
 - **Archivos:** [`ProductSizeForCategoryValidator.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ProductSizeForCategoryValidator.java):17 · `NoOverlappingSpecialPricesValidator`:12 · `NoSpecialMatchingDefaultValidator`:10 · `RequiredNewImagesValidator`:11 (mismo dir [`validators/`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/))
 - **Problema:** 4 validators hardcodean `PublishProductForm` (reincidente §3.2, G14 TP1).
 - **Fix:** extraer contratos (`HasCategoryAndSize`, `HasSpecialPriceList`, ...) y validar contra la interfaz (como ya se hizo con los validators de auth).

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.validation.validators;
 
-import ar.edu.itba.paw.webapp.form.PublishProductForm;
+import ar.edu.itba.paw.webapp.form.HasSpecialPriceList;
+import ar.edu.itba.paw.webapp.form.SpecialPriceEntry;
 import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 
 import javax.validation.ConstraintValidator;
@@ -9,14 +10,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class NoOverlappingSpecialPricesValidator
-        implements ConstraintValidator<NoOverlappingSpecialPrices, PublishProductForm> {
+        implements ConstraintValidator<NoOverlappingSpecialPrices, HasSpecialPriceList> {
 
     @Override
-    public boolean isValid(final PublishProductForm form, final ConstraintValidatorContext context) {
+    public boolean isValid(final HasSpecialPriceList form, final ConstraintValidatorContext context) {
         if (form == null) {
             return true;
         }
-        final List<PublishProductForm.SpecialPrice> specials = form.getSpecialPrices();
+        final List<? extends SpecialPriceEntry> specials = form.getSpecialPriceEntries();
         if (specials == null || specials.size() < 2) {
             return true;
         }

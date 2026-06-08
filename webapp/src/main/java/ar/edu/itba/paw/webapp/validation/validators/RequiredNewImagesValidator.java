@@ -1,6 +1,6 @@
 package ar.edu.itba.paw.webapp.validation.validators;
 
-import ar.edu.itba.paw.webapp.form.PublishProductForm;
+import ar.edu.itba.paw.webapp.form.HasProductImages;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -8,10 +8,10 @@ import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import java.util.List;
 
-public class RequiredNewImagesValidator implements ConstraintValidator<RequiredNewImages, PublishProductForm> {
+public class RequiredNewImagesValidator implements ConstraintValidator<RequiredNewImages, HasProductImages> {
 
     @Override
-    public boolean isValid(final PublishProductForm form, final ConstraintValidatorContext context) {
+    public boolean isValid(final HasProductImages form, final ConstraintValidatorContext context) {
         if (form == null) {
             return true;
         }

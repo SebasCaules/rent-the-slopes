@@ -212,6 +212,7 @@
 | [plan_admin-reports-date-filter-no-future.md](moderation/plan_admin-reports-date-filter-no-future.md) | Feature | Filtro de fechas `/admin/reports` sin futuras: `allowFuture` en `calendar.tag` + `@PastOrPresentDate` (`ReportFilterDateRangeForm`) |
 | [plan_auto-conclude-reports-on-product-deletion.md](moderation/plan_auto-conclude-reports-on-product-deletion.md) | Bug Fix | Al borrar producto se auto-concluyen reportes PENDING; motivos `PROVIDER_DELETED_PRODUCT`/`PRODUCT_DELETED`; `@Lazy ReportService`; V51 |
 | [plan_admin-actions-filters.md](moderation/plan_admin-actions-filters.md) | Feature | Filtros en `/admin/actions` (actionType + targetType + rango de fechas) con el estilo visual de `/admin/reports`; 4 pasos bottom-up (DAO→service→controller→JSP), cada uno compila y testea |
+| [plan_report-criteria.md](moderation/plan_report-criteria.md) | Refactor | `ReportCriteria` (estilo `CatalogCriteria`): consolida filtros sueltos de `findAll`; agrega búsqueda por título de producto y email del reportante |
 
 ---
 

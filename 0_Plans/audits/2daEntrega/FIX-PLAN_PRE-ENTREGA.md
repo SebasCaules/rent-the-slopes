@@ -114,11 +114,12 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** re-render de la vista `admin/users` con el `BindingResult` (como `resolveReport`/`bulkResolve`).
 - **Fuente:** `docs/forms-and-validation.md` §controller rules ("no redirect en validation error").
 
-### ☐ F-12 · Ownership decidido en el service (`PickupSpotServiceImpl`)
+### ☑ F-12 · Ownership decidido en el service (`PickupSpotServiceImpl`)
 - **Archivo:** [`services/.../PickupSpotServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/PickupSpotServiceImpl.java):80-88
 - **Problema:** `requireOwnedBy` tira `ForbiddenException` como gate primaria en `updateSpot`/`removeSpot`; el `@PreAuthorize` del controller ya decide. El service debe quedar libre de la *decisión* de ownership. Reincidente B11 (TP2).
 - **Fix:** path-integrity: cargar el spot y tirar `ResourceNotFoundException` si pertenece a otro usuario (como `BlockServiceImpl.deleteManualBlock`), o eliminar el chequeo y confiar en `@PreAuthorize`.
 - **Fuente:** `docs/security.md` §Ownership · `docs/correcciones-cohorte.md` §3.1 #2, §4.2.
+- **HECHO (2026-06-08):** Se eliminó el chequeo de ownership en el service y se confía en `@PreAuthorize` del controller.
 
 ### ☑ F-13 · Lógica de dominio en `CurrentUserAdvice`
 - **Archivo:** [`webapp/.../controller/CurrentUserAdvice.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java):56-58
@@ -326,7 +327,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-61 · 🟠 medio · `EXPIRED` ambiguo (PENDING vs APPROVED) — reincidente
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):454-461 (`expiredStateFor`) · [`models/.../enums/RentStatus.java`](../../../models/src/main/java/ar/edu/itba/paw/models/enums/RentStatus.java) — mapea PENDING **y** APPROVED al mismo `EXPIRED` (sin `REQUEST_EXPIRED`/`APPROVAL_EXPIRED`); la UI lo muestra como final feliz. Existe plan `rents/plan_disambiguate-expired-rent-status.md` no implementado. **Reincidente TP1→TP2.** **Fix:** implementar el plan (estados separados por origen). **Fuente:** rent-lifecycle U-04.
 
-### ☐ F-62 · 🟠 medio · `canCreateRent` no valida existencia/ACTIVE (authz fuera de la capa web)
+### ☑ F-62 · 🟠 medio · `canCreateRent` no valida existencia/ACTIVE (authz fuera de la capa web)
 - [`webapp/.../auth/RentAccessHandler.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/auth/RentAccessHandler.java) (`canCreateRent`) — solo chequea "no soy dueño"; la regla "no rentar producto pausado/inexistente" vive solo en el service. **Fix:** ampliar `canCreateRent` (existe + ACTIVE + provider habilitado + no-owner); el service queda como defensa en profundidad. **Fuente:** rent-lifecycle S-01.
 
 ### ☐ F-63 · 🟠 medio · El renter no puede cancelar una reserva PENDING
@@ -362,8 +363,9 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-49 · 🔴 grave · `BlockJpaDao` consulta la tabla `rents` (cross-aggregate)
 - [`persistence/.../BlockJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/BlockJpaDao.java):41,51,68 — 3 métodos (`getBlocksByProduct`, `findPauseBlocksByProduct`, `findManualByProduct`) parten de `FROM Rent r` / subqueries sobre `Rent` → "una tabla = un DAO" violado (lecturas cross-aggregate). Tiene plan completo en [`plans/fix-l01-block-dao-cross-aggregate.md`](plans/fix-l01-block-dao-cross-aggregate.md) pero **nunca entró al FIX-PLAN ni a ESTADO §1/§2/§3**. **Fix:** mover las queries que parten de `Rent` a `RentDao`; `BlockServiceImpl` orquesta vía `@Lazy RentService` (plan ya escrito). **Fuente:** V5 L1.
 
-### ☐ F-66 · 🟠 medio · `DashboardController` orquesta 2 services
+### ☑ F-66 · `DashboardController` orquesta 2 services
 - [`webapp/.../controller/DashboardController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/DashboardController.java):29-42,52 — ensambla `rentService` + `reviewService` en cada GET (orquestación en el controller). **Fix:** exponer un método de orquestación en el service; controller passthrough. **Fuente:** V5 L3.
+- **HECHO (2026-06-08):** Se movió la orquestación a `DashboardService` y el controller pasa a ser simplemente un passthrough.
 
 ### ☑ F-67 · 🟠 medio · `ProductController.quote` try/catch de excepción de negocio — reincidente
 - [`webapp/.../controller/ProductController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java):118 — `catch (NoPriceForRentRangeException e)` en el controller (verificado). Anti-pattern nominal TP1 (try-catch de negocio en controller). **Reincidente.** **Fix:** `@ExceptionHandler(NoPriceForRentRangeException)` local que devuelva 422 para el endpoint JSON; sacar el try-catch. **Fuente:** V5 L4.

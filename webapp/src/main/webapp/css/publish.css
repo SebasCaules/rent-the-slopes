@@ -1493,6 +1493,34 @@ textarea.publish-field__control {
     gap: 0.65rem;
 }
 
+/* CBU hint under the tiles: muted line, accent info icon, and an accent
+   link that matches the rest of the app (no default browser-blue underline). */
+.publish-field__hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+}
+.publish-field__hint i {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+    color: var(--color-accent);
+}
+.publish-field__hint a {
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+.publish-field__hint a:hover,
+.publish-field__hint a:focus-visible {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+}
+
 .payment-method-options {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
